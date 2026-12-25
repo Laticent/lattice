@@ -58,7 +58,7 @@ function main(argv) {
   const [k, n] = (arg('--shard') ?? '1/1').split('/').map(Number);
   const mine = all.filter((_, i) => i % n === k - 1);
   const manifest = {};
-  delete process.env.LATTICE_PALETTE;
+  delete process.env.FEYBON_PALETTE;
   for (const [kind, md, golden, theme] of mine) {
     const dest = path.join(outDir, golden);
     fs.mkdirSync(path.dirname(dest), { recursive: true });

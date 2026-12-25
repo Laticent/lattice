@@ -32,8 +32,8 @@ any two PRs that touch `lib/`. Measured on `main`:
 | | |
 |---|---:|
 | Commits touching `dist/` | **36 / 50** |
-| Commits touching `dist/lattice-emulator{,.min}.js` | **26 / 50** |
-| `dist/lattice.min.css` | 61 lines / 586 KB — **~9.6 KB per line** |
+| Commits touching `dist/feybon-emulator{,.min}.js` | **26 / 50** |
+| `dist/feybon.min.css` | 61 lines / 586 KB — **~9.6 KB per line** |
 | Tracked files removed here | **194** |
 | `npm run build` | **~16 s, no browser, byte-deterministic** |
 
@@ -105,14 +105,14 @@ uncommitting could break: **zero**. Corroborating: 1 star, 0 forks, 0 subscriber
 > **"0 tags — no release has ever been cut, so `/gh/` has no version to resolve"**,
 > from `git tag | wc -l` returning 0. The local clone simply had no tags fetched.
 > A **`v1.0.0` tag exists on the remote, with a published GitHub Release carrying a
-> `lattice-v1.0.0.zip` asset**, and `cdn.jsdelivr.net/gh/laticent/lattice@v1.0.0/…`
+> `feybon-v1.0.0.zip` asset**, and `cdn.jsdelivr.net/gh/laticent/lattice@v1.0.0/…`
 > resolves today. Running a command that returned 0 and believing it — without
 > asking whether the command could see what it was counting — is the same error
 > this note's §3 is about, committed inside the correction. The conclusion holds
 > only because a tag is immutable: a `@v1.0.0` pin keeps resolving to that tag's
 > tree regardless of what `main` does. Found by the red team.
 
-`README.md` routes every entry point through `@laticent/lattice/…` — though the same
+`README.md` routes every entry point through `@laticent/feybon/…` — though the same
 README says npm publishing is **pending**, so that route does not yet exist, which
 is why the git-URL install path (§8) mattered so much.
 
@@ -153,7 +153,7 @@ sat in the premise.
 An earlier draft of this section claimed the docs site *"gets FRESHER, not
 staler"*. **That was wrong and the red team disproved it.** Before this change,
 `build:check` ran all 39 steps in the always-on `lint` job on every PR, so
-`docs/public/playground/lattice-playground.js` was byte-gated and could not be
+`docs/public/playground/feybon-playground.js` was byte-gated and could not be
 stale on `main` at all. The staleness `docs.yml`'s comment warns about is about
 its *deploy trigger*, not the bundle's correctness.
 
@@ -165,7 +165,7 @@ merge queue, not the docs site.
 
 ## 6. What this costs — stated, not buried
 
-- **A fresh clone is not immediately runnable.** `node dist/lattice-emulator.js`
+- **A fresh clone is not immediately runnable.** `node dist/feybon-emulator.js`
   does not exist until `npm run build` (~16 s). Covered for the sandbox by
   `session-start.sh` and for CI by explicit build steps; a human cloning by hand
   meets it once. This is the real trade and it is the reason the decision looked
@@ -191,7 +191,7 @@ about: an orphan branch never enters the Main Merge Queue (§3's whole
 objection was about *committed-on-main* churn), and re-orphaning each run
 keeps that branch's own history from growing the way `main`'s did. Also
 shipped alongside it: `dist/marp-kit` now carries unminified counterparts of
-its Lattice-authored files, for reading rather than running.
+its Feybon-authored files, for reading rather than running.
 
 > **Superseded 2026-08-30 on two points, one of them a correction.**
 > **(1)** The sentence above said the mirror ran "on every push to `main` that
@@ -283,20 +283,20 @@ also says npm publishing is **pending**, so that route does not yet exist.
 ### The alternative the inversion asked to be priced
 
 Measured bytes-per-line across all 184 generated files: **~9 files carry the
-certainty of conflict** (`lattice-runtime.min.js` at 10,898 B/line,
-`lattice-default.min.css` 9,555, `lattice.min.css` 9,457, the two marp-kit
-copies, `lattice-playground.js` 2,818, `lattice-katex.js` 1,033,
-`mermaid-v11.min.js` 959, `lattice-emulator.min.js` 533). Everything else is
+certainty of conflict** (`feybon-runtime.min.js` at 10,898 B/line,
+`feybon-default.min.css` 9,555, `feybon.min.css` 9,457, the two marp-kit
+copies, `feybon-playground.js` 2,818, `feybon-katex.js` 1,033,
+`mermaid-v11.min.js` 959, `feybon-emulator.min.js` 533). Everything else is
 ≤ 233 B/line and three-way-merges like ordinary text.
 
 A **partial** uncommit of just those nine would kill the ejection, keep
-`dist/lattice-emulator.js` committed so a cold clone runs the CLI with no
+`dist/feybon-emulator.js` committed so a cold clone runs the CLI with no
 bootstrap at all, and keep `dist/docs/layouts.pick.md` greppable for agents.
 Its machinery cost is the same step-tagging with a different tag set, and its
 blast radius is roughly a tenth.
 
 **The full uncommit was kept anyway, for two reasons and one of them is weak.**
-The strong one: the bulk of the ~280 MB churn is `dist/lattice-emulator.js`
+The strong one: the bulk of the ~280 MB churn is `dist/feybon-emulator.js`
 itself — 6.8 MB, touched by 28 of the last 50 commits — so a partial that keeps
 it committed keeps most of the growth. The weak one: the bootstrap now exists and
 is verified, so the partial's main advantage (no bootstrap needed) is worth less

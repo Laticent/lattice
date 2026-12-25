@@ -107,8 +107,8 @@ async function sampleFrames(page: import('@playwright/test').Page, ms = 12_000) 
 			try {
 				const f = document.querySelector('#preview') as HTMLIFrameElement | null;
 				const doc = f?.contentDocument;
-				const sec = doc?.querySelector('.lattice > section');
-				// The FIT agent keeps `.lattice` hidden until it has scaled the sections; an
+				const sec = doc?.querySelector('.feybon > section');
+				// The FIT agent keeps `.feybon` hidden until it has scaled the sections; an
 				// un-scaled 1280px section is not something a person ever sees.
 				if (!f || !sec || !doc?.defaultView) return null;
 				if (doc.defaultView.getComputedStyle(sec.parentElement as Element).visibility === 'hidden') return null;
@@ -116,7 +116,7 @@ async function sampleFrames(page: import('@playwright/test').Page, ms = 12_000) 
 				// `visibility:hidden; opacity:0` until the render loop adds `.is-live`, with the
 				// instant-shell painting in front of it — so the inner check alone counted
 				// geometries behind a hidden element as things "a person watches move". Traced
-				// on an Explore reload: `.lattice` reveals at t=1116 with the frame still
+				// on an Explore reload: `.feybon` reveals at t=1116 with the frame still
 				// hidden, the walk position lands at t=1131 moving the slide 20px, and `is-live`
 				// arrives at t=1165 — every frame the reader can see is at the landed position,
 				// and only this clause tells the two apart (#2124).
@@ -225,7 +225,7 @@ async function seedRealSession(page: import('@playwright/test').Page) {
 	// that precedes the write, and a timeout here names what was slow rather than the symptom.
 	await expect(page.locator('.pg-preview-wrap.is-live')).toBeVisible({ timeout: 40_000 });
 	await expect
-		.poll(async () => await page.evaluate(() => !!localStorage.getItem('lattice-docs-pg-last-slide')), { timeout: 20_000 })
+		.poll(async () => await page.evaluate(() => !!localStorage.getItem('feybon-docs-pg-last-slide')), { timeout: 20_000 })
 		.toBe(true);
 	const handle = page.locator('#pg-split [data-slot="resizable-handle"]').first();
 	const box = await handle.boundingBox();
@@ -308,7 +308,7 @@ test('@smoke a reload right after a capture still replays the slide at the new p
 	await handle.focus();
 	await page.keyboard.press('ArrowRight');
 	await expect.poll(share, { intervals: [16], timeout: 5_000, message: 'the divider move was never persisted' }).not.toBe(before);
-	const gap = await page.evaluate(() => Date.now() - (JSON.parse(localStorage.getItem('lattice-docs-pg-last-slide') || '{}').ts ?? 0));
+	const gap = await page.evaluate(() => Date.now() - (JSON.parse(localStorage.getItem('feybon-docs-pg-last-slide') || '{}').ts ?? 0));
 	expect(gap, 'the reload must land inside the 500ms the old dedupe refused, or this case proves nothing').toBeLessThan(500);
 	await throttle(page);
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
@@ -727,7 +727,7 @@ test('a plan fetch that 404s leaves an inert bar, not a dead band', async ({ pag
 test('a snapshot survives a COLLAPSED capture and still replays exactly when the pane comes back', async ({ page }) => {
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('.pg-preview-wrap.is-live')).toBeVisible({ timeout: 40_000 });
-	const snapshotTs = () => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-docs-pg-last-slide') || 'null')?.ts ?? null);
+	const snapshotTs = () => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-docs-pg-last-slide') || 'null')?.ts ?? null);
 	// The post-first-render capture is on a timer inside the app; poll for its result rather
 	// than betting on the interval.
 	await expect.poll(snapshotTs, { timeout: 30_000 }).not.toBeNull();
@@ -808,7 +808,7 @@ test('a snapshot survives a COLLAPSED capture and still replays exactly when the
 	const live = await page.evaluate(() => {
 		const f = document.querySelector('#preview') as HTMLIFrameElement | null;
 		const wrap = document.querySelector('.pg-preview-wrap');
-		const sec = f?.contentDocument?.querySelector('.lattice > section');
+		const sec = f?.contentDocument?.querySelector('.feybon > section');
 		if (!f || !sec || !wrap) return null;
 		const fr = f.getBoundingClientRect();
 		const sr = sec.getBoundingClientRect();
@@ -938,15 +938,15 @@ for (const c of [
 	{
 		name: 'a handoff, over a persisted Explore view',
 		url: '/playground/',
-		setup: { 'lattice-docs-pg-view': 'read', 'lattice-docs-pg-handoff': '{"md":"# handed off\\n","from":"the Studio","ts":1}' },
+		setup: { 'feybon-docs-pg-view': 'read', 'feybon-docs-pg-handoff': '{"md":"# handed off\\n","from":"the Studio","ts":1}' },
 		expected: 'edit',
 	},
 	{ name: 'an explicit ?view=edit', url: '/playground/?view=edit', setup: null, expected: 'edit' },
 	{ name: 'an explicit ?view=read', url: '/playground/?view=read', setup: null, expected: 'read' },
 	// `?view=explore` is an alias for read, mapped in BOTH the mirror and parsePlaygroundUrl.
 	{ name: 'the ?view=explore alias', url: '/playground/?view=explore', setup: null, expected: 'read' },
-	{ name: 'a persisted view', url: '/playground/', setup: { 'lattice-docs-pg-view': 'edit' }, expected: 'edit' },
-	{ name: 'a persisted Explore view', url: '/playground/', setup: { 'lattice-docs-pg-view': 'read' }, expected: 'read' },
+	{ name: 'a persisted view', url: '/playground/', setup: { 'feybon-docs-pg-view': 'edit' }, expected: 'edit' },
+	{ name: 'a persisted Explore view', url: '/playground/', setup: { 'feybon-docs-pg-view': 'read' }, expected: 'read' },
 	{ name: 'a pristine draft', url: '/playground/', setup: null, expected: 'read' },
 	// Pristine is not the same as EMPTY: a draft that still hashes to the last recorded insert
 	// is untouched, so it opens Explore too. This exercises the fp()/isPristine pair rather
@@ -954,15 +954,15 @@ for (const c of [
 	{
 		name: 'a pristine draft that has content',
 		url: '/playground/',
-		setup: { 'lattice-docs-pg-source': 'x', 'lattice-docs-pg-inserted-hash': '2b61d' },
+		setup: { 'feybon-docs-pg-source': 'x', 'feybon-docs-pg-inserted-hash': '2b61d' },
 		expected: 'read',
 	},
-	{ name: 'a dirty draft', url: '/playground/', setup: { 'lattice-docs-pg-source': '# a draft the visitor typed\n' }, expected: 'edit' },
+	{ name: 'a dirty draft', url: '/playground/', setup: { 'feybon-docs-pg-source': '# a draft the visitor typed\n' }, expected: 'edit' },
 ] as const) {
 	test(`the pre-paint boot view matches the app's: ${c.name}`, async ({ page }) => {
 		// Reach the origin first so localStorage is writable — on a page WITHOUT the Playground
 		// island, and that is the whole point. Seeding from `/playground/?view=edit` booted the
-		// app, and the app persists as it mounts: measured here, `lattice-docs-pg-view: "edit"`
+		// app, and the app persists as it mounts: measured here, `feybon-docs-pg-view: "edit"`
 		// (plus layout, inserted-hash and focus) is back in storage within 250ms of the
 		// `clear()`, on every run. So "a pristine profile" was a profile the fixture had just
 		// re-poisoned with `edit`, and whether the poison beat the reload was a race — which is
@@ -1038,7 +1038,7 @@ test.describe('the newcomer bake', () => {
 				// flag, which the app can clear within a frame of it being set, leaving nothing armed.
 				const arm = () => {
 					const doc = (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument;
-					const lat = doc?.documentElement.hasAttribute('data-pg-bake') ? doc.querySelector('.lattice') : null;
+					const lat = doc?.documentElement.hasAttribute('data-pg-bake') ? doc.querySelector('.feybon') : null;
 					if (!lat) return void requestAnimationFrame(arm);
 					new MutationObserver((rs) => {
 						for (const r of rs) for (const n of Array.from(r.removedNodes)) if ((n as Element).tagName === 'SECTION') w.__bakeReplaced++;
@@ -1058,7 +1058,7 @@ test.describe('the newcomer bake', () => {
 				const d = (document.getElementById('preview') as HTMLIFrameElement).contentDocument;
 				return {
 					baked: !!d?.documentElement.hasAttribute('data-pg-bake'),
-					write: d?.documentElement.getAttribute('data-lattice-write'),
+					write: d?.documentElement.getAttribute('data-feybon-write'),
 					replaced: (window as unknown as { __bakeReplaced: number }).__bakeReplaced,
 				};
 			});

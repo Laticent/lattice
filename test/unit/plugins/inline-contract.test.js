@@ -43,7 +43,7 @@ test('every inline range is a span the engine typesets, over every line of the s
       if (!line.includes('$') || /^\s*(?:```|~~~|\$\$)/.test(line)) continue;
       lines += 1;
       // The engine's own count of formulas on this line, as a paragraph.
-      const typeset = (engine.render(line.replace(/^\s*(?:[-*+]|\d+[.)]|#{1,6}|>)\s+/, '')).html.match(/data-lattice-inline="math"/g) || []).length;
+      const typeset = (engine.render(line.replace(/^\s*(?:[-*+]|\d+[.)]|#{1,6}|>)\s+/, '')).html.match(/data-feybon-inline="math"/g) || []).length;
       assert.equal(opaqueInlineRanges(line.replace(/^\s*(?:[-*+]|\d+[.)]|#{1,6}|>)\s+/, '')).length, typeset, `${f}: ${line.slice(0, 80)}`);
     }
   }
@@ -56,6 +56,6 @@ test('a formula that does not typeset is not marked: the host marks only what th
   const { createEngine } = require('../../../lib/engine');
   const deep = `$${'\\frac{'.repeat(150)}${'a}{b}'.repeat(150)}$`;
   const { html } = createEngine().render(`A ${deep} b.\n\nAnd $x$ here.\n`);
-  assert.equal((html.match(/data-lattice-inline="math"/g) || []).length, 1, 'only the formula that typeset is marked');
+  assert.equal((html.match(/data-feybon-inline="math"/g) || []).length, 1, 'only the formula that typeset is marked');
   assert.ok(html.includes('\\frac{\\frac{'), 'the failed formula shows its source');
 });

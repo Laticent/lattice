@@ -67,7 +67,7 @@ function wav(ms, lead = LEAD, rate = 24000) {
 }
 tic('export');
 const base = path.join(OUT, 'deck');
-execFileSync(process.execPath, ['lattice.js', DECK, base, '--quiet', '--captions', '--keep-html'], { stdio: 'pipe' });
+execFileSync(process.execPath, ['feybon.js', DECK, base, '--quiet', '--captions', '--keep-html'], { stdio: 'pipe' });
 // Folded like every deck read (#1349): a BOM or a CRLF would defeat the `^---` anchor below.
 const source = readFileSync(DECK, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 const docHtml = readFileSync(`${base}.html`, 'utf8');
@@ -76,7 +76,7 @@ const docHtml = readFileSync(`${base}.html`, 'utf8');
 // `--captions` run writes that merged text as one WebVTT per narrated slide, so the spike reads it
 // back from there. (The first spike read the inline captions alone, so the 9 slides narrated from
 // their content went silent and flashed past on their hold: the owner caught it.)
-const slideCount = (docHtml.match(/<section[^>]*data-lattice-slide=/g) || []).length;
+const slideCount = (docHtml.match(/<section[^>]*data-feybon-slide=/g) || []).length;
 const pad = Math.max(2, String(slideCount).length);
 const texts = Array.from({ length: slideCount }, (_, i) => {
   let vttText;

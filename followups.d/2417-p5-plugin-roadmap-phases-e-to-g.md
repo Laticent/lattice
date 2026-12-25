@@ -29,7 +29,7 @@ why now   — the rest of `engineering/decisions/2026-09-27-plugin-system.md` §
                front-matter list, or a layout that declares it; the Studio gets a Plugins tab in
                its settings. "Plugins are plugins": no styles-only special case.
             2. What a zip plugin's CSS may reach → its DECLARED TARGETS only (scoped under the host's
-               `[data-lattice-hydrate="<target>"]` marker, or its own `.<name>`), token-only, through
+               `[data-feybon-hydrate="<target>"]` marker, or its own `.<name>`), token-only, through
                #22's style sink.
             3–4. Styles-only first? Where does the Studio keep one? → NEITHER YET: the zip channel
                WAITS for the code-package door, so a zip plugin can own a fence when it arrives.
@@ -111,7 +111,7 @@ owner's answers are §9 decisions 10 to 14 of the plugin-system note; the build 
    plugin's name; and the strip whose Approve writes the `plugins:` line (`deck-plugins.mjs`'s
    writer). Website UI: screenshots at 1440 / 820 / 390. The web-image placeholder
    (`lib/core/remote-ref.js` `blockWebImages`) is the precedent for markup the engine styles.
-3. **`lattice packages trust plugin/<name>`** (the door's refusal message already prints it).
+3. **`feybon packages trust plugin/<name>`** (the door's refusal message already prints it).
 4. **Step 2's gate** must run `refusePluginCode`, `codeSyntaxRefusal(code, { fence: true })`,
    `codeNameRefusal(pkg.name, knownClasses)`, and refuse a fence name that is a shipped plugin's or a
    highlight.js language or alias (`lib/packages/new-plugin.js:36` does it for the scaffolder only).
@@ -125,10 +125,10 @@ owner's answers are §9 decisions 10 to 14 of the plugin-system note; the build 
 
 **Built 2026-10-12 (the PR on branch `claude/plugin-phase-e-code-door`):** step 1 items 1 to 3 and 5, and the
 gate half of item 4: the Studio's door (with the trio's findings fixed), the placeholder and Approve strip,
-`lattice packages add` / `trust plugin/<name>` / render, the plugin gate (`refusePlugin`), subfolder
+`feybon packages add` / `trust plugin/<name>` / render, the plugin gate (`refusePlugin`), subfolder
 reporting, and the `lint:deck` warning. See the plugin note's §11. **Still open, for phase E's step 2 and 3:**
 1. **A plugin's `styles.css` is stored and never delivered.** Decision 12: every selector rewritten under
-   `[data-lattice-plugin="<name>"]` (and the roots of the plugins it declares it styles), before the engine's
+   `[data-feybon-plugin="<name>"]` (and the roots of the plugins it declares it styles), before the engine's
    CSS in source order, no `@layer`, through #22's style sink (`lib/layout/bridge.js` `componentBlock` is the
    route to copy; `checkDocumentStyleSinks` and `checkCssTreeRewrapSinks` will each need a decision). Needs a
    `targets` field in `plugin.schema.json`. This is its own PR with the adversarial trio: a stylesheet is a

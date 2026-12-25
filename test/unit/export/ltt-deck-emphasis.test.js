@@ -51,7 +51,7 @@ test('the exported player carries the spans through to its LTT hash', async () =
 	const { buildTrack } = await import('@laticent/cadenza');
 	const { unpack } = await import('@laticent/battuta');
 	const { buildPlayerHtml } = require('../../../lib/export/html-player.js');
-	const docHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body><section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section></body></html>';
+	const docHtml = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body><section data-feybon-slide="1" id="1" class="content"><h1>One</h1></section></body></html>';
 	const text = 'Revenue grew nine percent. Margins held.';
 	const hash = async (emphasis) => {
 		const { html } = await buildPlayerHtml({ docHtml, source: '# One', title: 'T', now: 0, narration: { slides: [{ text, track: buildTrack(text, emphasis ? { emphasis } : {}), ...(emphasis ? { emphasis } : {}) }] } });

@@ -16,7 +16,7 @@
 // splices only its own block (`writeFrontMatterBlock`), so the re-emitter they used is gone.
 
 // The leading block, and the BOM it carries, read by the one function every reader shares (lib/core/front-matter-block.mjs,
-// which says where the block starts and ends and why). Lente's Lattice adapter reads the same block (lib/core/lente-host.mjs).
+// which says where the block starts and ends and why). Lente's Feybon adapter reads the same block (lib/core/lente-host.mjs).
 import { bomOf as bomOfJs, frontMatterBlockMatch } from '../../../lib/core/front-matter-block.mjs';
 
 type FmMatch = [block: string, inner: string] & { open: number };
@@ -58,7 +58,7 @@ export function stripFrontMatter(source: string): string {
 function parseFm(source: string): { pairs: [string, string][]; blocks: [string, string[]][]; scalars: Map<string, { head: string; body: string[] }>; indents: string[] } {
 	const m = fmExec(String(source ?? ''));
 	const scalars = new Map<string, { head: string; body: string[] }>();
-	// `indents[i]` is pair i's leading whitespace, so a reader can prefer a column-0 line (Lattice #3050, D1).
+	// `indents[i]` is pair i's leading whitespace, so a reader can prefer a column-0 line (Feybon #3050, D1).
 	const indents: string[] = [];
 	if (!m) return { pairs: [], blocks: [], scalars, indents };
 	const pairs: [string, string][] = [];
@@ -140,7 +140,7 @@ function quoteIfNeeded(v: string): string {
 
 /** Read a single flat directive's value, or undefined if absent. */
 export function getFrontMatter(source: string, key: string): string | undefined {
-	// The line that counts, as the engine reads it (Lattice #3050, D1): the LAST column-0 pair for the key, and only
+	// The line that counts, as the engine reads it (Feybon #3050, D1): the LAST column-0 pair for the key, and only
 	// when the key is nowhere at column 0, the first indented one (this reader's old loose read).
 	const { pairs, indents } = parseFm(source);
 	let top = -1;
@@ -209,7 +209,7 @@ export function frontMatterKeySpan(source: string, key: string): { start: number
 	const lines = m[1].split('\n'); // '\r' stays attached to the line, like `parseFm`'s own split
 	const bare = (raw: string) => raw.slice(0, raw.length - (raw.endsWith('\r') ? 1 : 0));
 	let at = m.open; // offset of the inner body's first line, within `src`
-	// The span that counts, as `getFrontMatter` reads it (Lattice #3050, D1): the LAST column-0 line for the key, else
+	// The span that counts, as `getFrontMatter` reads it (Feybon #3050, D1): the LAST column-0 line for the key, else
 	// the first indented one. A writer edits the line the reader and the engine take, never a dead repeat.
 	type Span = { start: number; end: number; indent: string };
 	let top: Span | null = null;
@@ -321,7 +321,7 @@ export function writeFrontMatterLine(source: string, key: string, value: string 
 	if (value === null) {
 		if (!span) return src; // nothing to remove
 		// A repeated key goes in EVERY copy the reader would read: removing only the line that counts would let an earlier,
-		// dead one count instead, or an indented one the reader falls back to (Lattice #3050, D1). A key nested under a block
+		// dead one count instead, or an indented one the reader falls back to (Feybon #3050, D1). A key nested under a block
 		// is never the deck's, so `frontMatterKeySpan` never returns it.
 		// Stop once the block is gone: what follows is slide content, and a `---` run there must never be read as it.
 		const dropped = (before: string, after: string) => after === bomOf(before) + before.slice(fmExec(before)?.[0].length ?? 0);
@@ -493,7 +493,7 @@ export function setFrontMatterTerms(source: string, entries: Iterable<[string, T
  * (or a stray scalar under it) yields nothing.
  */
 export function parseFinishOverride(source: string): Record<string, Record<string, string>> {
-	// The LAST block, as every reader reads a repeated key (Lattice #3050, D1; `duplicate-key` says so).
+	// The LAST block, as every reader reads a repeated key (Feybon #3050, D1; `duplicate-key` says so).
 	// A last line that carries its value inline (`finish-override: {}`) wins over an earlier block, so it reads empty.
 	// So does a last bare header with no indented children (`finish-override:` alone): it reads as null.
 	const lines = (fmExec(String(source ?? ''))?.[1] ?? '').split(/\r?\n/);

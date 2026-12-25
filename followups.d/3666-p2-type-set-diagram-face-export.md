@@ -14,7 +14,7 @@ deferred: off-path — older than S5 (the design voice), which found it; the fix
 ```text
   P2 · [no ticket] the CLI bake re-points --font-body for a type set, as it does for the sketch hand
        why now   — a deck with `typography: editorial | condensed | festival` sets its body in Inter, and
-                   the preview hands Mermaid Inter. The CLI's offline reader (lattice.js
+                   the preview hands Mermaid Inter. The CLI's offline reader (feybon.js
                    `readScopeToken`) sees only `:root`, so it hands Mermaid the default Outfit stack:
                    the export measures and bakes its labels in Outfit beside Inter prose.
        evidence  — a one-diagram `typography: editorial` deck rendered to HTML on 2026-12-05: the baked

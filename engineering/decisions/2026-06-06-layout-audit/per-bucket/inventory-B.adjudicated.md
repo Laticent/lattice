@@ -137,9 +137,9 @@ Pages viewed: light p01-p15 (+dark p11); right-edge region crops of p05 and p09
   full-resolution crops:
 
   **BUG 1 (p05, spec variant) — CONFIRM, mechanism clarified:** The right column
-  mono keys (`LATTICE_THEME`, `LATTICE_CACHE`, `LATTICE_TRACE`) overflow the slide
+  mono keys (`FEYBON_THEME`, `FEYBON_CACHE`, `FEYBON_TRACE`) overflow the slide
   right edge. At the region crop, the last characters render as garbled/corrupted
-  glyphs (`LATTICESTRENE`, `LATTICE_OACHE`, `LATTICE_URACE`) — this is not simple
+  glyphs (`FEYBONSTRENE`, `FEYBON_OACHE`, `FEYBON_URACE`) — this is not simple
   clipping but character-level glyph corruption at the slide boundary (adjacent
   character bitmaps overprint at the pixel boundary). Root cause confirmed in CSS
   L218: `grid-template-columns:3.4375cqi 20.3125cqi 1fr auto` — the `auto` 4th

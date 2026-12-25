@@ -35,7 +35,7 @@ async function seed(page: Page) {
 	await page.addInitScript((key) => {
 		try {
 			if (!sessionStorage.getItem('e2e-seeded')) {
-				localStorage.setItem('lattice-db-or-key', key);
+				localStorage.setItem('feybon-db-or-key', key);
 				sessionStorage.setItem('e2e-seeded', '1');
 			}
 		} catch {
@@ -98,7 +98,7 @@ test('@gecko the Stage popup: a hostile deck cannot read the key', async ({ page
 	const popup = context.waitForEvent('page');
 	await launcher.click();
 	const stage = await popup;
-	await expect(stage.locator('#latt-film .lattice').getByText('Probe body text.')).toBeAttached({ timeout: 60_000 });
+	await expect(stage.locator('#fey-film .feybon').getByText('Probe body text.')).toBeAttached({ timeout: 60_000 });
 	// The popup's own `load` event: it fires once every image the document started has loaded or
 	// failed. (Its images never report per-image events to a settle helper; measured, they stay
 	// `complete: false` with neither event, while the window still loads.)
@@ -133,7 +133,7 @@ for (const [format, label] of [
 
 test('@gecko Library scene art: an imported motion package cannot read the key', async ({ page }) => {
 	const beacons = await seed(page);
-	const leak = (tag: string) => `top.__byokLeak=(top.__byokLeak||[]).concat('${tag}:'+localStorage.getItem('lattice-db-or-key'))`;
+	const leak = (tag: string) => `top.__byokLeak=(top.__byokLeak||[]).concat('${tag}:'+localStorage.getItem('feybon-db-or-key'))`;
 	// A valid scene whose drawing carries the handler vectors an SVG can hold.
 	const spec = { source: 'svg', duration: 4000, hero: 1, asset: 'route.svg', elements: [{ id: 'p', pathRef: 'p1', motion: [{ verb: 'draw', span: 1 }] }] };
 	const art =

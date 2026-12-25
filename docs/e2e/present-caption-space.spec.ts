@@ -4,7 +4,7 @@ import { expect, gotoStudio, test, typeDeck } from './studio-fixture';
 // which fades it out, never resize the presented slide. Turning captions off or on adds or removes the band, and
 // resizes the slide once, never through an animated height (owner, 2026-11-20). The band used to grow from 0 at Play
 // and fold at Pause, so the slide shrank and grew back, and its frame rescaled at every Play and every slide's start.
-// On an iPhone, with Guide on, that rescale of a 4K deck reloaded the tab. stage-chrome.js `.latt-cc-band`.
+// On an iPhone, with Guide on, that rescale of a 4K deck reloaded the tab. stage-chrome.js `.fey-cc-band`.
 //
 // No voice and no key: with the voice off, Present runs its estimate clock and still fills the caption band.
 const deck = `---
@@ -48,14 +48,14 @@ test('Play and Pause never resize the presented slide @crosswidth @webkit-phone 
 		const r = el.getBoundingClientRect();
 		return { w: Math.round(r.width), h: Math.round(r.height) };
 	});
-	const band = dialog.locator('.latt-cc-band');
+	const band = dialog.locator('.fey-cc-band');
 	const resizes = () => page.evaluate(() => (window as Window & { __slideResizes?: number }).__slideResizes ?? -1);
 	const size = () => slide.evaluate((el) => ({ w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) }));
 
 	await page.getByRole('button', { name: 'Play the presentation' }).click();
 	// Shown, carrying words, and its fade finished: everything Play changes has happened.
 	await expect(band).toHaveAttribute('data-shown', '1');
-	await expect(band.locator('.latt-cc-track')).toHaveText(/\S/, { timeout: 15000 });
+	await expect(band.locator('.fey-cc-track')).toHaveText(/\S/, { timeout: 15000 });
 	await expect(band).toHaveCSS('opacity', '1');
 	expect(await size(), 'the slide keeps its size when the caption fades in').toEqual(before);
 	expect(await resizes(), 'the slide was never resized on the way').toBe(0);

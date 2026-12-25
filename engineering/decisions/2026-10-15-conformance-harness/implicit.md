@@ -17,7 +17,7 @@ Method and coverage:
 | bab56131 | EXCLUDED | perf (keyword "drop" matched) | - | - |
 | b06fb1a4 | Studio-app | every model spend is priced by the model and capped | I-app-behavior | P |
 | 7912dd70 | Slide-modifier | a semantic tone's rail/glow draws on auto-split pages | A-split-page-loses-X | Y |
-| 7a298864 | Exporter | .lattice carries every asset the deck names | B-second-path-diverges | Y |
+| 7a298864 | Exporter | .feybon carries every asset the deck names | B-second-path-diverges | Y |
 | 5d8586c3 | Studio-app | chat cost readout covers every tool the turn can call | I-app-behavior | N |
 | c59bc861 | Plugin | per-plugin lists in specs track the plugin registry (avatars missing) | H-hand-list-or-stale-generated | Y |
 | ef3dda4c | Layout | bucket gallery regenerated when a layout is added | H-hand-list-or-stale-generated | Y |
@@ -37,7 +37,7 @@ Method and coverage:
 | 5baa803f | Generated-artifact | bless refreshes every WebP derived from a blessed gallery PDF | H-hand-list-or-stale-generated | P |
 | 4a1faf96 | Exporter | Marp bundle HTML checks parse front-matter fences like the engine | F-parse-edge | N |
 | dc3eefae | EXCLUDED | measurement/feature (keyword "parity" matched) | - | - |
-| ea9770d2 | Package | installed @laticent/lattice runs (missing module, skipped transforms) | B-second-path-diverges | Y |
+| ea9770d2 | Package | installed @laticent/feybon runs (missing module, skipped transforms) | B-second-path-diverges | Y |
 | ddf58e2a | Studio-app | iOS mic needs record audio session | I-app-behavior | N |
 | 87ed678c | Gate/CI | bless reads full gate report (stdout truncated) | G-gate-blind-or-vacuous | N |
 | b6e4a164 | Exporter | picture .pptx is schema-valid; control chars safe | B-second-path-diverges | Y |
@@ -288,45 +288,45 @@ Kind tags: Layout, Chart, Diagram, Palette, Finish, Modifier, Deck-setting, Expo
 | fonts:112 | Render-surface | color emoji font present on owned paths |
 | fonts:147 | Layout × font | caps centered in mono |
 | fonts:156 | Render-surface | no layout jump after font load |
-| lattice-internals:6 | Render-surface | preview == export for page number/progress/proof colors |
-| lattice-internals:34 | Generated-artifact | manifest sample edit regenerates bucket gallery |
-| lattice-internals:59 | Generated-artifact | dist/lattice.js schema == manifest schema |
-| lattice-internals:82 | Generated-artifact | generated files built before bundle |
-| lattice-internals:107 | Generated-artifact | goldens fresh before trusting diff |
-| lattice-internals:154 | Layout manifest | slot selector describes authoring input |
-| lattice-internals:180 | Palette | legacy --fs-* names retired |
-| lattice-internals:206 | Narration | narration timing covers every stage |
-| lattice-internals:233 | Narration | dwell == narration |
-| lattice-internals:257 | Render path | transforms in shared kernel (HARD RULE #1) |
-| lattice-internals:281 | Chart | observer scope bounded |
-| lattice-internals:298 | Diagram × palette | no Mermaid hardcoded default colors escape palette |
-| lattice-internals:327 | Layout | liftSlotLabel idempotent |
-| lattice-internals:344 | Layout variant | image museum doesn't inherit anchor border |
-| lattice-internals:368 | Render-surface | non-canonical previews get section geometry and font |
-| lattice-internals:425 | Layout | layouts set their own line-height |
-| lattice-internals:450 | Render-surface (emulator) | list nesting depth >2 supported |
-| lattice-internals:473 | Deck-setting | style: front matter applies (one path only) |
-| lattice-internals:501 | Diagram × size | Mermaid scales on 4K in VS Code |
-| lattice-internals:528 | Render-surface × size | docs preview/export 4K not oversized |
-| lattice-internals:556 | Render-surface (WebKit) | :root tokens relocated so mobile WebKit works |
-| lattice-internals:595 | Render-surface × input | every surface takes every input device |
-| lattice-internals:621 | Render-surface × input | pinch never turns the deck |
-| lattice-internals:656 | Env | JS default param types |
-| lattice-internals:673 | Render-surface (reader) × layout | card eyebrow projected |
-| lattice-internals:691 | Render-surface (reader) × layout | video lead projected |
-| lattice-internals:706 | Render-surface (reader) × layout | media prose projected |
-| lattice-internals:725 | Render-surface (reader) | video inside prose column |
-| lattice-internals:742 | Render-surface (reader) | subtitle after heading |
-| lattice-internals:760 | Render-surface (reader) | key insight / below-note projected |
-| lattice-internals:787 | Render-surface (preview) | image slide doesn't jump on load |
-| lattice-internals:901 | Render-surface × dark | video poster doesn't flash light |
-| lattice-internals:923 | Render-surface | heading doesn't jump after slide change |
-| lattice-internals:961 | Render-surface | tapping video poster plays |
-| lattice-internals:977 | Exporter (player) | tapping a link keeps the deck |
-| lattice-internals:991 | Layout (masthead) | code/prose after heading not lifted into masthead |
-| lattice-internals:1006 | Palette (generation) | G-gen merge source rule |
-| lattice-internals:1029 | Parser | `$&` in author text is literal |
-| lattice-internals:1048 | Env | emulator file citation |
+| feybon-internals:6 | Render-surface | preview == export for page number/progress/proof colors |
+| feybon-internals:34 | Generated-artifact | manifest sample edit regenerates bucket gallery |
+| feybon-internals:59 | Generated-artifact | dist/feybon.js schema == manifest schema |
+| feybon-internals:82 | Generated-artifact | generated files built before bundle |
+| feybon-internals:107 | Generated-artifact | goldens fresh before trusting diff |
+| feybon-internals:154 | Layout manifest | slot selector describes authoring input |
+| feybon-internals:180 | Palette | legacy --fs-* names retired |
+| feybon-internals:206 | Narration | narration timing covers every stage |
+| feybon-internals:233 | Narration | dwell == narration |
+| feybon-internals:257 | Render path | transforms in shared kernel (HARD RULE #1) |
+| feybon-internals:281 | Chart | observer scope bounded |
+| feybon-internals:298 | Diagram × palette | no Mermaid hardcoded default colors escape palette |
+| feybon-internals:327 | Layout | liftSlotLabel idempotent |
+| feybon-internals:344 | Layout variant | image museum doesn't inherit anchor border |
+| feybon-internals:368 | Render-surface | non-canonical previews get section geometry and font |
+| feybon-internals:425 | Layout | layouts set their own line-height |
+| feybon-internals:450 | Render-surface (emulator) | list nesting depth >2 supported |
+| feybon-internals:473 | Deck-setting | style: front matter applies (one path only) |
+| feybon-internals:501 | Diagram × size | Mermaid scales on 4K in VS Code |
+| feybon-internals:528 | Render-surface × size | docs preview/export 4K not oversized |
+| feybon-internals:556 | Render-surface (WebKit) | :root tokens relocated so mobile WebKit works |
+| feybon-internals:595 | Render-surface × input | every surface takes every input device |
+| feybon-internals:621 | Render-surface × input | pinch never turns the deck |
+| feybon-internals:656 | Env | JS default param types |
+| feybon-internals:673 | Render-surface (reader) × layout | card eyebrow projected |
+| feybon-internals:691 | Render-surface (reader) × layout | video lead projected |
+| feybon-internals:706 | Render-surface (reader) × layout | media prose projected |
+| feybon-internals:725 | Render-surface (reader) | video inside prose column |
+| feybon-internals:742 | Render-surface (reader) | subtitle after heading |
+| feybon-internals:760 | Render-surface (reader) | key insight / below-note projected |
+| feybon-internals:787 | Render-surface (preview) | image slide doesn't jump on load |
+| feybon-internals:901 | Render-surface × dark | video poster doesn't flash light |
+| feybon-internals:923 | Render-surface | heading doesn't jump after slide change |
+| feybon-internals:961 | Render-surface | tapping video poster plays |
+| feybon-internals:977 | Exporter (player) | tapping a link keeps the deck |
+| feybon-internals:991 | Layout (masthead) | code/prose after heading not lifted into masthead |
+| feybon-internals:1006 | Palette (generation) | G-gen merge source rule |
+| feybon-internals:1029 | Parser | `$&` in author text is literal |
+| feybon-internals:1048 | Env | emulator file citation |
 | marp:6 | Exporter (Marp) | both marp-pre forms handled |
 | marp:23 | Exporter (Marp) | emoji not rewritten to img (#29) |
 | marp:51 | Exporter (Marp) | spot vs global class semantics |
@@ -474,7 +474,7 @@ Defects by kind: Studio-app 22 · Exporter 16 · Gate/CI 13 (+Gate 3) · Layout 
 | 2325-p3-heatmap-gallery-clips-content-on-p3-p4 | D | Layout (heatmap gallery) | gallery does not clip; baseline not falsely clean |
 | 2326-p1-webkit-sizes-sequence-and-xychart-svg-box | D | Diagram × WebKit | sequence/xychart labels same baseline in WebKit |
 | 2327-p2-rebuild-stale-committed-pdfs | D | Generated-artifact | committed PDFs fresh |
-| 2327-p3-lattice-lint-is-not-a-command | D | Generated-artifact (messages) | warnings point at real commands |
+| 2327-p3-feybon-lint-is-not-a-command | D | Generated-artifact (messages) | warnings point at real commands |
 | 2328-p1-lint-body-boundary-from-markdown-it-tokens | T | Parser (lint) | one markdown-it model for axis boundary |
 | 2328-p2-gantt-axis-name-and-spoken-window | F | Chart (gantt) | — |
 | 2328-p3-narration-inline-comment-and-over-cap-lint | D | Parser (lint) | axis grammar gaps closed |
@@ -573,7 +573,7 @@ Defects by kind: Studio-app 22 · Exporter 16 · Gate/CI 13 (+Gate 3) · Layout 
 | 2441-p2-exported-player-guide-lead | D | Exporter (player) | Guide lead parity with Present |
 | 2441-p2-mermaid-guide | D | Diagram × Guide | Mermaid gets Guide walk |
 | 2443-p3-present-voice-button-says-aria-for-every-cloud-voice | D | Studio-app | voice button names voice |
-| 2447-p1-verify-studio-webpage-export-into-lattice-video | V | Exporter (webpage→video) | — |
+| 2447-p1-verify-studio-webpage-export-into-feybon-video | V | Exporter (webpage→video) | — |
 | 2447-p2-ship-the-cli-skill-in-the-claude-code-plugin | F | Package | — |
 | 2453-p2-compose-spark-popup | F | Studio-app | — |
 | 2453-p3-cache-rough-ink-paths | T | Render-surface | perf cache |
@@ -685,7 +685,7 @@ Defects by kind: Studio-app 22 · Exporter 16 · Gate/CI 13 (+Gate 3) · Layout 
 | 2687-p8-compose-inline-kind-panel | F | Studio-app (Compose) | — |
 | 2689-p2-palette-audit-nondeterministic | D | Generated-artifact (palette-audit PDF) | one commit renders one way |
 | 2690-p1-chart-model-phase-2-reader | F | Chart (authoring model) | — |
-| 2691-p2-chat-tools-that-act-on-lattice | X | Studio-app (chat) | — |
+| 2691-p2-chat-tools-that-act-on-feybon | X | Studio-app (chat) | — |
 | 2691-p3-architect-names-a-layout-in-code | D | Studio-app (chat) | Architect never names layout in code |
 | 2692-p2-inline-span-bench-scenario | T | Gate (bench) | inline-span scenario |
 | 2692-p3-phone-shape-for-inline-specs | V | Studio-app (phone) | inline specs phone case |

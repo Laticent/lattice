@@ -111,7 +111,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 - **Symptom:** A slide whose photo is an **SVG file** (`![bg](photo.svg)` or an inline `![](photo.svg)`) renders perfectly in poppler (CI rasterization, desktop viewers) but breaks in iOS Safari's built-in PDF viewer and other Quartz-based viewers: the image draws only partially (a top band) or the photo column is dropped entirely, showing bare canvas. Other SVG placements on the same device can draw fine — the failure is construct-specific (clipped/cropped placements), not SVG-wholesale. First observed on-device reviewing the full-coverage gallery (#690).
 - **Cause:** Chromium prints an SVG `<img>`/`background-image` into the vector PDF as shading patterns and transparency groups; the clipped/cover placements emit combinations Quartz mishandles (the same viewer-strictness family as the `mask-image` gotcha above). Poppler renders them correctly, which is why single-renderer verification never caught it.
-- **Mitigation:** Since #690 landed, **lattice rasterizes SVG `<img>`/`background-image` references at export time by default** — each unique SVG becomes a 2× PNG twin (a plain image XObject, the universally supported construct) swapped into the loaded page before `page.pdf()`. Inline `<svg>` (Mermaid, charts, logo marks) stays vector. Opt out with `--keep-vector-images` if you need the vector construct and control the viewers. For decks rendered by other paths (marp-cli), prefer raster assets (`.jpg`/`.png` twins), as the baseline gallery does (#681).
+- **Mitigation:** Since #690 landed, **feybon rasterizes SVG `<img>`/`background-image` references at export time by default** — each unique SVG becomes a 2× PNG twin (a plain image XObject, the universally supported construct) swapped into the loaded page before `page.pdf()`. Inline `<svg>` (Mermaid, charts, logo marks) stays vector. Opt out with `--keep-vector-images` if you need the vector construct and control the viewers. For decks rendered by other paths (marp-cli), prefer raster assets (`.jpg`/`.png` twins), as the baseline gallery does (#681).
 - **Triggered by:** Any deck embedding `.svg` images, opened on an iPhone/iPad or macOS Preview — which is exactly where a shared `/gallery.pdf` link gets opened first.
 - **Removable when:** Quartz gains parity with poppler/Skia for Chromium's SVG-image print constructs. No timeline; treat SVG-in-PDF as a portability hazard.
 - **Commits:** The pdf-export-portability branch (#690); the deck-side raster twins landed in #681.
@@ -170,7 +170,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Symptom:** A player-side feature written as "read the deck's `pace:` / `lang:`
   / any front-matter key at runtime" silently gets nothing.
 - **Cause:** `assemblePlayer` strips every `<script>` that is not the manifest
-  envelope, so the `application/lattice-front-matter` block the render emits never
+  envelope, so the `application/feybon-front-matter` block the render emits never
   reaches the shipped file. A standalone artifact also has no workspace preset to
   fall back on.
 - **Fix:** resolve it at ASSEMBLY and bake the value in
@@ -187,7 +187,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** the player cannot ship `light-dark()` (it does not exist before
   WebKit 17.5), so `themeDualMode` collapses every pair to its light arm and
   re-emits the dark values as a flat `:root[data-lp-scheme=dark]` block. That is a
-  faithful emulation of a *document-level* scheme only. Lattice also pins the scheme
+  faithful emulation of a *document-level* scheme only. Feybon also pins the scheme
   per SLIDE — `section.dark`, `.light`, `.color-light`, `.print` set `color-scheme`
   on the section, which is what `light-dark()` actually resolves against — and
   collapsing the function away erased those pins. A `.dark` slide then took the
@@ -293,7 +293,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   A pair written straight into a real property (`box-shadow`, `background`,
   `background-image`, `border`, `fill`) is in neither set: the base keeps the light arm and
   nothing anywhere restores the dark one. 18 such declarations across 14 rules in
-  `dist/lattice.css`. The kanban card is the clearest case — its four-layer elevation recipe
+  `dist/feybon.css`. The kanban card is the clearest case — its four-layer elevation recipe
   uses DIFFERENT layers per canvas (a contact shadow in light, an inset top rim in dark, the
   inapplicable layer resolving to `transparent`), so the light-only export ships a card with
   the shadow that does not read on near-black and without the rim that does.
@@ -356,7 +356,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `split-panel watermark` slide the running header and footer paint the CANVAS's muted ink
   while sitting on the accent rail — 1.45:1 on `examples/gallery-jargon.md` p14 after the
   toggle, invisible — even though `section.split-panel.watermark :is(header, footer) {color:
-  var(--on-accent)}` is right there in `dist/lattice.css` and the PDF obeys it. The same
+  var(--on-accent)}` is right there in `dist/feybon.css` and the PDF obeys it. The same
   silence covers the `code`/`pre` chip inside a section and the list styling on `cards-grid`,
   `cards-stack` and `closing`.
 - **Cause:** `minifyCss` tightened whitespace on BOTH sides of every `:`. To the left of a
@@ -430,7 +430,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## `--strip-notes` shipped the note anyway — in the `.pptx`, and in the raster PDF's sidecar
 
-- **Symptom:** `lattice deck.md out.pptx --strip-notes` produces a file whose
+- **Symptom:** `feybon deck.md out.pptx --strip-notes` produces a file whose
   `ppt/notesSlides/*.xml` still carries the speaker text, where PowerPoint shows it to
   anyone who opens the file. Same flag, same deck, `--raster` or `--paper`: the
   `<out>.notes.txt` sidecar carries it too, and the run's own log line claims "3 slides
@@ -457,16 +457,16 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   pressing `n` in Present view still slides up a 65px sheet reading "No notes for this
   slide." The recipient learns the deck had notes — which is what the flag exists to prevent.
 - **Cause:** `player-core.mjs` hid the notes BUTTON when the file carried no
-  `aside.lattice-notes`, but left the panel in the layout and the `n` key handler live.
+  `aside.feybon-notes`, but left the panel in the layout and the `n` key handler live.
 - **Fix:** `hasNotes` gates the button, the panel and the key together. Verified on a real
   browser, not a harness (HARD RULE #23): panel `display:none`, `n` inert, 0px.
   `lib/export/player-core.mjs`.
-- **A second tell in the same class, found by review:** the `lattice-doc` envelope's `notes`
+- **A second tell in the same class, found by review:** the `feybon-doc` envelope's `notes`
   field was `!STRIP_NOTES` — set from the FLAG, not from the artifact. It sits in plain base64
   at the bottom of the shared file, so a deck that never had a note said `true` and only a
   stripped one said `false`: a one-bit answer to "were there notes here?". It now reads the
   materialized array, so both cases say `false`. Two writers, both changed —
-  `lattice.js` and `docs/src/components/studio/share-export.ts`.
+  `feybon.js` and `docs/src/components/studio/share-export.ts`.
 - **A third tell in the same class, now closed (#1985).** Stripping used to remove the comment
   NODE from already-rendered HTML and leave the whitespace around it, so re-rendering the deck's
   own embedded source and diffing showed a one-byte-per-slide residue naming WHICH slides
@@ -476,7 +476,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   two words in `a<!-- n -->\nb`. Instead `--strip-notes` scrubs the SOURCE and renders that —
   removing the comment before markdown-it ever sees it, which is how `directives.js` has always
   kept a consumed directive from leaving a trace. Costs one extra engine render on this flag's
-  path only. Both writers changed, so the two paths stay in step — `lattice.js`
+  path only. Both writers changed, so the two paths stay in step — `feybon.js`
   ("PASS 2") and the Studio's Webpage export, whose half of the measurement lives in
   `docs/src/components/studio/strip-notes-guard.ts` (loaded on demand from `share-export.ts`;
   it is off the studio route's eager bundle deliberately). Pinned by
@@ -642,7 +642,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## The PDF's embedded source was scrubbed under a cut measured on a different document
 
-- **Symptom:** none yet, on any deck in this tree — which is the point of the entry. `lattice
+- **Symptom:** none yet, on any deck in this tree — which is the point of the entry. `feybon
   deck.md out.pdf --embed-source --strip-notes` attaches Markdown cut under a boundary that was
   chosen by rendering something else, so on the deck where the two disagree the attachment either
   re-imports restructured or keeps the one-byte residue the flag exists to remove, and nothing
@@ -655,7 +655,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `md` anyway was not. The fidelity guard never saw the attached document.
 - **Fix:** `notesCore.measureScrubBoundary` in `lib/authoring/notes-core.js`, three steps
   cheapest-first, because the expensive one is reached by no deck here. (`attachmentCut()` in
-  `lattice.js` is now just the call site that supplies the two documents and injects the
+  `feybon.js` is now just the call site that supplies the two documents and injects the
   scrub and the render — the decision moved into the kernel so its branches could be asserted
   against synthetic documents, which needs no deck whose pre-render moves a comment's own
   neighbors. No such deck was ever found.) (1) `md === rawMd` — the measurement is *of* this
@@ -680,15 +680,15 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   the pragma is prepended to it.
 - **Cause:** the engine consumes only its own KNOWN directives; every other `key: value`
   comment survives into the rendered section, and `noteBodiesFromHtml` lifts any surviving
-  comment as a speaker note. Lattice's own pragmas are not Marpit's, so the
+  comment as a speaker note. Feybon's own pragmas are not Marpit's, so the
   `MAGIC_COMMENT_MATCHERS` exclusion set — copied verbatim from Marpit and locked there by a
   parity test — never covered them.
-- **Fix:** a separate `LATTICE_PRAGMA_MATCHERS` set beside it, covering `tier:`,
+- **Fix:** a separate `FEYBON_PRAGMA_MATCHERS` set beside it, covering `tier:`,
   `galleryAuthored:` and the comment form of the `color-mode:` register. Every matcher is
   VALUE-CONSTRAINED where a prose reading is possible (`tier:` takes only the three tier
   names), because over-stripping is the expensive failure: it eats a real note silently and
   the author has no way to tell what ate it. `lib/authoring/notes-core.js` ›
-  `isLatticePragma`.
+  `isFeybonPragma`.
 
 ## A Studio PDF drew a pill over the end of its caption
 
@@ -725,7 +725,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   three of `split-envelope` (52 pages, portrait) were byte-identical.
 - **Cause:** the PDF writer photographs what it does not draw as vectors (pipeline.md § 4a0),
   and caps a photo at 2560 px on the long edge. On a 4K slide the CLI's camera
-  (`lattice.js`, the `__latticePdfPhoto` binding) gets there by setting Chrome's
+  (`feybon.js`, the `__feybonPdfPhoto` binding) gets there by setting Chrome's
   `deviceScaleFactor` to 0.667 and taking a screenshot. A screenshot at that fractional scale
   is not deterministic when the machine is busy: content streams, fonts and vectors are
   identical across runs, and only the page's photo XObject differs, in the anti-aliasing of

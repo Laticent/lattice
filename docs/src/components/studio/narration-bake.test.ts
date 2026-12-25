@@ -599,7 +599,7 @@ describe('bakeNarration — complete, or nothing', () => {
 describe('the auto-glossary section is trimmed, so the projection narrates — as it does in Present and the CLI', () => {
 	// `glossary: auto` makes the renderer append a slide the SOURCE does not contain, so a
 	// projection taken from the render runs one entry long. That used to stand the projection down
-	// and narrate the markdown flatten, while `lattice video` narrated the projection: the same deck
+	// and narrate the markdown flatten, while `feybon video` narrated the projection: the same deck
 	// said different words on the two paths (engineering/pipeline.md §6).
 	// Now the ONE kernel (`withoutAutoGlossary`) trims the glossary's entry for every narrator —
 	// `projectDeckScript` (which Present reads), this bake, and the CLI — and nobody narrates it.

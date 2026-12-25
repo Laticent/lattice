@@ -48,7 +48,7 @@ Speed is a separate localStorage key, not part of the selection (`:174`).
 - **Export bake.** `bakeNarration` (`narration-bake.ts:655`) runs `BAKE_CONCURRENCY = 3` workers
   (`:513`) over `synthFor` (`voice-model.js:1775`). That bypasses `startRequest`, so the bake does
   not join in-flight live requests (`:1841`).
-- **CLI** `lattice video --narrate` runs Node Kokoro, one `await` per sentence
+- **CLI** `feybon video --narrate` runs Node Kokoro, one `await` per sentence
   (`lib/export/narrate-kokoro.mjs:76`).
 
 **Failure handling.**
@@ -203,7 +203,7 @@ branch stays open on that issue.
 ## 5. Packing sentences into one request, then cutting them apart
 
 The idea: send several sentences in one request, then cut the audio back into one clip per
-sentence, so the cache, the LTT (Lattice timing track) one-clip-per-cue rule and the per-sentence
+sentence, so the cache, the LTT (Feybon timing track) one-clip-per-cue rule and the per-sentence
 re-timing all hold.
 
 **What it could buy.**

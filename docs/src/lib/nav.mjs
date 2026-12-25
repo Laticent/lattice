@@ -43,7 +43,7 @@ export function contentNav(url) {
 		},
 		{ label: 'Layouts', href: url('layouts/'), match: ['layouts'], desc: 'Every layout, live' },
 		{ label: 'Features', href: url('features/'), match: ['features'], desc: 'What the engine does' },
-		{ label: 'Comparison', href: url('comparison/'), match: ['comparison'], desc: 'Lattice vs the field' },
+		{ label: 'Comparison', href: url('comparison/'), match: ['comparison'], desc: 'Feybon vs the field' },
 	];
 }
 
@@ -73,7 +73,7 @@ export function appsNav(url) {
 // one ⌘K query away (`searchOnly`) and drawn as cards on the home page.
 export function catalogNav(url) {
 	return [
-		{ label: 'Libraries', href: url('libraries/'), match: ['libraries'], desc: 'The parts Lattice is built from' },
+		{ label: 'Libraries', href: url('libraries/'), match: ['libraries'], desc: 'The parts Feybon is built from' },
 		{ label: 'Plugins', href: url('plugins/'), match: ['plugins'], desc: 'New syntax for any slide' },
 	];
 }
@@ -143,8 +143,8 @@ export function pluginsNav(url) {
 // listed until it is ratified and published.
 export function specsNav(url) {
 	return [
-		{ label: 'LFM 1.0', href: url('spec/lfm/'), match: ['spec/lfm'], pkg: '@laticent/lattice', desc: 'The Markdown dialect decks are written in', cta: 'Read the spec' },
-		{ label: 'Diagnostic Protocol', href: url('spec/diagnostics/'), match: ['spec/diagnostics'], pkg: '@laticent/lattice', desc: 'Findings and fixes a linter reports', cta: 'Read the spec' },
+		{ label: 'LFM 1.0', href: url('spec/lfm/'), match: ['spec/lfm'], pkg: '@laticent/feybon', desc: 'The Markdown dialect decks are written in', cta: 'Read the spec' },
+		{ label: 'Diagnostic Protocol', href: url('spec/diagnostics/'), match: ['spec/diagnostics'], pkg: '@laticent/feybon', desc: 'Findings and fixes a linter reports', cta: 'Read the spec' },
 		{ label: 'LTT 1.0', href: url('spec/ltt/'), match: ['spec/ltt'], pkg: '@laticent/battuta', desc: 'When each word of a narration is spoken', cta: 'Read the spec' },
 	];
 }

@@ -1,5 +1,5 @@
 // The /libraries/battuta/ demo's model: a three-slide deck's narration, written as an LTT file by the
-// same steps Lattice's export takes (lib/core/ltt-deck.mjs `deckLtt`), then read back with the
+// same steps Feybon's export takes (lib/core/ltt-deck.mjs `deckLtt`), then read back with the
 // real library. Cadenza estimates each slide's timing; @laticent/battuta holds it, checks it, packs it
 // and answers "what is on screen at this moment". Kept here, out of the page, so a unit test
 // (battuta-demo.test.ts) pins what the page shows.

@@ -26,7 +26,7 @@ Steps 1-5 done: codemod + map, report-only gate, brand constant, old fence rule 
 1. **P1 · merge main after #4524**, then the whole-tree apply (`--apply`)
 2. **P2 · regenerate in the same commit**: role-card stamps, icon font, coverage, biome import order, every deterministic `*.generated.*`, the html-player golden, consent and lens digests
 3. **P3 · build, lint, `npm test` green**; second apply changes 0 bytes
-4. **P4 · push, checkpoint, send the desk `S0 done <sha>`**; sign with `FEYBON_ACTOR="$LATTICE_ACTOR"` after the apply
+4. **P4 · push, checkpoint, send the desk `S0 done <sha>`**; sign with `FEYBON_ACTOR="$FEYBON_ACTOR"` after the apply
 
 ## Gotchas met
 - Session start: `build-ui-kit.mjs` SIGBUS from a half-installed `docs/node_modules`; `cd docs && npm ci` fixes it (engineering/gotchas/docs-site.md).

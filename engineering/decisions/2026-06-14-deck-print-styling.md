@@ -89,7 +89,7 @@ recorded via the bench's print re-place tier (`test/benchmark/engine-bench.mjs`,
   assembler's handout path draws the note text (jsPDF) from the shared `notesCore` boundary.
   Added as the "Notes" layout. Desktop routes N-up/handout through the PDF (the vector
   one-slide-per-page path can't grid or add a notes band).
-- **CLI `--paper`.** `lattice --paper auto|letter|legal|a4` (+ `--orientation`) bakes a paper
+- **CLI `--paper`.** `feybon --paper auto|letter|legal|a4` (+ `--orientation`) bakes a paper
   MediaBox into the Node PDF export, reusing `resolvePrintSheet`/`fitSlideOnSheet` from the
   kernel. Vector `@page`-zoom was rejected: Chromium drops the per-slide page break once a
   scaled slide no longer fills the sheet (portrait packs 2-up), so the CLI paper-fit rasterizes
@@ -97,7 +97,7 @@ recorded via the bench's print re-place tier (`test/benchmark/engine-bench.mjs`,
 
 To share the geometry with the Node CLI (HARD RULE #1), the print-sheet kernel moved to the
 pure ESM `lib/core/print-sheet.mjs`; `deck-preview.js` re-exports it (browser importers
-unchanged) and `lattice-emulator.js` `require`s it. Demo: `examples/print-handouts.md`.
+unchanged) and `feybon-emulator.js` `require`s it. Demo: `examples/print-handouts.md`.
 
 **Deferred still:** nothing from this note — the swimlane is complete.
 
@@ -121,7 +121,7 @@ unchanged) and `lattice-emulator.js` `require`s it. Demo: `examples/print-handou
 > (`base.modifiers.css`); categorical **texture** fills re-scoped from the a11y set
 > to print (`base.print-textures.css` — pie/funnel/Mermaid/pie-slice + radar
 > dash-arrays + status glyphs); a Mermaid `forcePrint` themeVars bake
-> (`lattice-emulator.js`) for its offline-baked node text/lines; the journey
+> (`feybon-emulator.js`) for its offline-baked node text/lines; the journey
 > component's `:root`-derived ramp re-resolved on `section.print.journey`; the
 > `--print` engine flag; and a **contrast gate** asserting the band vs white
 > (`test/unit/palette/contrast.test.js`). Demo: `examples/print-mode.md`.
@@ -270,12 +270,12 @@ Everything below follows from those three.
 
 ## The architecture already has the shape we need
 
-Lattice's colour model is a **token band selected by a mode**:
+Feybon's colour model is a **token band selected by a mode**:
 
 - The screen model swaps a **light** and a **dark** band through CSS
   `color-scheme` + `light-dark(L, D)` (`palettes/indaco.css:94`). Author flips
   whole-deck dark via `style: ":root{color-scheme:dark}"`.
-- `section.dark` (in `lattice.css`) remaps the *main* tokens to a `--dark-*`
+- `section.dark` (in `feybon.css`) remaps the *main* tokens to a `--dark-*`
   band (`palettes/indaco.css:170`) so the same layout structure reskins for a
   dark canvas — cover/divider/closing.
 
@@ -382,7 +382,7 @@ piece).**
 1. Add a `--print-*` band to each palette (`palettes/*.css`), mirroring the
    `--dark-*` band's structure.
 2. Add a `print` mode that remaps main tokens to `--print-*` — a `section`-level
-   rule in `lattice.css` (sibling to `section.dark`) gated by an explicit
+   rule in `feybon.css` (sibling to `section.dark`) gated by an explicit
    trigger (front-matter `mode: print` and/or an export option), **not**
    `@media print`.
 3. Resolve the category-ramp → lightness+pattern mapping (SVG pattern fills for
@@ -429,7 +429,7 @@ fixed on these points:
   property); front-matter `mode: print` is the optional convenience for authors
   who always print B&W.
 - **CLI parity → engine `--print` flag, CLI *and* web.** The print band is an
-  engine render option (a `--print` flag), reachable from both the `lattice` CLI
+  engine render option (a `--print` flag), reachable from both the `feybon` CLI
   and the Drawing Board, honouring the shared-kernel rule (`CLAUDE.md` HARD
   RULE #1) — the mode lives in the engine, not the UI.
 

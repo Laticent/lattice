@@ -14,7 +14,7 @@ bullet is an assertion about that render:
 SOC 2 evidence `[!]` rejected.
 ```
 
-- renders `<span class="state fail state-empty lat-state" role="img" aria-label="no"></span>`
+- renders `<span class="state fail state-empty fey-state" role="img" aria-label="no"></span>`
 - omits `<code>[!]</code>`
 - detect true
 
@@ -24,7 +24,7 @@ SOC 2 evidence `[!]` rejected.
 SOC 2 evidence `@check{fail}` rejected.
 ```
 
-- renders `<span class="state fail state-empty lat-state" role="img" aria-label="no"></span>`
+- renders `<span class="state fail state-empty fey-state" role="img" aria-label="no"></span>`
 - omits `<code>@check`
 - detect true
 
@@ -34,7 +34,7 @@ SOC 2 evidence `@check{fail}` rejected.
 Audit `@check{partly}` done.
 ```
 
-- renders `class="state warn state-half lat-state"`
+- renders `class="state warn state-half fey-state"`
 - omits `<code>@check`
 - detect true
 
@@ -44,7 +44,7 @@ Audit `@check{partly}` done.
 Status `@check{yes, label=Residency}` today.
 ```
 
-- renders `<span class="lat-pill" data-shape="pill"><span class="lat-pill-lead"><span class="state pass state-full lat-state" role="img" aria-label="yes"></span></span>Residency</span>`
+- renders `<span class="fey-pill" data-shape="pill"><span class="fey-pill-lead"><span class="state pass state-full fey-state" role="img" aria-label="yes"></span></span>Residency</span>`
 - detect true
 
 ## a quoted label keeps its comma
@@ -54,7 +54,7 @@ Status `@check{yes, label=Residency}` today.
 ```
 
 - renders `</span></span>Audit, EU</span>`
-- renders `class="state fail state-empty lat-state"`
+- renders `class="state fail state-empty fey-state"`
 - detect true
 
 ## a size is the pill's size
@@ -63,8 +63,8 @@ Status `@check{yes, label=Residency}` today.
 Status `@check{yes, label=Residency, lg}` and `@check{no, sm}` today.
 ```
 
-- renders `<span class="lat-pill" data-shape="pill" data-size="lg"><span class="lat-pill-lead">`
-- renders `<span data-size="sm" class="state fail state-empty lat-state"`
+- renders `<span class="fey-pill" data-shape="pill" data-size="lg"><span class="fey-pill-lead">`
+- renders `<span data-size="sm" class="state fail state-empty fey-state"`
 - detect true
 
 ## a size the pill does not have stays code
@@ -83,7 +83,7 @@ Status `@check{yes, label=Residency, lg}` and `@check{no, sm}` today.
 ```
 
 - renders `<code>@check{maybe}</code>`
-- omits `lat-state`
+- omits `fey-state`
 - detect true
 
 ## a bare record is a pill, not a check
@@ -92,8 +92,8 @@ Status `@check{yes, label=Residency, lg}` and `@check{no, sm}` today.
 `{pass}`
 ```
 
-- renders `<span class="lat-pill" data-shape="pill">pass</span>`
-- omits `lat-state`
+- renders `<span class="fey-pill" data-shape="pill">pass</span>`
+- omits `fey-state`
 
 ## a verdict-grid criterion is a check in a pill
 
@@ -108,8 +108,8 @@ Status `@check{yes, label=Residency, lg}` and `@check{no, sm}` today.
   - Body text.
 ```
 
-- renders `<span class="lat-pill" data-shape="pill"><span class="lat-pill-lead"><span class="state pass state-full lat-state" role="img" aria-label="yes"></span></span>Speed</span>`
-- renders `class="state skip state-slashed lat-state"`
+- renders `<span class="fey-pill" data-shape="pill"><span class="fey-pill-lead"><span class="state pass state-full fey-state" role="img" aria-label="yes"></span></span>Speed</span>`
+- renders `class="state skip state-slashed fey-state"`
 - omits `class="badge`
 - detect true
 
@@ -125,7 +125,7 @@ Status `@check{yes, label=Residency, lg}` and `@check{no, sm}` today.
   - For one team.
 ```
 
-- renders `<span class="state pass state-full lat-state" role="img" aria-label="yes"></span>Workspace`
+- renders `<span class="state pass state-full fey-state" role="img" aria-label="yes"></span>Workspace`
 - omits `class="badge`
 - detect true
 
@@ -137,7 +137,7 @@ Select `[data-mark]` and index `[0]`.
 
 - renders `<code>[data-mark]</code>`
 - renders `<code>[0]</code>`
-- omits `lat-state`
+- omits `fey-state`
 - detect true
 
 (`detect` is a superset: any bracket around one character might be a check, so `[0]` probes true and stays code.)
@@ -148,7 +148,7 @@ Select `[data-mark]` and index `[0]`.
 Plain prose with `code` and a {brace}.
 ```
 
-- omits `lat-state`
+- omits `fey-state`
 - detect false
 
 ## hostile: an attribute breakout in the state stays code

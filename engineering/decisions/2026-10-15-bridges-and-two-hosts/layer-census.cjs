@@ -15,7 +15,7 @@ const { chromium } = need('playwright-core');
 const REPO = process.cwd(), W = path.join(S, 'matrix'); fs.mkdirSync(W, { recursive: true });
 const MARP = path.join(S, 'node_modules/.bin/marp');
 const ORDER = ['root', 'base', 'scaffold', 'components', 'semi-universal', 'universal', 'diagram-overrides', 'theme'];
-const lat = fs.readFileSync(path.join(REPO, 'dist/lattice.css'), 'utf8').replace(/@theme lattice/g, 'theme-lattice').replace(/@size /g, 'size ');
+const lat = fs.readFileSync(path.join(REPO, 'dist/feybon.css'), 'utf8').replace(/@theme feybon/g, 'theme-feybon').replace(/@size /g, 'size ');
 function layerFor(name, cur) {
   let want;
   if (name === '(preamble)' || /_theme\.css|text-faces|base\.tokens|scale\.js/.test(name)) want = 'root';
@@ -35,7 +35,7 @@ function latUnlayered() {
   root.walkAtRules('layer', (a) => { if (!a.nodes) a.remove(); });
   return (latFlat = root.toString());
 }
-function layeredLattice() {
+function layeredFeybon() {
   if (latLayered) return latLayered;
   let cur = 'root', hoisted = '', body = '';
   for (const p of lat.split(/(?=\/\* === [^*]*? === \*\/)/)) {
@@ -51,7 +51,7 @@ function paletteBody(themesDir, name, seen = new Set()) {
   if (seen.has(name)) return ''; seen.add(name);
   let f = path.join(themesDir, name + '.css'); if (!fs.existsSync(f)) { f = path.join(REPO, 'dist/themes', name + '-min.css'); missing.add(name); } if (!fs.existsSync(f)) throw new Error('no palette ' + name);
   const css = fs.readFileSync(f, 'utf8'); let out = '';
-  for (const m of css.matchAll(/@import\s*["']([^"']+)["']\s*;/g)) if (m[1] !== 'lattice') out += paletteBody(themesDir, m[1], seen);
+  for (const m of css.matchAll(/@import\s*["']([^"']+)["']\s*;/g)) if (m[1] !== 'feybon') out += paletteBody(themesDir, m[1], seen);
   return out + css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;]*;/g, '') + '\n';
 }
 const themeCache = {}; const missing = new Set();
@@ -59,7 +59,7 @@ async function themes(themesDir, pal) {
   if (themeCache[pal]) return themeCache[pal];
   const css = fs.readFileSync(path.join(themesDir, pal + '.css'), 'utf8');
   const header = css.match(/\/\*\s*@theme [\s\S]*?\*\//)[0];
-  const pb = paletteBody(themesDir, pal); const { hoisted, body } = layeredLattice();
+  const pb = paletteBody(themesDir, pal); const { hoisted, body } = layeredFeybon();
   const L = `${header}\n@layer ${ORDER.join(', ')};\n${hoisted}${body}@layer theme {\n${pb}\n}\n`;
   const r = await postcss([layersPlugin()]).process(L, { from: undefined });
   const C = r.css.includes('@theme ') ? r.css : header + '\n' + r.css;

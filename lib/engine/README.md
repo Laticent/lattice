@@ -1,6 +1,6 @@
 # lib/engine — the owned render engine
 
-THE canonical Markdown→slides engine (it replaced marp-core). Turns Lattice
+THE canonical Markdown→slides engine (it replaced marp-core). Turns Feybon
 Markdown into the same `<section>`-per-slide HTML contract Marp produced,
 so everything downstream (CSS, transforms, export) is renderer-agnostic.
 
@@ -16,11 +16,11 @@ so everything downstream (CSS, transforms, export) is renderer-agnostic.
 - `background-image.js`, `render-guard.js`. (Video provider resolution moved to
   the shared registry `lib/core/video-providers.mjs`, which the docs site reads too.)
 
-Consumed by `lattice.js` (CLI/PDF), `lib/playground` (browser),
+Consumed by `feybon.js` (CLI/PDF), `lib/playground` (browser),
 and `tools/export-marp.js`. History: `engineering/marp-independence.md`.
 
 **Gotchas:** the engine's built-in `css` is a minimal stub — callers supply
-the real `dist/lattice.css` + palette. And the math and QR renderers are synchronous
+the real `dist/feybon.css` + palette. And the math and QR renderers are synchronous
 BY DESIGN: the headless-Chromium PDF path has raced on async reflow before.
 Do not make a substance renderer async.
 

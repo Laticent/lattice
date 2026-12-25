@@ -29,7 +29,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONFIG_PATH = path.join(ROOT, '.changeset', 'config.json');
-const ENGINE = '@laticent/lattice';
+const ENGINE = '@laticent/feybon';
 
 /** The owner's 1.0.0 list: the engine and twelve libraries (2026-11-23), then Cartiglio (2026-12-09, PR #4011). */
 const PUBLISH_SET = Object.freeze([

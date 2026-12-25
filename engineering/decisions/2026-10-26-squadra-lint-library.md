@@ -1,31 +1,31 @@
 ---
 status: proposed
 summary: >
-  Lattice's linting is four unconnected systems whose findings carry no source spans, so fixes re-find their line by
+  Feybon's linting is four unconnected systems whose findings carry no source spans, so fixes re-find their line by
   text and most rules can only advise. This note proposes Squadra, a general-purpose lint-and-fix library in the
   family of Segno and Cadenza (no dependencies beyond a sibling library, no DOM, no fs in the core, language parsers as plugins), built in four
-  releasable milestones with Lattice as its first user. Its guarantee is that it refuses a rule that cannot prove it
+  releasable milestones with Feybon as its first user. Its guarantee is that it refuses a rule that cannot prove it
   fires, fixes and converges on its own examples. The owner chose the library over a kernel on 2026-10-26 and chose the
-  name. On 2026-10-28, after an adversarial review, the owner decided that Lattice's deck language reads the Segno deck
+  name. On 2026-10-28, after an adversarial review, the owner decided that Feybon's deck language reads the Segno deck
   pipeline's document model, that rules migrate one at a time, and that the generic surface lands by M4.
 ---
 
 # Squadra: a lint-and-fix library (2026-10-26)
 
 Status: proposed; revised 2026-10-28 after the adversarial review (§11). No code changes. The census behind the numbers is `2026-10-26-squadra-lint-library/census.md`. The
-full design (API, the language and fix-engine interfaces with their reference implementations, manifest files, configuration, how Lattice adopts it) is
+full design (API, the language and fix-engine interfaces with their reference implementations, manifest files, configuration, how Feybon adopts it) is
 `2026-10-26-squadra-lint-library/design.md`. Where this note's §5 summary and the design differ, the design wins.
 
 ## 1. The answer
 
-1. **The problem.** Lattice has four lint systems with no shared data model. A finding does not say where in the file it
+1. **The problem.** Feybon has four lint systems with no shared data model. A finding does not say where in the file it
    is, so the fixer finds its line again by matching text. Of 156 deck rules, 44 can fix themselves. The other 112 tell
    the author what to do. Of 104 repo checks, none can fix anything.
 2. **The proposal.** Build one library, **Squadra** (Italian: the set-square, and *squadrare*, to square up and look
-   over), under `docs/src/lib/squadra/`, in the same family as Segno. It is general-purpose and Lattice is its first user.
+   over), under `docs/src/lib/squadra/`, in the same family as Segno. It is general-purpose and Feybon is its first user.
 3. **The guarantee.** Squadra refuses a rule it cannot prove works: the rule must fire on its own bad example, stay quiet
    on its good one, and its fix must converge. A rule is also refused if it has no work budget.
-4. **The order.** Four milestones (§6). Each one ships and Lattice adopts it before the next starts.
+4. **The order.** Four milestones (§6). Each one ships and Feybon adopts it before the next starts.
 
 ## 2. What exists, measured
 
@@ -62,7 +62,7 @@ magnitude, not benchmarks.
    `VARIANT_DECL_IGNORE`, `SINGLETON_TAGS` among them).
 5. **Rules are not data.** You cannot list, document, disable, ratchet or self-test them uniformly.
    Nothing guarantees a deck rule or an ownership check can still fire.
-   (`tools/check-lint-coverage.js` proves this from the outside for Biome alone, with a teeth probe; Lattice's own rules
+   (`tools/check-lint-coverage.js` proves this from the outside for Biome alone, with a teeth probe; Feybon's own rules
    have no equivalent.)
 6. **Cost.** Each check parses its own files. Nothing is cached between runs.
 
@@ -103,7 +103,7 @@ files or manifests, or checks an allowlist against the tree. Where a rule mixes 
 
 ### 5.1 What it is
 
-A library, not a kernel. Segno is the precedent: general-purpose, framework-free, zero-dependency, no DOM, with Lattice
+A library, not a kernel. Segno is the precedent: general-purpose, framework-free, zero-dependency, no DOM, with Feybon
 as "first user", an Italian name with a one-line etymology, a README that teaches, and a demo. Squadra follows that
 shape. It lives at `docs/src/lib/squadra/` as one workspace package. Languages and fix engines are interfaces it
 defines; it ships reference implementations as separate entry points, so the core imports no parser.
@@ -114,7 +114,7 @@ Segno's headline is that it refuses a grammar it cannot prove linear. Squadra re
 All three checks run when a rule is registered:
 
 1. **The rule fires on its own bad example and stays quiet on its good one.** A rule without examples does not load.
-   This gives Lattice's own rules the guarantee that `check-lint-coverage.js`'s teeth probe gives Biome, as a property of the library.
+   This gives Feybon's own rules the guarantee that `check-lint-coverage.js`'s teeth probe gives Biome, as a property of the library.
 2. **The rule's fix converges on its own examples.** The fix must produce the `fixed` example, must resolve its own
    finding, must not keep growing the text, and must keep the document's shape (for a deck: the same slides and front
    matter). A parse check alone would never fire on Markdown, which has no parse errors.
@@ -123,7 +123,7 @@ All three checks run when a rule is registered:
    context-sensitive grammars. Whether a declarative rule can be made to hang is a target M1 measures, not a claim.
 
 The guarantee proves a rule is alive and precise on its own examples; it does not prove the rule right on inputs its
-author did not write. Lattice's migration therefore also diffs every rule against the old one on inputs nobody wrote
+author did not write. Feybon's migration therefore also diffs every rule against the old one on inputs nobody wrote
 for it (design §15.3).
 
 ### 5.3 The model
@@ -136,7 +136,7 @@ for it (design §15.3).
   is a function `check(ctx)` that emits findings with spans, with query helpers on `ctx` so it is as short as a
   declarative one. Both forms are first-class, because 44% of deck rules need code.
 - **Language plugin:** `parse(text) → tree`, node kinds, the "inert" ranges (code fences, comments, strings) supplied
-  once, and a text-to-offset map. Any Segno grammar becomes a language through one adapter. Lattice's deck language reads
+  once, and a text-to-offset map. Any Segno grammar becomes a language through one adapter. Feybon's deck language reads
   the Segno deck pipeline's document model (`2026-10-22-segno-deck-pipeline.md`), the one parse the renderer and the
   Studio will also read, so lint and render agree by construction. JS and TS use
   acorn or the TypeScript API (both already used by the ownership checks). Writing a new parser is out of scope.
@@ -146,7 +146,7 @@ for it (design §15.3).
   checks need.
 - **Waivers and ratchets:** `{rule, target, count, reason, expires?}` records with built-in stale detection, and
   per-file ratchets. They replace most of the 35 hand-built allowlists and close the 8 that have no staleness check.
-- **Fix engine:** an interface, with a reference implementation in Squadra; every engine lowers its fix to text edits, and Lattice's
+- **Fix engine:** an interface, with a reference implementation in Squadra; every engine lowers its fix to text edits, and Feybon's
   current line-based fixers become one engine. The driver collects the fixes, drops overlapping edits deterministically, applies the rest in one pass, re-parses,
   re-runs the touched rules, and caps the passes. It offers dry-run, diff, and flags per rule and per safety grade.
   The Studio's "Fix all" and the CLI's `--fix` call the same function.
@@ -171,14 +171,14 @@ multiple is promised here. M1 adds a benchmark (HARD RULE #19) and the target is
 
 ## 6. Milestones
 
-Each milestone ships on its own and Lattice adopts it before the next starts. Rules migrate one at a time, each gated by
+Each milestone ships on its own and Feybon adopts it before the next starts. Rules migrate one at a time, each gated by
 its own diff against lint-core (owner, 2026-10-28). Until a rule moves, it reaches users through a bridge that puts
 every finding through Squadra's one fix driver (design §15.4). The full table, with dependencies, is design §15.5.
 
-| | Delivers | Lattice adopts | Evidence |
+| | Delivers | Feybon adopts | Evidence |
 |---|---|---|---|
 | M1a | Findings with spans, the edit kernel, the fix driver with its shape check, the `edits` engine, the registration refusals, waivers, reference YAML | The bridge: "Fix all" and `lint:deck --fix` go through the driver, whose shape check guards the whole class of the slide-deleting bug that PR #2947 fixed in one case | The whole-deck fix diff; a benchmark scenario (#19); the Studio bundle delta against `lintCoreGz`; the measured strict-compile cost (design §8.2) |
-| M1b | `lattice-deck` and the reference Markdown, on the Segno deck pipeline | The ~23 near-mechanical deck rules | The three-corpus migration diff; lint-core line count and rules on `lattice-line`, both falling; effort per rule |
+| M1b | `feybon-deck` and the reference Markdown, on the Segno deck pipeline | The ~23 near-mechanical deck rules | The three-corpus migration diff; lint-core line count and rules on `feybon-line`, both falling; effort per rule |
 | M2 | Waivers adopted, reference JSON | `check-ownership.js` reads `squadra.waivers.json`, starting with the 8 lists that have no staleness check | Lists moved; staleness caught in all of them |
 | M3 | Reference CSS, the JS/TS adapter, project rules, the cache, workers | Ownership checks, after profiling `check-ownership.js` | Wall-clock against the 21.8 s baseline |
 | M4 | The generic surface: the outside-domain fixture, inline suppressions, SARIF/GitHub/LSP output, the selector language (sooner if ~15 rules share a shape); README, publish (the learn and demo pages landed with M1a on 2026-10-29, because the site requires both for every workspace library) | Nothing new | The docs-site pages at three widths (CLAUDE.md quality bar) |
@@ -187,20 +187,20 @@ every finding through Squadra's one fix driver (design §15.4). The full table, 
 lint-core's `applyAllFixes` runs through it. The whole-deck fix diff (`npm run squadra:fix-diff`, report in
 `2026-10-26-squadra-lint-library/fix-diff.md`) found no difference from the old loop on 61,621 sources and 6,577
 applied fixes, and no fixable finding left on a live line. The reference YAML language is not built yet: nothing
-in M1a reads YAML, so it moves to M1b, where `lattice-deck`'s front-matter island first needs it.
+in M1a reads YAML, so it moves to M1b, where `feybon-deck`'s front-matter island first needs it.
 
-**M1b waits on the deck pipeline.** `lattice-deck` needs the pipeline's block pass (its phase P2) and its front-matter
+**M1b waits on the deck pipeline.** `feybon-deck` needs the pipeline's block pass (its phase P2) and its front-matter
 and directive islands (P3). As of 2026-10-28, `main` has the pipeline's census harness (P0) and native-run code
 generation (G6), not `deckModel`. M1a does not need the pipeline and can start now.
 
 **Superseded (2026-11-13): no rule-by-rule migration.** P2 and the P3 directive island landed on 2026-11-05, and the
-first M1b slice (PR #3194, closed unmerged) moved two rules behind an adapter. The owner rejected that seam: Lattice is
+first M1b slice (PR #3194, closed unmerged) moved two rules behind an adapter. The owner rejected that seam: Feybon is
 pre-GA, so Squadra replaces lint-core outright, in one PR, with the front-matter island built inside it. The plan is
 `2026-11-13-squadra-replaces-lint-core.md`; it supersedes this section from M1b onward and `design.md` §15.3–§15.5.
 
 ## 7. Proving it is generic
 
-"General-purpose" is a claim about Lattice's own shapes until something else uses it. Lattice already supplies three
+"General-purpose" is a claim about Feybon's own shapes until something else uses it. Feybon already supplies three
 languages, two consumer kinds (per-file and cross-file) and two runtimes (Node and browser), which is more range than
 most libraries have at the start. By M4, a small outside ruleset joins as a conformance fixture, for example a
 Dockerfile or an OpenAPI YAML file, and the learn pages use it as their worked example. If that fixture needs a special
@@ -213,10 +213,10 @@ case in the core, the core is not generic yet.
 | **ast-grep** for syntactic rules | Covers at most the declarative half of deck lint. It has no model for cross-file checks, slide semantics or the browser constraint. It would be a fourth system, with a binary dependency. |
 | **ESLint v9 language plugins** | The language-plugin and range-edit design is sound and Squadra borrows from it. It is JS-config-centric and slower, and the relational checks do not fit. |
 | **Biome GritQL plugins** | Declarative, but limited to JS, CSS and JSON. |
-| **A kernel inside the repo, no library** | The owner chose the library on 2026-10-26: the data points support it and Lattice's other libraries set the bar. |
+| **A kernel inside the repo, no library** | The owner chose the library on 2026-10-26: the data points support it and Feybon's other libraries set the bar. |
 | **Fixer only, no engine** | Becomes M1a. It is the first milestone, not a separate choice. |
 | **Wrap every lint-core rule at M1** (the inversion's proposal) | One system from day one, but the owner chose rule-by-rule migration on 2026-10-28; the bridge (design §15.4) gives users one fix driver either way. |
-| **Deck language on markdown-it's tokens** (the red team's and inversion's proposal) | Agrees with the renderer today, but the owner decided the deck pipeline is Segno's (2026-10-22) and that `lattice-deck` reads it (2026-10-28). |
+| **Deck language on markdown-it's tokens** (the red team's and inversion's proposal) | Agrees with the renderer today, but the owner decided the deck pipeline is Segno's (2026-10-22) and that `feybon-deck` reads it (2026-10-28). |
 
 ## 9. Rules this changes
 
@@ -269,5 +269,5 @@ case in the core, the core is not generic yet.
 A red team, a Munger inversion and an independent checker reviewed this note and the design (HARD RULE #25). The red
 team demonstrated the slide-deleting fix on the real engine and measured that the tracked decks give the migration diff
 nothing to compare. The checker found a missing path for unmigrated rules and that deck suppressions would ship as
-speaker notes. The inversion argued for wrapping every rule at M1 and against generic scope before Lattice value. What
+speaker notes. The inversion argued for wrapping every rule at M1 and against generic scope before Feybon value. What
 each finding changed is design §22. The owner's three decisions of 2026-10-28 are recorded in §6 and design §21.

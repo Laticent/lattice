@@ -17,10 +17,10 @@ const load = () => import('../../../lib/export/player-frame-shell.mjs');
 
 const DOC = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Shell</title>
-<style>section[data-lattice-slide]{color:red}</style>
+<style>section[data-feybon-slide]{color:red}</style>
 </head><body>
-<section data-lattice-slide="1" id="1"><h1>One</h1></section>
-<section data-lattice-slide="2" id="2"><h1>Two</h1></section>
+<section data-feybon-slide="1" id="1"><h1>One</h1></section>
+<section data-feybon-slide="2" id="2"><h1>Two</h1></section>
 </body></html>`;
 
 const HASH = "'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='";

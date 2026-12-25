@@ -4,7 +4,7 @@ The **deck-level registers**: keys you set once in a deck's front matter that
 propagate to every slide, and that a slide's `@meta{class=…}` can override. (In a deck
 rendered by Marp — the copy-and-go kit, marp-cli, the VS Code preview — Marp drops
 these keys from the front matter; put them in a settings block,
-`<script type="application/lattice-settings">`, directly under it. The runtime reads
+`<script type="application/feybon-settings">`, directly under it. The runtime reads
 the block, so it needs the runtime to run. `dist/marp-kit/README.md` has the recipe.) They are
 `palette:`'s siblings — `palette:` picks the palette, these pick the rendering hand,
 the finish, the divider, the marker shape, the accent, the heading rule, the
@@ -23,7 +23,7 @@ one-line edit, because it pointed at *Eyebrow labels* "above" and that section
 stayed behind. Stated exactly rather than as "verbatim", so a future auditor who
 byte-compares all ten knows which mismatch is intended.
 
-Every key, register or not, is a row of `lib/core/deck-settings.js`: `lattice lint` warns on a key
+Every key, register or not, is a row of `lib/core/deck-settings.js`: `feybon lint` warns on a key
 that is not there (`unknown-key`) and on a register value outside the row's list (`unknown-<key>`).
 The full list of keys, with values and defaults, is the generated front-matter reference page.
 
@@ -72,7 +72,7 @@ plugins: [math, mermaid]
 `plugins: math, mermaid` and a YAML block sequence (`plugins:` then `- math` lines) read the same.
 The list **only adds**: there is no `-name` removal syntax, and no deck can switch off a plugin.
 A slide class that requires a plugin (`math`, `diagram`, `scene`) loads it without being listed.
-A name no plugin has is ignored and flagged by `lattice lint` as `unknown-plugin`. The Studio's deck
+A name no plugin has is ignored and flagged by `feybon lint` as `unknown-plugin`. The Studio's deck
 settings have a **Plugins** tab that shows what is on for this deck and why, and writes this key.
 Not a per-slide register — it has no `class=` form. Contract:
 `engineering/decisions/2026-09-27-plugin-system.md` §9 decision 9.
@@ -135,7 +135,7 @@ panel, with a count of the keys that differ from the chosen theme and a Reset. S
 
 ## The `drawing:` front-matter register (rendering mode)
 
-`drawing:` is the **deck-wide rendering-mode selector** — a Lattice front-matter
+`drawing:` is the **deck-wide rendering-mode selector** — a Feybon front-matter
 extension (Marpit has no native key) that names the whole-deck hand in one
 readable token, orthogonal to `palette:` (palette) and `finish:` (finish). It
 resolves to the same CSS classes you'd otherwise hand-spell on `class:`, and
@@ -164,7 +164,7 @@ replaced `guards:` on 2026-09-25 (`engineering/decisions/2026-09-25-fit-policy.m
 | `trim` | `fit-trim` | Everything `heal` does, and TRIM may also cut a trimmable text block so the slide fits, recording what it removed. |
 | `pack` | *(no class)* | **The default** (owner, 2026-11-06: "we want the best results out of the box"; a deck with no `fit:` line splits this way). Everything `heal` does, with a MEASURED split. A slide that fits its box and venue stays one page even past its layout's item count, and one that overflows packs as many items a page as fit by measured height, instead of one a page. Every surface splits it the same way: the CLI, the Studio and Playground preview, and the webpage export. In the live preview a slide keeps its pages while you type, and goes back to one page only when it fits with 30% of its room spare. See `engineering/decisions/2026-10-28-fit-everywhere-model.md` §16. |
 
-**When a slide does not fit, Lattice names a claim that does — checked, not guessed.**
+**When a slide does not fit, Feybon names a claim that does — checked, not guessed.**
 No `fit:` level gives a crammed slide more room. A `claim` does: `claim-quiet` adds about
 24px of stage at 1280x720 and `claim-hero` about 113px, the same on every layout, without
 cutting a word or shrinking a type size. So the export ends its OVERFLOW and CONTENT CLIPPED
@@ -179,25 +179,25 @@ When three or more slides clip and one deck-wide `claim: quiet` fits them all, t
 first, with the slide-by-slide list beside it. A deck-wide `claim: hero` is never suggested:
 it drops the header and footer on every slide, and only the clipped slides were checked. A slide whose only cut
 is the running footer is left out, because dropping the footer is not a fix. Run it on its
-own with `npm run fit:grace -- deck.md` or `lattice lint --fit deck.md`;
-`--no-grace` (or `LATTICE_FIT_GRACE=off`) skips it in the export, which saves its re-render, and the
+own with `npm run fit:grace -- deck.md` or `feybon lint --fit deck.md`;
+`--no-grace` (or `FEYBON_FIT_GRACE=off`) skips it in the export, which saves its re-render, and the
 export skips it on its own when the `CI` environment variable is set to anything but `false` or `0`
 (`engineering/decisions/2026-11-20-coda-and-marp-parity.md` §9).
 
-`lattice lint` follows the claim too. A list or card layout measured to hold more under a
+`feybon lint` follows the claim too. A list or card layout measured to hold more under a
 claim is judged by that budget, so a ten-item `checklist claim-quiet` is in budget where a
 bare one is not, and an over-budget bare slide is told the smallest claim that holds it:
 "Or add `claim-quiet`, which fits 10." A slide marked `claim-framed` is never offered one.
 
 **The old spelling is gone.** Since 2026-11-22 the engine reads only `fit:`
 (`engineering/decisions/2026-11-21-plain-english-key-renames.md`, D2). A deck that still
-says `guards:` gets the default, `pack`, and `lattice lint` reports the line as an error
-(`key-renamed`); `lattice lint --fix` rewrites `guards: strict` to `fit: trim` and deletes
+says `guards:` gets the default, `pack`, and `feybon lint` reports the line as an error
+(`key-renamed`); `feybon lint --fix` rewrites `guards: strict` to `fit: trim` and deletes
 any other `guards:` line, since the engine already renders that deck at the default. A typo
 (`fit: reprot`) resolves to the default and is flagged as `unknown-fit`.
 
 **Per slide:** `<!-- @meta{class=fit-report} -->`, `fit-heal` or `fit-trim`. The old
-`guards-strict` / `guards-loose` classes do nothing now; `lattice lint --fix` rewrites them to
+`guards-strict` / `guards-loose` classes do nothing now; `feybon lint --fix` rewrites them to
 `fit-trim` / `fit-heal`. The per-slide token **evicts** the deck token rather
 than stacking on it, so a slide's own choice always wins. One exception: whether a deck MEASURES its split is deck-wide, so a slide's `fit-heal` inside a measuring deck does not switch that slide back to the count-based split.
 
@@ -206,7 +206,7 @@ what is REPORTED — `report` changes what the engine does, never what it tells 
 
 **A scaled deck renders at exactly the size it asks for.** `venue:` and `scale-l/xl/2xl`
 are fixed settings, like desktop zoom: every slide renders at that size whatever its
-content, and none is shrunk to fit. A slide too full for the size clips, and `lattice lint`,
+content, and none is shrunk to fit. A slide too full for the size clips, and `feybon lint`,
 the Studio's ring and the export's `⚠ OVERFLOW` line name it. The automatic step-down
 (STEP and LEVEL, #2378/#2390) was retired on 2026-09-27; see
 `engineering/decisions/2026-09-25-font-scale-fit.md`, Amendment 2026-09-27 (3).
@@ -242,9 +242,9 @@ cause overflow are largely the ones it refuses to touch. See
 
 **The overflow signals stay on.** `strict` does not silence the ring, the "Content
 clipped" tag or the type-floor warning, and a trim records itself
-(`data-lattice-trim`) because the existing content-clipped probe can see a clamp
+(`data-feybon-trim`) because the existing content-clipped probe can see a clamp
 but not a removal. A typo (`fit: trimm`) resolves to the baseline and is
-caught by `lattice lint` as `unknown-fit`, including one carrying a trailing `#`
+caught by `feybon lint` as `unknown-fit`, including one carrying a trailing `#`
 comment.
 
 **The Read view is not trimmed.** A `--player` export's Read/Article column scrolls
@@ -287,7 +287,7 @@ stack painted *behind* content. It composes with `drawing:` and `palette:`
 | `halo` | `finish finish-halo` | Centered spotlight + concentric rings + a vignette (a section/closing treatment). |
 | `ledger` | `finish finish-ledger` | Fine horizontal ruled lines + a bold left margin bar + a top-right corner fold. |
 | `nimbus` | `finish finish-nimbus` | A gradient **mesh** of soft accent blooms (a new wash type) + a seating vignette — pure premium atmosphere; the wash intensity tunes the bloom strength. |
-| `loom` | `finish finish-loom` | A woven **lattice** cross-hatch (a new texture type — two ±45° weaves; on-brand) + a movable corner glow. Tune the weave scale, move the glow. |
+| `loom` | `finish finish-loom` | A woven **feybon** cross-hatch (a new texture type — two ±45° weaves; on-brand) + a movable corner glow. Tune the weave scale, move the glow. |
 | `savile` | `finish finish-savile` | A tailored vertical **pinstripe** (a new texture type; tune the pitch via scale) + a movable, author-set monogram mark. Editorial. |
 | `gallery` | `finish finish-gallery` | A museum inset keyline **frame** (a new edge type — four crisp accent strips, no soft shadow) + a spotlight + a movable, author-set numeral. |
 
@@ -378,7 +378,7 @@ A strength or mask is inert on a slide without a finish; `no-finish` is still ho
 finish entirely. The values are fixed steps and anchors on purpose: a class cannot carry a
 free number without an inline style. Bake an exact value into a finish in Foundry instead.
 An unknown word, or a second word on one axis, is flagged as `unknown-finish`. Before the
-vocabulary rename the two axes had a key of their own; `lattice lint --fix` and the Studio move the
+vocabulary rename the two axes had a key of their own; `feybon lint --fix` and the Studio move the
 old key's words onto `finish:` (`key-renamed`). Kernel:
 `lib/core/resolve-finish.js`; CSS: `lib/base/base.finish.css` § FINISH STRENGTH AND MASK; record:
 `engineering/decisions/2026-09-26-backdrop-register.md`.
@@ -387,13 +387,13 @@ Both registers are **open** (`lib/core/resolve-finish.js` for finishes,
 `lib/core/resolve-drawing.js` for the mode) and read by all three render paths.
 An unrecognized value (e.g. `finish: atriumm` or `drawing: sketchh`) resolves to no
 classes — so it would silently ship the baseline — which is why `npm run
-lattice lint` flags it (`unknown-finish` / `unknown-drawing`).
+feybon lint` flags it (`unknown-finish` / `unknown-drawing`).
 
-**Reserved finish classes — do not author by hand.** `lattice-exporting` is an
+**Reserved finish classes — do not author by hand.** `feybon-exporting` is an
 **engine-reserved class**: the Studio raster export (`studio/export/deck-export.js`)
 stamps it on every section right before `html-to-image` capture, which flips the
 finish compositor to its opaque export face (`base.finish.css`, the OPAQUE FLIP).
-Never put `lattice-exporting` in deck source — a slide carrying it would render
+Never put `feybon-exporting` in deck source — a slide carrying it would render
 its *export* (flatter) finish on screen. The Studio's Finish faculty has an
 **Export-preview** toggle that adds it to the live specimen on purpose, so a
 designer can see the baked look; that is the only legitimate authoring use, and
@@ -405,7 +405,7 @@ is namespaced (`atrium` → `atrium-custom`) so it can never shadow a built-in.
 
 ## The `split:` front-matter divider
 
-`split:` is the **deck-wide slide divider selector** — another Lattice
+`split:` is the **deck-wide slide divider selector** — another Feybon
 front-matter extension (`lib/core/resolve-split.js`), binary by design:
 
 | `split:` value | Slides divide on | Notes |
@@ -419,16 +419,16 @@ The default `headings` divider is **eyebrow-aware**: a slide's lead-in — its
 the one before. It is **hybrid**: a literal `---` still forces a break (use it
 for a heading-less image slide, or two slides under one idea). It is
 implemented as one shared `hr`-injection ruler
-(`headingSplit` in `lib/integrations/markdown-it/plugins.js`, run `.before('lattice_slide')`)
+(`headingSplit` in `lib/integrations/markdown-it/plugins.js`, run `.before('feybon_slide')`)
 so the owned engine (emulator + playground) and the Export-to-Marp baker produce identical boundaries —
 and it is **slide-count-identical to `rule` on every classic `---`-separated
 deck** (pinned by `test/unit/parsing/heading-split.test.js`), which is why the
 default flip leaves existing decks unchanged. An unrecognized value resolves to
-the default; `lattice lint` flags it as an `unknown-split` warning.
+the default; `feybon lint` flags it as an `unknown-split` warning.
 
-**On vanilla Marp (incl. the marp-vscode live preview).** Lattice is the source
+**On vanilla Marp (incl. the marp-vscode live preview).** Feybon is the source
 of truth: the Studio preview and the PDF export both run our engine, so
-the divider is always correct there. A Lattice deck is not a Marp deck — stock Marp
+the divider is always correct there. A Feybon deck is not a Marp deck — stock Marp
 reads neither our splitter nor our `@meta` records. Marp is an *export target*, served by a self-contained bundle
 (`npm run export:marp`) that bakes the splits into literal `---` (and packs the
 palettes, assets, a renderer + a marp-cli config, and a README), not a live render
@@ -507,8 +507,8 @@ accent-tinted hairline**, so a no-config deck stays elegant and low-noise. A `tr
 
 **The old names are gone.** `spectrum-edge:`, `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:`,
 `spectrum: on` and the old classes (`spectrum-edge-left`, `with-spectrum-card`, `with-spectrum-trim`, …)
-no longer render. `lattice lint` reports each as an error (`retired-spectrum-key`, or `unknown-class` for a
-class) and `lattice lint --fix` rewrites it: `spectrum: duo` plus `spectrum-edge: left` becomes
+no longer render. `feybon lint` reports each as an error (`retired-spectrum-key`, or `unknown-class` for a
+class) and `feybon lint --fix` rewrites it: `spectrum: duo` plus `spectrum-edge: left` becomes
 `spectrum: duo left`. The old card `auto` and trim `on` copied the slide edge; the fix writes the style the
 deck was showing (`spectrum: duo` plus `spectrum-card: auto` becomes `card-spectrum: duo`).
 
@@ -555,7 +555,7 @@ something else: `with-spectrum`, `spectrum-top`, `spectrum-regular`, `card-spect
 A restore class draws nothing; the engine drops the deck's class on its axis for that slide. So in a
 `spectrum: left` deck, `@meta{class=spectrum-top}` puts one slide's stripe back on top. Write one class per
 axis: beside a rival from its own axis (`with-spectrum spectrum-solid`) a restore class always loses, so
-`lattice lint` warns `conflicting-variants`.
+`feybon lint` warns `conflicting-variants`.
 
 **The edge and the weight never move the slide's content or chrome.** The bar takes its room out of the slide's
 margin, not out of the content: the content box, the header, the footer, the page number, the `mark-*`
@@ -681,7 +681,7 @@ escape from, so `` `\[x]` `` renders as `\[x]` rather than being quietly rewritt
 register never edits your text.
 
 **Turning it off in a MARP-KIT deck** — any deck marp-core renders, with the kit's
-`lattice-runtime-min.js` drawing the pills — uses Marp's own global `class:` directive.
+`feybon-runtime-min.js` drawing the pills — uses Marp's own global `class:` directive.
 **This is the route for `marp --pdf` and `marp --html` too, not only the VS Code preview.**
 On a marp-core render the register cannot reach the runtime at all: over `file://` — which
 is how marp-cli loads a deck, and how a recipient opens an exported `.html` — `fetch` is
@@ -708,7 +708,7 @@ slide. Measured through Marpit itself:
 | `_class: big-number inline-code-literal` | both — list it and it survives |
 
 So on the raw-Marp route, any slide with its own `_class:` must name
-`inline-code-literal` alongside its other tokens. A Lattice deck never hits this: the
+`inline-code-literal` alongside its other tokens. A Feybon deck never hits this: the
 engine appends the register's token to the class list it builds, so a slide's `class=`
 composes with it instead of competing.
 
@@ -721,20 +721,20 @@ setting to be *knowable* where the decision is made. It is, on every shape a dec
 | an **HTML export** | no block needed — the engine already applied the register, so nothing is left to decide |
 | an **Export-to-Marp bundle** | the front matter is baked into the `.md` and the runtime reads it synchronously |
 
-The gap is a deck rendered by **marp-core rather than by Lattice** — so the runtime is the
+The gap is a deck rendered by **marp-core rather than by Feybon** — so the runtime is the
 only implementation — **and** carrying no baked front-matter block. That is a hand-authored
 marp-kit deck (`marp --pdf`, `marp --html`, the VS Code preview), and an export predating
 the bake. There the register cannot arrive: `fetch` is CORS-blocked on `file://`, and over
 http(s) it answers after the pills are drawn.
 
 **Use `class: inline-code-literal` for those**, per the section above — it needs no fetch
-because marp-core puts the token on every section itself. An export made by Lattice bakes
+because marp-core puts the token on every section itself. An export made by Feybon bakes
 its front matter and needs nothing. Making the runtime wait instead was tried and reverted: it cost every other deck
 a full extra transform pass (measured 1 to 3 on a 40-slide deck carrying no register at
 all) and needed a wall-clock guess that produced a wrong render at 3.2s, then at 10.2s once
 the guess was enlarged.
 
-**Per slide, on a Lattice deck**, use the token as an ordinary slide modifier —
+**Per slide, on a Feybon deck**, use the token as an ordinary slide modifier —
 `<!-- @meta{class=inline-code-literal} -->` turns the grammar off for that slide and leaves the
 rest of the deck alone. It composes with a layout class the usual way
 (`<!-- @meta{list-tabular, class=inline-code-literal} -->`). For a single SPAN rather than a
@@ -853,7 +853,7 @@ style: |
 
 **Deck-level is the only supported scope.** There is no per-slide `style` setting — `style` is a
 global-only front-matter key, so a per-slide override would need its own selector, and the only
-hook for one is a class token `lattice lint --strict` rejects as unknown. If a single bookend needs
+hook for one is a class token `feybon lint --strict` rejects as unknown. If a single bookend needs
 a different proportion, that is a signal the *deck's* measure is wrong; change it once in
 front-matter.
 
@@ -934,7 +934,7 @@ typography: editorial
 A theme carries a set — `editorial` → `editorial`, `brand` → `condensed` — and an explicit
 `typography:` wins. `drawing: sketch` owns its own hand type and wins over any set. The faces ship
 in `dist/fonts/` like every engine face: a browser fetches a set's faces only when a slide draws them, and an
-export inlines only the faces of the sets the deck names (`lattice.js` filters by the deck),
+export inlines only the faces of the sets the deck names (`feybon.js` filters by the deck),
 and the PDF embeds only the glyphs it uses. In the Studio: **Look → Typography**.
 
 `unknown-typography` catches a typo; a `type:` key is answered with "did you mean
@@ -984,7 +984,7 @@ Bold is the default when `venue:` is omitted. Why each row is what it is:
 - **A slide read in a hand drops its running header and footer text** (`phone` and `tablet` on a
   square, portrait, story or mobile deck): the page number and a split run's dots stay, and
   `with-header` / `with-footer` bring a line back. A deck that writes `footer:` or `header:` and names no
-  venue gets `lattice lint`'s `handheld-chrome-hidden` note, so the line it meant to show is not lost unseen.
+  venue gets `feybon lint`'s `handheld-chrome-hidden` note, so the line it meant to show is not lost unseen.
 - **`tablet` steps down**, because a tablet held at reading distance shows a slide larger than a
   phone does.
 - **On a phone and a tablet the small text is lifted on its own**, so a footer, a label or a chip
@@ -1008,14 +1008,14 @@ Each layout's `.docs.md` prints how many elements it holds at each venue (its
 
 **A venue is a fixed setting, like desktop zoom.** Every slide renders at the venue's
 size, whatever its content; the engine never shrinks a slide, or the deck, to fit. A
-slide too full for the room clips, and three surfaces name it: `lattice lint` warns
+slide too full for the room clips, and three surfaces name it: `feybon lint` warns
 (`capacity-scale`) on a slide past its budget while you write, the Studio rings it and
 offers a one-click fix (split the slide, or move the deck to the next venue down), and
 the export's `⚠ OVERFLOW` line lists it. In the Studio, pick the venue in deck settings
 (**Look → Venue**), or switch it live on the Present stage without editing the deck.
 `unknown-venue` catches a typo. A
 per-slide `@meta{class=venue-*}` overrides the deck's venue, but that slide then differs in size from its
-neighbors, so `lattice lint` warns (`spot-scale`) — set the room once, in the front matter. The derivation — the viewing
+neighbors, so `feybon lint` warns (`spot-scale`) — set the room once, in the front matter. The derivation — the viewing
 angle, the reading thresholds and the room bands — is `engineering/typography.md` §7
 "Venue". Resolver: `lib/core/resolve-venue.js`.
 
@@ -1027,8 +1027,8 @@ sets how loud every status mark on the slide is, not only a chart's: a checklist
 a policy badge.
 
 **They were one key, `marks:`.** Before 1.0 it split in two, and the engine no longer reads it, so a
-deck that still writes `marks:` renders the defaults. `lattice lint` reports it as an error
-(`marks-split`), and `lattice lint --fix` writes the two new lines: `marks: tone ink vivid` becomes
+deck that still writes `marks:` renders the defaults. `feybon lint` reports it as an error
+(`marks-split`), and `feybon lint --fix` writes the two new lines: `marks: tone ink vivid` becomes
 `chart-finish: tone ink` and `color-intensity: vivid`. The old slide classes are errors with a fix
 too: `marks-tone` is `chart-finish-tone`, and `marks-vivid` (or the older `chart-finish-vivid`) is
 `color-intensity-vivid`.
@@ -1053,7 +1053,7 @@ chart-finish: tone
 **Intensity: `color-intensity: muted` or `vivid`.** Its own key sets how loud the status colors
 (done, at risk, blocked) are, under any finish, and not only in charts: every status mark on the
 slide takes it, so a checklist disc, a verdict badge, a kpi status pill or a policy badge matches
-the chart beside it. An intensity word under `chart-finish:` does nothing, and `lattice lint` names
+the chart beside it. An intensity word under `chart-finish:` does nothing, and `feybon lint` names
 the key it belongs on (`marks-split`).
 
 | `color-intensity:` value | Token | Light slide | Dark slide |
@@ -1103,7 +1103,7 @@ chart-finish: tone ink
 ```
 
 A source means something only under `tone`: pigment and etch draw every category in its own
-hue, so `chart-finish: etch ink` draws nothing differently, and `lattice lint` says so
+hue, so `chart-finish: etch ink` draws nothing differently, and `feybon lint` says so
 (`chart-finish-source-needs-tone`). The two words go in either order, one per axis.
 
 Each palette curates both sets (`--pass-mark` … and `--pass-mark-vivid` …). On a light slide every
@@ -1334,7 +1334,7 @@ every axis removes it. Slide settings show the same four rows on a tagged layout
 to the deck's word, and write `card-tag-*` classes on that slide.
 
 **A label fits one line of its tag.** One long label now widens every tag on the slide, and if it
-wraps, every card body moves down a line. So `lattice lint` warns (`tag-budget`) when a slot label
+wraps, every card body moves down a line. So `feybon lint` warns (`tag-budget`) when a slot label
 on `decision` or `compare-prose` is longer than one line of its tag, measured for the cards in
 the row:
 
@@ -1386,8 +1386,8 @@ the photo (`clean`, `split`, `gallery`) they paint nothing.
 **Renamed 2026-11-22.** Until then the card borrowed shared words (`at-tr`, `card-soft`,
 `card-o65`, `ink-light`, `card-sm`, `card-regular`, `compact`, `band`, `card-float`), so a deck
 line `image-card: compact` also tightened the whole slide's spacing. It no longer does. The old
-classes paint nothing on the card: `lattice lint` reports each as `image-card-renamed`, an error
-that names the new class, and `lattice lint --fix` rewrites it. A `compact` on a `full-bleed` or
+classes paint nothing on the card: `feybon lint` reports each as `image-card-renamed`, an error
+that names the new class, and `feybon lint --fix` rewrites it. A `compact` on a `full-bleed` or
 `statement` slide is a warning instead, because it still tightens the slide (info on an image slide
 that names no composition, since lint cannot see whether the photo gets a card); the fix adds
 `image-card-compact` beside it so the slide renders as before
@@ -1400,7 +1400,7 @@ on that axis and keeps the rest: in a deck with `image-card: top-right soft`, a 
 way out of a deck-wide `band`; the deck value `regular` stamps nothing, because
 leaving the axis out already means it.
 
-Not `image:`: that key is Marp's Open Graph image URL, which Lattice accepts and ignores.
+Not `image:`: that key is Marp's Open Graph image URL, which Feybon accepts and ignores.
 
 **Thin cards and ink.** A full-bleed card under 60% opaque lets the photo show through, so the palette's own ink is read against the photo, which no palette can promise anything about. `image-card-light` (white words on a near-black card) and `image-card-dark` (near-black words on a near-white card) swap the card's fill and ink together and restore a contrast floor. Lint warns when a thin full-bleed card has neither on the slide or the deck line (`thin-card-no-ink`). In the Studio, dragging the slide's Card backing slider below 60% with no ink set samples the photo behind the card, in the real preview, and writes whichever of the two reads better; it never overwrites an ink you set, and Card ink → Auto removes it. A photo the browser cannot read (a cross-origin image) gets no automatic ink, and the lint warning is what tells you. A statement's ink is fixed white on a dark scrim, so it never needs one.
 
@@ -1509,7 +1509,7 @@ the slide's class, then the deck's `spark:`, then the default. A spark that name
 corners keeps a frame in a bare deck unless it also says `bare`. A ring's frame is
 square rather than 3:2. The table slide above drops the
 frame and keeps the deck's etch and rounded words for any spark that asks for a frame back.
-`lattice lint` warns (`unknown-spark`) on a word it does not know and on a second word for one axis.
+`feybon lint` warns (`unknown-spark`) on a word it does not know and on a second word for one axis.
 
 ## The `callout:` front-matter register (chart callouts)
 
@@ -1534,12 +1534,12 @@ callout: off
 
 **The slide wins over the deck**, so the heatmap above shows its callouts in a deck that hides
 them everywhere else. A hidden callout's `detail` still joins its cell's hover card and the
-speaker note, so the words the author wrote reach the PDF. `lattice lint` notes each hidden callout
+speaker note, so the words the author wrote reach the PDF. `feybon lint` notes each hidden callout
 (`legend-off`, info) so a callout that vanished is never a mystery. A host turns the plugin off
 outright with `--disable-plugin callout`, with the same result.
 
 **The pre-split switch.** Before callouts had a plugin of their own they were the legend plugin's,
-and `legend:` switched them. It no longer exists: `lattice lint` flags it as unknown, and
+and `legend:` switched them. It no longer exists: `feybon lint` flags it as unknown, and
 `legend-off` and `legend-on` on a slide do nothing. Write `callout:`
 (`engineering/decisions/2026-10-20-callout-placement.md` § 2).
 
@@ -1654,7 +1654,7 @@ format — square is still the default and still stamps no token. Note that is a
 not about the front-matter key: the transparent capture is gated on a slide actually
 carrying the corner, so a deck that says nothing in its front matter but opts one slide in
 with `@meta{class=slide-corners-rounded}` *does* get the alpha channel on that slide, and correctly
-so. And in Lattice's own `--player` viewer the finish layer is the deck's own `--bg`, so a
+so. And in Feybon's own `--player` viewer the finish layer is the deck's own `--bg`, so a
 rounded corner there is *invisible* rather than wrong: the slide and the surface behind it
 are the same color.
 
@@ -1745,7 +1745,7 @@ the same tone cue the topic track uses for its current topic, so the two scales 
 a11y-achromatopsia (`topic.styles.css` § the lit item).
 
 **One section number.** Every divider counts, `light` included, and a `divider numbered` prints the
-same number the rail lights. `lattice lint` warns `empty-section` when a divider follows a
+same number the rail lights. `feybon lint` warns `empty-section` when a divider follows a
 divider directly, because the first section then holds no slide, its mark never lights, and the first
 rail a reader sees says `2/4`.
 
@@ -1797,7 +1797,7 @@ The decision: `engineering/decisions/2026-11-08-agenda-styles-and-autofill.md`.
 ## The `delivery:` front-matter register (how the narrated Guide gestures)
 
 `delivery:` sets how the **Guide** behaves while narration plays: in the Studio's Present, in a
-narrated HTML export, and so in a `lattice video` of it. Each delivery is its own character: it
+narrated HTML export, and so in a `feybon video` of it. Each delivery is its own character: it
 decides how each narrated sentence is expressed on the slide. It changes nothing in a rendered
 slide, a PDF or a PPTX. Whether an export carries the Guide at all is an export option, on by
 default: the Studio's webpage export has a Guide switch, and the CLI takes `--no-guide`. A deck

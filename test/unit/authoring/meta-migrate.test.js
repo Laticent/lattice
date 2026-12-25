@@ -98,7 +98,7 @@ test('the kernel refuses to run without its kit (it imports no parser of its own
   assert.throws(() => raw.migrateMetaSource('<!-- _class: kpi -->\n'), /kit/);
 });
 
-test('`lattice migrate meta` writes the kernel\'s text', async () => {
+test('`feybon migrate meta` writes the kernel\'s text', async () => {
   const { migrateDeckText } = await import('../../../lib/cli/migrate-meta.mjs');
   const { migrateMetaDeck } = await load();
   const src = `${FM}<!-- _class: cards -->\n<!-- {footer=Q3} -->\n\n# A\n`;

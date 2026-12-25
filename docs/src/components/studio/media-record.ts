@@ -1,4 +1,4 @@
-// A Library item's record, `.lattice/media/<id>.json`: the fields it carries and where it lives. A leaf module, so the
+// A Library item's record, `.feybon/media/<id>.json`: the fields it carries and where it lives. A leaf module, so the
 // delete path (media-trash.ts, reached from library/asset-store.js) can write one without importing media-sync.ts, whose
 // imports lead back to asset-store.js. media-sync.ts re-exports all three and owns reading a record (`parseRecord`).
 import type { MediaRow } from './media-store';

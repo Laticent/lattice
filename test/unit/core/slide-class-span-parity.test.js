@@ -37,14 +37,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 const { resolveDiagramBand } = require('../../../lib/core/diagram-band');
 const { slideClassSpans } = require('../../../lib/core/slide-class-spans');
 const { splitSections } = require('@laticent/ordito');
 const { EXCLUDE_MIRRORS } = require('../../helpers/generated-mirrors.js');
 
 const REPO = path.join(__dirname, '..', '..', '..');
-const engine = latticeEngine.createEngine();
+const engine = feybonEngine.createEngine();
 
 /**
  * Every COMMITTED Markdown file — asked of git, not of the filesystem.

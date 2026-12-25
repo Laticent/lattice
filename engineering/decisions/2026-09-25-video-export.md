@@ -1,14 +1,14 @@
 ---
 status: in-progress
-summary: How a narrated deck becomes an MP4 plus a .vtt (LTT step 3). The owner's rule, 2026-09-25 - video is an export path over the Studio's own spine, like the HTML player, never a second renderer. So the video is the narrated HTML export itself, played by its own transport on a clock the capture owns and captured frame by frame, with the audio muxed from the same clips at the times that transport logged; captions ride as a track a viewer's player can switch on. WebCodecs encodes H.264, FFmpeg's AAC encoder compiled to WebAssembly encodes the audio the owner's audience needs, mediabunny muxes, 30 fps. Built 2026-09-26 as `lattice video`: the 17-slide fixture deck, voiced by the Studio's Kokoro, renders 5:06 of video in about a minute, with all 62 captions within a frame of the voice and every slide on time.
+summary: How a narrated deck becomes an MP4 plus a .vtt (LTT step 3). The owner's rule, 2026-09-25 - video is an export path over the Studio's own spine, like the HTML player, never a second renderer. So the video is the narrated HTML export itself, played by its own transport on a clock the capture owns and captured frame by frame, with the audio muxed from the same clips at the times that transport logged; captions ride as a track a viewer's player can switch on. WebCodecs encodes H.264, FFmpeg's AAC encoder compiled to WebAssembly encodes the audio the owner's audience needs, mediabunny muxes, 30 fps. Built 2026-09-26 as `feybon video`: the 17-slide fixture deck, voiced by the Studio's Kokoro, renders 5:06 of video in about a minute, with all 62 captions within a frame of the voice and every slide on time.
 ---
 
 # Video export — a narrated deck to MP4 plus `.vtt` (LTT step 3)
 
-> **Built** (2026-09-26): `lib/export/video.mjs`, run by `lattice video` (§9). The
+> **Built** (2026-09-26): `lib/export/video.mjs`, run by `feybon video` (§9). The
 > measuring spike, `tools/spike-video-export.mjs`, stays committed so its numbers can be
 > re-run. This is step 3 of
-> [`2026-09-24-lattice-timing-track.md`](2026-09-24-lattice-timing-track.md) §8, which
+> [`2026-09-24-feybon-timing-track.md`](2026-09-24-feybon-timing-track.md) §8, which
 > left the encoder, the muxer and the frame rate to this note (its §11). §6 puts the forks
 > to the owner, and §8 records what the adversarial trio found.
 
@@ -210,7 +210,7 @@ measured length when it knows it.
   frames, mux the audio and the caption track. It decides nothing about what is on screen.
 - **A capability probe before any capture**: `VideoEncoder.isConfigSupported` for H.264 and
   the chosen audio encoder (AAC, fork 1). On failure it stops with an error that names the
-  Chromium that works; `lattice-emulator.js` `detectChromeExecutable` may pick a system
+  Chromium that works; `feybon-emulator.js` `detectChromeExecutable` may pick a system
   `chromium` with no H.264 encoder.
 - A CLI flag, `--video`, writing `<deck>.mp4` and `<deck>.vtt` next to the other exports,
   and the Studio's export panel offering the same (fork 10).
@@ -228,7 +228,7 @@ measured length when it knows it.
    **Answered 2026-09-25: slide software too (PowerPoint, Keynote, QuickTime).** AAC audio is
    required, which rules out 1a on its own.
 1. **Encoder and muxer.** *(**Decided by the owner, 2026-09-26: d, with FFmpeg's LGPL notice
-   carried** in `assets/licenses/LGPL-2.1-ffmpeg.txt` and `lattice video --help`. §9 has the
+   carried** in `assets/licenses/LGPL-2.1-ffmpeg.txt` and `feybon video --help`. §9 has the
    measurement.)*
    - **a. WebCodecs + mediabunny.** Nothing native to install; 685 KB of MPL-2.0 JS.
      Encode, mix and mux measured 22.8 s for 2:54 of video. Files are about twice
@@ -236,7 +236,7 @@ measured length when it knows it.
      back. Needs a Chromium with an H.264 encoder (§5, the probe).
    - **b. `ffmpeg-static`.** Smaller files and AAC audio. Costs an 80 MB binary per
      install and a second process to manage. Its libx264 is GPL, which is compatible with
-     Lattice's own AGPL-3.0-only license, so licensing is not the objection.
+     Feybon's own AGPL-3.0-only license, so licensing is not the objection.
    - **c. Both.** WebCodecs by default, and ffmpeg when it is on `PATH`. Two paths to
      test.
    - **d. WebCodecs video, AAC audio from a separate encoder** (an LGPL ffmpeg build, or
@@ -307,7 +307,7 @@ measured length when it knows it.
    browser Studio cannot run §3 by itself. The desktop (Tauri) app can run it, and so can a
    service that renders on the author's behalf. *(**Decided by the owner, 2026-09-27: the desktop
    app next through the same code, and the CLI voices a deck itself** through an optional kokoro-js
-   install, so `lattice video deck.md` works without the Studio.)*
+   install, so `feybon video deck.md` works without the Studio.)*
 
 ## 7. Not decided here, and not verified
 
@@ -366,13 +366,13 @@ What each found, and what changed:
 
 ## 9. The build, measured (2026-09-26)
 
-`lib/export/video.mjs`, run as `lattice video <narrated-export.html> [out.mp4]`
+`lib/export/video.mjs`, run as `feybon video <narrated-export.html> [out.mp4]`
 (`engineering/pipeline.md` §6). It follows §3 with one change of mechanism and one of input.
 
 **The input is the narrated HTML export, not the deck.** The CLI has no speech engine, so it
 cannot narrate a deck as the Studio does; a `--video` flag on a deck render would have made a
 silent, captions-only video. So the command takes the export the Studio writes, which is §1's
-"Input" row, and the Studio route is: export the narrated webpage, then run `lattice video` on it.
+"Input" row, and the Studio route is: export the narrated webpage, then run `feybon video` on it.
 A CLI that voices a deck itself is fork 10's question, recorded in the followup.
 
 **The clock is the capture's own, not Chromium's virtual time.** With the caption crawl running,
@@ -411,7 +411,7 @@ both, after every internal check had passed:
 
 **The fixture deck, measured.** `test/fixtures/q3-board-review.md`, 17 slides, narrated by the
 Studio's Kokoro (af_heart, q8) through the bake's own MP3 encoder and trimmed of the voice's own
-leading silence, exported by the spike, then captured by `lattice video`, dark and light alike:
+leading silence, exported by the spike, then captured by `feybon video`, dark and light alike:
 
 | | Result |
 |---|---|
@@ -433,7 +433,7 @@ viewer's player into render mode by DOM clobbering (`id="__lpRender"` plus `name
 silenced its narration: the flag now requires a real array, and a unit test pins it. It also found a
 voiced first slide lost its first 21 ms (the priming fix above), a timer-id collision between real
 and fake timers, and half-sample steps at mix-window seams, all fixed. The red team found that
-`lattice video x.html x.html` deleted the export on failure (the output must now be a new `.mp4`,
+`feybon video x.html x.html` deleted the export on failure (the output must now be a new `.mp4`,
 written as `.partial` and renamed), that portrait, 4:5 and 4K decks failed with a misleading error
 (the scale now follows the canvas), that a crafted export could draw a local file into the video
 (the capture page now loads only its own file and `data:` URLs), that a chain of zero-delay timers

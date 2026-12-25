@@ -1,4 +1,4 @@
-# LPM — the Lattice Plugin Model
+# LPM — the Feybon Plugin Model
 
 <!-- spec-parts
 schema: lib/plugins/plugin.schema.json
@@ -8,7 +8,7 @@ tests: test/unit/plugins/conformance.test.js
 
 **Version:** 0.19-draft · **Status:** Draft · **Date:** 2026-12-06 · **Host API:** `api: 1`
 
-A **plugin** teaches Lattice something that works on any slide — a syntax (`$…$`), a fenced block
+A **plugin** teaches Feybon something that works on any slide — a syntax (`$…$`), a fenced block
 (` ```functionplot `), the browser code that draws it and the CSS that paints it — as one folder
 with a manifest. This document is the contract between a plugin and the host that runs it. The
 design, and the reasons behind each rule, are
@@ -27,7 +27,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 ## 1. Scope
 
 LPM covers **in-tree** plugins: folders under `lib/plugins/`, resolved at build time. A plugin
-from a zip (the Studio Library, `lattice packages add`) and a plugin from npm are later channels
+from a zip (the Studio Library, `feybon packages add`) and a plugin from npm are later channels
 (§10); their manifest is this one, and what they may carry is narrower.
 
 A plugin is **not** a layout. A layout lives in `lib/layouts/`, and a layout that is
@@ -126,7 +126,7 @@ A plugin belongs to one of three classes, named for what an author can do with i
 | Class | Author-facing label | Rule |
 |---|---|---|
 | embedded | Always on | `"embedded": true`. Part of how the host reads and draws every slide: admitted first on every render, ignoring the default set, the deck's `plugins:` list and any disable switch (a host refuses a request to disable one). In-tree only — a zip, an npm package or a listed external plugin that sets it is refused. It may `requires` only embedded plugins. It may claim the untagged record kind (`contributes.inline.<kind>.untagged: true`, the bare `` `{…}` ``); only an embedded plugin may, and only one. |
-| essential | Comes with Lattice | In the tree and in the default set; a host or a deck may narrow it. |
+| essential | Comes with Feybon | In the tree and in the default set; a host or a deck may narrow it. |
 | external | From *author* | Everything else; always admitted by an explicit act. |
 
 ### 3.2 Dependencies
@@ -147,7 +147,7 @@ Every plugin is loaded EXPLICITLY, by one of four routes, and nothing else admit
 | Route | Source |
 |---|---|
 | embedded | an embedded plugin (§3.1a): admitted first, on every render, and cannot be narrowed away |
-| default | the host's default set — every essential plugin (one that comes with Lattice), unless the host narrows it |
+| default | the host's default set — every essential plugin (one that comes with Feybon), unless the host narrows it |
 | listed | the deck's front-matter `plugins:` import list (`plugins: [math, mermaid]`) |
 | layout | a slide class the deck uses, whose layout manifest declares `plugins.requires` — or FILLS one of the plugin's extension points (§3.3): filling a slot is requiring the plugin |
 
@@ -161,12 +161,12 @@ that no route loaded (`plugin/used-not-loaded`).
 
 **Admission reaches the browser through the engine's markup.** A fence `as: "code"` renders the same
 code block whether or not its plugin is admitted, so the engine marks the `<pre>` of a fence whose
-plugin is NOT admitted: `<pre data-lattice-off="<plugin>">`. Only then, so a render in which every
+plugin is NOT admitted: `<pre data-feybon-off="<plugin>">`. Only then, so a render in which every
 plugin is admitted carries no marker. A pass MUST NOT tag, draw, wait on or hide a fence whose
-`<pre>` carries `data-lattice-off` (§6), and a host's drawn-fence probes count none. Inline code is
+`<pre>` carries `data-feybon-off` (§6), and a host's drawn-fence probes count none. Inline code is
 marked the same way: a span the engine leaves literal only because a plugin is not admitted (its
 `inline` row would draw it, or a host row needs its `services` to, as an icon-only pill does) is
-`<code data-lattice-off="<plugin>">`, and a pass MUST NOT draw it. The marker travels with the slide's markup, so every surface that shows the ENGINE's render (preview, export,
+`<code data-feybon-off="<plugin>">`, and a pass MUST NOT draw it. The marker travels with the slide's markup, so every surface that shows the ENGINE's render (preview, export,
 `--fluid`, `--player`) honors the deck's admission with no knob of its own. Admission is
 DECK-WIDE: a host that renders one slide alone admits on the whole deck and passes the answer to
 that render (the engine's `render(…, { pluginDefaults })`), or a plain fence beside a slide class
@@ -185,10 +185,10 @@ holds its own copy, and each is switched), so they split where the engine splits
 
 **An author's raw HTML cannot speak the host's channel.** The engine reads every raw-HTML token an
 author wrote, before any engine rule adds markup of its own, and (a) renames every host figure
-marker NAME it spells — `data-lattice-hydrate`, `-config`, `-settle`, `-final`, `-off` become
-`data-author-lattice-…`, wherever they appear — so a deck cannot forge a pending figure or mark a
-fence off (other `data-lattice-*` attributes are author vocabulary and are kept; so is
-`data-lattice-figure`, because a `bake` writes it into the Markdown the engine reads, and a forged
+marker NAME it spells — `data-feybon-hydrate`, `-config`, `-settle`, `-final`, `-off` become
+`data-author-feybon-…`, wherever they appear — so a deck cannot forge a pending figure or mark a
+fence off (other `data-feybon-*` attributes are author vocabulary and are kept; so is
+`data-feybon-figure`, because a `bake` writes it into the Markdown the engine reads, and a forged
 one only makes the author's own markup count as drawn); and (b) when a
 plugin that draws a fence from its code block is not admitted, renames its `language-<fence>` to
 `language-off-<fence>`, so no pass or probe reads an author's raw `<pre><code>` as that fence. By
@@ -209,7 +209,7 @@ lib/plugins/mark-off.mjs), so a `language-<fence>-source` block is marked too.
 |---|---|---|
 | `syntax` | markdown-it rules, keyed by the TOKEN TYPE each emits: `{ kind: "inline" \| "block", anchor: { before \| after: <host rule> }, triggers: [<char>…], opaque?, scansAhead?, atomic?, editor?, marker? }` (the last three are the inline contract, §3.5). A block rule MUST declare `scansAhead`: `false`, or a pattern (a regex string) for the lines it reads ahead for, so an incremental re-parse knows what an edit can reach; an inline rule MUST NOT | a rule export per key in `syntax.mjs`, `detect`, and a renderer per key in `render.js` `renderers` |
 | `fences` | fenced blocks, keyed by NAME: `{ body: "json" \| "tex" \| "text" \| "mermaid", aliases?: [{ name, deprecated? }], as?: "code", placeholder? }`; `placeholder` says, as data, how a block takes space where the plugin may not run (`placement`: `stage`, `figure`, …). IN-TREE ONLY, what the Studio shows (§12, 0.14-draft): `label` (what it draws, in a word: `Diagram`), `editor: { layout?, note? }` (the layout a source editor's hint names, and one line under the picker row) and `insert: { order, hint, icon, starter, layout? }` (an Insert-menu entry: its place, one line, a drawn icon's name, the body a new fence starts with, and the layout of a slide made for the figure alone, `content` by default); a layout names a layout; a fence's `editor` may set `grammar: true` (IN-TREE ONLY, §12, 0.19-draft): its plugin's `editor.mjs` brings how a source editor highlights the fence and completes its keywords (§4.11) | a renderer per name in `render.js` `fences` — except a fence `as: "code"`, which the engine renders as the highlighted code block every other fence becomes, and which has no renderer and no aliases (the plugin draws it later: by `bake`, or by its hydrate pass in a browser) |
-| `inline` | inline-code KINDS, keyed by NAME (the zip half is PROVISIONAL, outside the 1.0 freeze; §12): an author calls one as `` `@name{…}` `` (2026-10-14-plugin-inline-door.md). In-tree: `{ sigil }`, a one-character alias (`^{…}` is `@icon{…}`), or `{ named: true }` for a kind with no alias, reached only as `@kind{…}` and handed the bare record; an EMBEDDED plugin may instead declare `untagged: true` (the bare `` `{…}` ``, at most one kind in the registry) or `shortcut: "<char>"` (a short fixed spelling such as `[x]`, not a record); either may add `address: true` (the record becomes an address a viewer's browser loads, so the kind resolves on the markdown-it path only, never on the runtime's DOM mirror, 2026-10-16-media-plugins.md §4.5) and its `inline.js` row `block: true` with a `blockHtml` (a figure: a lone span leaves its paragraph; in running text it stays code). In-tree, a kind may add `label` and `insert: { order, hint, icon }`, an Insert-menu entry (§12, 0.14-draft). Zip: `{ slot?, placeholder?: { size }, title? }`, never a `sigil` — `slot` is a Segno slot spec the host reads each span's record with, bounded, compiled at import, and pinned in the approval. A kind Lattice draws itself, or one two listed plugins claim, is not drawn; the rest of the plugin is | in-tree: `inline.js` exporting `inline`, a factory `(ctx) => ({ <kind>: { resolve, html, element, diagnose } })` the host builds once per set of plugins switched off. Zip: the one `render.js`, handed `{ type: "inline", kind, text, record, fields, id }` in the sandbox; its output MUST be phrasing content (no block, no `<a>`, no `<code>`), and the host strips bidi controls and any style that moves it out of its line |
+| `inline` | inline-code KINDS, keyed by NAME (the zip half is PROVISIONAL, outside the 1.0 freeze; §12): an author calls one as `` `@name{…}` `` (2026-10-14-plugin-inline-door.md). In-tree: `{ sigil }`, a one-character alias (`^{…}` is `@icon{…}`), or `{ named: true }` for a kind with no alias, reached only as `@kind{…}` and handed the bare record; an EMBEDDED plugin may instead declare `untagged: true` (the bare `` `{…}` ``, at most one kind in the registry) or `shortcut: "<char>"` (a short fixed spelling such as `[x]`, not a record); either may add `address: true` (the record becomes an address a viewer's browser loads, so the kind resolves on the markdown-it path only, never on the runtime's DOM mirror, 2026-10-16-media-plugins.md §4.5) and its `inline.js` row `block: true` with a `blockHtml` (a figure: a lone span leaves its paragraph; in running text it stays code). In-tree, a kind may add `label` and `insert: { order, hint, icon }`, an Insert-menu entry (§12, 0.14-draft). Zip: `{ slot?, placeholder?: { size }, title? }`, never a `sigil` — `slot` is a Segno slot spec the host reads each span's record with, bounded, compiled at import, and pinned in the approval. A kind Feybon draws itself, or one two listed plugins claim, is not drawn; the rest of the plugin is | in-tree: `inline.js` exporting `inline`, a factory `(ctx) => ({ <kind>: { resolve, html, element, diagnose } })` the host builds once per set of plugins switched off. Zip: the one `render.js`, handed `{ type: "inline", kind, text, record, fields, id }` in the sandbox; its output MUST be phrasing content (no block, no `<a>`, no `<code>`), and the host strips bidi controls and any style that moves it out of its line |
 | `bake` | `true` — the plugin draws its figures into the deck's Markdown on the CLI, before the engine renders | `bake.js` exporting `bake`, and `render.exec.bake` |
 | `hydrate` | a browser half: `{ budgetMs? }` — an integer 100–30000, default 4000 (ignored by a pass) | `hydrate.js` exporting `hydrate` — or, with `render.exec.hydrate: "pass"`, exporting `createPass` |
 | `highlight` | `true` — a highlight.js grammar for the plugin's code fences | `highlight.js` exporting `highlight`, and at least one fence `as: "code"` |
@@ -217,7 +217,7 @@ lib/plugins/mark-off.mjs), so a `language-<fence>-source` block is marked too.
 | `figure` | IN-TREE ONLY (§12, 0.16-draft). `true` — how the Studio's Webpage export turns the plugin's LIVE figure into the shape its CLI bake writes (§4.9) | `figure.mjs` exporting `figure` (`openTag`, `finishRoot`), and `render.surfaces.pdf` or `.player` set to `figure-baked` |
 | `narrate` | IN-TREE ONLY (§12, 0.19-draft). `true` — how the host's narrator reads one of the plugin's fences aloud on a `diagram` slide: read-aloud, the narrated player and the spoken track (§4.10) | `narrate.js` exporting `createNarrator`, and at least one fence |
 | `styles` | `true` | `styles.css` |
-| `extensionPoints` | slots the plugin OFFERS and layouts FILL, keyed by the plugin's own slot name: `{ block?, bucket, role, entry, description }`. At most one slot per plugin in api 1. A layout fills a slot by declaring its BLOCK (`block`, default the slot name: the chart family's `kernel`), which MUST be an object block the layout manifest schema defines, and which only one plugin reads. Every layout in `bucket` that declares the block fills the slot: it ships `<name>.<role>.js` exporting `entry`, called with the signature the offering plugin's `api` fixes, and by filling it REQUIRES the plugin (§3.2.1), with no `plugins` block. Not running, the plugin passes every filler's section through as authored and marks it (and a pane of it) `data-lattice-off="<plugin>"`, which a browser pass MUST skip as it skips a marked fence. In api 1 a slot is filled only by in-tree layouts; a slot filled by PLUGINS (data, such as an icon pack) is reserved for a later version as an additive field | `<name>.dispatch.js`, the plugin's own module that calls the fillers (§2, §4.7; in-tree only); the registry records the slot in `extension-points.generated.json`, keyed by block. The chart-family plugin's fillers are its own `kinds/` (§2) |
+| `extensionPoints` | slots the plugin OFFERS and layouts FILL, keyed by the plugin's own slot name: `{ block?, bucket, role, entry, description }`. At most one slot per plugin in api 1. A layout fills a slot by declaring its BLOCK (`block`, default the slot name: the chart family's `kernel`), which MUST be an object block the layout manifest schema defines, and which only one plugin reads. Every layout in `bucket` that declares the block fills the slot: it ships `<name>.<role>.js` exporting `entry`, called with the signature the offering plugin's `api` fixes, and by filling it REQUIRES the plugin (§3.2.1), with no `plugins` block. Not running, the plugin passes every filler's section through as authored and marks it (and a pane of it) `data-feybon-off="<plugin>"`, which a browser pass MUST skip as it skips a marked fence. In api 1 a slot is filled only by in-tree layouts; a slot filled by PLUGINS (data, such as an icon pack) is reserved for a later version as an additive field | `<name>.dispatch.js`, the plugin's own module that calls the fillers (§2, §4.7; in-tree only); the registry records the slot in `extension-points.generated.json`, keyed by block. The chart-family plugin's fillers are its own `kinds/` (§2) |
 | `meta` | a DATA PROVIDER for the slide-metadata vocabulary (design note 2026-10-17-meta-record.md §5.0): `{ fields: { <key>: { type, values?, scope?, bare?, local?, applied?, customProp?, complete?, describe? } }, markers?: [<name>…], comments?: { <key>: { kind: "structure" \| "channel" } } }`. It renders nothing; the build freezes it into `lib/plugins/meta.generated.mjs`, and every reader of a slide comment derives its key lists from there. A plugin that contributes it must be **embedded** (§3.1a: the host drops it from any `disabled` list and admits it whatever the default set says), at most one plugin may, and no `registers` key may repeat a field. **In-tree only** (§10). Additive: it changes no api 1 plugin | — (no role module) |
 | `returns` | `{ fields: { <field>: { type, values?, min?, max? } } }` — values a renderer may hand back besides its drawing. `type` is `word` (one of `values`), `number` (inside `min`/`max`), `flag`, `text` (control and bidi characters removed, no markup, 256 characters at most) or `markdown` (emphasis, lists, tables, code and quotes; no HTML, link, image or fence; 2,000 at most). At most 16 fields, named `[a-z][a-z0-9-]{0,31}` with no `--` and no trailing hyphen. The HOST writes each value as `data-returned-<plugin>--<field>` on the slide's own `<section>`, and fills `${field}` in the drawing's visible text (never inside a tag, comment, `<style>` or `<script>`; a markdown value as the host's own bare-tag HTML); a value its field does not admit disables the plugin for the render, with an alert (§4.2). Pinned into consent. No URL and no CSS-valued type | — (the renderer returns it) |
 | `diagnostics` | `{ "<name>/<id>": "message" }` — every ID reported on the plugin's behalf. A renderer reports through `ctx.report(id, detail)` (§5.1), which records a declared ID and throws on an undeclared one; the host itself reports `<name>/deprecated-alias` (a deprecated fence alias was used) | — |
@@ -275,7 +275,7 @@ spelling matters to a plugin.
 |---|---|
 | `payload` | `{ <key>: { from: "npm:<package>/<path>.js", vendored?, global, when: "used" } }` — at most one file in api 1: the library the plugin's browser half waits for, loaded only for a deck that uses the plugin. REQUIRES `hydrate` (a pass asks the host for it — `ensureLibrary`, §6). `vendored: { file: "vendor/<name>.js", version, sha256 }` means the plugin OWNS a committed copy in its `vendor/` folder (in-tree only): every surface — browser pages, the CLI bake, exported bundles — reads that copy, so no user fetches the library and no install changes what ships; `from` is then only the source it is refreshed from, and the host fails a copy that does not match its `sha256`, and any file in `vendor/` that no copy names (the source gates skip that folder, so it holds only declared copies) |
 | `vendor` | `{ <key>: { from, file, version, sha256 } }` — IN-TREE ONLY: every OTHER third-party library the plugin owns a copy of, the ones no browser surface loads as the payload: a renderer's library (the math plugin's KaTeX, with its stylesheet and fonts) or the bake's (Mermaid's ZenUML and mermaid-cli's render page). Held to the same rules as `payload.vendored`: every surface reads the copy (`vendorPath`, lib/core/payload-path.js), `package.json` pins `from`'s package at exactly `version`, and the build fails a copy that does not match `sha256`. A copy is one file, a whole directory (`from` and `file` end in `/`), or one directory's files of one extension (`from` ends in `/*.<ext>`, `file` in `/`); a directory's `sha256` hashes one `<path> <sha256>` line per file, sorted. Each source package's `LICENSE` is a `vendor` copy too (`from` ends in `/LICENSE`), so the notice an MIT library requires travels with every copy we ship |
-| `assets` | `{ styles?: [<vendor key>…], fonts?: <vendor key>, when: "used", marks: [<class>…], library? }` — IN-TREE ONLY (§12, 0.15-draft): the `vendor` files a DOCUMENT needs beside the plugin's markup, NAMED by their `vendor` keys (a `.css` each; a font directory the sheets name by relative url). A document that holds one of `marks` (an output class) links the stylesheets; a self-contained export inlines the fonts. Staged beside the runtime at the vendor path less `vendor/`, and read by every browser surface through `lib/plugins/plugin-assets.mjs`. The fonts' shared file-name prefix (four characters or more, or the build fails) is how a surface tells the plugin's faces in a palette sheet from the palette's own. `library` (0.18-draft) names the plugin's BROWSER LIBRARY: a script staged beside the runtime as `lattice-<library>.js`, which a surface loads before it renders a deck that uses the plugin and which sets `window.__latticeLibraryReady[<library>]`; one loader serves every plugin, so no page names a library |
+| `assets` | `{ styles?: [<vendor key>…], fonts?: <vendor key>, when: "used", marks: [<class>…], library? }` — IN-TREE ONLY (§12, 0.15-draft): the `vendor` files a DOCUMENT needs beside the plugin's markup, NAMED by their `vendor` keys (a `.css` each; a font directory the sheets name by relative url). A document that holds one of `marks` (an output class) links the stylesheets; a self-contained export inlines the fonts. Staged beside the runtime at the vendor path less `vendor/`, and read by every browser surface through `lib/plugins/plugin-assets.mjs`. The fonts' shared file-name prefix (four characters or more, or the build fails) is how a surface tells the plugin's faces in a palette sheet from the palette's own. `library` (0.18-draft) names the plugin's BROWSER LIBRARY: a script staged beside the runtime as `feybon-<library>.js`, which a surface loads before it renders a deck that uses the plugin and which sets `window.__feybonLibraryReady[<library>]`; one loader serves every plugin, so no page names a library |
 | `live` | `{ module: "@laticent/<library>/<entry>" }` — IN-TREE ONLY (§12, 0.18-draft): the plugin's LIVE HOST for a preview frame, run by the page around the frame (never inside it, never in an export). `module` is a subpath a private workspace library lists in its `exports`; it exports `createLiveHost(options)`, which returns `{ sync, pause, dispose, watch }`. The page lends every live host the same options: the frame, the deck's front-matter values, and the host's services (its sanitizer among them). The build lists live hosts in `docs/src/lib/plugin-live.generated.ts`, so no page names the plugin |
 | `remoteRefs` | `{ noun, decode?: { named? }, forbidden: [{ what, pattern, flags, before?, refuses }…] }` — IN-TREE ONLY (§12, 0.17-draft), and only for a plugin whose runtime pass draws its fences from their TEXT. What its library adds to the HOST'S FLOOR for that text in a sample slide (a gallery, a Library sample, a pasted deck, a code package's output). Three guarantees hold whatever a manifest says: (1) **the host owns enforcement**: its floor (`lib/core/web-ref-readers.js` `BASE_FENCE_FORBIDDEN`: HTML media tags, fetch attributes, Markdown images, `url()`, `image-set()`, `@import`, `//` paths, entity codes) runs for every block a runtime pass draws from its text, whether its plugin declares anything, nothing, or is switched off, and reads it as such a library would (numeric and named codes in HTML's spelling and the ampersand-less `#58;`, `#colon;`); (2) **a manifest only narrows**: a row with a floor row's `what` widens that row, a new row is added (named `before` a floor row, or after them all), a decode name the floor reads keeps the floor's reading, and nothing removes or relaxes a floor row; (3) **the host validates every pattern**: the resolver refuses one that does not compile, reads back differently, carries a flag other than `i`, repeats a group, or uses a back-reference (where catastrophic backtracking lives: `(a+)+$`, `(a|a)*`); the regex census, which must decide every literal the build writes, is the wall for every other slow pattern (HARD RULE #32). The build writes the rows as regex literals into `lib/core/fence-refs.generated.js`, which the code door's sanitizer page, the Studio and the CLI load. Each row's `refuses` examples are read through every reader by a unit test. Front matter, which Insert turns into a slide, is read against the floor and every plugin's rows at once. The zip door refuses it. A plugin whose library draws in the browser instead (`render.exec.hydrate: "browser"`, and every plugin that arrives as a zip or npm package) gets no such scan: the host never reads its fence text, and only the page's content security policy (`lib/core/subresource-csp.mjs`) stands between that text and the network, so such a plugin must not hand its library text that can name an address. |
 | `tokens` | every design token `styles.css` reads — exactly the set of its `var(--…)` reads |
@@ -284,7 +284,7 @@ spelling matters to a plugin.
 | `render.output` | what the renderers emit, so the HOST picks the profile their output is held to (§3.6): `html` (the default) or `mathml` |
 | `limits` | IN-TREE ONLY: tighter bounds than the host's for the library the renderers run (§3.6) |
 | `render.exec` | where code runs: `hydrate: "browser"` (a `hydrate.js` exporting `hydrate`, run by the plugin host on every browser surface, serialized onto the CLI export page) or `"pass"` (a `hydrate.js` exporting `createPass`, a document pass the runtime bundles and drives — §4.3; the plugin MUST `bake`, because the CLI export page carries no runtime). **`"pass"` is IN-TREE ONLY**: a pass is bundled into the runtime, which a zip or npm plugin cannot reach (§10); `bake: "subprocess"` (the bake blocks on another process, such as a headless browser) |
-| `render.figureClasses` | the CSS classes of the container the plugin draws a figure into (its pass, its bake). They are the plugin's OWN: the plugin MUST also write the host's figure marker, `data-lattice-figure="<name>"`, on that container, and every consumer outside the plugin selects `[data-lattice-figure]` — never these classes (`checkPluginMigration` `drawnFigureClasses`, budget 0) |
+| `render.figureClasses` | the CSS classes of the container the plugin draws a figure into (its pass, its bake). They are the plugin's OWN: the plugin MUST also write the host's figure marker, `data-feybon-figure="<name>"`, on that container, and every consumer outside the plugin selects `[data-feybon-figure]` — never these classes (`checkPluginMigration` `drawnFigureClasses`, budget 0) |
 | `render.surfaces` | what each surface emits — `engine`, `preview`, `pdf`, `player`, `marp` → `placeholder \| figure \| figure-baked \| source \| none` |
 
 ### 3.5 The inline contract — a syntax an author types in prose
@@ -296,7 +296,7 @@ an editing surface owes it, and the host gives every surface the same answer, so
 |---|---|
 | `atomic: true` | The span is ONE unit to every surface that edits text. The host gives its source ranges from the plugin's own rule on its own parser (`lib/plugins/inline-contract.mjs`: `opaqueInlineRanges(line)`, `opaqueBlockLines(source)`), so find and replace finds a match inside it and never writes into it, and Compose draws it as one node. Not `opaque`, which tells lint-core a BLOCK renders no inline Markdown |
 | `editor: { node: "atom", preview?: "render" \| "source" }` | An inline rule only, and it MUST be `atomic`. How a source editor draws the span: one node showing the plugin's own render (`render`, the default) or its source. The render comes from the host (`renderTyped(token, content)`, with `ctx.surface` `editor`, §5.1); the editor sanitizes it |
-| `marker: true` | The host marks the rule's output with `data-lattice-inline="<plugin>"`: an inline rule's output is wrapped in a `<span>` carrying it, a block's root element carries it (so `p:has(> …)` and every selector on the block's box still hold). A fence MAY declare it too, for a display form written as a fence. The plugin MUST then offer the `plainText` service: `plainText(html)` answers the words the marked element's inner HTML says, or null for a failed render. Fit, trim, read-aloud, relationships and the slide facts select the marker and call the service, and never a library's class names. An author's raw HTML cannot forge the marker: it is a host marker, renamed `data-author-…` |
+| `marker: true` | The host marks the rule's output with `data-feybon-inline="<plugin>"`: an inline rule's output is wrapped in a `<span>` carrying it, a block's root element carries it (so `p:has(> …)` and every selector on the block's box still hold). A fence MAY declare it too, for a display form written as a fence. The plugin MUST then offer the `plainText` service: `plainText(html)` answers the words the marked element's inner HTML says, or null for a failed render. Fit, trim, read-aloud, relationships and the slide facts select the marker and call the service, and never a library's class names. An author's raw HTML cannot forge the marker: it is a host marker, renamed `data-author-…` |
 
 **The host installs.** Every surface that parses a typed rule installs it through `installGrammar`
 (`lib/plugins/host-grammar.mjs`), at the rule's declared anchor and in the host's order. A surface with its own purpose
@@ -426,12 +426,12 @@ Token-only CSS: every color through `var(--token)`, and it passes every gate lay
 passes — no hex, no spacing `margin` (a bare `margin: 0` reset is fine), no `@layer`, no typed
 glyphs, and monospace only where `tools/check-ownership.js` sanctions it. Type sizes SHOULD use the
 `--fs-*` roles; no gate enforces that yet. It is
-bundled into one slot of `dist/lattice.css`, in dependency order, followed by the plugin's
+bundled into one slot of `dist/feybon.css`, in dependency order, followed by the plugin's
 `styles.generated.css` when a build tool writes one (in-tree only: the chart finishes' rules). A layout that sizes a plugin
-figure selects the host's marker `[data-lattice-hydrate]`, never the plugin's own classes.
+figure selects the host's marker `[data-feybon-hydrate]`, never the plugin's own classes.
 
 A zip or npm plugin's `styles.css` is not bundled; the host parses it and writes every selector back behind the plugin's
-own root, `[data-lattice-plugin="<name>"]`, in every preview and export (`lib/packages/plugin-css.mjs`). The sheet may hold style
+own root, `[data-feybon-plugin="<name>"]`, in every preview and export (`lib/packages/plugin-css.mjs`). The sheet may hold style
 rules and `@media` / `@supports` blocks of style rules. An unbalanced brace, a rule nested in a declaration block, `&`, a selector
 that starts with a combinator, and every other at-rule (`@import`, `@charset`, `@font-face`, `@keyframes`, `@layer`, `@property`,
 `@container`, `@scope`, `@namespace`, `@page`) are refused when the plugin is added. A class in the plugin's drawing starts with
@@ -533,7 +533,7 @@ refuses an over-long label without drawing, as the preview does.
 
 ESM and browser-safe, present exactly when the manifest declares `contributes.figure` (§12, 0.16-draft), for a plugin
 whose figures leave a file BAKED (`render.surfaces.pdf` or `.player` is `figure-baked`) while the browser draws them
-LIVE: the source `<pre>`, tagged `data-lattice-hydrate="<name>"`, and a sibling `[data-lattice-figure="<name>"]` the
+LIVE: the source `<pre>`, tagged `data-feybon-hydrate="<name>"`, and a sibling `[data-feybon-figure="<name>"]` the
 pass draws into. It exports `figure`:
 
 - `openTag({ source, idx })` → the opening tag of the wrapper the CLI's bake splices, for one drawn figure. `source` is
@@ -543,7 +543,7 @@ pass draws into. It exports `figure`:
 The Studio's Webpage export (`docs/src/components/studio/export/deck-export.js`) reads it through
 `lib/plugins/figures.generated.mjs`: it moves each drawn root into the wrapper and replaces the live pair, so its file
 holds the CLI's shape and names no plugin. A figure that did not draw keeps its source `<pre>`. Mermaid's builds the
-CLI's `div.mermaid-svg[data-lattice-figure][data-mmd-idx]` (`shared/baked-figure-tag.mjs`), pinned when the author's
+CLI's `div.mermaid-svg[data-feybon-figure][data-mmd-idx]` (`shared/baked-figure-tag.mjs`), pinned when the author's
 own directive pins Mermaid's theme.
 
 ### 4.10 `narrate.js` — a fence, read aloud (in-tree)
@@ -634,11 +634,11 @@ A placeholder carries its state in markup, so every capture can read it without 
 host's code:
 
 ```html
-<div class="functionplot" data-lattice-hydrate="function-plot"
-     data-lattice-config="…" data-lattice-settle="pending"></div>
+<div class="functionplot" data-feybon-hydrate="function-plot"
+     data-feybon-config="…" data-feybon-settle="pending"></div>
 ```
 
-| `data-lattice-settle` | Written by | Meaning |
+| `data-feybon-settle` | Written by | Meaning |
 |---|---|---|
 | `pending` | the ENGINE | not settled; every capture waits |
 | `hydrating` | the host | being drawn; every other pass and host skips it, and captures wait |
@@ -646,23 +646,23 @@ host's code:
 | `error` | the plugin, or the host when `hydrate` throws or its promise rejects | a failure, shown on the slide |
 | `unavailable` | the host | the library never arrived; the author's source is shown. Recoverable |
 
-A fence of a plugin the deck did not load carries `data-lattice-off="<plugin>"` instead (§3.2.1),
+A fence of a plugin the deck did not load carries `data-feybon-off="<plugin>"` instead (§3.2.1),
 written by the ENGINE on its `<pre>`. It is never `pending`, nothing waits on it, and no pass or host
 writes settle state on it: it is the author's code block for good.
 
-`data-lattice-final` closes an element: a capture that stopped waiting, or a `hydrate` whose
+`data-feybon-final` closes an element: a capture that stopped waiting, or a `hydrate` whose
 returned promise is still pending at `budgetMs` (a synchronous `hydrate` has no budget), sets it (with `unavailable` and the source shown), and nothing touches the element
 again — a late draw is discarded. Every capture — the CLI's PDF, PNG and PPTX, the `--player`
 bake, the Studio's export — waits until no element matches
-`[data-lattice-hydrate]:is([data-lattice-settle="pending"], [data-lattice-settle="hydrating"]):not([data-lattice-final])`,
+`[data-feybon-hydrate]:is([data-feybon-settle="pending"], [data-feybon-settle="hydrating"]):not([data-feybon-final])`,
 bounded. A placeholder naming a plugin the page has no browser half for is settled `unavailable`
 at once.
 
 **A figure drawn from its own code block** (a fence `as: "code"`, drawn by a pass — Mermaid)
 carries the same markup on its `<pre>`, written by the plugin's PASS when it reaches the fence
-(at boot, before `load`) rather than by the engine: `data-lattice-hydrate="<plugin>"` and the settle
+(at boot, before `load`) rather than by the engine: `data-feybon-hydrate="<plugin>"` and the settle
 state, `hydrating` while a draw is in flight. So every capture above waits on it with no selector
-of its own. It has no `data-lattice-config`: its content already is the author's highlighted
+of its own. It has no `data-feybon-config`: its content already is the author's highlighted
 source, so a release (`unavailable`, from the host or a capture) leaves that content in place,
 and the plugin's CSS shows it. On a page whose runtime draws that plugin, the host's `run` never
 draws or releases its `<pre>` — the pass owns it, and draws into a sibling it owns — while any OTHER element carrying the
@@ -754,7 +754,7 @@ inside the host's time budget for one paragraph.
 | Channel | May carry |
 |---|---|
 | In-tree (`lib/plugins/`) | every contribution |
-| Zip — the Studio Library, `lattice packages add` (later phase) | `styles`, `diagnostics` and `returns` (data `contributes`), and the top-level `icon` (data, drawn by the host); fence code and `inline` kinds only through the code-package door (consent pinned to the code's hash, its fence, its kinds with their slots and its declared return fields, in a versioned text both doors accept every listed version of, then a sandbox). Never `syntax`, `hydrate` (a pass least of all), `highlight`, `bake`, `payload`, `meta`, `extensionPoints`, or the in-tree-only `services`, `lint`, `providers`, `registers`, `data`, `codeRenderer`, `draw` and `hostApi` — and a zip LAYOUT cannot fill a slot either, because a filler is code — a `bake` runs with full Node privileges in the CLI's process, which no sandbox the door has can hold |
+| Zip — the Studio Library, `feybon packages add` (later phase) | `styles`, `diagnostics` and `returns` (data `contributes`), and the top-level `icon` (data, drawn by the host); fence code and `inline` kinds only through the code-package door (consent pinned to the code's hash, its fence, its kinds with their slots and its declared return fields, in a versioned text both doors accept every listed version of, then a sandbox). Never `syntax`, `hydrate` (a pass least of all), `highlight`, `bake`, `payload`, `meta`, `extensionPoints`, or the in-tree-only `services`, `lint`, `providers`, `registers`, `data`, `codeRenderer`, `draw` and `hostApi` — and a zip LAYOUT cannot fill a slot either, because a filler is code — a `bake` runs with full Node privileges in the CLI's process, which no sandbox the door has can hold |
 | npm, by an explicit list (later phase) | every contribution, after the license grant |
 
 An embedded or essential plugin's name is reserved.
@@ -762,12 +762,12 @@ An embedded or essential plugin's name is reserved.
 **The address rule, on every channel.** A plugin's output reaches the slide as text, and the host never turns that
 text into an address. An address the viewer loads or scans (an image, a poster, a mask, a link, a QR code) comes
 only from the author's own content: a markdown-it token, an `@kind{…}` record, an element the engine stamped, or
-the author's own bullets (a `contact` field, a `qr` link). It never comes from inside `[data-lattice-plugin]`. Three
+the author's own bullets (a `contact` field, a `qr` link). It never comes from inside `[data-feybon-plugin]`. Three
 mechanisms hold it:
 
 - **The readers.** A built-in pass that reads rendered slide text (`textContent`, a walk over `<li>`s, a regex over
   a section's HTML) and writes an address reads through `maskPluginSubtrees` (`@laticent/ordito`: it blanks plugin
-  subtrees and keeps offsets) or skips `closest('[data-lattice-plugin]')`. The QR, video and runtime readers do so
+  subtrees and keeps offsets) or skips `closest('[data-feybon-plugin]')`. The QR, video and runtime readers do so
   on the engine's HTML pass and the runtime's DOM pass alike. Three HTML halves (`logo-marks`, `team-profile`,
   `collage`) rely instead on the door being the registry's LAST pass, which a test pins: no shipped HTML pass sees a
   plugin's output. `checkSlideTextAddressReaders` (`tools/check-ownership.js`, via `build:check`) lists every
@@ -779,8 +779,8 @@ mechanisms hold it:
   (`doorFinishFence`, `lib/core/door-attr.mjs`): their start tags close the nearest open item, walking past the
   root `<div>`, so a plugin fence the author wrote in a bullet would otherwise land its item in the author's list.
   Its PAINT stays in the box too, wherever the box lands: `contain:paint` on the root, in a slide
-  (`section div[data-lattice-plugin]`) and in every reading host, which copies a plugin's drawing whole: the player's and
-  webpage's article (`#lp-article`), the CLI's `--read` (`#lat-read`) and the Studio's Read view (`.st-read-article`). A
+  (`section div[data-feybon-plugin]`) and in every reading host, which copies a plugin's drawing whole: the player's and
+  webpage's article (`#lp-article`), the CLI's `--read` (`#fey-read`) and the Studio's Read view (`.st-read-article`). A
   `position:fixed` box or the plugin's own stylesheet cannot cover the page, and a wide drawing scales to the column.
 - **The door's addresses.** It drops any address a plugin invents (`doorFilterAttr`), keeping only addresses the
   slide already held, `data:` URLs and `#fragments`.
@@ -792,14 +792,14 @@ block, a plugin's included. A plugin that needs an address of its own (an in-tre
 its own record at render time and is never added to the sanctioned list: if the gate flags it, the code is wrong. On a Marp
 render, which has no token path, the record still comes from the author's Markdown, by one of two channels: marp-cli's config
 engine reads it from the tokens and writes it into a data block, and the VS Code preview reads the saved deck file. The runtime
-draws a lone span only when its exact text is one of those records, outside `[data-lattice-plugin]`, at most as many times as the
+draws a lone span only when its exact text is one of those records, outside `[data-feybon-plugin]`, at most as many times as the
 Markdown holds it, and builds the figure from the record, not from the page (`lib/plugins/video/shared/video-marp-dom.js`).
 Rationale and the attack: `engineering/decisions/2026-10-16-media-plugins.md` §4.5.
 
 ## 11. Creating one
 
 ```
-lattice packages new plugin <name>
+feybon packages new plugin <name>
 ```
 
 writes a folder with a manifest, a fence renderer, a stylesheet, docs and fixtures. Run
@@ -822,7 +822,7 @@ highlight.js language or alias, and at most 64 characters.
   (`lib/core/content-policy.js`) as exact strings. Only a library with an `exportName` joins, so vendoring a library
   never widens what a sample slide may load.
 - **0.18-draft, the inline contract and security as the host's (2026-12-06).** §3.5: a typed rule may declare `atomic`,
-  `editor` and `marker`, and a fence `marker`; the host marks a marked rule's output `data-lattice-inline="<plugin>"`, and
+  `editor` and `marker`, and a fence `marker`; the host marks a marked rule's output `data-feybon-inline="<plugin>"`, and
   the plugin offers `plainText`, which fit, trim, read-aloud, relationships and the slide facts call instead of naming a
   library's classes; the host installs every typed rule (`installGrammar`'s `only` and `wrap` serve a surface's subset),
   gives the atomic ranges (`lib/plugins/inline-contract.mjs`) and asks plugins by NAMED query (`QUERIES`); every inline
@@ -919,7 +919,7 @@ highlight.js language or alias, and at most 64 characters.
   change keeps from the freeze on. The zip half of `inline` stays provisional until that reader
   lands.
 - **0.11-draft, the address rule (2026-11-09).** §10 states the rule every channel shares: an address the viewer
-  loads or scans comes only from the author's own content, never from inside `[data-lattice-plugin]`. Three things
+  loads or scans comes only from the author's own content, never from inside `[data-feybon-plugin]`. Three things
   hold it: the readers (`checkSlideTextAddressReaders`), the box (the door refuses a list item outside its own list),
   and the door's addresses. The door no longer keeps a plugin off the slides a shipped pass rebuilds
   (`lib/transformers/rebuilt-classes.js` is deleted): its fences draw on every slide, and its spans wherever the layout
@@ -984,16 +984,16 @@ highlight.js language or alias, and at most 64 characters.
 - **0.5-draft, extension points (2026-10-05).** `contributes.extensionPoints` (§3.3): a slot a
   plugin offers and layouts fill. The chart family offers `kernel`, filled by every chart in the
   `chart` bucket; filling a slot is requiring the plugin (§3.2.1), and a switched-off slot plugin
-  marks each filler's section `data-lattice-off`.
+  marks each filler's section `data-feybon-off`.
 - **0.5-draft, `shared/` (2026-10-05).** An essential or embedded plugin may carry an in-tree-only `shared/`
   folder of modules (§2); Mermaid's five shared kernels moved there from `lib/integrations/mermaid/`.
-- **0.5-draft, admission on the browser half (2026-10-05).** `data-lattice-off="<plugin>"` (§3.2.1,
+- **0.5-draft, admission on the browser half (2026-10-05).** `data-feybon-off="<plugin>"` (§3.2.1,
   §6): the engine's marker on an unadmitted plugin's code fence, which every pass and probe skips.
   The same marker on inline code left literal because a plugin is not admitted (`^{…}`, and an
   icon-only pill, with icons not loaded).
   The CLI's boundary parser follows the run's admission. A host may now narrow the default set.
 - **0.5-draft, phase D's last consumers (2026-10-05).** `render.figureClasses` and the host's
-  figure marker `data-lattice-figure="<name>"` (§3.4): what an export, a capture or a layout
+  figure marker `data-feybon-figure="<name>"` (§3.4): what an export, a capture or a layout
   selects to find a drawn figure on any surface, so none names a plugin's output class.
 - **0.5-draft (2026-10-05).** Explicit loading (§3.2.1): a plugin is admitted by the host's
   default set, the deck's `plugins:` import list, or a layout that requires it — never by the

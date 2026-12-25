@@ -23,7 +23,7 @@ import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './sin
 
 const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 
-type Host = HTMLElement & { __latticeRestyleSig?: string; __latticePendingLoad?: boolean; __latticeWriteGen?: number; __latticeStaleRewrites?: number };
+type Host = HTMLElement & { __feybonRestyleSig?: string; __feybonPendingLoad?: boolean; __feybonWriteGen?: number; __feybonStaleRewrites?: number };
 
 beforeEach(() => {
 	class RO {
@@ -32,23 +32,23 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockReset();
 	clearDeckMemo();
 	clearSliceCache();
 	let n = 0;
-	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html: `<article class="lattice"><section>render ${++n}</section></article>`, css: '' }));
+	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html: `<article class="feybon"><section>render ${++n}</section></article>`, css: '' }));
 });
 afterEach(() => {
-	(window as unknown as { LatticePlayground?: unknown }).LatticePlayground = undefined;
+	(window as unknown as { FeybonPlayground?: unknown }).FeybonPlayground = undefined;
 	document.body.innerHTML = '';
 });
 
 /** A committed document, as the browser would show it: stamped by write `gen` (or by none), with a painted slide. */
 function committed(gen: number | null): Document {
 	const doc = document.implementation.createHTMLDocument('');
-	if (gen !== null) doc.documentElement.setAttribute('data-lattice-write', String(gen));
-	doc.body.innerHTML = '<article class="lattice"><section></section></article>';
+	if (gen !== null) doc.documentElement.setAttribute('data-feybon-write', String(gen));
+	doc.body.innerHTML = '<article class="feybon"><section></section></article>';
 	return doc;
 }
 
@@ -67,11 +67,11 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 			await r.renderInto(host, '# first', false);
 			// A second full write while the first still loads. Another frame box, so it writes at once rather than wait
 			// for the first to commit (the document-load wait), which is the overlap WebKit loses.
-			host.__latticeRestyleSig = 'another box';
+			host.__feybonRestyleSig = 'another box';
 			await r.renderInto(host, '# second', false);
 			const fr = host.querySelector('iframe.live') as HTMLIFrameElement;
 			const newest = fr.srcdoc;
-			expect(newest).toContain('data-lattice-write="2"');
+			expect(newest).toContain('data-feybon-write="2"');
 			expect(newest).toContain('render 2');
 
 			// THE STALE COMMIT: the first write's document arrives after the second write was assigned.
@@ -81,13 +81,13 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 			commit(fr, committed(1));
 			expect(sets).toHaveBeenCalledTimes(1);
 			expect(sets).toHaveBeenLastCalledWith(newest);
-			expect(host.__latticeStaleRewrites).toBe(1);
-			expect(host.__latticePendingLoad).toBe(true);
+			expect(host.__feybonStaleRewrites).toBe(1);
+			expect(host.__feybonPendingLoad).toBe(true);
 
 			// The re-sent document commits: now the load settles.
 			commit(fr, committed(2));
 			expect(sets).toHaveBeenCalledTimes(1);
-			expect(host.__latticePendingLoad).toBe(false);
+			expect(host.__feybonPendingLoad).toBe(false);
 		} finally {
 			r.dispose();
 		}
@@ -101,7 +101,7 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 			const host = document.createElement('figure') as Host;
 			document.body.appendChild(host);
 			await r.renderInto(host, '# first', false);
-			host.__latticeRestyleSig = 'another box';
+			host.__feybonRestyleSig = 'another box';
 			await r.renderInto(host, '# second', false);
 			const fr = host.querySelector('iframe.live') as HTMLIFrameElement;
 			const sets = vi.fn();
@@ -116,8 +116,8 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 			vi.advanceTimersByTime(400);
 			(fr.onload as (() => void) | null)?.();
 			expect(sets).toHaveBeenCalledTimes(1);
-			expect(host.__latticeStaleRewrites).toBe(1);
-			expect(host.__latticePendingLoad).toBe(true);
+			expect(host.__feybonStaleRewrites).toBe(1);
+			expect(host.__feybonPendingLoad).toBe(true);
 		} finally {
 			r.dispose();
 			vi.useRealTimers();
@@ -130,12 +130,12 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 			const host = document.createElement('figure') as Host;
 			document.body.appendChild(host);
 			await r.renderInto(host, '# first', false);
-			host.__latticeRestyleSig = 'another box';
+			host.__feybonRestyleSig = 'another box';
 			await r.renderInto(host, '# second', false);
 			const fr = host.querySelector('iframe.live') as HTMLIFrameElement;
 			for (let i = 0; i < 6; i++) commit(fr, committed(1));
-			expect(host.__latticeStaleRewrites).toBe(3);
-			expect(host.__latticePendingLoad).toBe(true);
+			expect(host.__feybonStaleRewrites).toBe(3);
+			expect(host.__feybonPendingLoad).toBe(true);
 		} finally {
 			r.dispose();
 		}
@@ -149,8 +149,8 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 			await r.renderInto(host, '# only', false);
 			const fr = host.querySelector('iframe.live') as HTMLIFrameElement;
 			commit(fr, committed(null));
-			expect(host.__latticeStaleRewrites).toBeUndefined();
-			expect(host.__latticePendingLoad).toBe(false);
+			expect(host.__feybonStaleRewrites).toBeUndefined();
+			expect(host.__feybonPendingLoad).toBe(false);
 		} finally {
 			r.dispose();
 		}
@@ -162,12 +162,12 @@ describe('a stale srcdoc commit is never taken for the newest write', () => {
 			const host = document.createElement('figure') as Host;
 			document.body.appendChild(host);
 			await r.renderInto(host, '# first', false);
-			host.__latticeRestyleSig = 'another box';
+			host.__feybonRestyleSig = 'another box';
 			await r.renderInto(host, '# second', false);
 			const fr = host.querySelector('iframe.live') as HTMLIFrameElement;
 			commit(fr, committed(3));
-			expect(host.__latticeStaleRewrites).toBeUndefined();
-			expect(host.__latticePendingLoad).toBe(true);
+			expect(host.__feybonStaleRewrites).toBeUndefined();
+			expect(host.__feybonPendingLoad).toBe(true);
 		} finally {
 			r.dispose();
 		}

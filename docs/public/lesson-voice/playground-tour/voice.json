@@ -10,7 +10,7 @@
 	"lines": [
 		{
 			"key": "f6434420b07e",
-			"text": "Welcome to the Playground. Every Lattice component lives here, one deck at a time, with a live editor one tap away.",
+			"text": "Welcome to the Playground. Every Feybon component lives here, one deck at a time, with a live editor one tap away.",
 			"file": "f6434420b07e.mp3",
 			"bytes": 45504,
 			"speechMs": 7531,
@@ -54,7 +54,7 @@
 						"charOffset": 0
 					},
 					{
-						"display": "Every Lattice component lives here, one deck at a time, with a live editor one tap away.",
+						"display": "Every Feybon component lives here, one deck at a time, with a live editor one tap away.",
 						"words": [
 							{
 								"display": "Every",
@@ -64,8 +64,8 @@
 								"charOffset": 27
 							},
 							{
-								"display": "Lattice",
-								"spoken": "Lattice",
+								"display": "Feybon",
+								"spoken": "Feybon",
 								"start": 2279,
 								"end": 2664,
 								"charOffset": 33

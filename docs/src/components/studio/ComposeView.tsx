@@ -97,7 +97,7 @@ function trimGradient(source: string): string {
 
 // The Compose editing MODE, on ProseMirror (Option B, one true document), dressed
 // in the Quiet Page: a serif writing surface whose only chrome is a QUIET GRAMMAR
-// GUTTER on the left — Lattice's registers (H1/H2/Eyebrow/Insight/Note), faint at
+// GUTTER on the left — Feybon's registers (H1/H2/Eyebrow/Insight/Note), faint at
 // rest, LIT for the block the caret is in, click-to-apply. H1 and H2 are the slide's title (design/editorial.md
 // §One title per slide, one heading per pane). The empty margin becomes
 // the toolbar; restraint stays. One document → selection/copy/undo span slides.
@@ -834,7 +834,7 @@ const hasContent = (slide: PMNode) => {
 const recordedTitle = (slide: PMNode) => String(readMetaField(((slide.attrs.directives as string[]) || []).join('\n'), 'title').value ?? '').trim();
 
 /** The fill rule's suggestion for `slide`, slide number `n`, or null when no guess is good. Read from
- *  lib/authoring/title-guess.mjs, the module the lint core re-exports, so it is the guess `lattice lint` prints, without
+ *  lib/authoring/title-guess.mjs, the module the lint core re-exports, so it is the guess `feybon lint` prints, without
  *  loading the 256 KB lint core at the Studio's boot (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4). */
 function suggestedTitle(slide: PMNode, n: number): string | null {
 	const layout = slideLayout(slide);
@@ -1514,7 +1514,7 @@ class SlideView {
 // ── Fenced code: highlighting ────────────────────────────────────────────────
 //
 // Inline decorations carrying hljs token classes, tokenized by the ENGINE's own
-// highlight.js through `highlightSpans` — the same instance, with Lattice's mermaid
+// highlight.js through `highlightSpans` — the same instance, with Feybon's mermaid
 // and augmented-shell grammars registered, that the export runs. So a fence's colors
 // in Compose are the fence's colors on the slide, by construction rather than by a
 // map somebody has to keep in sync (design § Axis A).
@@ -1522,7 +1522,7 @@ class SlideView {
 // Three things are deliberate:
 //
 //  · AN ENGINE SUB-LANGUAGE IS COLORED TOO, through its BODY grammar
-//    (`highlightLanguageFor`): mermaid by Lattice's own hljs grammar, anima and
+//    (`highlightLanguageFor`): mermaid by Feybon's own hljs grammar, anima and
 //    functionplot as the JSON they are. An earlier cut skipped all three, reading
 //    `highlight-js.css`'s mermaid suppression as a blanket rule; it is scoped to the
 //    transient source `<pre>` on a diagram SLIDE, where the fence is a placeholder for
@@ -1543,7 +1543,7 @@ const codeHighlightKey = new PluginKey('codeHighlight');
 type SpanList = { from: number; to: number; cls: string }[];
 
 function highlightFences(doc: PMNode, cache: Map<string, SpanList>): DecorationSet {
-	const pg = typeof window !== 'undefined' ? window.LatticePlayground : undefined;
+	const pg = typeof window !== 'undefined' ? window.FeybonPlayground : undefined;
 	if (!pg?.highlightSpans) return DecorationSet.empty;
 	const decos: Decoration[] = [];
 	const live = new Map<string, SpanList>();
@@ -3017,11 +3017,11 @@ export type ComposeHandle = {
  * THE COMPOSE PROBE, for the cross-tab e2e (#4264; owner's raise on #4300): how many outside changes the editor has taken in
  * and the text of the last one (the named signal a test waits on for ITS change, not a straggler),
  * the editor's OWN selection (not the page's, which lags while a change is drawn), and, when a test turns it on with
- * `window.__latticeComposeTrace = []`, every selection the editor's state passed through, with the kind of step that set
+ * `window.__feybonComposeTrace = []`, every selection the editor's state passed through, with the kind of step that set
  * it. Nothing in the app reads it.
  */
 const composeProbe = { outsideApplied: 0, lastOutside: '', view: null as EditorView | null };
-type ProbeWindow = { __latticeComposeTrace?: unknown[]; __latticeComposeProbe?: () => unknown };
+type ProbeWindow = { __feybonComposeTrace?: unknown[]; __feybonComposeProbe?: () => unknown };
 /** The kind of step a transaction is, for the trace: another writer's change, the pill pass, an undo, an edit, a move. */
 function stepKind(tr: Transaction, changed: boolean): string {
 	if (tr.getMeta(OUTSIDE)) return 'outside';
@@ -3030,14 +3030,14 @@ function stepKind(tr: Transaction, changed: boolean): string {
 	return changed ? 'edit' : 'select';
 }
 function traceSelection(sel: Selection, step: Transaction | string, changed = false): void {
-	const trace = typeof window === 'undefined' ? undefined : (window as unknown as ProbeWindow).__latticeComposeTrace;
+	const trace = typeof window === 'undefined' ? undefined : (window as unknown as ProbeWindow).__feybonComposeTrace;
 	if (!trace) return;
 	const kind = typeof step === 'string' ? step : stepKind(step, changed);
 	const { $head } = sel;
 	trace.push({ t: performance.now(), kind, from: sel.from, to: sel.to, line: $head.parent.textContent, offset: $head.parentOffset });
 }
 if (typeof window !== 'undefined')
-	(window as unknown as ProbeWindow).__latticeComposeProbe = () => {
+	(window as unknown as ProbeWindow).__feybonComposeProbe = () => {
 		const v = composeProbe.view;
 		if (!v || v.isDestroyed) return { outsideApplied: composeProbe.outsideApplied, lastOutside: composeProbe.lastOutside, selection: null };
 		const { $head, from, to } = v.state.selection;
@@ -3481,7 +3481,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 
 	// THE ENGINE ARRIVES LATE, and the plugin cannot see it happen.
 	//
-	// `highlightFences` asks `window.LatticePlayground` for tokens, but the engine is a
+	// `highlightFences` asks `window.FeybonPlayground` for tokens, but the engine is a
 	// classic script the PREVIEW loads, not this editor — so on the first frames there
 	// is nothing to ask, and a deck opened and never typed into would stay plain forever
 	// because the plugin only recomputes on `docChanged`. The same applies a second time
@@ -3505,7 +3505,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		// have (```anima, a typo, a language highlight.js does not carry) instead of
 		// spinning out the full cap waiting for something that is not coming.
 		const snapshot = () => {
-			const pg = typeof window !== 'undefined' ? window.LatticePlayground : undefined;
+			const pg = typeof window !== 'undefined' ? window.FeybonPlayground : undefined;
 			if (!pg?.highlightSpans) return null;
 			const v = viewRef.current;
 			if (!v) return null;
@@ -3690,7 +3690,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			if (drawsTitle(first)) return { heading: true, recorded: '', guess: null };
 			const recorded = recordedTitle(first);
 			if (recorded) return { heading: false, recorded, guess: null };
-			// The suggestion is the fill rule's guess (lib/authoring/title-guess.mjs), the one `lattice lint` prints.
+			// The suggestion is the fill rule's guess (lib/authoring/title-guess.mjs), the one `feybon lint` prints.
 			return { heading: false, recorded, guess: suggestedTitle(first, index + 1) };
 		},
 		async setTitle(index: number, title: string) {
@@ -4264,7 +4264,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// the full rebuild (`resyncFrom`) shows it, keeping the caret's slide, line and column.
 	applyInPlaceRef.current = (v: EditorView, text: string, caret: 'change' | 'keep') => {
 		const history = caret === 'change';
-		// The e2e's named signal that an outside change is in the editor, whichever path placed it (`__latticeComposeProbe`).
+		// The e2e's named signal that an outside change is in the editor, whichever path placed it (`__feybonComposeProbe`).
 		if (!history)
 			queueMicrotask(() => {
 				composeProbe.outsideApplied++;
@@ -5335,7 +5335,7 @@ function ComposeStyles() {
 			.cs-npill-btn{all:unset;display:inline-block;cursor:pointer;vertical-align:baseline;border-radius:6px;-webkit-tap-highlight-color:transparent}
 			.cs-npill-btn:focus-visible{outline:2px solid var(--accent,#1e5f96);outline-offset:2px}
 			.cs-npill-text code{padding:0 .3em;border:1px solid var(--border,#e4eaf2);border-radius:5px;background:var(--bg-alt,#f2f5fa);font-size:.9em}
-			.ProseMirror-selectednode .lat-pill,.ProseMirror-selectednode .lat-avatar,.ProseMirror-selectednode .lat-icon,.ProseMirror-selectednode .cs-npill-text code{outline:2px solid var(--accent,#1e5f96);outline-offset:1px}
+			.ProseMirror-selectednode .fey-pill,.ProseMirror-selectednode .fey-avatar,.ProseMirror-selectednode .fey-icon,.ProseMirror-selectednode .cs-npill-text code{outline:2px solid var(--accent,#1e5f96);outline-offset:1px}
 			/* An image drawn as a picture: one button, the picture at most as wide as the line and as tall as a slide's body copy
 			   reads comfortably, so a photo never pushes the text it sits among out of view. A background shows its side. */
 			.cs-img{display:inline-block;max-width:100%;vertical-align:top;user-select:none;-webkit-user-select:none}
@@ -5377,7 +5377,7 @@ function ComposeStyles() {
 			   opinion about what a keyword is.
 			   THE PALETTE IS THE STUDIO'S THREE SYNTAX INKS, not the render's fuller
 			   --syntax-* tier. That tier is theme CSS and the docs site does not emit it
-			   (lattice-tokens.generated.css carries keyword / string / number and no
+			   (feybon-tokens.generated.css carries keyword / string / number and no
 			   more), and the three-ink reading is the deliberate one for a WRITING surface
 			   — it is what the deck editor and the chat code blocks already use, and
 			   syntax-highlight-parity.test.ts pins all three surfaces to the same

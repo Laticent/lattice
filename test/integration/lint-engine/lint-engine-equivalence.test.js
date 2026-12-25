@@ -37,8 +37,8 @@ const { ENTRY_CONTENTS, SRC_DIR } = require(path.join(ROOT, 'tools', 'build-auth
 const sharedParserLintEntry = {
 	name: 'lint-entry-shared-parser',
 	setup(build) {
-		build.onResolve({ filter: /^lattice-lint$/ }, () => ({ path: 'lint', namespace: 'lattice-lint' }));
-		build.onLoad({ filter: /.*/, namespace: 'lattice-lint' }, () => ({ contents: ENTRY_CONTENTS, resolveDir: SRC_DIR, loader: 'js' }));
+		build.onResolve({ filter: /^feybon-lint$/ }, () => ({ path: 'lint', namespace: 'feybon-lint' }));
+		build.onLoad({ filter: /.*/, namespace: 'feybon-lint' }, () => ({ contents: ENTRY_CONTENTS, resolveDir: SRC_DIR, loader: 'js' }));
 	},
 };
 

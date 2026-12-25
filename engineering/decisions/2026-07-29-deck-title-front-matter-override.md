@@ -38,7 +38,7 @@ resolveTitle(source): { text: string; from: 'front-matter' | 'heading' } | null
 
 `titleFromSource` (display), `retitleSource` (Rename's write), and the pre-paint
 mirror are all rebuilt on top of it, so every surface that names a deck — the
-switcher, the header, ⌘K, Share, the `.md` / `.pdf` / `.lattice` filenames, the
+switcher, the header, ⌘K, Share, the `.md` / `.pdf` / `.feybon` filenames, the
 backup's per-deck filenames, `studio.astro`'s pre-hydration shell — inherits the
 precedence without a single per-call-site change.
 
@@ -104,7 +104,7 @@ through the door built to make its successor usable.
 draft of this note claimed: the **PNG/SVG image-set** manifest reads it
 (`share-export.ts:577`), and the exported HTML's `<title>` reads it as a fallback
 behind the passed-in deck title (`:320`) that in practice never fired, since
-`titleFromSource` always returns a non-empty string. The `.lattice` manifest never
+`titleFromSource` always returns a non-empty string. The `.feybon` manifest never
 read front matter at all — it takes the shell's `deckTitle` argument directly. The
 **engine** does not consume the key either: `title` is absent from
 `lib/engine/directives.js`'s `KNOWN_DIRECTIVES`, so no slide's rendering depends on
@@ -126,14 +126,14 @@ Spec §2.3 states that `finish:` and `logo:` are "the complete LFM-added front-m
 surface in 1.0". That claim is left standing, deliberately: `title:` is **application**
 metadata, not a language extension. The engine renders nothing from it — it is not a
 `KNOWN_DIRECTIVE`, it produces no `<section>` attribute, and a third-party LFM
-implementer can ignore it entirely and still render a Lattice deck correctly. What
+implementer can ignore it entirely and still render a Feybon deck correctly. What
 consumes it is the Studio (deck naming) and the export wrapper (filename, HTML
 `<title>`), which are product surfaces rather than the document language. Amending a
 versioned, CC-BY-published spec is a governance act with its own process (§10), and
 spending it on a key the renderer ignores would widen the standard for no
 implementer's benefit. §2.3 carries a one-line note that app-level metadata keys
 exist outside the LFM surface, so the completeness claim cannot be read as "no other
-key may appear in a Lattice deck's front matter."
+key may appear in a Feybon deck's front matter."
 
 ## What the adversarial pass changed (HARD RULE #25)
 

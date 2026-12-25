@@ -1,8 +1,8 @@
 # Type concepts — the ideas behind every rule
 
-Lattice's type rules come from a small set of ideas. Each one has a name, a plain definition and a
+Feybon's type rules come from a small set of ideas. Each one has a name, a plain definition and a
 number we measure it by. None of them is specific to slides. The same ideas hold for a web page, an
-app screen, a report or a poster. This page states each idea once, shows how Lattice applies it,
+app screen, a report or a poster. This page states each idea once, shows how Feybon applies it,
 and says how to use it anywhere else.
 
 Where the numbers come from: `engineering/decisions/2026-11-09-type-hierarchy-study.md` (§1 the
@@ -35,7 +35,7 @@ for and score against, and missing it is not a failure.
 **A role is a job a run of text does**: a slide title, reading text, a chart tick, a page number.
 The role decides the size, not the layout that draws the text and not the author's eye.
 
-**In Lattice.** Twelve `--fs-*` tokens, one per role (`engineering/typography.md` §1). Reading text
+**In Feybon.** Twelve `--fs-*` tokens, one per role (`engineering/typography.md` §1). Reading text
 has exactly one size, `--fs-body`, in every layout. *Gate:* a raw `cqi` font size fails
 `test/unit/tokens/fs-cqi-guard.test.js`, and a new `--fs-message` or `--fs-body-compact` use in
 engine CSS fails `npm run build:check` unless it is sanctioned. `npm run audit:reading-size` lists
@@ -45,7 +45,7 @@ each layout's reading role at every venue (an audit, not a gate).
 slide sets its rows at 21 pt and the next sets its cells at 13.5 pt. The reader now sees three
 reading sizes and wonders which matters more (the #2361 talk did this).
 
-**Outside Lattice.** Name your roles before you pick a single size: title, section head, body,
+**Outside Feybon.** Name your roles before you pick a single size: title, section head, body,
 label, caption, data. Give each role one size and never set a size by hand. A design-token file or
 a CSS custom property per role is enough.
 
@@ -66,11 +66,11 @@ title over subtitle, title over its eyebrow, hero figure over its caption. *Targ
 prominence ratio is at least 1.1. A pair between 1.0 and 1.1 is too close to call, and a pair under
 1.0 is inverted.
 
-**In Lattice.** The `--fs-*` ladder sets the content hierarchy, and the study found it healthy:
+**In Feybon.** The `--fs-*` ladder sets the content hierarchy, and the study found it healthy:
 chrome 15 px, then body 21.4 px (1.43×), then heading 37.3 px (1.74×). The shipped default scores
 9.5 out of 10.
 
-**Outside Lattice.** Squint at the page, or blur a screenshot. The order you can still see is the
+**Outside Feybon.** Squint at the page, or blur a screenshot. The order you can still see is the
 real hierarchy. If two levels blur into one, they need more distance on some axis.
 
 ## Tension
@@ -95,7 +95,7 @@ isn't there.
   eyebrow ÷ chrome **1.15**. Pairing two face classes (a serif with a sans) adds tension that one
   family cannot.
 
-**In Lattice.** When a type set swaps in a face with a different x-height, the face carries a
+**In Feybon.** When a type set swaps in a face with a different x-height, the face carries a
 `size-adjust` factor that holds the reader's x-height where it was: Inter 87%, Fraunces 92%, Barlow
 Condensed 110% (`engineering/typography.md` § Type sets). That is why `editorial` scores lowest of the
 serif sets: Newsreader's small x-height (0.45) leaves its heading only 1.58× the body, under the 1.8
@@ -105,7 +105,7 @@ target.
 heading-to-body step without costing width. The study's 1.2× measured 2.28 but clipped a split cover
 at `hall`, so 1.1× ships. Weak: a heading one weight heavier than the body at the same size.
 
-**Outside Lattice.** Compare x-heights, not font sizes, whenever two faces share a page. CSS
+**Outside Feybon.** Compare x-heights, not font sizes, whenever two faces share a page. CSS
 `font-size-adjust` does this on the web. Where it isn't available, as in office documents and PDFs,
 bake the factor into the size.
 
@@ -124,7 +124,7 @@ reader does not see the difference at a glance:
 
 Letter spacing (tracking) is not an axis. Readers don't see it as a difference of kind.
 
-**Outside Lattice.** When two pieces of text must read as different things, count the axes they
+**Outside Feybon.** When two pieces of text must read as different things, count the axes they
 differ on. One axis is a whisper. Two is a clear difference.
 
 ## Collision and isolation
@@ -157,7 +157,7 @@ header. It reads as part of the frame
 (`engineering/decisions/2026-11-09-type-hierarchy-study/corner-eyebrow-vs-chrome.jpg`). Good: the
 same eyebrow in the heading face's italic. It now belongs to its heading.
 
-**Outside Lattice.** List every small text role on a screen: nav, breadcrumbs, labels, captions,
+**Outside Feybon.** List every small text role on a screen: nav, breadcrumbs, labels, captions,
 timestamps, footers. Most collisions hide at the bottom of the ladder, where many roles crowd into a
 few pixels. Give the frame one voice, and keep content out of it.
 
@@ -170,7 +170,7 @@ equally far from two things belongs to neither.
 header-to-eyebrow gap. Today it is 8 px against 53 px (study §4, rule 6). A larger eyebrow face must
 not close that ratio.
 
-**Outside Lattice.** Space inside a group should be clearly smaller than space between groups. A
+**Outside Feybon.** Space inside a group should be clearly smaller than space between groups. A
 quarter or less is a safe default.
 
 ## Contrast
@@ -183,11 +183,11 @@ requirement.
 and dark mode, and `test/unit/palette/contrast.test.js` holds each palette's chrome on its dark bookend
 panel.
 
-**In Lattice.** Contrast belongs to the palette, not to type (`design/theming.md`). Type uses ink as an
+**In Feybon.** Contrast belongs to the palette, not to type (`design/theming.md`). Type uses ink as an
 axis. The eyebrow can take the accent to stand out or the heading ink to belong, but never an ink
 that fails AA.
 
-**Outside Lattice.** Check every role on its worst background, not its usual one. A footer that
+**Outside Feybon.** Check every role on its worst background, not its usual one. A footer that
 passes on white can fail on a dark title panel. That happened once on `indaco` and is now gated.
 
 ## Voice
@@ -207,12 +207,12 @@ third, the **chart** voice.
 - **A chart has one voice and its own order:** data label over category over tick, and the key never
   outranks the body.
 
-**In Lattice.** Chrome is mono at one size in every set: the header and meta line in capitals, the
+**In Feybon.** Chrome is mono at one size in every set: the header and meta line in capitals, the
 footer and page number as written. The eyebrow is the heading face's
 italic. Chart text is the body face with `tabular-nums lining-nums`
 (`engineering/decisions/2026-11-09-type-voices.md`).
 
-**Outside Lattice.** Decide what your frame sounds like, give it one face, one size, one weight and
+**Outside Feybon.** Decide what your frame sounds like, give it one face, one size, one weight and
 one ink, and never lend that voice to content. Use tabular figures wherever numbers stack in a column.
 
 ## Measure
@@ -225,7 +225,7 @@ shape. Reading prose runs **45–75 characters**, and past about 75 the eye lose
 *Rule:* write a measure in `em`, never in a unit tied to the page width
 (`engineering/typography.md` §8).
 
-**In Lattice.** The bookend headings cap at `16em` (about 33 characters) and their ledes at `26em`
+**In Feybon.** The bookend headings cap at `16em` (about 33 characters) and their ledes at `26em`
 (about 56). The content stage's prose cap is `36em` (about 80 characters). It sits above the band on
 purpose, because narrower clips shipped decks
 (`engineering/decisions/2026-08-04-measure-body-floor.md`).
@@ -233,7 +233,7 @@ purpose, because narrower clips shipped decks
 **Good vs weak.** Weak: a cap of `62.5cqi` allowed 22 characters on a landscape slide and 12 on a
 portrait one, because the type grows while the frame narrows. Good: `16em` allows about 33 on both.
 
-**Outside Lattice.** Set `max-width` on text blocks in `em` or `ch`, never in `%` or `vw`. Pair it
+**Outside Feybon.** Set `max-width` on text blocks in `em` or `ch`, never in `%` or `vw`. Pair it
 with balanced line breaks (`text-wrap: balance`) for headings. Balance moves where a line breaks.
 Measure decides how wide the block is.
 
@@ -247,13 +247,13 @@ picks it: `laptop` 1×, `huddle` 1.15×, `conference` 1.3×, `hall` 1.5×. The s
 small extra lift at the larger venues so they stay legible at the back row
 (`engineering/typography.md` §7).
 
-**Outside Lattice.** Scale the ladder, never one role. If the body needs to grow, everything above it
+**Outside Feybon.** Scale the ladder, never one role. If the body needs to grow, everything above it
 grows with it, or the tension you designed collapses. Pick the scale from the reader's distance, not
 from the screen's pixel count.
 
 ---
 
-## Using these outside Lattice: a checklist
+## Using these outside Feybon: a checklist
 
 1. Name the roles. Give each one size, from a token, never by hand.
 2. Rank the roles. Blur the page and check that the order survives.

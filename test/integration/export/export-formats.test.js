@@ -1,7 +1,7 @@
 /**
  * Integration: the owned multi-format export (PDF / PPTX / PNG) end-to-end.
  *
- * Renders the 3-slide fixture deck through lattice once per output
+ * Renders the 3-slide fixture deck through feybon once per output
  * extension and asserts each artifact is real and well-formed:
  *   - .pdf  : the original vector path still works (regression guard).
  *   - .pptx : a valid OOXML zip with one slide part + one media image per slide.
@@ -41,12 +41,12 @@ function embeddedFileText(doc, name) {
 
 describe('export-formats', () => {
   const ROOT     = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const FIXTURE  = path.join(ROOT, 'test', 'fixtures', 'preview-deck.md');
   // A deck carrying one keyed chart + one Mermaid diagram — exercises the image
   // set's standalone-SVG extraction (both kinds), which the no-Mermaid FIXTURE can't.
   const CHART_DIAGRAM_FIXTURE = path.join(ROOT, 'test', 'fixtures', 'chart-diagram-deck.md');
-  // Every lattice.js run here is watched for a HANG, not timed (F4, engineering/decisions/2026-11-06-flaky-tests.md):
+  // Every feybon.js run here is watched for a HANG, not timed (F4, engineering/decisions/2026-11-06-flaky-tests.md):
   // runNodeSync fails it when its process tree, Chromium included, spins past its CPU budget or uses no more CPU than
   // an idle process for 10 s, and at a wall-clock ceiling sized for the slowest runner. So no test below carries a
   // `timeout` of its own: a fixed total measured the machine's load (this file's tests ran 4.5x over under 64 CPU
@@ -54,7 +54,7 @@ describe('export-formats', () => {
   const WATCH = EXPORT_WATCH;
 
   function tmpDir() {
-    return fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-export-'));
+    return fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-export-'));
   }
 
   function run(out, extra = []) {
@@ -178,8 +178,8 @@ describe('export-formats', () => {
   // The source CLI passed while the PUBLISHED bundle crashed: esbuild wrapped a default
   // import (woff2-encoder) so that `--editable` died on "decompress is not a function".
   test('the published CLI bundle writes an editable .odp too', async (t) => {
-    const bundle = path.join(ROOT, 'dist', 'lattice.js');
-    const why = skipUnlessCI(!fs.existsSync(bundle), 'dist/lattice.js not built');
+    const bundle = path.join(ROOT, 'dist', 'feybon.js');
+    const why = skipUnlessCI(!fs.existsSync(bundle), 'dist/feybon.js not built');
     if (why) return t.skip(why);
     const out = path.join(tmpDir(), 'deck.odp');
     const r = runNodeSync(bundle, [FIXTURE, out, '--quiet', '--editable'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
@@ -208,7 +208,7 @@ describe('export-formats', () => {
     fs.writeFileSync(declared, `---\npalette: cuoio\ncolor-mode: dark\n---\n${body}`);
     const render = (md, out, extra = []) => {
       const r = runNodeSync(EMULATOR, [md, path.join(dir, out), '--quiet', ...extra], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
-      assert.equal(r.status, 0, `lattice failed: ${r.stderr}`);
+      assert.equal(r.status, 0, `feybon failed: ${r.stderr}`);
       return [1, 2].map((n) => fs.readFileSync(path.join(dir, `${out.replace(/\.png$/, '')}.00${n}.png`)));
     };
     const forced = render(plain, 'forced.png', ['--image-mode', 'dark']);
@@ -230,7 +230,7 @@ describe('export-formats', () => {
     fs.writeFileSync(light, `---\npalette: cuoio\ncolor-mode: light\n---\n${body}`);
     const render = (md, out, extra = []) => {
       const r = runNodeSync(EMULATOR, [md, path.join(dir, out), '--quiet', ...extra], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH });
-      assert.equal(r.status, 0, `lattice failed: ${r.stderr}`);
+      assert.equal(r.status, 0, `feybon failed: ${r.stderr}`);
       return [1, 2].map((n) => fs.readFileSync(path.join(dir, `${out.replace(/\.png$/, '')}.00${n}.png`)));
     };
     const forced = render(dark, 'forced.png', ['--image-mode', 'light']);
@@ -285,7 +285,7 @@ describe('export-formats', () => {
     // the level-aware behavior is pinned in the test below this one. What this test
     // guards is that the default never regresses to the loud signal. Two mechanisms can paint it: the emulator's own inline watcher
     // (the ring, via the `.overflow` class — removed by the export strip) and
-    // the live-preview runtime (lattice-runtime.js — the ring AND the tab, on a
+    // the live-preview runtime (feybon-runtime.js — the ring AND the tab, on a
     // MutationObserver/ResizeObserver/rAF loop that would re-mark during print
     // unless the export neutralizes the runtime). The galleries embed that
     // runtime for VS Code preview, so reproduce that exact case: an overflowing
@@ -294,24 +294,24 @@ describe('export-formats', () => {
     // built-in render shows ~0 ring pixels; reverting either the strip or the
     // runtime abort shows thousands — so this fails if either regresses.
     const dir = tmpDir();
-    // Copy the runtime next to the fixture so `src="lattice-runtime.js"` resolves;
+    // Copy the runtime next to the fixture so `src="feybon-runtime.js"` resolves;
     // without the export-time abort it re-marks the overflow and re-paints the ring.
-    fs.copyFileSync(path.join(ROOT, 'dist', 'lattice-runtime.js'), path.join(dir, 'lattice-runtime.js'));
+    fs.copyFileSync(path.join(ROOT, 'dist', 'feybon-runtime.js'), path.join(dir, 'feybon-runtime.js'));
     const src = path.join(dir, 'overflow.md');
     const wall = Array.from({ length: 40 }, (_, i) =>
       `- Point ${i + 1}: a deliberately long line of body copy engineered to push this slide's content well past the bottom of the frame so the overflow watcher fires.`,
     ).join('\n');
     fs.writeFileSync(
       src,
-      `<!-- @meta{layout=content} -->\n\n## A slide that cannot possibly fit\n\n${wall}\n\n<script src="lattice-runtime.js"></script>\n`,
+      `<!-- @meta{layout=content} -->\n\n## A slide that cannot possibly fit\n\n${wall}\n\n<script src="feybon-runtime.js"></script>\n`,
     );
 
     const out = path.join(dir, 'overflow.pdf');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], {
       // Neutralize the ambient standing default — this test is about the DEFAULT,
-      // so a developer with LATTICE_OVERFLOW_MARKER set in their shell must not
+      // so a developer with FEYBON_OVERFLOW_MARKER set in their shell must not
       // change what it measures.
-      cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_OVERFLOW_MARKER: '' }, ...WATCH,
+      cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_OVERFLOW_MARKER: '' }, ...WATCH,
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     assert.match(r.stderr, /OVERFLOW/, 'expected the emulator to warn about overflow on stderr');
@@ -336,7 +336,7 @@ describe('export-formats', () => {
     const render = (level) => {
       const out = path.join(dir, `${level}.pdf`);
       const r = runNodeSync(EMULATOR, [src, out, '--quiet', `--overflow-marker=${level}`], {
-        cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_OVERFLOW_MARKER: '' }, ...WATCH,
+        cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_OVERFLOW_MARKER: '' }, ...WATCH,
       });
       assert.equal(r.status, 0, `emulator failed at ${level}: ${r.stderr}`);
       // The console channel is unconditional — it is the author's, at every level.
@@ -391,7 +391,7 @@ describe('export-formats', () => {
     const play = (level) => {
       const out = path.join(dir, `${level}.pdf`);
       const r = runNodeSync(EMULATOR, [src, out, '--quiet', '--player', `--overflow-marker=${level}`], {
-        cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_OVERFLOW_MARKER: '' }, ...WATCH,
+        cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_OVERFLOW_MARKER: '' }, ...WATCH,
       });
       assert.equal(r.status, 0, `player render failed at ${level}: ${r.stderr}`);
       return fs.readFileSync(out.replace(/\.pdf$/, '.html'), 'utf8');
@@ -401,39 +401,39 @@ describe('export-formats', () => {
     // is what a recipient actually reads — assert both, so a baked attribute with no tab
     // (or a tab carrying the wrong register's wording) still fails.
     // Every attribute assertion is anchored to `<section …` on purpose. The bare
-    // string `data-lattice-overflow-marker="reader"` ALSO occurs in the inlined
-    // lattice.css, inside base.modifiers.css's
+    // string `data-feybon-overflow-marker="reader"` ALSO occurs in the inlined
+    // feybon.css, inside base.modifiers.css's
     //   section.overflow:not([…="reader"]):not([…="off"]) { box-shadow: … }
     // so an unanchored regex passes on a player whose sections carry NO marker
     // attribute at all — which is the one state that renders the 4px red author ring
     // in a reader artifact. The assertion has to prove the SECTION carries it.
     const author = play('author');
-    assert.match(author, /<section[^>]*data-lattice-overflow-marker="author"/, 'author level must be baked onto the section');
+    assert.match(author, /<section[^>]*data-feybon-overflow-marker="author"/, 'author level must be baked onto the section');
     assert.match(author, /class="overflow-tab"[^>]*>Overflows</, 'author bakes the "Overflows" flag');
     assert.match(author, /<section[^>]*class="[^"]*\boverflow\b/, 'author bakes the ring class');
 
     const reader = play('reader');
-    assert.match(reader, /<section[^>]*data-lattice-overflow-marker="reader"/, 'reader level must be baked onto the section');
+    assert.match(reader, /<section[^>]*data-feybon-overflow-marker="reader"/, 'reader level must be baked onto the section');
     assert.match(reader, /class="overflow-tab"[^>]*>Content clipped</, 'reader bakes the calm tag');
 
     // `off` is the level that used to be indistinguishable from every other one here.
     // Match the ELEMENT form (`class="overflow-tab"`), never the bare token: the token
-    // appears 4x in the inlined lattice.css, and it is absent from a shipped `off`
+    // appears 4x in the inlined feybon.css, and it is absent from a shipped `off`
     // player only because the P6 CSS prune removed it. That prune is best-effort and
     // silent by design (it launches a second Chromium and gives up on a small
     // container), so the bare-token form would fail a CORRECT `off` bake whenever a
     // size optimization happened not to run.
     const off = play('off');
-    assert.match(off, /<section[^>]*data-lattice-overflow-marker="off"/, 'off level must be baked onto the section');
+    assert.match(off, /<section[^>]*data-feybon-overflow-marker="off"/, 'off level must be baked onto the section');
     assert.doesNotMatch(off, /class="overflow-tab"/, 'off bakes no tab element at all');
   });
 
   // ── PDF portability: SVG-image rasterization, --raster, --embed-source ────
 
   // A 2-slide deck exercising both SVG image channels: an `image` slide's placed photo (CSS
-  // background-image on .lattice-bg) and an inline `![](…)` <img> — plus a
+  // background-image on .feybon-bg) and an inline `![](…)` <img> — plus a
   // speaker note and a marker string for the --embed-source round-trip.
-  const SOURCE_MARKER = 'LATTICE-EMBED-SOURCE-MARKER-7f3a';
+  const SOURCE_MARKER = 'FEYBON-EMBED-SOURCE-MARKER-7f3a';
   const NOTE_MARKER   = 'Raster note marker 9c1d';
   function writeSvgFixture(dir) {
     fs.copyFileSync(
@@ -580,7 +580,7 @@ describe('export-formats', () => {
     const src = path.join(dir, 'cards.md');
     fs.writeFileSync(src, '---\npalette: cuoio\ncolor-mode: dark\n---\n\n<!-- @meta{layout=stats} -->\n\n## Four cards\n\n1. $14.2M\n   - revenue\n2. 118%\n   - retention\n3. 3.1%\n   - churn\n4. 41\n   - logos\n');
     const out = path.join(dir, 'cards.pdf'), rep = path.join(dir, 'report.json');
-    const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: rep }, ...WATCH });
+    const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: rep }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     const report = JSON.parse(fs.readFileSync(rep, 'utf8'));
     // The slide has no SVG, so every shape is a lifted border: one ring per card at least.
@@ -605,7 +605,7 @@ describe('export-formats', () => {
     ];
     fs.writeFileSync(src, `---\npalette: cuoio\n---\n\n${slides.map((h, i) => `## Case ${i + 1}\n\n${h}`).join('\n\n---\n\n')}\n`);
     const out = path.join(dir, 'refuse.pdf'), rep = path.join(dir, 'report.json');
-    const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: rep }, ...WATCH });
+    const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: rep }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     const refused = JSON.parse(fs.readFileSync(rep, 'utf8')).refusedShapes || {};
     for (const why of ['border-opacity', 'border-wrapped', 'border-collapsed-table', 'border-covered']) {
@@ -626,7 +626,7 @@ describe('export-formats', () => {
       '---\n\n## Escape\n\n<div style="overflow:hidden;width:200px;height:100px"><div style="position:absolute;left:600px;top:250px"><svg width="80" height="80"><rect width="80" height="80" fill="#c00"/></svg></div></div>\n',
     ].join('\n'));
     const out = path.join(dir, 'overlay.pdf'), rep = path.join(dir, 'report.json');
-    const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: rep }, ...WATCH });
+    const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: rep }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     const page1 = execFileSync('pdftotext', ['-f', '1', '-l', '1', out, '-'], { encoding: 'utf8' });
     assert.match(page1, /Quartzite halyard zephyr marmot\./, 'the words under an empty overlay stay real text');
@@ -692,7 +692,7 @@ describe('export-formats', () => {
     ];
     fs.writeFileSync(src, `---\npalette: cuoio\n---\n\n${slides.map((h, i) => `## Case ${i + 1}\n\n${h}`).join('\n\n---\n\n')}\n`);
     const out = path.join(dir, 'fourth.pdf'), rep = path.join(dir, 'report.json');
-    const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: rep }, ...WATCH });
+    const r = runNodeSync(EMULATOR, [src, out, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: rep }, ...WATCH });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     const raster = spawnSync('pdftoppm', ['-r', '20', '-png', out, path.join(dir, 'r')], { encoding: 'utf8' });
     assert.doesNotMatch(raster.stderr, /Error/, `poppler reads every operator:\n${raster.stderr}`);
@@ -760,10 +760,10 @@ describe('export-formats', () => {
   test('when the writer fails mid-compose, the Chrome fallback prints the slides whole, not hidden', () => {
     const dir = tmpDir();
     const out = path.join(dir, 'fallback.pdf');
-    // LATTICE_PDF_TEST_FAIL=after-hide throws with every drawn word and shape hidden — the state
+    // FEYBON_PDF_TEST_FAIL=after-hide throws with every drawn word and shape hidden — the state
     // a watchdog timeout left behind, which printed a blank deck (the checker's repro).
     const r = runNodeSync(EMULATOR, [writeFinishFixture(dir), out], {
-      cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_TEST_FAIL: 'after-hide' }, ...WATCH,
+      cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_TEST_FAIL: 'after-hide' }, ...WATCH,
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     assert.match(r.stderr, /PDF writer failed[^\n]*printing with Chrome instead/, 'the fallback is announced');
@@ -848,7 +848,7 @@ describe('export-formats', () => {
     const out = path.join(dir, 'images.pdf');
     const report = path.join(dir, 'report.json');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], {
-      cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: report }, ...WATCH,
+      cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: report }, ...WATCH,
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     const rep = JSON.parse(fs.readFileSync(report, 'utf8'));
@@ -870,7 +870,7 @@ describe('export-formats', () => {
     const out = path.join(dir, 'damaged.pdf');
     const report = path.join(dir, 'report.json');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], {
-      cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: report }, ...WATCH,
+      cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: report }, ...WATCH,
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     const rep = JSON.parse(fs.readFileSync(report, 'utf8'));
@@ -904,7 +904,7 @@ describe('export-formats', () => {
     const out = path.join(dir, 'rotated.pdf');
     const report = path.join(dir, 'report.json');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], {
-      cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: report }, ...WATCH,
+      cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: report }, ...WATCH,
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     const rep = JSON.parse(fs.readFileSync(report, 'utf8'));
@@ -951,7 +951,7 @@ describe('export-formats', () => {
     const out = path.join(dir, 'turned.pdf');
     const report = path.join(dir, 'report.json');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], {
-      cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: report }, ...WATCH,
+      cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: report }, ...WATCH,
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     const rep = JSON.parse(fs.readFileSync(report, 'utf8'));
@@ -998,7 +998,7 @@ describe('export-formats', () => {
     const out = path.join(dir, 'turns.pdf');
     const report = path.join(dir, 'report.json');
     const r = runNodeSync(EMULATOR, [src, out, '--quiet'], {
-      cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: report }, ...WATCH,
+      cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: report }, ...WATCH,
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     const rep = JSON.parse(fs.readFileSync(report, 'utf8'));
@@ -1070,7 +1070,7 @@ describe('export-formats', () => {
       fs.writeFileSync(src, ['---', 'html: true', 'pagination: false', ...front, '---', '', ...slides].join('\n'));
       const report = path.join(dir, `${name}.json`);
       const r = runNodeSync(EMULATOR, [src, path.join(dir, `${name}.pdf`), '--quiet'], {
-        cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: report }, ...WATCH,
+        cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: report }, ...WATCH,
       });
       assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
       return JSON.parse(fs.readFileSync(report, 'utf8'));
@@ -1241,12 +1241,12 @@ describe('export-formats', () => {
     assert.equal(renderSplit(html).status, 0, 'html render failed');
     assert.equal(renderSplit(pdf).status, 0, 'pdf render failed');
 
-    // Count only TOP-LEVEL slide sections. A bare `data-lattice-slide` regex also matches
+    // Count only TOP-LEVEL slide sections. A bare `data-feybon-slide` regex also matches
     // a `<section>` an author wrote inside their own markdown, which would inflate the
     // count and make this pass for the wrong reason.
     const doc = fs.readFileSync(html, 'utf8');
     const deck = doc.slice(doc.indexOf('<main id="deck"'), doc.indexOf('</main>'));
-    const sections = (deck.match(/<section[^>]*\sdata-lattice-slide/g) || []).length;
+    const sections = (deck.match(/<section[^>]*\sdata-feybon-slide/g) || []).length;
     const pages = Number(
       execFileSync('pdfinfo', [pdf], { encoding: 'utf8' }).match(/^Pages:\s+(\d+)/m)[1],
     );
@@ -1322,7 +1322,7 @@ describe('export-formats', () => {
     assert.equal(thumbBuf.readUInt32BE(16), 480, 'thumbnail at the default 480px width');
 
     const manifest = JSON.parse(await zip.file('deck/manifest.json').async('string'));
-    assert.equal(manifest.kind, 'lattice-image-set');
+    assert.equal(manifest.kind, 'feybon-image-set');
     assert.equal(manifest.format, 'png');
     assert.equal(manifest.counts.slides, 3);
     assert.equal(manifest.counts.thumbnails, 3);
@@ -1460,10 +1460,10 @@ describe('export-formats', () => {
     // Same deck, same slide mode (light) — but the print-look chart is RE-RENDERED B&W, so it
     // differs from the as-slides (inherit) chart. This is the whole point of the look.
     assert.notEqual(printLook.svg, inheritLook.svg, 'print look should re-render the chart, not just repaint its background');
-    // Print charts reference the B&W texture patterns (accessibility-textures `latt-*` ids);
+    // Print charts reference the B&W texture patterns (accessibility-textures `fey-*` ids);
     // the color as-slides chart does not.
-    assert.match(printLook.svg, /latt-/, 'print-look chart should carry the B&W texture refs');
-    assert.doesNotMatch(inheritLook.svg, /latt-/, 'the as-slides (color) chart has no print textures');
+    assert.match(printLook.svg, /fey-/, 'print-look chart should carry the B&W texture refs');
+    assert.doesNotMatch(inheritLook.svg, /fey-/, 'the as-slides (color) chart has no print textures');
     // Print bakes the white paper canvas; inherit bakes none.
     assert.match(printLook.svg, /<rect [^>]*fill="#ffffff"\/>/);
     assert.doesNotMatch(inheritLook.svg, /<rect [^>]*width="100%"[^>]*fill=/);
@@ -1655,7 +1655,7 @@ describe('export-formats', () => {
     assert.equal(m.version, 2);
     assert.ok(m.title && typeof m.title === 'string', 'has a deck title');
     assert.equal(m.palette, 'indaco');
-    assert.equal(m.engine.name, 'lattice');
+    assert.equal(m.engine.name, 'feybon');
     assert.ok(m.engine.version, 'has an engine version');
     assert.match(m.createdAt, /^\d{4}-\d\d-\d\dT/, 'ISO createdAt');
     assert.equal(m.orientation, 'landscape');           // hd fixture
@@ -1709,7 +1709,7 @@ describe('export-formats', () => {
 
   // THE EXTENSION TABLE IS CLOSED. It used to end in a fallthrough to PDF, so an
   // extension nobody implemented still produced a PDF — written under the name the
-  // caller asked for. `lattice deck.md out.webp` wrote PDF bytes into `out.webp`, and
+  // caller asked for. `feybon deck.md out.webp` wrote PDF bytes into `out.webp`, and
   // nothing anywhere said so: exit 0, a file at the requested path, `file(1)` reading
   // "PDF document". Every assertion below is about the REFUSAL, and refusing has to be
   // cheap: the check runs before Chromium is launched, so each refusal returns in well
@@ -1828,7 +1828,7 @@ describe('export-formats', () => {
   });
 
   // The deck's `author:` reaches every writer's metadata and never a slide: the composed PDF (pdf-compose reads the
-  // page's author meta), Chrome's printed PDF and the raster PDF (lattice.js `setPdfAuthor`), and the HTML and player
+  // page's author meta), Chrome's printed PDF and the raster PDF (feybon.js `setPdfAuthor`), and the HTML and player
   // shells (the author meta). A deck with no `author:` names nobody: no writer invents one.
   test('the deck author reaches every PDF writer and the HTML shells, and only when set', async () => {
     const dir = tmpDir();

@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Retag structural divs to native AA-sensible elements (change the tag, keep the class, keep the styling — never wrap), governed by a promotion rubric that stops both under-tagging (Studio has no `<main>`) and over-tagging (landmark noise). Two surfaces — the app (website/Studio/Playground) and the decks (web preview + HTML export). The full Form/Cell/Tile → semantic HTML map (§4A) is adopted: the DECK is a self-contained composition → `<article class="lattice">` (with `<main>` as the shell/host landmark — where vs. what); a SLIDE stays `<section>` (a section of the deck-article; measurement + all CSS bind to it); the masthead/footer Cells become `<header>`/`<footer>`; the stage Cell stays `<div>`; liftable leaf cards become `<article>` (scoped, not every `<li>`). `<article>` plays its role at exactly the two liftable boundaries (deck + leaf card), never per slide. The container change is TWO edits on TWO render paths — a sanctioned `<main><article>` wrapper in the export shell (section-scoped CSS there) AND the engine/preview `div.lattice → article.lattice` retag with its lockstep `css.js` kernel edit — DECISION: do both. `<figure>` for charts folds into the SAME change (DECISION: one combined, export-signed PR). Headingless slides (quote/big-number) get a front-matter aria-label; presentational divs stay div (restraint). Owner call: best practice, don't settle. A THIRD adversarial round (§14) tested the worked example against the full "accessible to all, any device" goal: the semantic base is confirmed solid, but it surfaced a tracked GAP REGISTER above the HTML — the shipped PDF (untagged) + PPTX (image-only, no alt) artifacts (the doc's own "out of scope" premise was factually wrong and is corrected), fixed-canvas reflow (1.4.10), forced-colors, color-only tone (1.4.1), bare-`<title>` SVG naming (needs aria-labelledby cross-AT), a missing `<title>` (2.4.2), pagination context (1.3.1), and no axe gate. Each tagged foundation vs later baby step. Direction hardened by a red-team, an inversion pass, and an independent checker — which caught a shipped-regression aria-hidden defect, the two-path container reality, and that slides are mostly `<h2>` not `<h1>`; all folded in (§10). Guard rails get real gates, not prose. Forks resolved §13. REFRESH 2026-07-10 (§15) after ~119 commits: foundation intact + reinforced (Form-default shipped/audited; CVD textures now work in runtime), but a THIRD render surface appeared — the HTML Lattice player (now the primary shared artifact) — which re-poses the landmark problem and owns G1/G3/G6/G9 via its own AA+AXE docs; §5 Studio citations stale (activity-bar restructure, still no `<main>`); gap deltas G5 (partial, audio-only) / G6 (Read·Article reflows) / G9 (player TOC) / G11 (captions shipped); +menus→nav finding. §15 then HARDENED by a red-team/inversion/checker round (all three converged): facts confirmed exact, but three false-comfort verdicts corrected — the "player's AA+AXE checklist owns G1/G3/G6/G9" hand-off was laundering (those docs are `proposed`, the criterion is scoped to Read·Article/Slides only, no axe gate exists → gaps stay OURS); Read·Article reflow is LOSSY (visual layouts dead-end to non-reflowing views); the masthead/footer retag is no longer a pure tag-swap (carousel.js regex + nested-`<footer>` collision from Form-default); +a stale-citation banner (only §5/player citations re-verified). §16 adds the figure/figcaption implementation SPEC (verified vs main 2026-07-10): which nodes get `<figure>` (7 chart `*-figure` divs + word-cloud/diagram/functionplot SVGs) vs KEEP-native (gantt/kanban/progress/timeline-list — native markup, no SVG; journey is list-dominant); `<figcaption>` = the retagged `.chart-caption` with the title/subtitle/caption three-role split; the `image` carve-out gets an `alt:` field + `role="img"`/aria-label (not `<figure>`, its photo is a CSS background); qr/video/radar-mini already done.
+summary: Retag structural divs to native AA-sensible elements (change the tag, keep the class, keep the styling — never wrap), governed by a promotion rubric that stops both under-tagging (Studio has no `<main>`) and over-tagging (landmark noise). Two surfaces — the app (website/Studio/Playground) and the decks (web preview + HTML export). The full Form/Cell/Tile → semantic HTML map (§4A) is adopted: the DECK is a self-contained composition → `<article class="feybon">` (with `<main>` as the shell/host landmark — where vs. what); a SLIDE stays `<section>` (a section of the deck-article; measurement + all CSS bind to it); the masthead/footer Cells become `<header>`/`<footer>`; the stage Cell stays `<div>`; liftable leaf cards become `<article>` (scoped, not every `<li>`). `<article>` plays its role at exactly the two liftable boundaries (deck + leaf card), never per slide. The container change is TWO edits on TWO render paths — a sanctioned `<main><article>` wrapper in the export shell (section-scoped CSS there) AND the engine/preview `div.feybon → article.feybon` retag with its lockstep `css.js` kernel edit — DECISION: do both. `<figure>` for charts folds into the SAME change (DECISION: one combined, export-signed PR). Headingless slides (quote/big-number) get a front-matter aria-label; presentational divs stay div (restraint). Owner call: best practice, don't settle. A THIRD adversarial round (§14) tested the worked example against the full "accessible to all, any device" goal: the semantic base is confirmed solid, but it surfaced a tracked GAP REGISTER above the HTML — the shipped PDF (untagged) + PPTX (image-only, no alt) artifacts (the doc's own "out of scope" premise was factually wrong and is corrected), fixed-canvas reflow (1.4.10), forced-colors, color-only tone (1.4.1), bare-`<title>` SVG naming (needs aria-labelledby cross-AT), a missing `<title>` (2.4.2), pagination context (1.3.1), and no axe gate. Each tagged foundation vs later baby step. Direction hardened by a red-team, an inversion pass, and an independent checker — which caught a shipped-regression aria-hidden defect, the two-path container reality, and that slides are mostly `<h2>` not `<h1>`; all folded in (§10). Guard rails get real gates, not prose. Forks resolved §13. REFRESH 2026-07-10 (§15) after ~119 commits: foundation intact + reinforced (Form-default shipped/audited; CVD textures now work in runtime), but a THIRD render surface appeared — the HTML Feybon player (now the primary shared artifact) — which re-poses the landmark problem and owns G1/G3/G6/G9 via its own AA+AXE docs; §5 Studio citations stale (activity-bar restructure, still no `<main>`); gap deltas G5 (partial, audio-only) / G6 (Read·Article reflows) / G9 (player TOC) / G11 (captions shipped); +menus→nav finding. §15 then HARDENED by a red-team/inversion/checker round (all three converged): facts confirmed exact, but three false-comfort verdicts corrected — the "player's AA+AXE checklist owns G1/G3/G6/G9" hand-off was laundering (those docs are `proposed`, the criterion is scoped to Read·Article/Slides only, no axe gate exists → gaps stay OURS); Read·Article reflow is LOSSY (visual layouts dead-end to non-reflowing views); the masthead/footer retag is no longer a pure tag-swap (carousel.js regex + nested-`<footer>` collision from Form-default); +a stale-citation banner (only §5/player citations re-verified). §16 adds the figure/figcaption implementation SPEC (verified vs main 2026-07-10): which nodes get `<figure>` (7 chart `*-figure` divs + word-cloud/diagram/functionplot SVGs) vs KEEP-native (gantt/kanban/progress/timeline-list — native markup, no SVG; journey is list-dominant); `<figcaption>` = the retagged `.chart-caption` with the title/subtitle/caption three-role split; the `image` carve-out gets an `alt:` field + `role="img"`/aria-label (not `<figure>`, its photo is a CSS background); qr/video/radar-mini already done.
 ---
 
 # Semantic HTML for accessibility — retag, don't wrap
@@ -35,7 +35,7 @@ bundle (`lib/core/marp-bundle.js` — the recipient's Marp owns that HTML shell)
 > merged. **§15 refreshed the §5 Studio citations and the player facts; the line
 > numbers in §4 / §4A / §7 / §12 / §14 are NOT re-verified and are known-stale** —
 > e.g. `masthead.transform.js:191`→`:258`, and the §12 file-map's
-> `lattice-emulator.js:1450`/`:1461-1463` now point at unrelated code (a watermark
+> `feybon-emulator.js:1450`/`:1461-1463` now point at unrelated code (a watermark
 > comment / the overflow probe; the real shell is ~`:1545`). **Treat every line
 > number below §15 as approximate — re-verify at implementation time.** The
 > *structure* (which file, which element) is still correct; only the offsets moved.
@@ -68,7 +68,7 @@ Two concrete holes, found by reading the code (not guessing):
   A screen reader offers the user no way to jump to the content; there is no "main"
   to skip to.
 - **Every exported deck is a landmark desert.** The HTML export shell
-  (`lattice-emulator.js:1449-1463`) has **no `lang`**, **no `<main>`**, **no skip
+  (`feybon-emulator.js:1449-1463`) has **no `lang`**, **no `<main>`**, **no skip
   link**, and no document title — just `<body>` with a flat pile of slide
   `<section>`s. A screen-reader user opening a shared deck link lands in an
   unlabeled, language-unset document.
@@ -153,7 +153,7 @@ taste. A `<div>` earns promotion only when a native element carries its **role**
 > | **leave `<div>`** | a **presentational** box: a layout cell, a backdrop, a scrim, a positioning wrapper | none — correct as-is | — |
 
 The rubric's most important row is the last one. `.cell-stage` (the body cell),
-`.finish-layer`, `.image-scrim`, `.lattice-bg`, the split-panel columns — these are
+`.finish-layer`, `.image-scrim`, `.feybon-bg`, the split-panel columns — these are
 **presentational** boxes. They stay `<div>` (the genuinely-decorative ones also get
 `aria-hidden` — but **never** a box that holds authored text; see §8-#4 and the
 `.image-text` trap, §10-I1). Promoting the presentational boxes would manufacture
@@ -180,13 +180,13 @@ The single highest-value deck change is giving an exported deck a `<main>`, a
 to retag. The checker and red team proved there are **two independent render paths
 with two different container realities** — so this is two edits, not one:
 
-**Path A — the HTML/PDF/PNG/PPTX export (`lattice-emulator.js`).** The export does
-**not** keep the `div.lattice` container. `splitTopLevelSections`
-(`lattice-emulator.js:1133`) extracts bare `<section>` spans and **discards the
+**Path A — the HTML/PDF/PNG/PPTX export (`feybon-emulator.js`).** The export does
+**not** keep the `div.feybon` container. `splitTopLevelSections`
+(`feybon-emulator.js:1133`) extracts bare `<section>` spans and **discards the
 wrapper**; the shell injects those bare sections straight into `<body>`
-(`:1463`), and re-applies slide geometry with a bare `section[data-lattice-slide]{…
+(`:1463`), and re-applies slide geometry with a bare `section[data-feybon-slide]{…
 !important}` rule (`:1457`). Its palette CSS is the raw, `section`-scoped
-`lattice.css` (`:391`), *not* the engine's packed `div.lattice > section`. So:
+`feybon.css` (`:391`), *not* the engine's packed `div.feybon > section`. So:
 - **Add a `<main id="deck" tabindex="-1">` wrapper around the injected slides**
   (`:1463`). This is the one **sanctioned wrap** (§2) — safe precisely because the
   palette CSS is `section`-scoped (a wrapper can't unstyle it) and `<main>` has no UA
@@ -199,10 +199,10 @@ wrapper**; the shell injects those bare sections straight into `<body>`
   moves (§10-I2 — the classic skip-link half-fix).
 
 **Path B — the engine/preview render (`lib/engine`, used by the docs-site `srcdoc`
-previews and the VS Code runtime).** Here the `div.lattice` container *is* present,
+previews and the VS Code runtime).** Here the `div.feybon` container *is* present,
 but the engine's own selector packer scopes **every** themed rule and the geometry
-scaffold to `div.lattice > section`, deliberately tag-qualified to `div` for
-(0,1,2) specificity that beats the preview-frame's `.lattice > section` sizing rule
+scaffold to `div.feybon > section`, deliberately tag-qualified to `div` for
+(0,1,2) specificity that beats the preview-frame's `.feybon > section` sizing rule
 (`lib/engine/css.js:104,243`, with the rationale in the comment at `:99-103`).
 Retagging the container here therefore **cannot** be done in `slides.js` alone — it
 requires editing `css.js` (the `scaffold()` rules `:104-153` and `packSelector`
@@ -211,11 +211,11 @@ kernel (HARD RULE #1), proven by pixel-diff.
 
 **Decision (Fork D, §13): do BOTH paths, and the container becomes `<article>`, not
 `<main>`.** The refinement (§4A): the deck is a *self-contained composition* →
-`<article class="lattice">`; the `<main>` **landmark** is supplied by the document
-shell/host (the export shell wraps `<main><article class="lattice">…`; the app host
+`<article class="feybon">`; the `<main>` **landmark** is supplied by the document
+shell/host (the export shell wraps `<main><article class="feybon">…`; the app host
 page already owns its `<main>`). `<main>` says *where the primary content is*;
 `<article>` says *what it is* — orthogonal, and both correct. Path B carries the
-lockstep `css.js` edit (`scaffold()` + `packSelector` → `article.lattice > section`
+lockstep `css.js` edit (`scaffold()` + `packSelector` → `article.feybon > section`
 at the same (0,1,2) specificity — `article` is a type selector exactly like `div`,
 so zero specificity cost), a pixel-diff, and a maker-checker pass. `<article>` has
 no UA margin, so it stays byte-neutral in box terms; it is still one of the
@@ -226,9 +226,9 @@ correct, leave it."** The structural model this table realizes is §4A.
 
 | Node (today) | File | Verdict |
 |---|---|---|
-| slide wrapper `<section>` | `lib/engine/slides.js:99` | **Keep `<section>`.** Already correct; measurement + hundreds of `section.<name>` rules + `div.lattice > section` packing depend on it. Non-negotiable (§8-#1). |
-| deck container `div.lattice` | `slides.js:229` | **→ `<article class="lattice">`** (Path B) *with* the `css.js` lockstep edit (`article.lattice > section`) + pixel-diff. The deck is a self-contained composition (§4A). |
-| export shell `<body>` slides | `lattice-emulator.js:1463` | **Wrap in `<main id="deck" tabindex="-1"><article class="lattice">…`** + `lang` + skip link. The sanctioned wrap — `<main>` is the landmark, `<article>` is the deck. |
+| slide wrapper `<section>` | `lib/engine/slides.js:99` | **Keep `<section>`.** Already correct; measurement + hundreds of `section.<name>` rules + `div.feybon > section` packing depend on it. Non-negotiable (§8-#1). |
+| deck container `div.feybon` | `slides.js:229` | **→ `<article class="feybon">`** (Path B) *with* the `css.js` lockstep edit (`article.feybon > section`) + pixel-diff. The deck is a self-contained composition (§4A). |
+| export shell `<body>` slides | `feybon-emulator.js:1463` | **Wrap in `<main id="deck" tabindex="-1"><article class="feybon">…`** + `lang` + skip link. The sanctioned wrap — `<main>` is the landmark, `<article>` is the deck. |
 | masthead Cell `.cell-masthead` | `masthead.transform.js:191` | **→ `<header class="cell-masthead">`.** It *is* the slide's header (title + eyebrow). Generic (not a banner landmark) because nested in the slide `<section>`. Class-keyed CSS + no UA margin → byte-neutral. |
 | footer Cell `.cell-footer` | forms footer cell | **→ `<footer class="cell-footer">`.** The slide's footer (running text · progress rail · page number). Generic when nested; byte-neutral. |
 | running `header:`/`footer:` directive | `slides.js:210,216` | **Reconcile to one per slide.** Today emitted as a second section-level `<header>`/`<footer>`; fold into the masthead/footer Cell as a chrome Tile so a slide has **exactly one** `<header>` and one `<footer>` (§8-#8). |
@@ -236,7 +236,7 @@ correct, leave it."** The structural model this table realizes is §4A.
 | chart figure wrappers `.funnel-figure`, `.quadrant-figure`, `.radar-figure`, `.state-chart-figure`, `.functionplot`, … | 13 `*.transform.js`, `plugins.js:969` | **→ `<figure>` + `<figcaption>`** — a chart is the textbook `<figure>`. Its own late commit (§7): UA-margin, a JS-selector hazard, and export-byte cost. |
 | liftable leaf cards (comparison / inventory cards that stand alone) | layout transforms | **→ `<article>` — scoped.** A card that is independently meaningful is `article #2` (§4A). **Not** every `<li>`: over-articling floods the AT rotor exactly as over-sectioning does (restraint, §3). |
 | `.cell-stage` (body cell) | `masthead-lift.js:63` | **Leave `<div>`.** Presentational layout cell; the probe keys on its *class*. Promoting adds a nameless region. |
-| `.finish-layer`, `.image-scrim`, `.lattice-bg` | plugins / scrim / bg-image | **Leave `<div>` + `aria-hidden="true"`.** Pure decoration; `.image-scrim`/`.finish-layer` are already hidden today. |
+| `.finish-layer`, `.image-scrim`, `.feybon-bg` | plugins / scrim / bg-image | **Leave `<div>` + `aria-hidden="true"`.** Pure decoration; `.image-scrim`/`.finish-layer` are already hidden today. |
 | **`.image-text`** | `lib/core/bg-image.js:150` | **Leave `<div>`, and NEVER `aria-hidden`** — it holds the author's `<h2>`/`<p>` on every image slide (§10-I1, the caught regression). |
 | split-panel columns `.panel-left/.panel-right` | `split-panels.js` | **Leave `<div>`.** Two columns of one comparison aren't two landmarks; the *content* inside carries its own semantics. (Alternative named-regions considered and rejected, §10-R-Fork-C.) |
 | carousel card `.ct-card` | `carousel.js:329` | **Keep `<article>`.** Already correct — the first instance of `article #2`. |
@@ -268,7 +268,7 @@ out and it still makes sense.** In our tree that property is true at exactly two
 boundaries, and false everywhere between them:
 
 - **`article #1` — the whole deck.** A deck is the textbook self-contained
-  composition → **`<article class="lattice">`** (the container, Path B). This is the
+  composition → **`<article class="feybon">`** (the container, Path B). This is the
   container change of Fork D — `<article>`, wrapped by the document's `<main>`.
 - **`article #2` — a liftable leaf card.** A card that stands on its own (a carousel
   card — already `<article>`; a self-contained comparison/inventory card) →
@@ -287,9 +287,9 @@ this grammar one level up," `forms.md:176`).
 DOCUMENT  (export shell, or the app host page)
 │
 ├─ <main>                               LANDMARK "primary content"  ── shell/host (WHERE)
-│   └─ <article class="lattice">        THE DECK — self-contained composition  ◄ article #1
-│       │                                  (div.lattice → <article>, css.js lockstep)
-│       ├─ <section data-lattice-slide>  a SLIDE = the root Frame        (stays <section>)
+│   └─ <article class="feybon">        THE DECK — self-contained composition  ◄ article #1
+│       │                                  (div.feybon → <article>, css.js lockstep)
+│       ├─ <section data-feybon-slide>  a SLIDE = the root Frame        (stays <section>)
 │       │   ├─ <header class="cell-masthead">   masthead Cell — title+eyebrow   (div → <header>)
 │       │   │      └─ .masthead-lede (h1/h2 + eyebrow) · .masthead-bay (meta/logo/status Tiles)
 │       │   ├─ <div class="cell-stage">         stage Cell — the body box       (stays <div>)
@@ -298,10 +298,10 @@ DOCUMENT  (export shell, or the app host page)
 │       │   │            a chart          → <figure> + <figcaption>  (§7)
 │       │   │            a grid of liftable cards → each <article>   ◄ article #2 (scoped)
 │       │   └─ <footer class="cell-footer">     footer Cell — nav strip         (div → <footer>)
-│       │          └─ running footer · progress rail · <span class="lat-pagination">
-│       └─ <section data-lattice-slide> … next slide …
+│       │          └─ running footer · progress rail · <span class="fey-pagination">
+│       └─ <section data-feybon-slide> … next slide …
 │
-(z-plane surface Tiles — .finish-layer / .image-scrim / .lattice-bg / atmosphere —
+(z-plane surface Tiles — .finish-layer / .image-scrim / .feybon-bg / atmosphere —
  sit behind content as <div aria-hidden="true">, out of the accessibility tree)
 ```
 
@@ -309,14 +309,14 @@ DOCUMENT  (export shell, or the app host page)
 
 | Form noun | Instance | Element | Why (role match) | Change? |
 |---|---|---|---|---|
-| *(collection)* | the deck | **`<article class="lattice">`** | self-contained composition — **article #1** | div → article |
-| **Frame** (root) | a slide | `<section data-lattice-slide>` | a section *of* the deck-article; the measurement anchor | keep |
+| *(collection)* | the deck | **`<article class="feybon">`** | self-contained composition — **article #1** | div → article |
+| **Frame** (root) | a slide | `<section data-feybon-slide>` | a section *of* the deck-article; the measurement anchor | keep |
 | **Cell** — masthead | title band | **`<header class="cell-masthead">`** | the section's header (its heading area); generic when nested | div → header |
 | **Cell** — stage | body box | `<div class="cell-stage">` | presentational layout cell — no role; the Tile inside carries semantics | keep |
 | **Cell** — footer | bottom band | **`<footer class="cell-footer">`** | the section's footer; generic when nested | div → footer |
 | **Tile** — content | the layout | native / **`<figure>`** / **`<article>`** | per layout; a *liftable card* is **article #2** | per-layout |
 | **Tile** — chrome: title | the heading | `<h1>`/`<h2>` | it *is* a heading | keep |
-| **Tile** — chrome: pagination | page № | `<span class="lat-pagination">` | already content, not decoration | keep |
+| **Tile** — chrome: pagination | page № | `<span class="fey-pagination">` | already content, not decoration | keep |
 | **Tile** — chrome: meta/logo/status | masthead bay | `<div>` (in the `<header>`) | grouping of small chrome; no landmark role of its own | keep |
 | **Tile** — surface: backdrop/atmosphere | decoration | `<div aria-hidden="true">` | leaves the accessibility tree | hide |
 | **Tile** — review: annotation | overlay | `<aside>` (preview-only) | complementary; preview-only, never exported | keep |
@@ -405,9 +405,9 @@ restraint confirmed** (split columns stay `<div>`).
 
 **Fork D — the deck container scope (from §4).** (D1) do the export `<main>` now and
 **defer** the engine/preview container retag. **(D2) ← chosen, refined** — do both
-now, and the container is **`<article class="lattice">`** (with `<main>` as the
-shell/host landmark): the export wrapper *and* the engine-path `div.lattice →
-article.lattice` kernel change, pixel-diffed and maker-checked. Carries the Cell →
+now, and the container is **`<article class="feybon">`** (with `<main>` as the
+shell/host landmark): the export wrapper *and* the engine-path `div.feybon →
+article.feybon` kernel change, pixel-diffed and maker-checked. Carries the Cell →
 `<header>`/`<footer>` promotions too (§4A).
 
 ---
@@ -426,7 +426,7 @@ sign-off exists for. Its four hazards, each a checklist item:
   `margin:0` reset fully neutralizes it (no UA padding/border on `figure`), and a
   bare reset is explicitly allowed by HARD RULE #20.
 - **JS-selector hazard.** The runtime and export select `div.functionplot[data-fp-config]`
-  **by tag** (`lib/runtime/index.js:1309`, `lattice-emulator.js:1406`). Promoting
+  **by tag** (`lib/runtime/index.js:1309`, `feybon-emulator.js:1406`). Promoting
   `.functionplot` to `<figure>` without changing those selectors **silently stops
   function plots rendering**. Each `<figure>` conversion must either change the JS
   to a class-only selector first, or stay off the do-not-retag list.
@@ -456,17 +456,17 @@ allowlist/ratchet machinery `tools/check-ownership.js` already has (§10-I6). Th
 first draft stated these as prose only; that was itself a #18 violation.
 
 1. **The slide wrapper stays `<section>`, always.** The overflow probe selects
-   `section[data-lattice-slide]`; every layout CSS is rooted at `section.<name>`;
-   the packer emits `<container>.lattice > section`. Retagging the slide silently
+   `section[data-feybon-slide]`; every layout CSS is rooted at `section.<name>`;
+   the packer emits `<container>.feybon > section`. Retagging the slide silently
    kills overflow detection and unstyles every layout. **Gate:** a unit test on
    `render()` asserting the slide token is `section`.
 2. **The deck is one `<article>`; the `<main>` landmark is the shell's, and there is
-   exactly one per document.** The container renders `<article class="lattice">`; the
+   exactly one per document.** The container renders `<article class="feybon">`; the
    single `<main>` comes from the document shell/host. **Gate/design:** make the
    container tag a *parameter* (`article` for the deck) and emit the `<main>` only at
    the export-shell / host call site, so a second `<main>` is *physically
    unemittable* rather than guarded by a comment. A tripwire you can't trip beats a
-   note. (The `css.js` packer must move `div.lattice` → `article.lattice` in lockstep,
+   note. (The `css.js` packer must move `div.feybon` → `article.feybon` in lockstep,
    §4/§4A.)
 3. **No nameless landmarks.** A promoted `<section>`/`<aside>`/`<nav>` ships with an
    `aria-label`/`aria-labelledby` **in the same edit**. **Gate:** a jsdom test over
@@ -476,7 +476,7 @@ first draft stated these as prose only; that was itself a #18 violation.
    the "promote only if named is gameable" gap (§10-I1-noise).
 4. **`aria-hidden` only decoration — never content.** **Gate:** a
    `checkAriaHiddenAllowlist` in `check-ownership.js` failing on any `aria-hidden`
-   class outside `SANCTIONED_ARIA_HIDDEN = {.finish-layer, .image-scrim, .lattice-bg}`.
+   class outside `SANCTIONED_ARIA_HIDDEN = {.finish-layer, .image-scrim, .feybon-bg}`.
    `.image-text` (and any prose wrapper) is barred — this is the caught regression
    (§10-I1). Also: don't add redundant native roles (`role="main"` on `<main>`).
 5. **No nested bare `<section>` with a colliding class.** A raw `<section class="x">`
@@ -504,8 +504,8 @@ first draft stated these as prose only; that was itself a #18 violation.
 
 | Change | You gain | You spend |
 |---|---|---|
-| export shell `<main><article class="lattice">` wrap + `lang` + skip link (Path A) | every exported deck gets a skip target, a language, a named main, and a deck-as-article | ~a dozen lines in the emulator shell; a golden re-diff (block-box, should be zero-delta) |
-| deck container `div.lattice → <article>` (Path B) + masthead/footer Cell → `<header>`/`<footer>` | the full Form/Cell/Tile semantic map (§4A): deck=article, slide=section, header/footer cells | the container's shared-kernel `css.js` lockstep edit + pixel-diff + maker-checker; the Cell swaps are class-keyed + byte-neutral |
+| export shell `<main><article class="feybon">` wrap + `lang` + skip link (Path A) | every exported deck gets a skip target, a language, a named main, and a deck-as-article | ~a dozen lines in the emulator shell; a golden re-diff (block-box, should be zero-delta) |
+| deck container `div.feybon → <article>` (Path B) + masthead/footer Cell → `<header>`/`<footer>` | the full Form/Cell/Tile semantic map (§4A): deck=article, slide=section, header/footer cells | the container's shared-kernel `css.js` lockstep edit + pixel-diff + maker-checker; the Cell swaps are class-keyed + byte-neutral |
 | liftable leaf cards → `<article>` (scoped) | self-contained cards announce as articles | a per-layout judgment (only genuinely-liftable cards); no `<li>` blanket |
 | Studio `<main>` (editor+preview scope) + region names, all 4 views | the flagship app surface becomes navigable; regions named | JSX tag swaps + `aria-labelledby` spans; a region-label audit; visually free |
 | Playground/pages skip links + region names | keyboard users bypass chrome; regions named | per-surface edits (skeleton isn't shared yet) |
@@ -537,9 +537,9 @@ right). They overturned four **mechanics**, each folded into the body above:
   blank out image-slide text for screen readers. **Struck**; `.image-text` is now
   explicitly barred, and an `aria-hidden` **allowlist gate** enforces it (§8-#4).
 - **Checker (CRITICAL) + R4 (red team, HIGH) — the two-path container reality:** the
-  draft's "retag `div.lattice → <main>` is a free class-keyed swap" was false on
+  draft's "retag `div.feybon → <main>` is a free class-keyed swap" was false on
   *both* paths, in opposite ways. The engine/preview CSS is tag-qualified to
-  `div.lattice > section` (so the swap needs a lockstep `css.js` kernel edit); the
+  `div.feybon > section` (so the swap needs a lockstep `css.js` kernel edit); the
   export **discards** the container and injects bare sections (so the swap does
   nothing there — the `<main>` must be a wrapper). **Rewritten as two edits on two
   paths (§4); both are in scope (Fork D chosen "do both", §13).**
@@ -572,7 +572,7 @@ labeled (§5).
 - **Maximal semanticization (every `<div>` → `<section>`).** Manufactures landmark
   noise; a 40-region menu is worse than none. Rejected for the promotion rubric (§3).
 - **Change the slide element to `<article>`.** Kills the overflow probe and every
-  `section.<name>` / `div.lattice > section` rule. A slide is a *section of a
+  `section.<name>` / `div.feybon > section` rule. A slide is a *section of a
   presentation*, not a syndicated article. Rejected (§8-#1).
 - **ARIA-first (sprinkle `role=`/`aria-*` onto existing divs).** "No ARIA is better
   than bad ARIA" — use the real element; reserve ARIA for names and the few genuine
@@ -592,8 +592,8 @@ One branch, many commits, one PR (HARD RULE #17); the commits are the §13 seque
 deck). The whole diff is export-bytes-changing, so it merges only after your sign-off.
 
 **Commits 1–2 — gates + byte-neutral landmarks/retags:**
-- Export shell `<main id="deck"><article class="lattice">` wrap + `lang` + skip link
-  + inlined visually-hidden CSS + `tabindex="-1"`: `lattice-emulator.js:1450`
+- Export shell `<main id="deck"><article class="feybon">` wrap + `lang` + skip link
+  + inlined visually-hidden CSS + `tabindex="-1"`: `feybon-emulator.js:1450`
   (`lang`), `:1461-1463` (skip link + `<main>`/`<article>` wrap around
   `${slidesWithMeta2}`).
 - Masthead/footer Cell → `<header>`/`<footer>` (class-keyed, byte-neutral):
@@ -602,7 +602,7 @@ deck). The whole diff is export-bytes-changing, so it merges only after your sig
   (`slides.js:210,216`) so it folds into the Cell — **one `<header>`/`<footer>` per
   slide** (§8-#8).
 - Decorative `aria-hidden` (allowlisted only): `plugins.js` (`.finish-layer`),
-  `lib/core/bg-image.js` (`.lattice-bg` — **not** `.image-text`); `.image-scrim`
+  `lib/core/bg-image.js` (`.feybon-bg` — **not** `.image-text`); `.image-scrim`
   already hidden. Add `checkAriaHiddenAllowlist` + `SANCTIONED_ARIA_HIDDEN` to
   `tools/check-ownership.js`.
 - Studio `<main>` (editor+preview scope, all 4 view branches) + region names:
@@ -620,10 +620,10 @@ deck). The whole diff is export-bytes-changing, so it merges only after your sig
   `engineering/accessibility.md`.
 
 **Commit 3 — Path B engine/preview container retag (pixel-diff + maker-checker):**
-- `lib/engine/slides.js:229` (`div.lattice → <article class="lattice">`) **in lockstep
+- `lib/engine/slides.js:229` (`div.feybon → <article class="feybon">`) **in lockstep
   with** `lib/engine/css.js` (`scaffold()` `:104-153`, `packSelector` `:243`
-  → `article.lattice > section`), preserving (0,1,2) specificity over the
-  preview-frame `.lattice > section` rule; pixel-diff proof; maker-checker (shared
+  → `article.feybon > section`), preserving (0,1,2) specificity over the
+  preview-frame `.feybon > section` rule; pixel-diff proof; maker-checker (shared
   kernel, HARD RULE #1).
 - Liftable leaf cards → `<article>` (scoped): the comparison/inventory card transforms
   where a card is independently meaningful; carousel already done.
@@ -631,7 +631,7 @@ deck). The whole diff is export-bytes-changing, so it merges only after your sig
 **Commit 4 — `<figure>`/`<figcaption>` for charts:**
 - The ~13 `lib/layouts/**/*.transform.js` figure wrappers + `plugins.js:969`
   (`.functionplot`); co-located `margin:0` resets; the `div.functionplot` JS
-  selectors (`runtime/index.js:1309`, `lattice-emulator.js:1406`) changed to
+  selectors (`runtime/index.js:1309`, `feybon-emulator.js:1406`) changed to
   class-only first; CSS-leak audit against `:is(…figure…)` + `base.fluid-view.css:58`.
 
 **Commit 5 — the sign-off artifact:** a rendered dark+light demo deck
@@ -655,10 +655,10 @@ two liftable boundaries, not every `<li>`), because over-tagging is itself a
 best-practice failure. The four forks (§6):
 
 1. **Fork D — deck container: do BOTH paths, container → `<article>` (refined).** The
-   export shell wraps `<main id="deck"><article class="lattice">`; the engine/preview
-   container `div.lattice → <article class="lattice">` with the lockstep `css.js` edit
-   (`scaffold()` + `packSelector` → `article.lattice > section`, preserving (0,1,2)
-   specificity over the preview-frame `.lattice > section` rule), a pixel-diff, and a
+   export shell wraps `<main id="deck"><article class="feybon">`; the engine/preview
+   container `div.feybon → <article class="feybon">` with the lockstep `css.js` edit
+   (`scaffold()` + `packSelector` → `article.feybon > section`, preserving (0,1,2)
+   specificity over the preview-frame `.feybon > section` rule), a pixel-diff, and a
    maker-checker pass (shared kernel, HARD RULE #1). *Refinement over the first
    resolution (`<main>` on the container): `<main>` is the shell/host **landmark**
    (where), `<article>` is the deck **composition** (what) — orthogonal and both
@@ -710,11 +710,11 @@ reveals (vestibular is the best-covered population); and the §8 gates are
 well-designed. **The semantic base is the right thing to build on.**
 
 **Credit where the CVD baseline is already strong (correction to an early
-overstatement).** Lattice ships **5 colorblind palettes** (`a11y-base`,
+overstatement).** Feybon ships **5 colorblind palettes** (`a11y-base`,
 `-deuteranopia`, `-protanopia`, `-tritanopia`, `-achromatopsia`) AND
 `lib/core/accessibility-textures.js` — a shared `<defs>` of **12 distinct SVG
 `<pattern>` geometries** that texture **chart marks** (`chart-family.js:319`,
-`fill:url(#latt-a11y-tex-N)`) **and their legend swatches** (`svg-legend.js:218`).
+`fill:url(#fey-a11y-tex-N)`) **and their legend swatches** (`svg-legend.js:218`).
 So categorical **chart series already carry a non-color channel *in the SVG***, and
 the legend maps by texture — genuine WCAG 1.4.1 redundant encoding reaching the
 charts, not just CSS. Two scoping facts: it is **opt-in via palette** (inert unless an
@@ -747,8 +747,8 @@ real gap, safe to sequence after the base lands).
 
 | # | Gap | Who it fails | SC | Tag | The fix (baby step) |
 |---|---|---|---|---|---|
-| **G1** | **PPTX is image-per-slide with no `altText`** (`pptx-export.js:57-63`); **PDF is untagged** with no `lang`/`title`/structure (`lattice-emulator.js:1791`, `:1449`) | every AT user of the *shipped* files | 1.1.1, 1.4.5, 2.4.2, 3.1.1 | **✅ CHEAP WINS SHIPPED 2026-07-04; full tagging still LATER** | ~~Now: add `lang` + `<title>` to the shell (flows into Chrome's auto-tag `/Lang` + title); pass `altText` to PPTX `addImage`.~~ **DONE:** PPTX `altText` = the `describe:` description (descriptions PR); PDF shell now emits `<html lang>` + `<title>` → Chrome print carries `/Lang` + `/Title` (verified). **Still LATER:** a real tagged-PDF pipeline for per-image `/Alt` structure OR route AT users to the HTML export. **Don't claim full PDF/PPTX tagging until then.** |
-| **G2** | **No `<title>` on the export shell** (`lattice-emulator.js:1450`) — even the target snippet omitted it | all AT + tabbed browsing | **2.4.2** (A) | **✅ SHIPPED 2026-07-04** | ~~Emit `<title>` from the deck title.~~ **DONE:** the shell emits `<title>` (front-matter `title:` → first heading → filename) + `<html lang>`; `buildSrcdoc` declares `lang` for the Studio Print + preview frames. |
+| **G1** | **PPTX is image-per-slide with no `altText`** (`pptx-export.js:57-63`); **PDF is untagged** with no `lang`/`title`/structure (`feybon-emulator.js:1791`, `:1449`) | every AT user of the *shipped* files | 1.1.1, 1.4.5, 2.4.2, 3.1.1 | **✅ CHEAP WINS SHIPPED 2026-07-04; full tagging still LATER** | ~~Now: add `lang` + `<title>` to the shell (flows into Chrome's auto-tag `/Lang` + title); pass `altText` to PPTX `addImage`.~~ **DONE:** PPTX `altText` = the `describe:` description (descriptions PR); PDF shell now emits `<html lang>` + `<title>` → Chrome print carries `/Lang` + `/Title` (verified). **Still LATER:** a real tagged-PDF pipeline for per-image `/Alt` structure OR route AT users to the HTML export. **Don't claim full PDF/PPTX tagging until then.** |
+| **G2** | **No `<title>` on the export shell** (`feybon-emulator.js:1450`) — even the target snippet omitted it | all AT + tabbed browsing | **2.4.2** (A) | **✅ SHIPPED 2026-07-04** | ~~Emit `<title>` from the deck title.~~ **DONE:** the shell emits `<title>` (front-matter `title:` → first heading → filename) + `<html lang>`; `buildSrcdoc` declares `lang` for the Studio Print + preview frames. |
 | **G3** | **Pagination is a bare "2"** — no context | SR/braille orientation | **1.3.1** (not 4.1.2 — checker correction) | **[FOUNDATION]** | `aria-label="Slide 2 of 7"` (or visually-hidden "Slide "/" of 7"), sourced from deck length. Cheapest high-value win. |
 | **G4** | **Tone rail is color-only** (`box-shadow`, `base.variants.css:95`); **status is a CSS `::after`** (`status.css`) — both AT-invisible. *(Note: this is the NON-chart residue — chart series ARE textured, see the CVD-credit above; tone/status are not.)* | colorblind (sighted!) + SR | **1.4.1** (A), 1.3.1 | **[FOUNDATION]** | Status → real DOM text (already in §4A). Tone → a **VISIBLE** non-color cue (icon/label/shape) — mirror the existing `accessibility-textures` idea onto the rail, don't leave it hue-only; `sr-only` helps SR (1.3.1) but does **NOT** satisfy 1.4.1 for sighted colorblind users (checker A7 correction to Finding #2). |
 | **G5** | **SVG charts name the *type*, not the *data*** — `<desc>` is a conclusion, not equivalence | blind users on chart/diagram slides | **1.1.1** (A) | **[LATER]** | Emit a visually-hidden data table (quadrant: vendor×reach×depth) / ordered step list (diagram: nodes+edges) from the same structured source that draws the SVG (single source → can't drift). |
@@ -788,12 +788,12 @@ is intact and, in two ways, reinforced.** But there is a **new render surface**,
 **§5 citations are stale**, and **five gap-register rows move**. This section is
 authoritative where it contradicts the body above; the body's *principles* stand.
 
-### 15.1 A THIRD render surface — the HTML Lattice player (now the primary HTML deliverable)
+### 15.1 A THIRD render surface — the HTML Feybon player (now the primary HTML deliverable)
 
 §4 modeled two paths (export shell + engine/preview). There is now a **third**: the
-**HTML Lattice player** (`lib/export/player-core.mjs`, `assemblePlayer()`), the
+**HTML Feybon player** (`lib/export/player-core.mjs`, `assemblePlayer()`), the
 "Download as webpage" self-contained `.html` (#834/#831). It is **built from** the
-emulator HTML but **extracts the bare `section[data-lattice-slide]` nodes and
+emulator HTML but **extracts the bare `section[data-feybon-slide]` nodes and
 re-wraps them in its own `lp-*` chrome**. It is the **primary self-contained *HTML***
 deliverable — but *not* the primary share overall: `ShareSheet.tsx:105-121` lists six
 targets and "Webpage (.html)" is fifth, behind Present-link, PDF, and PPTX (PDF is
@@ -805,7 +805,7 @@ as "the artifact users now actually share"; §15 red-team H1.)* Its shell
 - **No `<main>`** — slides sit in `<div id="lp-app"> → <div id="lp-stage">`.
 - **A nameless `<nav id="lp-toc">`** (violates §8-#3) and a **second `<article
   id="lp-article">`** that is the *prose projection*, **not** §4A's `article #1`
-  (deck). §4A's deck-level `<main>`/`<article class="lattice">` do **not** survive
+  (deck). §4A's deck-level `<main>`/`<article class="feybon">` do **not** survive
   the player (it discards the container) — so the player **re-poses the landmark
   problem one level out**.
 - **Its own chrome debt:** icon-only buttons (`☰ ⛶ ☾`) named only by `title` (weak);
@@ -813,7 +813,7 @@ as "the artifact users now actually share"; §15 red-team H1.)* Its shell
   no `prefers-reduced-motion` in `playerCss()` (small motion surface).
 
 **Implication for §4A:** the map now has **three surfaces**, and the player-core
-shell — not `lattice-emulator.js` — is where the deck-level `<main>` + labeled
+shell — not `feybon-emulator.js` — is where the deck-level `<main>` + labeled
 toolbar/nav edits land. §4A's *slide-internal* retags (masthead→`<header>`,
 chart→`<figure>`) still belong in the engine and **flow through** the player's
 Present/Read·Slides views unchanged.
@@ -823,7 +823,7 @@ OURS until they are.** *(Corrected after the §15 adversarial round — the firs
 of this paragraph was the round's CRITICAL finding: it laundered four open gaps into
 "someone else's checklist" against a plan that doesn't contain them.)* The verified
 reality:
-- Only `2026-07-07-html-lattice-player.md:196-198,490-491` commits any a11y — and
+- Only `2026-07-07-html-feybon-player.md:196-198,490-491` commits any a11y — and
   it is **`status: proposed`**, **pending P4** ("must be tested, not asserted"), and
   scoped to **Read·Article / Read·Slides** (heading semantics, TOC focus,
   reduced-motion). `2026-07-08-studio-html-player-export.md` has **zero** a11y
@@ -970,7 +970,7 @@ the earlier drafts left in chat. **The per-layout split below is verified agains
 | function plot | `<div class="functionplot">` + `<svg>` | **→ `<figure>`** — but **fix the `div.functionplot` JS selectors first** (§7), or plots silently stop rendering. |
 | **`gantt` · `kanban` · `progress` · `timeline-list`** | **native markup** (no transform — CSS-styled lists/tables/grids) | **KEEP native semantics.** These are not single graphics; `timeline-list` is literally a list (`<ol>`). Wrapping them in `<figure>` would be wrong. |
 | **`journey`** | `<svg>` **+** heavy list markup (list-dominant) | **Judgment call at build** — likely keep the list as the primary structure with the SVG as an inline graphic; do not blanket-figure it. |
-| `image` | CSS `background-image` on `.lattice-bg` (**no `<img>`**) | **Carved out** — see below. No `<figure>`. |
+| `image` | CSS `background-image` on `.feybon-bg` (**no `<img>`**) | **Carved out** — see below. No `<figure>`. |
 | tables · lists · prose · `big-number` · `quote` | native `<table>`/`<ul>`/`<h_>`/`<p>` | **Already semantic** — a data table is not a figure. |
 
 **Already done (do not redo):** `qr` emits `<figure class="qr-figure">`; `video` emits
@@ -995,16 +995,16 @@ media (a consistency reference, `prose-projection.mjs`).
 
 ### The `image` carve-out — no figure, an `alt:` mechanism instead
 
-`image` is not figured because its photo is a **CSS background** (`.lattice-bg`), not an
+`image` is not figured because its photo is a **CSS background** (`.feybon-bg`), not an
 `<img>`. Its authored text is the `body` field ("Optional caption") — a **visible
 caption, not a `<figcaption>`**. Its accessibility is a *different* mechanism (net-new,
 not yet built):
 
 - **Add an `alt:` field** (distinct from `body`, which is the visible so-what caption).
 - **Decorative photo** (the text is the message — `statement`, most `spotlight`) →
-  `.lattice-bg aria-hidden="true"` (current, correct).
+  `.feybon-bg aria-hidden="true"` (current, correct).
 - **Informative photo** (`gallery` — diagrams/screenshots "where every pixel matters";
-  product shots) → `.lattice-bg role="img" aria-label="{alt}"` (a CSS-background div
+  product shots) → `.feybon-bg role="img" aria-label="{alt}"` (a CSS-background div
   *can* be announced this way — no restructuring to `<img>` needed). **`alt` should be
   required for `gallery`.**
 
@@ -1049,7 +1049,7 @@ holds today, which is exactly why the gates could land first.
 ### 17.2 Shipped since §15 (credit where due)
 
 - **G2 is closed.** The export shell emits `<html lang>` + `<title>`
-  (`lattice-emulator.js:1837-1838`).
+  (`feybon-emulator.js:1837-1838`).
 - **The player's icon-button debt is closed.** `player-core.mjs:961-963` now carries
   real `aria-label`s (`Present` / `Read · Slides` / `Read · Article`), not the
   `title`-only naming §15.1 flagged.
@@ -1058,8 +1058,8 @@ holds today, which is exactly why the gates could land first.
 
 | Target | Current state |
 |---|---|
-| deck container → `<article>` | still `<div class="lattice">` — `lib/engine/slides.js:229` |
-| `css.js` lockstep | still `div.lattice > section` — `lib/engine/css.js:104,117,125,144,149,150` |
+| deck container → `<article>` | still `<div class="feybon">` — `lib/engine/slides.js:229` |
+| `css.js` lockstep | still `div.feybon > section` — `lib/engine/css.js:104,117,125,144,149,150` |
 | masthead Cell → `<header>` | still `<div class="cell-masthead">` — `masthead.transform.js:325` |
 | carousel lockstep hazard | **real, unchanged** — `carousel.js:61,195` regex the literal `<div class="cell-masthead">` |
 | export shell `<main>` + skip link | absent |
@@ -1077,7 +1077,7 @@ landing the gates first.
 ### 17.4 Correction 1 — the `aria-hidden` allowlist (§8-#4) is unimplementable as written
 
 §8-#4 specified a gate keyed on `SANCTIONED_ARIA_HIDDEN = {.finish-layer, .image-scrim,
-.lattice-bg}`. **Reality: `aria-hidden` appears at 65 source sites and 160 rendered
+.feybon-bg}`. **Reality: `aria-hidden` appears at 65 source sites and 160 rendered
 nodes**, and the overwhelming majority are *correct* — SVG grid groups, legend
 swatches, decorative dots and rails. A three-class allowlist would fail on ~157
 legitimate nodes on day one, so it would have been widened until it meant nothing.
@@ -1274,13 +1274,13 @@ therefore the PDF bytes do change. It rides the step-5 sign-off with the rest.
 
 ### 17.10 Step 3, part 1 — the container is an `<article>`; the Cell retags are NOT worth it
 
-**Done: `div.lattice` → `article.lattice`** (§4A "article #1", Fork D). `slides.js`
+**Done: `div.feybon` → `article.feybon`** (§4A "article #1", Fork D). `slides.js`
 emits the new tag and `css.js` moves in lockstep — `scaffold()` (5 rule blocks / 6 selector positions — an earlier draft said "7 rules", counting a comment occurrence) and
-`packSelector` step 3 both emit `article.lattice > section`, preserving the (0,1,2)
-specificity that has to beat the preview frame's `.lattice > section` sizing rule
+`packSelector` step 3 both emit `article.feybon > section`, preserving the (0,1,2)
+specificity that has to beat the preview frame's `.feybon > section` sizing rule
 (`article` is a type selector exactly like `div`, so the specificity cost is nil).
 Verified: gallery container renders as `ARTICLE`, one per document, 117 slides;
-`packTheme('section.title')` → `article.lattice > section.title`; **PDF pages
+`packTheme('section.title')` → `article.feybon > section.title`; **PDF pages
 pixel-identical to `origin/main`.**
 
 Four live consumers needed the lockstep edit — and one of them would have been an
@@ -1288,7 +1288,7 @@ expensive silent failure:
 
 | Consumer | Why it mattered |
 |---|---|
-| `share-export.ts` — strips the `div.lattice > ` prefix when un-scoping deck CSS for the player | A miss here ships the **full stylesheet with none of it matching** → the .html export renders as raw unstyled Markdown |
+| `share-export.ts` — strips the `div.feybon > ` prefix when un-scoping deck CSS for the player | A miss here ships the **full stylesheet with none of it matching** → the .html export renders as raw unstyled Markdown |
 | `PrintOptionsPanel.tsx` — builds its own container per slide | Print path would lose every themed rule |
 | `check-viz-render.js` — composes its own document | The viz gate would silently stop matching |
 | `perf-torture/scenarios/studio.mjs` — heap-retainer string match | Would stop finding the container |
@@ -1297,7 +1297,7 @@ That is a **fourth** instance of the tag-anchored-coupling pattern (§17.8), and
 first where the consumer lives in the docs site rather than the engine.
 
 **The gate did its job.** `semantic-structure.test.js` failed on the new
-`<article class="lattice">` until it was added to `SANCTIONED_ARTICLE_CLASSES` with a
+`<article class="feybon">` until it was added to `SANCTIONED_ARTICLE_CLASSES` with a
 justification — which is exactly the "a new `<article>` is a deliberate decision, never
 a silent emission" contract §4A asks for. Landing the gates first paid for itself here.
 
@@ -1409,11 +1409,11 @@ Mermaid, KaTeX and function-plot emit markup **we do not author**, and each alre
   never overwritten. A type is a floor, not a description — `accTitle:`/`accDescr:`
   remain the right way to say what a diagram *means*, and that belongs in the authoring
   docs. **Verified on a real mmdc render** — `<svg aria-label="Flowchart"
-  id="lattice-mmd-1" …>` — after the regression in §17.13 was fixed. (An earlier draft of
+  id="feybon-mmd-1" …>` — after the regression in §17.13 was fixed. (An earlier draft of
   this section marked it UNVERIFIED because mermaid appeared to be broken in the sandbox;
   it was broken BY this change, which §17.13 records.)
 - **function-plot — the JS selectors must be de-tagged BEFORE any `<figure>` retag.**
-  `runtime/index.js` and `lattice-emulator.js` both select
+  `runtime/index.js` and `feybon-emulator.js` both select
   `div.functionplot[data-fp-config]` **by tag**; retagging without changing them stops
   plots rendering silently. This is the same tag-anchored-coupling pattern as §17.8 and
   §17.10, now at five confirmed instances.
@@ -1461,7 +1461,7 @@ Three things this is worth remembering for:
 
 The fix escapes locally instead of reaching forward, and the label table is ours and
 fixed, so escaping is belt-and-braces rather than a security boundary. The `<svg
-aria-label="Flowchart" id="lattice-mmd-1" …>` output is now verified on a REAL mmdc
+aria-label="Flowchart" id="feybon-mmd-1" …>` output is now verified on a REAL mmdc
 render, which upgrades §17.12's UNVERIFIED note.
 
 ### 17.14 ARIA best-practice audit — the rules, and what they found
@@ -1542,11 +1542,11 @@ because a stage label may itself contain a comma ("Logged, with the decision").
 
 **3. A FIFTH container consumer, missed.** `docs/src/playground/snapshot-cache.js`
 synthesized `doc.createElement('div')` for the captured wrapper instead of mirroring
-the live element. The CSS captured with it is scoped `article.lattice > section`, so
+the live element. The CSS captured with it is scoped `article.feybon > section`, so
 the Playground's returning-visitor first paint replayed a full stylesheet that matched
 nothing — raw unstyled Markdown. **This is verbatim the failure §17.10 congratulates
 itself for catching in `share-export.ts`.** Finding the pattern four times did not stop
-me missing the fifth. Its test asserted `/^<div class="lattice">/` and PASSED, because
+me missing the fifth. Its test asserted `/^<div class="feybon">/` and PASSED, because
 the source hardcoded the div — a test pinning a now-wrong contract, the same
 anti-pattern §17.9 celebrates removing from `funnel.test.js`, reintroduced in the same
 branch.
@@ -1555,7 +1555,7 @@ branch.
 which is the stable identity". The implementation keyed on a *substring of serialized
 HTML*, which is weaker than what it replaced:
 - `\b` treats `-` as a word boundary, so `tile-progress-legend`, `foo-tile-progress`
-  and `lat-split-rail-x` all matched;
+  and `fey-split-rail-x` all matched;
 - `el.outer` is outer HTML **including descendants**, so any block CONTAINING a rail
   became chrome — and the rail docks inside `.cell-footer`, so every footer cell
   silently changed classification and trailing notes moved.
@@ -1569,7 +1569,7 @@ HARD RULE #23, since a reader cannot tell what was verified. My edit welded a
 correction onto a stale draft instead of replacing it.
 
 **6. `engineering/gotchas.md` was never updated** — 8 live citations still taught
-`div.lattice > section`, including the specificity worked example the container retag
+`div.feybon > section`, including the specificity worked example the container retag
 invalidated. A CLAUDE.md rule 6 violation (docs in the same change), in the symptom
 index every agent is told to read first.
 
@@ -1709,7 +1709,7 @@ oversights, not regressions, and §17.11's generalization was corrected with the
 The red team fuzzed 37 adversarial selector shapes through `packTheme` (leading `:is()`
 with 1–3 arms, `:root`, `:where()`, `:has()`, attribute-commas, near-misses like
 `sectionfoo`) with **zero structural divergence**; swept every consumer surface for
-missed `div.lattice` literals and found only comments and fixtures; pixel-diffed the
+missed `div.feybon` literals and found only comments and fixtures; pixel-diffed the
 full 117-slide gallery and the funnel/quadrant/word-cloud galleries at **0**; drove
 hostile author text (`</desc><script>`, `<scr<b>ipt>`, entity double-escapes) through
 the new `<title>`/`<desc>` emitters with no splice and no double-escape; and confirmed
@@ -1764,7 +1764,7 @@ why the bundle is evaluated as source.
 
 **Color-contrast is excluded — and the original justification for that was wrong.** I
 wrote that "the repo already owns that check (`tools/check-slide-contrast.js`)". It does
-not own THIS: that tool iterates `section[data-lattice-slide]` — slide content only — so
+not own THIS: that tool iterates `section[data-feybon-slide]` — slide content only — so
 it never sees the player's chrome at player font sizes, which is exactly where G13 lives;
 its own docblock deliberately exempts "the muted chrome tier (footer, pagination)"; and
 no npm script or workflow invokes it. So the honest statement is that **player-chrome
@@ -1934,7 +1934,7 @@ proposition was "the data summary, then the author's so-what"; what it actually 
 | **§16's `<figure>` spec** (not a gap number — an unshipped spec) | **still unshipped, now with evidence.** Built twice and withdrawn: a stage-level `<figure>` shadows the chart's own name in the tagged PDF and double-announces the caption in Chromium (§18.3). The follow-up should build one figure PER GRAPHIC with a stage-scoped `aria-describedby`, and its acceptance criterion is a screen-reader pass, not a structure-element count. *(This is NOT G11, which is video/audio captions for deaf/HoH users and remains **[LATER]**.)* |
 | **(new) G17** | **A deck with speaker notes exports an UNTAGGED PDF.** `embedNotesInPdf`'s pdf-lib round-trip drops `/StructTreeRoot` entirely, so every accessibility property of the export — `/Figure`, `/Alt`, `/Lang`, heading structure — is silently absent on any deck carrying notes (`examples/gallery-jargon.pdf`, rebuilt on this branch, has none). Pre-existing and off-path here, but it means the §14 G1 row's premise ("the PDF is untagged") is half-right for the wrong reason, and any future work measured on a notes-free deck generalizes wrongly |
 | **(new) G14** | **The Read·Article view drops the author's caption** and uses the slide HEADING as its `<figcaption>`, duplicating the `<h2>` above it. Found while checking whether `<figure>` was already in use — it is, on the reading surface, with the wrong content |
-| **(new) G13** | **CORRECTED 2026-08-25 (#1868): "on every shell" is withdrawn — the scope is the exported PLAYER's chrome.** The number below is sound and the row's argument survives; only its reach was wrong, and it was wrong because it predates #1715's `--text-muted` retune. Measured on the real export shell that day — `node lattice-emulator.js test/integration/baseline-decks/gallery.md .scratch/g.html` then `node tools/check-slide-contrast.js .scratch/g.html` — **1541 text runs, 5 below AA, and none of the five is the running header or footer** (two decorative split-panel watermark glyphs at 1.31:1, a pullquote glyph at 1.34:1, and two image-backdrop statements the tool marks unmeasurable). The token pair is gated now as well: `tools/contrast-audit.js` scores `--text-muted` on `--bg` and `--bg-alt` across all 32 palettes (14 declare it; the rest resolve it through the @import chain) at the 4.5 floor, worst pair **4.65:1**. What stays open is the player composite — 4.20:1 / 4.07:1 against the player's own backdrop, as `2026-08-19-website-accessibility-gate.md:189` already scopes it, and §7 of that note tracks it. Corrected in place, not rewritten: the original reading follows so the record of what was believed survives. **NARROWED (2026-08-18, `2026-08-18-contrast-floor-deck-scale.md`).** The SIZE half of this row is settled, by declining to grade on size at all: the rendered prober no longer grants WCAG's 3:1 large-text allowance and scores every run at 4.5:1. This row was right that canvas-unit "large" is not large to a viewer, and right that encoding a fix needs a viewing size nobody can supply — that is precisely why normalization was built, measured and DELETED. `--fs-*` is authored in `cqi` and `lib/typography/scale.js` curates three scales against TWO reference widths, so any single normalizer inflates the orientations it was not curated for (a rendered `size: story` deck grades `--fs-body` as large text). Dropping the allowance is strictly conservative and needs no viewing size. **Still open, and untouched:** the ink itself is 4.20:1 / 4.07:1 against 4.5:1, which is a `--text-muted` palette question, theme-wide and off that change's path too. Original text follows. **Running header/footer muted ink is 4.20:1 (light) / 4.07:1 (dark) — below the 4.5:1 normal-text threshold, on every shell.** An earlier draft said it "passes AA as LARGE text at export scale"; that reassurance is a page-box artifact and is withdrawn. The slide canvas is nominally **3840 CSS px wide**, so the chrome's `43.4px` clears WCAG's 24px large-text line only in canvas units — as a fraction of the slide it is 1.13%, which is ~14px on a 1280px-wide presentation and smaller again in the player. Nothing about the way a human sees it is "large". A `--text-muted` change is theme-wide and off this branch's path — logged, not fixed (HARD RULE #18's off-path rule) |
+| **(new) G13** | **CORRECTED 2026-08-25 (#1868): "on every shell" is withdrawn — the scope is the exported PLAYER's chrome.** The number below is sound and the row's argument survives; only its reach was wrong, and it was wrong because it predates #1715's `--text-muted` retune. Measured on the real export shell that day — `node feybon-emulator.js test/integration/baseline-decks/gallery.md .scratch/g.html` then `node tools/check-slide-contrast.js .scratch/g.html` — **1541 text runs, 5 below AA, and none of the five is the running header or footer** (two decorative split-panel watermark glyphs at 1.31:1, a pullquote glyph at 1.34:1, and two image-backdrop statements the tool marks unmeasurable). The token pair is gated now as well: `tools/contrast-audit.js` scores `--text-muted` on `--bg` and `--bg-alt` across all 32 palettes (14 declare it; the rest resolve it through the @import chain) at the 4.5 floor, worst pair **4.65:1**. What stays open is the player composite — 4.20:1 / 4.07:1 against the player's own backdrop, as `2026-08-19-website-accessibility-gate.md:189` already scopes it, and §7 of that note tracks it. Corrected in place, not rewritten: the original reading follows so the record of what was believed survives. **NARROWED (2026-08-18, `2026-08-18-contrast-floor-deck-scale.md`).** The SIZE half of this row is settled, by declining to grade on size at all: the rendered prober no longer grants WCAG's 3:1 large-text allowance and scores every run at 4.5:1. This row was right that canvas-unit "large" is not large to a viewer, and right that encoding a fix needs a viewing size nobody can supply — that is precisely why normalization was built, measured and DELETED. `--fs-*` is authored in `cqi` and `lib/typography/scale.js` curates three scales against TWO reference widths, so any single normalizer inflates the orientations it was not curated for (a rendered `size: story` deck grades `--fs-body` as large text). Dropping the allowance is strictly conservative and needs no viewing size. **Still open, and untouched:** the ink itself is 4.20:1 / 4.07:1 against 4.5:1, which is a `--text-muted` palette question, theme-wide and off that change's path too. Original text follows. **Running header/footer muted ink is 4.20:1 (light) / 4.07:1 (dark) — below the 4.5:1 normal-text threshold, on every shell.** An earlier draft said it "passes AA as LARGE text at export scale"; that reassurance is a page-box artifact and is withdrawn. The slide canvas is nominally **3840 CSS px wide**, so the chrome's `43.4px` clears WCAG's 24px large-text line only in canvas units — as a fraction of the slide it is 1.13%, which is ~14px on a 1280px-wide presentation and smaller again in the player. Nothing about the way a human sees it is "large". A `--text-muted` change is theme-wide and off this branch's path — logged, not fixed (HARD RULE #18's off-path rule) |
 | **(new) G15** | **`tools/check-slide-contrast.js` silently skips every `color()`-valued run.** Its color parser is `/rgba?\(([^)]+)\)/`; Chrome serves some resolved tokens as `color(srgb r g b / a)`, which does not match, and an unparsed run is `continue`d rather than reported. So the tool's "N runs checked" undercounts and its green is partial. This is how a **1.11:1** header sat in the gallery unflagged (§18.1). One-line fix to the parser, plus a re-audit of whatever it then surfaces — a separate change, because the re-audit is the real work |
 | **(new) G16** | **CLOSED for the gated galleries (2026-08-17, `2026-08-17-journey-stage-ink-and-contrast-gate.md`).** Every reported run was adjudicated against the rendered pixel, which is what this row asked for. The outcome: 3 were a real defect (`journey` stage labels, #1702, fixed), 4 were a bug in the prober's paint-order approximation (fixed — the split-`*` running header is legible white-on-rail, and BOTH previously-written explanations of those rows were wrong), and 2 classes are genuinely unmeasurable (a 12%-alpha decorative watermark; text over a raster backdrop the tool cannot sample). The tool now runs per-PR in `test/integration/invariants/slide-contrast.test.js` with a two-entry structural allowlist that fails both ways. Still open beyond those three galleries: the player shell, other viewports, and the `--text-muted` chrome tier (G13). Original text follows. **The 27 sub-AA text runs the contrast tool DOES report on the export shell are unadjudicated.** Most are `li::before` step counters and `image statement` headings where the tool resolves the background by climbing ancestors' `background-color` — a climb that misses a panel or pseudo-element paint, so several are likely false positives (slide 18 is a confirmed one: the tool and my own probe both call it 1.11:1, and the render shows legible cream-on-brown). "Likely" is not "checked". Each needs a look at the rendered pixel before it is dismissed or fixed |
 

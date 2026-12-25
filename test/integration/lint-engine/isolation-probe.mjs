@@ -14,7 +14,7 @@ const dir = process.argv[2];
 globalThis.window = globalThis;
 globalThis.self = globalThis;
 await import(pathToFileURL(path.join(dir, 'engine.js')).href);
-const PG = globalThis.LatticePlayground;
+const PG = globalThis.FeybonPlayground;
 // Export to Marp's building blocks load on demand (lib/playground/index.js `loadMarp`).
 const marp = PG.marp ?? (await PG.loadMarp());
 const out = (src) => {

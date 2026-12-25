@@ -22,7 +22,7 @@ import type { EditorView } from 'prosemirror-view';
 import * as React from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { defaultFenceTag, insertFence, isInCode, type SlideFences, slideTakesCode } from '@/lib/compose/code-commands';
-import { deckFenceTags, LATTICE_FENCES } from '@/lib/compose/fence-catalog';
+import { deckFenceTags, FEYBON_FENCES } from '@/lib/compose/fence-catalog';
 import { insertImageBlocker } from '@/lib/compose/image-objects';
 import { aOrAn, type InlineKernels, type InsertKind, insertBlocker, insertObject, installedPluginKinds, isInsertKind, pluginInsertPlan, pluginStarter } from '@/lib/compose/inline-objects';
 import { linkBlocker } from '@/lib/compose/link-commands';
@@ -45,7 +45,7 @@ type Entry = {
 	run: () => void;
 };
 
-const fenceStarter = (tag: string) => LATTICE_FENCES.find((f) => f.tag === tag)?.starter;
+const fenceStarter = (tag: string) => FEYBON_FENCES.find((f) => f.tag === tag)?.starter;
 
 const byOrder = (a: { order: number; label: string }, b: { order: number; label: string }) => a.order - b.order || a.label.localeCompare(b.label);
 

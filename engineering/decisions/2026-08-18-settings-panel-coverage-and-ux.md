@@ -109,7 +109,7 @@ editor autocomplete only · **—** = no control anywhere.
 | `color:` · `backgroundColor:` · `backgroundImage:` · `backgroundPosition:` · `backgroundRepeat:` · `backgroundSize:` | Marp values | `lib/engine/directives.js` `APPLIED_DIRECTIVES` | Marp-inherited background/color directives |
 
 **Nine of these — the six `logo*` keys, `meta:`, `corners:`, `claim:` — are
-first-class Lattice registers a boardroom author would reach for, and the only way to
+first-class Feybon registers a boardroom author would reach for, and the only way to
 set any of them today is to hand-write YAML.** `logo:` is the sharpest: a deck logo
 is table stakes for a client deck, and the Studio has no control for it at all.
 
@@ -169,7 +169,7 @@ Recorded here so the next audit doesn't "fix" them:
   flags a deck that still carries it.
 - `overflow-marker:` — moved out of front matter into the export-settings data block
   (`2026-07-30-overflow-marker-register.md`, `lib/core/export-settings.js`).
-- `present:` / `player:` / `fluid:` / `read:` — read by `lattice-emulator.js` as a CLI
+- `present:` / `player:` / `fluid:` / `read:` — read by `feybon-emulator.js` as a CLI
   convenience, but they are **render-target properties**, which `export-settings.js`
   argues at length do not belong in the deck. The Studio decides them at export time
   (ShareSheet). Leave them CLI-only.
@@ -254,7 +254,7 @@ Recorded here so the next audit doesn't "fix" them:
 ### 2.4 Phantom — a control with no reader
 
 - **`math:`** — the Playground's Advanced section offers *Math renderer → KaTeX /
-  MathJax*, writing `math: mathjax`. **Nothing in `lib/` or `lattice-emulator.js`
+  MathJax*, writing `math: mathjax`. **Nothing in `lib/` or `feybon-emulator.js`
   reads the key.** A grep for `mathjax` across the engine returns only the control
   itself. It is inert except insofar as an export-to-Marp deck is later rendered by
   marp-cli, which honors marp-core's own `math:`. This is the exact failure mode
@@ -280,7 +280,7 @@ The slide panel edits the `_class:` token list plus three comment channels
 | `_backgroundImage:` · `_backgroundColor:` · `_color:` · `_style:` | Marp per-slide | ✗ |
 | `_lens:` | Reader-lens membership | ✓ — own panel (`LensesPanel`) |
 
-`_focus` / `_focusSteps` / `_build` are the notable absence: they are Lattice's own
+`_focus` / `_focusSteps` / `_build` are the notable absence: they are Feybon's own
 narrative grammar (two dated decision records back them) and they drive Present's
 "Notable" behavior (`present-guide.ts:449`), yet an author can only reach them by
 typing the comment.

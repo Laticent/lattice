@@ -83,7 +83,7 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
     side === "left" && "inset-y-0 left-0 h-full w-3/4 border-r max-[600px]:pb-[var(--toast-reach)] sm:max-w-sm",
     side === "top" && "inset-x-0 top-0 h-auto border-b",
     // A BOTTOM SHEET IS THE STUDIO'S PHONE DRAWER (owner, #4421: "why does the drawer not look like and behave like what we
-    // have in Lattice?"). It is built from the same two definitions as every phone panel, below, proven on a real iPhone
+    // have in Feybon?"). It is built from the same two definitions as every phone panel, below, proven on a real iPhone
     // (the owner's "ok 28"): rounded top corners, full width on the bottom edge, and while a field in it has focus it
     // stands on the software keyboard (`bottom: var(--kb)`, published by `useKeyboardInset` while it is open; iOS does not
     // move the layout viewport for the keyboard, so `bottom: 0` is under it). Keyed off focus, as the panels are: a sheet

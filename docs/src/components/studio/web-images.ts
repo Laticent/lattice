@@ -23,7 +23,7 @@ const ENGINE_WAIT_MS = 15_000;
 
 async function engine() {
 	for (let waited = 0; waited <= ENGINE_WAIT_MS; waited += 100) {
-		const pg = typeof window !== 'undefined' ? window.LatticePlayground : undefined;
+		const pg = typeof window !== 'undefined' ? window.FeybonPlayground : undefined;
 		if (pg) return pg;
 		await new Promise((r) => setTimeout(r, 100));
 	}

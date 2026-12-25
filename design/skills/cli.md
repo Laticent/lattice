@@ -5,14 +5,14 @@ kind: operate
 studio: false
 ---
 
-# Skill — Render, share and check a deck with the `lattice` CLI
+# Skill — Render, share and check a deck with the `feybon` CLI
 
 > Turn a finished `.md` deck into the artifact someone asked for — a PDF, a
 > PowerPoint, images, a shareable player, a handout — with the right command
 > the first time, and prove it rendered clean before you hand it over.
 
 **Read this when** you are asked to render, export, print, share or package a
-Lattice deck from a terminal, or to script those steps. **You'll produce** one
+Feybon deck from a terminal, or to script those steps. **You'll produce** one
 or more output files from a deck, plus the evidence that each is clean (a quiet
 render, a clean lint, and a look at the result).
 
@@ -39,12 +39,12 @@ is not done.
 
 ## Mental model
 
-- **One command, one deck, one output.** `lattice <deck.md> <output>`. There is
+- **One command, one deck, one output.** `feybon <deck.md> <output>`. There is
   no batch mode; loop in the shell.
 - **The output extension picks the format** — `.pdf`, `.pptx`, `.png`, `.zip`,
   `.html`. Nothing else chooses it. An unknown extension (`.webp`, `.jpg`) is
   refused, never guessed.
-- **Every format is the same render.** Lattice lays the deck out once in
+- **Every format is the same render.** Feybon lays the deck out once in
   headless Chromium, then writes that layout as a PDF, a PowerPoint of slide
   images, PNGs or HTML. So a PowerPoint looks exactly like the PDF, and its text
   is not editable.
@@ -60,12 +60,12 @@ is not done.
 
 | What | Where |
 |---|---|
-| The command | `npx @laticent/lattice` — the `bin` of `@laticent/lattice` (`npm install @laticent/lattice`) |
-| Its short alias | `lat`, once installed (`lat deck.md deck.pdf`). npm's unscoped `lat` package is someone else's, so in a folder without Lattice never run it through npx. |
-| Its full option list | `npx @laticent/lattice --help all` (`--help` alone is one screen) |
-| Package store | `$LATTICE_HOME/packages`, else `~/.lattice/packages` |
-| The linter | `npx @laticent/lattice lint <deck.md>` |
-| Layouts, skeletons, layout docs | `npx @laticent/lattice layouts` · `layouts skeleton <layout>` · `layouts docs <layout>` |
+| The command | `npx @laticent/feybon` — the `bin` of `@laticent/feybon` (`npm install @laticent/feybon`) |
+| Its short alias | `fey`, once installed (`fey deck.md deck.pdf`). npm's unscoped `fey` package is someone else's, so in a folder without Feybon never run it through npx. |
+| Its full option list | `npx @laticent/feybon --help all` (`--help` alone is one screen) |
+| Package store | `$FEYBON_HOME/packages`, else `~/.feybon/packages` |
+| The linter | `npx @laticent/feybon lint <deck.md>` |
+| Layouts, skeletons, layout docs | `npx @laticent/feybon layouts` · `layouts skeleton <layout>` · `layouts docs <layout>` |
 | The agent kit's checker (no clone) | `node review/check.mjs deck.md` |
 
 <!-- repo-only -->
@@ -75,21 +75,21 @@ The Marp hand-off is clone only: `npm run export:marp -- <deck.md> <out.zip>`.
 Node 22.17 or newer. `npm install` downloads the Chromium the render uses. If a
 render says it cannot find a browser, set `CHROME_PATH`.
 
-`npx @laticent/lattice` runs the copy installed in the current project, and with no install
-it downloads ours from npm. **Always write the scoped name.** The unscoped `lattice` package on
-npm belongs to an unrelated publisher, so a bare-name run outside a Lattice project (via npx)
-downloads and runs someone else's code. In a clone of this repository, run `node lattice.js`.
+`npx @laticent/feybon` runs the copy installed in the current project, and with no install
+it downloads ours from npm. **Always write the scoped name.** The unscoped `feybon` package on
+npm belongs to an unrelated publisher, so a bare-name run outside a Feybon project (via npx)
+downloads and runs someone else's code. In a clone of this repository, run `node feybon.js`.
 
 ## Recipe
 
-1. **Lint first, when you can.** `npx @laticent/lattice lint deck.md`.
+1. **Lint first, when you can.** `npx @laticent/feybon lint deck.md`.
    From the agent kit: `node review/check.mjs deck.md`. Fix every error. The
    linter runs in about a second, while a render takes tens of seconds, so this
    is the cheap place to catch a mistake.
 2. **Pick the output from what the recipient will do with it.** Use the table in
    the 10/10 bar. When nobody said, render a `.pdf`.
 3. **Pick the palette.** The deck's `palette:` applies unless you override it with
-   `-p <name>`. Check a name with `npx @laticent/lattice packages list --type palette`.
+   `-p <name>`. Check a name with `npx @laticent/feybon packages list --type palette`.
 4. **Render.** Copy the matching line from the contract below.
 5. **Read the whole terminal output.** Treat each of these as a failure even when
    the exit code is 0:
@@ -110,102 +110,102 @@ downloads and runs someone else's code. In a clone of this repository, run `node
 
 ```sh
 # Everyday
-npx @laticent/lattice deck.md deck.pdf                        # vector PDF
-npx @laticent/lattice deck.md deck.pdf cuoio                  # same, in another palette
-npx @laticent/lattice deck.md -o deck.pdf -p cuoio            # same, with named flags
-npx @laticent/lattice deck.md deck.pptx                       # PowerPoint, one image per slide
-npx @laticent/lattice deck.md deck.png                        # deck.001.png, deck.002.png, …
-npx @laticent/lattice deck.md talk.pdf --present              # opens full screen
+npx @laticent/feybon deck.md deck.pdf                        # vector PDF
+npx @laticent/feybon deck.md deck.pdf cuoio                  # same, in another palette
+npx @laticent/feybon deck.md -o deck.pdf -p cuoio            # same, with named flags
+npx @laticent/feybon deck.md deck.pptx                       # PowerPoint, one image per slide
+npx @laticent/feybon deck.md deck.png                        # deck.001.png, deck.002.png, …
+npx @laticent/feybon deck.md talk.pdf --present              # opens full screen
 
 # Print
-npx @laticent/lattice deck.md handout.pdf --print             # ink on white, textured series
-npx @laticent/lattice deck.md handout.pdf --print --paper a4  # fit to paper (letter|legal|a4|auto)
+npx @laticent/feybon deck.md handout.pdf --print             # ink on white, textured series
+npx @laticent/feybon deck.md handout.pdf --print --paper a4  # fit to paper (letter|legal|a4|auto)
 
 # Share
-npx @laticent/lattice deck.md deck.html --player --strip-notes    # one offline file, three views
-npx @laticent/lattice deck.md deck.html --player --no-player-motion
-npx @laticent/lattice deck.md article.html --read                 # the deck as a web article
-npx @laticent/lattice deck.md deck.html --fluid                   # phone-friendly viewer
-npx @laticent/lattice deck.md deck.pdf --embed-source --strip-notes
-npx @laticent/lattice deck.md deck.pptx --reopenable --strip-notes  # the Studio's Import deck reopens it
+npx @laticent/feybon deck.md deck.html --player --strip-notes    # one offline file, three views
+npx @laticent/feybon deck.md deck.html --player --no-player-motion
+npx @laticent/feybon deck.md article.html --read                 # the deck as a web article
+npx @laticent/feybon deck.md deck.html --fluid                   # phone-friendly viewer
+npx @laticent/feybon deck.md deck.pdf --embed-source --strip-notes
+npx @laticent/feybon deck.md deck.pptx --reopenable --strip-notes  # the Studio's Import deck reopens it
 
 # Images
-npx @laticent/lattice deck.md slides.zip                                  # PNG + thumbnails + chart SVGs
-npx @laticent/lattice deck.md slides.zip --image-format webp --image-size 1x
-npx @laticent/lattice deck.md slides.zip --image-format jpeg --image-quality 80 --no-svg
-npx @laticent/lattice deck.md slides.zip --image-mode dark --svg-background print
+npx @laticent/feybon deck.md slides.zip                                  # PNG + thumbnails + chart SVGs
+npx @laticent/feybon deck.md slides.zip --image-format webp --image-size 1x
+npx @laticent/feybon deck.md slides.zip --image-format jpeg --image-quality 80 --no-svg
+npx @laticent/feybon deck.md slides.zip --image-mode dark --svg-background print
 
 # Notes and captions
-npx @laticent/lattice deck.md deck.pdf --notes                # + deck.notes.txt
-npx @laticent/lattice deck.md deck.pdf --notes-icon           # visible note icons
-npx @laticent/lattice deck.md draft.pdf --grid                # A1–H8 grid over every picture, for @callout{for=…}
-npx @laticent/lattice deck.md deck.pdf --captions             # + deck.vtt and deck.NN.vtt
+npx @laticent/feybon deck.md deck.pdf --notes                # + deck.notes.txt
+npx @laticent/feybon deck.md deck.pdf --notes-icon           # visible note icons
+npx @laticent/feybon deck.md draft.pdf --grid                # A1–H8 grid over every picture, for @callout{for=…}
+npx @laticent/feybon deck.md deck.pdf --captions             # + deck.vtt and deck.NN.vtt
 
 # Checking
-npx @laticent/lattice deck.md proof.pdf --overflow-marker author
-npx @laticent/lattice lint deck.md
-npx @laticent/lattice lint --json deck.md          # for a script or an agent
-npx @laticent/lattice lint --fix deck.md           # apply automatic fixes in place
+npx @laticent/feybon deck.md proof.pdf --overflow-marker author
+npx @laticent/feybon lint deck.md
+npx @laticent/feybon lint --json deck.md          # for a script or an agent
+npx @laticent/feybon lint --fix deck.md           # apply automatic fixes in place
 
 # Find a layout, start a slide, read its docs
-npx @laticent/lattice layouts                                    # every layout: capacity and what it is for
-npx @laticent/lattice layouts --charts                           # only the chart kinds
-npx @laticent/lattice layouts skeleton cards-grid >> deck.md     # the slide, ready to paste (add a --- line first)
-npx @laticent/lattice layouts docs cards-grid                    # slots, variants, when not to use it
-npx @laticent/lattice layouts docs plugin/mermaid                # a plugin's docs; also base, registers
+npx @laticent/feybon layouts                                    # every layout: capacity and what it is for
+npx @laticent/feybon layouts --charts                           # only the chart kinds
+npx @laticent/feybon layouts skeleton cards-grid >> deck.md     # the slide, ready to paste (add a --- line first)
+npx @laticent/feybon layouts docs cards-grid                    # slots, variants, when not to use it
+npx @laticent/feybon layouts docs plugin/mermaid                # a plugin's docs; also base, registers
 
 # Many decks, or many palettes
-for f in decks/*.md; do npx @laticent/lattice "$f" "out/$(basename "${f%.md}").pdf" -q || echo "FAILED: $f"; done
-for p in indaco cuoio ardesia; do npx @laticent/lattice deck.md "out/deck-$p.pdf" -p "$p" -q; done
+for f in decks/*.md; do npx @laticent/feybon "$f" "out/$(basename "${f%.md}").pdf" -q || echo "FAILED: $f"; done
+for p in indaco cuoio ardesia; do npx @laticent/feybon deck.md "out/deck-$p.pdf" -p "$p" -q; done
 
 # Packages made in the Studio
-npx @laticent/lattice packages check brand.zip
-npx @laticent/lattice packages add brand.zip
-npx @laticent/lattice packages list --type palette
-npx @laticent/lattice packages export palette/brand -o brand.zip
-npx @laticent/lattice packages remove palette/brand
-npx @laticent/lattice packages trust component/org-chart
-npx @laticent/lattice packages fetch --trust                     # the npm plugins lattice-plugins.json lists, pinned by SHA-256
-npx @laticent/lattice deck.md deck.pdf --packages ./team-packages
+npx @laticent/feybon packages check brand.zip
+npx @laticent/feybon packages add brand.zip
+npx @laticent/feybon packages list --type palette
+npx @laticent/feybon packages export palette/brand -o brand.zip
+npx @laticent/feybon packages remove palette/brand
+npx @laticent/feybon packages trust component/org-chart
+npx @laticent/feybon packages fetch --trust                     # the npm plugins feybon-plugins.json lists, pinned by SHA-256
+npx @laticent/feybon deck.md deck.pdf --packages ./team-packages
 
 # Pretty-print the code blocks (Prettier, ruff, sql-formatter; optional deps)
-npx @laticent/lattice lint deck.md                               # authoring mistakes, no render
-npx @laticent/lattice lint --fix deck.md                         # apply every machine fix, in place
-npx @laticent/lattice fmt deck.md
-npx @laticent/lattice fmt deck.md --check                        # exit 1 if a block would change
+npx @laticent/feybon lint deck.md                               # authoring mistakes, no render
+npx @laticent/feybon lint --fix deck.md                         # apply every machine fix, in place
+npx @laticent/feybon fmt deck.md
+npx @laticent/feybon fmt deck.md --check                        # exit 1 if a block would change
 
 # Narrated video and voiced player (optional voice install, once:
 #   npm i --no-save kokoro-js@1.2.1 @breezystack/lamejs@1.2.7)
-npx @laticent/lattice video deck.md talk.mp4                           # voiced on-device, + talk.vtt
-npx @laticent/lattice video deck.md phone.mp4 --size mobile-landscape --mode dark
-npx @laticent/lattice video studio-export.html talk.mp4                # a narrated Studio export
-npx @laticent/lattice deck.md deck.html --player --narrate --strip-notes
+npx @laticent/feybon video deck.md talk.mp4                           # voiced on-device, + talk.vtt
+npx @laticent/feybon video deck.md phone.mp4 --size mobile-landscape --mode dark
+npx @laticent/feybon video studio-export.html talk.mp4                # a narrated Studio export
+npx @laticent/feybon deck.md deck.html --player --narrate --strip-notes
 
 # Another canvas, or a fixed player mode
-npx @laticent/lattice deck.md square.pdf --size square
-npx @laticent/lattice deck.md deck.html --player --player-mode dark
+npx @laticent/feybon deck.md square.pdf --size square
+npx @laticent/feybon deck.md deck.html --player --player-mode dark
 
 # Viewer trouble
-npx @laticent/lattice deck.md deck.pdf --raster               # image pages, maximum compatibility
-npx @laticent/lattice deck.md deck.pdf --chrome-pdf           # Chrome's printer instead of Lattice's
-npx @laticent/lattice deck.md deck.pdf --keep-vector-images
-LATTICE_RENDER_WATCHDOG_MS=300000 npx @laticent/lattice big.md big.pdf
+npx @laticent/feybon deck.md deck.pdf --raster               # image pages, maximum compatibility
+npx @laticent/feybon deck.md deck.pdf --chrome-pdf           # Chrome's printer instead of Feybon's
+npx @laticent/feybon deck.md deck.pdf --keep-vector-images
+FEYBON_RENDER_WATCHDOG_MS=300000 npx @laticent/feybon big.md big.pdf
 ```
 
 <!-- repo-only -->
-In a checkout, `npx @laticent/lattice packages new plugin demo-plot` scaffolds `lib/plugins/demo-plot/`.
+In a checkout, `npx @laticent/feybon packages new plugin demo-plot` scaffolds `lib/plugins/demo-plot/`.
 <!-- /repo-only -->
 
 Palette precedence, highest first: the command line (`-p` or the positional
-palette), then `LATTICE_PALETTE`, then the deck's `palette:`, then `indaco`.
+palette), then `FEYBON_PALETTE`, then the deck's `palette:`, then `indaco`.
 
 ## What good looks like / What bad looks like
 
 **Good** — a client deck, sent by email:
 
 ```sh
-npx @laticent/lattice lint q3-review.md
-npx @laticent/lattice q3-review.md q3-review.pdf --strip-notes
+npx @laticent/feybon lint q3-review.md
+npx @laticent/feybon q3-review.md q3-review.pdf --strip-notes
 ```
 
 The lint is clean, the render log is free of warnings, and the PDF has selectable text
@@ -214,7 +214,7 @@ and no notes.
 **Bad** — the same request:
 
 ```sh
-npx @laticent/lattice q3-review.md q3-review.pdf --raster --embed-source
+npx @laticent/feybon q3-review.md q3-review.pdf --raster --embed-source
 ```
 
 The text is no longer selectable, for no reason anyone gave. The Markdown source
@@ -223,15 +223,15 @@ rides inside the PDF with every speaker note in it. And nothing was checked.
 **Good** — images for a web page:
 
 ```sh
-npx @laticent/lattice deck.md slides.zip --image-format webp --image-size 1x --no-svg
+npx @laticent/feybon deck.md slides.zip --image-format webp --image-size 1x --no-svg
 ```
 
-**Bad** — `npx @laticent/lattice deck.md slides.webp`. It is refused, because a loose
+**Bad** — `npx @laticent/feybon deck.md slides.webp`. It is refused, because a loose
 `.webp` is not a format. The `.zip` route above is the one that exists.
 
 ## Ship checklist
 
-- [ ] The lint is clean (`npx @laticent/lattice lint`, or `review/check.mjs` from the kit).
+- [ ] The lint is clean (`npx @laticent/feybon lint`, or `review/check.mjs` from the kit).
 - [ ] The render printed no `OVERFLOW`, placeholder or palette warning.
 - [ ] The output format matches what the recipient will do with it.
 - [ ] Anything that leaves the author's hands carries `--strip-notes`.
@@ -257,12 +257,12 @@ npx @laticent/lattice deck.md slides.zip --image-format webp --image-size 1x --n
 
 ## Canonical sources
 
-- `npx @laticent/lattice --help all` — the command's own list, printed from the code that
+- `npx @laticent/feybon --help all` — the command's own list, printed from the code that
   parses it. When this skill and the help disagree, the help wins.
 - The docs site: **Using the command line** (`/guides/cli/`) and **CLI
   reference** (`/reference/cli/`).
 <!-- repo-only -->
 - `engineering/pipeline.md` — how the render pipeline works inside.
 <!-- /repo-only -->
-- `npx @laticent/lattice layouts docs registers` — the front-matter keys that match the flags.
+- `npx @laticent/feybon layouts docs registers` — the front-matter keys that match the flags.
 - The `deck` skill — writing the deck this skill renders.

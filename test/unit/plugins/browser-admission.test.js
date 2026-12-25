@@ -5,7 +5,7 @@
  * A runtime-drawn plugin's fence is `as: "code"`, so the engine emits the same highlighted code
  * block whether the deck loaded the plugin or not. Before this, the runtime's pass drew every such
  * fence it found. Now the engine marks the fence of a plugin the deck did NOT load
- * (`<pre data-lattice-off="<plugin>">`), and every browser reader skips that marker. This file pins
+ * (`<pre data-feybon-off="<plugin>">`), and every browser reader skips that marker. This file pins
  * the engine's half (the marker, and byte identity on the default set), the shipped pass selectors
  * and the generated probes against a real DOM (jsdom), the probes' counts, and the boundary
  * parser's host switch. What a browser actually DRAWS is proved on the real surfaces in the PR
@@ -28,31 +28,31 @@ describe('the engine marks a fence whose plugin the deck did not load', () => {
   test('default set: no marker, byte-identical to a render with every plugin listed', () => {
     const plain = createEngine().render(DECK).html;
     // The mermaid fence is the plugin's to draw (no panel); the js fence sits on the code panel.
-    assert.deepEqual(pres(plain), ['<pre>', '<pre class="lat-code">']);
-    assert.ok(!plain.includes('data-lattice-off'));
+    assert.deepEqual(pres(plain), ['<pre>', '<pre class="fey-code">']);
+    assert.ok(!plain.includes('data-feybon-off'));
   });
 
   test('defaults: [] — the mermaid fence is marked, the js fence is not', () => {
     const html = createEngine({ plugins: { defaults: [] } }).render(DECK).html;
-    assert.deepEqual(pres(html), ['<pre data-lattice-off="mermaid">', '<pre>']);
+    assert.deepEqual(pres(html), ['<pre data-feybon-off="mermaid">', '<pre>']);
     // Still the author's highlighted code block: the marker is the only difference.
-    assert.match(html, /<pre data-lattice-off="mermaid"><code class="language-mermaid">/);
+    assert.match(html, /<pre data-feybon-off="mermaid"><code class="language-mermaid">/);
   });
 
   test('defaults: [] with the deck listing it — admitted, no marker', () => {
     const html = createEngine({ plugins: { defaults: [] } }).render(`---\nplugins: [mermaid]\n---\n${DECK}`).html;
-    assert.ok(!html.includes('data-lattice-off'));
+    assert.ok(!html.includes('data-feybon-off'));
   });
 
   test("the host's disabled switch marks it too, whatever admitted it", () => {
     const html = createEngine({ plugins: { disabled: ['mermaid'] } }).render(`---\nplugins: [mermaid]\n---\n${DECK}`).html;
     // With Mermaid off its fence is source the reader sees, so the code plugin gives it the panel.
-    assert.deepEqual(pres(html)[0], '<pre data-lattice-off="mermaid" class="lat-code">');
+    assert.deepEqual(pres(html)[0], '<pre data-feybon-off="mermaid" class="fey-code">');
   });
 
   test('render({ pluginDefaults }) narrows one render, and the engine keeps no state from it', () => {
     const e = createEngine();
-    assert.deepEqual(pres(e.render(DECK, undefined, { pluginDefaults: [] }).html)[0], '<pre data-lattice-off="mermaid">');
+    assert.deepEqual(pres(e.render(DECK, undefined, { pluginDefaults: [] }).html)[0], '<pre data-feybon-off="mermaid">');
     assert.deepEqual(pres(e.render(DECK).html)[0], '<pre>');
     assert.throws(() => e.render(DECK, undefined, { pluginDefaults: 'mermaid' }), TypeError);
   });
@@ -61,7 +61,7 @@ describe('the engine marks a fence whose plugin the deck did not load', () => {
     const { default: api } = await import('../../../lib/playground/index.js');
     try {
       api.setPluginDefaults([]);
-      assert.deepEqual(pres(api.render(DECK).html)[0], '<pre data-lattice-off="mermaid">');
+      assert.deepEqual(pres(api.render(DECK).html)[0], '<pre data-feybon-off="mermaid">');
       api.setPluginDefaults(['mermaid']);
       assert.deepEqual(pres(api.render(DECK).html)[0], '<pre>');
     } finally {
@@ -98,11 +98,11 @@ describe('the engine marks a fence whose plugin the deck did not load', () => {
     try {
       assert.equal(api.pluginAdmission(deck), null, 'nothing to pass on the shipped default set');
       api.setPluginDefaults([]);
-      assert.ok(!api.render(deck).html.includes('data-lattice-off'), 'the whole deck draws both');
-      assert.match(api.render(fm + slide2).html, /data-lattice-off="mermaid"/, 'the slice alone would not');
+      assert.ok(!api.render(deck).html.includes('data-feybon-off'), 'the whole deck draws both');
+      assert.match(api.render(fm + slide2).html, /data-feybon-off="mermaid"/, 'the slice alone would not');
       const admitted = api.pluginAdmission(deck);
       assert.deepEqual(admitted, ['mermaid', 'meta', 'pills', 'checks'], 'what the deck loads: Mermaid, the always-on meta plugin, and the embedded pills and checks plugins (checks requires pills, so it follows)');
-      assert.ok(!api.render(fm + slide2, undefined, { pluginDefaults: admitted }).html.includes('data-lattice-off'));
+      assert.ok(!api.render(fm + slide2, undefined, { pluginDefaults: admitted }).html.includes('data-feybon-off'));
       assert.notEqual(api.pluginDefaultsKey(), '*');
     } finally {
       api.setPluginDefaults(null);
@@ -121,7 +121,7 @@ test('every runtime-drawn plugin\'s fence is marked when its plugin is off (offF
   for (const [name, { fences }] of Object.entries(RUNTIME_DRAWN)) {
     for (const f of fences) {
       const html = createEngine({ plugins: { defaults: [] } }).render(`\`\`\`${f}\nx\n\`\`\`\n`).html;
-      assert.match(html, new RegExp(`<pre data-lattice-off="${name}"><code class="language-${f}`), `${name}'s ${f} fence was not marked`);
+      assert.match(html, new RegExp(`<pre data-feybon-off="${name}"><code class="language-${f}`), `${name}'s ${f} fence was not marked`);
     }
   }
 });
@@ -159,10 +159,10 @@ describe('the browser readers skip a marked fence', () => {
 
   test("the preview's ink-withholding rule leaves a marked fence's source visible", () => {
     const css = fs.readFileSync(path.join(REPO, 'lib', 'plugins', 'mermaid', 'mermaid.styles.css'), 'utf8');
-    const rule = css.match(/^\[data-lattice-diagrams\][^{]+\{ visibility:hidden; \}/m);
-    assert.ok(rule, 'mermaid.styles.css must keep the [data-lattice-diagrams] withholding rule');
+    const rule = css.match(/^\[data-feybon-diagrams\][^{]+\{ visibility:hidden; \}/m);
+    assert.ok(rule, 'mermaid.styles.css must keep the [data-feybon-diagrams] withholding rule');
     const sel = rule[0].slice(0, rule[0].indexOf('{')).trim();
-    const doc = (html) => new JSDOM(`<html data-lattice-diagrams><body>${html}</body></html>`).window.document;
+    const doc = (html) => new JSDOM(`<html data-feybon-diagrams><body>${html}</body></html>`).window.document;
     assert.equal(doc(OFF).querySelectorAll(sel).length, 0);
     assert.equal(doc(ON).querySelectorAll(sel).length, 1);
   });
@@ -192,7 +192,7 @@ describe('red-team arms (HARD RULE #25, P1)', () => {
     const { drawnFenceCount, DRAWN_FENCE_CODE } = await import('../../../lib/plugins/drawn-probe.mjs');
     for (const f of ['mermaid-source', 'mermaidx', 'mermaid{.x}']) {
       const html = createEngine({ plugins: { defaults: [] } }).render(`\`\`\`${f}\nx\n\`\`\`\n`).html;
-      assert.match(html, /<pre data-lattice-off="mermaid">/, `${f} was not marked`);
+      assert.match(html, /<pre data-feybon-off="mermaid">/, `${f} was not marked`);
       assert.equal(drawnFenceCount(html), 0);
       assert.equal(new JSDOM(html).window.document.querySelectorAll(DRAWN_FENCE_CODE).length, 0);
     }
@@ -200,7 +200,7 @@ describe('red-team arms (HARD RULE #25, P1)', () => {
 
   test('quoting the marker in a comment does not zero a real fence\'s count', async () => {
     const { drawnFenceCount } = await import('../../../lib/plugins/drawn-probe.mjs');
-    const html = createEngine().render('# T\n\n```mermaid\ngraph TD; A-->B\n```\n\n<!-- data-lattice-off="mermaid" -->\n\n<span data-lattice-off="mermaid"></span>\n').html;
+    const html = createEngine().render('# T\n\n```mermaid\ngraph TD; A-->B\n```\n\n<!-- data-feybon-off="mermaid" -->\n\n<span data-feybon-off="mermaid"></span>\n').html;
     assert.equal(drawnFenceCount(html), 1);
   });
 

@@ -3,14 +3,14 @@ marp: true
 palette: indaco
 finish: atrium
 pagination: true
-header: "Lattice 1.0 · one form for each feature"
+header: "Feybon 1.0 · one form for each feature"
 ---
 
 <!-- @meta{layout=title} -->
 
-# Lattice 1.0 has one spelling for each feature.
+# Feybon 1.0 has one spelling for each feature.
 
-`Lattice 1.0 · forms`
+`Feybon 1.0 · forms`
 
 The engine reads only the 1.0 forms; `lint:deck --fix` rewrites the older ones.
 

@@ -10,7 +10,7 @@ const MarkdownIt = require('markdown-it');
 const { JSDOM } = require('jsdom');
 
 const { recordSpans } = require('../../../lib/plugins/video/shared/fences.js');
-const { latticeVideoRecords, RECORDS_TYPE } = require('../../../lib/plugins/video/shared/video-marp-engine.js');
+const { feybonVideoRecords, RECORDS_TYPE } = require('../../../lib/plugins/video/shared/video-marp-engine.js');
 const { drawRecords, readRecordBlock, validRecords, RECORD_ATTR } = require('../../../lib/plugins/video/shared/video-marp-dom.js');
 const { composeVideoCard } = require('../../../lib/runtime/video-card.js');
 const { ctxFor } = require('../../../lib/core/plugin-ctx.js');
@@ -38,22 +38,22 @@ describe('recordSpans — every record span a whole deck holds, read from its Ma
   test('the short form `>{…}` is a record on both channels, and a bare `{…}` is not', () => {
     const deck = md(`\`>${YT}\``, '', `\`@video${VIMEO}\``, '', `\`${YT}\``);
     assert.deepEqual(recordSpans(deck), [YT, VIMEO]);
-    const html = new MarkdownIt().use(latticeVideoRecords).render(deck);
-    assert.deepEqual(JSON.parse(/<script type="application\/lattice-video-records">([^<]*)/.exec(html)[1]), [YT, VIMEO]);
+    const html = new MarkdownIt().use(feybonVideoRecords).render(deck);
+    assert.deepEqual(JSON.parse(/<script type="application\/feybon-video-records">([^<]*)/.exec(html)[1]), [YT, VIMEO]);
   });
 
   test('the two channels agree: the engine hands over the same list for the same deck', () => {
     const deck = md(`\`@video${YT}\``, '', '1. item', '    - `@video' + VIMEO + '`', '', `> \`@video${YT}\``, '', 'A `@video{"https://youtu.be/dQw4w9WgXcQ",', 'title="T"}` in text.');
-    const html = new MarkdownIt().use(latticeVideoRecords).render(deck);
-    const engine = JSON.parse(/<script type="application\/lattice-video-records">([^<]*)/.exec(html)[1]);
+    const html = new MarkdownIt().use(feybonVideoRecords).render(deck);
+    const engine = JSON.parse(/<script type="application\/feybon-video-records">([^<]*)/.exec(html)[1]);
     assert.deepEqual(recordSpans(deck), engine);
   });
 });
 
-describe('latticeVideoRecords — the marp-cli engine plugin', () => {
-  const render = (src) => new MarkdownIt({ html: false }).use(latticeVideoRecords).render(src);
+describe('feybonVideoRecords — the marp-cli engine plugin', () => {
+  const render = (src) => new MarkdownIt({ html: false }).use(feybonVideoRecords).render(src);
   const block = (html) => {
-    const m = /<script type="application\/lattice-video-records">([^<]*)<\/script>/.exec(html);
+    const m = /<script type="application\/feybon-video-records">([^<]*)<\/script>/.exec(html);
     return m ? JSON.parse(m[1]) : null;
   };
 
@@ -69,9 +69,9 @@ describe('latticeVideoRecords — the marp-cli engine plugin', () => {
       const close = new state.Token('marpit_slide_close', 'section', -1);
       state.tokens.unshift(open);
       state.tokens.push(close);
-    })).use(latticeVideoRecords);
+    })).use(feybonVideoRecords);
     const html = md.render(`\`@video${YT}\`\n`);
-    assert.match(html, /<\/section>\s*<script type="application\/lattice-video-records">/);
+    assert.match(html, /<\/section>\s*<script type="application\/feybon-video-records">/);
   });
 
   test('writes nothing for a deck without a record', () => {
@@ -81,25 +81,25 @@ describe('latticeVideoRecords — the marp-cli engine plugin', () => {
   test('the payload cannot end its <script> element, and a raw-HTML option does not matter (a custom token, not html_block)', () => {
     const evil = '{"https://youtu.be/dQw4w9WgXcQ", title="</script><img src=x onerror=alert(1)>"}';
     const html = render(`\`@video${evil}\``);
-    const payload = /<script type="application\/lattice-video-records">([^<]*)<\/script>/.exec(html)[1];
+    const payload = /<script type="application\/feybon-video-records">([^<]*)<\/script>/.exec(html)[1];
     assert.ok(!payload.includes('<'), payload);
     assert.deepEqual(JSON.parse(payload), [evil]);
   });
 
   test('it is SELF-CONTAINED: the source the Marp configs write in runs with nothing around it', () => {
     // The serialized source, evaluated with no module scope at all: what a marp.config.cjs does with it.
-    const rebuilt = new Function(`return (${latticeVideoRecords.toString()});`)();
+    const rebuilt = new Function(`return (${feybonVideoRecords.toString()});`)();
     assert.deepEqual(
-      /<script type="application\/lattice-video-records">([^<]*)/.exec(new MarkdownIt().use(rebuilt).render(`\`@video${YT}\``))[1],
+      /<script type="application\/feybon-video-records">([^<]*)/.exec(new MarkdownIt().use(rebuilt).render(`\`@video${YT}\``))[1],
       JSON.stringify([YT]),
     );
-    assert.ok(latticeVideoRecords.toString().includes(`'${RECORDS_TYPE}'`), 'the block type inside the function is the one the runtime reads');
+    assert.ok(feybonVideoRecords.toString().includes(`'${RECORDS_TYPE}'`), 'the block type inside the function is the one the runtime reads');
   });
 
   test('the kit config and the export bundle config both install it', () => {
     const { MARP_CONFIG_CJS } = require('../../../lib/export/marp-bundle.js');
-    assert.ok(MARP_CONFIG_CJS.includes(latticeVideoRecords.toString()), 'the bundle config carries the function');
-    assert.match(MARP_CONFIG_CJS, /engine: \(opts\) => engine\(opts\)\.use\(latticeVideoRecords\)/);
+    assert.ok(MARP_CONFIG_CJS.includes(feybonVideoRecords.toString()), 'the bundle config carries the function');
+    assert.match(MARP_CONFIG_CJS, /engine: \(opts\) => engine\(opts\)\.use\(feybonVideoRecords\)/);
   });
 });
 
@@ -110,7 +110,7 @@ describe('drawRecords — the runtime draws only what the Markdown holds', () =>
   test('a lone span whose text is a record draws the figure, linked to the provider watch page', () => {
     const doc = page(`<h2>A</h2><p>${span(YT)}</p>`);
     assert.deepEqual(drawRecords(doc, [YT], { ctx }), [doc.querySelector('section')]);
-    const fig = doc.querySelector('figure[data-lattice-media="video"]');
+    const fig = doc.querySelector('figure[data-feybon-media="video"]');
     assert.equal(fig?.querySelector('a.video-poster').getAttribute('href'), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     assert.equal(doc.querySelector('code'), null);
   });
@@ -131,17 +131,17 @@ describe('drawRecords — the runtime draws only what the Markdown holds', () =>
   });
 
   test('a forged figure marker inside a plugin subtree does not use up the author\'s record', () => {
-    const doc = page(`<div data-lattice-plugin="p"><figure ${RECORD_ATTR}='${YT.replace(/"/g, '&quot;')}'></figure></div><p>${span(YT)}</p>`);
+    const doc = page(`<div data-feybon-plugin="p"><figure ${RECORD_ATTR}='${YT.replace(/"/g, '&quot;')}'></figure></div><p>${span(YT)}</p>`);
     drawRecords(doc, [YT], { ctx });
     assert.ok(doc.querySelector(`:scope section > figure[${RECORD_ATTR}]`));
   });
 
   test('a span inside a plugin subtree is never drawn, even when the record is owed', () => {
-    const doc = page(`<div data-lattice-plugin="p"><p>${span(YT)}</p></div><p>${span(YT)}</p>`);
+    const doc = page(`<div data-feybon-plugin="p"><p>${span(YT)}</p></div><p>${span(YT)}</p>`);
     drawRecords(doc, [YT], { ctx });
     assert.equal(doc.querySelectorAll('figure').length, 1);
-    assert.ok(doc.querySelector('[data-lattice-plugin] p > code'), 'the plugin span stays code');
-    assert.equal(doc.querySelector('[data-lattice-plugin] figure'), null);
+    assert.ok(doc.querySelector('[data-feybon-plugin] p > code'), 'the plugin span stays code');
+    assert.equal(doc.querySelector('[data-feybon-plugin] figure'), null);
   });
 
   test('running text, a fenced block and an unknown host stay code; the skip predicate is honored', () => {
@@ -162,7 +162,7 @@ describe('drawRecords — the runtime draws only what the Markdown holds', () =>
   test('reached through the plugin\'s services, bound to its own ctx', () => {
     const doc = page(`<p>${span(YT)}</p>`);
     assert.equal(service('video', 'drawMarpRecords')(doc, service('video', 'marpRecords')(`\`@video${YT}\`\n`)).length, 1);
-    assert.equal(service('video', 'marpEngineSource')(), latticeVideoRecords.toString());
+    assert.equal(service('video', 'marpEngineSource')(), feybonVideoRecords.toString());
     assert.equal(typeof service('video', 'readMarpRecordBlock'), 'function');
   });
 
@@ -226,6 +226,6 @@ describe('composeVideoCard — the card is built around the figure, never from a
     drawRecords(doc, [YT], { ctx });
     composeVideoCard(doc.querySelector('section'));
     assert.ok(doc.querySelector(`figure[${RECORD_ATTR}] .video-aside .video-qr svg`));
-    assert.equal(doc.querySelector('[data-lattice-marp-slot]'), null);
+    assert.equal(doc.querySelector('[data-feybon-marp-slot]'), null);
   });
 });

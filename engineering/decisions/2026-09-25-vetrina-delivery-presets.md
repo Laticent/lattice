@@ -5,7 +5,7 @@ companion:
   - ./2026-07-05-vetrina-walkthrough-library.md
   - ./2026-08-05-guide-gesture-vocabulary.md
   - ./2026-06-16-focus-highlighting.md
-  - ./2026-09-24-lattice-timing-track.md
+  - ./2026-09-24-feybon-timing-track.md
 ---
 
 # Vetrina delivery presets, content gestures and read-along
@@ -35,7 +35,7 @@ The owner's brief (2026-09-25), restated as requirements:
 2. **Gestures that change the content**: highlight one bullet by changing its
    color or its marker shape, or by ringing it.
 3. **Word read-along on the slide itself**, the way the Studio already does on
-   captions, now that the LTT (Lattice Timing Track) gives every word a time.
+   captions, now that the LTT (Feybon Timing Track) gives every word a time.
 4. **Judgment about what matters.** Not every sentence earns a gesture. A slide
    may have several important moments and a lot that is not.
 5. **Chart and SVG targets**: one bar, one wedge, one line or series.
@@ -43,7 +43,7 @@ The owner's brief (2026-09-25), restated as requirements:
 7. **Venues**: boardroom, an HTML file sent to a board member, a lightning talk,
    a lunch-and-learn, a live sales room, and a file sent to a sales prospect.
 8. **A demo page that shows every capability**, plus a docs section that teaches
-   it, at the standard of the Lattice docs site.
+   it, at the standard of the Feybon docs site.
 9. **Polished and jank-free.**
 
 "Vetrina" covers two consumers today, and the brief is about the second:
@@ -62,13 +62,13 @@ is true, and it is more true than the brief assumes:
 
 | Need | What exists | Where |
 |---|---|---|
-| Name a table row, column or cell; a list item; code lines | `<!-- _focus: row 4 \| col 5 \| cell 4,5 \| item 3 \| line 8-9 -->` resolves an ordinal target and tags it `.lat-focus` | `lib/transformers/focus.js`, `lib/base/base.docs.md` §Focus |
+| Name a table row, column or cell; a list item; code lines | `<!-- _focus: row 4 \| col 5 \| cell 4,5 \| item 3 \| line 8-9 -->` resolves an ordinal target and tags it `.fey-focus` | `lib/transformers/focus.js`, `lib/base/base.docs.md` §Focus |
 | Theme-safe highlight looks | `_focusStyle: spotlight \| blur \| ring \| list-fill \| highlight`, palette-blind, survives PDF and PPTX | `lib/base/base.focus.css` (`--focus-ring`, `--focus-fill`, `--focus-dim`) |
 | Step a slide through its units | `_build` stamps `data-build-step`; **nothing sets `data-build-at` yet**, so no player drives it | `lib/transformers/build.js` |
 | Chart marks | bar `rect.bar[data-mark][data-label][data-value]`, line `path.line-path[data-series]` + `circle.line-dot`, pie `path.wedge[data-mark]` | `bar.transform.js:574`, `line.transform.js:817,864`, `piechart.transform.js:139` |
 | Word timings | LTT: one segment per slide, a Cadenza track with per-word `startMs`/`endMs` | `engineering/ltt.md`, `lib/core/ltt-deck.mjs` |
 | Word-anchored actions | LTT `actions` layer `{cue, word, match, verb, target?}`, validated against the word; defined, **not built** | `docs/src/lib/ltt/types.ts:166`, followup `2339-p4` |
-| Which gesture fits a target | shape rule: wash, bracket, tap, ring, underline; escalates to `strength: 'notable'` on `.lat-focus` | `present-guide.ts` `chooseGesture` (:1327), decision `2026-08-05` §4 |
+| Which gesture fits a target | shape rule: wash, bracket, tap, ring, underline; escalates to `strength: 'notable'` on `.fey-focus` | `present-guide.ts` `chooseGesture` (:1327), decision `2026-08-05` §4 |
 | Find the narrated element | text match against the live slide, plus chart and manifest-handle resolvers | `present-guide.ts` `findCueTarget` (:124) |
 | Motion tiers, pace, hand | `motion: full \| legible \| still`, `speed`, `hand 0–2`, `pointer` | `docs/src/lib/vetrina/theme.ts` |
 
@@ -158,8 +158,8 @@ Three rules keep the family honest:
 - **The shape rule still picks.** A table cell still gets a ring; `mark` is what
   the ring becomes when the preset forbids ink. Content gestures do not compete
   with the shape rule, they replace ink under presets that want no cursor.
-- **State, not paint.** A content gesture toggles the existing `.lat-focus` /
-  `.lat-recede` classes plus one attribute. Every color comes from focus tokens
+- **State, not paint.** A content gesture toggles the existing `.fey-focus` /
+  `.fey-recede` classes plus one attribute. Every color comes from focus tokens
   (HARD RULE #3), every shape from a mask token (HARD RULE #29), so each palette's
   look is automatic and nothing new is typed into CSS.
 - **Always reversible.** The class leaves when the narration leaves the target.
@@ -328,7 +328,7 @@ The owner settled four forks:
 | Read-along | On the slide only with the captions OFF; the caption already reads along. |
 | The walk | The line holds focus (other series recede); within it, the point being read holds while its other points recede. |
 
-Built as `focusUnit` / `focusContent` (`present-guide.ts`) and the `.lat-guide-*` rules in
+Built as `focusUnit` / `focusContent` (`present-guide.ts`) and the `.fey-guide-*` rules in
 `lib/base/base.focus.css`. Presets differ only in depth and tempo: restrained 0.45 / 200 ms (the
 hover's own values), expressive 0.30 / 160 ms, somber 0.62 / 600 ms with the aside hold and the
 still caption. A walked line's other points recede FURTHER than the rest (0.30 / 0.20 / 0.50): the

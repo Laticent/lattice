@@ -1,6 +1,6 @@
 // The Studio's shelf of zip PLUGINS (plugin-system §9 decision 13): a thin wrapper over the shared
 // Workbench asset store (library/asset-store.js, kind 'plugin'), beside the themes, components and
-// finishes, and unlike them NEVER in a deck, a `.lattice` project or a workspace backup. A plugin's
+// finishes, and unlike them NEVER in a deck, a `.feybon` project or a workspace backup. A plugin's
 // code is the user's to approve in THIS browser, so the code stays in this browser's storage and
 // nothing that leaves it carries the code (workspace-backup.ts lists the kinds it exports, and this
 // is not one; package-zip.ts refuses a plugin that arrives inside a project). Degrades like its

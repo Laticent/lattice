@@ -4,7 +4,7 @@
 // the edited slide, the slide records, Lente's id passes), the change record read whole (`change.lenses`,
 // `change.sections`), and the Fuoco outline the deck outliner builds from the Doc (a `partBase` prefix sum over the
 // units, docs/src/lib/deck-outline/deck-outline.ts `view`). The deck is the gallery baseline deck tiled to size, a third
-// of its slides tagged into a lens through Lattice's carrier, with an approved `brief` lens in the front matter: §7's
+// of its slides tagged into a lens through Feybon's carrier, with an approved `brief` lens in the front matter: §7's
 // workload (Appendix A), now on the Doc.
 //
 // THE GATE (§7): `type()` per key, p95, at most 2 ms at 100 slides and 4.5 ms at 1,000, set above today's outline at its
@@ -13,7 +13,7 @@
 // gate reads the MEDIAN of five runs' p95. The work count beside the time, deck models parsed from nothing per key, is
 // deterministic: it must stay 0 (spine slice 1).
 //
-// THE APPLY GATE (§7, slice 2): `applyOps` through the Lattice writer (docs/src/lib/lente-write.mjs `applyDeck`), one op
+// THE APPLY GATE (§7, slice 2): `applyOps` through the Feybon writer (docs/src/lib/lente-write.mjs `applyDeck`), one op
 // per call, timed whole: the plan, the writer, the re-cut, the result check, the change record read whole and the
 // receipts. At most 2 ms at 100 slides and 8 ms at 1,000, p95, the median of five runs of 200 ops (after 40 to warm): a
 // cycle of a move from the middle to the front, a move back, a replace, a copy and a delete, so the long moves are in
@@ -23,7 +23,7 @@
 // `pages(lens)` and `materialize(id)`, at 100 and 1,000 slides, gated at §7's numbers. As built (§8.1), `eligible` is
 // `docLensEligibility`, `lens(id)` the reader path `lensKeep` (eligibility, then hidden units out; it fails closed),
 // `pages` the free `pages(doc, { lens })` and `materialize` the free `materialize(doc, id)`, render excluded. They run on
-// the deck as every reader gate opens it, the cut adapter (lib/core/lente-cut.mjs `latticeCutAdapter`: approval v2's
+// the deck as every reader gate opens it, the cut adapter (lib/core/lente-cut.mjs `feybonCutAdapter`: approval v2's
 // `inputs` and `context`), with `brief` APPROVED under v2, so each row times the success path a reader takes. "After a
 // key": each sample follows one `type()` (untimed), alternating a key in the middle non-member slide (the lens stays
 // current) with a key typed into the first slide, a member, and removed on the next (so every other revision is the
@@ -346,7 +346,7 @@ function gatedRow(dataset, slides, sample) {
 /** THE LENS ROWS. Loaded here, after the keystroke and apply rows, so those time the startup path without the cut. */
 async function lensTier(decks) {
   const [L, cut] = await Promise.all([import('@laticent/lente'), import('../../lib/core/lente-cut.mjs')]);
-  const adapter = cut.latticeCutAdapter;
+  const adapter = cut.feybonCutAdapter;
   const rows = [
     ['eligible(lens) after a key', (text) => lensRun(L, adapter, text, (d) => L.docLensEligibility(d, 'brief'))],
     ['lens(id) after a key', (text) => lensRun(L, adapter, text, (d) => L.lensKeep(d, 'brief'))],
@@ -364,10 +364,10 @@ async function lensTier(decks) {
   return summary;
 }
 
-/** The style index a host serves (tools/style-needs-lattice.js), built once. */
+/** The style index a host serves (tools/style-needs-feybon.js), built once. */
 let builtIndex = null;
 function styleIndex() {
-  builtIndex ??= createRequire(import.meta.url)('../../tools/style-needs-lattice.js').buildLatticeIndex({ verified: false }).index;
+  builtIndex ??= createRequire(import.meta.url)('../../tools/style-needs-feybon.js').buildFeybonIndex({ verified: false }).index;
   return builtIndex;
 }
 

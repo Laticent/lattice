@@ -23,7 +23,7 @@
  * Every combination is measured: 4 stages × 4 venues × 4 spot scales × 4 groups × 7 canvases, 1,792 cells.
  *
  * HOW. One deck per canvas, one slide per combination, each a fence holding a 240-column ruler,
- * rendered by lattice.js to HTML (`--no-split`) and opened in Chromium. A slide's number is the
+ * rendered by feybon.js to HTML (`--no-split`) and opened in Chromium. A slide's number is the
  * columns of the ruler the reader can see: the code box cut by the panel when the panel clips, and
  * by the slide's own edge always, divided by the real advance of the real font.
  *
@@ -37,7 +37,7 @@
  *   node tools/measure-code-columns.js            print the table it measures
  *   node tools/measure-code-columns.js --write    write lib/authoring/code-pane-columns.js
  *   node tools/measure-code-columns.js --check    exit 1 when the committed table differs
- * It needs Chromium (CHROME_PATH; the SessionStart hook exports it) and a built dist/lattice.js.
+ * It needs Chromium (CHROME_PATH; the SessionStart hook exports it) and a built dist/feybon.js.
  * test/unit/components/code-line-width.test.js re-measures a sample of the table on every
  * `npm test` that has a browser; `--check` is the whole table.
  */
@@ -114,9 +114,9 @@ async function measureCodeColumns(browser, { groups = GROUPS, combos = allCombos
       const src = path.join(dir, `${canvas.key}.md`);
       const html = path.join(dir, `${canvas.key}.html`);
       fs.writeFileSync(src, `---\nmarp: true\npalette: indaco\n${canvas.size ? `size: ${canvas.size}\n` : ''}---\n\n${slides.join('\n---\n\n')}`);
-      // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
-      execFileSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), src, html, 'indaco', '-q', '--no-split'],
-        { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });
+      // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+      execFileSync(process.execPath, [path.join(ROOT, 'dist/feybon.js'), src, html, 'indaco', '-q', '--no-split'],
+        { cwd: ROOT, env: { ...process.env, FEYBON_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });
       const page = await browser.newPage();
       await page.setViewport({ width: 1600, height: 1000 });
       await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 600000 });
@@ -185,16 +185,16 @@ async function measureCodeBars(browser, { groups = Object.keys(BAR_LAYOUT), rung
       const src = path.join(dir, `${canvas.key}.md`);
       const html = path.join(dir, `${canvas.key}.html`);
       fs.writeFileSync(src, `---\nmarp: true\npalette: indaco\n${canvas.size ? `size: ${canvas.size}\n` : ''}---\n\n${slides.join('\n---\n\n')}`);
-      // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
-      execFileSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), src, html, 'indaco', '-q', '--no-split'],
-        { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });
+      // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+      execFileSync(process.execPath, [path.join(ROOT, 'dist/feybon.js'), src, html, 'indaco', '-q', '--no-split'],
+        { cwd: ROOT, env: { ...process.env, FEYBON_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 1800000 });
       const page = await browser.newPage();
       await page.setViewport({ width: 1600, height: 1000 });
       await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 600000 });
       const rows = await page.evaluate(() => [...document.querySelectorAll('section')].map((sec) => {
         const pre = sec.querySelector('pre');
         const code = pre.querySelector('code');
-        const title = pre.querySelector(':scope > .lat-code-title');
+        const title = pre.querySelector(':scope > .fey-code-title');
         // Two lines of code: half the box is one line's pitch.
         const pitch = code.getBoundingClientRect().height / 2;
         // How far the code starts below the panel's own padding: the bar, its rule and its spacing.

@@ -1424,7 +1424,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
 
 // ── tools/cabina/gates/owner-merge-gate.mjs ──
 
-/** Lattice's settings for the core: the one repository, the owner's account, and afk's window and never-list. */
+/** Feybon's settings for the core: the one repository, the owner's account, and afk's window and never-list. */
 export const DEFAULT_REPO = 'Laticent/lattice';
 export const OWNER_LOGINS = ['saden1'];
 /**

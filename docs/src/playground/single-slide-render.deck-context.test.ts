@@ -2,7 +2,7 @@
 // "every Studio preview prints 1 as the page number".
 //
 // WHY THIS EXISTS: the engine numbers a slide by its ORDINAL POSITION among the sections of the
-// document it parses (lib/engine/slides.js `lattice_directives_apply`), and stamps the deck's
+// document it parses (lib/engine/slides.js `feybon_directives_apply`), and stamps the deck's
 // section count as the total. There is no offset to pass — the count IS the position. So a host
 // that slices one slide out and renders it alone necessarily gets "1 of 1", which is what all
 // three Studio surfaces did. The fix renders the DECK and displays one section, so the number the
@@ -10,7 +10,7 @@
 //
 // The engine + theme fetch are mocked (this is not an engine test — the engine's numbering is
 // verified in test/unit/engine). What is under test is the module's own narrowing step: that it
-// keeps the RIGHT section, keeps the `<article class="lattice">` wrapper the frame CSS and the
+// keeps the RIGHT section, keeps the `<article class="feybon">` wrapper the frame CSS and the
 // patch path both depend on, preserves the engine's stamped attributes byte-for-byte, and FAILS
 // CLOSED when it cannot prove which section is the shown slide (falling back to rendering that
 // slide alone rather than guessing an index — see single-slide-render.alignment.test.ts for why
@@ -42,15 +42,15 @@ const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' }
 // would quietly take the slice path and these tests would stop exercising narrowing at all.
 const DECK_SCOPED = '<!-- @meta{header="Q3 Review", carry} -->\n\ndeck body';
 
-// A 3-slide deck exactly as the engine emits one: an `<article class="lattice">` wrapper, one
-// `<section>` per slide carrying its positional `id`, its `data-lattice-pagination` ordinal, the
-// deck-wide `data-lattice-pagination-total`, and the visible `<span class="lat-pagination">` the
+// A 3-slide deck exactly as the engine emits one: an `<article class="feybon">` wrapper, one
+// `<section>` per slide carrying its positional `id`, its `data-feybon-pagination` ordinal, the
+// deck-wide `data-feybon-pagination-total`, and the visible `<span class="fey-pagination">` the
 // footer dock renders. Verified against real `render()` output while writing this fix.
 const section = (n: number, total: number, body: string) =>
-	`<section class="form" id="${n}" data-paginate="true" data-lattice-pagination="${n}" data-lattice-pagination-total="${total}">` +
+	`<section class="form" id="${n}" data-paginate="true" data-feybon-pagination="${n}" data-feybon-pagination-total="${total}">` +
 	`<div class="cell-stage"><h1>${body}</h1></div>` +
-	`<div class="cell-footer"><span class="lat-pagination">${n}</span></div></section>`;
-const DECK = `<article class="lattice">\n${section(1, 3, 'One')}\n${section(2, 3, 'Two')}\n${section(3, 3, 'Three')}\n</article>`;
+	`<div class="cell-footer"><span class="fey-pagination">${n}</span></div></section>`;
+const DECK = `<article class="feybon">\n${section(1, 3, 'One')}\n${section(2, 3, 'Two')}\n${section(3, 3, 'Three')}\n</article>`;
 
 function mockRender(html: string) {
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html, css: '' }));
@@ -66,7 +66,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockReset();
 	// The whole-deck memo is MODULE state (deliberately — the overview grid's tiles share one
 	// entry). Production is safe because the engine is deterministic: identical inputs always
@@ -78,7 +78,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	restoreFrames();
-	(window as unknown as { LatticePlayground?: unknown }).LatticePlayground = undefined;
+	(window as unknown as { FeybonPlayground?: unknown }).FeybonPlayground = undefined;
 	document.body.innerHTML = '';
 });
 
@@ -118,26 +118,26 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		// frame's CSS parse + runtime cost (the dominant preview cost) is unchanged.
 		expect(doc.match(/<section\b/g)?.length).toBe(1);
 		// …and it is slide 2, with the DECK's total — not 1 of 1.
-		expect(doc).toContain('data-lattice-pagination="2"');
-		expect(doc).toContain('data-lattice-pagination-total="3"');
-		expect(doc).toContain('<span class="lat-pagination">2</span>');
-		expect(doc).not.toContain('data-lattice-pagination="1"');
-		expect(doc).not.toContain('data-lattice-pagination="3"');
+		expect(doc).toContain('data-feybon-pagination="2"');
+		expect(doc).toContain('data-feybon-pagination-total="3"');
+		expect(doc).toContain('<span class="fey-pagination">2</span>');
+		expect(doc).not.toContain('data-feybon-pagination="1"');
+		expect(doc).not.toContain('data-feybon-pagination="3"');
 		// The reported section count still describes what the frame holds (one slide), so callers
 		// that key off it (DeckPreview's chart-detail re-pin uses onSlide(0)) are unaffected.
 		expect(status.slides).toBe(1);
 	});
 
-	it('keeps the `.lattice` wrapper — the patch path and frame CSS both key on it', async () => {
+	it('keeps the `.feybon` wrapper — the patch path and frame CSS both key on it', async () => {
 		const r = createSingleSlideRenderer(opts);
 		const host = mountHost();
 		await r.renderInto(host, DECK_SCOPED, false, undefined, undefined, undefined, undefined, { slideIndex: 2, slideCount: 3 });
 		const doc = srcdocOf(host);
-		// `article.lattice > section` is the engine's own selector shape (lib/engine/css.js), and
-		// patchSlideBody swaps `.lattice`'s children — losing the wrapper would break both.
-		expect(doc).toContain('<article class="lattice">');
+		// `article.feybon > section` is the engine's own selector shape (lib/engine/css.js), and
+		// patchSlideBody swaps `.feybon`'s children — losing the wrapper would break both.
+		expect(doc).toContain('<article class="feybon">');
 		expect(doc).toContain('</article>');
-		expect(doc).toContain('data-lattice-pagination="3"');
+		expect(doc).toContain('data-feybon-pagination="3"');
 	});
 
 	it('numbers each slide of the deck differently — the grid-of-thumbnails case', async () => {
@@ -148,7 +148,7 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		for (const i of [0, 1, 2]) {
 			const host = mountHost();
 			await r.renderInto(host, DECK_SCOPED, false, undefined, undefined, undefined, undefined, { slideIndex: i, slideCount: 3 });
-			seen.push(srcdocOf(host).match(/data-lattice-pagination="(\d+)"/)?.[1] ?? '');
+			seen.push(srcdocOf(host).match(/data-feybon-pagination="(\d+)"/)?.[1] ?? '');
 		}
 		expect(seen).toEqual(['1', '2', '3']);
 	});
@@ -158,13 +158,13 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		// tail node must survive being narrowed to one slide. (Note this can only assert what the
 		// #22 sanitize pass also admits: a `<style>`/`<script>` tail is stripped downstream by
 		// DOMPurify regardless, which is a property of the sanitizer, not of this narrowing.)
-		mockRender(`<article class="lattice">${section(1, 2, 'One')}${section(2, 2, 'Two')}<div class="deck-tail">tail</div></article>`);
+		mockRender(`<article class="feybon">${section(1, 2, 'One')}${section(2, 2, 'Two')}<div class="deck-tail">tail</div></article>`);
 		const r = createSingleSlideRenderer(opts);
 		const host = mountHost();
 		await r.renderInto(host, DECK_SCOPED, false, undefined, undefined, undefined, undefined, { slideIndex: 1, slideCount: 2 });
 		const doc = srcdocOf(host);
 		expect(doc.match(/<section\b/g)?.length).toBe(1);
-		expect(doc).toContain('data-lattice-pagination="2"');
+		expect(doc).toContain('data-feybon-pagination="2"');
 		expect(doc).toContain('deck-tail');
 	});
 
@@ -189,7 +189,7 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (_pg: unknown, md: string) => {
 			calls.push(md);
 			// First call: the deck (3 sections). Second call: the fallback slide alone (1 section).
-			return md === 'FALLBACK' ? { html: `<article class="lattice">${section(1, 1, 'Shown')}</article>`, css: '' } : { html: DECK, css: '' };
+			return md === 'FALLBACK' ? { html: `<article class="feybon">${section(1, 1, 'Shown')}</article>`, css: '' } : { html: DECK, css: '' };
 		});
 		// The engine reports 3 sections; the caller believes the deck has 5 slides → mismatch.
 		const status = await r.renderInto(host, DECK_SCOPED, false, undefined, undefined, undefined, undefined, { slideIndex: 4, slideCount: 5, slideMarkdown: 'FALLBACK' });
@@ -199,7 +199,7 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		expect(doc.match(/<section\b/g)?.length).toBe(1);
 		expect(doc).toContain('Shown');
 		// Honest 1-of-1 rather than a confidently wrong deck position.
-		expect(doc).toContain('data-lattice-pagination-total="1"');
+		expect(doc).toContain('data-feybon-pagination-total="1"');
 	});
 
 	it('a `glossary: auto` deck narrows by the AUTHORED count — its appended section is not a mismatch', async () => {
@@ -209,11 +209,11 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		// it right (followups.d/2436-p3-preview-page-number-glossary-auto.md). The glossary sits AFTER
 		// the authored slides, so section k is still slide k.
 		const GLOSSARY_DECK = '---\npagination: true\nglossary: auto\nterms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }\n---\n\n<!-- @meta{header=Q3, carry} -->\n\nOne\n\n---\n\nTwo\n\n---\n\nThree\n';
-		const WITH_GLOSSARY = `<article class="lattice">\n${section(1, 4, 'One')}\n${section(2, 4, 'Two')}\n${section(3, 4, 'Three')}\n${section(4, 4, 'Glossary')}\n</article>`;
+		const WITH_GLOSSARY = `<article class="feybon">\n${section(1, 4, 'One')}\n${section(2, 4, 'Two')}\n${section(3, 4, 'Three')}\n${section(4, 4, 'Glossary')}\n</article>`;
 		const calls: string[] = [];
 		(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (_pg: unknown, md: string) => {
 			calls.push(md);
-			return md === 'FALLBACK' ? { html: `<article class="lattice">${section(1, 1, 'Two')}</article>`, css: '' } : { html: WITH_GLOSSARY, css: '' };
+			return md === 'FALLBACK' ? { html: `<article class="feybon">${section(1, 1, 'Two')}</article>`, css: '' } : { html: WITH_GLOSSARY, css: '' };
 		});
 		const r = createSingleSlideRenderer(opts);
 		for (const [i, body] of [[0, 'One'], [1, 'Two'], [2, 'Three']] as const) {
@@ -223,8 +223,8 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 			const doc = srcdocOf(host);
 			expect(doc.match(/<section\b/g)?.length, 'one section in the frame, never the glossary beside it').toBe(1);
 			expect(doc).toContain(body);
-			expect(doc).toContain(`data-lattice-pagination="${i + 1}"`);
-			expect(doc).toContain('data-lattice-pagination-total="4"'); // the PDF's total: the glossary is a page
+			expect(doc).toContain(`data-feybon-pagination="${i + 1}"`);
+			expect(doc).toContain('data-feybon-pagination-total="4"'); // the PDF's total: the glossary is a page
 			expect(doc).not.toContain('Glossary');
 		}
 		expect(calls).not.toContain('FALLBACK');
@@ -232,7 +232,7 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 
 	it('a one-slide `glossary: auto` deck still keeps only its slide, not the glossary after it', async () => {
 		const ONE = '---\nglossary: auto\nterms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }\n---\n\n<!-- @meta{header=Q3, carry} -->\n\nOne\n';
-		mockRender(`<article class="lattice">\n${section(1, 2, 'One')}\n${section(2, 2, 'Glossary')}\n</article>`);
+		mockRender(`<article class="feybon">\n${section(1, 2, 'One')}\n${section(2, 2, 'Glossary')}\n</article>`);
 		const r = createSingleSlideRenderer(opts);
 		const host = mountHost();
 		const status = await r.renderInto(host, ONE, false, undefined, undefined, undefined, undefined, { slideIndex: 0, slideCount: 1, slideMarkdown: 'FALLBACK' });
@@ -249,8 +249,8 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		await r.renderInto(host, DECK_SCOPED, false, undefined, undefined, undefined, undefined, { slideIndex: 1, slideCount: 3, slideMarkdown: 'unused' });
 		const doc = srcdocOf(host);
 		expect(doc.match(/<section\b/g)?.length).toBe(1);
-		expect(doc).toContain('data-lattice-pagination="2"');
-		expect(doc).toContain('data-lattice-pagination-total="3"');
+		expect(doc).toContain('data-feybon-pagination="2"');
+		expect(doc).toContain('data-feybon-pagination-total="3"');
 	});
 
 	it('shows the whole render as a LAST RESORT when a mismatch has no fallback markdown', async () => {
@@ -276,7 +276,7 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		const calls: string[] = [];
 		(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async (_pg: unknown, md: string) => {
 			calls.push(md);
-			return md === 'THE SLICE' ? { html: `<article class="lattice">${section(1, 1, 'Shown')}</article>`, css: '' } : { html: DECK, css: '' };
+			return md === 'THE SLICE' ? { html: `<article class="feybon">${section(1, 1, 'Shown')}</article>`, css: '' } : { html: DECK, css: '' };
 		});
 		await r.renderInto(host, DECK_SCOPED, false, undefined, undefined, undefined, undefined, { slideIndex: 1, slideMarkdown: 'THE SLICE' });
 		// Falls back to the slice — the right slide, honestly numbered 1 of 1 — rather than trusting
@@ -285,16 +285,16 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 		const doc = srcdocOf(host);
 		expect(doc.match(/<section\b/g)?.length).toBe(1);
 		expect(doc).toContain('Shown');
-		expect(doc).toContain('data-lattice-pagination-total="1"');
+		expect(doc).toContain('data-feybon-pagination-total="1"');
 	});
 
 	it('is a no-op for a single-section render', async () => {
-		mockRender(`<article class="lattice">${section(1, 1, 'Only')}</article>`);
+		mockRender(`<article class="feybon">${section(1, 1, 'Only')}</article>`);
 		const r = createSingleSlideRenderer(opts);
 		const host = mountHost();
 		const status = await r.renderInto(host, DECK_SCOPED, false, undefined, undefined, undefined, undefined, { slideIndex: 0, slideCount: 1 });
 		expect(status.slides).toBe(1);
-		expect(srcdocOf(host)).toContain('data-lattice-pagination="1"');
+		expect(srcdocOf(host)).toContain('data-feybon-pagination="1"');
 	});
 });
 

@@ -1,5 +1,5 @@
 // The old `backdrop:` key folded into `finish:` (lib/finishes/finish-key-merge.js). One rule, two callers: the
-// linter's `key-renamed` fix (`lattice lint --fix`) and the Studio, when a deck arrives (`foldRetiredBackdropKey`).
+// linter's `key-renamed` fix (`feybon lint --fix`) and the Studio, when a deck arrives (`foldRetiredBackdropKey`).
 // The table below runs both on every case and holds them to the same deck, so the two can never drift.
 // rename-vocabulary: keep — this file shows the old key on purpose, on every line.
 
@@ -14,7 +14,7 @@ const { buildVocab } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 
 const vocab = buildVocab();
 const deck = (...fm) => ['---', ...fm, '---', '', '# Deck', '', 'Some prose.', ''].join('\n');
-/** `lattice lint --fix`, limited to the rename rule, so no other finding's fix moves the deck. */
+/** `feybon lint --fix`, limited to the rename rule, so no other finding's fix moves the deck. */
 const lintFix = (src) => core.fixAllDetailed(src, vocab, undefined, ['key-renamed']).text;
 
 const CASES = [ // rename-vocabulary: keep (every row)

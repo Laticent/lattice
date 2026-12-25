@@ -1,4 +1,4 @@
-# The Lattice Timing Track (LTT) — moved
+# The Feybon Timing Track (LTT) — moved
 
 The LTT spec is now [`spec/LTT-1.0.md`](../spec/LTT-1.0.md), published at
 [lattice.style/spec/ltt](https://lattice.style/spec/ltt/). It moved on 2026-10-08 when specs

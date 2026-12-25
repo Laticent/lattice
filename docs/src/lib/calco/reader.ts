@@ -53,7 +53,7 @@ export interface ReadResult {
 	kept?: Array<{ kind: string; x: number; y: number; w: number; h: number }>;
 	/** With `logo`: the slide's deck logo (`img.deck-logo`), left out of the pictures so the caller can shoot it alone. Absent when the slide shows none. */
 	logo?: { x: number; y: number; w: number; h: number; alt?: string };
-	/** The slide's look: Lattice's `data-frame` ("standard" reads as "content"); absent on a page that does not say. */
+	/** The slide's look: Feybon's `data-frame` ("standard" reads as "content"); absent on a page that does not say. */
 	look?: string;
 	/** The slide's ground: the section's own background color, when it is opaque (`#rrggbb`). What a layout's new text must read on. */
 	ground?: string;
@@ -111,7 +111,7 @@ export interface ReadOptions {
 	/**
 	 * The name of the page global that holds the CSS reader (`CalcoCssReader`), which the reader uses for every computed
 	 * value it reads an address from (a background, a mask, a paint). Calco imports nothing, so the host installs it
-	 * (Lattice: `CSS_READER`, lib/core/office-export-policy.js). A slide that needs a CSS read with no reader named, or
+	 * (Feybon: `CSS_READER`, lib/core/office-export-policy.js). A slide that needs a CSS read with no reader named, or
 	 * named and missing, is an error, never a quiet fallback.
 	 */
 	css?: string;
@@ -127,12 +127,12 @@ export interface CalcoCssReader {
  * the boxes its words sit in (px from the slide's top left, one per line it wraps onto). `{ slide }` is a link to an
  * element (`#id`): the 0-based index of the slide that holds it among the slide's siblings of its own kind (a slide's
  * own id first, then the ids inside it). `{ href }` is any other address, as written, for the HOST to decide on
- * (Lattice keeps only https, mailto and tel: content-policy.js). Null for an `<a>` with no address, or a jump to an
+ * (Feybon keeps only https, mailto and tel: content-policy.js). Null for an `<a>` with no address, or a jump to an
  * element no slide holds.
  *
  * SELF-CONTAINED, like `readSlide`: a host runs it in a page from its source. `captureOfficeSlides` runs it first and
  * hands the result to `readSlide` (`ReadOptions.links`), so each run knows its link; a picture-only export reads the
- * boxes (Lattice: lib/export/slide-links.js).
+ * boxes (Feybon: lib/export/slide-links.js).
  */
 export function readLinks(section: Element): Array<{ href?: string; slide?: number; boxes: Array<{ x: number; y: number; w: number; h: number }> } | null> {
 	const slides = section.parentElement ? Array.prototype.filter.call(section.parentElement.children, (s: Element) => s.localName === section.localName) : [section];
@@ -254,7 +254,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 	};
 	// A face's `size-adjust` (an @font-face descriptor) scales the glyphs the browser draws without changing the
 	// computed font-size. An office file has no such descriptor, so the run takes the factor in its size: the
-	// Lattice type sets carry theirs on the face (lib/fonts/text-faces.js `sizeAdjust`), and an author's own
+	// Feybon type sets carry theirs on the face (lib/fonts/text-faces.js `sizeAdjust`), and an author's own
 	// @font-face with one is honored the same way. The loaded FontFace nearest in weight and style answers.
 	const descriptorCache = new Map<string, { k: number; line?: [number, number] }>();
 	const pctOf = (v: unknown): number => (typeof v === 'string' && v.endsWith('%') ? Number.parseFloat(v) / 100 : Number.NaN);
@@ -1075,7 +1075,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 		// are the paragraph's own; and math, whose gaps are its layout (splitting it cut an equation into pieces).
 		const mixed = lines.some((l) => l.some((wd, i) => i > 0 && wd.x < l[i - 1].x));
 		const spaced = /justify/.test(bcs.textAlign) || (Number.parseFloat(bcs.wordSpacing) || 0) > 0;
-		const math = words.some((wd) => !!wd.node.parentElement?.closest('math, [data-lattice-inline], mjx-container'));
+		const math = words.some((wd) => !!wd.node.parentElement?.closest('math, [data-feybon-inline], mjx-container'));
 		// A heading is never split: it is the slide's title (or an outline entry) as ONE object, which PowerPoint's outline,
 		// navigation and a screen reader read whole. Its icon keeps the spacer.
 		const heading = !!block.closest('h1, h2, h3, h4, h5, h6');
@@ -1138,7 +1138,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 	// ── ROLES. What the page says a block is, so a writer can name it and, where the format has
 	// a placeholder for it, write one: the slide's first heading is its title, a lone inline-code
 	// paragraph beside a heading is its eyebrow (above) or subtitle (below), and the engine's own
-	// chrome carries its element: `<header>`, `<footer>`, and `.lat-pagination` for the number.
+	// chrome carries its element: `<header>`, `<footer>`, and `.fey-pagination` for the number.
 	const heading = section.querySelector('h1, h2');
 	const onlyCode = (el: Element) => el.tagName === 'P' && el.children.length === 1 && el.firstElementChild?.tagName === 'CODE' && (el.textContent || '').trim() === (el.firstElementChild.textContent || '').trim();
 	const isHeading = (el: Element | null) => !!el && /^H[1-3]$/.test(el.tagName);
@@ -1146,7 +1146,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 	// marker rail). A code paragraph that ends a column, or has a list or a table after it, is content, not the meta line.
 	const endsSlide = (el: Element) => {
 		for (let n = el.nextElementSibling; n; n = n.nextElementSibling) {
-			if (n.tagName === 'HEADER' || n.tagName === 'FOOTER' || n.classList.contains('lat-pagination') || n.getAttribute('aria-hidden') === 'true') continue;
+			if (n.tagName === 'HEADER' || n.tagName === 'FOOTER' || n.classList.contains('fey-pagination') || n.getAttribute('aria-hidden') === 'true') continue;
 			return false;
 		}
 		return true;
@@ -1154,7 +1154,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 	frames.forEach((frame, i) => {
 		if (splitFrames.has(i)) return;
 		const block = frameBlocks[i];
-		if (block.closest('.lat-pagination')) frame.role = 'number';
+		if (block.closest('.fey-pagination')) frame.role = 'number';
 		else if (block.closest('header')?.parentElement === section) frame.role = 'header';
 		else if (block.closest('footer')) frame.role = 'footer';
 		else if (heading && block === heading) frame.role = 'title';
@@ -2191,12 +2191,12 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 			if (!shape.stroke && !shape.fill) return null;
 			return shape;
 		};
-		// An ICON's <svg> (lib/plugins/icons: `.lat-icon-svg`, `.lat-pill-icon`) as one native outline shape, so an office
+		// An ICON's <svg> (lib/plugins/icons: `.fey-icon-svg`, `.fey-pill-icon`) as one native outline shape, so an office
 		// reader draws it in every app, sharp, recolorable as a shape (engineering/decisions/2026-11-01-icon-font.md § 3.4).
 		// Its paths share one stroke and no fill (icons.styles.css); the drawing sits in the content box, fitted as the
 		// <svg>'s preserveAspectRatio says (`slice` in a pill draws past the box, which `overflow: visible` paints). Anything
 		// else, or a path that does not read, keeps the <svg> a picture.
-		const ICON_SVG = new Set(['lat-icon-svg', 'lat-pill-icon']);
+		const ICON_SVG = new Set(['fey-icon-svg', 'fey-pill-icon']);
 		const iconSvgMarkOf = (svg: Element, r: Rect, op: number): Shape | null => {
 			const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
 			if (vb.length !== 4 || vb.some(Number.isNaN) || !(vb[2] > 0 && vb[3] > 0)) return null;

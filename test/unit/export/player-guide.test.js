@@ -13,8 +13,8 @@ const { JSDOM } = require('jsdom');
 const { buildPlayerHtml } = require('../../../lib/export/html-player.js');
 
 const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
-<section data-lattice-slide="1" id="1" class="content"><h1>One</h1><ul><li>First point here.</li></ul></section>
-<section data-lattice-slide="2" id="2" class="content"><h1>Two</h1></section></body></html>`;
+<section data-feybon-slide="1" id="1" class="content"><h1>One</h1><ul><li>First point here.</li></ul></section>
+<section data-feybon-slide="2" id="2" class="content"><h1>Two</h1></section></body></html>`;
 
 async function player(source, narrated = true, extra = {}) {
 	const { buildTrack } = await import('@laticent/cadenza');
@@ -121,7 +121,7 @@ test('a guided export keeps the delivery-specific focus rules, and an unguided o
 	const isUsed = (base) => /^(section|p|li|svg|text|tr|td|th)$/.test(base);
 	const guided = prunePlayerCss(css, isUsed, { keepGuide: true }).css;
 	assert.match(guided, /section\[data-guide="somber"\]/, "somber's heading-ink rule survives the prune");
-	assert.match(guided, /\.lat-guide-focus/);
+	assert.match(guided, /\.fey-guide-focus/);
 	const plain = prunePlayerCss(css, isUsed, { keepGuide: false }).css;
 	assert.doesNotMatch(plain, /data-guide/, 'a player without the Guide keeps exactly the sheet it had');
 });

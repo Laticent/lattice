@@ -46,10 +46,10 @@ standing in CONTRIBUTING.
 ## Findings that constrain the choice (all verified in-repo)
 
 1. **The proprietary Laticent app does not depend on core copyright.**
-   A closed app can fork/exec the unmodified CLI (`npx lattice deck.md
+   A closed app can fork/exec the unmodified CLI (`npx @laticent/feybon deck.md
    out.pdf`) at arm's length — aggregation, not a combined work, per the
    FSF's own FAQ — and display exported HTML in its WebView under the
-   Lattice Output Exception (`LICENSE-EXCEPTIONS`). This works under EVERY
+   Feybon Output Exception (`LICENSE-EXCEPTIONS`). This works under EVERY
    model including full community-AGPL. It demands one discipline: app code
    never `import`s engine modules. **The only asset that differs across
    models is the right to sell commercial engine licenses to third parties**
@@ -142,7 +142,7 @@ and B→A remains walkable later, while A→B does not.
    (possibly paid).
 2. **Before the first outside patch:** publish the one-page "ownership and
    money" policy — contributors keep copyright; palettes/plugins are theirs to
-   sell anywhere (the `lattice-theme-foo` carve-out already in
+   sell anywhere (the `feybon-theme-foo` carve-out already in
    TRADEMARKS.md); "by arrangement" means an explicit paid license grant for
    anything that ships in a commercially licensed artifact; plus a
    falsifiable symmetry pledge (e.g. engine capabilities the wrapper

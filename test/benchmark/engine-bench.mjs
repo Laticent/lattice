@@ -1,4 +1,4 @@
-// Engine rendering benchmark — the owned lattice-engine, over time.
+// Engine rendering benchmark — the owned feybon-engine, over time.
 //
 // Built on tinybench (the runner-agnostic benchmark framework that powers
 // `vitest bench`): it handles warmup, sampling, and the statistics (mean, p99,
@@ -41,7 +41,7 @@ import { migrateMetaSource } from '../../lib/authoring/meta-migrate.mjs';
 import { META_KIT } from '../../lib/cli/migrate-meta.mjs';
 import { slideClassValue } from '../../lib/core/class-entries.mjs';
 import remoteRef from '../../lib/core/remote-ref.js';
-import latticeEngine from '../../lib/engine/index.js';
+import feybonEngine from '../../lib/engine/index.js';
 import { engineThemes } from '../../lib/engine/test-seams.js';
 import api from '../../lib/playground/index.js';
 
@@ -103,7 +103,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const wantExport = process.argv.includes('--export');
 const wantPrint = process.argv.includes('--print');
 const wantDiagrams = process.argv.includes('--diagrams');
-// --cli  whole-CLI render tier. The ONLY tier that spawns `lattice.js`, and so the
+// --cli  whole-CLI render tier. The ONLY tier that spawns `feybon.js`, and so the
 //        only one that can see the export path's `page.goto` waits, the auto-split re-navigation
 //        loop, or node boot. (--diagrams also shells out, but to the Mermaid render worker, not
 //        to the CLI; every other tier drives `api.render` / `page.setContent` in THIS process.)
@@ -134,14 +134,14 @@ const BASELINE = join(ROOT, 'test/benchmark/baseline.json');
 const TOLERANCE_PCT = 12; // default variance band; effective band = max(this, baseline RME + current RME)
 
 // Standalone engine for the HTML-only cost line.
-const rawEngine = latticeEngine.createEngine();
-// The calibration parser — stock markdown-it, no Lattice plugins, so nothing in
+const rawEngine = feybonEngine.createEngine();
+// The calibration parser — stock markdown-it, no Feybon plugins, so nothing in
 // `lib/` can move it.
 const calibrationMd = new MarkdownIt();
 
 const registered = new Set();
 function registerTheme(palette) {
-  for (const rel of ['dist/lattice.css', `palettes/${palette}/${palette}.css`]) {
+  for (const rel of ['dist/feybon.css', `palettes/${palette}/${palette}.css`]) {
     if (registered.has(rel) || !existsSync(join(ROOT, rel))) continue;
     const css = readFileSync(join(ROOT, rel), 'utf8');
     api.addThemes([css]);
@@ -199,21 +199,21 @@ const datasets = [
   // THE STUDIO'S DARK FIRST SLIDE (lib/engine/index.js "THE DARK TWIN"): the default deck in Cuoio dark, as the Studio's
   // focused preview renders it. The prepared row is served from the build-composed Cuoio sheet plus the dark rule, on an
   // engine with no theme registered; the composed row is what that render cost before, the sheet composed from
-  // lattice.css, cuoio and cuoio-dark. Each carries its own engine and options, so neither touches the rows above.
+  // feybon.css, cuoio and cuoio-dark. Each carries its own engine and options, so neither touches the rows above.
   { name: 'preview: cuoio-dark, prepared sheet', src: jargon.replace(/^(theme|size):.*\n/gm, ''), theme: 'cuoio-dark', engine: 'prepared-dark' },
   { name: 'preview: cuoio-dark, composed', src: jargon.replace(/^(theme|size):.*\n/gm, ''), theme: 'cuoio-dark', engine: 'composed-dark' },
 ];
 
 // The two engines the dark-preview pair renders on (datasets above): one with nothing registered, handed the sheet the
 // docs build composes (docs/scripts/sync-playground-assets.mjs), and one with the three themes that sheet stands in for.
-const DARK_THEMES = [['lattice', 'dist/lattice.css'], ['cuoio', 'dist/palettes-min/cuoio-min.css'], ['cuoio-dark', 'dist/palettes-min/cuoio-dark-min.css']].map(([name, rel]) => ({ name, css: readFileSync(join(ROOT, rel), 'utf8') }));
+const DARK_THEMES = [['feybon', 'dist/feybon.css'], ['cuoio', 'dist/palettes-min/cuoio-min.css'], ['cuoio-dark', 'dist/palettes-min/cuoio-dark-min.css']].map(([name, rel]) => ({ name, css: readFileSync(join(ROOT, rel), 'utf8') }));
 const darkEngines = {
-  'prepared-dark': { engine: latticeEngine.createEngine(), opts: { preview: true, preparedPreviewCss: { css: (() => {
-    const e = latticeEngine.createEngine();
+  'prepared-dark': { engine: feybonEngine.createEngine(), opts: { preview: true, preparedPreviewCss: { css: (() => {
+    const e = feybonEngine.createEngine();
     e.addThemes(DARK_THEMES.slice(0, 2));
     return e.render('# x\n', 'cuoio', { preview: true }).css;
   })() } } },
-  'composed-dark': { engine: (() => { const e = latticeEngine.createEngine(); e.addThemes(DARK_THEMES); return e; })(), opts: { preview: true } },
+  'composed-dark': { engine: (() => { const e = feybonEngine.createEngine(); e.addThemes(DARK_THEMES); return e; })(), opts: { preview: true } },
 };
 /** The engine and options a dataset renders with: its own pair, or the shared engine with none. */
 const renderOf = (d) => (d.engine ? darkEngines[d.engine] : { engine: rawEngine, opts: undefined });
@@ -334,7 +334,7 @@ const cliDatasets = [
 const COLD_ENGINE = [
   "const fs = require('node:fs');",
   "const engine = require('./lib/engine/index.js').createEngine();",
-  "for (const f of ['dist/lattice.css', 'palettes/indaco/indaco.css']) engine.addThemes([fs.readFileSync(f, 'utf8')]);",
+  "for (const f of ['dist/feybon.css', 'palettes/indaco/indaco.css']) engine.addThemes([fs.readFileSync(f, 'utf8')]);",
   "const html = engine.render(fs.readFileSync(process.argv[1], 'utf8'), 'indaco').html;",
   "process.stdout.write(String((html.match(/<\\/section>/g) || []).length));",
 ].join('\n');
@@ -666,7 +666,7 @@ async function editTier() {
 // ── PICTURE CALLOUTS TIER (lazy puppeteer) ──────────────────────────────────
 //
 // The export page places a picture's callouts once its fonts are ready, and again on a resize
-// (lib/transformers/picture-callouts-place.js, embedded by lattice.js). Each label's size and each
+// (lib/transformers/picture-callouts-place.js, embedded by feybon.js). Each label's size and each
 // panel's box come from layout, so a read after a write costs a layout flush. This tier renders
 // examples/image-callouts.md through the CLI, opens it at 1440x900, and counts the flushes of one
 // page pass (`placeAll`) and of the same lists placed one at a time, the shape before the pass
@@ -682,9 +682,9 @@ async function calloutsTier() {
   const { execFileSync } = await import('node:child_process');
   const { mkdtempSync, rmSync } = await import('node:fs');
   const { PICTURE_CALLOUTS_FLUSHES_SRC } = createRequire(import.meta.url)('../helpers/picture-callouts-flushes.js');
-  const tmp = mkdtempSync(join(os.tmpdir(), 'lat-bench-callouts-'));
+  const tmp = mkdtempSync(join(os.tmpdir(), 'fey-bench-callouts-'));
   const out = join(tmp, 'deck.html');
-  execFileSync(process.execPath, [join(ROOT, 'lattice.js'), deck, out, '--quiet'], { cwd: ROOT, stdio: 'ignore' });
+  execFileSync(process.execPath, [join(ROOT, 'feybon.js'), deck, out, '--quiet'], { cwd: ROOT, stdio: 'ignore' });
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const summary = [];
   try {
@@ -695,7 +695,7 @@ async function calloutsTier() {
     await page.waitForFunction(() => document.querySelectorAll('ol.picture-callouts[data-placed]').length === document.querySelectorAll('ol.picture-callouts').length);
     const lists = await page.evaluate(() => document.querySelectorAll('ol.picture-callouts').length);
     const ms = (how) => page.evaluate((h) => {
-      const P = globalThis.__latticePictureCallouts;
+      const P = globalThis.__feybonPictureCallouts;
       const ls = [...document.querySelectorAll('ol.picture-callouts')];
       const t = [];
       for (let i = 0; i < 22; i++) {
@@ -738,14 +738,14 @@ async function calloutsTier() {
 // the slide's (docs e2e long-task probe, PR #4067).
 async function cameraTier() {
   const deck = join(ROOT, 'examples/data-viz-gallery.md');
-  const bundle = join(ROOT, 'dist/lattice-pdf-compose-min.js');
+  const bundle = join(ROOT, 'dist/feybon-pdf-compose-min.js');
   if (!existsSync(deck) || !existsSync(bundle)) return { summary: [] };
   const { default: puppeteer } = await import('puppeteer');
   const { execFileSync } = await import('node:child_process');
   const { mkdtempSync, rmSync } = await import('node:fs');
-  const tmp = mkdtempSync(join(os.tmpdir(), 'lat-bench-camera-'));
+  const tmp = mkdtempSync(join(os.tmpdir(), 'fey-bench-camera-'));
   const out = join(tmp, 'deck.html');
-  execFileSync(process.execPath, [join(ROOT, 'lattice.js'), deck, out, '--quiet'], { cwd: ROOT, stdio: 'ignore' });
+  execFileSync(process.execPath, [join(ROOT, 'feybon.js'), deck, out, '--quiet'], { cwd: ROOT, stdio: 'ignore' });
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage', '--allow-file-access-from-files'] });
   const summary = [];
   try {
@@ -783,14 +783,14 @@ async function cameraTier() {
           if (blob.type === 'image/svg+xml') bytes += blob.size;
           return read.call(this, blob);
         };
-        const slides = [...document.querySelectorAll('section[data-lattice-slide]')];
+        const slides = [...document.querySelectorAll('section[data-feybon-slide]')];
         const ms = [];
         // One warm-up shot first: the first shot of each sheet reads the page source and builds its rule tree.
-        await globalThis.LatticePdfCompose.captureSlideCanvas(slides[0], { scale: 0.25, sheet });
+        await globalThis.FeybonPdfCompose.captureSlideCanvas(slides[0], { scale: 0.25, sheet });
         bytes = 0;
         for (const el of slides) {
           const t0 = performance.now();
-          const c = await globalThis.LatticePdfCompose.captureSlideCanvas(el, { scale: 0.25, sheet });
+          const c = await globalThis.FeybonPdfCompose.captureSlideCanvas(el, { scale: 0.25, sheet });
           ms.push(performance.now() - t0);
           c.width = 0;
         }
@@ -840,7 +840,7 @@ async function flowchartTier() {
   ].find((p) => existsSync(p));
   if (!kernelPath) return { summary: [] };
   req(join(ROOT, 'lib/core/dagre-layout.js'));
-  const dagre = globalThis.__latticeDagre;
+  const dagre = globalThis.__feybonDagre;
   const { graphLayoutKernel } = req(kernelPath);
   if (!graphLayoutKernel().stats) {
     console.log('\n=== GRAPH LAYOUT \u00b7 not comparable (this kernel has no work counters) ===');
@@ -1124,7 +1124,7 @@ async function positionalTier() {
   }
   decks.forEach(([label, md], k) => {
     const html = engine.render(md, 'indaco').html;
-    const stamped = (html.match(/<section\b[^>]*class="[^"]*lattice-pos-/g) || []).length;
+    const stamped = (html.match(/<section\b[^>]*class="[^"]*feybon-pos-/g) || []).length;
     const ms = runs[k].sort((a, b) => a - b);
     summary.push({ dataset: `positional · gallery render, ${label}`, rules: label === 'no rule' ? 0 : 2, predicates: label === 'no rule' ? 0 : 2, stamped, ms: ms[ms.length >> 1], p95: ms[Math.floor(ms.length * 0.95)] });
   });
@@ -1737,7 +1737,7 @@ async function cssCheckTier() {
 //
 // Squadra M1a's HARD RULE #19 record (engineering/decisions/2026-10-26-squadra-lint-library/
 // design.md §11.6). Four scenarios, each on a small line language defined here so the tier
-// measures the library and nothing Lattice adds:
+// measures the library and nothing Feybon adds:
 //   · fix · 50 findings     — the fix driver on one source with 50 fixable findings: passes and
 //                             fixes applied are the work (one pass, 50 fixes, where the old
 //                             one-fix-per-pass loop took 50 re-lints);
@@ -1987,7 +1987,7 @@ async function bootTier() {
 // nightly's slower runners every cycle stalled, so the engine-perf "Bench — head" step took 28 min instead of 8,
 // and the job ran past its 45 min limit (runs 50307881866 and 50318146841).
 //
-// These are the export's navigation, font and graph-flush steps (`lattice.js`, after its `page.goto`):
+// These are the export's navigation, font and graph-flush steps (`feybon.js`, after its `page.goto`):
 //   - `load` covers every resource the page holds;
 //   - the font pass is the shared `lib/core/font-settle.js` the export injects too (a no-op on these decks today:
 //     the bench CSS declares no `@font-face`);
@@ -2005,13 +2005,13 @@ async function bootTier() {
 // stall is never silent again.
 // What the export settles and this bench does not, read from the laid-out page (not the HTML string: the inlined
 // runtime's own source names the attribute).
-const NOT_WAITED_FOR = 'img[loading="lazy"], iframe[loading="lazy"], [data-lattice-settle="pending"]';
+const NOT_WAITED_FOR = 'img[loading="lazy"], iframe[loading="lazy"], [data-feybon-settle="pending"]';
 async function loadInlinePage(page, html, label) {
   try {
     await page.setContent(html, { waitUntil: 'load', timeout: 60000 });
     await page.evaluate(`(${SETTLE_FONTS_SRC})(document.fonts, 60000)`);
     await page.evaluate(() => {
-      for (const draw of Object.values(document.__latticeGraphFlush || {})) {
+      for (const draw of Object.values(document.__feybonGraphFlush || {})) {
         try {
           draw();
         } catch (_e) {
@@ -2023,7 +2023,7 @@ async function loadInlinePage(page, html, label) {
     console.error(`${label}: the page wait failed (${e.message}); screenshotting what laid out`);
   }
   const unsettled = await page.evaluate((sel) => document.querySelector(sel)?.outerHTML.slice(0, 120) ?? null, NOT_WAITED_FOR);
-  if (unsettled) throw new Error(`${label}: the page has ${unsettled}, which the bench does not wait for; settle it as lattice.js does`);
+  if (unsettled) throw new Error(`${label}: the page has ${unsettled}, which the bench does not wait for; settle it as feybon.js does`);
 }
 
 async function exportTier() {
@@ -2037,10 +2037,10 @@ async function exportTier() {
       /* default */
     }
   }
-  const RUNTIME = readFileSync(join(ROOT, 'dist/lattice-runtime.js'), 'utf8');
-  const SLIDE_BOX = '.lattice>section{width:1280px;height:720px}';
+  const RUNTIME = readFileSync(join(ROOT, 'dist/feybon-runtime.js'), 'utf8');
+  const SLIDE_BOX = '.feybon>section{width:1280px;height:720px}';
   const srcdoc = (html, css) =>
-    `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0}${SLIDE_BOX}.lattice>section{display:block;transform:none;margin:0}${css}</style></head><body>${html}<script>${RUNTIME}</script></body></html>`;
+    `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0}${SLIDE_BOX}.feybon>section{display:block;transform:none;margin:0}${css}</style></head><body>${html}<script>${RUNTIME}</script></body></html>`;
 
   const browser = await puppeteer.launch({ executablePath: chrome || undefined, args: ['--no-sandbox'] });
   try {
@@ -2061,7 +2061,7 @@ async function exportTier() {
       await page.setViewport({ width: 1280, height: 720 });
       await loadInlinePage(page, srcdoc(out.html, out.css), `export · ${d.name}`);
       let shots = 0;
-      for (const sec of await page.$$('.lattice > section')) {
+      for (const sec of await page.$$('.feybon > section')) {
         await sec.screenshot({ type: 'png' });
         shots++;
       }
@@ -2171,14 +2171,14 @@ async function sweepTier() {
       /* default */
     }
   }
-  const RUNTIME = readFileSync(join(ROOT, 'dist/lattice-runtime.js'), 'utf8');
+  const RUNTIME = readFileSync(join(ROOT, 'dist/feybon-runtime.js'), 'utf8');
   const probes = await import('../../lib/core/overflow-probe.js');
   const {
     CLIP_CELL_SELECTOR, IGNORED_CLIP_SELECTOR, IGNORED_BEARER_SELECTOR, PROBE_SRC, CONTENT_CLIPPED_SRC,
   } = probes.default ?? probes;
 
   // Stacked + virtualized, mirroring the filmstrip's own styling.
-  const FILMSTRIP = '.lattice>section{width:1280px;height:720px;display:block;'
+  const FILMSTRIP = '.feybon>section{width:1280px;height:720px;display:block;'
     + 'content-visibility:auto;contain-intrinsic-size:1280px 720px}';
   const srcdoc = (html, css) =>
     `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0}${css}${FILMSTRIP}</style></head>`
@@ -2208,7 +2208,7 @@ async function sweepTier() {
       const probeSectionOverflow = new Function(`return (${args.probeSrc})`)();
       const probeContentClipped = new Function(`return (${args.clipSrc})`)();
       const TOL = 12;
-      const all = [...document.querySelectorAll('section[data-lattice-slide]')];
+      const all = [...document.querySelectorAll('section[data-feybon-slide]')];
       // The shape the watcher used to run on every frame: every slide, both probes.
       const unscoped = () => {
         const t = performance.now();
@@ -2229,7 +2229,7 @@ async function sweepTier() {
       // measures a real sweep rather than the cache answering instantly.
       const scoped = () => {
         const t = performance.now();
-        window.latticeSweep.sweep();
+        window.feybonSweep.sweep();
         return performance.now() - t;
       };
       // The COMPLETENESS BACKSTOP's steady-state cost: a whole-document sweep at
@@ -2248,7 +2248,7 @@ async function sweepTier() {
       // would have meant the band was buying nothing.
       const backstop = () => {
         const t = performance.now();
-        window.latticeSweep.complete();
+        window.feybonSweep.complete();
         return performance.now() - t;
       };
       // Warm all three (first touch pays for layout none of them is responsible
@@ -2259,7 +2259,7 @@ async function sweepTier() {
       // Ordered so the backstop is measured with every slide already current,
       // which is the steady state it actually runs in.
       const backstopMs = best(backstop);
-      const plan = window.latticeSweep.sweep();
+      const plan = window.feybonSweep.sweep();
       return {
         slides: all.length,
         overflowing,
@@ -2338,10 +2338,10 @@ async function printTier() {
       chrome = execSync('ls /root/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome 2>/dev/null | sort -V | tail -1', { encoding: 'utf8' }).trim();
     } catch { /* default */ }
   }
-  const RUNTIME = readFileSync(join(ROOT, 'dist/lattice-runtime.js'), 'utf8');
-  const SLIDE_BOX = '.lattice>section{width:1280px;height:720px}';
+  const RUNTIME = readFileSync(join(ROOT, 'dist/feybon-runtime.js'), 'utf8');
+  const SLIDE_BOX = '.feybon>section{width:1280px;height:720px}';
   const srcdoc = (html, css) =>
-    `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0}${SLIDE_BOX}.lattice>section{display:block;transform:none;margin:0}${css}</style></head><body>${html}<script>${RUNTIME}</script></body></html>`;
+    `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0}${SLIDE_BOX}.feybon>section{display:block;transform:none;margin:0}${css}</style></head><body>${html}<script>${RUNTIME}</script></body></html>`;
   const GEOM = { w: 1280, h: 720 };
   // 16:9 → US Legal landscape (the auto pick); a re-place flip retargets US Letter landscape.
   const LEGAL = { pageW: 1344, pageH: 816 };
@@ -2355,7 +2355,7 @@ async function printTier() {
     await page.setViewport({ width: 1280, height: 720 });
     await loadInlinePage(page, srcdoc(out.html, out.css), `print · ${d.name}`);
     const images = [];
-    for (const sec of await page.$$('.lattice > section')) images.push(await sec.screenshot({ type: 'png' }));
+    for (const sec of await page.$$('.feybon > section')) images.push(await sec.screenshot({ type: 'png' }));
     await page.close();
     return images;
   }
@@ -2485,7 +2485,7 @@ async function diagramTier() {
 //
 // Everything above measures this process: `api.render` in-process, or `page.setContent`
 // on engine output in a puppeteer the bench itself launched. None of it spawns
-// `lattice.js`, so none of it can observe what the SHIPPED render actually
+// `feybon.js`, so none of it can observe what the SHIPPED render actually
 // costs — node boot, the browser launch the CLI does itself, `page.goto` and whatever
 // it waits for, the measured auto-split loop's re-navigations, and the PDF encode.
 //
@@ -2528,7 +2528,7 @@ async function cliTier() {
       chrome = execSync('ls /root/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome 2>/dev/null | sort -V | tail -1', { encoding: 'utf8' }).trim();
     } catch { /* default */ }
   }
-  const EMULATOR = join(ROOT, 'lattice.js');
+  const EMULATOR = join(ROOT, 'feybon.js');
   const env = { ...process.env, ...(chrome ? { CHROME_PATH: chrome } : {}) };
 
   // NOT test/helpers/render.js. That helper caches by input hash and would hand back
@@ -2595,7 +2595,7 @@ async function cliTier() {
   for (const t of bench.tasks) {
     if (t.result?.error) throw new Error(`cli tier · ${t.name}: ${t.result.error.message || t.result.error}`);
   }
-  console.log('\n=== CLI · whole `lattice.js` render (node boot + browser + goto + encode) ===');
+  console.log('\n=== CLI · whole `feybon.js` render (node boot + browser + goto + encode) ===');
   console.table(bench.table());
 
   const summary = [];

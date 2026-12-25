@@ -1,6 +1,6 @@
 /**
  * Integration: the overflow-marker EXPORT SETTING, exercised through the REAL bundled
- * runtime (`dist/lattice-runtime.js`) in jsdom — the same harness shape as
+ * runtime (`dist/feybon-runtime.js`) in jsdom — the same harness shape as
  * runtime-frontmatter-refire.test.js, and for the same reason: the bootstrap IIFE
  * is not requireable, so a unit test can only reach the pure resolvers.
  *
@@ -13,7 +13,7 @@
  *      exported artifact (→ `reader`), no block means an authoring surface
  *      (→ `author`). Getting that backwards is the original reported defect — a
  *      delivered deck covered in "FIX ME" overlays — so it is pinned here.
- *   2. The per-section `data-lattice-overflow-marker` stamp. It is what the CSS
+ *   2. The per-section `data-feybon-overflow-marker` stamp. It is what the CSS
  *      tone rules key on; unstamped, a reader-level slide silently renders the
  *      author red ring. It is also what makes `off` survive a CONCURRENT watcher
  *      (the emulator embeds its own), which a one-shot JS sweep cannot.
@@ -34,7 +34,7 @@ const { exportSettingsBlock } = require('../../../lib/core/export-settings');
 const { bootRuntime } = require('../../helpers/runtime-boot');
 
 const RUNTIME_SRC = fs.readFileSync(
-  path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js'),
+  path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js'),
   'utf8',
 );
 
@@ -47,7 +47,7 @@ const SLIDE = '<section class="content"><h2>Title</h2><p>Body.</p></section>';
  */
 async function boot({ block = '', markup = SLIDE, specimen = false, overflowing = false } = {}) {
   const dom = new JSDOM(
-    `<!DOCTYPE html><html${specimen ? ' data-lattice-specimen' : ''}><head></head><body>${markup}${block}</body></html>`,
+    `<!DOCTYPE html><html${specimen ? ' data-feybon-specimen' : ''}><head></head><body>${markup}${block}</body></html>`,
     { url: 'https://example.test/deck.html', runScripts: 'dangerously', pretendToBeVisual: true },
   );
   // GEOMETRY, or the assertion is over an empty set. jsdom lays nothing out, so every element
@@ -77,8 +77,8 @@ async function boot({ block = '', markup = SLIDE, specimen = false, overflowing 
   return dom;
 }
 
-const levelsOn = (doc) => [...doc.querySelectorAll('section[data-lattice-slide]')]
-  .map((s) => s.getAttribute('data-lattice-overflow-marker'));
+const levelsOn = (doc) => [...doc.querySelectorAll('section[data-feybon-slide]')]
+  .map((s) => s.getAttribute('data-feybon-overflow-marker'));
 
 describe('overflow-marker — the surface heuristic decides the default', () => {
   // The defect that started this: an Export-to-Marp bundle renders through this
@@ -143,7 +143,7 @@ const speakingTabs = (doc) => [...doc.querySelectorAll('.overflow-tab, .illegibl
 
 describe('overflow-marker — `off` clears what is already there and stays stamped', () => {
   // `off` returns before installing the probe, so the stamp has to happen on the
-  // way out. It is the half that survives lattice.js's own inline watcher,
+  // way out. It is the half that survives feybon.js's own inline watcher,
   // which re-adds `.overflow` on font-settle and on every resize — a race a
   // one-shot sweep loses, and the reason the suppression is also expressed in CSS.
   test('a pre-marked document is swept AND every slide is stamped off', async () => {
@@ -162,7 +162,7 @@ describe('overflow-marker — `off` clears what is already there and stays stamp
 describe('a SPECIMEN document is watched by nothing (#1463)', () => {
   // A SPECIMEN is a catalog sample the author did not write and cannot edit — the add-slide
   // gallery's tiles. The watcher has no addressee there, and its cost is per-DOCUMENT so it
-  // multiplies by every frame the grid holds open. `<html data-lattice-specimen>` routes it
+  // multiplies by every frame the grid holds open. `<html data-feybon-specimen>` routes it
   // to `off`, the level that installs nothing. A thumbnail of the AUTHOR'S OWN slide is not
   // a specimen and keeps its watcher — the unflagged control below is what pins that.
   test('a specimen resolves to `off` — no authoring signal, whatever the surface default', async () => {
@@ -209,7 +209,7 @@ describe('a SPECIMEN document is watched by nothing (#1463)', () => {
   test('nothing is installed — a later mutation still draws nothing', async () => {
     const dom = await boot({ specimen: true, overflowing: true });
     const { document } = dom.window;
-    const s = document.querySelector('section[data-lattice-slide]');
+    const s = document.querySelector('section[data-feybon-slide]');
     s.setAttribute('data-poke', '1');
     s.insertAdjacentHTML('beforeend', '<p>more content, arriving after boot</p>');
     await dom.settle();
@@ -276,10 +276,10 @@ describe('the CALLER-level guarantees, which no kernel test can reach', () => {
     // fresh sweep. Nothing may be recorded as measured.
     window.Range.prototype.getClientRects = function boom() { throw new Error('probe boom'); };
     for (const s of document.querySelectorAll('section')) s.classList.remove('overflow');
-    window.latticeSweep.sweep();
+    window.feybonSweep.sweep();
     // Repair, then sweep at the SAME generation — the scroll path's exact shape.
     window.Range.prototype.getClientRects = function ok() { return []; };
-    const plan = window.latticeSweep.complete();
+    const plan = window.feybonSweep.complete();
     assert.equal(plan.measure.length, 3,
       'all three must be re-planned without a new generation — recording them from the PLAN is what made them unrecoverable');
     assert.equal(document.querySelectorAll('section.overflow').length, 3, 'and marked');
@@ -325,7 +325,7 @@ describe('the CALLER-level guarantees, which no kernel test can reach', () => {
   test('filling a marker tab costs no extra pass — an overflowing deck settles like a clean one', async () => {
     const clean = await boot();
     const dirty = await boot({ overflowing: true });
-    const gen = (d) => d.window.latticeSweep.generation();
+    const gen = (d) => d.window.feybonSweep.generation();
     assert.equal(dirty.window.document.querySelectorAll('section.overflow').length, 1,
       'the dirty fixture must actually mark, or this compares two clean decks');
     assert.equal(gen(dirty), gen(clean),

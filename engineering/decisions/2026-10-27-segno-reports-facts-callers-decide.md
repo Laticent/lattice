@@ -349,7 +349,7 @@ so it is switched on with no ceiling moved, which the owner confirmed (D9 A).
      now refuses those attributes and re-serializes, which drops them.
   The scanner does not track the current node, so 1 to 4 set `risky` where the readings can part (the
   spec parser decides): a `>` before the `]]>` or no `]]>`; a `</svg>` or `</math>` while an integration
-  point is open; any start tag inside one. Lattice's own chart SVG has a `<title>` and a `<desc>` with
+  point is open; any start tag inside one. Feybon's own chart SVG has a `<title>` and a `<desc>` with
   text only, so none of these touch a deck: 0 of 860 corpus texts are newly risky.
 - **Differential.** `test/unit/core/html-ref-differential.test.js` holds R3 to the fixed hand-written
   scanner with nothing left out (the same tags field for field, `unsure` exactly where `risky` is). It also
@@ -625,7 +625,7 @@ the shared readers. The census was a hand-kept list, though, and the review of t
     picture and 192 pictures are baked. The two return the same bytes, count and `missing` list: 0 differences. This
     reaches only the `style` attribute path: no rendered deck has a `<style>` with a `url()`, an `image-set()` or a
     CSS escape.
-  - **The stylesheets.** So every tracked `.css` file, plus the built `dist/lattice.css` when the install built it
+  - **The stylesheets.** So every tracked `.css` file, plus the built `dist/feybon.css` when the install built it
     (192 sheets, 24 with a `url()`), is baked as a `<style>` body by both: 0 differences.
   - **Picked cases.** Twelve spellings, each with the load count Chromium gives it (the checker loaded each in
     Chromium and the counts match). The frozen reader gets the four escaped or end-closed forms wrong, which is the
@@ -640,7 +640,7 @@ the shared readers. The census was a hand-kept list, though, and the review of t
     engines the new reader passes and the frozen one fails the CSS test, each on 28 pictures from the escaped forms.
 - **Floods.** The name check reads each stretch before a `(` once, so the reader stays linear. A 220 KB style of
   `image-set()`, `url()` and comments bakes in about 200 ms (the test's bound is 3 s, for slow runners), and the
-  red team's hostile megabyte inputs ran in 1-81 ms each. On the real 2.8 MB `dist/lattice.css` the new reader
+  red team's hostile megabyte inputs ran in 1-81 ms each. On the real 2.8 MB `dist/feybon.css` the new reader
   takes about 57 ms to the old one's 24 ms.
 - **Bytes.** `css-ref-reader.js` minified and gzipped goes from 1,348 to 1,501 bytes (+153): the CSS-whitespace
   fixes, the trim loop and the block-stack hook. Its chunk (`remote-ref`) is eager on the Studio, Playground and home

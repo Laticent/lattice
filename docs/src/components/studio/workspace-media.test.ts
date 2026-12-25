@@ -286,7 +286,7 @@ describe('a backup is a file from anyone: cleaning and failure', () => {
 	it('an AVIF row is refused: the Library re-encodes AVIF to JPEG and no longer stores one', async () => {
 		const out = await restoreMedia(await craft([row({ mime: 'image/avif', file: 'hero.avif' })], { 'hero.avif': new Uint8Array(40) }), 9, ctx());
 		expect(out.restored).toBe(0);
-		expect(out.refused[0].why).toBe('its file is not one Lattice writes');
+		expect(out.refused[0].why).toBe('its file is not one Feybon writes');
 	});
 
 	it('a local photo that cannot be read back is not a crash: the incoming one is stored under a new name', async () => {
@@ -327,23 +327,23 @@ describe('hostile rows', () => {
 
 	it('a path outside media/ in `file` is refused, not read', async () => {
 		for (const file of ['../hero.png', '/etc/passwd', 'a/b.png', '..\\x.png', 'hero.png/../../x.png']) {
-			expect(await refusedWith([row({ file })]), file).toEqual(['its file is not one Lattice writes']);
+			expect(await refusedWith([row({ file })]), file).toEqual(['its file is not one Feybon writes']);
 		}
 		expect(await listMedia()).toHaveLength(0);
 	});
 
 	it('a file name that does not belong to the row’s own name is refused', async () => {
-		expect(await refusedWith([row({ name: 'hero', file: 'other.png' })], { 'other.png': PNG })).toEqual(['its file is not one Lattice writes']);
+		expect(await refusedWith([row({ name: 'hero', file: 'other.png' })], { 'other.png': PNG })).toEqual(['its file is not one Feybon writes']);
 	});
 
-	it('a name Lattice never writes is refused', async () => {
-		for (const name of ['../x', 'A', 'a.b', '', '-x', 'a b']) expect(await refusedWith([row({ name, file: 'hero.png' })]), name).toEqual(['its name is not one Lattice writes']);
+	it('a name Feybon never writes is refused', async () => {
+		for (const name of ['../x', 'A', 'a.b', '', '-x', 'a b']) expect(await refusedWith([row({ name, file: 'hero.png' })]), name).toEqual(['its name is not one Feybon writes']);
 	});
 
 	it('a type the Library never stores is refused, even when the extension looks right', async () => {
-		expect(await refusedWith([row({ mime: 'text/html' })])).toEqual(['its type is not an image or video Lattice stores']);
-		expect(await refusedWith([row({ mime: 'image/png', file: 'hero.jpg' })], { 'hero.jpg': PNG })).toEqual(['its type is not an image or video Lattice stores']);
-		expect(await refusedWith([row({ mime: 'application/javascript' })])).toEqual(['its type is not an image or video Lattice stores']);
+		expect(await refusedWith([row({ mime: 'text/html' })])).toEqual(['its type is not an image or video Feybon stores']);
+		expect(await refusedWith([row({ mime: 'image/png', file: 'hero.jpg' })], { 'hero.jpg': PNG })).toEqual(['its type is not an image or video Feybon stores']);
+		expect(await refusedWith([row({ mime: 'application/javascript' })])).toEqual(['its type is not an image or video Feybon stores']);
 	});
 
 	it('an SVG is refused by name, because opened as a document it runs its script on the site’s origin', async () => {
@@ -506,14 +506,14 @@ describe('video in a backup', () => {
 	});
 });
 
-describe('a .lattice carries photos only', () => {
+describe('a .feybon carries photos only', () => {
 	it('refuses a video row, and still restores the photo beside it', async () => {
 		const MP4 = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 1, 2, 3, 4]);
 		const rows = [row({ name: 'hero' }), row({ name: 'walk', kind: 'video', mime: 'video/mp4', file: 'walk.mp4', durationMs: 1000 })];
 		const zip = await craft(rows, { 'hero.png': PNG, 'walk.mp4': MP4 });
 		const out = await restoreMedia(zip, 1, ctx(), { imagesOnly: true });
 		expect(out.restored).toBe(1);
-		expect(out.refused.map((r) => r.why)).toEqual(['a .lattice carries photos only']);
+		expect(out.refused.map((r) => r.why)).toEqual(['a .feybon carries photos only']);
 		expect((await listMedia()).map((m) => m.name)).toEqual(['hero']);
 	});
 });

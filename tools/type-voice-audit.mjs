@@ -9,7 +9,7 @@
  * WHAT IT DOES
  *   1. Writes a fixed probe deck (title, content with header + meta + footer + eyebrow, divider,
  *      quote, big number, cards, bar, piechart, line chart with a source line) to a temp folder.
- *   2. Renders it with the real CLI (`dist/lattice.js`) to HTML, under `--palette` and `--mode`,
+ *   2. Renders it with the real CLI (`dist/feybon.js`) to HTML, under `--palette` and `--mode`,
  *      with an optional `--style <file.css>` appended as the deck's `style:` block. A style file may
  *      load its own fonts with `@font-face` and absolute `file://` URLs.
  *   3. Opens the HTML in Playwright Chromium at 1280×720 and reads every visible text run's
@@ -33,7 +33,7 @@
  * lib/core/resolve-typography.js), so a shipped set is audited as an author would write it.
  * `--keep <dir>` leaves the probe deck and its HTML there instead of in a temp folder.
  *
- * Needs `npm run build` (dist/lattice.js) and Playwright's Chromium (pre-installed in the sandbox).
+ * Needs `npm run build` (dist/feybon.js) and Playwright's Chromium (pre-installed in the sandbox).
  * Exit 0 always: it reports, it does not judge.
  */
 import { spawnSync } from 'node:child_process';
@@ -187,7 +187,7 @@ function role(x) {
   if (e === 'header') return 'chrome: header';
   if (e.startsWith('div.tile-meta')) return 'chrome: meta';
   if (e === 'footer') return 'chrome: footer';
-  if (e.includes('lat-pagination')) return 'chrome: page number';
+  if (e.includes('fey-pagination')) return 'chrome: page number';
   if (e === 'p.chart-caption') return 'chart chrome: source line';
   if (e === 'code') return k === 'divider' ? 'eyebrow (divider)' : k === 'title' ? 'eyebrow (title)' : 'eyebrow';
   if (e === 'h1') return 'heading: h1 (title)';
@@ -236,8 +236,8 @@ async function main() {
   const md = path.join(dir, 'probe.md');
   const html = path.join(dir, 'probe.html');
   fs.writeFileSync(md, PROBE.replace('__STYLE__', style));
-  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'dist', 'lattice.js'), md, html, '-q'], { stdio: 'inherit', env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+  // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'dist', 'feybon.js'), md, html, '-q'], { stdio: 'inherit', env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
   if (r.status !== 0) { console.error('render failed'); process.exit(r.status || 1); }
 
   // The docs workspace owns Playwright; the root package does not depend on it, so a bare

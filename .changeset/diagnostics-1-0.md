@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 ---
 
 `lint:deck --json` now reports in the Diagnostic Protocol 1.0 shape: a `version`, the `scope` it checked and the LFM parts it covered, beside the findings.

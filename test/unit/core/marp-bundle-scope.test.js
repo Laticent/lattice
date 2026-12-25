@@ -1,7 +1,7 @@
 /**
- * Unit: Export to Marp numbers the slides Lattice numbers (lib/core/marp-bundle-scope.js).
+ * Unit: Export to Marp numbers the slides Feybon numbers (lib/core/marp-bundle-scope.js).
  *
- * Page numbers are on by default in Lattice and set by class and manifest, so the bundle writes Marp's own `paginate`
+ * Page numbers are on by default in Feybon and set by class and manifest, so the bundle writes Marp's own `paginate`
  * directives to match. Only the comments the engine reads as directives are touched. The slide-only `header:` /
  * `footer:` rewrite is the producers' step, tested in marp-slide-only.test.js.
  */
@@ -11,7 +11,7 @@ const { withMarpScope } = require('../../../lib/core/marp-bundle-scope');
 const { withRuntimeScriptsReport } = require('../../../lib/export/marp-bundle');
 const { render } = require('../../../lib/engine');
 
-test('Marp numbers the deck as Lattice does: on by default, a manifest or a class opts a slide out or in', () => {
+test('Marp numbers the deck as Feybon does: on by default, a manifest or a class opts a slide out or in', () => {
   const deck = '---\nmarp: true\n---\n\n<!-- _class: title -->\n\n# T\n\n---\n\n# B\n\n---\n\n<!-- _class: content no-pagination -->\n\n# N\n\n---\n\n<!-- _class: closing with-pagination -->\n\n# C\n';
   const out = withMarpScope(deck);
   assert.match(out, /^---\nmarp: true\npaginate: true\n---\n/);
@@ -28,7 +28,7 @@ test('a deck that turns numbering off keeps it off in Marp, and with-pagination 
   assert.match(out, /---\n<!-- _paginate: true -->\n\n<!-- _class: closing with-pagination -->/);
 });
 
-// The red team's and the checker's cases (2026-10-20), each a deck where Marp and Lattice disagreed.
+// The red team's and the checker's cases (2026-10-20), each a deck where Marp and Feybon disagreed.
 const pages = (deck) => {
   const out = withMarpScope(deck);
   const fm = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/.exec(out);
@@ -56,11 +56,11 @@ test('front-matter class, a running plain class, two _class lines and a quoted c
   assert.deepEqual(pages('---\nmarp: true\n---\n\n<!-- _class: "title" -->\n\n# A\n'), [false]);
 });
 
-test('every paginate: spelling Lattice reads is written the one way Marp reads', () => {
+test('every paginate: spelling Feybon reads is written the one way Marp reads', () => {
   for (const v of ['False', 'no', 'off', '0', 'false # quiet', "'false'"]) {
     assert.match(withMarpScope(`---\npagination: ${v}\n---\n\n# A\n`), /^---\npaginate: false\n---/, v);
   }
-  // The retired key is dropped, not obeyed: Lattice ignores it, so the deck numbers by default.
+  // The retired key is dropped, not obeyed: Feybon ignores it, so the deck numbers by default.
   assert.match(withMarpScope('---\npaginate: no\n---\n\n# A\n'), /^---\npaginate: true\n---/);
   assert.match(withMarpScope('---\npaginate: no\npagination: false\n---\n\n# A\n'), /^---\npaginate: false\n---/);
 });
@@ -78,7 +78,7 @@ test('a class inside a list item gets no bullet of its own', () => {
   assert.deepEqual(pages('---\nmarp: true\n---\n\n- <!-- _class: title -->\n\n# A\n'), [false]);
 });
 
-test('a retired paginate comment is dropped, since Lattice ignores it and Marp would obey it', () => {
+test('a retired paginate comment is dropped, since Feybon ignores it and Marp would obey it', () => {
   const out = withMarpScope('---\nmarp: true\n---\n\n# A\n\n<!-- _paginate: false -->\n<!-- paginate: false -->\n\n---\n\n# B\n');
   assert.doesNotMatch(out, /<!--\s*_?paginate/);
 });
@@ -99,7 +99,7 @@ test('the bundle step writes the page numbers and leaves a plain header for the 
 // comment or text on its line applies nothing in the engine; the bridge leaves it as written, and the bundle reads
 // nothing from it either.
 const { recordsToComments } = require('../../../lib/core/meta-door.mjs');
-const engineNumbers = (deck) => [...String(render(deck, {}).html).matchAll(/<section\b[^>]*>/g)].map((m) => /data-lattice-pagination="\d+"/.test(m[0]));
+const engineNumbers = (deck) => [...String(render(deck, {}).html).matchAll(/<section\b[^>]*>/g)].map((m) => /data-feybon-pagination="\d+"/.test(m[0]));
 test('a line with two comments, or a comment and text, is numbered as the engine numbers it', () => {
   for (const line of [
     '<!-- @meta{class=title} -->',
@@ -126,6 +126,6 @@ test('a deck-wide class: reaches every slide, and a slide own class adds to it i
   assert.deepEqual(pages(recordsToComments(deck)), [false, false, true, false]);
   // The same deck through the engine: which sections carry a page number.
   const html = render(deck).html;
-  const numbered = [...html.matchAll(/<section\b[^>]*>/g)].map((m) => /data-lattice-pagination="\d+"/.test(m[0]) && !/\bno-pagination\b/.test(m[0]));
+  const numbered = [...html.matchAll(/<section\b[^>]*>/g)].map((m) => /data-feybon-pagination="\d+"/.test(m[0]) && !/\bno-pagination\b/.test(m[0]));
   assert.deepEqual(numbered, [false, false, true, false], 'the engine agrees');
 });

@@ -5,8 +5,8 @@ import { BREAKS, buildDeck, clock, DECK_PACES, momentAt, SAMPLE_SLIDES, sizes, v
 import { buildTrack, ENGINE_HASH, PACE_PRESETS } from './cadenza/index';
 
 describe('the LTT demo model', () => {
-	it('writes the same file as Lattice\'s deck export (lib/core/ltt-deck.mjs) for the same narration', async () => {
-		// The page says the file it shows is the one Lattice's export would write. Hold it to that: the
+	it('writes the same file as Feybon\'s deck export (lib/core/ltt-deck.mjs) for the same narration', async () => {
+		// The page says the file it shows is the one Feybon's export would write. Hold it to that: the
 		// same slides, pace and engine through deckLtt must give back the demo's file, tails and hashes too.
 		const hex = async (t: string) =>
 			[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join('');

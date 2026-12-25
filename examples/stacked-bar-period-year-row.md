@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 size: square
-header: "Lattice · stacked-bar period names"
+header: "Feybon · stacked-bar period names"
 meta: "stacked-bar period names"
 ---
 

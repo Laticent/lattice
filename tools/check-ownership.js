@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Ownership / collision guard for the Lattice build.
+ * Ownership / collision guard for the Feybon build.
  *
- * Several Lattice layers intentionally "share shape": every theme defines
+ * Several Feybon layers intentionally "share shape": every theme defines
  * the same token names, several transformers compose on the same slide
  * class, and every layout CSS file scopes its rules under a class. That
  * shared shape is a feature — until two things claim the same name *by
@@ -22,14 +22,14 @@
  *      docs generator both key by name; a duplicate silently drops one).
  *   4. No top-level selector is defined by more than one layout's
  *      `<name>.styles.css`. Two files defining the same selector is the
- *      literal clobber: once concatenated into dist/lattice.css, the
+ *      literal clobber: once concatenated into dist/feybon.css, the
  *      later one wins silently. Intentional duplicates go in
  *      SHARED_SELECTORS. (Self-scoping under `.<name>` is encouraged but
  *      not enforced — chart layouts legitimately restyle generated
  *      mermaid / function-plot SVG classes under `section`.)
- *   5. Every base palette (a theme that `@import 'lattice'`) defines the
+ *   5. Every base palette (a theme that `@import 'feybon'`) defines the
  *      core token contract REQUIRED_THEME_TOKENS. Themes deliberately
- *      inherit most engine defaults from lattice.css `:root` and override
+ *      inherit most engine defaults from feybon.css `:root` and override
  *      selectively; only the core surface tokens are mandatory. A missing
  *      core token means the palette silently renders on engine defaults.
  *   6. Every layout variant a layout actually implements — a modifier
@@ -197,9 +197,9 @@ const VARIANT_DECL_IGNORE = new Map([
 // `chart-frame` is the wrapper the chart family applies to every chart
 // section (section.<chart>.chart-frame); it is engine chrome, present on
 // every chart regardless of variant.
-// `lat-split-cards` is the cover-cards body marker the auto-split kernel stamps on a
+// `fey-split-cards` is the cover-cards body marker the auto-split kernel stamps on a
 // reshaped (transposed-to-cards) split page — engine chrome, not an author variant, exactly
-// parallel to the `lat-split-native` cover-paginate body marker.
+// parallel to the `fey-split-native` cover-paginate body marker.
 // `print` is the deck-wide PRINT canvas mode (a color-mode sibling of dark/light),
 // stamped on every section when a deck is exported in print; a `section.print.<layout>`
 // rule (e.g. journey's print ramp re-resolution) is print-mode chrome, not an author
@@ -215,11 +215,11 @@ const VARIANT_DECL_IGNORE = new Map([
 // rule is how a layout lets that deck-wide finish layer through its own fills — split-panel and
 // split-compare stop flooding their panels over it — which is the register's chrome, not an
 // author variant of the layout, on the same footing as `print`.
-// `lattice-exporting` is the Studio raster's export class: drawing-board-export.js stamps it on
+// `feybon-exporting` is the Studio raster's export class: drawing-board-export.js stamps it on
 // each section it rasterizes (html-to-image clones only the section), and base.finish.css swaps
 // the clear layer's blur for a mask under it. A split panel's own clear layer follows the same
-// swap, so `section.split-panel.finish.lattice-exporting` is export chrome, not an author variant.
-const STRUCTURAL_ROOT_CLASSES = new Set(['chart-frame', 'lat-split-cards', 'lat-split-native', 'print', 'form', 'finish', 'lattice-exporting']);
+// swap, so `section.split-panel.finish.feybon-exporting` is export chrome, not an author variant.
+const STRUCTURAL_ROOT_CLASSES = new Set(['chart-frame', 'fey-split-cards', 'fey-split-native', 'print', 'form', 'finish', 'feybon-exporting']);
 
 // Search tags that legitimately apply to exactly ONE layout — a
 // genuinely-unique idiom or material with no sibling that shares it
@@ -242,7 +242,7 @@ const SINGLETON_TAGS = new Set([
 
 // Core token contract every base palette must define directly. These are
 // the surface tokens the portal and base layout consume without an engine
-// fallback; everything else a theme may inherit from lattice.css `:root`.
+// fallback; everything else a theme may inherit from feybon.css `:root`.
 const REQUIRED_THEME_TOKENS = Object.freeze([
   '--bg', '--bg-alt', '--border',
   // Both halves of the muted tier (#1715). `--muted-mark` is here for the same reason
@@ -582,7 +582,7 @@ function parseThemeTokens(css) {
 // drifted (95 vs 91), with `carta` missing from both.
 //
 // Scope used to be inferred three different, non-nested ways (this function's
-// `@import 'lattice'` predicate → 14 files; `checkCatInkDeclared`'s per-file
+// `@import 'feybon'` predicate → 14 files; `checkCatInkDeclared`'s per-file
 // `--cat-1-edge` heuristic → 15; `derive-cat-ink.js`'s → 15) plus five hardcoded
 // name arrays. `carta` fell out of two of them entirely and was gated by neither.
 // Now it is declared once and read everywhere. See
@@ -814,7 +814,7 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
     if (cssText === undefined) continue; // G1 owns the orphan
     const css = stripComments(cssText);
     // EVERY import, not just the first. Reading only the first let a second
-    // `@import 'carbone';` sit under `@import 'lattice';` and pull in an entirely
+    // `@import 'carbone';` sit under `@import 'feybon';` and pull in an entirely
     // different palette with the gate green — the declaration would be true about the
     // line it named and silent about the one that mattered.
     // `\s*` (not `\s+`) and comment-stripped: the dist palettes ship the import
@@ -842,8 +842,8 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
     }
 
     if (m.role === 'base') {
-      if (imp !== 'lattice') {
-        errors.push(`theme "${name}" declares role "base" but @imports ${shown} — a base palette extends the engine ('lattice').`);
+      if (imp !== 'feybon') {
+        errors.push(`theme "${name}" declares role "base" but @imports ${shown} — a base palette extends the engine ('feybon').`);
       }
       if (m.extends !== undefined) {
         errors.push(`theme "${name}" declares role "base" and an \`extends\` — a base palette extends the engine, not another theme. Drop \`extends\`.`);
@@ -883,7 +883,7 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
       errors.push(`theme "${name}" is listed in the palette picker but declares no \`order\` — menu position is curated (the brand group leads with indaco, not alphabetically), so it cannot be derived.`);
     }
     // A base palette's picker group. THEME 1.0 moved `tier` out of the public contract (spec/PALETTE-1.0.md §5: a
-    // reader ignores it), so the schema no longer requires it; Lattice's own catalog still does. Without it, a base
+    // reader ignores it), so the schema no longer requires it; Feybon's own catalog still does. Without it, a base
     // palette falls out of CURATED and MORE_THEMES (tools/build-theme-catalog.js), out of the picker, and StudioShell
     // resets every visitor sitting on it, with every gate green.
     if (m.role === 'base' && m.tier === undefined) {
@@ -927,7 +927,7 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
 // `dist/palettes-min/<name>-min.css`), and Marpit THROWS without the
 // directive — where a missing `@size` merely degraded to the default box. Identity
 // has to travel with the bytes; geometry did not. The package also exports the source file as
-// `@laticent/lattice/palettes/<name>.palette.css` (#3776), the form `addThemes` registers.
+// `@laticent/feybon/palettes/<name>.palette.css` (#3776), the form `addThemes` registers.
 // See engineering/decisions/2026-08-16-theme-identity-ownership.md.
 const THEME_DIRECTIVE_RE = /@theme\s+([A-Za-z0-9_-]+)/;
 function checkThemeIdentity(errors, themesDir = THEMES_DIR) {
@@ -939,7 +939,7 @@ function checkThemeIdentity(errors, themesDir = THEMES_DIR) {
     if (!declared) {
       errors.push(
         `palettes/${fileName}/${fileName}.css declares no \`@theme\`. The file is a published export ` +
-        `(\`@laticent/lattice/palettes/${fileName}.css\`) that README.md calls a Marp theme file, and ` +
+        `(\`@laticent/feybon/palettes/${fileName}.css\`) that README.md calls a Marp theme file, and ` +
         `Marp throws without the directive. Add \`/* @theme ${fileName} */\` as the first line.`,
       );
       continue;
@@ -962,13 +962,13 @@ function checkThemeIdentity(errors, themesDir = THEMES_DIR) {
   }
 
   // The engine base is not in palettes/, but it is registered by name like any other
-  // theme (`@import 'lattice'` resolves against it), so its directive is load-bearing too.
+  // theme (`@import 'feybon'` resolves against it), so its directive is load-bearing too.
   const baseCss = fs.readFileSync(path.join(ROOT, 'lib', '_theme.css'), 'utf8');
   const baseName = THEME_DIRECTIVE_RE.exec(baseCss)?.[1];
-  if (baseName !== 'lattice') {
+  if (baseName !== 'feybon') {
     errors.push(
-      `lib/_theme.css declares \`@theme ${baseName ?? '(nothing)'}\` — it must be \`lattice\`. ` +
-      `Every palette says \`@import 'lattice'\`, and that import resolves against this name; ` +
+      `lib/_theme.css declares \`@theme ${baseName ?? '(nothing)'}\` — it must be \`feybon\`. ` +
+      `Every palette says \`@import 'feybon'\`, and that import resolves against this name; ` +
       `change it and all 32 palettes silently collapse to scaffold-only CSS.`,
     );
   }
@@ -1060,7 +1060,7 @@ function checkFinishPackages(errors, { root = ROOT, css = FINISH_CSS } = {}) {
 // `ThemeStore.add(name, css)` takes identity as an argument. The one-argument
 // `add(css)` form recovers it from `@theme` and survives only for external
 // consumers of the published `./engine` export and the documented
-// `window.LatticePlayground.addThemes` API.
+// `window.FeybonPlayground.addThemes` API.
 //
 // In-repo callers must pass the name, because they all HAVE it — the fetcher
 // fetched by name, the Studio serialized with one, a shared payload carries
@@ -1074,7 +1074,7 @@ function checkFinishPackages(errors, { root = ROOT, css = FINISH_CSS } = {}) {
 // skip: the sanction list already had a staleness check while the root list did
 // not, so a renamed directory would have quietly dropped coverage to zero while
 // the gate kept reporting OK — the asymmetry exactly backwards.
-const THEME_REG_ROOTS = ['lib', 'docs/src', 'tools', 'lattice.js'];
+const THEME_REG_ROOTS = ['lib', 'docs/src', 'tools', 'feybon.js'];
 // `test/**` is deliberately OUT of scope: ~30 suites construct engines with bare
 // CSS to exercise the legacy path itself, and gating them would mean rewriting the
 // tests that PROVE the legacy path still works. Stated here because the omission is
@@ -1091,10 +1091,10 @@ const SANCTIONED_UNNAMED_THEME_REGISTRATIONS = [
        + 'bare-CSS shape working for external consumers.',
   },
   {
-    file: 'lattice.js',
+    file: 'feybon.js',
     why: 'ONLY under the `--css` / positional layout-CSS override, where the caller substitutes '
        + 'their own engine stylesheet and its identity is genuinely whatever it declares. The '
-       + 'DEFAULT path constructs `dist/lattice.css` itself and now passes `{ name: \'lattice\' }`.',
+       + 'DEFAULT path constructs `dist/feybon.css` itself and now passes `{ name: \'feybon\' }`.',
   },
 ];
 
@@ -1506,7 +1506,7 @@ function checkLayoutCss(manifests, errors) {
     if (comps.size > 1 && !SHARED_SELECTORS.has(sel)) {
       errors.push(
         `selector "${sel}" is defined by multiple layouts (${[...comps].join(', ')}). ` +
-        `Concatenated into dist/lattice.css, the later layout's rule silently clobbers the earlier. ` +
+        `Concatenated into dist/feybon.css, the later layout's rule silently clobbers the earlier. ` +
         `If the shared rule is intentional, add the selector to SHARED_SELECTORS in tools/check-ownership.js.`,
       );
     }
@@ -1572,7 +1572,7 @@ const RETIRED_TOKEN_NAMES = new Set(TOKEN_CROSSWALK.map((p) => `--${p.old}`));
  * slide `<section>` — but the rewrite only touches a `:root` preceded by a combinator
  * or start-of-string, so in `:root:root` the SECOND one survives literally:
  *
- *   :root:root { --x: red }  ->  article.lattice > :where(section):not([\20 root]):root
+ *   :root:root { --x: red }  ->  article.feybon > :where(section):not([\20 root]):root
  *
  * That trailing `:root` needs the `<section>` to be the document root. It never matches.
  * So `(:root){2,}` is INERT on every packed path — the Studio, the docs Playground, the
@@ -1647,7 +1647,7 @@ function selectorParts(sel) {
  *
  * `ANY part is a repeated :root` was the first cut and it was wrong in the worse direction —
  * a FALSE POSITIVE that blocks a theme whose token demonstrably paints. `:root:root, section`
- * packs to `…:not([\20 root]):root, article.lattice > section`: the first arm never matches,
+ * packs to `…:not([\20 root]):root, article.feybon > section`: the first arm never matches,
  * the second one matches every slide. The gate told the author the declaration was inert and
  * "falls back to the engine default", which is the opposite of what the browser does.
  *
@@ -1853,7 +1853,7 @@ const SANCTIONED_MONO_FONTS = [
   },
   {
     file: 'lib/plugins/code/code.styles.css',
-    selector: 'section :where(pre).lat-code',
+    selector: 'section :where(pre).fey-code',
     count: 2,
     why: 'the code panel every fenced block sits on, on any slide, and its `@code{title=…}` bar: a '
        + 'file name is text a reader transcribes, so it stays in the code voice.',
@@ -1868,7 +1868,7 @@ const SANCTIONED_MONO_FONTS = [
   },
   {
     file: 'lib/plugins/mermaid/mermaid.styles.css',
-    selector: 'data-lattice-settle',
+    selector: 'data-feybon-settle',
     count: 1,
     why: 'mermaid source that has not rendered yet — still source, briefly visible.',
   },
@@ -2030,7 +2030,7 @@ const SANCTIONED_MARGINS = [
   {
     file: 'lib/plugins/pills/pills.styles.css',
     value: '0.22em',
-    why: 'outer breathing room for an INLINE PILL (`.lat-pill[data-shape]`). Padding is not '
+    why: 'outer breathing room for an INLINE PILL (`.fey-pill[data-shape]`). Padding is not '
        + 'an alternative — measured on one pill, `padding-inline:1.2em` grew the CHROME from '
        + '58.9px to 73.3px and produced 0px of outside space; it enlarges the box rather than '
        + 'separating it from the words. TWO no-margin alternatives were built and measured, '
@@ -2054,14 +2054,14 @@ const SANCTIONED_MARGINS = [
   {
     file: 'lib/plugins/checks/checks.styles.css',
     value: '0.22em',
-    why: 'the same horizontal breathing room for an INLINE CHECK (`.lat-state`; moved here from '
+    why: 'the same horizontal breathing room for an INLINE CHECK (`.fey-state`; moved here from '
        + 'base.modifiers.css with the rest of the check\'s drawing, unchanged), which '
        + 'needs its own entry because this allowlist consumes one declaration per entry. On '
        + 'the disc the case against padding is plainer than on the pill: the box is a fixed '
        + '1em square with `box-sizing:border-box`, so `padding-inline` shrinks the CIRCLE '
        + 'rather than moving it off the text, and a transparent border inflates it (measured '
        + 'with the pill above). The `::before` alternative is unavailable here for a second '
-       + 'reason — `.lat-state::after` already carries the mark mask, and the ring is a '
+       + 'reason — `.fey-state::after` already carries the mark mask, and the ring is a '
        + '`box-shadow` on the element, so the paint model has no spare layer. Horizontal-only, '
        + 'same as above.'
   },
@@ -2071,19 +2071,19 @@ const SANCTIONED_MARGINS = [
 // The slide box belongs to the DECK, not to a layout. The geometry has one
 // source: the `size:` front-matter directive resolves through resolveSize() to
 // a named `@size` (hd 1280x720, square 1080x1080, …), which every render path
-// then pins onto the section — the engine scaffold as `article.lattice > section`
+// then pins onto the section — the engine scaffold as `article.feybon > section`
 // (lib/engine/css.js), the PDF/HTML export as
-// `section[data-lattice-slide] { width/height !important }`
-// (lattice.js), the live preview via its own frame CSS. A layout
+// `section[data-feybon-slide] { width/height !important }`
+// (feybon.js), the live preview via its own frame CSS. A layout
 // that also sizes the section element is a second, competing source of truth
 // for a value the deck already decided, and the paths do NOT agree on who wins.
 //
 // That is not a theoretical hazard. `section.premise { height: 100% }` shipped
 // in #1207. The export was unharmed only because the emulator's rule carries
-// `!important`. In the live Playground it resolved against `article.lattice`, whose
+// `!important`. In the live Playground it resolved against `article.feybon`, whose
 // inline height the preview's fit() routine sets to the height of the WHOLE
 // FILMSTRIP — so the section became as tall as every slide stacked together.
-// Measured on the real Playground at 390px: section 2517px === .lattice 2517px,
+// Measured on the real Playground at 390px: section 2517px === .feybon 2517px,
 // against ~667px of actual content. lib/runtime/index.js stampOrientation() then
 // read that 1280x2517 box (aspect 0.51) as portrait and applied the portrait
 // type scale (--fs-h1 9.05x vs landscape 5x) to a landscape slide. Every CI gate
@@ -2173,7 +2173,7 @@ function sectionBoxOffenses(css) {
  * (`section.foo .card`, `section.foo > *`, `section.foo::before`).
  *
  * A bare `section` counts, and is the WORST case rather than an edge case: a
- * theme is packTheme-scoped to `article.lattice > section`, exactly the scaffold's
+ * theme is packTheme-scoped to `article.feybon > section`, exactly the scaffold's
  * own specificity but emitted after it, so it would silently re-box every slide
  * in every deck.
  */
@@ -2230,7 +2230,7 @@ const SANCTIONED_SECTION_BOXES = [
   // box (engineering/decisions/2026-06-21-fluid-box-viewer-design.md). This is a
   // VIEW MODE redefining the deck's own geometry, not a layout competing with
   // it — and it is inert by construction: every rule is gated on
-  // `:root[data-lattice-view="fluid"]`, which only the fluid viewer sets, so no
+  // `:root[data-feybon-view="fluid"]`, which only the fluid viewer sets, so no
   // normal deck, gallery, or export render ever matches it.
   { file: 'lib/base/base.fluid-view.css', decl: 'height: 100dvh !important' },
   { file: 'lib/base/base.fluid-view.css', decl: 'min-height: 100svh' },
@@ -2263,8 +2263,8 @@ function checkSectionBoxOwnership(errors) {
       `${o.file}: \`${o.selector}\` sets \`${o.decl}\` on the SECTION element. The slide box belongs ` +
       `to the deck — the \`size:\` directive resolves to a named \`@size\` and each render path pins ` +
       `it onto the section itself. A layout-level box is a competing source of truth, and the paths ` +
-      `disagree on who wins: the export survives only because lattice.js uses \`!important\`, ` +
-      `while in the live Playground a percentage resolves against \`article.lattice\` — whose height is the ` +
+      `disagree on who wins: the export survives only because feybon.js uses \`!important\`, ` +
+      `while in the live Playground a percentage resolves against \`article.feybon\` — whose height is the ` +
       `whole FILMSTRIP — so the slide silently stops clipping and the runtime then mis-stamps ` +
       `data-orientation from the wrong aspect (#1207). Invisible to golden-diff, which only compares ` +
       `PDFs. Place content with align-items/justify-content/padding, or scope the size to a descendant.`,
@@ -2305,9 +2305,9 @@ const SIZE_FREE_ROOTS = ['palettes', 'lib'];
 // Marp-facing artifacts that MUST carry the stamped table. `dist/marp-kit` is
 // built on demand (`npm run marp-kit:build`), so it is checked when present.
 const SIZE_STAMPED_ARTIFACTS = [
-  'dist/lattice.css',
-  'dist/lattice-min.css',
-  'dist/marp-kit/lattice-min.css',
+  'dist/feybon.css',
+  'dist/feybon-min.css',
+  'dist/marp-kit/feybon-min.css',
 ];
 function checkSizeRegistryOwnership(errors) {
   const { SIZES } = require('../lib/core/sizes');
@@ -3013,13 +3013,13 @@ function checkReadingRole(errors) {
 
 // ─── No hand-rolled pill (pills plugin note, engineering/decisions/2026-10-17-pills-plugin.md §4.4) ──
 // THE RULE: the pills plugin owns the pill's rendering AND styling, so no stylesheet outside
-// `lib/plugins/pills/` reads a `--pill-*` or `--lat-pill-*` token. A layout that wants a pill
-// authors one (`{…}` in backticks) and passes color/size/case through the `--lat-pill-*` interface
+// `lib/plugins/pills/` reads a `--pill-*` or `--fey-pill-*` token. A layout that wants a pill
+// authors one (`{…}` in backticks) and passes color/size/case through the `--fey-pill-*` interface
 // properties the plugin documents; reading the plugin's own tokens is how a second pill got
 // painted by hand fifteen times. Token FILES (`*.tokens.css`, where `--pill-*` is defined) and
 // generated CSS (its source is counted) are exempt.
 //
-// WHAT IS COUNTED: every `var(--pill-…)` / `var(--lat-pill-…)` per stylesheet under lib/,
+// WHAT IS COUNTED: every `var(--pill-…)` / `var(--fey-pill-…)` per stylesheet under lib/,
 // comments stripped. The allowlist is the measured starting point and only shrinks: each entry
 // names why the read still exists, and the commit that removes the site lowers or deletes it.
 // The gate fails both ways, like the reading-role gate: a count above its entry (a new hand-rolled
@@ -3040,9 +3040,9 @@ const SANCTIONED_PILL_READS = [
   },
 ];
 
-/** `var(--pill-*)` / `var(--lat-pill-*)` reads in one stylesheet, comments stripped. */
+/** `var(--pill-*)` / `var(--fey-pill-*)` reads in one stylesheet, comments stripped. */
 function pillReadsIn(css) {
-  return (stripComments(css).match(/var\(\s*--(?:lat-)?pill-[a-z0-9-]+/g) || []).length;
+  return (stripComments(css).match(/var\(\s*--(?:fey-)?pill-[a-z0-9-]+/g) || []).length;
 }
 
 /** Errors for `counts` (`[{ file, n }]`) judged against `sanctions`. */
@@ -3056,7 +3056,7 @@ function handRolledPillFindings(counts, sanctions) {
       errors.push(
         `${c.file} reads a \`--pill-*\` token ${c.n} time(s), ${s ? `${s.count} sanctioned` : 'none sanctioned'}. ` +
         'The pills plugin owns the pill: author `{…}` in backticks and pass color/size/case through ' +
-        '`--lat-pill-edge` / `-bg` / `-ink` / `-scale`. If a read is provably needed, add or raise its ' +
+        '`--fey-pill-edge` / `-bg` / `-ink` / `-scale`. If a read is provably needed, add or raise its ' +
         'SANCTIONED_PILL_READS entry in tools/check-ownership.js with the reason.',
       );
     }
@@ -3387,7 +3387,7 @@ function checkTypeSizeModifiers(errors) {
 //
 //   (b) BODY SHEETS ONLY — `padding` (or a `padding-*` longhand) on a rule whose
 //       subject is a known BODY element: `.chart-body`, a drawn plugin figure
-//       (`[data-lattice-figure]`, or the Mermaid plugin's own `.mermaid` / `.mermaid-svg`).
+//       (`[data-feybon-figure]`, or the Mermaid plugin's own `.mermaid` / `.mermaid-svg`).
 //       This is the easiest wrong move of all — "inset the chart a bit more" is
 //       spelled `padding` by anyone who has not read design/forms.md §6.1 — and
 //       (a) cannot see it, because a container-unit subtraction in `padding` is
@@ -3417,7 +3417,7 @@ const SANCTIONED_STAGE_INSETS = [
   {
     file: 'lib/plugins/mermaid/mermaid.styles.css',
     prop: 'padding-bottom',
-    value: 'var(--sp-sm) (on `[data-lattice-figure]:has(+ .mermaid-error)`)',
+    value: 'var(--sp-sm) (on `[data-feybon-figure]:has(+ .mermaid-error)`)',
     why: 'The gap between a failed diagram and the parser-error block beneath it. It '
       + 'cannot be a `margin-top` on the error block — HARD RULE #20, and that block is '
       + 'bordered and filled, so a margin there bleeds its fill and cannot be measured. It '
@@ -3432,10 +3432,10 @@ const SANCTIONED_STAGE_INSETS = [
 
 // The body elements the Forms inset rule governs — the boxes that dock in a stage
 // cell. Adding one here is how a newly-migrated layout joins check (b). A drawn
-// plugin figure is found by the host's MARKER, `[data-lattice-figure]` (plugin-system
+// plugin figure is found by the host's MARKER, `[data-feybon-figure]` (plugin-system
 // phase D), which is what engine CSS outside lib/plugins selects it by; the plugin's own
 // output classes stay listed for its own stylesheet.
-const INSET_BODY_SELECTORS = ['.chart-body', '.mermaid-svg', '.mermaid', '[data-lattice-figure]'];
+const INSET_BODY_SELECTORS = ['.chart-body', '.mermaid-svg', '.mermaid', '[data-feybon-figure]'];
 
 /**
  * Blank out `var(--name)` references, keeping the parens balanced and the length
@@ -3531,7 +3531,7 @@ function offendingBodyPadding(css) {
     const subjectsBody = INSET_BODY_SELECTORS.some((sel) => (sel.startsWith('[')
       ? subjectAttrs.has(sel.slice(1, -1))
       : subjectClasses.has(sel.slice(1))));
-    // `figure` the ELEMENT, not the word: `[data-lattice-figure]` names a body, not the projection.
+    // `figure` the ELEMENT, not the word: `[data-feybon-figure]` names a body, not the projection.
     if (subjectsBody && !/\.canvas|(?<![\w-])figure(?![\w-])/.test(selector)) {
       for (const d of block.split(';')) {
         const [prop, ...rest] = d.split(':');
@@ -3852,14 +3852,14 @@ function checkZPlanes(errors) {
 // one file in `@layer` while the rest stay unlayered springs the rule-3 trap
 // (unlayered beats layered regardless of specificity) → the layered rule silently
 // loses; Phase 3.5b broke 100% of canary pages this way. Full activation is VETOED
-// while export-to-Marp ships marp-core's unlayered scaffold Lattice cannot wrap
+// while export-to-Marp ships marp-core's unlayered scaffold Feybon cannot wrap
 // (engineering/decisions/2026-06-18-layer-activation-scope.md, R-PATH). So the
 // invariant is: engine CSS admits NO layer blocks. Budget 0 + an (empty) allowlist,
 // same shape as #20/#3 — a new block fails; a sanction matching nothing ALSO fails.
 // Scans lib/ source AND the built dist bundle (catches vendored KaTeX + JS-generated
 // blocks the lib walk never sees), matching named + anonymous `@layer{}` and
 // `@import … layer()` — the three ways a layered rule actually reaches a browser.
-const { OUTPUT: LATTICE_BUNDLE, LAYER_DECLARATION } = require('./build-css');
+const { OUTPUT: FEYBON_BUNDLE, LAYER_DECLARATION } = require('./build-css');
 const BUILD_CSS_SRC = path.join(ROOT, 'tools', 'build-css.js');
 
 // The canonical layer order (names only). The gate asserts LAYER_DECLARATION parses
@@ -3873,7 +3873,7 @@ const CANONICAL_LAYER_ORDER = [
 // learns the layers are inert (Part B). Kept in sync with build-css.js LAYER_INERT_NOTE.
 // ── Math renderer parity (HARD RULE #1 — one source of truth across render paths) ──
 //
-// Lattice typesets with KaTeX; marp-core typesets with MathJax. A deck taken
+// Feybon typesets with KaTeX; marp-core typesets with MathJax. A deck taken
 // through export-to-Marp or the copy-and-go kit therefore arrives with a
 // DIFFERENT DOM for the same `$$…$$`, and the two structures map 1:1:
 //
@@ -3981,7 +3981,7 @@ function checkMathRendererParity(errors) {
     const top = remaining.slice(0, 5).map((o) => `${o.file}: \`${o.selector}\``).join('; ');
     errors.push(
       `${remaining.length} engine CSS selector(s) style KaTeX without a MathJax counterpart. `
-      + 'Lattice renders KaTeX, marp-core renders MathJax, so a rule naming only `.katex` / '
+      + 'Feybon renders KaTeX, marp-core renders MathJax, so a rule naming only `.katex` / '
       + '`.katex-display` engages on one surface and silently does nothing on the other. Pair it: '
       + '`.katex-display` ↔ `mjx-container[display="true"]`, `.katex` ↔ `mjx-container` '
       + '(see lib/layouts/math/math/math.styles.css). If a rule is deliberately KaTeX-only, '
@@ -3996,7 +3996,7 @@ function checkMathRendererParity(errors) {
   }
 }
 
-const LAYER_INERT_SENTINEL = 'LATTICE-LAYERS-INERT';
+const LAYER_INERT_SENTINEL = 'FEYBON-LAYERS-INERT';
 
 const LAYER_BLOCK_BUDGET = 0;
 
@@ -4033,13 +4033,13 @@ function checkCascadeLayers(errors) {
     const rel = relPosix(ROOT, file);
     for (const opener of layerBlocksIn(readCssSource(file))) offenses.push({ file: rel, opener });
   }
-  if (fs.existsSync(LATTICE_BUNDLE)) {
+  if (fs.existsSync(FEYBON_BUNDLE)) {
     // Backstop for openers from non-lib sources (vendored KaTeX, JS-generated
     // blocks); a lib opener mirrored into dist is attributed to its lib file, not
     // double-counted.
     const libOpeners = new Set(offenses.map((o) => o.opener));
-    const rel = relPosix(ROOT, LATTICE_BUNDLE);
-    for (const opener of layerBlocksIn(fs.readFileSync(LATTICE_BUNDLE, 'utf8'))) {
+    const rel = relPosix(ROOT, FEYBON_BUNDLE);
+    for (const opener of layerBlocksIn(fs.readFileSync(FEYBON_BUNDLE, 'utf8'))) {
       if (!libOpeners.has(opener)) offenses.push({ file: rel, opener });
     }
   }
@@ -4266,7 +4266,7 @@ function listRepoTextFiles(dir = ROOT, out = []) {
     const p = path.join(dir, e.name);
     const rel = relPosix(ROOT, p);
     // The emulator writes an .html sibling beside every PDF it renders
-    // (lattice.js:2752, unconditional — no flag suppresses it), and
+    // (feybon.js:2752, unconditional — no flag suppresses it), and
     // examples/**/*.html is gitignored (.gitignore:56-57). Same local-only
     // false-red class as playground/v below: a clean checkout and CI never have
     // these; any tree that previewed an example deck does, at ~375 hits for one
@@ -4280,7 +4280,7 @@ function listRepoTextFiles(dir = ROOT, out = []) {
     // still exits 0). This rule is deliberately redundant with it, because it
     // does not depend on the deck's .md surviving beside its render — a renamed
     // or deleted deck strands the sidecar, and an explicit
-    // `npx lattice <deck> examples/x.html` never had a sibling at all.
+    // `npx @laticent/feybon <deck> examples/x.html` never had a sibling at all.
     if (/^examples[/\\].*\.html$/.test(rel)) continue;
     if (e.isDirectory()) {
       if (US_SKIP_DIRS.has(e.name)) continue;
@@ -4410,7 +4410,7 @@ const { shapeGlyphRe, stripFencedCode, shapeGlyphAdvice } = require('../lib/core
 // `discoverDecks`). Kept in step deliberately: the gate and `lint:deck --all`
 // disagreeing about what counts as a deck is how a file ends up governed by
 // neither, which is exactly what happened — examples/split-envelope.md carries
-// no `marp: true` (Lattice is the engine; the key is optional), so a
+// no `marp: true` (Feybon is the engine; the key is optional), so a
 // front-matter-only test skipped it while the linter warned on it.
 const GLYPH_DECK_ROOTS = Object.freeze([
   'examples/', 'exemplars/', 'test/integration/baseline-decks/',
@@ -4916,7 +4916,7 @@ function ruleRanges(css, from = 0, out = [], depth = 0) {
 
 /**
  * True for a `:root` block the EXPORT PATH actually parses. `parsePaletteVars`
- * (lattice.js) matches `/:root\s*\{/`, so `:root` must sit immediately
+ * (feybon.js) matches `/:root\s*\{/`, so `:root` must sit immediately
  * before the brace: `:root {` and `:root:root {` qualify, `:root, section {` and
  * `:where(:root) {` do NOT — the reader never sees them. The gate used to treat all
  * four as equivalent, which is MORE PERMISSIVE THAN THE READER IT MODELS: 12 tokens
@@ -5487,13 +5487,13 @@ function checkAdaptDeclarations(manifests, errors) {
   // the whole square tier was silently inert. Matching the attribute (not the
   // at-rule) is what keeps this gate seeing real reflow.
   const FAMILY_REFLOW = /\[data-family\s*=/;
-  // The TEXT-ROOM rule (lib/base/base.elements.css, beside `container-name: lattice`): a width
+  // The TEXT-ROOM rule (lib/base/base.elements.css, beside `container-name: feybon`): a width
   // query on the slide in `em` of its body size, which reflows by the characters a line holds.
   // It is not the retired aspect-ratio query: a width in `em` is exactly the content-box
   // measure #1218 found unsuitable for SHAPE and is the right one for TEXT. A layout that
   // moved its family rules onto it still ships per-box layouts, so it counts as CSS reflow
   // (engineering/decisions/2026-10-28-fit-everywhere-model.md §13).
-  const TEXT_ROOM_REFLOW = /@container\s+lattice\s*\(\s*width\s*</;
+  const TEXT_ROOM_REFLOW = /@container\s+feybon\s*\(\s*width\s*</;
   // The shared chart-frame CSS carries a family reflow rule that restructures
   // `.chart-body` on tall boxes for EVERY chart-frame member — so a chart's reflow
   // can live there, not in its own styles.css. The anti-drift rule must see it, or a
@@ -5531,7 +5531,7 @@ function checkAdaptDeclarations(manifests, errors) {
     if (hasContainerReflow && mode !== 'reflow') {
       errors.push(
         `${m.name}: declares adapt.mode "${mode}" but its CSS uses \`[data-family=…]\` ` +
-        `or a text-room \`@container lattice (width < …)\` rule (box reflow) — must be "reflow". ` +
+        `or a text-room \`@container feybon (width < …)\` rule (box reflow) — must be "reflow". ` +
         `Fix the manifest or remove the rule.`,
       );
     }
@@ -5579,7 +5579,7 @@ function checkAdaptDeclarations(manifests, errors) {
     const mermaidReflow = /```\s*mermaid/i.test(`${m.skeleton || ''}\n${m.sample || ''}`);
     // A carousel RESHAPE recipe is the fourth mechanism, and it is box-conditional by
     // construction: auto-split is skipped outright on a landscape @size
-    // (lattice.js `AUTOSPLIT_APPLIES`), so a `split.strategy` fires only on
+    // (feybon.js `AUTOSPLIT_APPLIES`), so a `split.strategy` fires only on
     // square/tall/strip. `table` is the case — a wide read-across table cannot
     // paginate out of HORIZONTAL overflow, so `cover-cards` transposes each row into a
     // card with the column headers as labeled fields. That is "the box is
@@ -5597,7 +5597,7 @@ function checkAdaptDeclarations(manifests, errors) {
     if (mode === 'reflow' && !cssReflow && !transformReflow && !mermaidReflow && !splitReflow && !paneReflow) {
       errors.push(
         `${m.name}: declares adapt.mode "reflow" but ships NONE of the reflow mechanisms — ` +
-        `no \`[data-family=…]\`/\`[data-orientation=…]\`/text-room \`@container lattice (width < …)\` CSS, no orientation-branching ` +
+        `no \`[data-family=…]\`/\`[data-orientation=…]\`/text-room \`@container feybon (width < …)\` CSS, no orientation-branching ` +
         `*.transform.js, no mermaid reorient, no carousel \`split.strategy\` reshape. ` +
         `It has one composition and paints it in every ` +
         `box, while the manifest tells authoring agents it adapts. Either ship the reflow, or ` +
@@ -6271,7 +6271,7 @@ const SANITIZE_CALL = /sanitizeSlideHtml\s*\(/;
 // A preview builder assembles ONE document out of TWO caller-influenced strings, and
 // until 2026-08-17 this gate only knew about the second:
 //
-//     '…<style id="lattice-theme">' + themeCss + '</style></head><body>' + slideHtml
+//     '…<style id="feybon-theme">' + themeCss + '</style></head><body>' + slideHtml
 //                                     ^ STYLE_SINK_MARKER                  ^ SANITIZE_CALL
 //
 // The stylesheet channel is a script-execution path in its own right. A `<style>`
@@ -6306,7 +6306,7 @@ const DOC_ASSEMBLER_MARKER = /<!doctype html/i;
 // HTML document a human then opens. A root is a directory or a single file.
 //
 // It shipped as `docs/src` alone, and that was half the class: the CLI export pipeline
-// assembles the same document from the same caller CSS (`lattice.js`'s `htmlDoc`
+// assembles the same document from the same caller CSS (`feybon.js`'s `htmlDoc`
 // scaffold takes a `--css` layout sheet and a theme file, both caller-supplied by
 // construction) and was not scanned at ALL, so the same breakout could recur there in
 // silence. Measured over the repo, the marker selects 2 files outside `docs/src` under
@@ -6325,7 +6325,7 @@ const DOC_ASSEMBLER_MARKER = /<!doctype html/i;
 //
 // Widening this set widens HARD RULE #22. Its test pins the set by value, so it cannot
 // move without saying so out loud.
-const DOC_STYLE_SINK_ROOTS = ['docs/src', 'lib/export', 'lattice.js'];
+const DOC_STYLE_SINK_ROOTS = ['docs/src', 'lib/export', 'feybon.js'];
 // A document assembler that legitimately does not call the sanitizer, with the reason.
 // Same anti-rot shape as the other allowlists: a stale entry fails.
 //
@@ -6414,7 +6414,7 @@ const SANCTIONED_RUNTIME_MARKUP_SINKS = [
       'OURS — the video plugin\'s own figure (`figureHtml`, lib/plugins/video/video.inline.js, the markup the engine draws), parsed into ' +
       'a DETACHED <template> and put in the place of a lone `@video{…}` span on a Marp render. Its input is a record that came from the ' +
       'deck\'s MARKDOWN (marp-cli\'s config engine, lib/plugins/video/shared/video-marp-engine.js, or the saved deck file in the VS Code ' +
-      'preview), never from the page: a span is drawn only when its text is a record the Markdown holds, outside `[data-lattice-plugin]` ' +
+      'preview), never from the page: a span is drawn only when its text is a record the Markdown holds, outside `[data-feybon-plugin]` ' +
       '(spec/LPM.md §10). `read` parses it with Segno and matches the PARSED host against the provider table; `figureHtml` escapes every ' +
       'author string (`esc`/`escAttr`) and writes the address only as the provider row\'s own watch URL. Pinned by ' +
       'test/unit/plugins/video-marp-records.test.js and test/integration/export/marp-kit-video.test.js.',
@@ -6581,7 +6581,7 @@ const SANCTIONED_RUNTIME_MARKUP_SINKS = [
 const SANCTIONED_PROVIDER_ATTRIBUTE_WRITERS = [
   {
     file: 'lib/engine/slides.js',
-    why: 'THE host apply step (`lattice_directives_apply`): writes `data-<key>` for each APPLIED_DIRECTIVES key only, ' +
+    why: 'THE host apply step (`feybon_directives_apply`): writes `data-<key>` for each APPLIED_DIRECTIVES key only, ' +
       'after the internal reader validated every value by type (lib/core/meta-internal.mjs `readInternal`).',
   },
 ];
@@ -6924,7 +6924,7 @@ function checkE2ESleeps(errors, e2eDir = path.join(ROOT, 'docs', 'e2e'), sanctio
 // never one in a comment, a string or a regex. A template's `${…}` parts are not counted (a name or a number is
 // the reader's own content); a literal inside one is checked on its own. OUT OF REACH, and so discipline: text
 // held in a variable or constant (`notify(out.note)`, `STALE_NOTICE`), a raiser under another name or an event
-// (`lattice:notify-action`), and the `description` line under a message. One known blind spot of the scanner: an
+// (`feybon:notify-action`), and the `description` line under a message. One known blind spot of the scanner: an
 // apostrophe or backtick in JSX TEXT (`<p>Don't</p>`) reads as a string opening, which can hide a later call on that line.
 const NOTICE_COPY_LIMIT = 60;
 // The raisers a literal is checked under: lib/notify.ts's three, and read-aloud's `voiceNotice`, which forwards to them.
@@ -7139,10 +7139,10 @@ const DIAGRAM_SCOPE_SAFE_SELECTOR = new RegExp(`^(?:(?::root)+|section${CLASS_OR
 
 function diagramTokenClosure() {
   const { diagramThemeTokens } = require('../lib/plugins/mermaid/shared/mermaid-theme-map');
-  // SOURCES, not just the built bundle: `dist/lattice.css` is generated, so scanning it
+  // SOURCES, not just the built bundle: `dist/feybon.css` is generated, so scanning it
   // alone lets a violation in `lib/**.css` pass on a stale tree. The bundle is kept in the
   // list because it also carries the base-layer defaults the closure walks through.
-  const files = [path.join(ROOT, 'dist', 'lattice.css')];
+  const files = [path.join(ROOT, 'dist', 'feybon.css')];
   const cssDirs = [path.join(ROOT, 'palettes'), path.join(ROOT, 'lib')];
   const collect = (dir) => {
     if (!fs.existsSync(dir)) return;
@@ -7211,7 +7211,7 @@ function checkDiagramScopeSelectors(errors) {
 
 // ── #1358 — a class-attribute regex must carry a LEFT BOUNDARY ───────────────
 //
-// A Lattice `<section>` carries BOTH attributes, in this order:
+// A Feybon `<section>` carries BOTH attributes, in this order:
 //
 //   <section id="1" data-class="content" class="content no-note form" …>
 //
@@ -7352,7 +7352,7 @@ function checkFrontMatterReaders(errors) {
   ];
   const files = [
     ...roots.flatMap((d) => listClassAttrFiles(d)),
-    ...[path.join(ROOT, 'lattice.js')].filter((f) => fs.existsSync(f)),
+    ...[path.join(ROOT, 'feybon.js')].filter((f) => fs.existsSync(f)),
   ];
   for (const file of files) {
     const rel = relPosix(ROOT, file);
@@ -7500,7 +7500,7 @@ const EOL_UTF8_READ = /readFileSync\s*\([^)]*['"]utf-?8['"]|\.text\(\)|readFile\
 const EOL_STRICT_FM_ANCHOR = /\/\^---\\n|startsWith\(\s*['"`]---\\n/g;
 
 const EOL_BOUNDARY_ROOTS = ['lib', 'tools', 'docs/src', 'docs/scripts'];
-const EOL_BOUNDARY_FILES = ['lattice.js'];
+const EOL_BOUNDARY_FILES = ['feybon.js'];
 
 /**
  * The authoritative boundary list. `expect` defaults to the full ingest idiom — BOM strip AND
@@ -7526,7 +7526,7 @@ const SANCTIONED_EOL_BOUNDARIES = [
        + 'prepareSource or reads the deck wrongly, and test/unit/engine/source-doors.test.js drives every door.',
   },
   {
-    file: 'lattice.js',
+    file: 'feybon.js',
     why: 'readFileOrDie — the CLI\'s only door for author text, and the one that actually fixes '
        + '#1349. The emulator calls resolve-palette on raw file text OUTSIDE the engine\'s '
        + 'render(), so nothing downstream could rescue it.',
@@ -7568,7 +7568,7 @@ const SANCTIONED_EOL_BOUNDARIES = [
   },
   {
     file: 'lib/cli/lint-deck.js',
-    why: 'the file read behind `lattice lint` and `npm run lint:deck` (it moved out of tools/ so the '
+    why: 'the file read behind `feybon lint` and `npm run lint:deck` (it moved out of tools/ so the '
        + 'published CLI ships it). Without it a Windows author got DIFFERENT LINT ADVICE for identical '
        + 'content — the lint is a reader like any other.',
   },
@@ -7583,13 +7583,13 @@ const SANCTIONED_EOL_BOUNDARIES = [
   },
   {
     file: 'lib/authoring/code-format/fmt-cli.mjs',
-    why: 'formatDeck — `lattice fmt` reads an author\'s deck, folds CRLF to LF and strips the BOM so '
+    why: 'formatDeck — `feybon fmt` reads an author\'s deck, folds CRLF to LF and strips the BOM so '
        + 'the planner reads it as the engine does, then puts both back on write: a formatter must not '
        + 'rewrite a file\'s line endings, only its code blocks.',
   },
   {
     file: 'lib/authoring/meta-migrate.mjs',
-    why: 'migrateMetaDeck — the one whole-deck meta migration (`lattice migrate meta`, `lint:deck --fix`, the Studio\'s '
+    why: 'migrateMetaDeck — the one whole-deck meta migration (`feybon migrate meta`, `lint:deck --fix`, the Studio\'s '
        + '`legacy-directive-comment` quick fix) reads an author\'s deck, folds CRLF to LF and strips the BOM so the '
        + 'kernel reads it as the engine does (it refuses anything else), then puts both back on write: a codemod must not '
        + 'rewrite a file\'s line endings, only its directive comments.',
@@ -7844,7 +7844,7 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
   },
   {
     file: 'lib/cli/migrate-notes.mjs',
-    why: 'a ROUND TRIP, not an ingest: `lattice migrate notes` reads a deck, folds it to LF and drops its BOM so the '
+    why: 'a ROUND TRIP, not an ingest: `feybon migrate notes` reads a deck, folds it to LF and drops its BOM so the '
        + 'codemod scans one shape, then writes the rewritten deck back with the file\'s OWN line endings and BOM. '
        + 'Nothing it folds reaches the engine or another reader; a deck it does not change is left byte for byte.',
   },
@@ -8072,10 +8072,10 @@ function classAttrOffenses(dirs = {}) {
     path.join(ROOT, 'docs', 'scripts'),
     path.join(ROOT, 'tools'),
   ];
-  // The root emulator only — there is no root `lattice-runtime.js` (the runtime's source is
+  // The root emulator only — there is no root `feybon-runtime.js` (the runtime's source is
   // `lib/runtime/**`, already covered by the `lib` root), and naming a file that does not
   // exist reads as a coverage claim the gate does not honor.
-  const extra = dirs.files || [path.join(ROOT, 'lattice.js')];
+  const extra = dirs.files || [path.join(ROOT, 'feybon.js')];
   const files = [...roots.flatMap((d) => listClassAttrFiles(d)), ...extra.filter((f) => fs.existsSync(f))];
   const out = [];
   for (const file of files) {
@@ -8182,7 +8182,7 @@ function checkPreviewHtmlSinks(errors, sanctions = SANCTIONED_PREVIEW_BUILDERS, 
 function checkDocumentStyleSinks(errors, exempt = SANCTIONED_STYLE_SINK_EXEMPT, root = ROOT) {
   const excused = new Map(exempt.map((e) => [e.file, e]));
   const seen = new Set();
-  // A root is a directory to walk or a single file to read; `lattice.js` is the
+  // A root is a directory to walk or a single file to read; `feybon.js` is the
   // latter, and resolving it by `listSourceFiles` would silently scan nothing.
   const files = [];
   for (const r of DOC_STYLE_SINK_ROOTS) {
@@ -8238,7 +8238,7 @@ function checkDocumentStyleSinks(errors, exempt = SANCTIONED_STYLE_SINK_EXEMPT, 
  *     OUT  section::after{content:"</style>"}
  *
  * So whatever guarded the document upstream is undone at the re-wrap, and the re-wrap owes
- * the call itself. There used to be two such sites, twins: the CLI's (`lattice.js`) and the
+ * the call itself. There used to be two such sites, twins: the CLI's (`feybon.js`) and the
  * browser's (`player-prune-browser.ts`, whose output `share-export.ts` mounts in a
  * same-origin frame and then hands to a recipient). The first cut of this work guarded one
  * of the two, and a red-team pass drove the other to a real cross-origin fetch from the
@@ -8328,7 +8328,7 @@ function checkCssTreeRewrapSinks(errors, root = ROOT) {
       const body = m[1];
       // A literal body (no interpolation, no concatenation) is our own static CSS.
       if (!/\$\{|['"`]\s*\+|\+\s*['"`]/.test(body)) continue;
-      // Only elements built out of PRUNED CSS are this check's business. `lattice.js`'s
+      // Only elements built out of PRUNED CSS are this check's business. `feybon.js`'s
       // base64 font block is a fixed manifest in the same file and must stay out.
       if (!mentionsTaint(body)) continue;
       found = true;
@@ -8386,7 +8386,7 @@ function checkCssTreeRewrapSinks(errors, root = ROOT) {
  *                       and frame builders, where the host's `payload` loads it.
  *   drawnSettleStates   `data-<plugin>-state` / `data-<plugin>-final` (and their `dataset`
  *                       spellings) outside lib/plugins, in code AND CSS: a private settle state
- *                       beside the host's one `data-lattice-settle`, which no capture that reads
+ *                       beside the host's one `data-feybon-settle`, which no capture that reads
  *                       the host's barrier can see.
  *   runtimePluginNames  the name of a plugin with a browser half (`mermaid`, `functionPlot`,
  *                       `function-plot`, any case) in lib/runtime CODE: the runtime doing a plugin's
@@ -8405,7 +8405,7 @@ function checkCssTreeRewrapSinks(errors, root = ROOT) {
  *   drawnFigureClasses  a drawn plugin's OWN output class (`render.figureClasses` in its manifest:
  *                       Mermaid's `.mermaid`, `.mermaid-svg`) used as a SELECTOR outside lib/plugins
  *                       — in code, CSS, or a layout manifest — where the host's
- *                       `[data-lattice-figure]` marker, which every drawn plugin's pass and bake
+ *                       `[data-feybon-figure]` marker, which every drawn plugin's pass and bake
  *                       write, should answer. Phase D's last consumers: 36 → 0. ENVELOPE: it counts
  *                       the selector shape (`.mermaid` after a selector boundary — a quote, space,
  *                       comma, paren, bracket, combinator or brace — or after a tag name); a JS property read
@@ -8528,7 +8528,7 @@ function pluginMigrationCounts(root = ROOT) {
   const FENCE_OVERRIDE = /(?:\.\s*fence|\[\s*(['"`])fence\1\s*\])\s*=(?!=)/g;
   const fenceFiles = [];
   for (const dir of ['lib', 'docs/src']) listSourceFiles(path.join(root, dir), fenceFiles);
-  fenceFiles.push(path.join(root, 'lattice.js'));
+  fenceFiles.push(path.join(root, 'feybon.js'));
   let fenceWrappers = 0;
   for (const file of fenceFiles) {
     const rel = relPosix(root, file);
@@ -8551,7 +8551,7 @@ function pluginMigrationCounts(root = ROOT) {
     const re = new RegExp(`\\b(?:${tokens.join('|')})\\b`, 'g');
     const files = [];
     for (const dir of ['lib', 'tools', 'docs/src']) listSourceFiles(path.join(root, dir), files);
-    files.push(path.join(root, 'lattice.js'));
+    files.push(path.join(root, 'feybon.js'));
     for (const file of files) {
       const rel = relPosix(root, file);
       if (rel.startsWith('lib/plugins/') || rel === 'tools/check-ownership.js') continue;
@@ -8569,7 +8569,7 @@ function pluginMigrationCounts(root = ROOT) {
     const re = new RegExp(`\\blanguage-(?:${drawn.join('|')})(?![\\w-])`, 'g');
     const files = [];
     for (const dir of ['lib', 'tools', 'docs/src']) listSourceFiles(path.join(root, dir), files);
-    files.push(path.join(root, 'lattice.js'));
+    files.push(path.join(root, 'feybon.js'));
     for (const file of files) {
       const rel = relPosix(root, file);
       if (rel.startsWith('lib/plugins/') || rel === 'tools/check-ownership.js') continue;
@@ -8582,7 +8582,7 @@ function pluginMigrationCounts(root = ROOT) {
   // The two OTHER hand idioms a runtime-drawn plugin's browser half grew before the host could
   // answer for it (phase D's browser half): a hand-threaded library URL (`mermaidUrl`, where the
   // host's `payload` should load the library) and a private settle state (`data-mermaid-state`,
-  // `dataset.mermaidState`, `data-mermaid-final`, where the host's `data-lattice-settle` is the
+  // `dataset.mermaidState`, `data-mermaid-final`, where the host's `data-feybon-settle` is the
   // one state every capture reads). Named per runtime-drawn PLUGIN, from the same registry data,
   // and counted in CSS too: a stylesheet keyed on the private state is a reader of it.
   const drawnPlugins = fs.existsSync(drawnFile) ? Object.keys(require(drawnFile).RUNTIME_DRAWN || {}) : [];
@@ -8594,7 +8594,7 @@ function pluginMigrationCounts(root = ROOT) {
     const stateRe = new RegExp(`data-(?:${drawnPlugins.join('|')})-(?:state|final)\\b|\\b(?:${drawnPlugins.map(camel).join('|')})(?:State|Final)\\b`, 'g');
     const files = [];
     for (const dir of ['lib', 'tools', 'docs/src', 'docs/scripts']) listFilesByExt(path.join(root, dir), ['.js', '.mjs', '.cjs', '.ts', '.tsx', '.astro', '.css'], files);
-    files.push(path.join(root, 'lattice.js'));
+    files.push(path.join(root, 'feybon.js'));
     for (const file of files) {
       const rel = relPosix(root, file);
       if (rel.startsWith('lib/plugins/') || rel === 'tools/check-ownership.js') continue;
@@ -8642,7 +8642,7 @@ function pluginMigrationCounts(root = ROOT) {
     // unrelated `searchParams.get('math')` never trips it. A tripwire for this one idiom: a
     // `.get(name)` through a variable, or a `.find()` over the values, is not counted.
     const re = new RegExp(`\\b\\w*contexts\\s*\\.get\\(\\s*(['"\`])(?:${allNames.map(reEscape).join('|')})\\1\\s*\\)`, 'gi');
-    const files = [path.join(root, 'lattice.js')];
+    const files = [path.join(root, 'feybon.js')];
     for (const dir of ['lib', 'tools']) listSourceFiles(path.join(root, dir), files);
     for (const file of files) {
       const rel = relPosix(root, file);
@@ -8668,7 +8668,7 @@ function pluginMigrationCounts(root = ROOT) {
     ].join('|'), 'gm');
     const files = [];
     for (const dir of ['lib', 'tools', 'palettes', 'docs/src', 'docs/scripts']) listFilesByExt(path.join(root, dir), ['.js', '.mjs', '.cjs', '.ts', '.tsx', '.astro', '.css', '.json'], files);
-    files.push(path.join(root, 'lattice.js'));
+    files.push(path.join(root, 'feybon.js'));
     for (const file of files) {
       const rel = relPosix(root, file);
       if (rel.startsWith('lib/plugins/') || rel === 'tools/check-ownership.js') continue;
@@ -8925,7 +8925,7 @@ function studioNamesFindings(counts, baseline) {
         errors.push(
           `plugin migration: studioNamesPlugin — ${file} names the \`${name}\` plugin ${g} time(s), where the baseline allows ${w}. ` +
           'The Studio reaches a plugin through the contract: read lib/plugins/studio.generated.mjs or the host\'s markup ' +
-          '(`data-lattice-figure`, `data-lattice-hydrate`), and add a manifest field when a surface needs something the table ' +
+          '(`data-feybon-figure`, `data-feybon-hydrate`), and add a manifest field when a surface needs something the table ' +
           'lacks (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3).',
         );
       } else if (g < w) {
@@ -8954,9 +8954,9 @@ function readStudioNamesBaseline(baselineFile = STUDIO_NAMES_BASELINE_FILE) {
 // SANCTIONED_PURITY_HITS entry carrying its justification and the exact count, so a second use
 // beside a sanctioned one fires; an entry whose hit is gone fails as stale.
 const PURITY_ROOTS = ['lib/plugins', 'lib/layouts', 'lib/runtime'];
-const PURITY_NAMES = Object.freeze(['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'WebTransport', 'RTCPeerConnection', 'importScripts', 'sendBeacon', 'localStorage', 'sessionStorage', 'indexedDB', 'OPEN_ROUTER_KEY', 'lattice-db-or-key']);
+const PURITY_NAMES = Object.freeze(['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'WebTransport', 'RTCPeerConnection', 'importScripts', 'sendBeacon', 'localStorage', 'sessionStorage', 'indexedDB', 'OPEN_ROUTER_KEY', 'feybon-db-or-key']);
 /** The names above that a STRING is checked for (a key name is data, the others are code). */
-const PURITY_STRINGS = new Set(['OPEN_ROUTER_KEY', 'lattice-db-or-key']);
+const PURITY_STRINGS = new Set(['OPEN_ROUTER_KEY', 'feybon-db-or-key']);
 /** @type {Array<{ file: string, name: string, count: number, justification: string }>} */
 const SANCTIONED_PURITY_HITS = [
   {
@@ -8970,7 +8970,7 @@ const SANCTIONED_PURITY_HITS = [
     name: 'localStorage',
     count: 1,
     justification:
-      'READS one key, `lattice-runtime-debug`, as a yes/no switch for the runtime\u2019s diagnostic console lines (the bootstrap breadcrumb, Mermaid\u2019s init OK): a developer sets it in the Studio\u2019s console and every same-origin preview frame reads it. It never writes, reads no other key, and nothing it reads reaches markup, the network or a plugin; a throw reads as off. Owner report 2026-12-14 (Studio console noise); engineering/gotchas/studio-playground.md.',
+      'READS one key, `feybon-runtime-debug`, as a yes/no switch for the runtime\u2019s diagnostic console lines (the bootstrap breadcrumb, Mermaid\u2019s init OK): a developer sets it in the Studio\u2019s console and every same-origin preview frame reads it. It never writes, reads no other key, and nothing it reads reaches markup, the network or a plugin; a throw reads as off. Owner report 2026-12-14 (Studio console noise); engineering/gotchas/studio-playground.md.',
   },
 ];
 
@@ -9215,7 +9215,7 @@ function checkRuntimeMarkupSinks(errors, sanctions = SANCTIONED_RUNTIME_MARKUP_S
  * THE RULE. An address the viewer loads or scans (an image, a poster, a mask, a link, a QR code) comes only from the
  * author's own block: a markdown-it token, an `@kind{…}` record, an element the engine stamped. Never from slide TEXT —
  * `textContent`, a walk over `<li>`s, a regex over a section's HTML, the runtime's DOM mirror — and never from inside
- * `[data-lattice-plugin]`, where a plugin's output lands as text. A plugin with no network of its own could otherwise
+ * `[data-feybon-plugin]`, where a plugin's output lands as text. A plugin with no network of its own could otherwise
  * write `https://attacker.example/?d=<the slide's text>` as a bullet and have one of OUR passes publish it.
  *
  * WHAT IT FINDS. A source file that both READS slide text (one of `SLIDE_TEXT_READ_KINDS`, or a regex literal hunting
@@ -9223,7 +9223,7 @@ function checkRuntimeMarkupSinks(errors, sanctions = SANCTIONED_RUNTIME_MARKUP_S
  * is a census, not a data-flow proof: a file that does both is where a text→address path can live, so it is written
  * down. Each entry in `SANCTIONED_SLIDE_TEXT_ADDRESS_READERS` states its reason and its GUARD:
  *   · `masks` — the file reads rendered slide text through `maskPluginSubtrees(` or skips
- *     `closest('[data-lattice-plugin]')`;
+ *     `closest('[data-feybon-plugin]')`;
  *   · `none`  — the reason says why no plugin text can reach the address (an export reader of a finished document, the
  *     consent gate that REFUSES addresses, a resolver that maps an address already on the page and never invents one).
  * The entry pins the file's read KINDS, its address writes COUNTED per kind, and its guard calls COUNTED. Counts, not
@@ -9270,8 +9270,8 @@ const SLIDE_TEXT_SINK_KINDS = Object.freeze({
 // `encode` elsewhere is not a sink.
 const SLIDE_TEXT_QR_ENCODE = /\bencode\s*\(/;
 const SLIDE_TEXT_QR_IMPORT = /require\(\s*['"][^'"]*(?:\/qr|qr-card)['"]\s*\)|from\s+['"][^'"]*(?:\/qr|qr-card)['"]/;
-// A guard may name the root's tag (`div[data-lattice-plugin]`, `span[data-lattice-plugin]`): still the plugin's root.
-const SLIDE_TEXT_GUARD = /\bmaskPluginSubtrees\s*\(|closest\(\s*['"`](?:div|span)?\[data-lattice-plugin\]['"`]\s*\)/;
+// A guard may name the root's tag (`div[data-feybon-plugin]`, `span[data-feybon-plugin]`): still the plugin's root.
+const SLIDE_TEXT_GUARD = /\bmaskPluginSubtrees\s*\(|closest\(\s*['"`](?:div|span)?\[data-feybon-plugin\]['"`]\s*\)/;
 
 const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
   {
@@ -9299,7 +9299,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
     guards: 1,
     guard: 'masks',
     why:
-      'The DOM half pins each photo\'s resolved `img.src` into its attribute before re-serializing the slide; it skips any `<img>` inside `[data-lattice-plugin]`. The rebuild itself only regroups the slide\'s own top-level list, and the address it carries is one the page already loads: it invents none.',
+      'The DOM half pins each photo\'s resolved `img.src` into its attribute before re-serializing the slide; it skips any `<img>` inside `[data-feybon-plugin]`. The rebuild itself only regroups the slide\'s own top-level list, and the address it carries is one the page already loads: it invents none.',
   },
   {
     file: 'lib/layouts/imagery/video/video.transform.js',
@@ -9308,7 +9308,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
     guards: 1,
     guard: 'masks',
     why:
-      'The QR comes only from the figure the `video` plugin stamped from the author\'s `@video{…}` record (`data-lattice-media-url`, re-validated through `detectProvider`). `takeFigure` finds that figure through `maskPluginSubtrees`, so a figure inside plugin output is never the slide\'s, whatever pass order delivers it. The `<li` read only drops an emptied bullet. (The poster is the plugin\'s, resolved at parse time from the record, since 2026-11-10.)',
+      'The QR comes only from the figure the `video` plugin stamped from the author\'s `@video{…}` record (`data-feybon-media-url`, re-validated through `detectProvider`). `takeFigure` finds that figure through `maskPluginSubtrees`, so a figure inside plugin output is never the slide\'s, whatever pass order delivers it. The `<li` read only drops an emptied bullet. (The poster is the plugin\'s, resolved at parse time from the record, since 2026-11-10.)',
   },
   {
     file: 'lib/layouts/inventory/team-profile/team-profile.transform.js',
@@ -9317,7 +9317,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
     guards: 1,
     guard: 'masks',
     why:
-      'The roster rebuild re-emits each person\'s existing `<img src>` (an address the page already loads) from the stage\'s DIRECT-child lists only, so a plugin\'s list inside its root is never a roster. The DOM half\'s pin loop skips an `<img>` inside `[data-lattice-plugin]`.',
+      'The roster rebuild re-emits each person\'s existing `<img src>` (an address the page already loads) from the stage\'s DIRECT-child lists only, so a plugin\'s list inside its root is never a roster. The DOM half\'s pin loop skips an `<img>` inside `[data-feybon-plugin]`.',
   },
   {
     file: 'lib/core/bg-image.js',
@@ -9353,7 +9353,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
     guards: 0,
     guard: 'none',
     why:
-      '`blockWebImages` is the web-image consent gate: it REFUSES addresses. Its attribute writes are the drawn placeholder (`WEB_IMAGE_PLACEHOLDER`) and the `data-lattice-web-src` record of the address it took away; its text reads rewrite a refused `url()` inside a `<style>`. It runs last over the whole page, plugin output included, which is the point: a plugin\'s own picture cannot load without the reader\'s consent.',
+      '`blockWebImages` is the web-image consent gate: it REFUSES addresses. Its attribute writes are the drawn placeholder (`WEB_IMAGE_PLACEHOLDER`) and the `data-feybon-web-src` record of the address it took away; its text reads rewrite a refused `url()` inside a `<style>`. It runs last over the whole page, plugin output included, which is the point: a plugin\'s own picture cannot load without the reader\'s consent.',
   },
   {
     file: 'lib/core/slide-camera.mjs',
@@ -9389,7 +9389,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
     guards: 0,
     guard: 'none',
     why:
-      'The exported player\'s writes are: a narration clip from the deck\'s own audio manifest (`a.src = clip.a`); the consent banner\'s links and its loader, which take only `data-lattice-web-src` values that `blockWebImages` recorded and only for origins the author declared (a plugin cannot write a `data-lattice-*` attribute it was not handed, `doorFilterAttr`); and the outline\'s `#id` links. Its text reads build labels. The player\'s CSP (`img-src data:`/`blob:`) holds the rest.',
+      'The exported player\'s writes are: a narration clip from the deck\'s own audio manifest (`a.src = clip.a`); the consent banner\'s links and its loader, which take only `data-feybon-web-src` values that `blockWebImages` recorded and only for origins the author declared (a plugin cannot write a `data-feybon-*` attribute it was not handed, `doorFilterAttr`); and the outline\'s `#id` links. Its text reads build labels. The player\'s CSP (`img-src data:`/`blob:`) holds the rest.',
   },
   {
     file: 'lib/export/player-images.mjs',
@@ -9416,7 +9416,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
     guards: 3,
     guard: 'masks',
     why:
-      'The runtime\'s one address write loads OUR plugin-data script beside the runtime (a fixed first-party file, `new URL(p.file, src)`); slide text only decides WHETHER it loads, and the probe skips any `<code>` inside `[data-lattice-plugin]`, so a plugin\'s text decides nothing. The inline-pill mirror (`transformInlinePills`) skips plugin output and never dispatches an address-bearing kind. The `html` read is `rememberRawRecordSlides` keeping a VS Code record slide\'s markup as the host wrote it, to put back when the saved deck\'s records arrive late; it skips plugin subtrees (the third guard), reads no address, and writes none: every address a Marp video draws comes from a record the deck\'s MARKDOWN holds (lib/plugins/video/shared/video-marp-dom.js, spec/LPM.md §10).',
+      'The runtime\'s one address write loads OUR plugin-data script beside the runtime (a fixed first-party file, `new URL(p.file, src)`); slide text only decides WHETHER it loads, and the probe skips any `<code>` inside `[data-feybon-plugin]`, so a plugin\'s text decides nothing. The inline-pill mirror (`transformInlinePills`) skips plugin output and never dispatches an address-bearing kind. The `html` read is `rememberRawRecordSlides` keeping a VS Code record slide\'s markup as the host wrote it, to put back when the saved deck\'s records arrive late; it skips plugin subtrees (the third guard), reads no address, and writes none: every address a Marp video draws comes from a record the deck\'s MARKDOWN holds (lib/plugins/video/shared/video-marp-dom.js, spec/LPM.md §10).',
   },
   {
     file: 'lib/transformers/logo-marks.js',
@@ -9425,7 +9425,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
     guards: 1,
     guard: 'masks',
     why:
-      'A `logo-wall` mark re-emits an existing `<img src>` (an address the page already loads) as `--logo-mask:url(…)`. The DOM half skips an `<img>` inside `[data-lattice-plugin]`; the HTML half runs before the door draws (the door is the registry\'s last slot).',
+      'A `logo-wall` mark re-emits an existing `<img src>` (an address the page already loads) as `--logo-mask:url(…)`. The DOM half skips an `<img>` inside `[data-feybon-plugin]`; the HTML half runs before the door draws (the door is the registry\'s last slot).',
   },
   {
     file: 'lib/transformers/prose-projection.mjs',
@@ -9434,7 +9434,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
     guards: 7,
     guard: 'masks',
     why:
-      'The Reading view projects a slide into prose. Its text reads build labels and captions; its addresses are the video card\'s poster and link, taken only from the `video` plugin\'s own figure and never one inside `[data-lattice-plugin]` (`videoCard`), and a placed photo\'s `<img src>` (`withPanelPicture`, added 2026-11-10): the address the IMAGE PLUGIN wrote, from the author\'s own record or its `![…](…)` shortcut, into an `image` or `bleed` slide\'s `.lattice-bg` panel style. Only a panel carrying the plugin\'s `data-lattice-media="image"` marker is read; author HTML cannot forge it (`author-markup.js` renames it `data-author-…`) and a plugin\'s fence is handed no classes. Only the panel\'s two seats (a direct child of the section, or of its `.cell-stage`) are read, and a hidden panel is skipped, so an author\'s raw `.lattice-bg`, a Marp `![bg]` panel and anything inside `[data-lattice-plugin]` are never re-hosted (red team, 2026-11-10; pinned by three prose-projection tests). The address is read with the sanctioned CSS reader (`posterInStyle`) and written back only through `safePosterUrl` or as a page-made `blob:http(s)://` URL. Its `url(#…)` rewrites only suffix in-page ids. A plugin\'s drawing is copied whole with its `[data-lattice-plugin]` root (`projectGeneric`), so the article never holds plugin text as the author\'s. Narration speaks a media figure\'s words from its `data-lattice-*` attributes, never one inside `[data-lattice-plugin]` (`speakGeneric`).',
+      'The Reading view projects a slide into prose. Its text reads build labels and captions; its addresses are the video card\'s poster and link, taken only from the `video` plugin\'s own figure and never one inside `[data-feybon-plugin]` (`videoCard`), and a placed photo\'s `<img src>` (`withPanelPicture`, added 2026-11-10): the address the IMAGE PLUGIN wrote, from the author\'s own record or its `![…](…)` shortcut, into an `image` or `bleed` slide\'s `.feybon-bg` panel style. Only a panel carrying the plugin\'s `data-feybon-media="image"` marker is read; author HTML cannot forge it (`author-markup.js` renames it `data-author-…`) and a plugin\'s fence is handed no classes. Only the panel\'s two seats (a direct child of the section, or of its `.cell-stage`) are read, and a hidden panel is skipped, so an author\'s raw `.feybon-bg`, a Marp `![bg]` panel and anything inside `[data-feybon-plugin]` are never re-hosted (red team, 2026-11-10; pinned by three prose-projection tests). The address is read with the sanctioned CSS reader (`posterInStyle`) and written back only through `safePosterUrl` or as a page-made `blob:http(s)://` URL. Its `url(#…)` rewrites only suffix in-page ids. A plugin\'s drawing is copied whole with its `[data-feybon-plugin]` root (`projectGeneric`), so the article never holds plugin text as the author\'s. Narration speaks a media figure\'s words from its `data-feybon-*` attributes, never one inside `[data-feybon-plugin]` (`speakGeneric`).',
   },
 ];
 
@@ -9478,17 +9478,17 @@ function slideTextAddressCensus(root = ROOT) {
 /**
  * ONE WAY TO HIDE A TITLE (engineering/decisions/2026-10-16-media-plugins.md §4.11, decision 19). A layout that hosts a media
  * figure decides how it is shown through the plugin's `show=` default for itself (its manifest's `media` field) and the custom
- * properties the shared layer exposes on the figure (`--lat-media-w`, `--lat-media-title-size`, …), never with CSS of its own
- * reaching INTO the figure: a host that hid `.lat-media-title` with `display: none` would leave a screen reader labeling the
+ * properties the shared layer exposes on the figure (`--fey-media-w`, `--fey-media-title-size`, …), never with CSS of its own
+ * reaching INTO the figure: a host that hid `.fey-media-title` with `display: none` would leave a screen reader labeling the
  * picture by words the room cannot see, and two hosts would style one figure two ways. So layout CSS that selects one of the
- * shared layer's parts (`.lat-media-frame`, `-pic`, `-caption`, `-title`, `-desc`, `-tone`, `-finish`) is held to a budget of
+ * shared layer's parts (`.fey-media-frame`, `-pic`, `-caption`, `-title`, `-desc`, `-tone`, `-finish`) is held to a budget of
  * zero plus `SANCTIONED_MEDIA_REACH_INS`, each with its reason; a stale entry fails. Setting a property on the figure itself
- * (`section.video .video-embed { --lat-media-w: 46cqi }`) is the sanctioned interface and is not a reach-in.
+ * (`section.video .video-embed { --fey-media-w: 46cqi }`) is the sanctioned interface and is not a reach-in.
  * @param {string[]} errors
  * @param {Array<{file: string, why: string}>} [sanctions]
  * @param {string} [root]
  */
-const MEDIA_PART = /\.lat-media-(?:frame|pic|caption|title|desc|tone|finish)\b/;
+const MEDIA_PART = /\.fey-media-(?:frame|pic|caption|title|desc|tone|finish)\b/;
 const SANCTIONED_MEDIA_REACH_INS = [];
 function checkMediaReachIns(errors, sanctions = SANCTIONED_MEDIA_REACH_INS, root = ROOT) {
   const dir = path.join(root, 'lib', 'layouts');
@@ -9541,7 +9541,7 @@ function checkSlideTextAddressReaders(errors, sanctions = SANCTIONED_SLIDE_TEXT_
         `${rel} reads slide text and writes an address (${sig}), and is not in SANCTIONED_SLIDE_TEXT_ADDRESS_READERS ` +
         `(spec/LPM.md §10). An address the viewer loads or scans comes only from the author's own block, never from a ` +
         `plugin's output. Read the address from the markdown token or the element the engine stamped; if the file must ` +
-        `read rendered text, read it through \`maskPluginSubtrees\` (HTML) or skip \`closest('[data-lattice-plugin]')\` ` +
+        `read rendered text, read it through \`maskPluginSubtrees\` (HTML) or skip \`closest('[data-feybon-plugin]')\` ` +
         `(DOM), and add an entry with guard 'masks', its counts and its reason.`,
       );
       continue;
@@ -9552,7 +9552,7 @@ function checkSlideTextAddressReaders(errors, sanctions = SANCTIONED_SLIDE_TEXT_
     }
     if ((entry.guards ?? 0) !== hit.guards) {
       errors.push(
-        `${rel} makes ${hit.guards} guard call(s) (maskPluginSubtrees( / closest('[data-lattice-plugin]')); ` +
+        `${rel} makes ${hit.guards} guard call(s) (maskPluginSubtrees( / closest('[data-feybon-plugin]')); ` +
         `SANCTIONED_SLIDE_TEXT_ADDRESS_READERS pins ${entry.guards ?? 0}. A REMOVED guard means a plugin's output would be read ` +
         `as an address (spec/LPM.md §10); an added one is fine: raise the count.`,
       );
@@ -9589,7 +9589,7 @@ function checkSlideTextAddressReaders(errors, sanctions = SANCTIONED_SLIDE_TEXT_
 // See engineering/decisions/2026-07-11-preview-performance-diagnosis.md.
 // BOTH snapshot keys: the Studio's single-slide store and the Playground's first-section
 // store. Same trust boundary (untrusted main-document HTML injected pre-paint) → same gate.
-const SNAPSHOT_KEY_LITERALS = ['lattice-studio-last-slide', 'lattice-docs-pg-last-slide'];
+const SNAPSHOT_KEY_LITERALS = ['feybon-studio-last-slide', 'feybon-docs-pg-last-slide'];
 // A wide main-document injection verb set (the srcdoc gate's `.innerHTML=|set:html` misses most).
 const SNAPSHOT_INJECT_MARKER = /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML|document\.write|createContextualFragment|dangerouslySetInnerHTML|set:html/;
 const SNAPSHOT_WRITE_MARKER = /\.setItem\s*\(/;
@@ -9712,15 +9712,15 @@ const SPINE_SHAPES = {
 // Day one, 2026-11-04: every hit in the tree, each with the reason it is not the spine's. Grouped by what it reads.
 // ENGINE-WRITTEN means the text is markup or style the engine itself wrote in a fixed shape (no author spelling reaches
 // it unchecked); FAILS CLOSED means it refuses or skips on any `url(` at all, so a missed spelling costs a refusal, not a
-// fetch; OWN ASSETS means it reads Lattice's own font, data: or runtime references.
+// fetch; OWN ASSETS means it reads Feybon's own font, data: or runtime references.
 const SANCTIONED_SPINE_READERS = Object.freeze([
   // ── Readers of text the engine wrote ──
-  { file: 'lib/core/accessibility-textures.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: finds the `url(#latt-…)` fragment references the texture pass writes; a fragment never fetches.' },
+  { file: 'lib/core/accessibility-textures.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: finds the `url(#fey-…)` fragment references the texture pass writes; a fragment never fetches.' },
   { file: 'lib/core/bg-image.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: resolves a `sample:` named-scheme url() in the engine\'s own background style to the sample folder; it never reads a web address.' },
   { file: 'lib/core/bg-image.js', shape: 'attr-reader', count: 1, why: 'ENGINE-WRITTEN: `IMG_SRC_RE` rebases a RELATIVE `<img src>` markdown-it wrote (double-quoted) onto the preview\'s base URL; a web, absolute or data: address is left as it is, for the scanner to judge.' },
   { file: 'lib/transformers/collage-stamp.js', shape: 'attr-reader', count: 1, why: 'ENGINE-WRITTEN: reads the `<img src>` of each collage tile the engine wrote, to read a LOCAL file\'s dimensions from disk; a web address resolves to no local file and is skipped.' },
-  { file: 'lib/core/image-aspect.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: reads the picture address off the `.lattice-bg` div the engine writes, to size the slide\'s picture bucket; a size, not a fetch.' },
-  { file: 'lib/core/image-dimensions.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: the same `.lattice-bg` read as image-aspect.js, for the picture\'s dimensions.' },
+  { file: 'lib/core/image-aspect.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: reads the picture address off the `.feybon-bg` div the engine writes, to size the slide\'s picture bucket; a size, not a fetch.' },
+  { file: 'lib/core/image-dimensions.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: the same `.feybon-bg` read as image-aspect.js, for the picture\'s dimensions.' },
   { file: 'lib/core/logo-wall-pack.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: reads the `--logo-mask:url(\'…\')` the logo-marks transformer wrote, to pack the wall.' },
   { file: 'lib/transformers/prose-projection.mjs', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: finds `url(#id)` fragment references, to follow a chart\'s own gradient ids; a fragment never fetches.' },
   { file: 'lib/layouts/connect/_qr-card/qr-general.transform.js', shape: 'attr-reader', count: 1, why: 'ENGINE-WRITTEN: reads the `<a href>` markdown-it rendered from the card\'s own link, to draw it as a QR code; a link, never fetched.' },
@@ -9738,14 +9738,14 @@ const SANCTIONED_SPINE_READERS = Object.freeze([
   { file: 'lib/core/url-scheme.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED (2026-11-05): `cssUrlVerdict` refuses any value with a backslash before its pattern reads it, so an escaped `u\\72l(` or scheme is refused by the reader itself, whatever its caller checks. Kept, reviewed in Segno P5c: a token read would accept more (a `url(` inside a string), so moving it loosens a #22 check for no accuracy. Beside `realDeclValueIsSafe`, which every caller pairs it with, it fails closed against the CSS tokenizer (test/unit/core/slide-value-readers-differential.test.js). test/unit/core/url-scheme.test.js.' },
   { file: 'lib/core/decl-value-safe.js', shape: 'url-reader', count: 3, why: 'FAILS CLOSED: `realDeclValueIsSafe` (moved out of lib/engine/slides.js so the placed-picture rule shares it) admits a `backgroundImage` directive only in three plain url() shapes; anything else is dropped with a diagnostic. Kept, reviewed in Segno P5c (an anchored refusal; a token read would accept more), and held to the CSS tokenizer by test/unit/core/slide-value-readers-differential.test.js, which found an open `[` block it let through.' },
   { file: 'lib/core/css-scan.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: the theme gate classifies an `@import` target as a theme name, a data: url or `other`, and refuses `other`; its address reads are the shared reader (P2).' },
-  { file: 'lib/engine/css.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: theme assembly drops every `@import` but `lattice` from a registered theme.' },
-  // ── Lattice's own assets ──
+  { file: 'lib/engine/css.js', shape: 'url-reader', count: 1, why: 'FAILS CLOSED: theme assembly drops every `@import` but `feybon` from a registered theme.' },
+  // ── Feybon's own assets ──
   { file: 'lib/core/css-url.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: the runtime\'s first-url() reader for the engine\'s own picture styles (data: and relative), a linear scan written for WebKit (2026-11-03-pictures-at-drawn-size.md); it decides a size, not a fetch.' },
-  { file: 'lib/export/marp-bundle.js', shape: 'attr-reader', count: 2, why: 'OWN ASSETS: strips Lattice\'s own runtime `<script src>` tags from the Marp bundle, and (2026-11-10) the one `<link rel="stylesheet" href>` to its own VS Code stylesheet, matched against the exact list of its own file names (`lattice-vscode.css`, the kit\'s `lattice-vscode-min.css`).' },
-  { file: 'lib/export/marp-bundle-html.js', shape: 'attr-reader', count: 2, why: 'OWN ASSETS: matches Lattice\'s own runtime `<script src>` lines, and the one `<link rel="stylesheet">` to the bundle\'s own VS Code-shaped stylesheet (2026-11-10), each against an exact list of the bundle\'s own file names, to let them through.' },
+  { file: 'lib/export/marp-bundle.js', shape: 'attr-reader', count: 2, why: 'OWN ASSETS: strips Feybon\'s own runtime `<script src>` tags from the Marp bundle, and (2026-11-10) the one `<link rel="stylesheet" href>` to its own VS Code stylesheet, matched against the exact list of its own file names (`feybon-vscode.css`, the kit\'s `feybon-vscode-min.css`).' },
+  { file: 'lib/export/marp-bundle-html.js', shape: 'attr-reader', count: 2, why: 'OWN ASSETS: matches Feybon\'s own runtime `<script src>` lines, and the one `<link rel="stylesheet">` to the bundle\'s own VS Code-shaped stylesheet (2026-11-10), each against an exact list of the bundle\'s own file names, to let them through.' },
   { file: 'lib/export/player-assets.mjs', shape: 'url-reader', count: 1, why: 'OWN ASSETS: finds `data:` urls in the player\'s own CSS, to deduplicate them.' },
   { file: 'lib/export/player-images.mjs', shape: 'url-reader', count: 1, why: 'OWN ASSETS: finds `data:image` urls in the player\'s own CSS, to deduplicate them.' },
-  { file: 'lib/fonts/face-css.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: reads the `src` of Lattice\'s own bundled `@font-face` rules.' },
+  { file: 'lib/fonts/face-css.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: reads the `src` of Feybon\'s own bundled `@font-face` rules.' },
   { file: 'lib/export/deck-assets.js', shape: 'url-reader', count: 1, why: 'OWN ASSETS: finds `asset:` names a deck references (the host\'s own map); it reads no web address.' },
   // ── The renderer's own sets, and readers that decide a fetch (follow-ups) ──
   { file: 'lib/core/remote-ref.js', shape: 'list-copy', count: 2, why: 'The scanner\'s own nested-document set (`NESTED_DOC`: iframe, frame, object, embed) and the three attributes a sample slide\'s `<script>` is read for (src, href, xlink:href); content-policy.js says the scanner keeps the sets its own logic needs.' },
@@ -9848,7 +9848,7 @@ function checkSecuritySpineCensus(errors, sanctions = SANCTIONED_SPINE_READERS, 
 //                       a value that is one (`entries.map((e) => e.duration)`). An `expect`'s message argument is not read.
 //   unseeded-random F5  `Math.random()`.
 //   offset-geometry     (docs/e2e only) an element's `.offsetTop` / `.offsetLeft`. It is measured from the element's
-//                       offsetParent, and in the Playground's preview frame that is `.lattice` (its `filter` makes it one),
+//                       offsetParent, and in the Playground's preview frame that is `.feybon` (its `filter` makes it one),
 //                       so the frame's 36 px of padding drops out and a slide reads a fifth of a slide too high (#3252,
 //                       #3253). Place an element at `getBoundingClientRect()` plus the scroll. `visualViewport.offsetTop` is
 //                       a different property, the visual viewport's own offset, and is not counted.
@@ -10790,7 +10790,7 @@ const SANCTIONED_MEDIA_SOURCES = Object.freeze([
   { id: 'relative', locality: 'local', why: 'Resolves inside the deck folder, or the page\'s own origin on a web base (the Studio and playground ship their own samples folder).' },
   { id: 'file', locality: 'remote', why: 'A typed file: address names the importer\'s disk or, on Windows, a network share (a credential leak). The CLI\'s own deck-folder references are built by resolveRelative and never typed as file:.' },
   { id: 'web', locality: 'remote', why: 'http(s) and protocol-relative: the request is a beacon that says who opened the file and when.' },
-  { id: 'sample', locality: 'local', why: 'A file in Lattice\'s own flat sample-art folder, lib/samples/; the name grammar admits no path separator.' },
+  { id: 'sample', locality: 'local', why: 'A file in Feybon\'s own flat sample-art folder, lib/samples/; the name grammar admits no path separator.' },
   { id: 'asset', locality: 'local', why: 'A name in the host\'s own map (the Studio Library, or the CLI\'s assets/ folder); a name it lacks is the stand-in.' },
 ]);
 
@@ -11378,7 +11378,7 @@ const VETRINA_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'vetrina');
 const VETRINA_ADAPTER = 'react.ts'; // the sole file allowed to import the peer framework
 const VETRINA_ADAPTER_DEPS = new Set(['react', 'react-dom']);
 // ONE sanctioned dependency for every file, by exact name: `@laticent/battuta`, the timing-track format.
-// LTT step 4 opens the gate to it (2026-09-24-lattice-timing-track.md §8 step 4), on the owner's
+// LTT step 4 opens the gate to it (2026-09-24-feybon-timing-track.md §8 step 4), on the owner's
 // Fork B ruling that a library we own, carrying the format contract, is a sanctioned dependency
 // (§9.1). It is what lets `Narrator.plan()` return the core's CaptionTrack, actions carry the LTT's
 // own `match`, and the tour recorder write an LTT. Exact match only, as Cadenza's: a subpath or a
@@ -11595,13 +11595,13 @@ function checkStrictPackageImports(errors, dir, { allowNode, allowBare, describe
 // pure timing/caption core (engineering/decisions/2026-07-07-cadenza-caption-timeline.md)
 // and is designed to SPIN OFF as a zero-dependency library. It owns no audio and
 // no DOM and has NO peer-dep seam, so EVERY import must resolve inside the folder
-// (`./x`); a bare specifier (npm/Lattice dep) or a `../` escape breaks the "zero
-// Lattice deps / spin-off-able" promise the ADR repeatedly makes.
+// (`./x`); a bare specifier (npm/Feybon dep) or a `../` escape breaks the "zero
+// Feybon deps / spin-off-able" promise the ADR repeatedly makes.
 //
 // ONE sanctioned dependency, by exact name: `@laticent/battuta`, the timing-track format that owns
 // the `Word` / `Cue` / `CaptionTrack` types Cadenza produces. The owner ruled a shared library we
 // own, carrying the format contract, a sanctioned dependency rather than a breach of the spin-off
-// promise (2026-09-24-lattice-timing-track.md §6 and §9.1, Fork B). Exact match only: a subpath
+// promise (2026-09-24-feybon-timing-track.md §6 and §9.1, Fork B). Exact match only: a subpath
 // (`@laticent/battuta/x`), a relative `../battuta/` escape, or any other package still fails.
 const CADENZA_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'cadenza');
 const CADENZA_SANCTIONED_DEP = '@laticent/battuta';
@@ -11616,7 +11616,7 @@ function checkCadenzaBoundary(errors, dir = CADENZA_DIR) {
       `${rel} imports '${spec}', which escapes the Cadenza folder. The caption/timeline engine is ` +
       `spin-off-able (2026-07-07-cadenza-caption-timeline.md): every import must resolve inside ` +
       `docs/src/lib/cadenza/, and its one dependency is '${CADENZA_SANCTIONED_DEP}' by that exact ` +
-      `name (2026-09-24-lattice-timing-track.md §6). Move shared code into the folder — Cadenza has no ` +
+      `name (2026-09-24-feybon-timing-track.md §6). Move shared code into the folder — Cadenza has no ` +
       `peer-dep seam and must not couple to the host.`,
   });
 }
@@ -11661,7 +11661,7 @@ function checkMosaicoBoundary(errors, dir = MOSAICO_DIR) {
 // ── Lastra (docs/src/lib/lastra) — the image library ─────────────────────────
 // Lastra is bytes in, bytes out: the same header reader, cleaners, resize and writers run on the CLI, in the
 // browser and in a worker, so it has NO dependencies, not even `node:`. Decoding with a canvas, reading a file
-// and the `images:` words belong to Lattice, which calls it (engineering/decisions/2026-11-13-image-library.md §3).
+// and the `images:` words belong to Feybon, which calls it (engineering/decisions/2026-11-13-image-library.md §3).
 const LASTRA_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'lastra');
 function checkLastraBoundary(errors, dir = LASTRA_DIR) {
   checkStrictPackageImports(errors, dir, {
@@ -11692,7 +11692,7 @@ function checkLastraBoundary(errors, dir = LASTRA_DIR) {
 // that paginates without stamping role or run. The pane split (`installPaneSplit`, `arrangePanes`)
 // and the Studio's `splitSlideInHalf` are such paths, so §8's deletion table tracks them by name, not
 // this census. Readers (`/\sdata-split-role="body"/`, `[data-split-role=…]`, `hasAttribute`) are not
-// writes. Scanned: lib/, docs/src/ (including .astro) and lattice.js, minus tests and generated files.
+// writes. Scanned: lib/, docs/src/ (including .astro) and feybon.js, minus tests and generated files.
 const SANCTIONED_PAGINATORS = [
   {
     file: 'lib/core/split-envelope.js',
@@ -11728,7 +11728,7 @@ function checkPaginationOwners(errors, sanctions = SANCTIONED_PAGINATORS, root =
   listSourceFiles(path.join(root, 'docs', 'src'), files);
   // listSourceFiles skips `.astro`; a page layout can write markup too.
   listFilesByExt(path.join(root, 'docs', 'src'), ['.astro'], files);
-  const cli = path.join(root, 'lattice.js');
+  const cli = path.join(root, 'feybon.js');
   if (fs.existsSync(cli)) files.push(cli);
   const found = new Map();
   for (const file of files) {
@@ -11878,7 +11878,7 @@ function checkTavolaBoundary(errors, dir = TAVOLA_DIR, adapters = TAVOLA_ADAPTER
 // ── Fuoco (docs/src/lib/fuoco) — the focus hub ──────────────────────────────
 // Fuoco keeps every view of a document in step, and knows nothing about what the document is:
 // the host passes its document model in as an outliner (2026-10-15-fuoco-focus-sync.md §12).
-// Lattice's own slide outliner lives OUTSIDE the folder (docs/src/lib/deck-outline) for exactly
+// Feybon's own slide outliner lives OUTSIDE the folder (docs/src/lib/deck-outline) for exactly
 // that reason. So the core imports nothing outside its folder, not even `node:`; ONE sanctioned
 // bare import, by exact name and exact file: `react` in the React adapter.
 const FUOCO_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'fuoco');
@@ -11890,7 +11890,7 @@ function checkFuocoBoundary(errors, dir = FUOCO_DIR, adapter = FUOCO_ADAPTER) {
     describe: (rel, spec) =>
       `${rel} imports '${spec}', which escapes the Fuoco folder. Fuoco takes the document model ` +
       `as an outliner, so every import must resolve inside docs/src/lib/fuoco/; a host's own ` +
-      `outliner (Lattice's is docs/src/lib/deck-outline) lives outside it ` +
+      `outliner (Feybon's is docs/src/lib/deck-outline) lives outside it ` +
       `(engineering/decisions/2026-10-15-fuoco-focus-sync.md §12).`,
   });
   if (!fs.existsSync(dir)) return;
@@ -11920,7 +11920,7 @@ function checkFuocoBoundary(errors, dir = FUOCO_DIR, adapter = FUOCO_ADAPTER) {
 // ── Veduta (docs/src/lib/veduta) — the windowed preview ────────────────────
 // Veduta decides which units of a list a view should mount, at what fidelity and in what order,
 // and knows nothing about what a unit is, what focus source drives it, or what mounts it
-// (2026-10-16-preview-as-library-audit.md). A host plugs in its own focus (Lattice uses Fuoco) and
+// (2026-10-16-preview-as-library-audit.md). A host plugs in its own focus (Feybon uses Fuoco) and
 // its own connectors (the Studio's frame pool, the Playground's filmstrip), and those live OUTSIDE
 // the folder. So the core imports nothing outside it, not even `node:`, and not `react`: it has no
 // framework adapter yet.
@@ -11931,7 +11931,7 @@ function checkVedutaBoundary(errors, dir = VEDUTA_DIR) {
     allowBare: new Set(),
     describe: (rel, spec) =>
       `${rel} imports '${spec}', which escapes the Veduta folder. Veduta takes its focus and its mounting ` +
-      `from the host, so every import must resolve inside docs/src/lib/veduta/; Lattice's connectors live ` +
+      `from the host, so every import must resolve inside docs/src/lib/veduta/; Feybon's connectors live ` +
       `outside it (engineering/decisions/2026-10-16-preview-as-library-audit.md).`,
   });
   if (!fs.existsSync(dir)) return;
@@ -11950,7 +11950,7 @@ function checkVedutaBoundary(errors, dir = VEDUTA_DIR) {
 
 // ── Cenno (docs/src/lib/cenno) — popovers and detail cards ─────────────────
 // Cenno places, opens and tracks a card next to an anchor and knows nothing about what the card
-// says or what it points at: Lattice's chart reveal (which reads chart marks and builds their cards)
+// says or what it points at: Feybon's chart reveal (which reads chart marks and builds their cards)
 // lives OUTSIDE the folder (engineering/decisions/2026-11-16-cenno-popover-library.md §7). So the
 // core imports nothing outside it, not even `node:`, and not `react`: it has no framework adapter yet.
 const CENNO_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'cenno');
@@ -11960,7 +11960,7 @@ function checkCennoBoundary(errors, dir = CENNO_DIR) {
     allowBare: new Set(),
     describe: (rel, spec) =>
       `${rel} imports '${spec}', which escapes the Cenno folder. Cenno has no dependencies and knows ` +
-      `nothing about Lattice, so every import must resolve inside docs/src/lib/cenno/; the chart reveal ` +
+      `nothing about Feybon, so every import must resolve inside docs/src/lib/cenno/; the chart reveal ` +
       `lives outside it (engineering/decisions/2026-11-16-cenno-popover-library.md §7).`,
   });
   if (!fs.existsSync(dir)) return;
@@ -11979,7 +11979,7 @@ function checkCennoBoundary(errors, dir = CENNO_DIR) {
 
 // ── Cartiglio (docs/src/lib/cartiglio) — callouts on pictures ───────────────
 // Cartiglio reads callout addresses, maps them through a crop, picks ink and lays labels out, and
-// knows nothing about Lattice: the engine's glue (lifting the callout paragraph, decoding pixels,
+// knows nothing about Feybon: the engine's glue (lifting the callout paragraph, decoding pixels,
 // the page's draw pass) lives OUTSIDE the folder (engineering/decisions/2026-12-09-image-callouts.md
 // §9). So the core imports nothing outside it, not even `node:`.
 const CARTIGLIO_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'cartiglio');
@@ -11989,7 +11989,7 @@ function checkCartiglioBoundary(errors, dir = CARTIGLIO_DIR) {
     allowBare: new Set(),
     describe: (rel, spec) =>
       `${rel} imports '${spec}', which escapes the Cartiglio folder. Cartiglio has no dependencies and knows ` +
-      `nothing about Lattice, so every import must resolve inside docs/src/lib/cartiglio/; the engine's glue ` +
+      `nothing about Feybon, so every import must resolve inside docs/src/lib/cartiglio/; the engine's glue ` +
       `lives outside it (engineering/decisions/2026-12-09-image-callouts.md §9).`,
   });
 }
@@ -12043,7 +12043,7 @@ function checkOrditoBoundary(errors, dir = ORDITO_DIR) {
 // ── Segno Languages (docs/src/lib/segno-languages) — the deck model ───────────
 // S0 and S1 of the Segno deck pipeline (engineering/decisions/2026-10-22-segno-deck-pipeline.md §D4): a sibling
 // package the engine, the linter and the Studio all read slide structure through. It takes the host's block rules
-// as data (lib/core/deck-model.mjs wires Lattice's plugins in), so it imports nothing outside its folder, not even
+// as data (lib/core/deck-model.mjs wires Feybon's plugins in), so it imports nothing outside its folder, not even
 // `node:`, and not markdown-it, whose rules it ports. Tests may import their runner.
 const SEGNO_LANGUAGES_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'segno-languages');
 function checkSegnoLanguagesBoundary(errors, dir = SEGNO_LANGUAGES_DIR) {
@@ -12257,8 +12257,8 @@ function checkSuonoBoundary(errors, dir = SUONO_DIR) {
   }
 }
 
-// ── Battuta (docs/src/lib/battuta) — the Lattice Timing Track format ─────────────
-// The format package every timing library may import (2026-09-24-lattice-timing-track.md §6),
+// ── Battuta (docs/src/lib/battuta) — the Feybon Timing Track format ─────────────
+// The format package every timing library may import (2026-09-24-feybon-timing-track.md §6),
 // which is exactly why it must import NOTHING: a dependency here becomes a dependency of Cadenza
 // today and of Vetrina and Suono when their gates open. So it gets the strictest rule in this file
 // — the Suono pattern set (static, side-effect, dynamic `import()` and `require()`), with no
@@ -12274,7 +12274,7 @@ function checkBattutaBoundary(errors, dir = BATTUTA_DIR) {
     describe: (rel, spec) =>
       `${rel} imports '${spec}'. Battuta, the LTT format package, imports NOTHING outside its own folder — ` +
       `not an npm package, not a \`node:\` built-in, not a \`../\` sibling — because every timing ` +
-      `library may depend on it, so anything it imports they inherit (2026-09-24-lattice-timing-track.md §6). ` +
+      `library may depend on it, so anything it imports they inherit (2026-09-24-feybon-timing-track.md §6). ` +
       `Keep the format pure data and pure functions, in docs/src/lib/battuta/.`,
   });
 }
@@ -12357,7 +12357,7 @@ const LENTE_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'lente');
  *
  * `tools/manifest-schemas.js` is the only module that may require ajv, and it lives
  * in `tools/`, which `package.json` `files` does not publish. A `require('ajv')` in
- * `lib/` would therefore ship a DEVdependency to consumers — `@laticent/lattice` would
+ * `lib/` would therefore ship a DEVdependency to consumers — `@laticent/feybon` would
  * throw on import for anyone who installed it — and esbuild would inline a validator
  * into the browser bundles that `lib/layout` and `lib/forms` feed.
  *
@@ -12930,7 +12930,7 @@ function catContrast(a, b) {
 }
 
 // Every palette with its @import chain flattened — base first, then each import,
-// then the file itself, mirroring the cascade. `@import 'lattice'` resolves to
+// then the file itself, mirroring the cascade. `@import 'feybon'` resolves to
 // lib/base/base.tokens.css, the SOURCE (not dist/, which is regenerated by the
 // very build this gate runs inside). Two things need the flattening: the derived
 // --cat-N-text tier is declared in base.tokens.css, not in any theme; and the
@@ -12945,12 +12945,12 @@ function catContrast(a, b) {
 function catPaletteSource(name, seen = new Set(), themesDir = THEMES_DIR) {
   if (seen.has(name)) return '';
   seen.add(name);
-  if (name === 'lattice') return fs.readFileSync(path.join(LIB_DIR, 'base', 'base.tokens.css'), 'utf8');
+  if (name === 'feybon') return fs.readFileSync(path.join(LIB_DIR, 'base', 'base.tokens.css'), 'utf8');
   const file = path.join(themesDir, name, `${name}.css`);
   if (!fs.existsSync(file)) return '';
   const css = readCssSource(file);
   let out = '';
-  // Comments FIRST: several themes discuss `@import 'lattice';` in prose, and a
+  // Comments FIRST: several themes discuss `@import 'feybon';` in prose, and a
   // raw scan treats that sentence as a real import. Harmless where the named
   // theme is imported anyway, silently wrong the moment a comment names one that
   // is not — it would flatten a foreign palette's tokens into the gate's map.
@@ -13169,8 +13169,8 @@ function checkSyntaxContrast(errors, themesDir = THEMES_DIR) {
   const unreadable = [];
   // (These were the `--hljs-*` tokens until 2026-10-15; the history told here uses today's names.)
   //
-  // THE BASE IS SCANNED FIRST, and it is not optional. `lattice` is the palette
-  // `dist/lattice.css` ships — what a deck renders with before any theme is picked,
+  // THE BASE IS SCANNED FIRST, and it is not optional. `feybon` is the palette
+  // `dist/feybon.css` ships — what a deck renders with before any theme is picked,
   // and what `regression-gate.mjs` itself renders every golden with — so it is the
   // most-read palette in the repo, not an edge case.
   //
@@ -13180,9 +13180,9 @@ function checkSyntaxContrast(errors, themesDir = THEMES_DIR) {
   // `--syntax-comment: #637777` — Night Owl's value, tuned for Night Owl's #011627 —
   // at 3.63:1 on the base's darker #001d33, and no gate could say so. It was found
   // by asking why a full 340-render regression sweep showed no drift after fourteen
-  // themes changed color: the sweep renders with `dist/lattice.css`, whose comment
+  // themes changed color: the sweep renders with `dist/feybon.css`, whose comment
   // color the theme edits never touched.
-  const scan = ['lattice', ...themeEntries(themesDir).sort()
+  const scan = ['feybon', ...themeEntries(themesDir).sort()
     .filter((f) => f.endsWith('.css'))
     .map((f) => f.replace(/\.css$/, ''))];
   const maps = new Map(scan.map((n) => [n, catParseTokens(catPaletteSource(n, new Set(), themesDir))]));
@@ -13204,7 +13204,7 @@ function checkSyntaxContrast(errors, themesDir = THEMES_DIR) {
   //
   // TODAY THAT FALLBACK SET IS EMPTY: all 32 palettes declare all twelve. An empty
   // population is a gate that cannot fail, so it is not left implicit — the base is
-  // always judged against its OWN panel (`dist/lattice.css` with no theme is what the
+  // always judged against its OWN panel (`dist/feybon.css` with no theme is what the
   // golden corpus and every un-themed consumer render with), and a theme that stops
   // declaring a token adds its panel here the moment it does.
   const panels = new Map();   // bg -> the palette/mode that owns it, for the message
@@ -13214,7 +13214,7 @@ function checkSyntaxContrast(errors, themesDir = THEMES_DIR) {
       const bg = catResolve(map, '--code-bg', mode);
       if (!bg) continue;
       if (!panels.has(bg)) panels.set(bg, `${name}/${mode}`);
-      if (name === 'lattice') continue;
+      if (name === 'feybon') continue;
       for (const token of SYNTAX_TOKENS) {
         if (map.has(token)) continue;
         if (!inheritedPanels.has(token)) inheritedPanels.set(token, new Map());
@@ -13247,7 +13247,7 @@ function checkSyntaxContrast(errors, themesDir = THEMES_DIR) {
           unreadable.push(`${name} ${token} = ${String(map.get(token)).trim()}`);
           continue;
         }
-        const against = name === 'lattice' ? [own, ...inheritedFor(token).filter((b) => b !== own)] : [own];
+        const against = name === 'feybon' ? [own, ...inheritedFor(token).filter((b) => b !== own)] : [own];
         for (const bg of against) {
           evaluated += 1;
           const ratio = catContrast(fg, bg);   // the same helper the categorical arms use
@@ -13329,7 +13329,7 @@ function checkCodeRecede(errors, themesDir = THEMES_DIR, cssFile = path.join(ROO
     const b = parseInt(bg.slice(1 + i, 3 + i), 16);
     return Math.round(f * a + b * (1 - a)).toString(16).padStart(2, '0');
   }).join('')}`;
-  const names = ['lattice', ...themeEntries(themesDir).filter((f) => f.endsWith('.css')).map((f) => f.replace(/\.css$/, ''))];
+  const names = ['feybon', ...themeEntries(themesDir).filter((f) => f.endsWith('.css')).map((f) => f.replace(/\.css$/, ''))];
   const failures = [];
   let evaluated = 0;
   for (const name of names) {
@@ -14241,7 +14241,7 @@ function checkSplitOracle(manifests, errors) {
  * That is not cosmetic. A stray `` ` `` in radar.styles.css — a fenced example
  * inside a comment that a bad edit spliced a real rule into — made Marp's
  * stricter postcss reject the WHOLE bundle: `Cannot register theme CSS:
- * lattice.css`, i.e. every Export-to-Marp deck rendering with no palette at all.
+ * feybon.css`, i.e. every Export-to-Marp deck rendering with no palette at all.
  * One unreadable character 265KB into a minified file cost the entire theme.
  *
  * So the signal is promoted to a gate, per FILE (the bundle's line numbers point
@@ -14306,7 +14306,7 @@ function checkCssSyntax(errors) {
 //     (base.modifiers' `:is(ul,ol,blockquote,table) + p` below-note promotion
 //     styles the `<p>`, not the table);
 //   • cross-cutting decoration naming no layout (base.focus's
-//     `[data-focus-*] tr.lat-focus` row treatments), which decorates whatever
+//     `[data-focus-*] tr.fey-focus` row treatments), which decorates whatever
 //     table it lands on and claims nothing;
 //   • base's own SUPPORT rules for the universal treatment — today the dark-bookend
 //     ink rebind in base.modifiers.css — which are written `section:is(.title, …)`
@@ -14581,7 +14581,7 @@ const PDF_OWNERSHIP = [
     test: (f) => f === 'kit/Sample-Deck.pdf',
     what: 'the Marp kit sample deck',
     producer: 'tools/build-marp-kit.js — rendered by REAL marp-cli against dist/marp-kit',
-    // Deliberately NOT rebuilt through Lattice's own renderer: this PDF exists to show
+    // Deliberately NOT rebuilt through Feybon's own renderer: this PDF exists to show
     // what a recipient's marp-cli produces, so regenerating it with our engine would
     // quietly replace the artifact with one made by the engine it is being compared to.
     watcher: null,
@@ -14657,7 +14657,7 @@ function auditPdfOwnership(files) {
 // comment claimed until #1780: the whole tree is gitignored, so `git ls-files`
 // never returns a path under it and the gate has never once looked there. Nothing
 // is hiding — `dist/` was scanned directly and is clean, because esbuild
-// re-serializes a separator as an escape on its own (`dist/lattice.js`
+// re-serializes a separator as an escape on its own (`dist/feybon.js`
 // carries `var BACK_SEP = "\0";`) — but a sentence claiming coverage that does
 // not exist is how a generator emitting one would go unnoticed.
 //
@@ -15977,7 +15977,7 @@ function checkHandoffs(errors, { check = process.argv.includes('--check'), env =
 }
 
 /**
- * The role cards (engineering/roles/<role>.md) are built from the cabina core plus the Lattice overlay, and
+ * The role cards (engineering/roles/<role>.md) are built from the cabina core plus the Feybon overlay, and
  * each row cites the rule that binds it. A stale card, a broken source, or a cited rule whose text changed
  * since `npm run role-cards -- --stamp` fails here (#4058 S3; tools/role-cards.js holds the gate).
  */
@@ -16764,7 +16764,7 @@ function checkDanglingTokenReads(errors, dirs = {}) {
  *
  * WHY THIS IS NOT COVERED BY `checkDanglingTokenReads`, which scans the same directory for
  * the same `var(--x)` literals. That gate accepts a token declared ANYWHERE it looked —
- * including in `docs/src` itself, where `lattice-tokens.generated.css` declares the docs
+ * including in `docs/src` itself, where `feybon-tokens.generated.css` declares the docs
  * chrome's own tier. An Anima scene does not render in the docs chrome. It renders inside
  * a SLIDE, against the deck's theme, so a docs-only token resolves to nothing there and
  * the part's `fill:` is dropped at computed-value time. This gate narrows the search to
@@ -16864,7 +16864,7 @@ function checkAnimaColorVocabulary(errors) {
  * IT READS THE COMMITTED STYLESHEET, not `resolvePalettes()`. The first cut called the
  * producer's own function and its docblock claimed to read the emitted values — which was
  * simply false, and it mattered twice over: a hand-edit to
- * `docs/src/styles/lattice-tokens.generated.css` was invisible to it, and "asserts
+ * `docs/src/styles/feybon-tokens.generated.css` was invisible to it, and "asserts
  * properties of what shipped" was a claim about a computation, not about the file. It now
  * parses the `html[data-palette][data-mode]` blocks out of that file.
  *
@@ -16896,7 +16896,7 @@ function checkAnimaColorVocabulary(errors) {
 const SYNTAX_INK_AA_ABSOLUTE = 4.5;
 const SYNTAX_INK_AA_MARGIN = 4.6;
 const SYNTAX_INK_SEPARATION = 0.030;
-const SYNTAX_INK_GENERATED_CSS = path.join(ROOT, 'docs', 'src', 'styles', 'lattice-tokens.generated.css');
+const SYNTAX_INK_GENERATED_CSS = path.join(ROOT, 'docs', 'src', 'styles', 'feybon-tokens.generated.css');
 
 /** The `html[data-palette][data-mode]` token blocks, parsed out of the committed sheet. */
 function parseGeneratedPaletteBlocks(file) {

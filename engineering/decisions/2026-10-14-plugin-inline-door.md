@@ -31,7 +31,7 @@ An author calls any inline kind the same way: `` `@kind{…}` `` in inline code,
 - **Claims are data.** A plugin declares its kinds in its manifest. The host decides which plugin owns a span from
   that data and the deck's `plugins:` line, before any plugin code runs.
 - **Only listed plugins are asked.** A zip plugin's span draws only when the deck lists the plugin and the browser
-  (or `lattice packages trust`) has approved its code. Otherwise a placeholder chip stands in its place.
+  (or `feybon packages trust`) has approved its code. Otherwise a placeholder chip stands in its place.
 - **One trigger for the tools.** `@` opens autocomplete in the editor, and Compose builds a panel for each kind
   from the kind's declared fields, as it does for pills and sparks.
 
@@ -136,12 +136,12 @@ A kind name follows the fence rules: lower-case letters, digits and hyphens. It 
 ### 4.4 The door for a zip plugin's kind
 
 The fence door from phase E carries inline kinds with three changes. The flow is the same in the Studio
-(`docs/src/lib/code-packages/door.ts`) and the CLI (`lattice.js`, `withInstalledPlugins`):
+(`docs/src/lib/code-packages/door.ts`) and the CLI (`feybon.js`, `withInstalledPlugins`):
 
 1. **Activation:** the deck lists the plugin (`activePluginNames`), and its code is approved for these bytes.
 2. **Capture:** after the first render, the door finds every `<code>` whose text is `@<kind>{…}` for an active
    kind, outside slides a shipped pass rebuilds, as `claimedFences` does for fences. A `<code>` the engine stamped
-   escaped (`data-lat-escaped`) is never claimed.
+   escaped (`data-fey-escaped`) is never claimed.
 3. **Run:** a zip plugin has ONE render function (its `render.js` default export), for its fence and its kinds alike.
    The sandbox hands it `{ type: "inline", kind, text, record, fields, id }` for a span, and `{ type: "fence", body, id }`
    for a fence; `type` says which. `text` is the span as written (`@kind{…}`), `record` the `{…}` after the kind's
@@ -151,11 +151,11 @@ The fence door from phase E carries inline kinds with three changes. The flow is
 4. **Splice:** the output goes through `doorFinishInline` (lib/core/door-attr.mjs): everything the fence sanitizer
    does, then PHRASING content only (text, `<span>`, `<svg>` and its children; no block element, no `<a>`, no `<code>`,
    no SVG `foreignObject`), with bidi controls stripped from its text and any style that moves it out of its line
-   dropped. It is wrapped in `<span data-lattice-plugin="<plugin>" data-kind="<kind>">`, whose CSS isolates its text's
+   dropped. It is wrapped in `<span data-feybon-plugin="<plugin>" data-kind="<kind>">`, whose CSS isolates its text's
    direction and contains its paint. The splice happens where a fence's does, before the preview builder sanitizes the
    document, so it adds no new markup sink (HARD RULE #22; `check:ownership` agrees).
 5. **Escape:** the engine strips an escape's backslash only before a span it draws itself, and it does not know a zip
-   kind, so the door finishes `\@kind{…}` for the kinds of the plugins the deck lists, as `<code data-lat-escaped>`:
+   kind, so the door finishes `\@kind{…}` for the kinds of the plugins the deck lists, as `<code data-fey-escaped>`:
    no run, no budget.
 
 Limits: inline spans and fences share one pool of claims per render (`MAX_FENCES_PER_PASS`, 400) and one output cap
@@ -165,7 +165,7 @@ count, and the built-ins draw about 6% of spans.
 
 **What stands where a span is when it does not draw.** A listed but unapproved plugin's span, and a span that failed,
 keeps its code (a note is a block, and a block in a sentence breaks it); the consent strip and the CLI say why. An
-installed plugin the deck does not list shows an inline chip in the Studio: `<span data-lattice-plugin-off data-placement="chip" data-inline>`. It carries the plugin's mark and its name as
+installed plugin the deck does not list shows an inline chip in the Studio: `<span data-feybon-plugin-off data-placement="chip" data-inline>`. It carries the plugin's mark and its name as
 the accessible name, sized by `placeholder.size`, and never the author's text. It uses the same Nacre paint as the
 fence placeholder (`lib/base/base.modifiers.css`). The consent strip (`CodePackagesNotice`) counts a plugin once,
 whether the deck uses its fences, its kinds or both.
@@ -334,7 +334,7 @@ The trio (red team, inversion, checker) read the commits; what each found and wh
   plugin draws. A malformed `fences` value passed the CLI gate beside a kind; refused. An escape of an unlisted plugin's
   kind differed by surface; escapes are finished only for listed plugins. `@k{a} and {b}` read as a call; a record must
   close the span. A slot-only re-import served the old fields in the Studio until reload; the slot is in the digest now.
-- **Inversion.** A kind Lattice gains later would have switched off a whole installed plugin; now only that kind is left
+- **Inversion.** A kind Feybon gains later would have switched off a whole installed plugin; now only that kind is left
   out, with a note, and the dispatcher's internal row name (`named`) left the reserved list. `lint:deck --fix` could
   rewrite a working call into a built-in on a machine without the plugin (`@stage` to `@state`); with a listed plugin
   missing, the warning names it and offers no fix. The worker input gained an explicit `type` and the `record`. The

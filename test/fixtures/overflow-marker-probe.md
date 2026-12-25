@@ -20,7 +20,7 @@ palette: indaco
       ( cd .scratch/ovf/$L/overflow-marker-probe \
         && npm install \
         && npx marp overflow-marker-probe.md --html --allow-local-files \
-             --theme-set lattice.css themes -o probe.pdf )
+             --theme-set feybon.css themes -o probe.pdf )
       bash tools/rasterize-for-review.sh \
         .scratch/ovf/$L/overflow-marker-probe/probe.pdf .scratch/ovf/png-$L
     done
@@ -36,7 +36,7 @@ palette: indaco
   NOTE: the level is an EXPORT setting, not a deck key — there is deliberately no
   `overflow-marker:` in the front matter below, and adding one would do nothing
   (`lint:deck` says so). It is chosen by the flag above, by
-  LATTICE_OVERFLOW_MARKER, or by the Studio's workspace setting.} -->
+  FEYBON_OVERFLOW_MARKER, or by the Studio's workspace setting.} -->
 
 # Overflow marker probe
 

@@ -45,7 +45,7 @@ export interface FindOptions {
 	caseSensitive?: boolean;
 	/** Match whole words only: a letter, mark, digit or underscore may not touch either end. Default false. */
 	wholeWord?: boolean;
-	/** Does a backtick span's text render as Lattice syntax (a pill `{BETA}`, an icon `^{bucket}`, a spark…)?
+	/** Does a backtick span's text render as Feybon syntax (a pill `{BETA}`, an icon `^{bucket}`, a spark…)?
 	 *  The Studio passes the engine's own reader (lib/core/inline-code-directives.js). Without it, a span
 	 *  that opens with one of `{ ^ ~ ! @` counts as syntax: never written into, the safe side. */
 	inlineDirective?: (text: string) => boolean;
@@ -276,7 +276,7 @@ function modedSegments(slide: string, opts: FindOptions = {}): ModedSegment[] {
 		// An ATOMIC typed span (math's `$…$`), found but never written into: the host's ranges from the plugins' own rules
 		// (lib/plugins/inline-contract.mjs), so a price stays text exactly as the render keeps it. Its field names its plugin.
 		for (const [a, z, plugin] of opaqueInlineRanges(line)) holes.push({ a: ls + a, z: ls + z, as: seg(plugin as FindField, ls + a, ls + z, null) });
-		// A span Lattice reads as syntax (a pill, an icon…) is found but never written into: its words are
+		// A span Feybon reads as syntax (a pill, an icon…) is found but never written into: its words are
 		// arguments, and a change can turn it into code or into another kind (the checker on #3318).
 		for (const [a, z, n] of codeSpans(line)) holes.push({ a: ls + a, z: ls + z, as: isDirective(line.slice(a + n, z - n)) ? seg('inline syntax', ls + a + n, ls + z - n, null) : seg(field, ls + a + n, ls + z - n, 'raw', true) });
 		holes.sort((x, y) => x.a - y.a);
@@ -606,12 +606,12 @@ export function replaceInSlide(slide: string, query: string, replacement: string
 		const written = m.mode === 'md' ? escapeMarkdown(w, out.slice(lineStart, m.start), out.slice(m.end), atLineStart) : w;
 		out = out.slice(0, m.start) + written + out.slice(m.end);
 	}
-	// A code span the replacement turns into Lattice syntax (`npm x` → `^{bucket}` would draw an icon).
+	// A code span the replacement turns into Feybon syntax (`npm x` → `^{bucket}` would draw an icon).
 	const syntaxSpans = (t: string) => {
 		const isDirective = directiveSpan(opts);
 		return t.split('\n').flatMap((line) => codeSpans(line).filter(([a, z, n]) => isDirective(line.slice(a + n, z - n)))).length;
 	};
-	if (syntaxSpans(out) !== syntaxSpans(text)) return refuse('the new words would turn a code span into Lattice syntax (a pill, an icon…)');
+	if (syntaxSpans(out) !== syntaxSpans(text)) return refuse('the new words would turn a code span into Feybon syntax (a pill, an icon…)');
 	if (slideStructure(out) !== slideStructure(text)) {
 		const ws = [...words.values()].some((w) => /^\s|\s$/.test(w)) ? ' (leading or trailing spaces can start a code block or a line break)' : '';
 		return refuse(`the new words would still change the slide’s structure${ws}`);

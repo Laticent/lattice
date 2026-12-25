@@ -34,7 +34,7 @@ describe('declineWords', () => {
 
 	it('names the hardware floors when the hardware declines', () => {
 		const w = declineWords({ pinned: null, profile: { tier: 'unsupported', detected: 'unsupported', reasons: [reason('floor:memory', 'floor', 'This device reports 1 GB of memory.'), reason('floor:cores', 'floor', 'This device reports 2 CPU cores.')] } });
-		expect(w.lead).toBe('This device is below what Lattice needs: This device reports 1 GB of memory; This device reports 2 CPU cores.');
+		expect(w.lead).toBe('This device is below what Feybon needs: This device reports 1 GB of memory; This device reports 2 CPU cores.');
 		expect(w.advice).toMatch(/continue here in Lite mode/);
 	});
 
@@ -49,7 +49,7 @@ describe('showDecline', () => {
 	});
 	afterEach(() => {
 		hideDecline();
-		document.getElementById('lattice-device-banner')?.remove();
+		document.getElementById('feybon-device-banner')?.remove();
 		continueAnyway.mockReset();
 	});
 
@@ -57,10 +57,10 @@ describe('showDecline', () => {
 		showDecline();
 		const screen = document.querySelector('[data-testid="device-decline"]') as HTMLElement;
 		expect(screen.getAttribute('role')).toBe('alertdialog');
-		expect(screen.textContent).toContain("Lattice can't run well in this browser.");
+		expect(screen.textContent).toContain("Feybon can't run well in this browser.");
 		expect(screen.textContent).toContain("It needs CSS :has(), which this browser doesn't support.");
 		expect(document.getElementById('app')?.hasAttribute('inert')).toBe(true);
-		expect(document.activeElement?.id).toBe('lattice-device-decline-title');
+		expect(document.activeElement?.id).toBe('feybon-device-decline-title');
 		showDecline();
 		expect(document.querySelectorAll('[data-testid="device-decline"]')).toHaveLength(1);
 	});

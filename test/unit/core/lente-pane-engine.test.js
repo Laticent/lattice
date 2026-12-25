@@ -1,6 +1,6 @@
 /**
  * Unit: the Lente pane writer (docs/src/lib/lente-write.mjs `swapPanes`, `replacePane`) against the ENGINE's own reading
- * of the slide (lib/engine, which carves `<lat-pane>`s from tokens), not the text reader the writer itself uses
+ * of the slide (lib/engine, which carves `<fey-pane>`s from tokens), not the text reader the writer itself uses
  * (lib/core/pane-spec.js `splitPaneMarkdown`). A swap must leave the engine showing the same two panes, each whole
  * (heading, pills, closing insight), in the other order; a replace must change exactly one pane and leave the other.
  * Each pane is compared by its kind and its visible text: the ids inside a pane are numbered by position, by design.
@@ -17,18 +17,18 @@ import { replacePane, swapPanes } from '../../../docs/src/lib/lente-write.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const { createEngine } = createRequire(import.meta.url)('../../../lib/engine');
 const engine = createEngine();
-engine.addThemes([{ name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8') }]);
+engine.addThemes([{ name: 'feybon', css: fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8') }]);
 
 const textOf = (html) => html.replace(/<title[\s\S]*?<\/title>|<desc[\s\S]*?<\/desc>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 /** The panes the engine renders for one slide, in order: each cell's kind and visible text, its heading row included
- *  (the engine lifts a pane's `###` heading and pills into the cell's head, beside the `<lat-pane>`). */
+ *  (the engine lifts a pane's `###` heading and pills into the cell's head, beside the `<fey-pane>`). */
 function enginePanes(md) {
   const html = engine.render(md).html;
   return html
-    .split('<div class="lat-pane-cell"')
+    .split('<div class="fey-pane-cell"')
     .slice(1)
     .map((cell) => {
-      const end = cell.indexOf('</lat-pane>');
+      const end = cell.indexOf('</fey-pane>');
       return { pane: (/data-pane="([^"]*)"/.exec(cell) || [])[1], text: textOf(cell.slice(cell.indexOf('>') + 1, end)) };
     });
 }

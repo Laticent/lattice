@@ -38,9 +38,9 @@ const MIN_TEXT_CONTRAST = 4.5;
 let palette_;
 before(async () => { palette_ = await import('../../../docs/src/lib/library-palette.mjs'); });
 
-// The Lattice mark is the house jewel-tone lattice, not a library's mark.
+// The Feybon mark is the house jewel-tone feybon, not a library's mark.
 const libs = fs.readdirSync(PUBLIC)
-  .filter(f => f.endsWith('-mark.svg') && f !== 'lattice-mark.svg')
+  .filter(f => f.endsWith('-mark.svg') && f !== 'feybon-mark.svg')
   .map(f => f.replace('-mark.svg', ''))
   .sort();
 

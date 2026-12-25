@@ -92,7 +92,7 @@ missing half: **which palettes a rule applies to was worked out eight different 
 
 | Where | What it said | How |
 |---|---|---|
-| `listBasePalettes()` | 14 | computed: `@import 'lattice'` |
+| `listBasePalettes()` | 14 | computed: `@import 'feybon'` |
 | `checkCatInkDeclared` | 32 scanned → 15 | computed: a `--cat-1-mark` heuristic |
 | `derive-cat-ink.js` | 15 | computed: a filename `-dark$` exclusion |
 | `token-parity.test.js` | **13** | hardcoded — no `carta` |
@@ -100,7 +100,7 @@ missing half: **which palettes a rule applies to was worked out eight different 
 | `structural-text-contrast.test.js` | **13** | hardcoded — no `carta` |
 | `chart-contrast.test.js` | **13** | hardcoded — no `carta` |
 | `containment-contrast.test.js` | 14 | hardcoded |
-| `new-theme.js` `RESERVED` | **13 + lattice** | hardcoded — no `carta`, no `a11y-*` |
+| `new-theme.js` `RESERVED` | **13 + feybon** | hardcoded — no `carta`, no `a11y-*` |
 | `studio/palettes.ts` + `ThemePicker` | 18, **with grouping and swatches** | hardcoded, reconciled by a test |
 
 `carta` is a shipped base palette. **Three suites had never tested it**, and
@@ -171,7 +171,7 @@ two hand-kept lists became one generated file.
 Chromium, the actual Studio palette picker opened the way a user opens it — 18 palettes,
 the deliberate indaco-first curated order preserved, every swatch matching its old
 hardcoded hex. The generated module is byte-identical to the hand-written one it
-replaced. No rendered output changes: the only `dist/lattice-emulator.js` delta is the
+replaced. No rendered output changes: the only `dist/feybon-emulator.js` delta is the
 inlined `package.json` picking up two npm scripts, proved inert by re-rendering a
 13-slide deck byte-identical to the pre-change output.
 

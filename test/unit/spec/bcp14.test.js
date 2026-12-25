@@ -138,7 +138,7 @@ const specs = fs
 
 describe('BCP 14: every 1.0 spec under spec/ conforms', () => {
   test('the 1.0 specs are all here', () => {
-    for (const f of ['EXTENDING-1.0.md', 'LATTICE-FILE-1.0.md', 'LFM-1.0.md', 'LTT-1.0.md', 'SEGNO-1.0.md', 'PALETTE-1.0.md', 'diagnostics.md'])
+    for (const f of ['EXTENDING-1.0.md', 'FEYBON-FILE-1.0.md', 'LFM-1.0.md', 'LTT-1.0.md', 'SEGNO-1.0.md', 'PALETTE-1.0.md', 'diagnostics.md'])
       assert.ok(specs.includes(f), `${f} is checked`);
   });
   for (const f of specs) {

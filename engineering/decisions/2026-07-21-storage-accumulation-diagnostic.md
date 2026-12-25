@@ -59,7 +59,7 @@ can read on the surface where it actually bites.
 - **local storage · footprint** — total keys + bytes, with a per-category breakdown
   (deck sources, checkpoints, AI chats, chat drafts, review comments, preview
   snapshots, settings & prefs, other origins) and the single largest entry.
-- **caches · entries** — the SW's `lattice-v1-{pages,assets,fonts}` bucket entry counts.
+- **caches · entries** — the SW's `feybon-v1-{pages,assets,fonts}` bucket entry counts.
 - **boot cost · scan** — a **live** timing of a full localStorage *read* enumeration: the
   O(n) cost the boot path pays (`hasPriorStudioUse` / `deckContentStats`), near zero on an
   empty (or private-browsing) store and climbing with accumulation. It is the READ only —
@@ -71,7 +71,7 @@ can read on the surface where it actually bites.
 
 Each row taps open a plain-language explanation (the debug-popup convention). Off by
 default; flipped from **Workspace → General → Diagnostics** or the `?storage` URL param
-(shared cross-surface pref `lattice-storage-overlay`, same shape as the other overlays).
+(shared cross-surface pref `feybon-storage-overlay`, same shape as the other overlays).
 
 ### Files
 - `docs/src/playground/storage-metrics.ts` — pure, dependency-free reads (localStorage
@@ -117,7 +117,7 @@ you during the slowdown it exists to explain — and its findings were folded ba
   guard so a slow scan can't clobber a fresher one, and gated the 1.5s poll on tab visibility.
 - **Category drift (Munger/checker, fixed).** The matchers are hand-mirrored from
   studio-store; exported the real prefixes and added a routing test that fails if one drifts.
-- Labels made truthful ("other origins" → "other keys"; the `lattice-` catch-all →
+- Labels made truthful ("other origins" → "other keys"; the `feybon-` catch-all →
   "app state & prefs"); `caches` state renamed to avoid shadowing the global; boundary +
   render tests added. Clean bills: XSS, data-leak (values are never rendered, only key
   names + sizes), ReDoS, cross-origin cache reads.
@@ -170,7 +170,7 @@ Residual from the trio (lower priority):
   storage, and `deckContentStats` runs only when the Privacy & Data tab opens. SW `put()`: one
   `cache.keys()` per put instead of two for a versioned asset (Chromium, a 700-entry cache:
   6.9 ms a listing, 18.2 → 11.5 ms a put). Prefix drift: `DECK_CONTENT_PREFIXES` in studio-store
-  is the one list both sweeps read, and `storage-metrics.test.ts` fails on a `lattice-studio-…-`
+  is the one list both sweeps read, and `storage-metrics.test.ts` fails on a `feybon-studio-…-`
   literal in the deck stores that the list lacks.
 - **`deckContentStats` mislabels code-units as "bytes" (×1).** The overlay reports the
   byte-honest ×2; the in-app stat under-reports by half. Fix the label/×2 in studio-store

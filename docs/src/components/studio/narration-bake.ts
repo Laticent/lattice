@@ -327,7 +327,7 @@ function resolveDeck(source: string, rawProjected?: readonly string[], rawEmphas
 	// CLI use (lib/core/glossary-auto.mjs `withoutAutoGlossary`). `glossary: auto` makes the render
 	// append a slide the source does not contain, so a raw projection runs one entry long. This used
 	// to stand the whole projection down, which made the Studio narrate the markdown flatten while
-	// `lattice video` narrated the projection: 8 of the Q3 fixture's 17 slides said different words
+	// `feybon video` narrated the projection: 8 of the Q3 fixture's 17 slides said different words
 	// (engineering/pipeline.md §6). `projectDeckScript` now trims at the source,
 	// so Present, the quote and the bake all see the authored-length list and resolve the same text;
 	// trimming here too keeps a caller that hands in a raw render list on the same footing. Any OTHER

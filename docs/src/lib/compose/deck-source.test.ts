@@ -204,7 +204,7 @@ describe('the Compose round trip never changes what the engine applies', async (
 		// Declaration ORDER in the style attribute is not what applies; the set of declarations is.
 		const style = attr('style').replaceAll('&quot;', '"').split(';').filter(Boolean).sort().join(';');
 		// Each pane the slide draws, with its classes: a setting moved into or out of a pane changes these.
-		const panes = (html.match(/<lat-pane[^>]*>/g) ?? []).join('');
+		const panes = (html.match(/<fey-pane[^>]*>/g) ?? []).join('');
 		// How many lists and items: a setting lifted from between two lists merges them (the grader on #3136).
 		// And whether the items are loose (each a paragraph) or tight.
 		const lists = `${(html.match(/<[ou]l[\s>]/g) ?? []).length}/${(html.match(/<li[\s>]/g) ?? []).length}/${(html.match(/<li>\s*<p>/g) ?? []).length}`;

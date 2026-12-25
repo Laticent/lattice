@@ -16,7 +16,7 @@ summary: >
   headline quantified benefit (a 4x navigation regression) was already fixed on `main`,
   attributed to a comment describing a superseded state; and red-team reproduced, live and
   end-to-end, the actual defect this doc exists to fix — a plain YAML trailing comment on a
-  register line silently diverges the Lattice engine from Export-to-Marp today — which is a
+  register line silently diverges the Feybon engine from Export-to-Marp today — which is a
   LEXICAL bug the proposed schema (a semantic/type layer) cannot touch. This note keeps that
   record and replaces the two-object design with what both lenses converged on: no new
   artifact. One shared front-matter reader (`lib/core/front-matter-key.js`), taught to strip
@@ -262,7 +262,7 @@ this doc on `origin/main` at `fa2fa69`, both of which independently re-verified 
 citations with `Bash`/`grep`/live `node -e` reproduction — not re-derived from memory here.
 **What §4's implementation carries, stated at its real strength:**
 
-- **Verified on the real surface.** `node dist/lattice-emulator.js` rendering two decks that
+- **Verified on the real surface.** `node dist/feybon-emulator.js` rendering two decks that
   differ only by a trailing comment now emits the same `--accent` (`#C8A040`, cuoio); before,
   the commented one emitted `#82C8E5` (the indaco default). That check is what caught the fix
   being incomplete — every unit suite was green at the time.

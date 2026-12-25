@@ -1,9 +1,9 @@
 ---
 status: shipped
-summary: Naming and owning Lattice's Markdown dialect as LFM, a versioned standard over CommonMark and markdown-it
+summary: Naming and owning Feybon's Markdown dialect as LFM, a versioned standard over CommonMark and markdown-it
 ---
 
-# LFM — naming and owning Lattice's Markdown dialect
+# LFM — naming and owning Feybon's Markdown dialect
 
 **Date:** 2026-06-13
 **Status:** Accepted (posture + first slice). Spec is versioned `LFM 1.0`
@@ -15,8 +15,8 @@ summary: Naming and owning Lattice's Markdown dialect as LFM, a versioned standa
 
 ## The question
 
-Should we name Lattice's authoring dialect — call it **LFM**
-("Lattice-Flavored Markdown", read straight off *GitHub-Flavored Markdown*) —
+Should we name Feybon's authoring dialect — call it **LFM**
+("Feybon-Flavored Markdown", read straight off *GitHub-Flavored Markdown*) —
 and treat it as an owned standard? And underneath the name: do we roll our own
 parser and linter, does every layout manifest carry a grammar section, what
 about chart semantics, how does this power error identification and correction,
@@ -30,7 +30,7 @@ rendered *inside* GitHub, GitLab, Bitbucket, and Confluence the way Mermaid is.
 Auditing the engine shows that **most of this already exists in pieces.** The
 decision is whether to *name and formalise* it, not whether to build it.
 
-- **Extensions over CommonMark, not a new language.** Every Lattice construct
+- **Extensions over CommonMark, not a new language.** Every Feybon construct
   rides `markdown-it` / Marpit. There is **no custom parser**:
   - `<!-- _class: X -->` — an HTML comment; valid everywhere, invisible in a
     vanilla viewer (Marpit directive).
@@ -38,7 +38,7 @@ decision is whether to *name and formalise* it, not whether to build it.
   - The nested-list **card grammar** (`- Title` / `  - body`).
   - The **state-marker** grammar `[x] / [-] / [ ] / [/]` shared across
     `checklist`, `verdict-grid`, `obligation-matrix`, `roadmap`, `pricing`.
-  - ` ```functionplot ` fenced blocks (then named ` ```latticeplot `; see the
+  - ` ```functionplot ` fenced blocks (then named ` ```feybonplot `; see the
     rename below) carrying a base64-JSON function-plot config.
 - **A real linter already** — `lib/authoring/lint-core.js`: pure, fs-free,
   shared three ways (CLI, `validate()`, the Drawing Board browser panel), with
@@ -48,7 +48,7 @@ decision is whether to *name and formalise* it, not whether to build it.
   (CSS selector + `required` + description), `skeleton`, and `sample`. That
   *is* a grammar; it was simply never labelled or exported as one.
 - **The Mermaid pattern, already** — the `functionplot` fence (then
-  `latticeplot`) is a fenced DSL that degrades to a code block, the same
+  `feybonplot`) is a fenced DSL that degrades to a code block, the same
   structure that earned Mermaid its embedding in GitHub.
 
 So we are not starting a standard. We are **promoting an undocumented one to a
@@ -65,7 +65,7 @@ adopting them carries no risk to an existing renderer.
 
 **Decision:** LFM is a **profile of Markdown**, defined as
 
-> `LFM = CommonMark + GFM task lists + {the Lattice extension set}`
+> `LFM = CommonMark + GFM task lists + {the Feybon extension set}`
 
 versioned (`LFM 1.0`). **The spec is what we own; parsers are interchangeable
 implementations.** We should publish it under a permissive license (CC-BY-4.0)
@@ -79,7 +79,7 @@ owner on 2026-06-13: "Markdown profile", rejecting "Proprietary superset".)
    as *readable* Markdown in a vanilla viewer. This is the exact criterion a
    GitHub/GitLab/Confluence PM will judge adoption on. `spec/LFM-1.0.md` carries
    a degradation table; every future extension must add a row before it ships.
-2. **No custom parser — ever, for the standard.** The owned `lattice-engine`
+2. **No custom parser — ever, for the standard.** The owned `feybon-engine`
    stays an *implementation*. New authoring transforms still land in all three
    render paths (HARD RULE #1); LFM just gives that contract a public name.
 3. **The one degradation gap today is `[-]` / `[/]`.** `[x]` and `[ ]` are GFM
@@ -121,7 +121,7 @@ engine reads.
 
 Each fenced DSL is its own sub-spec: own grammar, own diagnostics, degrades to
 a code block. The fence is **named after the library that renders it**, not
-Lattice-branded: `functionplot` ([function-plot](https://mauriciopoppe.github.io/function-plot/),
+Feybon-branded: `functionplot` ([function-plot](https://mauriciopoppe.github.io/function-plot/),
 used today by the `math canvas` layout to draw a curve beside an equation) and
 `mermaid` (the `diagram` layout) — the same way the equation half of `math`
 uses standard `$$…$$` for KaTeX. This is **distinct** from the `chart` bucket
@@ -133,20 +133,20 @@ library and layout that own it, deprecated aliases, and its degraded form;
 the detailed config schema stays owned by that library and is referenced, not
 inlined.
 
-### The `latticeplot` → `functionplot` rename (honesty audit)
+### The `feybonplot` → `functionplot` rename (honesty audit)
 
-The fence shipped originally as `latticeplot`. Reviewing it for this spec
-surfaced the name as a **vanity rebrand**. Lattice does nothing to function-plot
+The fence shipped originally as `feybonplot`. Reviewing it for this spec
+surfaced the name as a **vanity rebrand**. Feybon does nothing to function-plot
 that it does not also do to Mermaid: it renders via the library and palettes the
 SVG through `var(--token)`. The body authors write is function-plot's config
-schema *verbatim*. So the Lattice-branded name implied an engine-agnostic
+schema *verbatim*. So the Feybon-branded name implied an engine-agnostic
 abstraction that does not exist, and the implied engine-swappability was
 illusory — swap the engine and every deck breaks. The consistent move, matching
 how we already treat both Mermaid and `$$`/KaTeX, is to name the fence after its
-engine. So `latticeplot` → `functionplot`, with `latticeplot` retained as a
-**deprecated alias for one release**. A genuinely Lattice-owned, engine-agnostic
+engine. So `feybonplot` → `functionplot`, with `feybonplot` retained as a
+**deprecated alias for one release**. A genuinely Feybon-owned, engine-agnostic
 plot vocabulary — function-plot as one swappable backend behind a translator —
-remains a possible future bet. That would earn back a Lattice-owned name; this
+remains a possible future bet. That would earn back a Feybon-owned name; this
 rename does not foreclose it, it just stops claiming it before it exists.
 
 ### Error identification & correction — the tooling leverage

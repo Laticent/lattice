@@ -1,12 +1,12 @@
 ---
 title: Understanding LFM
-description: Lattice-Flavored Markdown in plain words — what it is, the one big idea behind it, and the handful of things it adds to the Markdown you already write. No spec-reading required.
+description: Feybon-Flavored Markdown in plain words — what it is, the one big idea behind it, and the handful of things it adds to the Markdown you already write. No spec-reading required.
 ---
 
 If you have ever written a README, a GitHub issue, or a note in Slack, you
-have written Markdown. **LFM — Lattice-Flavored Markdown — is that same
-Markdown, with a few small conventions Lattice understands.** You do not
-learn a new language to use Lattice. You write Markdown, and Lattice reads a
+have written Markdown. **LFM — Feybon-Flavored Markdown — is that same
+Markdown, with a few small conventions Feybon understands.** You do not
+learn a new language to use Feybon. You write Markdown, and Feybon reads a
 little more into it than other tools do.
 
 The name is borrowed on purpose. *GitHub-Flavored Markdown* (GFM) is what
@@ -25,7 +25,7 @@ Here is the rule that governs everything else, and it is worth holding onto:
 
 **An LFM file is always a valid Markdown file.** Open it on GitHub, paste it
 into Confluence, preview it in any editor — it reads cleanly, with nothing
-broken and nothing weird showing through. Lattice turns it into a polished
+broken and nothing weird showing through. Feybon turns it into a polished
 deck; everywhere else it is just a tidy Markdown document.
 
 We call this *graceful degradation*, and it is not a nice-to-have — it is the
@@ -40,14 +40,14 @@ of them require memorizing the spec.
 
 ### 1. Choosing a layout
 
-A slide picks its Lattice layout with a one-line comment:
+A slide picks its Feybon layout with a one-line comment:
 
 ```markdown
 <!-- @meta{layout=split-compare} -->
 ```
 
 Because it is an HTML comment, it is **invisible everywhere else** — GitHub
-simply doesn't show it. To Lattice, it says "lay this slide out as a
+simply doesn't show it. To Feybon, it says "lay this slide out as a
 side-by-side comparison." You browse the available layouts in the
 [layout reference](/layouts/); the comment is how you pick one.
 
@@ -64,7 +64,7 @@ outline anywhere else:
   - Every slide on a theme looks related, automatically
 ```
 
-A plain Markdown viewer shows a normal bulleted outline. Lattice sees cards.
+A plain Markdown viewer shows a normal bulleted outline. Feybon sees cards.
 
 ### 3. Status markers
 
@@ -80,7 +80,7 @@ plus a couple more:
 ```
 
 `[x]` and `[ ]` render as real checkboxes on GitHub; the other two degrade to
-readable text. Lattice maps all four to the right visual state.
+readable text. Feybon maps all four to the right visual state.
 
 That is the working vocabulary. Everything else in LFM is ordinary Markdown:
 headings, lists, links, tables, code, images.
@@ -90,11 +90,11 @@ headings, lists, links, tables, code, images.
 You will see LFM described in terms of three *conformance levels*. In plain
 terms they answer "how much of LFM does this tool understand?"
 
-- **Level 0 — it's just Markdown.** Any Markdown viewer, with no idea Lattice
+- **Level 0 — it's just Markdown.** Any Markdown viewer, with no idea Feybon
   exists, shows your file readably. *Every LFM document is at least this.*
 - **Level 1 — it builds the slides.** The tool understands the layout
-  comments, the card shape, and the status markers, and produces real Lattice
-  layouts. This is what the Lattice engine does.
+  comments, the card shape, and the status markers, and produces real Feybon
+  layouts. This is what the Feybon engine does.
 - **Level 2 — it coaches you.** On top of that, the tool checks your document
   and tells you when something is valid Markdown but won't render the way you
   meant — with a clear message and, often, a one-click fix. That contract is

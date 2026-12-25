@@ -76,7 +76,7 @@ render and on palette/mode change (palette CSS + Mermaid theming bake into the
 document); on every other edit it `patchFrame()`s — splits the freshly-rendered
 HTML into per-slide strings, replaces only the `<section>` nodes whose HTML
 changed (`replaceChild`), and re-applies FIT + sync via exposed
-`window.__latticeFit` / `__latticeTag` hooks. A slide insert/delete rebuilds the
+`window.__feybonFit` / `__feybonTag` hooks. A slide insert/delete rebuilds the
 `.marpit` body only (no script re-eval). The runtime observer transforms the
 replaced sections; export/cursor-sync/pagination are untouched because all
 sections stay mounted. Edit cost → O(changed slides).

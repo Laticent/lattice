@@ -30,7 +30,7 @@ Investigation confirmed all three:
    `setOrModel`/`setKokoroVoice`/speed-on-the-cloud-rung already wired) **but no
    Workspace UI at all.** The Studio just runs the "auto" ladder silently. The older
    Drawing Board surface *does* have a Voice settings tab — the Studio never got one.
-   Worse, the Studio's read-aloud reuses the Drawing Board's `lattice-db-voice-*`
+   Worse, the Studio's read-aloud reuses the Drawing Board's `feybon-db-voice-*`
    keys, so a voice pick on one surface silently changes the other.
 
 A fourth item needed correcting before design could proceed: the request asked for
@@ -69,9 +69,9 @@ in scope here; Kokoro stays the on-device TTS engine.
 ## The shape of the fix
 
 - **`studio-store.ts`** — `loadInstructions`/`saveInstructions` keep the existing
-  `lattice-studio-instructions` key (now explicitly documented as the CLOUD field).
+  `feybon-studio-instructions` key (now explicitly documented as the CLOUD field).
   New `loadOnDeviceInstructions`/`saveOnDeviceInstructions` read/write
-  `lattice-studio-ondevice-instructions`, both capped at the exported
+  `feybon-studio-ondevice-instructions`, both capped at the exported
   `ON_DEVICE_INSTRUCTIONS_MAX` (300). `StudioExport`/`exportStudioState`/
   `importStudioState` (the workspace backup contract) carry the new field too — an
   on-device standing instruction is a real user value, not a cache, so it backs up
@@ -90,7 +90,7 @@ in scope here; Kokoro stays the on-device TTS engine.
   defaults, the same footgun the file's existing `allowBrowserVoice` comment
   already documents): every localStorage pref key (`voice-rung`, `voice-or`,
   `voice-or-model`, `voice-kokoro`, `voice-dev-speech`, and the new `voice-speed`)
-  is now built from `keyPrefix` instead of hardcoded to `lattice-db-*`. The Drawing
+  is now built from `keyPrefix` instead of hardcoded to `feybon-db-*`. The Drawing
   Board's existing call sites pass nothing and get byte-identical keys (`db`,
   unchanged); the Studio's Voice settings and read-aloud both pass
   `keyPrefix: 'studio'`, so the two surfaces stop silently sharing voice prefs. The Kokoro rung gains native `speed` passthrough
@@ -208,8 +208,8 @@ below was independently verified (reproduced or traced), not assumed.
   subresource-integrity hash), not fixed in this diff.
 - **One-time reset of any previously-set Studio voice/speed preference (red
   team).** Studio's read-aloud (word-synced narration in Present mode) already
-  existed before this PR and shared `lattice-db-voice-*` keys with the Drawing
-  Board; moving the Studio to its own `lattice-studio-voice-*` namespace means
+  existed before this PR and shared `feybon-db-voice-*` keys with the Drawing
+  Board; moving the Studio to its own `feybon-studio-voice-*` namespace means
   anyone who'd already picked a non-default voice/speed via the Drawing Board's
   Settings → Voice tab (and had it apply to Studio too, by virtue of the shared
   key) sees that revert to Kokoro defaults (`af_heart`, `auto`, 1.0×) once. This is

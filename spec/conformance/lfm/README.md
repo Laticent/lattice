@@ -1,7 +1,7 @@
 # LFM shared test cases
 
 These cases say what a conformant LFM implementation does with a given deck. They are written
-against the spec ([`LFM-1.0.md`](../../LFM-1.0.md)), not against Lattice's code, so a second
+against the spec ([`LFM-1.0.md`](../../LFM-1.0.md)), not against Feybon's code, so a second
 implementation can run this folder with its own adapter and compare. Each case cites the LFM 1.0
 section it checks.
 
@@ -78,7 +78,7 @@ than the case lists.
 ### What these cases do not check: lint findings
 
 Which findings a linter emits, and under which rule IDs, belong to that linter (Diagnostic
-Protocol §3), so no case here pins one. Lattice's linter keeps its own cases, in the same format
+Protocol §3), so no case here pins one. Feybon's linter keeps its own cases, in the same format
 with an `L2` level, in `test/fixtures/lint-cases/`.
 
 ## Running them

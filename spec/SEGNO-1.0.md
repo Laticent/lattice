@@ -12,7 +12,7 @@ tests: spec/conformance/segno/
 Segno notation is the small curly-brace syntax an author types inside other text to give it settings:
 `{BETA, tag, c4}` in a code span draws a pill, `~{12 14 17}` draws a spark, and
 `<!-- @meta{panes="60/40 stack"} -->` sets a slide's layout. This spec says what a span of the notation
-is and how a reader turns it into a tree, so that any tool can read a span the way Lattice does.
+is and how a reader turns it into a tree, so that any tool can read a span the way Feybon does.
 
 It covers the **syntax and its tree** only. What a value means is the host's business: whether `c4` is
 a color, whether `5` is a number, what the `~` tag draws. LFM says that for the spans it hosts

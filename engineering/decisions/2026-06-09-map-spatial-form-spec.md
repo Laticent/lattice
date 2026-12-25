@@ -15,7 +15,7 @@ summary: Design spec for the `map` layout and the new `spatial` form — geograp
 
 The coach's archetype audit (`2026-06-08-architect-modes.md`, Appendix A) leans
 hardest on **Government / Public** and **Nonprofit / Mission-driven** decks, and
-both lean on geography that Lattice can't draw: program reach, jurisdictions,
+both lean on geography that Feybon can't draw: program reach, jurisdictions,
 coverage areas, service territories, where-the-grants-landed. Today the only
 move is a flat `image`. Every other industry gap closed on this branch reused an
 existing *form*; `map` does not — which is exactly why it's specced, not built.
@@ -101,7 +101,7 @@ Unlike every other chart, `map`'s geometry is a large fixed dataset:
   international NGO / multinational decks.
 
 This is the real reason `map` is deferred: it adds a sizeable static asset to
-the bundle (`dist/lattice.css`/runtime/emulator all inline the kernel graph),
+the bundle (`dist/feybon.css`/runtime/emulator all inline the kernel graph),
 where every layout so far added < 3 KB. The basemap should be **lazy / opt-in**
 so decks that don't use `map` don't pay for it — likely a separate kernel file
 the bundlers only pull when referenced, which needs a bundler-boundary check
@@ -123,7 +123,7 @@ the bundlers only pull when referenced, which needs a bundler-boundary check
 
 - **Asset boundary** — can the bundlers tree-shake an unreferenced basemap, or
   does `map`'s kernel always ship? If always, is ~50 KB acceptable in
-  `dist/lattice.css`, or does the basemap live in a separate fetched asset
+  `dist/feybon.css`, or does the basemap live in a separate fetched asset
   (breaking the zero-fetch contract)? This is the gating question.
 - **Projection** — US: Albers USA (insets AK/HI) vs plain. World: Robinson vs
   equirectangular. Bake one projection into the path data; don't compute at

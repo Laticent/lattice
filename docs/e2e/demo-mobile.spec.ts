@@ -25,7 +25,7 @@ const FIRST_DECK = 'My First Deck';
  *  read THIS deck's src key specifically (not the first `src-*` key) so the seeded deck
  *  can't masquerade as the result. Autosave debounces ~400ms — read via expect.poll. */
 async function firstDeckSource(page: import('@playwright/test').Page): Promise<string> {
-	const idxRaw = await readStorage(page, 'lattice-studio-deck-index');
+	const idxRaw = await readStorage(page, 'feybon-studio-deck-index');
 	if (!idxRaw) return '';
 	let id = '';
 	try {
@@ -35,7 +35,7 @@ async function firstDeckSource(page: import('@playwright/test').Page): Promise<s
 		return '';
 	}
 	if (!id) return '';
-	return (await readStorage(page, `lattice-studio-src-${id}`)) ?? '';
+	return (await readStorage(page, `feybon-studio-src-${id}`)) ?? '';
 }
 
 /** What the running tour has done so far: the text in whichever editor it types into, and the saved deck's length. */

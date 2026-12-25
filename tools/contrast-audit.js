@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Contrast audit for all Lattice themes.
+ * Contrast audit for all Feybon themes.
  *
  * Checks WCAG AA contrast (4.5:1) for every critical text-on-surface pair in the
  * slide layouts (headings, body, status ink, secondary text on the canvas and the
@@ -37,7 +37,7 @@ const THEMES_DIR = path.join(ROOT, 'palettes');
 // a private regex to keep in step with three others. See
 // engineering/decisions/2026-08-16-manifest-is-the-theme-contract.md.
 //
-// `lattice` (the engine base) is not a theme edge and is absent from the graph,
+// `feybon` (the engine base) is not a theme edge and is absent from the graph,
 // which is what this audit wants anyway — it scores theme-owned tokens, and takes
 // the one thing it needs from the base sheet (the on-dark ramp) directly, below.
 
@@ -195,7 +195,7 @@ const { SURFACE_PAIRS: PAIRS } = require('../lib/palette/contract.js');
 
 // Every background (bg) token in PAIRS resolves from a theme file (or its @import
 // chain). (The only NON-theme tokens are the on-dark-* ink FOREGROUNDS, resolved
-// via the built-in ON_DARK_DEFAULTS ramp since this tool skips the `lattice`
+// via the built-in ON_DARK_DEFAULTS ramp since this tool skips the `feybon`
 // import.) So there is no allowlist of "expected skips": any pair the resolver
 // can't reduce to hex is a real coverage hole and is recorded in `missing`. The
 // old placeholder mermaid/chart pairs (`chart-1..6`, `mermaid-*-color`) that no
@@ -277,7 +277,7 @@ if (require.main === module) {
   let totalChecks = 0;
 
   console.log('');
-  console.log('  Lattice · Contrast Audit');
+  console.log('  Feybon · Contrast Audit');
   console.log('  ══════════════════════════════════════════════════════════════');
   console.log('  WCAG AA = 4.5:1 · AAA = 7:1');
   console.log('');

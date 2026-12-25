@@ -74,7 +74,7 @@ This is the same relationship the Palette tab already has between its token *tre
 
 ### 2.2 "Mode" is the author's word; "lens" stays the reader's
 
-Lattice already ships a **lens** concept (`@laticent/lente`,
+Feybon already ships a **lens** concept (`@laticent/lente`,
 `2026-07-13-lente-reader-lenses.md`): it projects a *deck* for its **audience** (an exec
 view vs. a technical-appendix view). The Motion faculty's projections are the same
 philosophy — *a projection per person* — on the opposite end of the pipe: they are for who
@@ -153,7 +153,7 @@ scene joins `theme` / `component` / `finish` on the existing rails
   negotiation + the Library badge.
 
 **Plumbing (mirrors `packTheme`/`packFinish`):** add `SceneItem` to the `ManifestItem`
-union; `packScene` → `<slug>.lattice-scene.zip` (`manifest.json` · `<slug>.scene.json` ·
+union; `packScene` → `<slug>.feybon-scene.zip` (`manifest.json` · `<slug>.scene.json` ·
 `<slug>.poster.svg` · `<slug>.art.svg`? · `README.md`); `unpackBundle` re-hydrates it;
 `sceneZipName`. `asset-store.js` is already kind-generic (keyed `(kind, name)`, a `kind`
 index) — it needs only an `s`-prefixed id in `newId`'s map.
@@ -240,7 +240,7 @@ live stage / tree / Save need zero new wiring — the "one scene spec, many proj
 a string, so `parseSceneReply` must accept an object — the string-returning module mock hid it, and
 only driving the real Studio with a mocked endpoint surfaced it. Resolves the §7 open questions:
 the **mode switch** is a header segmented toggle (Director · Rig); **mode memory** is a *global
-per-user* default (localStorage `lattice-motion-mode`), defaulting to Director (the low floor).
+per-user* default (localStorage `feybon-motion-mode`), defaulting to Director (the low floor).
 
 ## 7. Open questions (carried)
 
@@ -263,7 +263,7 @@ per-user* default (localStorage `lattice-motion-mode`), defaulting to Director (
 ## 8. Non-functional requirements — performance, reuse, responsive, preferences
 
 These bind every mode (they are faculty properties, like the anti-gimmick bar), and the
-faculty must **carry forward the performance posture the rest of Lattice already earned** —
+faculty must **carry forward the performance posture the rest of Feybon already earned** —
 not regress it.
 
 **Performance (HARD RULE #19 — evidence, not claims):**

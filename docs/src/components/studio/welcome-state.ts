@@ -5,7 +5,7 @@
 // whose storage refuses simply never sees the card on their own — safer than seeing it every load.
 // Design record: engineering/decisions/2026-10-20-first-run-onboarding.md.
 
-const KEY = 'lattice-studio-welcomed';
+const KEY = 'feybon-studio-welcomed';
 
 export const wasWelcomed = (): boolean => {
 	try {

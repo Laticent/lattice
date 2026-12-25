@@ -49,7 +49,7 @@ The explicit list and the export record are good. Neither limits what an admitte
 
 ## 3. Why "installing it is the trust decision" is not enough here
 
-1. **Plugin output travels, and Lattice writes two different HTML exports.** A plugin's browser
+1. **Plugin output travels, and Feybon writes two different HTML exports.** A plugin's browser
    code (`hydrate`, `payload`) runs in the browser of whoever opens a deck export. That person never
    ran `npm i`. The two exports carry different policies, and only one of them runs plugin code:
    - **`--player`** (`default-src 'none'`, the one script pinned by SHA-256,
@@ -80,18 +80,18 @@ The explicit list and the export record are good. Neither limits what an admitte
    changes the bytes of an exported artifact, so it needs the owner's inspection (CLAUDE.md,
    QUALITY BAR); this note proposes nothing there.
 2. **The Studio and the desktop app are not `npm i` projects.** The Studio keeps the user's
-   OpenRouter key in same-origin `localStorage` (`lattice-db-or-key`, read in four places on
+   OpenRouter key in same-origin `localStorage` (`feybon-db-or-key`, read in four places on
    2026-10-16). The Tauri exploration note (`2026-05-10-tauri-exploration.md`) mentions the system keychain
    for credentials; whether the desktop app will hold this key there is not decided. If it does, a
    plugin with full Node privileges inside that app's process defeats the keychain. Any plugin
    script in the Studio page sits next to the key today. The plan says npm plugins resolve "at build time" and does not say
    whether the Studio or the desktop app ever loads one (answered: not in v1, §6 rows 3 and 4).
 3. **Install-time code and transitive dependencies.** A normal `npm i` runs a dependency's
-   lifecycle scripts (`postinstall`) before Lattice sees anything, and a plugin's dependencies pull
+   lifecycle scripts (`postinstall`) before Feybon sees anything, and a plugin's dependencies pull
    in more packages. (Measured 2026-10-16 with a throwaway tarball: a default `npm i` ran its
    `postinstall`; `--ignore-scripts` did not.) The owner's decision of 2026-10-17 removes the
    exposure by design: a plugin is a self-contained bundle built with all its dependencies, and
-   Lattice downloads that bundle as it is. Lattice never runs `npm install` for a plugin and never
+   Feybon downloads that bundle as it is. Feybon never runs `npm install` for a plugin and never
    resolves its dependencies (§6, decision 8).
 4. **Version drift.** Phase G turns version ranges on. A routine update then changes the code that
    renders every deck on the machine. The export record tells you afterward which hash ran; it does
@@ -241,7 +241,7 @@ leaves all five open, which is the proof. The only things that would close them 
 sandboxed frame (no popups, no top navigation; WebRTC still open) or never letting a hostile script run.
 
 **Decision (owner, 2026-10-18): close the five a policy can, accept the five it cannot.** The plain export adds
-the four directives from `lib/core/export-load-lock.js` (the CLI's `lattice.js` only; the Playground preview keeps the
+the four directives from `lib/core/export-load-lock.js` (the CLI's `feybon.js` only; the Playground preview keeps the
 narrow default because it loads KaTeX's stylesheet from a remote origin, and the shared `subresource-csp.mjs` stays
 untouched so the Studio bundle gains no bytes). A deck that deliberately loads its own remote script, frame or stylesheet in the plain `.html` keeps them by exporting with `--allow-remote`, the flag that already means "this export may reach the network"; the lock is on by default. (A deck author's raw HTML stays live in the plain export by design, `design/skill.md` §Raw HTML, so this is a visible change for such decks and the changelog fragment leads with **Breaking:**.) The accepted five are named in the
 nightly export check, which fails if a sixth opens and fails if an accepted one closes, so the list cannot
@@ -258,11 +258,11 @@ coverage deck) exported with and without the four directives, opened in all thre
 `lib/packages/npm-plugin-loader.js` builds the `source: 'npm'` entries the door admits. It does two
 separate jobs, and only the first touches the network:
 
-- **`lattice packages fetch [dir] [--trust]`** finds the nearest `lattice-plugins.json` (the deck's
+- **`feybon packages fetch [dir] [--trust]`** finds the nearest `feybon-plugins.json` (the deck's
   folder, then each folder above it, stopping at a folder that holds `.git` and at the home folder),
   prints which file it uses, downloads each listed plugin's registry tarball, reads ONE
-  file out of it (`bundle`, default `lattice-plugin.js`, below the tarball's top folder), and caches
-  it at `$LATTICE_HOME/npm-plugins/<sha256>.js` only when `admitNpmBundle` accepts the bytes against
+  file out of it (`bundle`, default `feybon-plugin.js`, below the tarball's top folder), and caches
+  it at `$FEYBON_HOME/npm-plugins/<sha256>.js` only when `admitNpmBundle` accepts the bytes against
   the pinned hash. It then gates the plugin as a zip plugin is gated (`refusePackage`: shape, syntax,
   a reserved name, a shipped fence, a highlighted language) and asks for consent at its digest. The
   consent text names the list file, the package, the version, the bundle's pinned hash, and a registry
@@ -311,12 +311,12 @@ then measured OFF). `judgeWindowsReads` reads the page again, and a renderer cou
 when the same process reads so in two reads in a row, as every renderer of a `--no-sandbox` browser does.
 A reading that never settles in five reads fails closed (`false`), so the default stays refusal.
 
-**One approval per pin** (2026-10-19, was one per name). `lattice packages fetch` and `trust plugin/<name> <dir>`
+**One approval per pin** (2026-10-19, was one per name). `feybon packages fetch` and `trust plugin/<name> <dir>`
 grant an npm plugin's approval with `keep` (`lib/packages/trust.js`): the earlier approvals of that name stay under its
 entry's `pins`, most recent first, up to eight, each with the OS layer it was approved at. Two projects that pin
 different versions no longer replace each other's approval at every `fetch`, and a render reads the layer of ITS pin
 (`trustOf`). A zip plugin's or a layout's approval still replaces the last, and `untrust plugin/<name>` withdraws
-every pin. An older Lattice reads only the current approval and ignores `pins`, so it fails safe. `fetch`
+every pin. An older Feybon reads only the current approval and ignores `pins`, so it fails safe. `fetch`
 refuses a name a shipped or installed plugin already uses, so the npm door never replaces their approval.
 
 The adversarial trio reviewed the loader on 2026-10-19. The red team found no way to run code without
@@ -330,7 +330,7 @@ Verified: the unit tests (`test/unit/cli/npm-plugin-loader.test.js`) cover every
 registry, a real `npm pack` tarball is read byte-for-byte, and the G5 probe shows that fetching,
 caching, gating and building the door entry never load the bundle in Node (its control imports the
 same bytes and the marker appears). The integration arm (`npm-plugin-admission.test.js` LOADER) runs
-the real `lattice packages fetch` against a local registry, then renders a deck that lists the plugin
+the real `feybon packages fetch` against a local registry, then renders a deck that lists the plugin
 through the real CLI, and checks that the render made no request. In this sandbox Chromium runs as
 root, so the layer reads OFF and that arm takes its refusal branch; the approving branch was driven by
 hand with a Chromium copy the `nobody` user can run (layer on): `fetch --trust` approved the plugin and
@@ -349,7 +349,7 @@ question that came out of this review.
 | 3, 4 | Where does an npm plugin's `bake` run, and does the Studio or desktop app load an npm plugin? | **Locked page only.** npm plugins render in the locked Chromium page, as the code door does. No `bake`, and no loading in the Studio or desktop app, in v1. **What a plugin may contribute is not settled by "render only".** Asked whether v1 npm plugins may contribute drawing code only, the owner answered (2026-10-17): plugins mostly render today, but more kinds are coming, including plugins that return data and render nothing, so "a plugin can render something, but it can also return data which can be used as data attributes added to either the context or the HTML, beyond their own rendered HTML fragments." Recorded as decision 10 below. The owner then said (2026-10-17): "plugins should never be allowed to send code." and, asked whether first-party plugins are exempt, answered that the planned model is the one for all plugins: a plugin renders in the sandbox and returns a fragment, and the host sanitizes it and shows it. So the rule has no first-party exception. Today it is not true of at least three built-in plugins, found by an independent check: mermaid (its `bake` JS loads into the command line's own Node process and starts Chromium from there, and its `hydrate` runs `mermaid.min.js` in the viewer's browser), function-plot (`hydrate` and a vendored `function-plot.js` payload that run in the browser), and math (no browser code, but `math.render.js` loads KaTeX into the engine's own Node process, so it does not render in the sandbox either). These are known exceptions to migrate, not a permitted pattern (`followups.d/2749-p3-migrate-in-tree-plugins-to-sandbox-model.md`). |
 | 6 | Should a code package be refused outright where the OS layer reads OFF? | **Keep today's behavior, and investigate.** Today the consent text names the layer, the approval is pinned to it, and the owner or user may approve at OFF. Log an investigation into what refusing OFF would break (below). |
 
-**Decision 6 in plain terms.** Lattice runs a code package in a browser with no network. Under that
+**Decision 6 in plain terms.** Feybon runs a code package in a browser with no network. Under that
 browser it tries to use the operating system's own lock (Chromium's OS sandbox), and it says which
 level it got: on, on by the platform's default, or OFF. OFF happens when the machine cannot start
 that lock, for example Ubuntu 24.04 CI runners (AppArmor blocks it) or a Chromium kept under
@@ -366,8 +366,8 @@ Three more decisions came out of the red team and inversion reviews. The owner a
 | # | Question | Decision |
 |---|---|---|
 | 7 | Do npm plugins inherit "may be approved at OFF"? | **No, refuse.** An npm plugin does not run when the OS layer reads OFF. A failed probe (the layer cannot be determined) counts as OFF, so it refuses too (owner, 2026-10-17). Code packages keep today's behavior (decision 6). |
-| 8 | Must an npm plugin have zero runtime dependencies? | **Reframed by the owner:** plugins are not npm packages whose dependencies Lattice installs. A plugin is a self-contained bundle built with all its dependencies, and Lattice downloads it as it is. Lattice never runs `npm install` for a plugin. |
-| 9 | Add G5, a check that Lattice never loads a plugin in Node? | **Yes.** The owner's reason: "we need to be safe." **G5 is also an exit criterion for phase G, like the harness (owner, 2026-10-17): the npm door does not open while the G5 test is red.** |
+| 8 | Must an npm plugin have zero runtime dependencies? | **Reframed by the owner:** plugins are not npm packages whose dependencies Feybon installs. A plugin is a self-contained bundle built with all its dependencies, and Feybon downloads it as it is. Feybon never runs `npm install` for a plugin. |
+| 9 | Add G5, a check that Feybon never loads a plugin in Node? | **Yes.** The owner's reason: "we need to be safe." **G5 is also an exit criterion for phase G, like the harness (owner, 2026-10-17): the npm door does not open while the G5 test is red.** |
 | 10 | May an npm plugin return data (instead of, or besides, an HTML fragment) that the host writes onto the page or into the shared context? | **Yes, with the host in control** (owner, 2026-10-17). A plugin hands data to the host. The host sanitizes it and the host, which is our engine, attaches it to the slide or the deck. The plugin never writes onto the page itself. The first data provider is the embedded meta plugin in PR #2762 (`@meta{…}`; its design note `2026-10-17-meta-record.md` is in that PR and not yet on `main`), which is first-party and built in. **Detect and disable:** the host catches any plugin that tries to inject a script or do something malicious, disables it, and alerts the user. The owner said "for now", so this is the first version, not the last word. Today's disabled-with-a-diagnostic path (`2026-09-27-plugin-system.md` §4.10) only disables a data-layer plugin whose name collides, at resolve time. Detecting an injected script at render time, and alerting the user, is new work. **CSS:** plugins may provide CSS in the future. All of it must go through `sanitizeStyleText` (HARD RULE #22) before it reaches a document. **Code:** plugins never send code (row 3, 4). The limits were set on 2026-10-19: decisions 11 and 12 below. |
 
 The owner answered six more on 2026-10-19, asked to make this line feature complete before the API-key work:
@@ -432,7 +432,7 @@ The scan is single-pass, so a value that holds `${other}` cannot chain. A `${nam
 written, and a declared field the block did not return fills as nothing.
 
 The review (red team, inversion and checker, 2026-10-20) found and closed four windows in the first cut. (1) A stylesheet wrapped
-as text in `[data-lattice-plugin="x"] { … }` is no boundary: a stray `}` ends the wrapper, and `& ~ *` or `section:has(&)`
+as text in `[data-feybon-plugin="x"] { … }` is no boundary: a stray `}` ends the wrapper, and `& ~ *` or `section:has(&)`
 reach the author's content from inside it. `styles.css` is not pinned into the consent digest, so the scope is the only guard. The sheet is now
 parsed and rebuilt (`lib/packages/plugin-css.mjs`): every selector is written back behind the plugin's root, and anything outside
 "style rules plus `@media` / `@supports`" is refused at the gate (`pluginCssRefusal`, CLI and Studio import) and scopes to nothing
@@ -467,7 +467,7 @@ in a drawing must start with `lp-<plugin name>`, which the door's attribute filt
 - Two review findings were read and not run: that the sanitizer's `FORBID_TAGS`
   (`lib/core/sanitize-slide-html.mjs:40`) strips `meta`, `link`, `style`, `form`, `iframe`, `base`
   and `input` from plugin markup, and that the Studio's code-package frame runs `allow-scripts`
-  without `allow-same-origin`, so it cannot reach `lattice-db-or-key` (`runner.ts`).
+  without `allow-same-origin`, so it cannot reach `feybon-db-or-key` (`runner.ts`).
 - That a plugin could stay dormant under the harness is reasoned, not run.
 - Which exports run plugin code comes from the shipped files (a real `--player` export has no
   `hydrate`; the plain export does) and from `player-core.mjs`, not from a run of an npm plugin,

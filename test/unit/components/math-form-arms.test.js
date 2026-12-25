@@ -77,12 +77,12 @@ test('every math variant keeps a FAMILY reflow, or declares why it needs none', 
   // that never needed one. Found by a red team reading the matcher. `square` counts too:
   // `feature` measures 242px over there, so a variant may legitimately reflow at square
   // and not at tall, but a rule that keys ONLY `wide` is not a reflow.
-  // …OR KEY TEXT ROOM. A rule inside `@container lattice (width < Nem)` (the text-room rule,
+  // …OR KEY TEXT ROOM. A rule inside `@container feybon (width < Nem)` (the text-room rule,
   // lib/base/base.elements.css) reflows the same boxes by the characters a line holds, and is
   // where `decompose`'s family rule moved on 2026-10-29. Splitting on `}` reads an at-rule's
   // prelude as the selector, so the nested rules are collected from the blocks themselves.
   const textRoom = [];
-  for (const m of positive.matchAll(/@container\s+lattice\s*\(\s*width\s*<\s*[\d.]+em\s*\)\s*\{/g)) {
+  for (const m of positive.matchAll(/@container\s+feybon\s*\(\s*width\s*<\s*[\d.]+em\s*\)\s*\{/g)) {
     let depth = 1;
     let i = m.index + m[0].length;
     const start = i;

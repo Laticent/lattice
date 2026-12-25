@@ -41,7 +41,7 @@ const DECK = process.env.DECK || 'examples/finish-showcase.md';
 const out = path.resolve('.scratch/out/player-input');
 mkdirSync('.scratch/out', { recursive: true });
 console.log(`exporting ${DECK} through the CLI player path…`);
-execFileSync(process.execPath, ['lattice.js', DECK, out, '--player'], { stdio: 'pipe' });
+execFileSync(process.execPath, ['feybon.js', DECK, out, '--player'], { stdio: 'pipe' });
 const file = `${out}.html`;
 
 const check = (label, ok, detail = '') => {
@@ -280,7 +280,7 @@ await shot.waitForTimeout(400);
 // a `size:`-declaring deck does to this player today, and asserting it here is cheaper than
 // remembering.
 const overflow = await shot.evaluate(() => {
-	const s = document.querySelector('.lp-frame.lp-active section[data-lattice-slide]');
+	const s = document.querySelector('.lp-frame.lp-active section[data-feybon-slide]');
 	return { scroll: s.scrollHeight, box: s.clientHeight };
 });
 check(
@@ -328,7 +328,7 @@ const CANVASES = [
 ];
 for (const [label, deck, expected, dsf] of CANVASES) {
 	const szOut = path.resolve(`.scratch/out/player-size-${label.split(' ')[0]}`);
-	execFileSync(process.execPath, ['lattice.js', deck, szOut, '--player'], { stdio: 'pipe' });
+	execFileSync(process.execPath, ['feybon.js', deck, szOut, '--player'], { stdio: 'pipe' });
 
 	const szCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: dsf });
 	const sz = await szCtx.newPage();
@@ -338,7 +338,7 @@ for (const [label, deck, expected, dsf] of CANVASES) {
 	await sz.keyboard.press('ArrowRight');
 	await sz.waitForTimeout(500);
 	const m = await sz.evaluate(() => {
-		const s = document.querySelector('.lp-frame.lp-active section[data-lattice-slide]');
+		const s = document.querySelector('.lp-frame.lp-active section[data-feybon-slide]');
 		const frameEl = s.closest('.lp-frame');
 		const frame = frameEl.getBoundingClientRect();
 		const sec = s.getBoundingClientRect();
@@ -379,7 +379,7 @@ for (const [label, deck, expected, dsf] of CANVASES) {
 		const n = await nj.evaluate(() => {
 			const frEl = document.querySelector('.lp-frame');
 			const fr = frEl.getBoundingClientRect();
-			const s = frEl.querySelector('section[data-lattice-slide]');
+			const s = frEl.querySelector('section[data-feybon-slide]');
 			const sec = s.getBoundingClientRect();
 			return {
 				w: Math.round(fr.width),

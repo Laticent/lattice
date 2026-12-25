@@ -73,9 +73,9 @@ describe('icons — both render paths', () => {
   test('an inline icon names itself; inside a pill it is decorative', () => {
     assert.match(icons.iconHtml('^{bucket}'), /role="img" aria-label="bucket"/);
     const pill = pills.pillHtml('{S3, icon=bucket, c4}');
-    assert.match(pill, /<svg class="lat-pill-icon"[^>]*aria-hidden="true"/);
+    assert.match(pill, /<svg class="fey-pill-icon"[^>]*aria-hidden="true"/);
     // The glyph rides beside the <svg>, hidden from assistive technology like it (icon-font decision § 3.3).
-    assert.match(pill, /<\/svg><span class="lat-pill-glyph" aria-hidden="true"><span data-glyph="&#x[0-9A-F]+;"><\/span><\/span>S3<\/span>$/);
+    assert.match(pill, /<\/svg><span class="fey-pill-glyph" aria-hidden="true"><span data-glyph="&#x[0-9A-F]+;"><\/span><\/span>S3<\/span>$/);
     assert.match(pills.pillHtml('{icon=database}'), /role="img" aria-label="database"/);
   });
   test('the glyph is never document text: a pill\'s label, a title or a copy reads only what the author wrote', () => {
@@ -103,7 +103,7 @@ describe('icons — both render paths', () => {
   });
   test('with the plugin off, a pill shows its label alone; an icon-only pill stays literal', () => {
     const off = new Set(['icons']);
-    assert.equal(pills.pillHtml('{S3, icon=bucket}', off), '<span class="lat-pill" data-shape="pill">S3</span>');
+    assert.equal(pills.pillHtml('{S3, icon=bucket}', off), '<span class="fey-pill" data-shape="pill">S3</span>');
     assert.equal(pills.pillHtml('{icon=bucket}', off), null);
   });
 });
@@ -114,9 +114,9 @@ describe('icons — what the adversarial review found', () => {
     assert.match(icons.diagnose('^{databse}'), /not an icon/);
   });
   test('an icon-only pill takes its option words as options, not as a label', () => {
-    assert.match(pills.pillHtml('{icon=gateway, c2}'), /^<span class="lat-pill" data-shape="pill" data-c="c2" role="img" aria-label="gateway"><svg/);
+    assert.match(pills.pillHtml('{icon=gateway, c2}'), /^<span class="fey-pill" data-shape="pill" data-c="c2" role="img" aria-label="gateway"><svg/);
     assert.match(pills.pillHtml('{c2, icon=gateway, lg, tag}'), /data-shape="tag" data-c="c2" data-size="lg" role="img"/);
-    assert.match(pills.pillHtml('{"lg", icon=db}'), /<\/svg><span class="lat-pill-glyph" aria-hidden="true"><span data-glyph="&#x[0-9A-F]+;"><\/span><\/span>lg<\/span>$/, 'a quoted label is a label');
+    assert.match(pills.pillHtml('{"lg", icon=db}'), /<\/svg><span class="fey-pill-glyph" aria-hidden="true"><span data-glyph="&#x[0-9A-F]+;"><\/span><\/span>lg<\/span>$/, 'a quoted label is a label');
   });
   test('an empty pill is still not an attempt', () => {
     assert.equal(pills.diagnose('{""}'), null);
@@ -127,13 +127,13 @@ describe('icons — what the adversarial review found', () => {
   });
   test('with no drawings on the surface, an icon and an icon pill stay literal; nothing is dropped', () => {
     // A fresh process that never builds an engine, so no loader is registered: the surface a
-    // browser bundle is before lattice-plugin-icons.js arrives.
+    // browser bundle is before feybon-plugin-icons.js arrives.
     const { execFileSync } = require('node:child_process');
     const out = execFileSync(process.execPath, ['-e', `
       const { pills, icons } = require('./test/unit/plugins/host-built.js');
       process.stdout.write(JSON.stringify([pills.pillHtml('{S3, icon=bucket}'), icons.iconHtml('^{bucket}'), !!icons.read('^{bucket}'), pills.pillHtml('{S3}')]));
     `], { cwd: require('node:path').join(__dirname, '../../..') }).toString();
-    assert.deepEqual(JSON.parse(out), [null, null, true, '<span class="lat-pill" data-shape="pill">S3</span>']);
+    assert.deepEqual(JSON.parse(out), [null, null, true, '<span class="fey-pill" data-shape="pill">S3</span>']);
   });
 });
 
@@ -177,7 +177,7 @@ describe('icons — admission reaches the runtime (spec/LPM.md § 3.2.1)', () =>
   const fs = require('node:fs');
   const path = require('node:path');
   const { createEngine } = require('../../../lib/engine/index.js');
-  const RUNTIME = path.join(__dirname, '../../../dist/lattice-runtime.js');
+  const RUNTIME = path.join(__dirname, '../../../dist/feybon-runtime.js');
   // `^{…}` is the plugin's own row; `{icon=bucket}` is the pill row calling the plugin's service,
   // and with icons off it has nothing to show (the checker's finding on the first cut).
   const SRC = '---\nmarp: true\n---\n\nA `^{database}` here, and `{icon=bucket, c3}` there.\n';
@@ -187,7 +187,7 @@ describe('icons — admission reaches the runtime (spec/LPM.md § 3.2.1)', () =>
     const dom = new JSDOM(`<!DOCTYPE html><html><head></head><body>${body}</body></html>`, {
       url: 'https://example.test/deck.html', runScripts: 'dangerously', pretendToBeVisual: true,
     });
-    dom.window.__latticePluginData = { icons: DATA };
+    dom.window.__feybonPluginData = { icons: DATA };
     dom.window.fetch = () => Promise.reject(new Error('no fetch'));
     const el = dom.window.document.createElement('script');
     el.textContent = fs.readFileSync(RUNTIME, 'utf8');
@@ -199,24 +199,24 @@ describe('icons — admission reaches the runtime (spec/LPM.md § 3.2.1)', () =>
   test('the engine marks a span it leaves literal because icons are not loaded, and only then', () => {
     const engine = createEngine();
     const off = String(engine.render(SRC, undefined, { pluginDefaults: [] }).html);
-    assert.match(off, /<code data-lattice-off="icons">\^\{database\}<\/code>/);
-    assert.match(off, /<code data-lattice-off="icons">\{icon=bucket, c3\}<\/code>/);
+    assert.match(off, /<code data-feybon-off="icons">\^\{database\}<\/code>/);
+    assert.match(off, /<code data-feybon-off="icons">\{icon=bucket, c3\}<\/code>/);
     const on = String(engine.render(SRC).html);
-    assert.doesNotMatch(on, /data-lattice-off/, 'a render with icons loaded carries no marker');
+    assert.doesNotMatch(on, /data-feybon-off/, 'a render with icons loaded carries no marker');
     // A span that is not an icon is not the plugin's, loaded or not.
     const plain = String(engine.render('---\nmarp: true\n---\n\nA `^{ x }`, `getUserId()`, `{LIVE}` and `{S3, icon=bucket}`\n', undefined, { pluginDefaults: [] }).html);
-    assert.doesNotMatch(plain, /data-lattice-off/);
+    assert.doesNotMatch(plain, /data-feybon-off/);
   });
 
   test('the runtime leaves a marked span as code, even with the drawings on the page', async () => {
     const html = sections(String(createEngine().render(SRC, undefined, { pluginDefaults: [] }).html));
     const kept = await boot(html);
-    assert.equal(kept.querySelector('.lat-icon'), null);
-    assert.equal(kept.querySelector('.lat-pill-icon'), null);
-    assert.deepEqual([...kept.querySelectorAll('code[data-lattice-off="icons"]')].map((c) => c.textContent), ['^{database}', '{icon=bucket, c3}']);
+    assert.equal(kept.querySelector('.fey-icon'), null);
+    assert.equal(kept.querySelector('.fey-pill-icon'), null);
+    assert.deepEqual([...kept.querySelectorAll('code[data-feybon-off="icons"]')].map((c) => c.textContent), ['^{database}', '{icon=bucket, c3}']);
     // Control: the same markup without the marker is drawn, so the arms above can fail.
-    const drawn = await boot(html.replaceAll(' data-lattice-off="icons"', ''));
-    assert.ok(drawn.querySelector('.lat-icon[data-icon="database"] svg'), 'control: the runtime draws an unmarked span');
-    assert.ok(drawn.querySelector('.lat-pill .lat-pill-icon'), 'control: and an unmarked icon-only pill');
+    const drawn = await boot(html.replaceAll(' data-feybon-off="icons"', ''));
+    assert.ok(drawn.querySelector('.fey-icon[data-icon="database"] svg'), 'control: the runtime draws an unmarked span');
+    assert.ok(drawn.querySelector('.fey-pill .fey-pill-icon'), 'control: and an unmarked icon-only pill');
   });
 });

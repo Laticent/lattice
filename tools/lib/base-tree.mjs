@@ -68,7 +68,7 @@ export function buildBaseTree({ repoRoot, ref, dir, ownWorkspaces = false, insta
       // A step unrelated to rendering can fail under a symlinked node_modules (the agent
       // kit checks its bundler banners). What rendering needs is checked below.
     }
-    if (!existsSync(join(dir, 'dist', 'lattice.css'))) throw new Error('build produced no dist/lattice.css');
+    if (!existsSync(join(dir, 'dist', 'feybon.css'))) throw new Error('build produced no dist/feybon.css');
     return { root: dir };
   } catch (err) {
     return { error: String(err.message || err).split('\n')[0] };

@@ -92,7 +92,7 @@ test('the Captions (.vtt) download carries the emphasis hold', async ({ page }) 
  * `[display, start, end − start, charOffset, words, extra?]`.
  */
 function gapsOf(html: string): number[] {
-	const block = /<script type="application\/lattice\+ltt"[^>]*>([\s\S]*?)<\/script>/.exec(html);
+	const block = /<script type="application\/feybon\+ltt"[^>]*>([\s\S]*?)<\/script>/.exec(html);
 	if (!block) return [];
 	const ltt = JSON.parse(block[1]) as { segments: { track?: [number, [string, number, number, ...unknown[]][]]; tail?: number }[] };
 	const out: number[] = [];

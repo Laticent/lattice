@@ -148,7 +148,7 @@ export const MOBILE_OFFSET = 'bottom-[var(--kb)]';
 // Written out, not `${MOBILE_OFFSET}`: inside a variant it must be a literal for the scan.
 // `[data-typing-held]` counts as focus through the tap that ends the typing — see `useTouchHold`.
 // MOBILE_BASE lives in ui/sheet.tsx (`PHONE_DRAWER`): the kit's bottom drawer and every phone panel stand on the keyboard by
-// one definition, so the two cannot drift (owner, #4421: "why does the drawer not look like what we have in Lattice?").
+// one definition, so the two cannot drift (owner, #4421: "why does the drawer not look like what we have in Feybon?").
 const MOBILE_BASE = PHONE_DRAWER;
 
 /**

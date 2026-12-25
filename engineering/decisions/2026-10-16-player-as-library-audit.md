@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Audit of the exported HTML player as a candidate standalone library. The player already does more than most HTML-export tools (hash-pinned CSP, a CSS prune checked against computed styles, a no-JavaScript floor, axe-clean landmarks, a re-openable source envelope), but its input is the Lattice engine's own DOM and about 20 Lattice modules. Measured on the 120-slide gallery: 2.74 MB, of which about 21% is repeated asset bytes, and two runs differ in one timestamp. Proposes splitting it into a generic packer (one safe, deterministic, readable file from any HTML document) and a slide player on top, with Lattice as the first producer, a conformance kind that proves both, and four owner forks.
+summary: Audit of the exported HTML player as a candidate standalone library. The player already does more than most HTML-export tools (hash-pinned CSP, a CSS prune checked against computed styles, a no-JavaScript floor, axe-clean landmarks, a re-openable source envelope), but its input is the Feybon engine's own DOM and about 20 Feybon modules. Measured on the 120-slide gallery: 2.74 MB, of which about 21% is repeated asset bytes, and two runs differ in one timestamp. Proposes splitting it into a generic packer (one safe, deterministic, readable file from any HTML document) and a slide player on top, with Feybon as the first producer, a conformance kind that proves both, and four owner forks.
 ---
 
 # The player as a library: audit and proposal (2026-10-16)
@@ -20,9 +20,9 @@ The player should become a library, and it should be **two packages, not one**:
    of that is about slides.
 2. **A slide player** on top of the packer. It owns views (Present, Slides, Article),
    transport (keyboard, wheel, touch), the no-JavaScript floor, notes, captions, print and
-   deep links. Its input is a neutral *slide document*, not the Lattice engine's DOM.
+   deep links. Its input is a neutral *slide document*, not the Feybon engine's DOM.
 
-Lattice becomes the first producer: an adapter turns a rendered deck into a slide document
+Feybon becomes the first producer: an adapter turns a rendered deck into a slide document
 and plugs its own extensions (Guide, Anima motion, collage lightbox, code copy) into the
 player. The rest of this note is the evidence for that split and what each layer is missing.
 
@@ -33,9 +33,9 @@ assembler: it makes no DOM or filesystem calls of its own, and each host injects
 `caps.{parseHtml, sanitize, sha256, inlineAssets, katexCss, subsetFonts}`. Three hosts
 call it:
 
-- **The CLI.** `lattice.js:4816-4908` calls `buildPlayerHtml` (`lib/export/html-player.js:112`;
+- **The CLI.** `feybon.js:4816-4908` calls `buildPlayerHtml` (`lib/export/html-player.js:112`;
   jsdom, DOMPurify, `subset-font`), then prunes in Chromium (`prunePlayerCssInPage`,
-  `lattice.js:5091`).
+  `feybon.js:5091`).
 - **The Studio.** `shareHtmlPlayer` (`docs/src/components/studio/share-export.ts:379`) calls
   the bundled copy, then `prunePlayerInBrowser`.
 - **The video export.** `lib/export/video-cli.mjs:145` runs the CLI with `--player --narrate`
@@ -45,24 +45,24 @@ That injection seam is the right shape for a library: it is how Calco works
 (`2026-10-06-calco-office-export-library.md` §4). What is not library-shaped is everything
 on either side of it:
 
-- **The input is Lattice's.** `data.docHtml` is the engine's whole rendered document;
-  `section[data-lattice-slide]` appears 18 times in `player-core.mjs`. `data.source` is the
-  Lattice markdown, which the core re-reads for `pace:`, `delivery:`, `motion:` and
-  `color-mode:`. Notes are `aside.lattice-notes`, and the envelope is the `lattice` format
-  (`lib/core/lattice-doc.js:93`).
-- **The core imports about 20 Lattice modules.** Static imports include `lattice-doc`,
+- **The input is Feybon's.** `data.docHtml` is the engine's whole rendered document;
+  `section[data-feybon-slide]` appears 18 times in `player-core.mjs`. `data.source` is the
+  Feybon markdown, which the core re-reads for `pace:`, `delivery:`, `motion:` and
+  `color-mode:`. Notes are `aside.feybon-notes`, and the envelope is the `feybon` format
+  (`lib/core/feybon-doc.js:93`).
+- **The core imports about 20 Feybon modules.** Static imports include `feybon-doc`,
   `resolve-color-mode`, `resolve-delivery` (and three delivery styles), `resolve-motion`,
   `resolve-pace`, `sanitize-style-text` and `slide-frame`, plus two generated bundles (Anima,
   Guide). Dynamic imports include `present-transport`, `@laticent/ltt`, `resolve-bookends`,
   the collage and code-copy kernels, and `prose-projection`, which pulls in the generated
   layout catalog.
-- **The CSS is Lattice's.** The chrome reads `--accent`, `--bg`, `--border` and the
+- **The CSS is Feybon's.** The chrome reads `--accent`, `--bg`, `--border` and the
   `--text-*` tokens.
 
 ## 3. Measured: the gallery deck as a player
 
 The gallery deck is `test/integration/baseline-decks/gallery.md`, 120 slides, exported
-twice with `node lattice.js … --player`. Each run took 82–109 s.
+twice with `node feybon.js … --player`. Each run took 82–109 s.
 
 | What | Bytes | Note |
 |---|---|---|
@@ -120,7 +120,7 @@ puts it ahead of PurgeCSS, which matches class names in text and verifies nothin
 **Gaps.**
 
 - **Scope.** Only the single largest `<style>` of 50,000 characters or more is pruned
-  (`lattice.js:5112`). The dark block, the player chrome and KaTeX never are, and the dark
+  (`feybon.js:5112`). The dark block, the player chrome and KaTeX never are, and the dark
   block is now larger than the pruned deck sheet.
 - **Kinds of CSS.** Unused custom properties and unused `@keyframes` are never dropped,
   and identical declaration bodies are never merged (§3: 27 KB of adjacent repeats, 259 KB of repeated selector prefixes).
@@ -238,7 +238,7 @@ Article view is a real prose projection.
 | **Lazy decode for big files** | Absent | All `data:` URIs parse up front; `content-visibility: auto` and decode-on-view keep a 50 MB deck responsive |
 | **Provenance** | Partial: an unsigned `build`/`playerVersion` | An optional signature over the envelope lets a recipient know the file is what the author sent |
 | **Media embedding** | Absent for video and audio | Narration audio already rides as inert blocks; author video does not |
-| **Contrast modes, RTL, localized chrome** | Absent | General users need them even where Lattice decks have not |
+| **Contrast modes, RTL, localized chrome** | Absent | General users need them even where Feybon decks have not |
 | **Embedded source** | Present (envelope; `2026-10-05-reopenable-exports.md`) | Keep it, but as a generic "payload" slot the producer defines |
 | **A second producer** | None | Without one, "library" is a claim. A Marp or reveal.js HTML fixture proves the slide-document contract is neutral |
 
@@ -254,9 +254,9 @@ Article view is a real prose projection.
   views · transport (present-transport kernel) · no-JS floor · notes
   captions (LTT) · print sheet · deep links · a11y chrome · extension API
 
-Lattice adapter      rendered deck  →  slide document + extensions
+Feybon adapter      rendered deck  →  slide document + extensions
   Guide · Anima · collage lightbox · code copy · delivery / pace / motion
-  registers · prose projection (Article) · lattice envelope
+  registers · prose projection (Article) · feybon envelope
 ```
 
 **Names.** By the sibling brand system (`2026-07-18-sibling-brand-system.md`), Italian
@@ -266,7 +266,7 @@ rules.
 
 **Kernels that stay shared.** `present-transport.mjs` (HARD RULE #1) and
 `sanitize-style-text.mjs` (#22) serve Present and the Studio too. They move *into* the
-player and packer, and Lattice imports them back, so one source of truth survives. The
+player and packer, and Feybon imports them back, so one source of truth survives. The
 HARD RULE #22 sink allowlists (`checkDocumentStyleSinks`, `checkCssTreeRewrapSinks`)
 move with them.
 
@@ -275,7 +275,7 @@ move with them.
 debt ledger, today with one kind and a `static` tier only. It fits as two layers:
 
 - **Library-local tests** (the Calco and Fuoco pattern), run over a fixture corpus that
-  includes a non-Lattice producer.
+  includes a non-Feybon producer.
 - **A `packed-document` conformance kind.**
   - *Static clauses that can land now:* every adapter supplies every `caps` key; every
     engine-emitted attribute survives the sanitizer; every extension declares its runtime
@@ -326,19 +326,19 @@ only adds to it:
 </html>
 ```
 
-Lattice's adapter does little more than rename. `section[data-lattice-slide]` becomes
-`section[data-frame]` and `aside.lattice-notes` becomes `aside[data-notes]`. Lattice's prose
+Feybon's adapter does little more than rename. `section[data-feybon-slide]` becomes
+`section[data-frame]` and `aside.feybon-notes` becomes `aside[data-notes]`. Feybon's prose
 projection fills `article`. Guide, Anima, the collage lightbox and code copy plug in as
 extensions. The player's chrome gets its own small token set (`--player-accent`,
-`--player-bg`, …) that a producer maps to its palette, in place of reading Lattice's `--accent`
+`--player-bg`, …) that a producer maps to its palette, in place of reading Feybon's `--accent`
 directly.
 
-**What stays Lattice's.** Everything that *decides* what a frame looks like or says:
+**What stays Feybon's.** Everything that *decides* what a frame looks like or says:
 layouts, palettes, delivery styles, pace, motion registers, the prose projection, the Guide
-and the `lattice` envelope. The player decides only how a sequence of finished frames is
+and the `feybon` envelope. The player decides only how a sequence of finished frames is
 shown, navigated, narrated and printed.
 
-**Domains, besides Lattice.** Anything that is a sequence of fixed pages someone reads alone
+**Domains, besides Feybon.** Anything that is a sequence of fixed pages someone reads alone
 or has walked through:
 
 - **Other slide tools.** Marp, reveal.js, Slidev, Quarto or Pandoc slides as one offline
@@ -356,9 +356,9 @@ or has walked through:
 
 **What it would cost.**
 
-- **The 18 selectors.** Every `section[data-lattice-slide]` in `player-core.mjs` becomes
-  a new frame attribute (not `data-frame`, which the engine already writes; §10), inside Lattice first, with the bytes checked.
-- **The chrome CSS.** It moves from Lattice tokens to player tokens.
+- **The 18 selectors.** Every `section[data-feybon-slide]` in `player-core.mjs` becomes
+  a new frame attribute (not `data-frame`, which the engine already writes; §10), inside Feybon first, with the bytes checked.
+- **The chrome CSS.** It moves from Feybon tokens to player tokens.
 - **The core's direct reads.** The core stops reading the markdown source for `pace:`,
   `delivery:` and `color-mode:`; the adapter passes those values in.
 - **Extensions.** They move behind an extension API that declares each one's script hash,
@@ -370,13 +370,13 @@ None of it needs a package to exist first.
 to read the shells' attributes (the adapter renames, the bytes stay checked), then feed it
 one reveal.js and one Marp HTML file. If both play with notes, Article and the no-JS floor,
 the contract is real and extraction is a packaging step. If they do not, what broke is the
-list of Lattice assumptions still left.
+list of Feybon assumptions still left.
 
 ## 7. Forks for the owner, and the 2026-10-16 rulings
 
 1. **Split.** *Ruled: the packer, for sure.* The generic player is dropped. After the trio
    (§10), the owner ruled the shape: an **assembler and connectors, as a fenced module inside
-   this repo, unpublished**. Lattice's player stays here as Lattice's connector, and **host
+   this repo, unpublished**. Feybon's player stays here as Feybon's connector, and **host
    parity comes first** (`followups.d/2728-p1-player-host-parity.md`). The owner wants to
    understand what a generic player means and where else it would be used before ruling;
    §6a is that explanation, and its "cheap way to find out" is the proposed next step.
@@ -439,7 +439,7 @@ list of Lattice assumptions still left.
    declarations, the asset-root allowlist, image resize and re-encode, the size report,
    and the consent mode.
 3. **Player (held, §6a):** the shell contract, the views and transport, deep links, the
-   print sheet, a foreign-producer fixture, and the Lattice adapter. The adversarial trio
+   print sheet, a foreign-producer fixture, and the Feybon adapter. The adversarial trio
    runs before the first npm version (HARD RULE #25; `2026-10-08-library-audit.md` §3).
 
 ## 10. The adversarial trio on the player fork (2026-10-16)
@@ -451,8 +451,8 @@ independent checker) ran on three shapes:
 - **(A)** the shell player of §6a;
 - **(B)** the owner's assembler and connectors: the library only seals a document (prune,
   dedupe, fonts, CSP, consent, determinism), and each producer's connector brings its own
-  runtime, CSS, runtime-class declarations and no-JS fallback. Lattice's player stays here as
-  Lattice's connector;
+  runtime, CSS, runtime-class declarations and no-JS fallback. Feybon's player stays here as
+  Feybon's connector;
 - **(C)** none of it: keep improving the player in place.
 
 **Verdict: (B), as a fenced module inside this repo, not published.** That means no npm
@@ -484,7 +484,7 @@ package, no product name and no public page until a second producer commits to u
    (and per tier), not as a headline.
 3. **The hosts are the measured pain, not the producers.** The CLI, the Studio and video
    (with the desktop app to come) already make different files from one deck. The Studio
-   never subsets fonts, and the prune orchestration is written twice by hand (`lattice.js`
+   never subsets fonts, and the prune orchestration is written twice by hand (`feybon.js`
    and `player-prune-browser.ts`). That is HARD RULE #1 debt with or without a library. *First
    acceptance test:* the same deck at the same epoch gives the same SHA from the CLI and the
    Studio in Chromium.
@@ -508,7 +508,7 @@ package, no product name and no public page until a second producer commits to u
    instead of exporting an empty shell.
 
 **What flips the verdict.** A real second producer (an outside user, or a Laticent product
-that ships non-Lattice HTML) commits to the assembler: then publish (B). If that producer also
+that ships non-Feybon HTML) commits to the assembler: then publish (B). If that producer also
 wants views and transport rather than bringing its own, reopen (A).
 
 ## 11. Host parity, the assembler's first step (2026-10-16)
@@ -521,7 +521,7 @@ item, and this section records each result.
 **What moved.**
 
 - **The prune orchestration** is one function, `prunePlayerHtml(html, openPage, opts)` in
-  `lib/export/player-prune.js`. Each host supplies only a page: `lattice.js` opens a scratch
+  `lib/export/player-prune.js`. Each host supplies only a page: `feybon.js` opens a scratch
   Chromium tab and runs the probes with `page.evaluate`; the Studio's `player-prune-browser.ts`
   mounts an offscreen iframe and calls the same probes in-process with the frame's document.
   The three probes (`probeFontUse`, `probeUsedSelectors`, `probeGate`) read nothing from module
@@ -590,7 +590,7 @@ matched only `url(fonts/…)`, the CLI's spelling. The Studio's sheet spells the
 `url(/playground/v/<hash>/themes/fonts/…)`, so they shipped. Under `font-src data:` they can only
 fail. The fix is one rule for both hosts, `stripUnloadableFontFaces` in `player-core.mjs`: drop a
 face whose every source is a non-`data:` URL, unless it also names a `local()` source; never touch
-`#lattice-embedded-fonts`.
+`#feybon-embedded-fonts`.
 
 The checker found that the first cut ran the strip on each `<style>` element's markup, before the
 step that sanitizes and minifies its CSS. Deleting a face can join `</sty` and `le>` around it into
@@ -605,7 +605,7 @@ replaced the regex, so a quoted `}` in a family name no longer cuts a rule short
 | | P1 export | P2 export |
 |---|---|---|
 | Bytes | 918,858 | 735,536 (−20%; −33% against the 1,095,824 base) |
-| `@font-face` outside `#lattice-embedded-fonts` | 37 | 0 |
+| `@font-face` outside `#feybon-embedded-fonts` | 37 | 0 |
 | `error` faces in `document.fonts` (Chromium / WebKit / Firefox) | 8 / 0 / 8 | 0 / 0 / 0 |
 | Faces shipped | 12 | 6: Outfit 300–700 and JetBrains Mono 400–600 each declared once |
 | Pixels against the P1 export, 3 engines × 3 views × light/dark | | identical in all 18 |
@@ -625,16 +625,16 @@ stack, with fragments, a `data-background-color` slide, a quote, code and a tabl
 `reveal.css`, the white palette and `reveal.js` inlined: 168,207 bytes. It lives in the session's
 scratch, not the repo; reveal.js is not a dependency.
 
-**What the kernel needed first.** `prunePlayerHtml` hardcoded the Lattice player: the gate
-snapshotted `#lp-app *` and drove `data-lp-view`. The declarations are now data with Lattice's as
-the default (`LATTICE_CONNECTOR`): a `root`, a list of `states` (each a list of
+**What the kernel needed first.** `prunePlayerHtml` hardcoded the Feybon player: the gate
+snapshotted `#lp-app *` and drove `data-lp-view`. The declarations are now data with Feybon's as
+the default (`FEYBON_CONNECTOR`): a `root`, a list of `states` (each a list of
 `[selector, attribute, value]` writes, with `+class` / `-class`), a `reset`, the font block's id,
 the sheet-size floor, a `safelist`, the skipped style ids, and `freezeMotion`. The CLI's bytes did
 not move.
 
 **What the run found, in order.**
 
-1. **Under the Lattice declaration the gate passed on nothing.** No `#lp-app`, so both snapshots
+1. **Under the Feybon declaration the gate passed on nothing.** No `#lp-app`, so both snapshots
    were empty and equal: the prune kept 73 of 373 rules and every state but the first rendered
    differently (14,549–921,584 changed pixels). The gate now refuses when its root matches no
    elements.
@@ -649,7 +649,7 @@ not move.
 5. **Three more rounds of pixel diffs found the rest**: the navigation arrows' `enabled` /
    `fragmented` / `highlight` and `.reveal`'s `has-dark-background` / `has-light-background`.
 
-**Verdict: the gate passes, and the contract is not Lattice-specific, with one condition.** The
+**Verdict: the gate passes, and the contract is not Feybon-specific, with one condition.** The
 final declaration is ten states (fourteen attribute writes) plus `freezeMotion`:
 
 ```json
@@ -673,10 +673,10 @@ runtime's class vocabulary, and it should ship with a walk like this one, throug
 API, as its proof. That is what freezing the connector contract needs: a declared-states field and
 a required runtime walk, not a shell player.
 
-**The guard.** `assemblePlayer` now throws when the document has no `section[data-lattice-slide]`.
+**The guard.** `assemblePlayer` now throws when the document has no `section[data-feybon-slide]`.
 The reveal file made a 120,508-byte player with zero slides before; now the CLI reports
 "--player assembly failed". The engine renders at least one slide for every deck, an empty one
-included, so no Lattice deck reaches it.
+included, so no Feybon deck reaches it.
 
 `test/integration/export/player-connector.test.js` pins items 1–3 on a small foreign deck, reading
 the page itself after each probe (no state class or freeze style left behind, a gate with no
@@ -690,7 +690,7 @@ freeze style excluded from the gate's choice of sheet.
 
 **What ships.** `--player-consent <origins>` (CLI). Each web picture from a declared origin ships
 as the drawn placeholder `blockWebImages` already writes, its address kept inert in
-`data-lattice-web-src`. A banner names the sites and says what loading sends them ("your IP address
+`data-feybon-web-src`. A banner names the sites and says what loading sends them ("your IP address
 and the time you opened this file"), with **Load pictures** and **Not now** styled alike. On Load,
 the hash-pinned script fetches each address once (CORS, no cookies, no referrer), checks the answer
 is a picture, and swaps it into every copy (the slide and the Read · Article figure) as a blob URL.
@@ -746,7 +746,7 @@ any of them. The Studio has no way to declare origins yet, so this is CLI-only; 
 
 **The cause is the no-JS dark-mode switch.** The player ships a hidden checkbox (`#lp-nj-flip`)
 so a reader with scripting off (iOS Quick Look) can still flip the palette, and the dark block
-(`#lattice-dual-mode`) repeats every scheme rule under a root that tests it:
+(`#feybon-dual-mode`) repeats every scheme rule under a root that tests it:
 `:root:not([data-lp-scheme=dark]):where(:not(.lp-js):has([id=lp-nj-flip]:checked)) …`. The
 gallery's dark block carries 326 such rules (695 `:has()` selectors). A `:has()` anchored on the
 root makes Firefox re-match those rules as the parser inserts each node, so parsing the
@@ -780,7 +780,7 @@ bytes, and needs the scheme matrix and an export sign-off of its own. It is a fo
 **What the followup saw was a CLI bug, not an authoring error.** The shared engine draws a
 `![bg](x)` on a slide that is not `image` as the slide's own full-bleed background
 (lib/engine/background-image.js, Marp's behavior), and the Studio showed it. The CLI did not:
-`lattice.js` lifted EVERY `![bg]` into a `.lattice-bg` div before render, and only the `image`
+`feybon.js` lifted EVERY `![bg]` into a `.feybon-bg` div before render, and only the `image`
 layout positions that div, so on any other slide the picture drew nothing, in the PDF, the HTML
 and the player. A lint telling the author to add `image` would have taught a workaround for that
 bug, and told Studio authors something false.
@@ -820,9 +820,9 @@ heading (`Title` over `---`), and under the default `split: headings` a setext `
 walk (three checker rounds kept finding shapes) and a second markdown-it parse per render (exact, but about 1.6 KB gz
 on the engine, and `getting-started` was ~100 bytes under its ceiling). Neither shipped.
 
-Now the engine's `lattice_background_image` rule (lib/engine/background-image.js) does the lift. It already ran after
-`lattice_directives_apply` to turn a `![bg]` into the section's background; on a slide whose resolved class has
-`image` it writes the `.lattice-bg` panel (`bgPanel` in lib/core/bg-image.js) where the picture stood instead: one
+Now the engine's `feybon_background_image` rule (lib/engine/background-image.js) does the lift. It already ran after
+`feybon_directives_apply` to turn a `![bg]` into the section's background; on a slide whose resolved class has
+`image` it writes the `.feybon-bg` panel (`bgPanel` in lib/core/bg-image.js) where the picture stood instead: one
 HTML block when the paragraph holds only pictures, inline HTML inside prose. The engine's own boundaries and
 directives decide, with one parse and no source offsets. A pane split into pages (a 9:16 deck) is an ordinary
 `image` slide by then, so its picture lifts too, which no source lift could see (`2739-p13`); a 16:9 deck that lays
@@ -908,7 +908,7 @@ ceiling, so both came out. The design left is a token rule inside the engine's o
 
 **Found while measuring §11.9**, and older than this work: the `main` export of
 `examples/html-player.md` already carried it. Every player the Studio made stamped
-`data-lattice-overflow-marker="author"` on every slide and kept the type-floor `illegible-tab` node.
+`data-feybon-overflow-marker="author"` on every slide and kept the type-floor `illegible-tab` node.
 On a deck with a clipped slide, the reader of the shared file saw the red ring, an "OVERFLOWS" tag
 and a yellow "Fix Me" chip. The CLI's player of the same deck shows the calm "Content clipped" pill.
 `lib/core/resolve-overflow-marker.js` states the contract this broke: "nothing a READER receives has
@@ -929,7 +929,7 @@ measure what `main` does. The
 Webpage bake passes the workspace's `overflowMarker` setting through `resolveExportOverflowMarker`,
 the resolver the CLI and the Marp bundle use, so a stored `off` or a junk value falls back to
 `reader` instead of silencing every clip (`loadSettings()` does not validate it). The strip moved out
-of lattice.js into `stripMarkerForLevel` in the kernel, which the CLI hands to `page.evaluate` and the
+of feybon.js into `stripMarkerForLevel` in the kernel, which the CLI hands to `page.evaluate` and the
 Studio calls on its frame. `resolveExportOverflowMarker` moved into the same kernel, re-exported from
 `marp-bundle.js`, because that kernel requires nothing and the docs dev server's CommonJS shim serves
 only such a file. The independent checker caught the first cut importing `export-settings.js` and a
@@ -956,7 +956,7 @@ Share → Webpage export:
 | Player script (33,453 bytes) | yes | `ad0b78e8…` from both |
 | Player stylesheet (21,111 bytes) | yes | |
 | Embedded fonts | no | The Studio vendors its own woff2 copies (`docs/src/playground/fonts/`). Five carry different bytes from the canonical `assets/fonts/`: Caveat 700, Outfit 400 and 700, Shantell 400 and 700. So the hosts draw those weights from different files, and the prune keeps 9 faces from the CLI and 6 from the Studio |
-| Deck stylesheet | rules and order same | The Studio fetches `dist/lattice-min.css`; the CLI reads `dist/lattice.css`. Different minifiers: `.15625` against `0.15625`, quote style, `[data-cards=center]`. 2 rules apart (155 and 153) |
+| Deck stylesheet | rules and order same | The Studio fetches `dist/feybon-min.css`; the CLI reads `dist/feybon.css`. Different minifiers: `.15625` against `0.15625`, quote style, `[data-cards=center]`. 2 rules apart (155 and 153) |
 | Dark/light stylesheet | 583 rules each, same order | the same minifier difference |
 | Slide markup | no | The Studio defines 6 more texture pattern sets (onyx, concrete); its bake serializes `style` through the browser and keeps the runtime's `--_sec-1cqi` stamps; and, before §11.8, the marker level |
 | Deck record | no | The Studio stamps `build: 'studio'` and `playerVersion: 'studio'`, and sends no `config` |
@@ -1011,7 +1011,7 @@ CLI and 8 from the Studio.
 | Fix | What it closed |
 |---|---|
 | The Studio export runs `PG.splitForPreview` with `settle: false`, the CLI's own setting, on the render and on the strip-notes candidate | the page count |
-| The Studio's slide numbering keeps a number the split already wrote (`2.2`, page 2 of slide 2) | every split page's `data-lattice-slide` |
+| The Studio's slide numbering keeps a number the split already wrote (`2.2`, page 2 of slide 2) | every split page's `data-feybon-slide` |
 | `roleOpenTag` (lib/core/split-envelope.js) drops `data-cards` / `data-cards-coda` when the swapped class names no card-row layout | the cover inherited its source slide's stamp. The Studio's bake runs the runtime, which drops it; the CLI's export page runs no runtime and kept it. The attribute was visually inert on a `content` cover (nothing there reads `--cards-align`), so no PDF moves |
 
 **Byte-identical now:** the nine above plus adaptive-sizing (10 of 12), and auto-split,
@@ -1024,7 +1024,7 @@ was everything around the drawing, plus three measurement contexts:
 | Fix | What it closed |
 |---|---|
 | The Studio's bake ships each drawn figure in the `figure-baked` shape (`div.mermaid-svg[data-mmd-idx]`, the manifest's player surface), built by `bakedFigureOpenTag` in a new `lib/plugins/mermaid/shared/baked-figure-tag.js` the CLI bake uses too | the spent source `<pre>` and the live `.mermaid` sibling, and the stylesheet rules the prune kept for them |
-| One svg id prefix (`lattice-mmd-N`) on every path; the accessible-name floor (`aria-label="Pie chart"`) and the sankey label collapse moved into the shared module and applied by the browser pass too | the root's id, a name the live preview and the Studio never gave a diagram, and a label newline |
+| One svg id prefix (`feybon-mmd-N`) on every path; the accessible-name floor (`aria-label="Pie chart"`) and the sankey label collapse moved into the shared module and applied by the browser pass too | the root's id, a name the live preview and the Studio never gave a diagram, and a label newline |
 | The Studio's bake sets the root's background and declares the xlink namespace, as the CLI's worker does | the root `style` and `xmlns:xlink` |
 | The browser's token reader returns a literal hex as written, and a `light-dark()` token as the hex of the side its probe resolved | `fill="rgb(…)"` against the CLI's `fill="#C2E6C8"` |
 | The Studio's Webpage bake frame writes `playerBake: true` into its export settings block, and a browser render that sees it (`ctx.isPlayerBake()`) takes the export's Mermaid config and draws in a 784 px stage, the box the CLI's worker draws in (`DIAGRAM_STAGE_WIDTH`) | flowchart roots in px, a 1280-wide Gantt against 784, xychart positions a few millionths apart |
@@ -1043,7 +1043,7 @@ wherever the bake reads a computed style.
 
 **Fifth round: keeping the files equal as the runtime grows (followup `2739-p9`, 2026-10-20).** The
 Studio reaches parity by running the live runtime in its bake frame and then undoing what the runtime
-wrote: each slide's `style` restored, the card-tag equalizer re-run, `data-lattice-image-text` removed,
+wrote: each slide's `style` restored, the card-tag equalizer re-run, `data-feybon-image-text` removed,
 diagrams drawn in a 784 px stage. So any NEW runtime stamp on a slide or inside one is a byte only the
 Studio's file carries, and the nightly spec covers three decks. Two changes:
 
@@ -1056,7 +1056,7 @@ Measured after the reset: **25 of 25 decks byte-identical** (`PARITY_CORPUS=1`, 
 
 **The structural alternative, not taken here.** Subtraction is the weak point: every stamp the runtime
 learns is a stamp the bake has to know to remove. The other design gives the Webpage export a bake
-frame that runs the CLI's own export page, the runtime-free document `lattice.js` builds for
+frame that runs the CLI's own export page, the runtime-free document `feybon.js` builds for
 `--player`, with the same overflow watcher, card-tag kernel and diagram worker contract, and no live
 runtime at all. Then parity holds by construction, and the restore list in `finishBake` goes away.
 It costs a second frame type in the Studio and moves the Mermaid draw out of the live preview's
@@ -1073,9 +1073,9 @@ any mode, as `--player-mode` does for the CLI. Changing that default is the owne
 
 - `player-core.mjs:3433` still calls font subsetting "the single biggest size lever
   (~6×)". The 2026-07-07 note measured about 28%.
-- `2026-07-07-html-lattice-player.md` says the prune kernel lives in `html-player.js` and
-  `lattice-emulator.js`. It now lives in `player-prune.js` and `lattice.js`, and
-  `lattice-emulator.js` no longer exists. Its architecture table also names a dual-screen
+- `2026-07-07-html-feybon-player.md` says the prune kernel lives in `html-player.js` and
+  `feybon-emulator.js`. It now lives in `player-prune.js` and `feybon.js`, and
+  `feybon-emulator.js` no longer exists. Its architecture table also names a dual-screen
   `postMessage` pairing and `lib/export/player/`, and neither exists.
 - `2026-07-03-semantic-html-accessibility.md` §15.1 says the player has no `<main>`, no
   named nav and no reduced motion. All three ship now.

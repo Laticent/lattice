@@ -16,7 +16,7 @@ pre-commit:
     - name: affected-tests
       # Maps staged files → scoped test scripts and runs only those.
       # Falls back to the full unit suite for cross-cutting changes
-      # (lattice.js, lattice.css, package.json, …). The full
+      # (feybon.js, feybon.css, package.json, …). The full
       # suite runs in CI on every PR and in the merge queue, not in pre-push.
       run: node tools/affected-tests.js {staged_files}
     - name: lint-deck
@@ -166,11 +166,11 @@ pre-push:
       # here gives the strongest pre-push early warning — it catches a nightly-tier
       # regression before it reaches `main`, a slice CI no longer blocks on per-PR.
       # It costs ~4.5 min warm, so locally it's OPT-IN, not a gatekeeper: it runs
-      # only when LATTICE_FULL_PUSH=1. The cheap deterministic gates above (lint,
+      # only when FEYBON_FULL_PUSH=1. The cheap deterministic gates above (lint,
       # lint:deck:all, build:check, docs-typecheck) ALWAYS run, so a push is
       # never unverified — CI still blocks merge on the PR slice regardless. This
       # is strictly safer than the `--no-verify` an agent reaches for when a gate
-      # is too slow. Set LATTICE_FULL_PUSH=1 to run it locally before pushing.
+      # is too slow. Set FEYBON_FULL_PUSH=1 to run it locally before pushing.
       # See engineering/decisions/2026-06-27-integration-nightly-split.md.
       # Needs pdfinfo (poppler-utils) + a Chromium; the web SessionStart hook
       # installs both and exports CHROME_PATH (inline locate is a fallback).
@@ -179,14 +179,14 @@ pre-push:
       # exactly (keep the two in sync): skip when a push touches no render-
       # relevant files. Fail OPEN — if the merge-base/diff can't resolve, run it.
       run: |
-        if [ "${LATTICE_FULL_PUSH:-0}" != "1" ]; then
-          echo "integration-tests: skipped — set LATTICE_FULL_PUSH=1 to run the 4.5-min render tier locally (CI runs it as the required merge gate either way)."
+        if [ "${FEYBON_FULL_PUSH:-0}" != "1" ]; then
+          echo "integration-tests: skipped — set FEYBON_FULL_PUSH=1 to run the 4.5-min render tier locally (CI runs it as the required merge gate either way)."
           exit 0
         fi
         base="$(git merge-base HEAD origin/main 2>/dev/null || true)"
         run_it=1
         if [ -n "$base" ] && files="$(git diff --name-only "$base"...HEAD 2>/dev/null)"; then
-          printf '%s\n' "$files" | grep -qE '^lib/|^tools/|^test/|^palettes/|^dist/|^examples/|^exemplars/|^marp\.config\.js$|^lattice\.js$|^package\.json$|^packages/lattice/package\.json$|^package-lock\.json$|^\.github/workflows/ci\.yml$' || run_it=0
+          printf '%s\n' "$files" | grep -qE '^lib/|^tools/|^test/|^palettes/|^dist/|^examples/|^exemplars/|^marp\.config\.js$|^feybon\.js$|^package\.json$|^packages/feybon/package\.json$|^package-lock\.json$|^\.github/workflows/ci\.yml$' || run_it=0
         fi
         if [ "$run_it" = 1 ]; then
           export CHROME_PATH="${CHROME_PATH:-$(ls /root/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome 2>/dev/null | sort -V | tail -1)}"

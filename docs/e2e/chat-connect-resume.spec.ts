@@ -49,9 +49,9 @@ for (const [w, h] of [
 		await expect(page.getByText(/Waiting for a model/)).toBeVisible();
 		// They connect: a key is stored, and the page comes back (OpenRouter's sign-in returns with a reload).
 		await page.evaluate(() => {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		});
 		await page.reload();
 		// Wait for the Studio to boot again before touching it, as `gotoStudio` does. `reload` returns at the load event,

@@ -43,7 +43,7 @@ beforeEach(async () => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	renderMarkdown = (await import('../lib/render-engine')).renderMarkdown as unknown as ReturnType<typeof vi.fn>;
 	renderMarkdown.mockReset();
 	renderMarkdown.mockImplementation(async () => ({ html: '<section></section>', css: '' }));

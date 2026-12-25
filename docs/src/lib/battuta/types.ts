@@ -1,8 +1,8 @@
-// LTT — the Lattice Timing Track. Every type in the format, defined once, here.
+// LTT — the Feybon Timing Track. Every type in the format, defined once, here.
 //
 // THIS FILE IS THE SCHEMA'S SOURCE. `tools/build-ltt-schema.js` reads it and writes
 // `ltt.schema.json`; `npm run build:check` fails when the two differ (guardrail G1 of
-// engineering/decisions/2026-09-24-lattice-timing-track.md). So the file keeps to the subset
+// engineering/decisions/2026-09-24-feybon-timing-track.md). So the file keeps to the subset
 // of TypeScript that generator understands, and the generator refuses anything else by name:
 // interfaces, type aliases, string and number literals, `string` / `number` / `boolean`,
 // `T[]`, fixed tuples, inline object types, and unions of those. A doc comment becomes the
@@ -287,7 +287,7 @@ export interface LttBookends {
 
 // ── The file ────────────────────────────────────────────────────────────────────────────────
 
-/** A Lattice Timing Track, in its canonical encoding (`*.ltt.json`). */
+/** A Feybon Timing Track, in its canonical encoding (`*.ltt.json`). */
 export interface Ltt {
 	format: 'ltt';
 	/** `1.<minor>`. A writer writes `LTT_VERSION`; a 1.x reader reads any 1.y file. @pattern ^1\.[0-9]+$ */

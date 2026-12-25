@@ -78,9 +78,9 @@ const tone = (ms, hz = 330) => {
 };
 
 const seed = ({ isHost, gate }) => {
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' }));
-	localStorage.setItem('lattice-docs-mode', 'light');
-	if (isHost) localStorage.setItem('lattice-db-or-key', 'sk-or-test-not-a-real-key');
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' }));
+	localStorage.setItem('feybon-docs-mode', 'light');
+	if (isHost) localStorage.setItem('feybon-db-or-key', 'sk-or-test-not-a-real-key');
 	// The dev server's toolbar sits over a phone's bottom bar; it is not part of the product.
 	document.addEventListener('DOMContentLoaded', () => {
 		const st = document.createElement('style');

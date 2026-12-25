@@ -27,6 +27,6 @@
   "expect": {
     "valid": false,
     "door": "refuse",
-    "reason": "written for api 2.*needs a newer Lattice"
+    "reason": "written for api 2.*needs a newer Feybon"
   }
 }

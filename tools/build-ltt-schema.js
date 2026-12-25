@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generate the LTT JSON Schema from the LTT TypeScript types — guardrail G1 of
- * engineering/decisions/2026-09-24-lattice-timing-track.md §8: ONE source for the schema.
+ * engineering/decisions/2026-09-24-feybon-timing-track.md §8: ONE source for the schema.
  *
  *   docs/src/lib/battuta/types.ts  →  docs/src/lib/battuta/ltt.schema.json  (committed)
  *
@@ -241,7 +241,7 @@ function generate(sourceText = fs.readFileSync(SOURCE, 'utf8')) {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: 'https://lattice.style/schemas/ltt-1.0.schema.json',
-    title: 'Lattice Timing Track (LTT) 1.0, canonical encoding',
+    title: 'Feybon Timing Track (LTT) 1.0, canonical encoding',
     description:
       'GENERATED from docs/src/lib/battuta/types.ts by tools/build-ltt-schema.js — do not edit. Rebuild: npm run ltt-schema:build. Spec: spec/LTT-1.0.md.',
     $ref: `#/$defs/${ROOT_TYPE}`,

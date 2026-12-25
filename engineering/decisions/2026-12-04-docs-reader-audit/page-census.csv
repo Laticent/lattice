@@ -1,5 +1,5 @@
 page,shell today,words,phone screens (390),H1,what it shows,closing section,top bar marks,in site search,sideways px at 390,sideways px at 320,proposed path,proposed kind,proposed change
-/comparison/,Features / Comparison,3612,22.9,A serious deck shouldn’t be a gamble. Making one shouldn’t need a designer.,image,,Comparison,no,0,0,Why Lattice,story,"Keep; its buttons open the Playground, not the Studio"
+/comparison/,Features / Comparison,3612,22.9,A serious deck shouldn’t be a gamble. Making one shouldn’t need a designer.,image,,Comparison,no,0,0,Why Feybon,story,"Keep; its buttons open the Playground, not the Studio"
 /components/,Layouts,1944,16.6,"Every layout, one click from a live preview.",none,,Components,no,0,15,Look it up,hub,Adapt: a picture of each layout; enter site search
 /components/anchor/closing/,Layouts,1484,11.4,closing,live slide (Specimen),RELATED,Components + ANCHOR,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
 /components/anchor/divider/,Layouts,991,7.2,divider,live slide (Specimen),RELATED,Components + ANCHOR,no,0,0,Look it up,show and tell,Adopt the live-slide frame; enter site search
@@ -106,8 +106,8 @@ page,shell today,words,phone screens (390),H1,what it shows,closing section,top 
 /craft/themes/rest/,Docs (Starlight),784,4.9,The rest of the colors,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
 /craft/themes/tokens/,Docs (Starlight),764,5.3,The token tour,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep
 /craft/troubleshooting/,Docs (Starlight),1033,6.1,When something looks wrong,none,Still stuck,(none),yes,0,0,Make it yours,guide,Keep
-/faq/,Docs (Starlight),753,4.7,Questions and answers,none,,(none),yes,0,0,Why Lattice,reference,Keep; linked from every Make a deck page
-/features/,Features / Comparison,960,7.8,"Everything Lattice does, in one place.",none,,Features,no,0,0,Why Lattice,reference,"Refresh: it still says ""No GUI"""
+/faq/,Docs (Starlight),753,4.7,Questions and answers,none,,(none),yes,0,0,Why Feybon,reference,Keep; linked from every Make a deck page
+/features/,Features / Comparison,960,7.8,"Everything Feybon does, in one place.",none,,Features,no,0,0,Why Feybon,reference,"Refresh: it still says ""No GUI"""
 /getting-started/,Docs (Starlight),659,5.4,Getting started,none,What to read next,Docs,yes,0,0,Write in Markdown,start,Split: the browser start moves to Make a deck; one install story; show the first slide
 /guides/authoring/,Docs (Starlight),4121,24,Authoring decks,none,Where to go next,Docs,yes,0,0,Write in Markdown,guide,"Split: Studio how-tos move to Make a deck; the rest becomes ""How a deck is written"""
 /guides/cli/,Docs (Starlight),4549,29.3,Using the command line,none,What to read next,Docs,yes,0,0,Write in Markdown,guide,Keep
@@ -126,7 +126,7 @@ page,shell today,words,phone screens (390),H1,what it shows,closing section,top 
 /guides/status/pills/,Docs (Starlight),1209,8.2,Pills you place,live slide (CraftLab),Next,Docs,yes,0,0,Write in Markdown,guide,Keep; shares one tab bar with its plugin demo and Learn page
 /guides/status/upgrading/,Docs (Starlight),480,4,Upgrading an older deck,none,Next,Docs,yes,0,0,Write in Markdown,guide,Keep
 /guides/themes/,Docs (Starlight),838,5.7,Themes & palettes,none,,Docs,yes,0,0,Make it yours,guide,Adapt: show the palettes side by side
-/introduction/,Docs (Starlight),908,5.8,What is Lattice?,none,Where to go next,Docs,yes,0,0,Why Lattice,story,Refresh: add the Studio; derive the layout count
+/introduction/,Docs (Starlight),908,5.8,What is Feybon?,none,Where to go next,Docs,yes,0,0,Why Feybon,story,Refresh: add the Studio; derive the layout count
 /libraries/,Catalog,1412,11,"18 small libraries, each for one job.",none,,Libraries,no,0,0,Build with code,hub,Keep
 /libraries/cadenza/,Library demo (stands alone),394,2.6,Cadenza,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
 /libraries/cadenza/learn/,Catalog,1129,9,Cadenza,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
@@ -190,16 +190,16 @@ page,shell today,words,phone screens (390),H1,what it shows,closing section,top 
 /plugins/sparks/learn/,Catalog,940,7.2,Sparks,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
 /plugins/video/,Catalog,322,3.6,Video,live slide (Specimen),More plugins,Plugins,no,0,0,Write in Markdown,show and tell,Adopt the live-slide frame
 /plugins/video/learn/,Catalog,1085,8.1,Video,none,Go deeper,Plugins,no,0,0,Write in Markdown,show and tell,Keep; enter site search
-/principles/,Docs (Starlight),2881,13.6,Principles,none,Where to go next,Docs,yes,0,0,Why Lattice,story,Keep; add the opening and the close
-/privacy/,Docs (Starlight),446,3.3,Privacy,none,,(none),yes,0,0,Why Lattice,reference,"Adapt: one Trust page (privacy, storage, licenses, accessibility)"
+/principles/,Docs (Starlight),2881,13.6,Principles,none,Where to go next,Docs,yes,0,0,Why Feybon,story,Keep; add the opening and the close
+/privacy/,Docs (Starlight),446,3.3,Privacy,none,,(none),yes,0,0,Why Feybon,reference,"Adapt: one Trust page (privacy, storage, licenses, accessibility)"
 /reference/cli/,Docs (Starlight),3809,29.7,CLI reference,none,,(none),yes,0,0,Look it up,reference,Keep
 /reference/front-matter/,Docs (Starlight),3621,34.8,Front-matter reference,none,,(none),yes,0,0,Look it up,reference,Keep
 /reference/switches/,Docs (Starlight),744,8.5,Switches,none,,(none),yes,0,0,Look it up,reference,Keep
 /spec/diagnostics/,Docs (Starlight),10772,83.7,LFM Diagnostic Protocol,none,,Docs,yes,0,0,Build with code,reference,Keep
 /spec/lfm/,Docs (Starlight),7891,52,LFM 1.0 — the specification,none,,Docs,yes,0,0,Build with code,reference,Keep
-/spec/ltt/,Docs (Starlight),4998,30,LTT 1.0 — the Lattice Timing Track,none,,Docs,yes,0,0,Build with code,reference,Keep
+/spec/ltt/,Docs (Starlight),4998,30,LTT 1.0 — the Feybon Timing Track,none,,Docs,yes,0,0,Build with code,reference,Keep
 /spec/understanding-lfm/,Docs (Starlight),841,5.3,Understanding LFM,none,Where to go next,Docs,yes,0,0,Build with code,concept,Keep; linked from Write in Markdown
-/story/,Docs (Starlight),561,3.3,The story,none,,Docs,yes,0,0,Why Lattice,story,Keep; add the opening and the close
+/story/,Docs (Starlight),561,3.3,The story,none,,Docs,yes,0,0,Why Feybon,story,Keep; add the opening and the close
 /typography/,Docs (Starlight),599,4.7,Typography,live slide (CraftLab),Learn more,(none),yes,0,0,Make it yours,guide,Keep; also a step on Make a deck
 /typography/anywhere/,Docs (Starlight),443,2.9,Typography anywhere,none,,(none),yes,0,0,Make it yours,concept,Keep
 /typography/concepts/,Docs (Starlight),1511,9.7,How we think about type,live slide (CraftLab),Next,(none),yes,0,0,Make it yours,concept,Keep

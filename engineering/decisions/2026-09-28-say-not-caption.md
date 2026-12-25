@@ -7,7 +7,7 @@ summary: The author's spoken line for a slide is `say:`, not `caption:` — "cap
 
 **Date:** 2026-09-28 · **Status:** SHIPPED · **Owner direction:** "caption could mean so many
 things and I worry we overload it"; chose `say:` from a scored shortlist, and a clean break with a
-lint error because Lattice is not yet GA.
+lint error because Feybon is not yet GA.
 
 ## The problem: one word, four meanings
 
@@ -42,12 +42,12 @@ This is the second time the overload cost a rename: in #918 (2026-07-11) the lay
 ## The candidates, scored
 
 Five axes, 1–5 each: **meaning** (read cold, does it mean "the words this slide speaks aloud"?),
-**web** (no clash with an HTML, CSS or JS name), **Lattice** (not already a key or concept in the
+**web** (no clash with an HTML, CSS or JS name), **Feybon** (not already a key or concept in the
 repo, measured by grepping `lib`, `docs/src`, `design` and `engineering`), **typing** (short, hard to
-misspell), **both forms** (reads well inline and as a front-matter map). A 1 on web or Lattice is a
+misspell), **both forms** (reads well inline and as a front-matter map). A 1 on web or Feybon is a
 veto.
 
-| Word | Meaning | Web | Lattice | Typing | Both | Total | Why |
+| Word | Meaning | Web | Feybon | Typing | Both | Total | Why |
 |---|---|---|---|---|---|---|---|
 | **`say`** | 4 | 5 | 5 | 5 | 4 | **23** | Picked. Short, plain, no key uses it. |
 | `voiceover` | 5 | 5 | 5 | 3 | 4 | 22 | The industry term, but long, split as `voice-over`, and suggests a recorded human. |
@@ -82,7 +82,7 @@ teach. `describe:` stays case-insensitive: it has no such collision.
 
 ## Retired, not aliased
 
-Lattice is not GA, so the old keys are removed rather than kept as aliases for a release. A silent
+Feybon is not GA, so the old keys are removed rather than kept as aliases for a release. A silent
 removal would be a trap, though: the engine does not know `caption:` any more, so an old comment is
 read as a **speaker note**, and the slide speaks its generated narration instead. Three things make
 the break loud:

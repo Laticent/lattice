@@ -5,12 +5,12 @@ order: 13
 promise: One undo history for every way a document changes.
 intro: An editor, a settings panel, an AI action and a drag on a rail can all change one document. Give each its own undo and none of them can answer "undo the last thing I did". Filo keeps one history per document, records each change as a small patch it can reverse, and hands back the one change to apply when the author presses ⌘Z.
 group: Writing and editing
-inLattice: Holds the Studio's one undo history, so ⌘Z works from any pane.
+inFeybon: Holds the Studio's one undo history, so ⌘Z works from any pane.
 mark: /filo-mark.svg
 useWhen: More than one part of your app changes the same document, and ⌘Z only undoes what the focused part did.
 facts:
   - { k: Package, v: '@laticent/filo' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser and Node }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -58,7 +58,7 @@ Install it:
 npm install @laticent/filo
 ```
 
-> Filo publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/filo`.
+> Filo publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/filo`.
 
 One history per document, every writer committing to it:
 
@@ -122,9 +122,9 @@ Filo guarantees these, and its tests check them:
 - **Apps with saved versions**: marks name points on the history, so a version costs a patch instead of a full copy.
 - **Desktop apps** where a file can change on disk: the change becomes one step the author can see, never a silent undo of something else.
 
-## How Lattice uses it
+## How Feybon uses it
 
-In the Studio, Lattice's editor in the browser, every way a deck changes goes through Filo: typing in the Markdown editor or in Compose, a deck setting, a slide moved on the rail, an AI edit, a lint fix and a restored version. ⌘Z works from the editor, the preview, the rail, a settings panel or the page body, and each undo moves every pane to the slide it changed. Measured on a 134 KB deck, same machine, the slowest history step in each browser:
+In the Studio, Feybon's editor in the browser, every way a deck changes goes through Filo: typing in the Markdown editor or in Compose, a deck setting, a slide moved on the rail, an AI edit, a lint fix and a restored version. ⌘Z works from the editor, the preview, the rail, a settings panel or the page body, and each undo moves every pane to the slide it changed. Measured on a 134 KB deck, same machine, the slowest history step in each browser:
 
 | Step | Chromium | Firefox | WebKit |
 | --- | --- | --- | --- |
@@ -133,7 +133,7 @@ In the Studio, Lattice's editor in the browser, every way a deck changes goes th
 
 The history survives a reload: ⌘Z after reopening the Studio undoes the edit made before it. If the Studio saved text Filo had not stored yet, that text comes back as one step, "Unsaved changes"; if the deck changed outside the Studio (a restored backup, an import), the change is one step of its own, and the older steps apply only after it. A second tab on the same deck keeps its undo in memory and says so.
 
-Each engine ran alone in Playwright, with `performance.measure` around the history work; the decision note's "Slice 3 as built" and "Slice 4 as built" hold the method. One frame of the screen is about 16 ms. A three-slide rewrite of that deck is a patch about 33 times smaller than a copy of it. The Lattice engine and its command-line tool don't use Filo.
+Each engine ran alone in Playwright, with `performance.measure` around the history work; the decision note's "Slice 3 as built" and "Slice 4 as built" hold the method. One frame of the screen is about 16 ms. A three-slide rewrite of that deck is a patch about 33 times smaller than a copy of it. The Feybon engine and its command-line tool don't use Filo.
 
 ## What it doesn't do
 

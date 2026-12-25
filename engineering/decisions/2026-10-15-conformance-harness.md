@@ -1,11 +1,11 @@
 ---
 status: proposed
-summary: An audit of what every kind of thing in Lattice owes — layouts, palettes, finishes, settings, render surfaces, exporters, plugins, libraries and more — and how much of it is checked. 242 stated expectations, 112 classified fix commits and the joins between kinds show the gates leak in seven repeatable ways. Proposes conformance contracts per kind, built on the harnesses that already exist, ordered so each PR catches real defects, with stated limits and anti-gaming rules.
+summary: An audit of what every kind of thing in Feybon owes — layouts, palettes, finishes, settings, render surfaces, exporters, plugins, libraries and more — and how much of it is checked. 242 stated expectations, 112 classified fix commits and the joins between kinds show the gates leak in seven repeatable ways. Proposes conformance contracts per kind, built on the harnesses that already exist, ordered so each PR catches real defects, with stated limits and anti-gaming rules.
 ---
 
 # Conformance harnesses: what each kind of thing owes, checked for every instance
 
-**Scope.** Every kind of thing a contributor adds to Lattice, every axis it is rendered under,
+**Scope.** Every kind of thing a contributor adds to Feybon, every axis it is rendered under,
 and the joins between them. Measured on `main` at `d2a6e6f`. This note proposes work and
 changes no code. The raw evidence is in the folder beside it:
 [`explicit.md`](2026-10-15-conformance-harness/explicit.md) (242 stated expectations),
@@ -46,8 +46,8 @@ spend is measured first, then set with you (§12.4).
 
 ## 1. The answer
 
-Lattice does not lack tests. It has about 96 `check*` gates in `tools/check-ownership.js`, four
-nightly oracles, spec suites for LFM, the palette contract and the `.lattice` file, and **two real
+Feybon does not lack tests. It has about 96 `check*` gates in `tools/check-ownership.js`, four
+nightly oracles, spec suites for LFM, the palette contract and the `.feybon` file, and **two real
 per-instance harnesses**: plugins (`test/unit/plugins/conformance.test.js`) and layouts
 (`test/integration/invariants/component-invariants.test.js`, which renders one sample of every
 layout in a single batched deck and checks required slots, overflow and heading contrast; a
@@ -153,7 +153,7 @@ these. The design answers each.
 | "Any new preview surface owes the font gate"; one surface is tested | 2 | `engineering/jank.md:50` |
 | Markdown ingests normalize line endings by hand-list | 2 | `2026-08-04-line-endings-lf-boundaries.md:129-138` |
 | The deck-quality rubric is switched off under `lint:deck --all`, so it never runs on shipped examples | 2 | `tools/lint-deck.js:169` |
-| **Layouts that never enter the tree are never checked**: Studio-authored and AI-generated local layouts, `.latticepack` files, installed packages and user palettes | 3 | `lib/layout/gate.js`, `lib/packages/gate.js` |
+| **Layouts that never enter the tree are never checked**: Studio-authored and AI-generated local layouts, `.feybonpack` files, installed packages and user palettes | 3 | `lib/layout/gate.js`, `lib/packages/gate.js` |
 
 ### 3.5 Docs that state something false
 
@@ -197,7 +197,7 @@ that change the design, all verified:
 | **The existing gates cannot be reused as-is.** All 96 `check*` gates push into a shared `errors` array, 40 take nothing else, and most walk the whole tree (`checkHexLiterals` walks `LIB_DIR` and decides stale sanctions globally); scoped to one layout, every other file's sanction looks stale | "Gates become clause bodies, not rewrites" | A clause reads a gate's whole-tree output filtered by path. A gate is refactored into find-offenses + policy only when a clause needs it, one at a time (§6.1) |
 | **Phase 1 caught nothing that exists today**; the repo has stalled multi-phase plans before (`2026-06-22-the-fit-spine.md` is still in progress) | Framework first | Each phase must catch current defects; the shared shape is extracted thin, in the first phase that needs it (§9) |
 | **Restyling in place is unsound for modifiers and registers**: transforms read the class list (`lib/transformers/masthead-lift.js:49,83`; `resolve-mode.js`) | ~305 axis values toggled in place at 32 ms each | Only palette, scheme and finish restyle in place, and only with a per-PR native-render sample. Registers and modifiers re-render until traced (§6.4) |
-| **"Changed instances" misses shared code.** A diff to `lib/core`, `lattice.css` or `build-css.js` changes no instance, yet that is where split, cascade and export fixes landed | Per PR, changed instances only | Per PR: the reverse-dependency closure of the diff, plus a fixed covering sample across every axis whenever shared code changes (§6.4) |
+| **"Changed instances" misses shared code.** A diff to `lib/core`, `feybon.css` or `build-css.js` changes no instance, yet that is where split, cascade and export fixes landed | Per PR, changed instances only | Per PR: the reverse-dependency closure of the diff, plus a fixed covering sample across every axis whenever shared code changes (§6.4) |
 | **The escape hatches can be gamed**: free-text debt, one-line "does not honor" declarations, placeholder capacity numbers, fixtures that fail for the wrong reason, two exemption systems | Laws as stated | Anti-gaming rules (§6.3) |
 | **A detector is a probe and can be wrong.** `hasCardRow` was undefined and one fixture proves nothing about its miss rate | One failing fixture | Each trigger is measured against a hand-labeled corpus before it blocks (§6.3) |
 | **Per-PR render cost collides with a live cost effort** (`2026-08-18-inspection-oracle-catalog.md`, in progress: per-PR CI ≈ 11 min wall, lever A = fewer renders) | Measure after building | A render budget is measured and set in phase 2, before the per-PR render tier blocks, and every render clause uses lever A's one-deck batching (§12.4) |
@@ -299,7 +299,7 @@ check. Full rows with sources are in `explicit.md`.
 | **CLI option** | documented in `--help` · exercised by a case | ◐ |
 | **Ingest** (file read, import, model reply, zip) | line endings and BOM normalized | ◐ hand list |
 | **Sanitizer sink** (4 shapes, HARD RULE #22) | each sink guarded | ✓ |
-| **Out-of-tree instance** (Studio/AI layout, `.latticepack`, installed package, user palette) | the same contract, run by the install and Studio gates at runtime | ✗ |
+| **Out-of-tree instance** (Studio/AI layout, `.feybonpack`, installed package, user palette) | the same contract, run by the install and Studio gates at runtime | ✗ |
 | **Docs-site page** | screenshot evidence at 1440, 820, 390 | ◐ discipline |
 
 **Family E — what we ship around it**
@@ -360,7 +360,7 @@ sample so the two cannot drift.
 | When | What runs |
 |---|---|
 | Every PR, static | Every static clause, every instance (seconds, `npm test`) |
-| Every PR, render | The **reverse-dependency closure** of the diff × every axis, one axis at a time, all values, batched into one deck per axis. When the diff touches shared code (`lib/core`, `lib/engine`, `lattice.css`, `build-css.js`, `lib/transformers`), add a **fixed covering sample**: one representative per bucket × every axis. Inside the render budget set in phase 2 (§12.4) |
+| Every PR, render | The **reverse-dependency closure** of the diff × every axis, one axis at a time, all values, batched into one deck per axis. When the diff touches shared code (`lib/core`, `lib/engine`, `feybon.css`, `build-css.js`, `lib/transformers`), add a **fixed covering sample**: one representative per bucket × every axis. Inside the render budget set in phase 2 (§12.4) |
 | Nightly | Every instance × every axis, one at a time; then pairwise over the axes |
 
 Rough sizes from real counts, not a measured run: one changed layout restyled across its in-place
@@ -539,7 +539,7 @@ Ruled after the measurements above. Each changes what every future run pays (the
 2. **Per PR: in line with the recommendation.** *(Superseded 2026-11-21: the step left PR CI with the render tier, `2026-11-21-ci-load-plan.md` §6 D2; run `--changed=origin/main` locally.)* `ci.yml` runs `tools/conformance-render.js --changed`
    on shard 1 of the PR integration job: the layouts the diff touches, every cheap probe, and
    contrast on three palettes (`indaco`, `indaco-dark`, `concrete`). Report-only, in the job summary.
-   A shared-file change (lib/core, lattice.css) maps to no layout, so the nightly covers it.
+   A shared-file change (lib/core, feybon.css) maps to no layout, so the nightly covers it.
 
 The options as put to the owner, kept for the record:
 

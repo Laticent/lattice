@@ -1,7 +1,7 @@
 # Plugin contract shared test cases
 
 These cases say what a conforming host concludes about a plugin's manifest, and whether a door admits a plugin from
-outside its tree. They are written against [`spec/LPM-1.0.md`](../../LPM-1.0.md), not against Lattice's code.
+outside its tree. They are written against [`spec/LPM-1.0.md`](../../LPM-1.0.md), not against Feybon's code.
 
 **License:** CC-BY-4.0, like the spec. **Owner:** @saden1.
 

@@ -36,13 +36,13 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko an old browser gets an hon
 	await page.goto('/', { waitUntil: 'domcontentloaded' });
 	const notice = page.locator(NOTICE);
 	await expect(notice).toBeVisible();
-	await expect(notice.getByRole('heading', { name: 'Lattice needs a newer browser.' })).toBeFocused();
+	await expect(notice.getByRole('heading', { name: 'Feybon needs a newer browser.' })).toBeFocused();
 	// The capability list names what is missing in plain words, the technical name beside it.
 	await expect(notice.locator('.lob-reqs li', { hasText: 'CSS :has()' })).toContainText('Arranging each slide around what is on it');
 	await expect(notice.locator('.lob-reqs li', { hasText: 'CSS :has()' })).toContainText('Missing');
 	await expect(notice).toContainText('Nothing is wrong with your device or your files.');
 	// A current engine made to fail the probe: its user agent says it is new enough, so it gets the general advice and the
-	// supported list, never "you have Chrome 150; Lattice needs 111" (the per-browser wording is unit-tested).
+	// supported list, never "you have Chrome 150; Feybon needs 111" (the per-browser wording is unit-tested).
 	await expect(notice).toContainText("We couldn't tell which browser this is.");
 	// Whoever can't update still gets a way forward.
 	await expect(notice.locator('.lob-cant')).toContainText("Can't update?");
@@ -66,7 +66,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko an old browser gets an hon
 	// Not drawn at all, so nothing of it can flash through, whatever an old engine makes of the veil (legacy Edge's mustard).
 	await expect(page.locator('body > main')).toHaveCSS('visibility', 'hidden');
 	await expect(page.locator('body > main h1').first()).toHaveCSS('visibility', 'hidden');
-	await expect(notice.getByRole('heading', { name: 'Lattice needs a newer browser.' })).toHaveCSS('visibility', 'visible');
+	await expect(notice.getByRole('heading', { name: 'Feybon needs a newer browser.' })).toHaveCSS('visibility', 'visible');
 	await expect(notice.getByRole('button', { name: 'Continue anyway' })).toBeAttached();
 	// Scroll it to the middle, not flush with an edge: the button sits on a fractional pixel (798.156 at 1440 x 900), so
 	// "scroll only as far as needed" left a third of a pixel outside and a ratio-1 check read 0.986. Reachable is the claim.
@@ -143,7 +143,7 @@ test('@crosswidth @webkit-phone @gecko every kind of page carries the check: the
 		await page.goto(route, { waitUntil: 'domcontentloaded' });
 		const notice = page.locator(NOTICE);
 		await expect(notice, route).toBeVisible();
-		await expect(notice.getByRole('heading', { name: 'Lattice needs a newer browser.' }), route).toBeFocused();
+		await expect(notice.getByRole('heading', { name: 'Feybon needs a newer browser.' }), route).toBeFocused();
 		// One screen: the Studio's own decline never stacks on the notice.
 		await expect(page.locator('[data-testid="device-decline"]'), route).toHaveCount(0);
 	}

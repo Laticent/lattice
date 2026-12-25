@@ -3,7 +3,7 @@
  *
  * Pins the four-tier resolution chain that every render path inherits:
  *   1. CLI arg            (cliArg)
- *   2. LATTICE_PALETTE    (env)
+ *   2. FEYBON_PALETTE    (env)
  *   3. Front-matter `palette:`
  *   4. Default DEFAULT_PALETTE (lib/core/default-palette.js)
  *
@@ -46,31 +46,31 @@ describe('palette-resolution', () => {
     assert.equal(r.source, 'default');
   });
 
-  test('resolve: env LATTICE_PALETTE overrides front-matter', () => {
-    const r = resolvePalette({ md: FM_INDACO, env: { LATTICE_PALETTE: 'cuoio' } });
+  test('resolve: env FEYBON_PALETTE overrides front-matter', () => {
+    const r = resolvePalette({ md: FM_INDACO, env: { FEYBON_PALETTE: 'cuoio' } });
     assert.equal(r.name, 'cuoio');
     assert.equal(r.source, 'env');
   });
 
-  test('resolve: env LATTICE_PALETTE wins when no front-matter theme', () => {
-    const r = resolvePalette({ md: FM_NONE, env: { LATTICE_PALETTE: 'cuoio' } });
+  test('resolve: env FEYBON_PALETTE wins when no front-matter theme', () => {
+    const r = resolvePalette({ md: FM_NONE, env: { FEYBON_PALETTE: 'cuoio' } });
     assert.equal(r.name, 'cuoio');
     assert.equal(r.source, 'env');
   });
 
-  test('resolve: empty env LATTICE_PALETTE is treated as unspecified', () => {
-    const r = resolvePalette({ md: FM_INDACO, env: { LATTICE_PALETTE: '' } });
+  test('resolve: empty env FEYBON_PALETTE is treated as unspecified', () => {
+    const r = resolvePalette({ md: FM_INDACO, env: { FEYBON_PALETTE: '' } });
     assert.equal(r.name, 'indaco');
     assert.equal(r.source, 'front-matter');
   });
 
-  test('resolve: whitespace env LATTICE_PALETTE is treated as unspecified', () => {
-    const r = resolvePalette({ md: FM_INDACO, env: { LATTICE_PALETTE: '   ' } });
+  test('resolve: whitespace env FEYBON_PALETTE is treated as unspecified', () => {
+    const r = resolvePalette({ md: FM_INDACO, env: { FEYBON_PALETTE: '   ' } });
     assert.equal(r.source, 'front-matter');
   });
 
   test('resolve: CLI arg wins over env', () => {
-    const r = resolvePalette({ md: FM_INDACO, cliArg: 'cuoio', env: { LATTICE_PALETTE: 'indaco' } });
+    const r = resolvePalette({ md: FM_INDACO, cliArg: 'cuoio', env: { FEYBON_PALETTE: 'indaco' } });
     assert.equal(r.name, 'cuoio');
     assert.equal(r.source, 'cli');
   });
@@ -138,7 +138,7 @@ describe('palette-resolution', () => {
   // read the palette fine. Two readers, one question, opposite answers (#1416's class).
   //
   // Caught by rendering the real CLI, not by a unit test: every unit suite passed
-  // while `node dist/lattice.js` still emitted the wrong `--accent`.
+  // while `node dist/feybon.js` still emitted the wrong `--accent`.
 
   test('resolve: a trailing YAML comment does not lose the deck its palette', () => {
     const r = resolvePalette({ md: '---\npalette: cuoio  # our brand palette\n---\n\n# T\n', env: {} });
@@ -174,11 +174,11 @@ describe('palette-resolution', () => {
     // disk, which also carried CSS past the reader-view export's check on caller-supplied sheets.
     for (const bad of ['../../etc/passwd', 'a b', 'foo/bar', '..', '../.scratch/evil']) {
       assert.throws(() => resolvePalette({ md: '', cliArg: bad, env: {} }), /--palette/, bad);
-      assert.throws(() => resolvePalette({ md: '', env: { LATTICE_PALETTE: bad } }), /LATTICE_PALETTE/, bad);
+      assert.throws(() => resolvePalette({ md: '', env: { FEYBON_PALETTE: bad } }), /FEYBON_PALETTE/, bad);
     }
     // And a real name still resolves from both.
     assert.equal(resolvePalette({ md: '', cliArg: 'cuoio', env: {} }).name, 'cuoio');
-    assert.equal(resolvePalette({ md: '', env: { LATTICE_PALETTE: 'a11y-deuteranopia' } }).name, 'a11y-deuteranopia');
+    assert.equal(resolvePalette({ md: '', env: { FEYBON_PALETTE: 'a11y-deuteranopia' } }).name, 'a11y-deuteranopia');
   });
 
   test('resolve: a hyphenated a11y palette still resolves', () => {

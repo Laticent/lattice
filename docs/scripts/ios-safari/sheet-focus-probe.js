@@ -15,11 +15,11 @@
  * It measures DOM focus, which is what a keyboard and a screen reader's programmatic focus follow. It does not
  * drive VoiceOver, and the button is focused by script before the press: a finger tap on iOS does not focus a
  * button, so after a tap there is nothing to return to and the sheet keeps Radix's own behavior.
- * The file defines one global, `latticeSheetFocusProbe()`, which resolves to a plain JSON result. Plain browser
+ * The file defines one global, `feybonSheetFocusProbe()`, which resolves to a plain JSON result. Plain browser
  * JS on purpose: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeSheetFocusProbe() {
+async function feybonSheetFocusProbe() {
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], ok: false };
 	const step = (name, pass, detail) => {
 		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
@@ -47,7 +47,7 @@ async function latticeSheetFocusProbe() {
 	try {
 		// The Studio has hydrated once its first render has run (the signal panes-probe.js waits on); before that the
 		// header is the pre-paint skeleton, whose buttons have no handlers.
-		await until("the Studio's first render", () => window.__latticeRenderMetrics, 150000);
+		await until("the Studio's first render", () => window.__feybonRenderMetrics, 150000);
 		const opener = await until('a plain button that opens a sheet', () => {
 			const menu = [...document.querySelectorAll('button[aria-label="Menu"]')].find(visible);
 			if (menu) return { el: menu, dialog: 'Menu' };

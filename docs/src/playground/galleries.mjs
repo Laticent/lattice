@@ -127,7 +127,7 @@ function galleryDecks() {
  * [stagedDestRelativePath, absoluteSource] pairs — staged under samples/ by
  * sync-playground-assets so the preview can fetch them by their deck-relative
  * path (the same samples/ base the layout studio uses).
- * @param {string} repoRoot absolute path to the lattice repo root
+ * @param {string} repoRoot absolute path to the feybon repo root
  */
 export function collectGalleryAssets(repoRoot) {
   const seen = new Map();
@@ -143,7 +143,7 @@ export function collectGalleryAssets(repoRoot) {
 
 /**
  * Load the curated showcase + family galleries from the repo.
- * @param {string} repoRoot absolute path to the lattice repo root
+ * @param {string} repoRoot absolute path to the feybon repo root
  * @returns {Array<{id,label,group,slides,source}>}
  */
 export function loadGalleries(repoRoot) {
@@ -182,7 +182,7 @@ export function deckTitle(src, slug) {
  * `slideCount` counts Lente's pages from the source, a panes slide whole. A caller that can load the engine passes
  * `countSlides` (the sync script does — the engine is the one render path, HARD RULE #1); this module is also bundled
  * into the Astro build, where a relative `require` of lib/engine does not resolve.
- * @param {string} repoRoot absolute path to the lattice repo root
+ * @param {string} repoRoot absolute path to the feybon repo root
  * @param {(src: string) => number} [countSlides] defaults to the fence count
  */
 export function loadExampleDecks(repoRoot, countSlides = slideCount) {

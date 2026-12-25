@@ -5,7 +5,7 @@
  * DOM — the metamorphic relations model it, the adapter test measures it in real
  * Chromium, the corpus sweep diffs PDF bytes rendered from it. Nothing opened a
  * written `.html` and asked whether the trim was in there, and the gap is exactly
- * where the defect was: `lattice.js` writes `outHtml` from `cleanDocHtml`,
+ * where the defect was: `feybon.js` writes `outHtml` from `cleanDocHtml`,
  * a Node-side string, BEFORE the page ever loads, and no later pass rewrites it
  * from the DOM. So the trim never reaches it.
  *
@@ -64,7 +64,7 @@ function render(out, ...flags) { return renderDeck(DECK, out, ...flags); }
 
 function renderDeck(deck, out, ...flags) {
   const r = spawnSync('node',
-    [path.join(ROOT, 'lattice.js'), deck, '-o', path.join(TMP, out), ...flags],
+    [path.join(ROOT, 'feybon.js'), deck, '-o', path.join(TMP, out), ...flags],
     { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, `render ${out} failed (exit ${r.status}):\n${r.stderr}`);
   return r.stderr || '';
@@ -82,11 +82,11 @@ async function trimStateOf(file) {
   // "no trim", which is the flattering answer (HARD RULE #32, a signal, not 2.5 s).
   await settled({ frames: 3 });
   try {
-    return await page.evaluate(() => [...document.querySelectorAll('section[data-lattice-slide]')]
+    return await page.evaluate(() => [...document.querySelectorAll('section[data-feybon-slide]')]
       .map((s, i) => ({
         page: i + 1,
-        trimmed: s.querySelectorAll('[data-lattice-trimmed]').length,
-        record: s.getAttribute('data-lattice-trim'),
+        trimmed: s.querySelectorAll('[data-feybon-trimmed]').length,
+        record: s.getAttribute('data-feybon-trim'),
         overflow: s.classList.contains('overflow'),
       })));
   } finally { await page.close(); }
@@ -219,7 +219,7 @@ describe('fit: trim — what the deliverable carries, and what the console claim
     // This is the arm that could have caught it, and nothing in the tree had it: the two
     // paths' policies were only ever compared by reading them. Mutation-proved by
     // dropping the frame arm from the runtime's call and rebuilding — the viewer then
-    // ships `data-lattice-trim="1"` on a ringing slide and this goes red.
+    // ships `data-feybon-trim="1"` on a ringing slide and this goes red.
     const err = renderDeck(BR_DECK, 'refused.pdf', '--fluid');
     assert.match(err, /TRIM REVERTED/,
       `anti-vacuity: the export did not refuse a cut on this deck, so there is no ` +

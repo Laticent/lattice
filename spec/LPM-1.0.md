@@ -1,4 +1,4 @@
-# LPM — the Lattice Plugin Model — spec 1.0
+# LPM — the Feybon Plugin Model — spec 1.0
 
 <!-- spec-parts
 schema: lib/plugins/plugin.schema.json
@@ -14,7 +14,7 @@ A **plugin** teaches a host something that works on any slide: a fenced block (`
 outside the host and the **host** that runs it: what the plugin can declare, what the host hands it, what the host
 refuses, and what each side can rely on.
 
-This spec follows the rules in [How the Lattice specs version and extend](./EXTENDING-1.0.md) and does not repeat
+This spec follows the rules in [How the Feybon specs version and extend](./EXTENDING-1.0.md) and does not repeat
 them.
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
@@ -32,7 +32,7 @@ only when, they appear in all capitals, as shown here.
 | Shared test cases | [`spec/conformance/plugin/`](./conformance/plugin/README.md) |
 
 The reference implementation is informative. Conformance is judged by this document and the shared cases, not by
-Lattice's code.
+Feybon's code.
 
 ## 2. Parties and profiles
 
@@ -140,20 +140,20 @@ MUST refuse the plugin, or admit it under a name that is not reserved (`<name>-c
 ### 5.1 The off marker
 
 A plugin's fence that is not admitted renders as the code block any unknown fence becomes. The host MUST mark it, and
-only then: `<pre data-lattice-off="<plugin>">`. A span the host leaves as literal code only because its plugin is not
-admitted is marked the same way: `<code data-lattice-off="<plugin>">`. A render in which every plugin is admitted
+only then: `<pre data-feybon-off="<plugin>">`. A span the host leaves as literal code only because its plugin is not
+admitted is marked the same way: `<code data-feybon-off="<plugin>">`. A render in which every plugin is admitted
 carries no marker.
 
-Nothing MAY draw, tag, wait on or hide an element that carries `data-lattice-off`. It is the author's code for good.
+Nothing MAY draw, tag, wait on or hide an element that carries `data-feybon-off`. It is the author's code for good.
 
 ### 5.2 An author cannot speak the host's channel
 
-The host's markers are `data-lattice-hydrate`, `data-lattice-config`, `data-lattice-settle`, `data-lattice-final`,
-`data-lattice-off` and `data-lattice-held`, and the media markers `data-lattice-media`, `data-lattice-media-url`,
-`data-lattice-poster`, `data-lattice-title` and `data-lattice-description`. Before any plugin's markup is added, the
-host MUST rename each of them, in every piece of raw HTML the author wrote, to `data-author-lattice-…`, so a deck cannot
+The host's markers are `data-feybon-hydrate`, `data-feybon-config`, `data-feybon-settle`, `data-feybon-final`,
+`data-feybon-off` and `data-feybon-held`, and the media markers `data-feybon-media`, `data-feybon-media-url`,
+`data-feybon-poster`, `data-feybon-title` and `data-feybon-description`. Before any plugin's markup is added, the
+host MUST rename each of them, in every piece of raw HTML the author wrote, to `data-author-feybon-…`, so a deck cannot
 forge a pending figure or mark a fence off. When a plugin that draws a fence is not admitted, the host MUST also rename
-an author-written `language-<fence>` class to `language-off-<fence>`. Every other `data-lattice-*` attribute is author
+an author-written `language-<fence>` class to `language-off-<fence>`. Every other `data-feybon-*` attribute is author
 vocabulary, and the host MUST keep it.
 
 ## 6. Core contributions
@@ -165,7 +165,7 @@ reads with `var(--…)`. A sheet SHOULD take every color from a token, so the pl
 ([PALETTE](./PALETTE-1.0.md)).
 
 A host MUST scope the sheet to the plugin: it rewrites every selector behind the plugin's root,
-`[data-lattice-plugin="<name>"]`, everywhere the deck is shown. A sheet MAY hold style rules and `@media` and
+`[data-feybon-plugin="<name>"]`, everywhere the deck is shown. A sheet MAY hold style rules and `@media` and
 `@supports` blocks of style rules, not nested in one another. A door MUST refuse a sheet that:
 
 - is longer than 200,000 characters;
@@ -233,7 +233,7 @@ A renderer MUST NOT keep state between calls; the host MAY reuse or discard its 
   `lp-<name>-…`) and does not contain `language-`;
 - an `id` only if the slide already carried it, or it is in the plugin's own namespace: `url(#id)` and `href="#id"`
   reach the first element with that id anywhere in the deck;
-- a host marker (§5.2) or other `data-lattice-*` attribute only if the slide already carried it, with that value;
+- a host marker (§5.2) or other `data-feybon-*` attribute only if the slide already carried it, with that value;
 - no `srcdoc`;
 - an address only under §8.1.
 
@@ -311,11 +311,11 @@ plugin off for the whole render: its blocks keep their source with a note, and t
 A sandboxed plugin runs only after the user approves it. The approval is pinned to the **consent text**: what decides
 what the plugin's code can do. Under consent version 1 the text is, joined with no separator:
 
-1. `lattice-plugin-fence:<n>:<fence>`, where `<fence>` is the declared fence (empty when there is none);
-2. when the plugin declares inline kinds, `\0lattice-plugin-inline:` followed by one item per kind, joined by `,`. Each
+1. `feybon-plugin-fence:<n>:<fence>`, where `<fence>` is the declared fence (empty when there is none);
+2. when the plugin declares inline kinds, `\0feybon-plugin-inline:` followed by one item per kind, joined by `,`. Each
    item is `<n>:<kind>:<m>:<slot>`, where `<slot>` is the kind's slot as canonical JSON, or empty when it has none. The
    items are sorted as whole strings, by UTF-16 code unit (so `10:…` sorts before `2:…`);
-3. when the plugin declares returns, `\0lattice-plugin-returns:<n>:<fields>`, where `<fields>` is canonical JSON of an
+3. when the plugin declares returns, `\0feybon-plugin-returns:<n>:<fields>`, where `<fields>` is canonical JSON of an
    array with one object per declared field, sorted by field name: `{ name, type }`, plus `values` for a `word` field,
    `min` and `max` when declared for a `number` field, and `max` for a `text` or `markdown` field, its default filled
    in (§7.4);
@@ -352,11 +352,11 @@ A door MUST refuse a plugin that declares anything its channel does not carry, o
   viewer's page. It runs only in the sandbox (§7.1).
 - **Its output never becomes an address.** A plugin's output reaches the slide as text. Every address a viewer loads
   or scans (an image, a link, a QR code, a poster) comes only from the author's own content, never from inside
-  `[data-lattice-plugin]`. A host's own readers of slide text MUST skip plugin output; the host MUST drop any address a
+  `[data-feybon-plugin]`. A host's own readers of slide text MUST skip plugin output; the host MUST drop any address a
   plugin writes except one the slide already held, a `data:` URL or a `#fragment`; and the plugin's root MUST keep its
   output and its paint inside its own box (`contain: paint`).
 - **It never travels inside a deck.** An approval lives with the user who gave it. A door MUST refuse, by name, a plugin
-  found inside a project file ([LATTICE-FILE](./LATTICE-FILE-1.0.md)) or a backup, and say where to add it from.
+  found inside a project file ([FEYBON-FILE](./FEYBON-FILE-1.0.md)) or a backup, and say where to add it from.
 
 ### 8.2 The zip door
 
@@ -373,12 +373,12 @@ A reserved name is handled as §5 says. The plugin then waits for consent (§7.5
 
 ### 8.3 The npm door
 
-A project lists the npm plugins it uses in `lattice-plugins.json`, found in the deck's folder or the nearest folder
+A project lists the npm plugins it uses in `feybon-plugins.json`, found in the deck's folder or the nearest folder
 above it, stopping at a folder that holds `.git` and at the user's home folder:
 
 ```json
-{ "plugins": [ { "name": "gantt", "package": "@acme/lattice-gantt", "version": "1.4.2",
-                 "fence": "gantt", "sha256": "<64 lowercase hex>", "bundle": "lattice-plugin.js" } ] }
+{ "plugins": [ { "name": "gantt", "package": "@acme/feybon-gantt", "version": "1.4.2",
+                 "fence": "gantt", "sha256": "<64 lowercase hex>", "bundle": "feybon-plugin.js" } ] }
 ```
 
 | Field | Value |
@@ -387,7 +387,7 @@ above it, stopping at a folder that holds `.git` and at the user's home folder:
 | `package`, `version` | which npm package holds it; the version MUST be exact, never a range or a tag |
 | `fence` | the fence its renderer draws |
 | `sha256` | the bundle's SHA-256: the pin |
-| `bundle` | the bundle's path inside the package; default `lattice-plugin.js` |
+| `bundle` | the bundle's path inside the package; default `feybon-plugin.js` |
 | `returns` | optional: the values it can hand back, declared as in §7.4 |
 | `registry` (top level) | optional: replaces `https://registry.npmjs.org`; MUST be `https:`, or `http:` on `127.0.0.1`, `localhost` or `[::1]` |
 
@@ -455,7 +455,7 @@ section adds none.
 each: whether the schema accepts it, whether a door admits it and for which rule it refuses, and the consent digest a
 door pins it to. They are written against this spec, not against any host's code; their format is the folder's README.
 
-**The registry.** The names of the plugins Lattice 1.0 ships are listed under `plugins` in
+**The registry.** The names of the plugins Feybon 1.0 ships are listed under `plugins` in
 [`spec/conformance/registry/1.0.json`](./conformance/registry/1.0.json). They are reserved (§5).
 
 ## 13. Versioning
@@ -484,7 +484,7 @@ to; a later reader MAY only make a span that did not read, read.
 ## 14. Non-goals
 
 - **A host's own plugins.** How a host builds the plugins it ships (parser rules, code on the viewer's page, a build step,
-  its internal APIs) is its own business and changes with the host. Lattice's is described, informatively, in
+  its internal APIs) is its own business and changes with the host. Feybon's is described, informatively, in
   `lib/plugins/README.md`.
 - **Tooling.** Commands that scaffold, add, fetch or list plugins are the host's.
 - **Publishing.** How a plugin is published to npm is npm's; this spec reads only the bundle and the pin.

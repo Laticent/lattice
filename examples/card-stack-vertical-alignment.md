@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · the align: register"
+header: "Feybon · the align: register"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

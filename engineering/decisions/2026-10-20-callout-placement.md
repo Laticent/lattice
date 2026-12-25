@@ -388,7 +388,7 @@ would have been missed. The notes set at the chart's own smallest label (the flo
 **Where the placer comes from.** The Studio's runtime already bundles the callout layer, so it passes
 `placeCallouts` into the pass and pays no bytes. The CLI export serializes the pass with `toString()`, so a page
 has no modules: `tools/build-callout-browser.js` bundles `callout-browser.js` to an IIFE string
-(`lib/core/callout-browser-bundle.generated.js`, built not committed, like the dagre string), and `lattice.js`
+(`lib/core/callout-browser-bundle.generated.js`, built not committed, like the dagre string), and `feybon.js`
 embeds it only in a deck whose flowchart or state chart carries callouts (`htmlHasCallouts`), so every other export
 is the size it was. Getting that string small took two leaf modules: `callout-geometry.js` and `callout-choose.js`
 split out of `callout-core.js`, and `legend-limits.js` out of `legend.js`, so the browser bundle does not carry the

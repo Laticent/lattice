@@ -45,7 +45,7 @@ test('no origin, well-formed or not, reaches script-src', () => {
 // and 'strict-dynamic' refuses the preload (the library still loads, slower). Pin the shape here.
 test('drawnLibraryPreload opens every tag the way the preview nonce stamp matches', async () => {
 	const { drawnLibraryPreload } = await import('../../../lib/plugins/drawn-library.mjs');
-	const out = drawnLibraryPreload('https://lattice.dev/lattice-runtime.js');
+	const out = drawnLibraryPreload('https://lattice.dev/feybon-runtime.js');
 	const tags = out.match(/<link\b[^>]*>/g) || [];
 	assert.ok(tags.length > 0, 'at least one drawn library is preloaded beside a runtime');
 	for (const t of tags) assert.ok(t.startsWith('<link rel="preload" as="script"'), t);

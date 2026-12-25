@@ -43,7 +43,7 @@ export const outOfCreditAt = (provider) => outOfCredit.get(provider) ?? null;
 // ── Retired models and version healing (2026-11-08-studio-ai-routes-ux.md rule 1) ───────────
 
 /** The event that announces a retired model: healed (`to` set) or stopped (`to` null). */
-export const MODEL_RETIRED_EVENT = 'lattice:model-retired';
+export const MODEL_RETIRED_EVENT = 'feybon:model-retired';
 
 // Models a route told us are retired, for this page: a selection naming one reads "Model retired".
 // A reload asks the provider again.

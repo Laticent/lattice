@@ -3,14 +3,14 @@ marp: true
 palette: indaco
 pagination: true
 header: "Laticent · symbols fallback"
-footer: "Lattice Symbols · the same glyphs on every machine"
+footer: "Feybon Symbols · the same glyphs on every machine"
 ---
 
 <!-- @meta{layout=title} -->
 
 # Every symbol, from our own font.
 
-`Typography · Lattice Symbols`
+`Typography · Feybon Symbols`
 
 Math, currency, scripts and keys draw the same on every computer that exports this deck.
 

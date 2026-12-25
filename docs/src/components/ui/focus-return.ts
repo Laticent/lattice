@@ -114,7 +114,7 @@ export function caretWithin(el: HTMLElement | null): Caret | null {
  * calls `preventDefault()` and does so; otherwise the saved caret below is used. It must not bubble: a field nested in an
  * editor (a note's textarea) gets its own hand-back, which the editor's listener must not take.
  */
-export const FOCUS_RETURN = "lattice:focus-return"
+export const FOCUS_RETURN = "feybon:focus-return"
 
 /** Whether `offset` is a valid position in `n`: a character index in text, a child index in an element. */
 const fits = (n: Node, offset: number) => offset <= (n.nodeType === Node.TEXT_NODE ? (n as Text).length : n.childNodes.length)

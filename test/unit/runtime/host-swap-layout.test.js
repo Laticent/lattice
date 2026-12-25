@@ -2,7 +2,7 @@
  * A host swap gets its layout in the same task as the write.
  *
  * The Studio preview and the Playground filmstrip write engine HTML into a live frame and
- * stamp `data-lattice-swap` on `.lattice` first. The runtime's content transforms are what
+ * stamp `data-feybon-swap` on `.feybon` first. The runtime's content transforms are what
  * place that HTML's text (the Form stamp, masthead-lift's cells, the `image` text column).
  * When they ran only on the runtime's 150ms debounce, every slide change painted the raw slide
  * and then moved its heading into place: in WebKit at iPhone size, an `image` slide's heading
@@ -24,11 +24,11 @@ const { closeQuietly } = require('../../helpers/jsdom-close');
 const { virtualClock } = require('../../helpers/runtime-boot');
 const { skipUnlessCI } = require('../../helpers/chrome');
 
-const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js');
+const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js');
 
 async function bootFrame() {
   const dom = new JSDOM(
-    '<!doctype html><html><body><article class="lattice"><section class="image"><h2>A</h2><p>a</p></section></article></body></html>',
+    '<!doctype html><html><body><article class="feybon"><section class="image"><h2>A</h2><p>a</p></section></article></body></html>',
     { runScripts: 'outside-only', pretendToBeVisual: true },
   );
   const w = dom.window;
@@ -48,26 +48,26 @@ const afterMicrotasks = async () => { await Promise.resolve(); await Promise.res
 
 test('a stamped host swap is laid out before the next frame', { skip: skipUnlessCI(!fs.existsSync(RUNTIME), 'dist/ not built') }, async () => {
   const w = await bootFrame();
-  const lat = w.document.querySelector('.lattice');
-  lat.setAttribute('data-lattice-swap', 'reflow');
+  const lat = w.document.querySelector('.feybon');
+  lat.setAttribute('data-feybon-swap', 'reflow');
   lat.innerHTML = '<section class="image"><h2>B</h2><p>b</p></section>';
   await afterMicrotasks();
   const s = lat.querySelector('section');
-  assert.ok(s.hasAttribute('data-lattice-slide'), 'the Form stamp landed in the microtask');
+  assert.ok(s.hasAttribute('data-feybon-slide'), 'the Form stamp landed in the microtask');
   assert.ok(s.querySelector(':scope > .image-text > h2'), 'the heading is in its text column before paint');
   closeQuietly(w);
 });
 
 test('an unstamped write keeps the debounced schedule', { skip: skipUnlessCI(!fs.existsSync(RUNTIME), 'dist/ not built') }, async () => {
   const w = await bootFrame();
-  const lat = w.document.querySelector('.lattice');
+  const lat = w.document.querySelector('.feybon');
   lat.innerHTML = '<section class="image"><h2>B</h2><p>b</p></section>';
   await afterMicrotasks();
   const s = lat.querySelector('section');
-  assert.ok(!s.hasAttribute('data-lattice-slide'), 'no transform ran in the microtask');
+  assert.ok(!s.hasAttribute('data-feybon-slide'), 'no transform ran in the microtask');
   const before = w.clock.now();
   await w.clock.settle();
-  assert.ok(s.hasAttribute('data-lattice-slide'), 'the debounced pass still lays it out');
+  assert.ok(s.hasAttribute('data-feybon-slide'), 'the debounced pass still lays it out');
   assert.ok(w.clock.now() > before, 'and it ran on a timer, after the write\'s microtasks');
   closeQuietly(w);
 });

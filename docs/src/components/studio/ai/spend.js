@@ -3,23 +3,23 @@
 // Split out of the Drawing Board's `drawing-board-settings.js` when the Studio took
 // ownership of the AI cluster (engineering/decisions/2026-07-03-studio-succession.md
 // §3). Everything here is storage + arithmetic: the OpenRouter preference readers, the
-// per-Lattice spend tally, the budget gauge, and the two tier helpers. The DOM panel
+// per-Feybon spend tally, the budget gauge, and the two tier helpers. The DOM panel
 // (`createModelSettings`) stayed behind on the frozen surface and dies with it.
 //
-// The storage KEYS keep their `lattice-db-*` names deliberately — they are user data
+// The storage KEYS keep their `feybon-db-*` names deliberately — they are user data
 // (§3, "storage names are user data, not code"); renaming them would orphan a real
 // user's budget, spend history, and standing instructions.
 
 // OpenRouter Converse controls (written by the settings UI, READ by the chat).
 // Module-scope so `chatComplete` can import the readers and feed them into the
 // request — the controls are useless until the chat actually consumes them.
-export const OR_CACHE_KEY = 'lattice-db-or-cache'; // prompt-caching opt-out (default on)
-// NOTE: the Drawing-Board-era standing-instructions key ('lattice-db-architect-instructions')
-// used to be read here. The Studio keeps its own instructions in `lattice-studio-instructions`
+export const OR_CACHE_KEY = 'feybon-db-or-cache'; // prompt-caching opt-out (default on)
+// NOTE: the Drawing-Board-era standing-instructions key ('feybon-db-architect-instructions')
+// used to be read here. The Studio keeps its own instructions in `feybon-studio-instructions`
 // (studio-store) and deliberately does NOT adopt the old one (see mastro.ts), so the reader
 // and the key were removed rather than left looking live — governance's "delete everything"
 // clears the orphaned key.
-const DEDUP_KEY = 'lattice-db-dedup'; // component-gen dedup suggestions (default on)
+const DEDUP_KEY = 'feybon-db-dedup'; // component-gen dedup suggestions (default on)
 export const readCachingEnabled = () => { try { return localStorage.getItem(OR_CACHE_KEY) !== 'off'; } catch { return true; } };
 // The opt-out needs a WRITER on a surviving surface. Its only one was the Drawing Board's
 // settings panel, which died with that route — leaving anyone who had ever ticked it off
@@ -35,18 +35,18 @@ export const writeDedupEnabled = (on) => { try { localStorage.setItem(DEDUP_KEY,
 // low (today's one-shot) · medium (DEFAULT — one refine) · high · maximum. Persisted
 // per browser. The user-facing default lives HERE; `generateLayout`'s `?? 'low'` is
 // only a programmatic fallback for a caller that passes no effort at all.
-const EFFORT_KEY = 'lattice-db-component-effort';
+const EFFORT_KEY = 'feybon-db-component-effort';
 const EFFORTS = ['low', 'medium', 'high', 'maximum'];
 export const readLayoutEffort = () => { try { const v = localStorage.getItem(EFFORT_KEY); return EFFORTS.includes(v) ? v : 'medium'; } catch { return 'medium'; } };
 export const writeLayoutEffort = (level) => { try { if (EFFORTS.includes(level)) localStorage.setItem(EFFORT_KEY, level); } catch { /* unavailable */ } };
 
-// Per-Lattice spend tally — accumulated locally from each reply's authoritative
+// Per-Feybon spend tally — accumulated locally from each reply's authoritative
 // `usage.cost` (USD). All-time persists (localStorage); session resets per tab
 // (sessionStorage). recordSpend is called by the chat; the settings strip reads it.
-const SPEND_TOTAL_KEY = 'lattice-db-spend-total';
-const SPEND_SESSION_KEY = 'lattice-db-spend-session';
-const SPEND_TOTAL_TOK_KEY = 'lattice-db-spend-total-tok';
-const SPEND_SESSION_TOK_KEY = 'lattice-db-spend-session-tok';
+const SPEND_TOTAL_KEY = 'feybon-db-spend-total';
+const SPEND_SESSION_KEY = 'feybon-db-spend-session';
+const SPEND_TOTAL_TOK_KEY = 'feybon-db-spend-total-tok';
+const SPEND_SESSION_TOK_KEY = 'feybon-db-spend-session-tok';
 // `globalThis.localStorage` is `undefined` (not a ReferenceError) when absent (Node),
 // and the guards keep these fs-free + crash-free off the browser.
 const addTo = (store, key, n) => { try { if (store) store.setItem(key, String((Number(store.getItem(key)) || 0) + n)); } catch {} };
@@ -54,7 +54,7 @@ const readN = (store, key) => { try { return store ? Number(store.getItem(key)) 
 // Per SELECTION, this session (2026-11-08-studio-ai-routes-ux.md, Spend): what each use spent on
 // each route, so Workspace › AI can say "Chat · OpenRouter $0.21, Image reader · Gemini $0.04".
 // Keyed `<use>|<route>`; a caller that does not name its use is the chat model on its route.
-const SPEND_BY_USE_KEY = 'lattice-studio-spend-by-use';
+const SPEND_BY_USE_KEY = 'feybon-studio-spend-by-use';
 let currentChatRoute = () => '';
 /** The chat selection's route, for spend a caller does not attribute itself (set by mastro-model). */
 export function setChatRouteReader(fn) { currentChatRoute = fn; }
@@ -111,7 +111,7 @@ export function adjustSpend(costDelta, deckId) {
 // rather than a row per call keeps it a few hundred bytes a day. `setSpendDeck` names the deck
 // the next charges belong to (the Studio sets it when the active deck changes); a charge made
 // with none set books under LEDGER_NO_DECK. Days older than LEDGER_KEEP_DAYS are dropped on write.
-export const SPEND_LEDGER_KEY = 'lattice-db-spend-ledger';
+export const SPEND_LEDGER_KEY = 'feybon-db-spend-ledger';
 export const LEDGER_NO_DECK = '_';
 const LEDGER_KEEP_DAYS = 120;
 let ledgerDeck = LEDGER_NO_DECK;
@@ -173,9 +173,9 @@ export function readSpend() {
 // unit is dollars; the warning fires at 80%; enforcement is the user's choice —
 // 'alert' (toast only) or 'stop' (block new sends at 100%). Settings WRITE these;
 // the chat READS them per turn.
-export const BUDGET_CAP_KEY = 'lattice-db-budget-cap'; // optional self-cap on session app spend ($); 0/empty = off
-export const BUDGET_MODE_KEY = 'lattice-db-budget-mode'; // 'alert' | 'stop'
-export const BUDGET_FLOOR_KEY = 'lattice-db-budget-floor'; // warn when OpenRouter balance < $X (for no-limit keys)
+export const BUDGET_CAP_KEY = 'feybon-db-budget-cap'; // optional self-cap on session app spend ($); 0/empty = off
+export const BUDGET_MODE_KEY = 'feybon-db-budget-mode'; // 'alert' | 'stop'
+export const BUDGET_FLOOR_KEY = 'feybon-db-budget-floor'; // warn when OpenRouter balance < $X (for no-limit keys)
 const BUDGET_WARN_FRAC = 0.8; // the agreed buffer — warn at 80% of the cap/limit
 const numPref = (k) => { try { const n = Number(localStorage.getItem(k)); return Number.isFinite(n) && n > 0 ? n : 0; } catch { return 0; } };
 export const readBudgetCap = () => numPref(BUDGET_CAP_KEY);

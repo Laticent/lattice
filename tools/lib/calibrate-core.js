@@ -26,7 +26,7 @@ const { spawnSync } = require('node:child_process');
 const { pluginKindFolders } = require('../../lib/packages/fs.js');
 
 const ROOT = path.join(__dirname, '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 // Deck sizes to calibrate against. The four adaptive FAMILIES (lib/adaptive/
 // families.js) are the useful axis — a layout's capacity is a property of the
@@ -259,7 +259,7 @@ function findManifest(name) {
  * mapping to step N. That is INSTRUMENTATION, which is why it is a tool flag and not a
  * deck directive: this rig needs the deck held still so it can measure, which is a
  * different need from any an author has (2026-07-29-autosplit-is-not-a-toggle.md). Front matter emits no
- * `section[data-lattice-slide]`, so the emulator's `slide: i+1` aligns to
+ * `section[data-feybon-slide]`, so the emulator's `slide: i+1` aligns to
  * steps[i].
  *
  * `slideFor(step)` returns EITHER `{ label, body }` — the calibration shape, where the
@@ -369,8 +369,8 @@ function renderProbe(deck, label, { format = 'pdf', palette = null, keep = false
   try {
     const args = [EMULATOR, src, '-o', out, '--no-split', '-q', '--size', 'deck'];
     if (palette) args.push('-p', palette);
-    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
-    const r = spawnSync('node', args, { cwd: ROOT, encoding: 'utf8', timeout: 180000, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+    // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+    const r = spawnSync('node', args, { cwd: ROOT, encoding: 'utf8', timeout: 180000, env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
     const log = `${r.stdout || ''}\n${r.stderr || ''}`;
     if (r.status !== 0 && !/OVERFLOW/.test(log)) {
       const tail = log.trim().split('\n').slice(-8).join('\n');

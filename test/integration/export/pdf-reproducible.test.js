@@ -28,7 +28,7 @@ const { spawnSync, execFileSync } = require('child_process');
 
 describe('pdf-reproducible', () => {
   const ROOT = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   // The 3-slide no-Mermaid fixture the other export tests use: enough of a real
   // deck to carry embedded fonts, cheap enough to render twice per case.
   const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'preview-deck.md');
@@ -36,7 +36,7 @@ describe('pdf-reproducible', () => {
   const NOTES_FIXTURE = path.join(ROOT, 'test', 'fixtures', 'speaker-notes.md');
   const TIMEOUT = 120000;
 
-  const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-repro-'));
+  const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-repro-'));
 
   function render(fixture, out, extraArgs = [], env = {}) {
     const r = spawnSync(process.execPath, [EMULATOR, fixture, out, '--quiet', ...extraArgs], {

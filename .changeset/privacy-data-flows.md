@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The privacy page now lists everything that leaves your device, and who gets it, in one table. It covers cloud AI, where your keys are kept, gift links, on-device model downloads from third-party CDNs, the offline copy, pictures and videos in a deck, crash reports and feedback, OpenRouter's price list, and the desktop app's update check. It says that cloud AI also sends the slides and photos the assistant looks at, and that a crash report reaches GitHub when you click, before you post.

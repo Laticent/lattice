@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · hub-spoke"
+header: "Feybon · hub-spoke"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -43,7 +43,7 @@ nothing scales until you ask with `sized` or `flow-out`.
 
 ## Eight partners now build on the platform.
 
-- Lattice platform
+- Feybon platform
   - Northwind Data
   - Halcyon Pay
   - Arbor Identity
@@ -62,7 +62,7 @@ nothing scales until you ask with `sized` or `flow-out`.
 
 ## Eight partners cover four capabilities, two apiece.
 
-- Lattice platform
+- Feybon platform
   - Northwind Data `Data`
   - Quarry Analytics `Data`
   - Halcyon Pay `Payments`
@@ -81,7 +81,7 @@ nothing scales until you ask with `sized` or `flow-out`.
 
 ## Under a tone finish, the four capabilities read as four shades of one hue.
 
-- Lattice platform
+- Feybon platform
   - Northwind Data `Data`
   - Quarry Analytics `Data`
   - Halcyon Pay `Payments`

@@ -18,7 +18,7 @@ summary: >
   once in a shared composition kernel (cascade layers are the textbook answer and are
   VETOED by HARD RULE #26 — a layered caller overlay would lose to every unlayered engine
   rule, the rule-3 trap, so layers make this worse today, not better); the palette slot
-  ACCEPTS A PATH as well as a name; a missing `@import 'lattice'` is auto-injected WITH A
+  ACCEPTS A PATH as well as a name; a missing `@import 'feybon'` is auto-injected WITH A
   WARNING, and the warning is the valuable half because under engine-first the injection
   changes no pixel on the CLI — it buys portability to the Marp and standalone paths.
   Guardrails WARN AND COACH rather than block, per #29's split, and most of the machinery
@@ -34,7 +34,7 @@ tags: [cli, theming, css, cascade, extensibility, designer, export]
 
 # The designer extension model (2026-08-26)
 
-**Area:** `lattice-emulator.js`, `lib/engine/css.js`, `lib/palette/*`, the CLI surface
+**Area:** `feybon-emulator.js`, `lib/engine/css.js`, `lib/palette/*`, the CLI surface
 **Prompted by:** the #1804 cascade flip, and a finding from #1739 that did not travel with it
 
 ---
@@ -45,9 +45,9 @@ This note was written on #1895's branch and lands on `main` on 2026-12-11, uncha
 section. The §1 bug is still on `main`, and the axis decisions still stand. Some citations and
 part of §2's "no door" claim have drifted. A fact-check against `main` at `ad129cb39` found:
 
-- **The CLI moved.** `lattice-emulator.js` is gone; the CLI is `lattice.js`. It no longer
+- **The CLI moved.** `feybon-emulator.js` is gone; the CLI is `feybon.js`. It no longer
   concatenates `layoutCSS + paletteCSS`. `lib/export/cli-deck-sheet.js` registers the layout
-  sheet, a caller's `--css` sheet included, as the base `lattice`, and `ThemeStore.cssFor` →
+  sheet, a caller's `--css` sheet included, as the base `feybon`, and `ThemeStore.cssFor` →
   `composeCss` builds the sheet. Engine and palette now share one kernel (half of §5's
   obligation 1), but no caller overlay comes after the palette chain.
 - **The §1 bug persists, for a new reason.** Re-run on `main` (CLI HTML export, `palette: indaco`,
@@ -55,12 +55,12 @@ part of §2's "no door" claim have drifted. A fact-check against `main` at `ad12
   bytes before indaco's, under the same selector, with no warning. The cause is now base-first
   splicing, not concatenation order. Checked by byte order in the output file, not by computed
   values in a browser.
-- **Axis 4 half shipped.** `rootsOnBase` in `cli-deck-sheet.js` adds a missing `@import 'lattice'`
+- **Axis 4 half shipped.** `rootsOnBase` in `cli-deck-sheet.js` adds a missing `@import 'feybon'`
   to a root palette on the CLI, silently. The warning, which §6 calls the valuable half, has not
   shipped. Other hosts are unchecked.
-- **A CLI door now exists, and it blocks.** `lattice packages add` installs palettes into
-  `~/.lattice/packages` (`lib/cli/packages.js`). `lib/cli/package-gate.js` runs `gateThemeCss` on
-  each installed palette, and `lattice.js` refuses the render when it fails, which is block, not
+- **A CLI door now exists, and it blocks.** `feybon packages add` installs palettes into
+  `~/.feybon/packages` (`lib/cli/packages.js`). `lib/cli/package-gate.js` runs `gateThemeCss` on
+  each installed palette, and `feybon.js` refuses the render when it fails, which is block, not
   §6's warn-and-coach. An installed palette may import only the base, so extending a shipped palette
   still has no path.
 - **Not shipped:** `--style`, `--palette <path>`, the `!important` overlay warning, and a path
@@ -73,11 +73,11 @@ part of §2's "no door" claim have drifted. A fact-check against `main` at `ad12
   (`docs/src/lib/site-chrome.ts`) keeps its own literal. The sibling note
   `2026-08-26-one-default-palette.md` that the summary cites never reached `main`; #3800
   replaced it.
-- **Renames.** The package is `@laticent/lattice`, not `@workwel/lattice`. The Studio imports
+- **Renames.** The package is `@laticent/feybon`, not `@workwel/feybon`. The Studio imports
   `gateThemeCss` in `docs/src/components/studio/Foundry.tsx` and `import-gate.ts`;
   `Fabricate.tsx` is gone. Line numbers moved: `THEME_IMPORT_RE` and `composeCss` are at
   `lib/engine/css.js:62` and `:621`, `resolveThemeImports` and `cssFor` at
-  `lib/engine/themes.js:166` and `:206`, and the Mermaid var reader at `lattice.js:1896`. A
+  `lib/engine/themes.js:166` and `:206`, and the Mermaid var reader at `feybon.js:1896`. A
   palette name now resolves to `palettes/<name>/<name>.css` and falls back to installed packages.
   An unknown `theme:` in front matter renders in the default with a warning; an unknown
   `--palette` still exits 1.
@@ -91,17 +91,17 @@ whether PPTX and the HTML player show the same inversion.
 
 ## 1. What happened, and why it is not just a regression
 
-#1804 changed one line in `lattice-emulator.js`: the export bundle went from
+#1804 changed one line in `feybon-emulator.js`: the export bundle went from
 `paletteCSS + layoutCSS` to `layoutCSS + paletteCSS`. That was correct and overdue.
 Four other sites already composed engine-first, and each was read directly for this
 note rather than taken from #1804's description:
 
 | Site | Mechanism | Base lands |
 |---|---|---|
-| `composeCss`, `lib/engine/css.js:481` | splices the base **at the palette's own `@import 'lattice'` position** (`themeCss.replace(THEME_IMPORT_RE, () => base)`) | first |
-| `ThemeStore.resolveThemeImports` / `cssFor`, `lib/engine/themes.js:162`, `:196` | resolves theme-name imports including `'lattice'` against the registered base, then hands to `composeCss` | first |
-| the Mermaid var reader, `lattice-emulator.js:1131` | `parsePaletteVars(layoutCSS + '\n' + paletteCSS)` | first |
-| the Marp kit, `dist/marp-kit/*.css` | palettes ship a literal `@import 'lattice';`, resolved natively by marp-cli | first |
+| `composeCss`, `lib/engine/css.js:481` | splices the base **at the palette's own `@import 'feybon'` position** (`themeCss.replace(THEME_IMPORT_RE, () => base)`) | first |
+| `ThemeStore.resolveThemeImports` / `cssFor`, `lib/engine/themes.js:162`, `:196` | resolves theme-name imports including `'feybon'` against the registered base, then hands to `composeCss` | first |
+| the Mermaid var reader, `feybon-emulator.js:1131` | `parsePaletteVars(layoutCSS + '\n' + paletteCSS)` | first |
+| the Marp kit, `dist/marp-kit/*.css` | palettes ship a literal `@import 'feybon';`, resolved natively by marp-cli | first |
 
 So the export was the odd one out, and a deck looked one way in the Playground and
 another in the PDF it exported.
@@ -125,7 +125,7 @@ lost when the work re-lands in another is invisible to every gate we have.**
 ### The measurement
 
 Real Chromium, computed values off `document.documentElement`, on the CLI HTML export
-path. Fixture: `mytheme.css` containing `@import 'lattice'; :root { --accent: #FF00FF;
+path. Fixture: `mytheme.css` containing `@import 'feybon'; :root { --accent: #FF00FF;
 --text-body: #123456 }`, passed as `--css`, against a deck declaring `palette: indaco`.
 
 | | `--accent` | `--text-body` |
@@ -144,20 +144,20 @@ which is itself the finding in §2.
 
 ## 2. The larger finding: the door was never built
 
-The CLI's own usage text, `lattice-emulator.js` header:
+The CLI's own usage text, `feybon-emulator.js` header:
 
-> The bundled `lattice.css` is auto-resolved when no `.css` arg is given; pass an
+> The bundled `feybon.css` is auto-resolved when no `.css` arg is given; pass an
 > explicit `.css` path only to override the layout engine (rare — **for layout-engine
 > development, not deck authoring**).
 
 So `--css` is a development hatch that happened to behave like a designer door, and the
 flip closed that too. Meanwhile the other slot cannot help: `resolvePalette`
 (`lib/core/resolve-palette.js`) returns a **name**, constrained to `[A-Za-z0-9_-]+`
-explicitly so a deck cannot path-traverse, and `lattice-emulator.js:820` joins it to
+explicitly so a deck cannot path-traverse, and `feybon-emulator.js:820` joins it to
 `PKG_ROOT/themes/<name>.css` and `process.exit(1)`s if the file is absent. A palette is
 always loaded — the chain has a default, and that default is `cuoio` as of the same
 change that carries this note. It was `indaco` while the note was drafted, and the two
-declarations of it disagreed: `dist/lattice-default.css` inlined `cuoio` while the
+declarations of it disagreed: `dist/feybon-default.css` inlined `cuoio` while the
 CLI resolved `indaco`. Five of the six sites read one module now (§2 of that note). The point the section makes is
 unaffected by which palette it names — a palette is ALWAYS loaded and always lands
 last, so a caller sheet has something in front of it whatever the deck asked for.
@@ -166,7 +166,7 @@ What a designer wants, against what exists today:
 
 | Want | Path today |
 |---|---|
-| a palette that extends a shipped palette | none — edit `node_modules/@workwel/lattice/themes/` |
+| a palette that extends a shipped palette | none — edit `node_modules/@workwel/feybon/themes/` |
 | a completely custom palette | none — same |
 | layout / finish / motion rules | `--css`, the dev hatch, now outranked by the palette |
 | a subset of the engine sheet | same hatch, same problem |
@@ -183,7 +183,7 @@ gate it.
 
 What survives either reading, and is the point of the section: the Studio has a palette
 surface with a validator wired to it, and the CLI has neither. The engine is the product
-surface for anyone integrating Lattice, and it is the one with no door.
+surface for anyone integrating Feybon, and it is the one with no door.
 
 ## 3. Root cause
 
@@ -247,7 +247,7 @@ This note weighs three mechanisms.
 
 **Cascade layers** are the textbook answer and are **off the table**. HARD RULE #26 holds
 the engine bundle to all-or-nothing layering while export-to-Marp ships marp-core's
-unlayered scaffold that Lattice cannot wrap. The relevant consequence is sharper than the
+unlayered scaffold that Feybon cannot wrap. The relevant consequence is sharper than the
 rule's general form: an unlayered rule beats a layered one regardless of specificity, so a
 caller overlay wrapped in `@layer` would lose to **every** engine rule — the rule-3 trap
 that broke 100% of canary pages in Phase 3.5b. Layers would make a designer's overlay
@@ -290,7 +290,7 @@ for an external file that has no manifest.
 
 ### Axis 4 — the missing base import: **auto-inject, and warn**
 
-Today a palette without `@import 'lattice'` yields scaffold-only CSS. This is not theoretical:
+Today a palette without `@import 'feybon'` yields scaffold-only CSS. This is not theoretical:
 the manifest record notes a minified `@import"indaco"` that one regex missed, "collapsing
 every `*-dark` wrapper to scaffold-only CSS".
 

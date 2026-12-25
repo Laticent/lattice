@@ -13,7 +13,7 @@ summary: >
 **Answer first.** 685 cards were checked against `main` at `ca84df8`: 333 open issues and 352 `followups.d/` files. **94 should close** (55 issues, 39 follow-up files), **87 wait on an owner call**, and 504 stay open. Three are P0 for a release this week, 49 are P1.
 
 **P0, fix before release** (re-checked by hand on 2026-10-25; see the verification section):
-- `F2779-p3` — the published CLI crashes on any deck with a pane slide (`Invalid manifest: dist/styles/manifest.json`). I reproduced it: `node dist/lattice.js examples/pane-photo-fit.md` throws, while `node lattice.js` on the same deck renders. `bin` is `dist/lattice.js` and `files` ships `dist/`. The packaged-install test misses it because its deck has no pane slide.
+- `F2779-p3` — the published CLI crashes on any deck with a pane slide (`Invalid manifest: dist/styles/manifest.json`). I reproduced it: `node dist/feybon.js examples/pane-photo-fit.md` throws, while `node feybon.js` on the same deck renders. `bin` is `dist/feybon.js` and `files` ships `dist/`. The packaged-install test misses it because its deck has no pane slide.
 - `F2853-p1` — **downgraded to P1.** `wrapHtml` does write its span into a quoted attribute (unit-level repro holds), but in a `--player` (sanitized) export my payload came out with no `onerror`, and in a plain export the author's raw HTML is already trusted. No end-to-end path is shown yet; the card's guess is a code-package slide.
 - `F2640-p2` — the Studio's PowerPoint export on Safari drops every picture and still says "PowerPoint ready." The evidence is real Playwright WebKit (2026-10-12), not literal Safari.
 
@@ -21,7 +21,7 @@ summary: >
 
 **How this was made.** Eight agents each took a slice, read every body, and checked it against `main` (commit, file and line evidence per card). Each close below cites that evidence in the per-card table. A dated snapshot, not a mirror: `backlog.d/` is the living view.
 
-**Checked by hand (light):** I confirmed #1911’s `.anima-live` safelist entry in `lib/export/player-prune.js`, that every dupe target is itself open, and the `--no-sandbox` flag at `lattice.js:5291`. I did not re-verify the other closes; the evidence column is the agents' and a closer should read it. One chain error was found: #2004 is a duplicate of #2098, which another agent marks fixed. #2004, #2098 and #2310 are held out of the close list until someone confirms #2098 has its cards-grid and list-steps check and #2310's last contrast row.
+**Checked by hand (light):** I confirmed #1911’s `.anima-live` safelist entry in `lib/export/player-prune.js`, that every dupe target is itself open, and the `--no-sandbox` flag at `feybon.js:5291`. I did not re-verify the other closes; the evidence column is the agents' and a closer should read it. One chain error was found: #2004 is a duplicate of #2098, which another agent marks fixed. #2004, #2098 and #2310 are held out of the close list until someone confirms #2098 has its cards-grid and list-steps check and #2310's last contrast row.
 
 ## 1. Close these (94)
 
@@ -44,7 +44,7 @@ summary: >
 | #2349 handoff(chart): one style-delivery spine — engine- | fixed | fb9e3c5 (#2366) 'one style-delivery spine'; engineering/decisions/2026-09-24-one-style-delivery |
 | #2401 Handoff: graph charts after #2385 — shared library | fixed | 4ce0d29 (#2424) state chart v2 on Trama; 2026-09-27-trama-graph-chart-library.md status: shippe |
 | #287 refactor(engine): LPM Phase 1 — manifest `render`  | fixed | 71c6824 (#1984) manifest-driven dispatch; 28 chart manifests carry render; chart-family.dispatc |
-| #1406 A relative `logo:` resolves against the OUTPUT dir | fixed | ff03320 (#2748): lattice.js:2260 deckBaseUrl passed as baseUrl; deck-logo parity test asserts t |
+| #1406 A relative `logo:` resolves against the OUTPUT dir | fixed | ff03320 (#2748): feybon.js:2260 deckBaseUrl passed as baseUrl; deck-logo parity test asserts t |
 | #1558 export player: a pinch turns the slide, and the de | dupe | Item 1 shipped 00a391d (#1580); its own done-when says items 2-3 are tracked in #1578 |
 | #1602 export(player): the no-JS floor's ladder is width- | fixed | c924ae4 (#2494); 2026-09-29-player-no-js-controls.md:9,49-52 'closes #1602', fit takes min of w |
 | #1683 `size: 4:3` is in the Studio's size map but absent | fixed | a82c134 (#2420): slide-size.ts:12-28 drops '4:3'; slide-size.test.ts:46 checks SIZE_RATIO again |
@@ -73,7 +73,7 @@ summary: >
 | #581 kpi: default layout overflows 4 rows under a two-l | obsolete | kpi.docs.md:50 now documents 3 as the allowance and says a 4th needs a one-line title; the done |
 | #1429 engine(overflow): move both marker registers to th | fixed | 1c398f27b (#2143) moved both markers into .marker-rail at the foot; decision 2026-09-08-marker- |
 | #1605 quadrant: one crowded slide sets the label size fo | fixed | df36705b9 (#2170) DOT_LABEL_LADDER quadrant.transform.js:181-199 per-slide sizing; 6990aba39 (# |
-| #2098 A `list`-layout bullet loses the space around any  | **hold** fixed | a6dc26c21 (#2831) wraps li text in span.lat-run; rendered '- the **class** is' gives <li><span  |
+| #2098 A `list`-layout bullet loses the space around any  | **hold** fixed | a6dc26c21 (#2831) wraps li text in span.fey-run; rendered '- the **class** is' gives <li><span  |
 | #1867 docs: `design/skills/lens.md` still carries the se | fixed | 0c7e1dbac (#1883) 'retired lens wording'; design/skills/lens.md:56-71 now says drift-not-forger |
 | #1911 export(player): player-prune drops every runtime-i | fixed | 9541d8d9f (#2319) adds '.anima-live' to PLAYER_PRUNE_SAFELIST (lib/export/player-prune.js:88);  |
 | #297 feat(website): build a visual layout catalog (t | obsolete | docs/src/pages/components/index.astro builds the catalog from manifests; Studio add-slide galle |
@@ -87,7 +87,7 @@ summary: >
 
 **Follow-up files (39).** Delete these files from `followups.d/`; the work is done or moot.
 
-- `2248-p1-fix-buildreadingarticledocument-the-same-way-it-is` — fixed: ea9770d2c (#2595) made jsdom a runtime dependency (package.json dependencies), so lattice.js:60
+- `2248-p1-fix-buildreadingarticledocument-the-same-way-it-is` — fixed: ea9770d2c (#2595) made jsdom a runtime dependency (package.json dependencies), so feybon.js:60
 - `2303-p1-fix-the-same-baseline-defect-in-mermaid` — fixed: 0d3c58292 (#2326) added dominant-baseline: inherit at lib/plugins/mermaid/mermaid.styles.css:15
 - `2325-p3-heatmap-gallery-clips-content-on-p3-p4` — dupe(I2254): Same heatmap.gallery.md p3/p4 clip as #2254
 - `2327-p2-rebuild-stale-committed-pdfs` — obsolete: tools/golden-bless.mjs:194 re-blesses every drifted committed PDF nightly (c05de6f6e, #2614)
@@ -138,10 +138,10 @@ Ordered by what the owner asked for. Each row is one card; "agent-ready: yes" me
 | item | pri | effort | agent-ready | what / why |
 |---|---|---|---|---|
 | `2853-p1-inline-run-wraphtml-splits-a-quoted-attribute` | P0 | S | yes | inline-run's string path can write its span into a quoted attribute value — Turns attribute text into live markup after sanitize; a code-package slide may reach it. |
-| `2779-p3-logged-dist-lattice-js-fails-inside-the-repo` | P0 | S | yes | `node dist/lattice.js <deck>` fails inside the repo: the manifest loader scans `dist/styles/` — The published bin crashes on pane slides. An installed 1.0.0 would fail the same way. Fix it be |
+| `2779-p3-logged-dist-feybon-js-fails-inside-the-repo` | P0 | S | yes | `node dist/feybon.js <deck>` fails inside the repo: the manifest loader scans `dist/styles/` — The published bin crashes on pane slides. An installed 1.0.0 would fail the same way. Fix it be |
 | `2640-p2-webkit-pptx-drops-images` | P0 | M | yes | The PowerPoint export on WebKit drops every picture and still says "PowerPoint ready." — Safari users get a PowerPoint with no pictures and a success message; at minimum warn. |
 | #2878 | P1 | S | no | Nightly platform suites failed — macOS/Windows export suites went red after 10-20; check before release whether it is a real OS  |
-| #617 | P1 | S | yes | Harden .lattice-*.zip import against zip-slip / path traversal on filesystem-backed (desktop/CL — Code guard is present but unpinned; add the crafted-zip test and threat-model note before relea |
+| #617 | P1 | S | yes | Harden .feybon-*.zip import against zip-slip / path traversal on filesystem-backed (desktop/CL — Code guard is present but unpinned; add the crafted-zip test and threat-model note before relea |
 | #1354 | P1 | S | yes | The Export-to-Marp bundle ships MIT + OFL third-party files with none of their license texts — The shipped Marp bundle redistributes MIT and OFL files without their licenses. |
 | #1833 | P1 | S | no | narration(export): a speaker note still reaches a recipient through the player's notes panel — A default --player export hands recipients the speaker notes unless the author remembers --stri |
 | #1890 | P1 | S | yes | review-core: catastrophic regex backtracking in CLASS_COMMENT_G freezes the Studio on an unterm — Live ReDoS: an unterminated class comment freezes the Studio, including on a shared deck. |
@@ -337,11 +337,11 @@ _plus 9 P3 cards in the per-card table._
 | `2540-p1-lessons-iphone-listen` | P2 | S | no | Listen to the lesson voice on a real iPhone, and run the @webkit-phone lessons tests — Lesson voice on iOS is UNVERIFIED. |
 | `2615-p1-verify-stale-deploy-swap-on-iphone` | P2 | S | no | Verify the stale-deploy swap on a real iPhone after a deploy — The stale-deploy swap is UNVERIFIED on iPhone Safari. |
 | `2742-p1-verify-since-path-after-second-nightly` | P2 | S | no | the changed-only (`--since`) path and the last-green cache marker have never run in CI; they ru — The --since path has never been seen running in CI. |
-| `2436-p2-real-device-playback` | P2 | S | no | Play a narrated export's Guide on Safari/iOS, and a `lattice video` MP4 in PowerPoint and Keyno — Guide on Safari/iOS and MP4 in PowerPoint/Keynote are UNVERIFIED. |
+| `2436-p2-real-device-playback` | P2 | S | no | Play a narrated export's Guide on Safari/iOS, and a `feybon video` MP4 in PowerPoint and Keyno — Guide on Safari/iOS and MP4 in PowerPoint/Keynote are UNVERIFIED. |
 | `2549-p1-real-viewer-checks-reopenable` | P2 | S | no | Open a re-openable export in the real viewers: PowerPoint, Acrobat/Preview, iOS Files — Three real-viewer screenshots still owed. |
 | `2556-p2-verify-editable-pptx-in-powerpoint` | P2 | S | no | Verify the editable .pptx in PowerPoint itself — Editable .pptx never opened in PowerPoint. |
 | `2641-p1-collage-lightbox-real-ios-run` | P2 | S | no | Run the collage lightbox's swipe and pinch on a real iPhone — Touch gestures verified only through CDP emulation. |
-| `2447-p1-verify-studio-webpage-export-into-lattice-video` | P2 | S | yes | Verify the Studio narrated Webpage export feeds `lattice video` — This is real-surface verification debt. A person at a desktop clears it in minutes. |
+| `2447-p1-verify-studio-webpage-export-into-feybon-video` | P2 | S | yes | Verify the Studio narrated Webpage export feeds `feybon video` — This is real-surface verification debt. A person at a desktop clears it in minutes. |
 | #2604 | P2 | S | no | Handoff — Studio live calls: quality readout, device checks, volume, high fidelity, TURN (after — What remains is the owner's devices and the TURN default. |
 | `2398-p1-verify-add-slide-on-a-real-ipad` | P2 | S | no | Finish the real-device check of Add slide after #2398: memory, VoiceOver, rotation (Safari 26+) — Device-only check the owner must run. |
 | `2547-p1-verify-live-on-two-real-networks` | P2 | S | no | Verify a live session on two real devices and two networks — Owner must run cross-network live test. |
@@ -358,8 +358,8 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 
 | item | pri | effort | agent-ready | what / why |
 |---|---|---|---|---|
-| `2327-p3-lattice-lint-is-not-a-command` | P1 | S | yes | The retired-Form render warning points at a `lattice lint` command that does not exist — Release ships a warning that sends users to a command that errors. |
-| `2620-p3-engine-named-esm-exports` | P1 | S | yes | `import { render } from '@laticent/lattice'` fails: the engine has no named ESM exports — Public ESM import fails; cheapest to fix before the release publishes. |
+| `2327-p3-feybon-lint-is-not-a-command` | P1 | S | yes | The retired-Form render warning points at a `feybon lint` command that does not exist — Release ships a warning that sends users to a command that errors. |
+| `2620-p3-engine-named-esm-exports` | P1 | S | yes | `import { render } from '@laticent/feybon'` fails: the engine has no named ESM exports — Public ESM import fails; cheapest to fix before the release publishes. |
 | #1623 | P2 | S | yes | A palette color change stales committed artifacts three hops deep, and no per-PR gate sees it — Non-diagram pages of a mermaid deck still get the looser 1% band. |
 | #2134 | P2 | S | yes | The E2E suite runs against a site `npm run build` would not ship — `build:e2e` skips two head-r — E2E tests a site that npm run build would not ship. |
 | `2404-p2-pdf-parity-sweep-ci-job` | P2 | S | no | Decide whether the PDF writer parity run and its thin-line sweep become a CI job — The new PDF writer has no gate that renders real decks. |
@@ -368,7 +368,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 | `2473-p3-retire-the-experimental-pane-syntax` | P2 | S | yes | After the next release, retire the `panes:` / `pane:` alias, or keep it with a reason — Waits on this week's release; then retire or keep with a reason. |
 | `2748-p3-mermaid-theme-css-keeps-file-urls` | P2 | S | yes | A Mermaid diagram's author `themeCSS` can leave `file:` URLs in the exported SVG — Exported HTML carries author file: URLs that load on the reader machine. |
 | `2376-p2-list-code-pane-budgets-over-ceiling` | P2 | S | yes | list and code declare pane budgets above what the calibration measures — Pane lint stays quiet on list panes that clip. |
-| `2612-p2-ratify-and-publish-draft-specs` | P2 | S | yes | The owner signs off LFM 1.1, the palette contract and the .lattice file, then they go on the site — Only the owner can ratify a public spec. The projection work is mechanical after that. |
+| `2612-p2-ratify-and-publish-draft-specs` | P2 | S | yes | The owner signs off LFM 1.1, the palette contract and the .feybon file, then they go on the site — Only the owner can ratify a public spec. The projection work is mechanical after that. |
 | #1767 | P2 | S | yes | golden-diff drops its montage artifact on large diffs, and blames a missing ImageMagick that is — Still live. The message misleads triage on a large diff. |
 | `2447-p2-ship-the-cli-skill-in-the-claude-code-plugin` | P2 | S | yes | Ship the CLI skill in the kit's Claude Code plugin — Still missing. A small build-output addition. |
 | #1503 | P2 | S | yes | narration: finish the encoder integration — Gemini encodes on the main thread, clips gain untri — The LAME license notice ships unlinked; cheap to fix before a public release. |
@@ -409,7 +409,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 - `2547-p2-live-privacy-note` (P1) — Approve wording for the Live start card and lobby saying who sees a user's IP?
 - `2595-p2-bootstrap-publish-1-0-0` (P1) — Is the 1.0.0 publish this week? If so, settle slice C now and fix F2779 first.
 - `2226-p1-take-the-retention-decision-then-implement-it` (P1) — Asset retention after a deploy: A (keep the old hash dir), B (current.json + 404 re-resolve; re
-- `2595-p1-changesets-release-pipeline` (P1) — Pick slice C's shape: A packages/lattice publish folder (recommended), B two release paths, or 
+- `2595-p1-changesets-release-pipeline` (P1) — Pick slice C's shape: A packages/feybon publish folder (recommended), B two release paths, or 
 - #1845 (P2) — Read the latest [integration-nightly] comment: close by hand if recent nights measured green, o
 - #2085 (P2) — Close this thread by hand and track startup in F2868, or keep it as the docs-perf dashboard?
 - #2133 (P2) — Which caption-footer option ships (the note recommends dropping the summary suffix when it will
@@ -417,7 +417,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 - #2791 (P2) — Read the latest firing: close by hand if no tier is past its band, else hand the tier to F2868?
 - `2404-p2-pdf-parity-sweep-ci-job` (P2) — Run the PDF writer parity sweep as a nightly job, a path-filtered PR job on lib/core/pdf-compos
 - `2355-p3-status-green-shared-by-three-words` (P2) — Does live take info family-wide (recommended), and does done get its own tone?
-- `2612-p2-ratify-and-publish-draft-specs` (P2) — Sign off LFM 1.1, THEME 1.0 and LATTICE-FILE 1.0 before or after this week's release?
+- `2612-p2-ratify-and-publish-draft-specs` (P2) — Sign off LFM 1.1, THEME 1.0 and FEYBON-FILE 1.0 before or after this week's release?
 - #1928 (P2) — Keep CodeQL advisory for this release, or test on one low-stakes PR whether it reports on merge
 - #1931 (P2) — Can you confirm CLOUDFLARE_API_TOKEN and OPEN_ROUTER_KEY are set on Laticent/lattice, and appro
 - #2604 (P2) — Which TURN default (relay or none) for Live calls, given same-hotel-wifi devices cannot connect
@@ -473,7 +473,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 - #1284 (P3) — What should "smart" autocomplete do? Close as covered by #2322, or write the acceptance check?
 - #1943 (P3) — Should an agent try to recover the 27 critique findings, or close this and run a fresh landing 
 - `2547-p3-live-connection-telemetry` (P3) — Accept opt-in anonymous join-outcome counts, and where should they land?
-- `2691-p2-chat-tools-that-act-on-lattice` (P3) — Approve the tool tiers and the Talk/Review/Auto mode control before any acting tool is built?
+- `2691-p2-chat-tools-that-act-on-feybon` (P3) — Approve the tool tiers and the Talk/Review/Auto mode control before any acting tool is built?
 - `2884-p1-fuoco-change-channel-for-the-flash` (P3) — Span list or one span, and separate origins or not?
 - #1754 (P3) — Adopt one guarded assembleDocument() chokepoint plus a gate that requires it, or keep the four 
 - `2547-p3-own-signaling-relay` (P3) — Run a Nostr relay we control in a CI job, and offer it for self-hosting?
@@ -572,4 +572,4 @@ Run to raise the merge card's confidence. Each names its surface.
 - **#1410, atelier title slide, real Chromium:** bold lede text is `rgb(240,237,230)` on `rgb(15,14,12)`, 16.5:1. Done-when item 1 holds. Item 2 (a test of strong's resolved color on the inverse surface) is still missing, so it stays open.
 - **#2098, `list` slide rendered to PNG:** the spaces around `**class**` and a mid-bullet code chip render correctly. The "measured page counts" item is still missing, so it stays open.
 - **`F2640-p2`, real Playwright WebKit (`webkit-tablet` project, the PowerPoint test with its WebKit skip removed in a temporary copy):** reproduced. The export carries picture entries, but the photo share is 0 (expected above 0.02), and no "could not load every image" toast appeared. The WebKit lane is Playwright's WebKit build, not literal Safari.
-- **`F2779-p3`:** reproduced earlier. `node dist/lattice.js examples/pane-photo-fit.md` throws `Invalid manifest: dist/styles/manifest.json`, and `node lattice.js` on the same deck renders.
+- **`F2779-p3`:** reproduced earlier. `node dist/feybon.js examples/pane-photo-fit.md` throws `Invalid manifest: dist/styles/manifest.json`, and `node feybon.js` on the same deck renders.

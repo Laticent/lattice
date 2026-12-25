@@ -27,6 +27,6 @@
   "expect": {
     "valid": true,
     "door": "refuse",
-    "reason": "needs a newer Lattice"
+    "reason": "needs a newer Feybon"
   }
 }

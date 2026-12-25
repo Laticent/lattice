@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 On Node 24, loading the engine from source no longer throws `ERR_REQUIRE_ESM_RACE_CONDITION` when an ES module that

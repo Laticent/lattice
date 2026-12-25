@@ -129,7 +129,7 @@ matcher.
 
 | Helper | Engine call site | Whose work | Where it goes |
 |---|---|---|---|
-| Video provider table | `video.transform.js:60-66` re-validates the figure's URL before drawing a QR ("never trusted as written") | The host's: it is a security check | The host keeps the check, over the plugin's **declared** table. A stamped attribute is not trusted: `data-lattice-media*` is not a host marker (`author-markup.js:43`), so author HTML can forge the figure, and a layout that trusted the stamp would draw a QR labeled "watch on YouTube" for an attacker's URL. Reasoned, not demonstrated: the stamped design was never built, and today's re-validation refuses the forgery |
+| Video provider table | `video.transform.js:60-66` re-validates the figure's URL before drawing a QR ("never trusted as written") | The host's: it is a security check | The host keeps the check, over the plugin's **declared** table. A stamped attribute is not trusted: `data-feybon-media*` is not a host marker (`author-markup.js:43`), so author HTML can forge the figure, and a layout that trusted the stamp would draw a QR labeled "watch on YouTube" for an attacker's URL. Reasoned, not demonstrated: the stamped design was never built, and today's re-validation refuses the forgery |
 | | `docs/src/playground/video-overlay.js` builds the embed | The host's: the player is parent-hosted by design (the slide sanitizer strips iframes, and iOS mishandles nested scaled iframes) | Stays host-side; reads the declared table |
 | | `tools/fetch-video-oembed.js` | The video plugin's maintenance tool | Moves into the plugin's folder |
 | Old-video-form fix | `lint-core.js` | Split: spotting the form is a lint rule; writing `@video{…}` is the plugin's syntax | The rule stays (#7); the fix driver calls the plugin's `fixes` hook |
@@ -215,8 +215,8 @@ those points, so it can change without an `api: 3`. A public member needs two us
 | `@laticent/markup` | Balanced-HTML string walking: matching close tags, lists, `<section>`s, splitting highlighted code into balanced lines | nothing (module splits listed in §2) | yes |
 | `@laticent/segno` | Already a package: author syntax. Gains the slot spec compiler and the line-range value type, versioned with `api` | nothing new | yes |
 | `@laticent/plugin-test` | The fixtures harness, running the **real** host so it cannot drift into a fake one | the engine | dev-only, private |
-| `@laticent/plugin-<name>` | One plugin: role files, its own helpers, data, vendored libraries | `plugin-api`, `markup`/`segno` if used, third-party libraries; **never another plugin** | **private now**; published as the npm door's bundle (`lattice-plugin.js`, threat model decision 8) once that plugin can build one, pure render plugins such as pills first |
-| the engine (`@laticent/lattice`) | The host: builds `ctx`, owns walls, sanitizers, data loaders and the catalogs | `plugin-api`, `markup`, `segno`, the plugins it ships | as today |
+| `@laticent/plugin-<name>` | One plugin: role files, its own helpers, data, vendored libraries | `plugin-api`, `markup`/`segno` if used, third-party libraries; **never another plugin** | **private now**; published as the npm door's bundle (`feybon-plugin.js`, threat model decision 8) once that plugin can build one, pure render plugins such as pills first |
+| the engine (`@laticent/feybon`) | The host: builds `ctx`, owns walls, sanitizers, data loaders and the catalogs | `plugin-api`, `markup`, `segno`, the plugins it ships | as today |
 
 - **Why private now.** The npm door the owner already decided on downloads one self-contained file per plugin
   and never runs `npm install` (decision 8); in v1 it admits no bake or hydrate (decisions 3 and 4). A

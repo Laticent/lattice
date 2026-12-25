@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/3410 — the owner's ruling, re
 # Retire the two places a script writes CSS
 
 The owner ruled that the engine must not generate styles ("engine does not magically create a style
-which is an anti-pattern in lattice (anyone else does this today we need to fix that)"); styling is
+which is an anti-pattern in feybon (anyone else does this today we need to fix that)"); styling is
 CSS-driven, recorded as S8 in `engineering/decisions/2026-11-21-spectrum-keys.md`. Two cases exist
 outside presets:
 

@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The Guide's underlines, rings, boxes and hand in a narrated HTML export now land on what they name and keep the same proportion to the slide on a phone, a laptop or a 4K screen.

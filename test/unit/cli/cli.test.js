@@ -21,7 +21,7 @@ const { runNode } = require('../../helpers/spawn-progress.js');
 
 describe('cli', { concurrency: true }, () => {
   const ROOT = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const SCREENSHOT = path.join(ROOT, 'tools', 'screenshot-slides.js');
 
   // A deadline on a HANG, not on the machine's load (#32, F4): the child fails when it spins 10 s of CPU or uses none
@@ -30,63 +30,63 @@ describe('cli', { concurrency: true }, () => {
     return runNode(script, args, { cwd: ROOT, env: { ...process.env, ...env } });
   }
 
-  // ── lattice ──────────────────────────────────────────────────────
+  // ── feybon ──────────────────────────────────────────────────────
 
-  test('lattice: --help exits 0 with one screen of usage on stdout', async () => {
+  test('feybon: --help exits 0 with one screen of usage on stdout', async () => {
     const r = await run(EMULATOR, ['--help']);
     assert.equal(r.status, 0, `expected 0, got ${r.status}; stderr: ${r.stderr}`);
     assert.match(r.stdout, /USAGE/);
-    assert.match(r.stdout, /lattice <deck\.md> <output>/);
-    assert.match(r.stdout, /lattice --help all/, 'the short help points at the full reference');
+    assert.match(r.stdout, /feybon <deck\.md> <output>/);
+    assert.match(r.stdout, /feybon --help all/, 'the short help points at the full reference');
     // One terminal window: the first screen is for a first-time user, the rest is --help all.
     const lines = r.stdout.trimEnd().split('\n').length;
     assert.ok(lines <= 40, `--help is ${lines} lines; keep it to one screen and move detail to --help all`);
   });
 
   for (const args of [['--help='], ['--help=nope']]) {
-    test(`lattice: ${args.join(' ')} prints the short help, not an error`, async () => {
+    test(`feybon: ${args.join(' ')} prints the short help, not an error`, async () => {
       const r = await run(EMULATOR, args);
       assert.equal(r.status, 0, `expected 0, got ${r.status}; stderr: ${r.stderr}`);
-      assert.match(r.stdout, /lattice --help all/);
+      assert.match(r.stdout, /feybon --help all/);
     });
   }
 
   for (const args of [['--help', 'all'], ['--help=all'], ['-h', 'all'], ['--help', 'all', '-h'], ['--help=ALL'], ['--help', 'ALL']]) {
-    test(`lattice: ${args.join(' ')} prints every option`, async () => {
+    test(`feybon: ${args.join(' ')} prints every option`, async () => {
       const r = await run(EMULATOR, args);
       assert.equal(r.status, 0, `expected 0, got ${r.status}; stderr: ${r.stderr}`);
       assert.match(r.stdout, /EXIT CODES/);
       assert.match(r.stdout, /--image-format/);
-      assert.doesNotMatch(r.stdout, /lattice-emulator|node lattice\.js/, 'the help names the command users type');
+      assert.doesNotMatch(r.stdout, /feybon-emulator|node feybon\.js/, 'the help names the command users type');
     });
   }
 
-  test('lattice: -h is a synonym for --help', async () => {
+  test('feybon: -h is a synonym for --help', async () => {
     const r = await run(EMULATOR, ['-h']);
     assert.equal(r.status, 0);
     assert.match(r.stdout, /USAGE/);
   });
 
-  test('lattice: --version exits 0 with version string', async () => {
+  test('feybon: --version exits 0 with version string', async () => {
     const r = await run(EMULATOR, ['--version']);
     assert.equal(r.status, 0);
-    assert.match(r.stdout, /^lattice \d+\.\d+\.\d+/);
+    assert.match(r.stdout, /^feybon \d+\.\d+\.\d+/);
   });
 
-  test('lattice: -v is a synonym for --version', async () => {
+  test('feybon: -v is a synonym for --version', async () => {
     const r = await run(EMULATOR, ['-v']);
     assert.equal(r.status, 0);
-    assert.match(r.stdout, /^lattice \d/);
+    assert.match(r.stdout, /^feybon \d/);
   });
 
-  test('lattice: no args exits 1 with usage on stderr', async () => {
+  test('feybon: no args exits 1 with usage on stderr', async () => {
     const r = await run(EMULATOR);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /Usage/);
     assert.equal(r.stdout, '');
   });
 
-  test('lattice: unknown flag exits 1 with friendly error', async () => {
+  test('feybon: unknown flag exits 1 with friendly error', async () => {
     const r = await run(EMULATOR, ['--bogus', 'deck.md', 'out.pdf']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /unknown option: --bogus/);
@@ -96,7 +96,7 @@ describe('cli', { concurrency: true }, () => {
   // Retired 2026-09-28 with `caption:` (engineering/decisions/2026-09-28-say-not-caption.md). A
   // script still passing it asked for a PRIVACY strip, so it must fail loudly and name the flag
   // that does the job now — never render the deck unstripped, never a bare "unknown option".
-  test('lattice: retired --strip-captions exits 1 and names --strip-say', async () => {
+  test('feybon: retired --strip-captions exits 1 and names --strip-say', async () => {
     const r = await run(EMULATOR, ['deck.md', 'out.html', '--strip-captions']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /--strip-captions is retired — use --strip-say/);
@@ -105,7 +105,7 @@ describe('cli', { concurrency: true }, () => {
 
   // Renamed 2026-11-09 before any release shipped it. Named like --strip-captions above, so a script
   // still passing it learns the new flag instead of reading a bare "unknown option".
-  test('lattice: renamed --fonts exits 1 and names --font-embedding, in both forms', async () => {
+  test('feybon: renamed --fonts exits 1 and names --font-embedding, in both forms', async () => {
     for (const args of [['--fonts', 'system'], ['--fonts=system']]) {
       const r = await run(EMULATOR, ['deck.md', 'out.html', ...args]);
       assert.equal(r.status, 1);
@@ -114,37 +114,37 @@ describe('cli', { concurrency: true }, () => {
     }
   });
 
-  test('lattice: --palette without value exits 1', async () => {
+  test('feybon: --palette without value exits 1', async () => {
     const r = await run(EMULATOR, ['deck.md', 'out.pdf', '--palette']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /--palette requires a value/);
   });
 
-  test('lattice: missing source.md exits 1 with friendly message (no stack trace)', async () => {
+  test('feybon: missing source.md exits 1 with friendly message (no stack trace)', async () => {
     const r = await run(EMULATOR, ['does-not-exist.md', 'out.pdf']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /source markdown not found/);
     assert.doesNotMatch(r.stderr, /at .+\.js:\d+/);
   });
 
-  test('lattice: missing custom CSS exits 1 with friendly message', async () => {
+  test('feybon: missing custom CSS exits 1 with friendly message', async () => {
     const r = await run(EMULATOR, ['examples/gallery-jargon.md', 'does-not-exist.css', 'out.pdf']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /layout CSS not found/);
   });
 
-  test('lattice: bad palette exits 1 and lists available palettes', async () => {
+  test('feybon: bad palette exits 1 and lists available palettes', async () => {
     const r = await run(EMULATOR, ['examples/gallery-jargon.md', 'out.pdf', 'nonesuch']);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /palette not found: nonesuch/);
     assert.match(r.stderr, /available palettes:.*indaco/);
   });
 
-  test('lattice: unknown size: directive exits 1 and lists valid sizes (fails fast, no Chrome) [#502]', async () => {
+  test('feybon: unknown size: directive exits 1 and lists valid sizes (fails fast, no Chrome) [#502]', async () => {
     // A typo'd size must error at CONFIG time with the valid set — not resolve
     // silently to the first declared @size (a deck rendered at the wrong
     // geometry) nor wedge the render. Exits before any puppeteer work.
-    const dir  = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-size-'));
+    const dir  = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-size-'));
     const deck = path.join(dir, 'deck.md');
     fs.writeFileSync(deck, '---\nsize: storyy\n---\n\n# Hello\n');
     const r = await run(EMULATOR, [deck, path.join(dir, 'out.pdf')]);

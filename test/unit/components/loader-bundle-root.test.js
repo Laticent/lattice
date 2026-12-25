@@ -24,7 +24,7 @@ const esbuild = require('esbuild');
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 
 test('a bundled loadAll() reads lib/layouts/ from the package root, not dist/', async (t) => {
-  const pkg = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-loader-bundle-'));
+  const pkg = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-loader-bundle-'));
   t.after(() => fs.rmSync(pkg, { recursive: true, force: true }));
   fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: 'loader-probe', private: true }));
   fs.symlinkSync(path.join(ROOT, 'lib'), path.join(pkg, 'lib'), 'dir');

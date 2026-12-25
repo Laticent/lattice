@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · drawn, not typed"
+header: "Feybon · drawn, not typed"
 footer: "Drawn, not typed"
 ---
 

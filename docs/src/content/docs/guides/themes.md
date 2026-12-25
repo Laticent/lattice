@@ -1,10 +1,10 @@
 ---
 title: Palettes
-description: How Lattice palettes work, the palettes that ship, and how to author your own.
+description: How Feybon palettes work, the palettes that ship, and how to author your own.
 ---
 
-Lattice layouts are **palette-blind**: every color goes through a
-`var(--token)`. The engine (`lattice.css`) defines the structure; a
+Feybon layouts are **palette-blind**: every color goes through a
+`var(--token)`. The engine (`feybon.css`) defines the structure; a
 *palette* supplies the tokens. Swapping palettes restyles every deck
 without touching a single layout.
 
@@ -26,7 +26,7 @@ Two palettes are the canonical pair:
 - **`indaco`** — cool indigo. Pale-cool surfaces, saturated brand navy
   borders, dark slate ink. The cool counterpart.
 
-Beyond those, Lattice ships a full set — fourteen palettes in all,
+Beyond those, Feybon ships a full set — fourteen palettes in all,
 counting the canonical pair — `ardesia`, `atelier`, `brina`,
 `burgundy`, `carbone`, `carta`, `concrete`, `crepuscolo`, `laguna`,
 `magnolia`, `mustard`, `onyx` — most with a paired dark
@@ -37,9 +37,9 @@ tokens, light or dark.
 
 ## Using a palette in a web app
 
-Each palette ships in three forms. `@laticent/lattice/palettes/indaco.palette.css` is
+Each palette ships in three forms. `@laticent/feybon/palettes/indaco.palette.css` is
 the **palette file**: it names itself with `@theme indaco` and pulls the engine in
-with `@import 'lattice'`, which only the engine and Marp's theme set resolve, so
+with `@import 'feybon'`, which only the engine and Marp's theme set resolve, so
 a bundler stops on it. `palettes/indaco.css` is the same palette's tokens with
 every import resolved, for a bundler; `palettes/indaco.slides.css` scopes those
 tokens to each slide.
@@ -55,15 +55,15 @@ manifest's `extends` names its parent):
 ```js
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import engine from '@laticent/lattice';
+import engine from '@laticent/feybon';
 
 const require = createRequire(import.meta.url);
 const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');
 
 engine.addThemes([
-  { name: 'lattice', css: read('@laticent/lattice/css') },
-  { name: 'cuoio', css: read('@laticent/lattice/palettes/cuoio.palette.css') },
-  { name: 'cuoio-dark', css: read('@laticent/lattice/palettes/cuoio-dark.palette.css') },
+  { name: 'feybon', css: read('@laticent/feybon/css') },
+  { name: 'cuoio', css: read('@laticent/feybon/palettes/cuoio.palette.css') },
+  { name: 'cuoio-dark', css: read('@laticent/feybon/palettes/cuoio-dark.palette.css') },
 ]);
 const { html, css } = engine.render(markdown, 'cuoio-dark');
 // Put `css` in a <style> and `html` in the page. For a dark palette, give the
@@ -81,10 +81,10 @@ tokens with its imports resolved, so `palettes/cuoio-dark.css` carries cuoio's
 tokens and then the dark canvas pin. It imports cleanly in Vite and webpack:
 
 ```js
-import '@laticent/lattice/palettes/indaco.css';
+import '@laticent/feybon/palettes/indaco.css';
 ```
 
-Importing the engine's CSS beside it (`@laticent/lattice/css`) also builds, but
+Importing the engine's CSS beside it (`@laticent/feybon/css`) also builds, but
 it is **not** a slide renderer. That stylesheet does not size the slide, and the
 palette's tokens resolve once on the page root, so a `dark` slide keeps the
 light canvas. Measured on the same 51 slides, it matched none of them.
@@ -95,8 +95,8 @@ pair.** Render once (at build time or on a server) with `render()`, keep its
 second import, with no second render:
 
 ```js
-import '@laticent/lattice/slides.css';
-import '@laticent/lattice/palettes/cuoio-dark.slides.css';
+import '@laticent/feybon/slides.css';
+import '@laticent/feybon/palettes/cuoio-dark.slides.css';
 ```
 
 Linked from `dist/` and built through Vite 8.2.2, the pair drew the same 51

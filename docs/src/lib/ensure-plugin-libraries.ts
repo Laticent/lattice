@@ -1,11 +1,11 @@
 // On-demand loader for a plugin's BROWSER LIBRARY (the manifest's `assets.library`, spec/LPM.md §3.5): a script the
-// build stages beside the engine as `lattice-<library>.js`, kept out of the engine bundle so a deck that does not use
+// build stages beside the engine as `feybon-<library>.js`, kept out of the engine bundle so a deck that does not use
 // the plugin never pays for it. The math plugin's KaTeX is one today. A classic <script>, a per-URL promise and a
 // bounded poll: the same idiom load-engine.ts's ensureEngine and ensure-plugin-data.ts use.
 //
 // This file names no plugin and no library. Which plugins have a library, and what their scripts are called, come from
 // lib/plugins/assets.generated.mjs; whether a deck uses one, from the plugin itself (./plugin-use.ts). The script says
-// it is ready on `window.__latticeLibraryReady[<library>]` once it has registered with the host's stub.
+// it is ready on `window.__feybonLibraryReady[<library>]` once it has registered with the host's stub.
 //
 // Idempotent: a module-level singleton keyed by URL.
 import { STUDIO_ASSETS } from '../../../lib/plugins/assets.generated.mjs';
@@ -18,7 +18,7 @@ const MAX_ATTEMPTS = 200; // ~10 s at POLL_MS, matching ensureEngine's bound.
 
 const LIBRARIES = STUDIO_ASSETS.filter((a) => a.library && a.script) as unknown as ReadonlyArray<{ plugin: string; library: string; script: string }>;
 
-const ready = (library: string): boolean => typeof window !== 'undefined' && Boolean(window.__latticeLibraryReady?.[library]);
+const ready = (library: string): boolean => typeof window !== 'undefined' && Boolean(window.__feybonLibraryReady?.[library]);
 
 /**
  * The libraries a deck needs. `outsideCode`: only for use outside code (the warm-up's question: a deck that WRITES ABOUT
@@ -84,11 +84,11 @@ export function ensurePluginLibrary(library: string, url: string | null = plugin
 			resolve();
 			return true;
 		};
-		if (!scriptTagFor('data-lattice-plugin-library', safeSrc)) {
+		if (!scriptTagFor('data-feybon-plugin-library', safeSrc)) {
 			const s = document.createElement('script');
 			s.src = safeSrc;
 			s.defer = true;
-			s.setAttribute('data-lattice-plugin-library', library);
+			s.setAttribute('data-feybon-plugin-library', library);
 			s.addEventListener('load', () => finish());
 			s.addEventListener('error', () => fail(`plugin library failed to load: ${url}`));
 			document.head.appendChild(s);

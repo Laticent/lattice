@@ -71,12 +71,12 @@ describe("a dark bookend's inline-code eyebrow is legible at either heading leve
   before(async () => {
     browser = await puppeteer.launch({ executablePath: resolveChrome(), args: ['--no-sandbox'] });
     page = await browser.newPage();
-    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
     const theme = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
     cases = [];
     for (const c of BOOKENDS) for (const h of LEVELS) cases.push([c, h]);
     const html =
-      `<style>${theme}\n${bundle}</style><article class="lattice">` +
+      `<style>${theme}\n${bundle}</style><article class="feybon">` +
       cases
         .map(([c, h], i) => `<section id="s${i}" class="${c}"><${h}>Heading</${h}><p id="c${i}"><code>Label text</code></p></section>`)
         .join('') +
@@ -162,7 +162,7 @@ describe("a dark bookend's inline-code eyebrow is legible at either heading leve
   const REGISTERS = ['', 'dark', 'light', 'print', 'color-light', 'color-system', 'color-inherited'];
 
   test('every inline treatment stays readable on every dark surface, under every canvas register', async () => {
-    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
     const theme = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
     const probe = await browser.newPage();
 
@@ -180,8 +180,8 @@ describe("a dark bookend's inline-code eyebrow is legible at either heading leve
     }
     // DOCTYPE is required: without it the probe runs in quirks mode, where the UA applies
     // `-internal-quirk-inherit` to table ink and a measurement here stops describing the
-    // shipped document. Every real render writes a doctype (lattice.js).
-    await probe.setContent(`<!DOCTYPE html><style>${theme}\n${bundle}</style><article class="lattice">${blocks.join('')}</article>`);
+    // shipped document. Every real render writes a doctype (feybon.js).
+    await probe.setContent(`<!DOCTYPE html><style>${theme}\n${bundle}</style><article class="feybon">${blocks.join('')}</article>`);
 
     const mode = await probe.evaluate(() => document.compatMode);
     assert.equal(mode, 'CSS1Compat', 'the probe must render in standards mode, as the engine does');

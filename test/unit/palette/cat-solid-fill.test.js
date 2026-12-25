@@ -132,7 +132,7 @@ test('the failing arm: a band filled from the bare mark is caught, a border in i
   const css = '/* background: var(--cat-9-edge) in a comment */\n'
     + '.a { background: var(--cat-1-edge); }\n'
     + '.b { --card-tag-fill: var(--cat-2-edge); --card-tag-ink: var(--on-cat-edge); }\n'
-    + '.c { border-bottom: 3px solid var(--cat-3-edge); --lat-pill-edge: var(--cat-4-edge); }\n'
+    + '.c { border-bottom: 3px solid var(--cat-3-edge); --fey-pill-edge: var(--cat-4-edge); }\n'
     + '.d { background: var(--cat-5); }\n';
   assert.deepEqual(fillsFromMark(css), [{ prop: 'background', line: 2 }, { prop: '--card-tag-fill', line: 3 }]);
 });
@@ -184,7 +184,7 @@ test('a finish that re-points --phase-accent re-points the pill fill with it', (
   assert.deepEqual([...finishesWithAccent].filter((f) => !finishesWithFill.has(f)), [], 'every finish that re-points --phase-accent sets --finish-phase-fill');
   assert.doesNotMatch(gen, /--finish-phase-fill:[^;]*!important/, 'the slot needs no force');
   const css = fs.readFileSync(path.join(ROOT, 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css'), 'utf8');
-  const placing = [...css.matchAll(/--lat-pill-bg:\s*([^;]+);/g)].map((m) => m[1].trim()).filter((v) => v.includes('--phase-fill'));
+  const placing = [...css.matchAll(/--fey-pill-bg:\s*([^;]+);/g)].map((m) => m[1].trim()).filter((v) => v.includes('--phase-fill'));
   assert.ok(placing.length >= 2, 'the header and horizon pills place their fill');
   for (const v of placing) assert.match(v, /^var\(--finish-phase-fill, var\(--phase-fill,/, 'the finish slot is read first');
 });

@@ -47,7 +47,7 @@ async function closeDeckSettings(page: Page, phone: boolean): Promise<void> {
 async function togglesTheGrammar(page: Page, phone: boolean): Promise<void> {
 	await gotoStudio(page);
 	// Typed into the REAL editor rather than seeded through localStorage: the Studio keys
-	// its draft per deck (`lattice-studio-src-<deckId>`), so there is no fixed key to seed,
+	// its draft per deck (`feybon-studio-src-<deckId>`), so there is no fixed key to seed,
 	// and typing is the flow an author actually takes anyway.
 	await showSource(page, phone);
 	await appendToEditor(page, '\n\nProse with `{ALPHA, c2}` and `[x]` and plain `getUserId()`.\n');
@@ -56,9 +56,9 @@ async function togglesTheGrammar(page: Page, phone: boolean): Promise<void> {
 	// ANTI-VACUITY, before touching anything: the grammar must be RUNNING, or "the pills
 	// went away" is trivially true because there were never any.
 	const preview = page.frameLocator(LIVE_PREVIEW);
-	await expect(preview.locator('.lattice')).toBeVisible({ timeout: 40_000 });
-	await expect(preview.locator('.lat-pill')).toHaveCount(1, { timeout: 30_000 });
-	await expect(preview.locator('.lat-state')).toHaveCount(1);
+	await expect(preview.locator('.feybon')).toBeVisible({ timeout: 40_000 });
+	await expect(preview.locator('.fey-pill')).toHaveCount(1, { timeout: 30_000 });
+	await expect(preview.locator('.fey-state')).toHaveCount(1);
 
 	await openDeckSettings(page, phone);
 	const toggle = page.getByRole('switch', { name: 'Inline Code' });
@@ -77,8 +77,8 @@ async function togglesTheGrammar(page: Page, phone: boolean): Promise<void> {
 	// and the runtime's mirror are composed together.
 	await closeDeckSettings(page, phone);
 	await showPreview(page, phone);
-	await expect(preview.locator('.lat-pill')).toHaveCount(0, { timeout: 30_000 });
-	await expect(preview.locator('.lat-state')).toHaveCount(0);
+	await expect(preview.locator('.fey-pill')).toHaveCount(0, { timeout: 30_000 });
+	await expect(preview.locator('.fey-state')).toHaveCount(0);
 	expect(await preview.locator('section code').allTextContents()).toEqual(
 		expect.arrayContaining(['{ALPHA, c2}', '[x]', 'getUserId()']),
 	);
@@ -94,8 +94,8 @@ async function togglesTheGrammar(page: Page, phone: boolean): Promise<void> {
 	// …and the drawn objects come back, so the switch is a switch and not a one-way door.
 	await closeDeckSettings(page, phone);
 	await showPreview(page, phone);
-	await expect(preview.locator('.lat-pill')).toHaveCount(1, { timeout: 30_000 });
-	await expect(preview.locator('.lat-state')).toHaveCount(1);
+	await expect(preview.locator('.fey-pill')).toHaveCount(1, { timeout: 30_000 });
+	await expect(preview.locator('.fey-state')).toHaveCount(1);
 }
 
 test('the deck-settings toggle turns the inline grammar off, and the preview obeys', async ({ page }) => {

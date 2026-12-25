@@ -38,7 +38,7 @@ const faceCensus = (page: Page, selector: string) =>
 			} catch {
 				doc = null;
 			}
-			if (!doc?.querySelector('.lattice')) continue;
+			if (!doc?.querySelector('.feybon')) continue;
 			const faces = [...doc.fonts];
 			out.push({
 				declared: faces.length,
@@ -63,9 +63,9 @@ const sheetCensus = (page: Page, selector: string) =>
 			} catch {
 				doc = null;
 			}
-			if (!doc?.querySelector('.lattice')) continue;
+			if (!doc?.querySelector('.feybon')) continue;
 			frames++;
-			const el = doc.getElementById('lattice-sheet');
+			const el = doc.getElementById('feybon-sheet');
 			if (!el) continue;
 			if (el.tagName === 'LINK') {
 				linked++;
@@ -117,7 +117,7 @@ test("@crosswidth the Studio's own preview loads its faces too", async ({ page }
 	test.setTimeout(120_000);
 	await gotoStudio(page);
 	const frame = '[aria-label="Live deck preview"] iframe.live';
-	await page.frameLocator(frame).locator('section[data-lattice-slide]').first().waitFor({ timeout: 45_000 });
+	await page.frameLocator(frame).locator('section[data-feybon-slide]').first().waitFor({ timeout: 45_000 });
 
 	await expect
 		.poll(

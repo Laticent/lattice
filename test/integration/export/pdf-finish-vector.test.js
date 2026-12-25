@@ -30,10 +30,10 @@ const os = require('os');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'pdf-finish-vector.md');
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-finish-layer-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-finish-layer-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const pdf = path.join(tmp, 'deck.pdf');
@@ -42,7 +42,7 @@ let report = null;
 
 function renderOnce() {
   if (report) return report;
-  const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, pdf, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: reportPath } });
+  const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, pdf, '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: reportPath } });
   assert.equal(r.status, 0, r.stderr);
   report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
   return report;

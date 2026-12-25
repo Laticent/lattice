@@ -1,6 +1,6 @@
-# Contributing to Lattice
+# Contributing to Feybon
 
-Lattice is **open source, with a sole-authored core** — in the spirit of
+Feybon is **open source, with a sole-authored core** — in the spirit of
 SQLite's "Open-Source, not Open-Contribution," stated up front so nobody's
 work goes to waste. The reasons: it keeps the engine's design coherent, and
 it keeps the licensing story simple enough that *you* keep everything you
@@ -11,10 +11,10 @@ up any rights. Full background:
 ## Ownership and money — the deal, in plain terms
 
 - **Your palettes, plugins, and tools are yours — entirely.** Build on
-  Lattice's public surfaces (the palette token contract, the LFM markdown
+  Feybon's public surfaces (the palette token contract, the LFM markdown
   format, the CLI) and what you make is your property, under any license you
   choose, sold anywhere you like, with no cut owed to anyone. Use a
-  non-official name (`lattice-theme-foo` style — see
+  non-official name (`feybon-theme-foo` style — see
   [TRADEMARKS.md](TRADEMARKS.md)).
 - **Engine code that ships in anything commercially licensed gets paid
   for.** If we want your work inside the engine and the engine is ever sold

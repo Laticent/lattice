@@ -3,7 +3,7 @@ marp: true
 size: story
 palette: indaco
 pagination: true
-header: "Lattice · legal bucket reflow"
+header: "Feybon · legal bucket reflow"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

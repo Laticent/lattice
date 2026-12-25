@@ -1,5 +1,5 @@
 // The encodings are lossless both ways, and the proof is GENERATED from the JSON Schema rather than
-// listed by hand (guardrail G1, 2026-09-24-lattice-timing-track.md §7): the fixture below carries
+// listed by hand (guardrail G1, 2026-09-24-feybon-timing-track.md §7): the fixture below carries
 // every field the schema defines, so a field added to types.ts — and so to the schema — that
 // `packTrack` does not carry fails here, with no test to remember to update.
 

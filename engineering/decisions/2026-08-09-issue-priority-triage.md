@@ -61,7 +61,7 @@ The current failure is not a spec failure at all:
 
 ```
 [WebServer] Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'markdown-it'
-            imported from /home/runner/work/lattice/lattice/lib/core/boundary-parser.mjs
+            imported from /home/runner/work/feybon/feybon/lib/core/boundary-parser.mjs
 Error: Process from config.webServer was not able to start. Exit code: 1
 ```
 
@@ -172,7 +172,7 @@ holds a user's OpenRouter key.
 
 6. **#1458** — untrusted palette CSS reaches the Studio preview.
 7. **#617** — zip-slip / path traversal on filesystem-backed (desktop, CLI)
-   `.lattice-*.zip` import.
+   `.feybon-*.zip` import.
 8. **#1246** — **demoted from first to last in this band, and re-scoped.**
 
    > **Correction.** This note originally ranked #1246 above the other two on

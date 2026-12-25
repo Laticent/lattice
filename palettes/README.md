@@ -1,7 +1,7 @@
-## Palettes — palettes for Lattice
+## Palettes — palettes for Feybon
 
 A **palette** is one CSS file that decides every color on every slide.
-Layouts (in `lattice.css`) are palette-blind: they only ever reference
+Layouts (in `feybon.css`) are palette-blind: they only ever reference
 `var(--token)`. A palette supplies the tokens. Swap palettes, every
 color changes; nothing about layout, spacing, or typography moves.
 
@@ -14,10 +14,10 @@ variant — a three-line wrapper that flips the deck onto a dark canvas without
 touching color values.
 
 Each palette is a folder: `palettes/<name>/<name>.css` beside
-`palettes/<name>/<name>.manifest.json`, the same shape as every other Lattice
+`palettes/<name>/<name>.manifest.json`, the same shape as every other Feybon
 package. The package exports the source file as
-`@laticent/lattice/palettes/<name>.palette.css`, for `addThemes` or a Marp theme
-set. `@laticent/lattice/palettes/<name>.css` is the built copy with its imports
+`@laticent/feybon/palettes/<name>.palette.css`, for `addThemes` or a Marp theme
+set. `@laticent/feybon/palettes/<name>.css` is the built copy with its imports
 resolved (`dist/palettes/<name>.css`), for a bundler.
 
 If you're here to author a new palette: skip to **The five-minute
@@ -30,7 +30,7 @@ of a palette, which is what makes the rules in the deep reference
 ### The mental model in one picture
 
 ```
- your palette                  lattice.css                rendered slide
+ your palette                  feybon.css                rendered slide
  ─────────────────             ─────────────────          ───────────────────
                             ╭─ var(--bg) ──────────────→  canvas background
  :root {                    │
@@ -46,7 +46,7 @@ of a palette, which is what makes the rules in the deep reference
 ```
 
 One channel leaves a palette file: **CSS variables**. Layouts and the
-DIAGRAM OVERRIDES section in `lattice.css` both consume them via
+DIAGRAM OVERRIDES section in `feybon.css` both consume them via
 `var(--token)`. The diagram overrides reach inline Mermaid SVG through
 the host page cascade — the same mechanism the runtime preview uses —
 so palettes never write per-diagram CSS or get handed to Mermaid's
@@ -62,7 +62,7 @@ The engine reads the file once. Authors edit one file.
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │ /* @theme <name> */         ← Marp registration, must match file                   │
-│ @import 'lattice';          ← pulls in layouts + universal                         │
+│ @import 'feybon';          ← pulls in layouts + universal                         │
 │                               semantic palette + structural vars                   │
 │                                                                                    │
 │ :where(:root){ color-scheme:light; }   ← zero-spec default                         │
@@ -120,7 +120,7 @@ your palette is optional: it overrides the plugin's value for your diagrams.
 Each categorical slot is a **flipping** pair of one hue: `--cat-N-pale` (the
 leaf/area) and `--cat-N-edge` (the stroke/border) swap lightness tiers when the
 canvas flips, and the paired inks flip with them. Status signals live in
-`lattice.css` as universal defaults that palettes can override:
+`feybon.css` as universal defaults that palettes can override:
 
 ```
    light mode           ┃ --cat-N-pale: pale chromatic   → --on-cat-pale: dark ink
@@ -163,7 +163,7 @@ gated number.
 How: every surface token is declared as `light-dark(<light>, <dark>)`.
 The browser resolves the function at every use site against the active
 `color-scheme`. No engine plugins, no class-list surgery, no per-renderer
-shims — the same mechanism works in marp-cli, the lattice emulator, and
+shims — the same mechanism works in marp-cli, the feybon emulator, and
 the VS Code Marp preview.
 
 The `--on-cat-pale` and `--on-cat-edge` inks **flip** with the scheme
@@ -184,10 +184,10 @@ npm run new:theme verdigris
 $EDITOR palettes/verdigris/verdigris.css
 
 # 3. build a deck with it (-p selects the palette override)
-node lattice.js examples/gallery.md /tmp/verdigris.pdf -p verdigris
+node feybon.js examples/gallery.md /tmp/verdigris.pdf -p verdigris
 
 # 4. verify diagrams render correctly
-node lattice.js examples/mermaid-gallery.md /tmp/verdigris-mermaid.pdf -p verdigris
+node feybon.js examples/mermaid-gallery.md /tmp/verdigris-mermaid.pdf -p verdigris
 ```
 
 The scaffolder copies `palettes/indaco/indaco.css`, rewrites the `@theme`
@@ -205,7 +205,7 @@ thing that drifts, not a thing that helps:
 ```jsonc
 {
   "name": "verdigris",
-  "type": "palette",           // the package type: every Lattice package says what it is
+  "type": "palette",           // the package type: every Feybon package says what it is
   "format": 1,                 // the package format the spine writes
   "role": "base",              // base | variant-dark | derived-variant
   "family": "brand",           // brand | a11y
@@ -217,10 +217,10 @@ thing that drifts, not a thing that helps:
 }
 ```
 
-`type` and `format` are the two fields every Lattice package manifest carries
+`type` and `format` are the two fields every Feybon package manifest carries
 (`engineering/decisions/2026-09-23-portable-packages.md` §3.2). The folder already
 says the type, so the schema leaves them optional, but every shipped palette carries
-both: a palette exported from the Studio or with `lattice packages export` writes them,
+both: a palette exported from the Studio or with `feybon packages export` writes them,
 and the schema accepts that manifest as it is.
 
 **Why it exists.** Which palettes a rule applies to used to be worked out three
@@ -264,7 +264,7 @@ What to change, in order of impact:
    `--seq-text-1..4` from your ramp hue. Every dark value lives inside its `light-dark(…)` pair.
 
 You can ignore everything else on a first pass. The DIAGRAM OVERRIDES
-section in `lattice.css` will work unchanged because every rule
+section in `feybon.css` will work unchanged because every rule
 reads the plugin's `--mermaid-*` tokens, which follow your core roles.
 
 ---
@@ -280,7 +280,7 @@ reads the plugin's `--mermaid-*` tokens, which follow your core roles.
                                               to catch missing tokens.
 
    Build-time "Palette missing CSS variable"  parsePaletteVars in
-   warning + black gantt / sequence / error   lattice.js is reading
+   warning + black gantt / sequence / error   feybon.js is reading
    fills in the rendered PDF                  the wrong CSS slice; check that
                                               it parses (layoutCSS + paletteCSS)
                                               so the Mermaid plugin's
@@ -312,5 +312,5 @@ For deeper triage see `engineering/gotchas.md`.
 | See the (retired) categorical proposal deck    | `palettes/palette-audit.md` — chart-palette scoring only; its `--cat-*` values are superseded (#1022) |
 | Understand why `themeCSS` was dropped          | `engineering/decisions/2026-05-12-diagram-tokens.md` |
 | See every layout the engine ships              | `engineering/architecture.md`     |
-| Trace a color from palette to rendered pixel  | `lattice.css` (search the token, then the DIAGRAM OVERRIDES section) |
+| Trace a color from palette to rendered pixel  | `feybon.css` (search the token, then the DIAGRAM OVERRIDES section) |
 | Diagnose a render that "looks wrong"           | `engineering/gotchas.md` |

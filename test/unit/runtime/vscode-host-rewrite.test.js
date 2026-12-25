@@ -17,7 +17,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { closeQuietly } = require('../../helpers/jsdom-close');
 
-const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js');
+const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js');
 const skip = !fs.existsSync(RUNTIME) && 'dist/ not built';
 
 // Marp's raw slide, as the preview writes it back on every re-render.
@@ -31,7 +31,7 @@ async function boot() {
   w.console.warn = () => {};
   w.eval(fs.readFileSync(RUNTIME, 'utf8'));
   // A signal, not a duration: the runtime marks the root when its first pass has run.
-  for (let i = 0; i < 200 && w.document.documentElement.dataset.latticeRuntime !== 'loaded'; i++) await new Promise((r) => w.setTimeout(r, 5));
+  for (let i = 0; i < 200 && w.document.documentElement.dataset.feybonRuntime !== 'loaded'; i++) await new Promise((r) => w.setTimeout(r, 5));
   return w;
 }
 

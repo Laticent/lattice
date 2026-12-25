@@ -47,8 +47,8 @@ describe('finding a fence in the engine’s HTML', () => {
     assert.deepEqual(fenceBlocks(html, names('gantt')).map((b) => b.body), ['real']);
   });
 
-  test('a fence of a plugin the deck did not load (data-lattice-off) stays the code block it is', () => {
-    const html = `<pre data-lattice-off="gantt-plugin"><code class="language-gantt">x</code></pre>${pre('gantt', 'y')}`;
+  test('a fence of a plugin the deck did not load (data-feybon-off) stays the code block it is', () => {
+    const html = `<pre data-feybon-off="gantt-plugin"><code class="language-gantt">x</code></pre>${pre('gantt', 'y')}`;
     assert.deepEqual(fenceBlocks(html, names('gantt')).map((b) => b.body), ['y']);
   });
 
@@ -116,7 +116,7 @@ describe('what a renderer is handed', () => {
   });
 
   test('the root element is the door’s, naming the plugin, and the name is escaped', () => {
-    assert.equal(fenceMarkup('gantt-plugin', '<b>x</b>'), '<div data-lattice-plugin="gantt-plugin"><b>x</b></div>');
+    assert.equal(fenceMarkup('gantt-plugin', '<b>x</b>'), '<div data-feybon-plugin="gantt-plugin"><b>x</b></div>');
     assert.doesNotMatch(fenceMarkup('a"><script>', ''), /<script/i);
   });
 
@@ -135,7 +135,7 @@ describe('the inline door: `@kind{…}` spans (2026-10-14-plugin-inline-door.md 
   const render = (src, door) => engine.createEngine().render(src, 'indaco', { codeFences: door }).html;
 
   test('the scanner takes a plain code span outside <pre>, decoded, and only a whole `@kind{…}`', () => {
-    const html = '<p><code>@k{a &amp; b}</code> <code data-lat-escaped>@k{x}</code> <code>@k{a} b</code> <code>@other{x}</code></p><pre><code>@k{in pre}</code></pre><p><code data-lattice-off="p">@k{off}</code><code><b>@k{x}</b></code></p>';
+    const html = '<p><code>@k{a &amp; b}</code> <code data-fey-escaped>@k{x}</code> <code>@k{a} b</code> <code>@other{x}</code></p><pre><code>@k{in pre}</code></pre><p><code data-feybon-off="p">@k{off}</code><code><b>@k{x}</b></code></p>';
     assert.deepEqual(inlineSpans(html, ['k']).map((x) => [x.kind, x.text]), [['k', '@k{a & b}']]);
     assert.deepEqual(inlineSpans(html, []), []);
   });
@@ -157,7 +157,7 @@ describe('the inline door: `@kind{…}` spans (2026-10-14-plugin-inline-door.md 
     const digestOf = new Map([['gantt-plugin', 'sha']]);
     const results = new Map(cap.claims.filter((c) => c.inline).slice(0, 1).map((c) => [fenceKey(c, 'sha'), inlineMarkup(c.pkg, c.inline, '<b>bar</b>')]));
     const out = render(md, substituteFences(fences, results, digestOf, { ...slides, kinds }));
-    assert.match(out, /Build <span data-lattice-plugin="gantt-plugin" data-kind="gantt-bar"><b>bar<\/b><\/span> then <code>@gantt-bar\{Ship, 3\}<\/code>/);
+    assert.match(out, /Build <span data-feybon-plugin="gantt-plugin" data-kind="gantt-bar"><b>bar<\/b><\/span> then <code>@gantt-bar\{Ship, 3\}<\/code>/);
     assert.doesNotMatch(out, /data-package-error="gantt-plugin" role="note">[^<]*span/, 'a span with no result carries no block note');
   });
 
@@ -167,7 +167,7 @@ describe('the inline door: `@kind{…}` spans (2026-10-14-plugin-inline-door.md 
     assert.equal(cap.claims.some((c) => c.escaped), false, 'the doors never see an escape');
     assert.equal(cap.escapes, 1);
     const out = render(md, substituteFences(fences, new Map(), new Map([['gantt-plugin', 'sha']]), { ...slides, kinds }));
-    assert.match(out, /Escaped <code data-lat-escaped="">@gantt-bar\{x\}<\/code>/);
+    assert.match(out, /Escaped <code data-fey-escaped="">@gantt-bar\{x\}<\/code>/);
     // A deck whose only span is an escape still gets the second render's finish.
     const only = '---\npalette: indaco\n---\n\n## E\n\n- `\\@gantt-bar{x}`\n';
     const c2 = captureFences(fences, { ...slides, kinds });
@@ -196,10 +196,10 @@ describe('the inline door: `@kind{…}` spans (2026-10-14-plugin-inline-door.md 
   });
 
   test('the root and the placeholder are spans: a word stays in its line, and the placeholder carries no author text', () => {
-    assert.equal(inlineMarkup('p', 'k', '<b>x</b>'), '<span data-lattice-plugin="p" data-kind="k"><b>x</b></span>');
+    assert.equal(inlineMarkup('p', 'k', '<b>x</b>'), '<span data-feybon-plugin="p" data-kind="k"><b>x</b></span>');
     assert.doesNotMatch(inlineMarkup('a"><script>', 'k', ''), /<script/i);
     const ph = inlinePlaceholder('gantt-plugin', 'gantt-bar', { size: 'lg' });
-    assert.match(ph, /^<span data-lattice-plugin-off="gantt-plugin" data-placement="chip" data-inline data-size="lg" role="note"/);
+    assert.match(ph, /^<span data-feybon-plugin-off="gantt-plugin" data-placement="chip" data-inline data-size="lg" role="note"/);
     assert.match(inlinePlaceholder('p', 'k', { size: 'huge' }), /data-size="sm"/);
     assert.doesNotMatch(ph, /<div/);
   });
@@ -241,7 +241,7 @@ describe('through the real engine: capture, then substitute', () => {
     render(md, cap);
     const results = new Map(cap.claims.map((c) => [fenceKey(c, 'SHA'), fenceMarkup(c.pkg, `<p>drawn ${c.id}</p>`)]));
     const html = render(md, substituteFences(fences, results, new Map([['gantt-plugin', 'SHA']]), slides));
-    for (const c of cap.claims) assert.match(html, new RegExp(`<div data-lattice-plugin="gantt-plugin"><p>drawn ${c.id}</p></div>`));
+    for (const c of cap.claims) assert.match(html, new RegExp(`<div data-feybon-plugin="gantt-plugin"><p>drawn ${c.id}</p></div>`));
     assert.match(html, /language-js/, 'a js fence is still code');
     assert.equal((html.match(/language-gantt/g) || []).length, 1, 'only the claimed slide’s fence is left, untouched');
   });
@@ -263,7 +263,7 @@ describe('through the real engine: capture, then substitute', () => {
 
   test('a fence on a slide a shipped pass rebuilds from its text IS claimed: no pass reads a plugin\'s output as an address', () => {
     // The door used to shadow these slides (lib/transformers/rebuilt-classes.js, retired): `qr` turns a bullet into a code,
-    // `team-profile` and the charts rebuild from their bullets. Each reader now masks `[data-lattice-plugin]` subtrees
+    // `team-profile` and the charts rebuild from their bullets. Each reader now masks `[data-feybon-plugin]` subtrees
     // (`maskPluginSubtrees`), held by `checkSlideTextAddressReaders`, so the door draws everywhere (spec/LPM.md §10).
     for (const classes of ['closing qr', 'divider qr', 'team-profile', 'kanban', 'cycle', 'logo-wall', 'scene', 'premise', 'video']) {
       const src = `---\npalette: indaco\n---\n\n<!-- @meta{class=${classes}} -->\n\n## Slide\n\n- https://example.com/author\n- Second\n\n\`\`\`gantt\nx\n\`\`\`\n`;
@@ -379,7 +379,7 @@ describe('a deck that asks for too much', () => {
     // The second render makes the same calls and gets the same allowance, so the same fences.
     const results = new Map(cap.claims.map((c) => [fenceKey(c, 'SHA'), fenceMarkup(c.pkg, '<i/>')]));
     const sub = substituteFences(fences, results, new Map([['gantt-plugin', 'SHA']]), { names: [], engineClaims: [] });
-    const drawn = calls.map((html) => sub.run(html, { slideIndex: (n) => n, idPrefix: '' }).split('data-lattice-plugin').length - 1);
+    const drawn = calls.map((html) => sub.run(html, { slideIndex: (n) => n, idPrefix: '' }).split('data-feybon-plugin').length - 1);
     assert.equal(drawn.reduce((a, b) => a + b, 0), MAX_FENCES_PER_PASS);
     assert.deepEqual(drawn, [150, 150, 100, 0, 0, 0, 0, 0]);
   });
@@ -530,7 +530,7 @@ describe('the gate for a plugin’s one script', () => {
   });
 
   test('the consent text pins the kinds only when there are some, so a fence-only approval keeps its digest', () => {
-    assert.equal(pluginConsentText('C', 'gantt'), 'lattice-plugin-fence:5:gantt\u0000C');
+    assert.equal(pluginConsentText('C', 'gantt'), 'feybon-plugin-fence:5:gantt\u0000C');
     assert.equal(pluginConsentText('C', 'gantt', []), pluginConsentText('C', 'gantt'));
     assert.notEqual(pluginConsentText('C', 'gantt', ['bar']), pluginConsentText('C', 'gantt'));
     assert.equal(pluginConsentText('C', 'gantt', ['b', 'a']), pluginConsentText('C', 'gantt', ['a', 'b']), 'order does not matter');
@@ -597,7 +597,7 @@ describe('consent under plugin/<name>', () => {
     assert.equal(codeDigest(pkg()), pluginDigest('export { x as default };', 'gantt'));
     assert.notEqual(codeDigest(pkg('gantt')), codeDigest(pkg('map')), 'editing the manifest’s fence alone asks again');
     assert.notEqual(codeDigest(pkg('gantt', 'a')), codeDigest(pkg('gantt', 'b')));
-    assert.equal(pluginConsentText('c', 'f'), 'lattice-plugin-fence:1:f\u0000c');
+    assert.equal(pluginConsentText('c', 'f'), 'feybon-plugin-fence:1:f\u0000c');
     assert.notEqual(pluginDigest('C', 'a\u0000x'), pluginDigest('x\u0000C', 'a'), 'a NUL in the fence cannot move the split between fence and code');
     assert.notEqual(pluginDigest(Buffer.from('\uFEFFcode'), 'g'), pluginDigest('code', 'g'), 'bytes are hashed as they are: a leading BOM is part of the file');
     assert.notEqual(pluginDigest(Buffer.from([0x63, 0xff]), 'g'), pluginDigest(Buffer.from([0x63, 0xfe]), 'g'), 'two files with different invalid bytes do not share a digest');
@@ -605,7 +605,7 @@ describe('consent under plugin/<name>', () => {
   });
 
   test('an approval of a layout named x grants nothing to a plugin named x, and the reverse', () => {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-fence-trust-')), 'trust.json');
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-fence-trust-')), 'trust.json');
     const sha = codeDigest(pkg());
     grantTrust('component', 'x', sha, { file });
     assert.equal(isTrusted('component', 'x', sha, file), true);
@@ -615,7 +615,7 @@ describe('consent under plugin/<name>', () => {
   });
 
   test('the door lists a plugin whose code is not approved, by its type', () => {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-fence-trust-')), 'trust.json');
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-fence-trust-')), 'trust.json');
     const sha = codeDigest(pkg());
     assert.deepEqual(untrustedCodePackages([{ name: 'x', type: 'plugin', sha256: sha }], { file }), [{ name: 'x', type: 'plugin', sha256: sha }]);
     grantTrust('plugin', 'x', sha, { file });

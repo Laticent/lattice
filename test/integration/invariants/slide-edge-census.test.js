@@ -24,7 +24,7 @@ const { spawnSync } = require('node:child_process');
 const puppeteer = require('puppeteer');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const GALLERY = path.join(ROOT, 'test', 'integration', 'baseline-decks', 'gallery.md');
 const TIMEOUT = 600000;
 
@@ -62,7 +62,7 @@ const REGISTERS = ['', 'spectrum: off', 'spectrum: left', 'spectrum: right', 'sp
 function census() {
 	const out = [];
 	const px = (v) => Number.parseFloat(v) || 0;
-	for (const s of document.querySelectorAll('section[data-lattice-slide]')) {
+	for (const s of document.querySelectorAll('section[data-feybon-slide]')) {
 		const cs = getComputedStyle(s);
 		const flag = (side) => {
 			const v = cs.getPropertyValue(`--_edge-${side}`).trim();
@@ -96,7 +96,7 @@ function census() {
 			const a = getComputedStyle(panel, '::after');
 			if (a.content !== 'none' && a.position === 'absolute' && a.top === '0px' && px(a.height) > 0) bar.t = true;
 		}
-		const edgeEls = s.querySelectorAll(':scope > .slide-edge[data-lattice-berth]');
+		const edgeEls = s.querySelectorAll(':scope > .slide-edge[data-feybon-berth]');
 		if (edgeEls.length !== 1) out.push(`${s.className}: ${edgeEls.length} edge berths (want exactly one, a direct child)`);
 		// The edge box covers the slide's BORDER box on every side whose keyline draws, or its
 		// corner arc cannot meet the clip-path's (a rounded deck showed a wedge at each top corner).
@@ -124,7 +124,7 @@ test('the engine keyline yields to the spectrum bar on exactly the sides the bar
 		t.skip(why);
 		return;
 	}
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-edge-census-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-edge-census-'));
 	const decks = [['gallery', GALLERY]];
 	for (const reg of REGISTERS) {
 		const name = `registers-${reg.replace(/[^a-z]+/g, '-') || 'default'}`;
@@ -142,7 +142,7 @@ test('the engine keyline yields to the spectrum bar on exactly the sides the bar
 			assert.equal(r.status, 0, `${name} rendered: ${r.stderr}`);
 			const page = await browser.newPage();
 			await page.goto(`file://${html}`, { waitUntil: 'load' });
-			slides += await page.evaluate(() => document.querySelectorAll('section[data-lattice-slide]').length);
+			slides += await page.evaluate(() => document.querySelectorAll('section[data-feybon-slide]').length);
 			for (const m of await page.evaluate(census)) mismatches.push(`${name} · ${m}`);
 			await page.close();
 		}

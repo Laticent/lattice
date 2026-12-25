@@ -103,7 +103,7 @@ function hasLayoutStyle(frame: TextFrame): boolean {
 /**
  * What makes two frames "the same thing in the same place". The page number's digits are not part of it. Place is
  * to the whole px, and the height is left out: one line of the same text in the same style is the same object, and
- * a layout that sets its line a pixel taller (19 or 20 px, measured on Lattice's figure layouts) must not split it.
+ * a layout that sets its line a pixel taller (19 or 20 px, measured on Feybon's figure layouts) must not split it.
  */
 function signature(frame: TextFrame): string {
 	return JSON.stringify([frame.role, Math.round(frame.x), Math.round(frame.y), Math.round(frame.w), frame.align, leadRun(frame).style, frame.role === 'number' ? '' : lineText(frame)]);

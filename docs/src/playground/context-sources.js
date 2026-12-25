@@ -1,6 +1,6 @@
 // The slide-context completion sources BOTH editors run: the Studio's deck editor
 // (docs/src/components/studio/Editor.tsx, through editor-complete.ts `studioCompletionSources`)
-// and the Playground's (complete.js `latticeAutocomplete`). One list, so a source added for
+// and the Playground's (complete.js `feybonAutocomplete`). One list, so a source added for
 // one editor reaches the other; docs/src/components/studio/editor-complete.test.ts asks both assemblies the same
 // questions and pins that they answer alike.
 // (engineering/decisions/2026-11-13-studio-autocomplete-audit.md, slice 1.)

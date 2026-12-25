@@ -163,7 +163,7 @@
   "effort": "M",
   "risk": "med",
   "agentReady": "yes",
-  "evidence": "lib/export/player-core.mjs:2599,2604 query section[data-lattice-slide] and .lp-frame document-wide; no npm script or workflow runs tools/verify-narrated-player.mjs",
+  "evidence": "lib/export/player-core.mjs:2599,2604 query section[data-feybon-slide] and .lp-frame document-wide; no npm script or workflow runs tools/verify-narrated-player.mjs",
   "why": "Deck markup can still forge the player's slide and frame lookups, and the only guard never runs."
  },
  {
@@ -879,7 +879,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "ea9770d2c (#2595) made jsdom a runtime dependency (package.json dependencies), so lattice.js:6008 no longer throws in a published install",
+  "evidence": "ea9770d2c (#2595) made jsdom a runtime dependency (package.json dependencies), so feybon.js:6008 no longer throws in a published install",
   "why": "The published-install break is gone; the require now resolves."
  },
  {
@@ -1417,7 +1417,7 @@
   "effort": "M",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "CLI prints CHART LABELS DROPPED (lattice.js); no dropped-label rule in lib/authoring/lint-core.js, none in docs/src Playground",
+  "evidence": "CLI prints CHART LABELS DROPPED (feybon.js); no dropped-label rule in lib/authoring/lint-core.js, none in docs/src Playground",
   "why": "The CLI half shipped in 6990aba (#2229); lint:deck and the Playground still stay silent on a dropped label.",
   "question": null
  },
@@ -2397,7 +2397,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "No recorded lone-CR .lattice restore result",
+  "evidence": "No recorded lone-CR .feybon restore result",
   "why": "Unverified edge case; one experiment closes it.",
   "question": null
  },
@@ -2411,7 +2411,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "ff03320 (#2748): lattice.js:2260 deckBaseUrl passed as baseUrl; deck-logo parity test asserts the resolved file:// src",
+  "evidence": "ff03320 (#2748): feybon.js:2260 deckBaseUrl passed as baseUrl; deck-logo parity test asserts the resolved file:// src",
   "why": "The CLI now resolves relative images and the logo against the deck folder.",
   "question": null
  },
@@ -2441,7 +2441,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "lib/core/lattice-doc.js:346 and lib/core/read-along-build.js:117 both export buildReadAlong",
+  "evidence": "lib/core/feybon-doc.js:346 and lib/core/read-along-build.js:117 both export buildReadAlong",
   "why": "Two different functions share one name.",
   "question": null
  },
@@ -2676,7 +2676,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes (once decided)",
-  "evidence": "lattice.js:708-715 notes ride by default; player-core.mjs:2855-2859 shows #lp-notes whenever aside.lattice-notes exists",
+  "evidence": "feybon.js:708-715 notes ride by default; player-core.mjs:2855-2859 shows #lp-notes whenever aside.feybon-notes exists",
   "why": "A default --player export hands recipients the speaker notes unless the author remembers --strip-notes.",
   "question": "Should recipient player exports drop the notes panel by default (opt-in to keep), or stay opt-out?"
  },
@@ -2690,7 +2690,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "lattice.js:2556 slideSayLines from authored slides, passed to resolveReadAlong(pages) at :4933; only the fm say map is remapped (:6458)",
+  "evidence": "feybon.js:2556 slideSayLines from authored slides, passed to resolveReadAlong(pages) at :4933; only the fm say map is remapped (:6458)",
   "why": "Inline captions may bind to the wrong page after an autosplit; unproven but unremapped.",
   "question": null
  },
@@ -2704,7 +2704,7 @@
   "effort": "L",
   "risk": "med",
   "agentReady": "no (placement decision gates it)",
-  "evidence": "No --lens flag in lattice.js",
+  "evidence": "No --lens flag in feybon.js",
   "why": "Lens export not started; slice 1 is a layering decision.",
   "question": null
  },
@@ -2979,7 +2979,7 @@
   "effort": "M",
   "risk": "low",
   "agentReady": "no (blocked on #1853)",
-  "evidence": "No --lens export on main (lattice.js); done-when requires it",
+  "evidence": "No --lens export on main (feybon.js); done-when requires it",
   "why": "Blocked until lens export exists.",
   "question": null
  },
@@ -3283,7 +3283,7 @@
   "why": "First split page seats a lone row ~30px lower than the rest of the run."
  },
  {
-  "id": "F2327-p3-lattice-lint-is-not-a-command",
+  "id": "F2327-p3-feybon-lint-is-not-a-command",
   "verdict": "KEEP",
   "dupeOf": "",
   "class": "J",
@@ -3292,7 +3292,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "lattice.js:1121,1123,1137,1162 say `lattice lint`; package.json bin has only lattice, no lint subcommand",
+  "evidence": "feybon.js:1121,1123,1137,1162 say `feybon lint`; package.json bin has only feybon, no lint subcommand",
   "why": "Release ships a warning that sends users to a command that errors."
  },
  {
@@ -4051,7 +4051,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "Repro on ca84df8: themeCSS url(file:///etc/outside/secret.jpg) survives into out.html #lattice-mmd-1 style",
+  "evidence": "Repro on ca84df8: themeCSS url(file:///etc/outside/secret.jpg) survives into out.html #feybon-mmd-1 style",
   "why": "Exported HTML carries author file: URLs that load on the reader machine."
  },
  {
@@ -4648,7 +4648,7 @@
   "effort": "M",
   "risk": "low",
   "agentReady": "no",
-  "evidence": "No compare-table/compare-code/redline/kanban-portrait decks in examples/; lattice-emulator.js was removed, so the render recipe in the body is stale",
+  "evidence": "No compare-table/compare-code/redline/kanban-portrait decks in examples/; feybon-emulator.js was removed, so the render recipe in the body is stale",
   "why": "The four demo decks were never shipped. The body cites a retired emulator and a pre-#2614 PDF-commit flow; it needs a refresh."
  },
  {
@@ -4716,7 +4716,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "No entry in engineering/gotchas/ covers fixture prose becoming speaker notes (grep for fixture + lattice-notes finds none)",
+  "evidence": "No entry in engineering/gotchas/ covers fixture prose becoming speaker notes (grep for fixture + feybon-notes finds none)",
   "why": "The gotcha was never written. It is a small doc entry with a clear spec."
  },
  {
@@ -4742,7 +4742,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "engineering/marp-independence.md:6,158,247 still dated 53/53; lattice-emulator.js no longer exists, so done-when item 2 is moot",
+  "evidence": "engineering/marp-independence.md:6,158,247 still dated 53/53; feybon-emulator.js no longer exists, so done-when item 2 is moot",
   "why": "The L3 coverage re-measure was never run. The dated figures are honest but old."
  },
  {
@@ -4794,7 +4794,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "engineering/decisions/2026-07-07-html-lattice-player.md still has status: proposed; --player is a live flag (guides/cli.md:245)",
+  "evidence": "engineering/decisions/2026-07-07-html-feybon-player.md still has status: proposed; --player is a live flag (guides/cli.md:245)",
   "why": "The status line is still wrong. One front-matter edit fixes it."
  },
  {
@@ -4812,7 +4812,7 @@
   "question": "Is PR #2361 still alive? If not, drop this follow-up; if so, trim at huddle on that branch."
  },
  {
-  "id": "F2447-p1-verify-studio-webpage-export-into-lattice-video",
+  "id": "F2447-p1-verify-studio-webpage-export-into-feybon-video",
   "verdict": "KEEP",
   "dupeOf": null,
   "class": "G",
@@ -4834,7 +4834,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "engineering/decisions/2026-07-04-comments-layer.md:239-240 still says the .lattice container is \"proposed, no code\"",
+  "evidence": "engineering/decisions/2026-07-04-comments-layer.md:239-240 still says the .feybon container is \"proposed, no code\"",
   "why": "The contradiction is still there. It is a one-paragraph doc edit."
  },
  {
@@ -4860,9 +4860,9 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "spec/LFM-1.1.md:9, PALETTE-1.0.md:9 and LATTICE-FILE-1.0.md:9 all read \"Draft, for the owner's sign-off\"",
+  "evidence": "spec/LFM-1.1.md:9, PALETTE-1.0.md:9 and FEYBON-FILE-1.0.md:9 all read \"Draft, for the owner's sign-off\"",
   "why": "Only the owner can ratify a public spec. The projection work is mechanical after that.",
-  "question": "Sign off LFM 1.1, THEME 1.0 and LATTICE-FILE 1.0 before or after this week's release?"
+  "question": "Sign off LFM 1.1, THEME 1.0 and FEYBON-FILE 1.0 before or after this week's release?"
  },
  {
   "id": "F2778-p1-review-three-live-decision-cards",
@@ -5009,7 +5009,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "no",
-  "evidence": "engineering/decisions/2026-10-07-first-npm-release.md \u00a75 supersedes it; the body targets SlideWright/lattice and an unscoped \"lattice\" package, not Laticent/@laticent",
+  "evidence": "engineering/decisions/2026-10-07-first-npm-release.md \u00a75 supersedes it; the body targets SlideWright/lattice and an unscoped \"feybon\" package, not Laticent/@laticent",
   "why": "Superseded by the 2595 slices. The pasted pipeline names the wrong org for the trusted publisher and must not be followed."
  },
  {
@@ -5168,7 +5168,7 @@
   "effort": "L",
   "risk": "med",
   "agentReady": "no",
-  "evidence": "Blocked on the first npm publish (F2595-p2-bootstrap-publish-1-0-0); @laticent/lattice is not on npm yet",
+  "evidence": "Blocked on the first npm publish (F2595-p2-bootstrap-publish-1-0-0); @laticent/feybon is not on npm yet",
   "why": "Wait for 1.0.0 to publish, then redesign the kit."
  },
  {
@@ -5397,7 +5397,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "Needs a machine with unproxied egress; dist/agent-kit/render/lattice-render-a-deck.md makes the claim",
+  "evidence": "Needs a machine with unproxied egress; dist/agent-kit/render/feybon-render-a-deck.md makes the claim",
   "why": "Real-surface debt, narrow: only jsDelivr's own TLS chain is unproven."
  },
  {
@@ -5468,7 +5468,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "dist/agent-kit/plugin/skills/ holds only lattice-decks; there is no lattice-cli",
+  "evidence": "dist/agent-kit/plugin/skills/ holds only feybon-decks; there is no feybon-cli",
   "why": "Still missing. A small build-output addition."
  },
  {
@@ -5558,7 +5558,7 @@
   "agentReady": "no",
   "evidence": "first-npm-release.md \u00a78: Changesets cannot version the root package; slice C waits on an owner pick of A/B/C; no packages/ dir; 1270 fragments in changelog.d/",
   "why": "The first publish waits on this one owner choice. Option A (publish folder) is recommended and was measured.",
-  "question": "Pick slice C's shape: A packages/lattice publish folder (recommended), B two release paths, or C our own versioner?"
+  "question": "Pick slice C's shape: A packages/feybon publish folder (recommended), B two release paths, or C our own versioner?"
  },
  {
   "id": "F2595-p2-bootstrap-publish-1-0-0",
@@ -5662,7 +5662,7 @@
   "question": "Add a hook that validates cards in PR comments? I recommend waiting for F2778-p1's misread review."
  },
  {
-  "id": "F2779-p3-logged-dist-lattice-js-fails-inside-the-repo",
+  "id": "F2779-p3-logged-dist-feybon-js-fails-inside-the-repo",
   "verdict": "KEEP",
   "dupeOf": null,
   "class": "A",
@@ -5673,7 +5673,7 @@
   "effort": "S",
   "risk": "med",
   "agentReady": "yes",
-  "evidence": "Reproduced: node dist/lattice.js on a deck with a \"columns\" slide throws \"Invalid manifest: dist/styles/manifest.json\". bin is dist/lattice.js and files include dist/",
+  "evidence": "Reproduced: node dist/feybon.js on a deck with a \"columns\" slide throws \"Invalid manifest: dist/styles/manifest.json\". bin is dist/feybon.js and files include dist/",
   "why": "The published bin crashes on pane slides. An installed 1.0.0 would fail the same way. Fix it before publishing."
  },
  {
@@ -5705,7 +5705,7 @@
   "effort": "M",
   "risk": "med",
   "agentReady": "yes",
-  "evidence": "Tarball measured at 24.1 MB gzipped, 80 MB unpacked (2026-10-18-on-demand-styles.md \u00a710); dist/lattice.js is unminified",
+  "evidence": "Tarball measured at 24.1 MB gzipped, 80 MB unpacked (2026-10-18-on-demand-styles.md \u00a710); dist/feybon.js is unminified",
   "why": "A big install-size win before the first publish, but not a blocker."
  },
  {
@@ -6144,7 +6144,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "Sub-pixel (0.3-0.4px) offset in the .lat-pill[data-shape='diamond'] rule",
+  "evidence": "Sub-pixel (0.3-0.4px) offset in the .fey-pill[data-shape='diamond'] rule",
   "why": "Real but tiny polish."
  },
  {
@@ -6462,7 +6462,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "a6dc26c21 (#2831) wraps li text in span.lat-run; rendered '- the **class** is' gives <li><span class=\"lat-run\">the <strong>class</strong> is</span></li>",
+  "evidence": "a6dc26c21 (#2831) wraps li text in span.fey-run; rendered '- the **class** is' gives <li><span class=\"fey-run\">the <strong>class</strong> is</span></li>",
   "why": "The list row now keeps its spaces, because one inline-run span is the only flex item."
  },
  {
@@ -6928,7 +6928,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "docs/src/lib/single-slide-render.ts:262-263,304 still runs holder.innerHTML=safeHtml then lattice.innerHTML=(fresh||holder).innerHTML into an unsandboxed same-origin frame (:1162)",
+  "evidence": "docs/src/lib/single-slide-render.ts:262-263,304 still runs holder.innerHTML=safeHtml then feybon.innerHTML=(fresh||holder).innerHTML into an unsandboxed same-origin frame (:1162)",
   "why": "Sanitized markup is parsed twice into a same-origin frame (the mXSS shape). Fix: move holder's nodes with replaceChildren, no second parse."
  },
  {
@@ -7119,7 +7119,7 @@
   "effort": "M",
   "risk": "med",
   "agentReady": "yes",
-  "evidence": "lattice.js:5291 still launches the capture browser with '--no-sandbox'; lattice.js:3294 does the same",
+  "evidence": "feybon.js:5291 still launches the capture browser with '--no-sandbox'; feybon.js:3294 does the same",
   "why": "The CLI renders untrusted decks without Chromium's OS sandbox, but the network is cut. An escape needs a renderer 0-day."
  },
  {
@@ -9032,7 +9032,7 @@
   "why": "Generic plugin-kind panel shipped."
  },
  {
-  "id": "F2691-p2-chat-tools-that-act-on-lattice",
+  "id": "F2691-p2-chat-tools-that-act-on-feybon",
   "verdict": "OWNER",
   "dupeOf": null,
   "class": "B",
@@ -9167,7 +9167,7 @@
   "effort": "M",
   "risk": "med",
   "agentReady": "yes",
-  "evidence": "docs/src/pages/studio.astro never reads lattice-studio-map (grep 0)",
+  "evidence": "docs/src/pages/studio.astro never reads feybon-studio-map (grep 0)",
   "why": "Returning map users see a layout shift on load."
  },
  {

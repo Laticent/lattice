@@ -542,7 +542,7 @@ function renderAssets(ordered) {
       const clash = hostFaces.find((f) => f.toLowerCase().startsWith(faces.toLowerCase()));
       if (clash) throw new Error(`plugin "${m.name}": its font prefix "${faces}" also starts the host's own face file "${clash}", so the Studio would treat a theme face as the plugin's`);
     }
-    assets.push({ plugin: m.name, styles: (m.assets.styles || []).map(staged), fonts: m.assets.fonts ? staged(m.assets.fonts) : null, faces, when: m.assets.when, marks: m.assets.marks || [], library: m.assets.library ?? null, script: m.assets.library ? `lattice-${m.assets.library}.js` : null });
+    assets.push({ plugin: m.name, styles: (m.assets.styles || []).map(staged), fonts: m.assets.fonts ? staged(m.assets.fonts) : null, faces, when: m.assets.when, marks: m.assets.marks || [], library: m.assets.library ?? null, script: m.assets.library ? `feybon-${m.assets.library}.js` : null });
   }
   const freeze = (v) => (Array.isArray(v)
     ? `/* @__PURE__ */ Object.freeze([${v.map(freeze).join(', ')}])`
@@ -971,9 +971,9 @@ function renderDrawn(ordered) {
     if (!/^[a-z][a-z0-9-]*$/i.test(f)) throw new Error(`build-plugin-registry: runtime-drawn fence ${JSON.stringify(f)} is not a plain name`);
   }
   // No runtime-drawn fence → a selector and a pattern that match nothing, never `:is()` / `(?:)`.
-  // `:not([data-lattice-off])`: a fence the engine marked as belonging to a plugin the deck did not
+  // `:not([data-feybon-off])`: a fence the engine marked as belonging to a plugin the deck did not
   // load is the author's code block, never a drawing owed (spec/LPM.md §3.2.1).
-  const fenceCode = fences.length ? `:is(pre,marp-pre):not([data-lattice-off])>:is(${fences.map((f) => `code[class*="language-${f}"]`).join()})` : ':not(*)';
+  const fenceCode = fences.length ? `:is(pre,marp-pre):not([data-feybon-off])>:is(${fences.map((f) => `code[class*="language-${f}"]`).join()})` : ':not(*)';
   const sourceFence = fences.length ? `/^[ \\t>]*(?:\`{3,}|~{3,})[^\\S\\n]*(?:${fences.join('|')})(?![\\w-])/m` : '/(?!)/';
   return `${HEADER('The code fences a browser runtime draws (render.exec.hydrate "pass"), and each such plugin\'s library. Plain data.')}
 export const RUNTIME_DRAWN_FENCES = Object.freeze(${JSON.stringify(fences)});
@@ -982,7 +982,7 @@ export const RUNTIME_DRAWN_FENCES = Object.freeze(${JSON.stringify(fences)});
 // opening straight into its \`<code class="language-…\`, one per plugin. A markup count subtracts
 // it: every marked \`<pre>\` holds exactly one fence the count saw. The whole serialization, not the
 // bare attribute, so a comment or a span quoting the attribute does not zero a real fence's count.
-export const RUNTIME_DRAWN_OFF = Object.freeze(${JSON.stringify(drawn.map((p) => `data-lattice-off="${p.manifest.name}"><code class="language-`))});
+export const RUNTIME_DRAWN_OFF = Object.freeze(${JSON.stringify(drawn.map((p) => `data-feybon-off="${p.manifest.name}"><code class="language-`))});
 
 // A runtime-drawn fence's \`<code>\` at any state (\`[class*=]\` also matches the defanged
 // \`language-<fence>-source\`), and a Markdown line that opens one. See lib/plugins/drawn-probe.mjs.
@@ -1133,7 +1133,7 @@ function renderDrawWarm(ordered) {
       if (!/^[a-z][a-z0-9-]*$/i.test(f)) throw new Error(`build-plugin-registry: draw warm word ${JSON.stringify(f)} is not a plain name`);
     }
     const alt = [...new Set(fences)].join('|');
-    const source = alt ? `^[ \\t>]*(?:\`{3,}|~{3,})[^\\S\\n]*(?:${alt})(?![\\w-])|language-(?:${alt})(?![\\w-])|data-lattice-hydrate="${p.manifest.name}"` : `data-lattice-hydrate="${p.manifest.name}"`;
+    const source = alt ? `^[ \\t>]*(?:\`{3,}|~{3,})[^\\S\\n]*(?:${alt})(?![\\w-])|language-(?:${alt})(?![\\w-])|data-feybon-hydrate="${p.manifest.name}"` : `data-feybon-hydrate="${p.manifest.name}"`;
     return `  ${JSON.stringify(p.manifest.name)}: ${JSON.stringify(source)},`;
   });
   return `${HEADER('Per draw kind: the pattern (as source text, flags "m") that says a render holds a figure of the plugin.')}
@@ -1177,7 +1177,7 @@ module.exports = { SOURCE_HOOKS };
 
 /**
  * The plugins' stylesheets, in dependency order: what tools/build-css.js bundles into the plugin
- * slot of dist/lattice.css. Paths from the repo root, as build-css lists every other source.
+ * slot of dist/feybon.css. Paths from the repo root, as build-css lists every other source.
  */
 function renderStyles(ordered) {
   const files = ordered.filter((p) => p.manifest.contributes.styles).map((p) => `lib/plugins/${p.folder}/${p.manifest.name}.styles.css`);
@@ -1363,7 +1363,7 @@ module.exports = { DATA_LOADERS };
 function renderDataProbe(ordered, exportsByName) {
   const withData = ordered.filter((p) => p.manifest.contributes.data === true);
   const imports = withData.map((p) => `import { detect as ${ident(p.manifest.name)}__detect } from './${p.folder}/${p.manifest.name}.syntax.mjs';`);
-  const rows = withData.map((p) => `  Object.freeze({ name: ${JSON.stringify(p.manifest.name)}, file: ${JSON.stringify(`lattice-plugin-${p.manifest.name}.js`)}, detect: ${ident(p.manifest.name)}__detect }),`);
+  const rows = withData.map((p) => `  Object.freeze({ name: ${JSON.stringify(p.manifest.name)}, file: ${JSON.stringify(`feybon-plugin-${p.manifest.name}.js`)}, detect: ${ident(p.manifest.name)}__detect }),`);
   for (const p of withData) {
     if (!exportsByName.get(p.manifest.name).detect) throw new Error(`build-plugin-registry: plugin "${p.manifest.name}" declares data but its syntax module exports no detect(source)`);
   }

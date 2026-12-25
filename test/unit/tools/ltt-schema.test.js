@@ -1,4 +1,4 @@
-// Guardrail G1 (2026-09-24-lattice-timing-track.md §8): the LTT JSON Schema has ONE source, the
+// Guardrail G1 (2026-09-24-feybon-timing-track.md §8): the LTT JSON Schema has ONE source, the
 // TypeScript types, and the generator refuses what it cannot translate faithfully.
 
 const { describe, test } = require('node:test');

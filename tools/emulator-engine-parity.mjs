@@ -2,7 +2,7 @@
 // Engine ↔ emulator HTML parity harness (P2 step 1 — see
 // engineering/decisions/2026-06-11-emulator-on-engine-p2.md).
 //
-// Enumerates where lattice-engine's per-slide HTML diverges from the emulator's
+// Enumerates where feybon-engine's per-slide HTML diverges from the emulator's
 // bespoke regex parser, so the P2 swap (emulator → engine) can be verified gap-by
 // -gap before parseSlide/parseInline are deleted. Renders each deck through the
 // emulator (whose `out.html` sidecar carries the assembled slides) and through
@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
-import latticeEngine from '../lib/engine/index.js';
+import feybonEngine from '../lib/engine/index.js';
 
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..');
 const args = process.argv.slice(2);
@@ -43,9 +43,9 @@ if (!decks.length) {
   process.exit(2);
 }
 
-const eng = latticeEngine.createEngine();
+const eng = feybonEngine.createEngine();
 eng.addThemes([
-  { name: 'lattice', css: readFileSync(join(ROOT, 'dist/lattice.css'), 'utf8') },
+  { name: 'feybon', css: readFileSync(join(ROOT, 'dist/feybon.css'), 'utf8') },
   { name: palette, css: readFileSync(join(ROOT, `palettes/${palette}/${palette}.css`), 'utf8') },
 ]);
 
@@ -65,7 +65,7 @@ function structure(section) {
 function emulatorSlides(deck) {
   const dir = mkdtempSync(join(tmpdir(), 'p2-parity-'));
   try {
-    execFileSync('node', [join(ROOT, 'lattice.js'), deck, join(dir, 'o.pdf'), palette, '--quiet', '--keep-html', '--size', 'deck'], {
+    execFileSync('node', [join(ROOT, 'feybon.js'), deck, join(dir, 'o.pdf'), palette, '--quiet', '--keep-html', '--size', 'deck'], {
       cwd: ROOT,
       stdio: 'pipe',
       env: process.env,

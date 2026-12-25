@@ -1,11 +1,11 @@
 ---
 status: in-progress
-summary: How Lattice treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; no version changes what text means; and a second major ships only with the owner's consent. Ratified 2026-12-02; the spec wording and the malformed-line refusal landed; the upgrade library waits for a second major.
+summary: How Feybon treats a deck written for an older LFM major. Upgrades are pure text steps keyed on retired spellings, run only at a major boundary; an ordinary save never changes a deck's version; no version changes what text means; and a second major ships only with the owner's consent. Ratified 2026-12-02; the spec wording and the malformed-line refusal landed; the upgrade library waits for a second major.
 ---
 
 # LFM versions: migrate, don't emulate
 
-**The decision.** A Lattice engine renders one LFM major: its own. Every older major reaches it through
+**The decision.** A Feybon engine renders one LFM major: its own. Every older major reaches it through
 `@laticent/lfm-migrate`, a separate library of upgrade steps, one per major boundary. A step rewrites only *tombstoned*
 spellings, which no later version may ever reuse, so it is safe on any deck. The engine runs the steps in memory when a
 deck contains a tombstoned spelling. The file changes only when the author asks for the upgrade. LFM 1 stays the default
@@ -33,9 +33,9 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
 
 ## 2. The rules
 
-1. **The renderer reads one major.** Lattice N.x has no renderer code for LFM N-1 or older. It calls `migrate()` first.
+1. **The renderer reads one major.** Feybon N.x has no renderer code for LFM N-1 or older. It calls `migrate()` first.
 2. **Upgrade steps exist only at a major boundary.** Inside a major, `migrate()` is the identity, by rule. Today's lint
-   fixes (`bold-lead`, `lattice migrate meta`, `lattice migrate notes`) are not upgrade steps. They stay author-invoked,
+   fixes (`bold-lead`, `feybon migrate meta`, `feybon migrate notes`) are not upgrade steps. They stay author-invoked,
    and never run at render time or on save: run silently, they would change what a legal 1.0 deck shows, and the notes
    migration could publish a private comment.
 3. **A step rewrites only tombstoned spellings.** When a major removes or renames a construct, its old spelling becomes
@@ -58,7 +58,7 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
    so text pasted, merged or generated from an older version is visible, not silently converted.
 6. **LFM 1 is the default forever. A second major ships only with the owner's consent.** The pre-1.0 churn (four breaking
    changes in six months: `@meta`, the four notes, the key renames, bold) is spent before 1.0. After it, the default is Go 1's promise:
-   a 1.x deck renders in every later Lattice. A major is the exception: it ships only with the owner's consent, on a
+   a 1.x deck renders in every later Feybon. A major is the exception: it ships only with the owner's consent, on a
    written case for why its gain beats the cost of a step, its tombstones and an upgrade for every user. New concepts
    (word processing, spreadsheets) are additive, so by rule 4 they never need a major (§12).
 
@@ -66,7 +66,7 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
 
 - **An ordinary save keeps the deck's major.** Autosave, vault sync, download, share and save-to-repository write the
   author's text as it is, with the `lfm:` line it had. A collaborator on an older engine keeps reading it.
-- **Only an explicit upgrade raises it.** "Upgrade this deck" in the Studio or `lattice upgrade <deck>` on the command
+- **Only an explicit upgrade raises it.** "Upgrade this deck" in the Studio or `feybon upgrade <deck>` on the command
   line runs the steps, writes the result, and sets the new `lfm:` line.
 - **The original is kept.** An upgrade keeps the old text: a vault revision in the Studio, `<deck>.md.orig` on the
   command line. Its report lists every edit, and anything a step could not map is marked in the text, never dropped.
@@ -103,7 +103,7 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
   and call `migrate()` at the same point. `lib/engine`, the command line and `lib/runtime` all refuse another major or a malformed line (#3770); the
   markdown-it plugins run only inside the engine, so the engine's gate covers them. The migrated text must reach every rule that reads raw source
   (`state.env.markdown`), not only the parser.
-- **Not inside stock Marp.** Lattice has no Marp render path to hook (`engineering/marp-independence.md`); stock
+- **Not inside stock Marp.** Feybon has no Marp render path to hook (`engineering/marp-independence.md`); stock
   Marp for VS Code runs its own parser. A deck the author also renders with stock Marp is upgraded on disk first.
   Export-to-Marp writes the upgraded text.
 
@@ -116,8 +116,8 @@ picture. Keeping old engines installable is a release promise this model needs, 
 Bold was structure until #3572 (2026-11-30). A `v1.0.0` tag and release zip shipped on 2026-08-09, and the public Studio
 kept decks in browsers through November. Those decks have no `lfm:` line, so this model reads them as 1.0, and their
 bold leads now render as emphasis. That is a meaning change rule 4 forbids from now on, made once, before general
-availability. Lattice has no outside users yet, so no upgrade step and no runtime notice ship for it: the `bold-lead`
-lint finding flags each bold lead and its fix rewrites it (`lattice lint --fix --rule bold-lead`). That is enough before
+availability. Feybon has no outside users yet, so no upgrade step and no runtime notice ship for it: the `bold-lead`
+lint finding flags each bold lead and its fix rewrites it (`feybon lint --fix --rule bold-lead`). That is enough before
 general availability (owner, 2026-12-02, §9).
 
 **Amended 2026-12-06 (owner).** Pre-1.0 names are not reserved either. The 1.0 registries and
@@ -131,7 +131,7 @@ Rule 3's *reserved* clause applies from 1.0 on: a name a 1.x registry retires is
 **Landed in the spec PR after #3554; the spec files are now canonical.** The landed text differs from these drafts in
 wording (the checker's fixes; reserved names limited to entries a registry marks `deprecated`). The text below
 lands once #3554 (which brings EXTENDING-1.0 and LFM-1.0 to `main`) merges, in `spec/EXTENDING-1.0.md`,
-`spec/LFM-1.0.md`, `spec/SEGNO-1.0.md`, `spec/diagnostics.md`, `spec/LATTICE-FILE-1.0.md`, `spec/README.md`, `RELEASE.md`
+`spec/LFM-1.0.md`, `spec/SEGNO-1.0.md`, `spec/diagnostics.md`, `spec/FEYBON-FILE-1.0.md`, `spec/README.md`, `RELEASE.md`
 and `lib/core/lfm-version.js`. Each block is the exact wording; section numbers are EXTENDING-1.0's.
 
 **EXTENDING §6, replacing its last paragraph:**
@@ -196,7 +196,7 @@ finding becomes an error.
 > it. A core spelling a major removed is a tombstone, listed in `spec/conformance/registry/tombstones.json`, and only a
 > tombstone drives an upgrade (§8). Both files only grow.
 
-**`.lattice` files (LATTICE-FILE-1.0):** a project file embeds a deck byte for byte, so an upgrade rewrites the embedded
+**`.feybon` files (FEYBON-FILE-1.0):** a project file embeds a deck byte for byte, so an upgrade rewrites the embedded
 deck and its `lfm:` line and changes nothing else in the file.
 
 **LFM §9, appended:**
@@ -204,10 +204,10 @@ deck and its `lfm:` line and changes nothing else in the file.
 > Every LFM version follows EXTENDING §7's two rules: no version changes what existing text means, and a major ships
 > only with the owner's consent. A deck written for an older major is upgraded first (EXTENDING §8).
 
-**RELEASE.md, a release promise:** every published version of `@laticent/lattice` stays installable from npm; a version
+**RELEASE.md, a release promise:** every published version of `@laticent/feybon` stays installable from npm; a version
 with a defect is deprecated, never unpublished.
 
-**The command:** `lattice upgrade`, since `lattice migrate <arg>` already dispatches to `migrate meta` for any argument
+**The command:** `feybon upgrade`, since `feybon migrate <arg>` already dispatches to `migrate meta` for any argument
 but `notes`.
 
 ## 8. Cost and timing
@@ -240,7 +240,7 @@ but `notes`.
 - **Inversion.** Ordinary saves keep the major (§3). Retired spellings are tombstoned forever (rule 3). Plugins get a
   rule (§4). The strongest rival, Go 1 with Rust-style editions, is folded in as rule 6 rather than rejected.
 - **Checker.** There is no Marp render path to hook (§5). Rule 4 belongs in EXTENDING §7 (§7). "Majors are rare" was a
-  wish, now a rule (rule 6). The npm promise is forward-looking (§5). `lattice migrate` collides (§7). The pre-1.0
+  wish, now a rule (rule 6). The npm promise is forward-looking (§5). `feybon migrate` collides (§7). The pre-1.0
   claim was true only of npm (§6).
 
 ## 11. Options not taken
@@ -254,7 +254,7 @@ but `notes`.
 ## 12. Word processing and spreadsheets: majors, or sibling specs?
 
 **Recommendation: sibling specs under one umbrella, not LFM 2 and 3.** EXTENDING-1.0 is already that umbrella: it
-governs LFM, the Diagnostic Protocol, LTT and the `.lattice` file, each versioned on its own, and THEME joins it on the
+governs LFM, the Diagnostic Protocol, LTT and the `.feybon` file, each versioned on its own, and THEME joins it on the
 owner's token-system answer.
 
 - **As LFM 2 and 3.** Every slide author pays an upgrade for concepts they never use; LFM's core grows to hold page
@@ -264,7 +264,7 @@ owner's token-system answer.
   `@meta{…}` grammar, the four notes and the inline notation become a **core** every Laticent text format reuses. A
   word-processing spec is a second profile on that core (page flow, sections, footnotes), with its own version. A
   spreadsheet is a different data model (cells and formulas), so its spec is likely JSON-based, as LTT is, and a deck
-  or document embeds a sheet by reference or fence. The `.lattice` project file holds any mix. Cost: the shared core is
+  or document embeds a sheet by reference or fence. The `.feybon` project file holds any mix. Cost: the shared core is
   a new sibling spec that LFM 1.x cites, which is additive and needs no major, and a conformance suite per spec.
   (Moving constructs out of LFM's own core would be a major, even one no deck notices; citing a sibling core avoids it.)
   SEGNO already works this way: a separately versioned spec outside LFM.

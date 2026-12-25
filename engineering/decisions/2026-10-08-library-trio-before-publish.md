@@ -17,7 +17,7 @@ reader in the wild would then have refused every LTT 1.1 file. It now reads any 
 remaining finding is either fixed below or ruled on, with the reason.
 
 The owner ruled on 2026-10-08 that these three get the trio before their first npm version
-(`2026-10-08-library-audit.md` §6.3). They publish as dependencies of `@laticent/lattice`, and an
+(`2026-10-08-library-audit.md` §6.3). They publish as dependencies of `@laticent/feybon`, and an
 npm version number can never be reused.
 
 ## 1. How it ran
@@ -104,14 +104,14 @@ lenses found the same thing, both IDs are listed.
 | TRAMA-1 | X-1, including `./radial`. | **Fixed** with X-1. |
 | TRAMA-2 | A cache hit came back on `Object.prototype` where a fresh layout used null-prototype records, so the two were not equal. | **Fixed:** the hit restores the null prototype; tested with a shape named `constructor`. |
 | TRAMA-3 · TRA-R2 | The README said "Not yet on npm", and twice "centre". | **Fixed.** |
-| TRAMA-4 | The README's example passed a Lattice-internal global. | **Fixed:** it passes stock dagre as `{ layout, Graph: graphlib.Graph }`, checked against a real dagre build. |
+| TRAMA-4 | The README's example passed a Feybon-internal global. | **Fixed:** it passes stock dagre as `{ layout, Graph: graphlib.Graph }`, checked against a real dagre build. |
 | TRA-R3 | `solveStar` returned `bad: []` with NaN geometry for invalid input. | **Fixed:** invalid input is reported in `bad`; tested. |
 | TRA-R5 | The worker loaded any `script[src]` named like dagre, including an inert one. UNCONFIRMED (needs a browser). | **Fixed anyway:** only a script of a JavaScript type is used. Cheap, and it closes the path. |
 | TRAMA-I1 | `LayoutOptions` published seven internal fields. | **Fixed in the docs:** marked `@internal`, and the README says they are not API. |
 | TRAMA-I3 | `paint` returns markup the pipeline sets as `innerHTML`. | **Fixed in the docs:** the README states the threat and marks the adapter API experimental. |
 | TRA-R1 | The route solver's budget does not bound wall-clock time: 79 s at 160 shapes and 480 edges. | **Deferred:** a perf change owes a bench scenario and before/after numbers (HARD RULE #19), and moves layouts the goldens pin. `followups.d/2609-p2-trama-route-wall-clock.md`. |
 | TRA-R4 | `layout(…, null)` was said to throw. | **Not reproduced:** it returns `null`, as documented. |
-| TRAMA-I2 · I4 · I5 · I6 · TRAMA-5 | Worker shaped by the Lattice global, cryptic radial helpers, three rectangle shapes, no disposer, NaN `route()` input. | **Ruled: fine for 0.x**, in the 0.2 follow-up (TRAMA-5 is a documented precondition). |
+| TRAMA-I2 · I4 · I5 · I6 · TRAMA-5 | Worker shaped by the Feybon global, cryptic radial helpers, three rectangle shapes, no disposer, NaN `route()` input. | **Ruled: fine for 0.x**, in the 0.2 follow-up (TRAMA-5 is a documented precondition). |
 
 ## 4. What is left, and where it is tracked
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * Run the LFM shared test cases (spec/conformance/lfm/) against the reference
- * implementation — the Lattice engine for L1 and a plain CommonMark parser for L0.
+ * implementation — the Feybon engine for L1 and a plain CommonMark parser for L0.
  * The cases are the shared part: JSON, written against the spec, so a second
  * implementation can run the same folder with its own adapter. This file is OUR
  * adapter; spec/conformance/lfm/README.md is the format.
  *
- * The linter's own cases (L2, the exact findings Lattice's linter emits) live in
+ * The linter's own cases (L2, the exact findings Feybon's linter emits) live in
  * test/fixtures/lint-cases/, in the same format: rule IDs belong to the linter,
  * not to the spec (owner, 2026-12-05). A case there with no `.md` of its own reads
  * the spec case's deck of the same name.
@@ -40,7 +40,7 @@ function load() {
   if (engine) return;
   engine = require('../lib/engine');
   lente = require('@laticent/lente');
-  // Lattice's carrier, as every Lattice surface installs it (docs/src/lib/lente-host.ts): a tag is the record's `lens`.
+  // Feybon's carrier, as every Feybon surface installs it (docs/src/lib/lente-host.ts): a tag is the record's `lens`.
   lente.setLensTagCarrier(require('../lib/core/lens-carrier.mjs').recordLensCarrier);
   ({ splitTopLevel } = require('../lib/authoring/slide-split.js'));
   lint = require('../lib/authoring/lint.js');
@@ -91,7 +91,7 @@ function readCase(name, dir = CASES_DIR) {
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
 
-// ── L0: what a Lattice-unaware CommonMark host shows ────────────────────────
+// ── L0: what a Feybon-unaware CommonMark host shows ────────────────────────
 // A GFM host special-cases YAML front matter, so the adapter drops it first.
 function l0(source) {
   const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
@@ -128,19 +128,19 @@ function cardsOf(stage) {
 
 // The inline notation (§3.6), in document order. A pill's icon has no name in the output, so
 // the adapter reports `icon: true` and a case that names the icon checks only that there is one.
-const INLINE = '.lat-pill, .lat-state, .lat-spark, .lat-icon, code';
+const INLINE = '.fey-pill, .fey-state, .fey-spark, .fey-icon, code';
 function inlineOf(section) {
   return [...section.querySelectorAll(INLINE)]
     .filter((el) => !el.closest('pre') && !el.parentElement.closest(INLINE))
     .map((el) => {
-      if (el.matches('.lat-pill')) {
+      if (el.matches('.fey-pill')) {
         const item = { kind: 'pill', label: text(el), shape: el.getAttribute('data-shape'), color: el.getAttribute('data-c') };
-        if (el.querySelector('.lat-pill-icon')) item.icon = true;
+        if (el.querySelector('.fey-pill-icon')) item.icon = true;
         return item;
       }
-      if (el.matches('.lat-state')) return { kind: 'mark', answer: answerOf(el) };
-      if (el.matches('.lat-spark')) return { kind: 'spark', type: el.getAttribute('data-type') };
-      if (el.matches('.lat-icon')) return { kind: 'icon', name: el.getAttribute('data-icon') };
+      if (el.matches('.fey-state')) return { kind: 'mark', answer: answerOf(el) };
+      if (el.matches('.fey-spark')) return { kind: 'spark', type: el.getAttribute('data-type') };
+      if (el.matches('.fey-icon')) return { kind: 'icon', name: el.getAttribute('data-icon') };
       return { kind: 'code', text: el.textContent };
     });
 }
@@ -159,7 +159,7 @@ function l1(source) {
   const out = engine.render(source, {});
   const html = typeof out === 'string' ? out : out.html;
   const doc = new JSDOM(html).window.document;
-  const sections = [...doc.querySelectorAll('article.lattice > section')];
+  const sections = [...doc.querySelectorAll('article.feybon > section')];
   const sources = slideSources(source, sections.length);
   const first = sections[0];
   // The finish NAME: a `finish-<word>` class that is not a strength or mask token (`finish-40`, `finish-clear`).
@@ -182,7 +182,7 @@ function l1(source) {
         modifiers: tokens.slice(1),
         cards: cardsOf(stage),
         states: items.map(answerOf),
-        fences: [...s.querySelectorAll('[data-lattice-hydrate]')].map((e) => e.getAttribute('data-lattice-hydrate').replace(/-/g, '')),
+        fences: [...s.querySelectorAll('[data-feybon-hydrate]')].map((e) => e.getAttribute('data-feybon-hydrate').replace(/-/g, '')),
         // The four notes (LFM-1.0 §2.4), each joined as the reference joins it; null where the slide has none.
         notes: (({ note, say, description, handout }) => ({ note, say, alt: description, handout }))(notes.slideNoteRecord([s.outerHTML])[0]),
         inline: inlineOf(s),

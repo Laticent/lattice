@@ -189,20 +189,20 @@ section.obligation-matrix.heat .label-set-key-mark.skip { --state-color:var(--mu
  * with. The swatch shares the cells' classes, so it follows them here. */
 /* The cell ground follows the cell's answer, whether the cell holds the bare check or, under
  * `pills`, a pill holding it. */
-section.obligation-matrix.heat td:has(> .state.pass, > .lat-pill > .lat-pill-lead > .state.pass),
-section.obligation-matrix.heat .ct-card dd:has(> .state.pass, > .lat-pill > .lat-pill-lead > .state.pass) {
+section.obligation-matrix.heat td:has(> .state.pass, > .fey-pill > .fey-pill-lead > .state.pass),
+section.obligation-matrix.heat .ct-card dd:has(> .state.pass, > .fey-pill > .fey-pill-lead > .state.pass) {
   background:var(--fail-bg);
 }
-section.obligation-matrix.heat td:has(> .state.warn, > .lat-pill > .lat-pill-lead > .state.warn),
-section.obligation-matrix.heat .ct-card dd:has(> .state.warn, > .lat-pill > .lat-pill-lead > .state.warn) {
+section.obligation-matrix.heat td:has(> .state.warn, > .fey-pill > .fey-pill-lead > .state.warn),
+section.obligation-matrix.heat .ct-card dd:has(> .state.warn, > .fey-pill > .fey-pill-lead > .state.warn) {
   background:var(--warn-bg);
 }
-section.obligation-matrix.heat td:has(> .state.fail, > .lat-pill > .lat-pill-lead > .state.fail),
-section.obligation-matrix.heat .ct-card dd:has(> .state.fail, > .lat-pill > .lat-pill-lead > .state.fail) {
+section.obligation-matrix.heat td:has(> .state.fail, > .fey-pill > .fey-pill-lead > .state.fail),
+section.obligation-matrix.heat .ct-card dd:has(> .state.fail, > .fey-pill > .fey-pill-lead > .state.fail) {
   background:var(--pass-bg);
 }
-section.obligation-matrix.heat td:has(> .state.skip, > .lat-pill > .lat-pill-lead > .state.skip),
-section.obligation-matrix.heat .ct-card dd:has(> .state.skip, > .lat-pill > .lat-pill-lead > .state.skip) {
+section.obligation-matrix.heat td:has(> .state.skip, > .fey-pill > .fey-pill-lead > .state.skip),
+section.obligation-matrix.heat .ct-card dd:has(> .state.skip, > .fey-pill > .fey-pill-lead > .state.skip) {
   background:var(--bg-alt);
 }
 /* Bracket-frame echo at the row level. Each row carries a doubled start
@@ -263,15 +263,15 @@ section.obligation-matrix.heat thead tr th:last-child {
    `max-content` track never wraps, so a value ran past the slide (legal.gallery.md 20 at square, 250px; owner,
    2026-11-16, fit-everywhere-model.md §25). The first track is unchanged, so the second still starts where it did
    and the discs keep their one column. */
-section.obligation-matrix.lat-split-cards .ct-card-fields {
+section.obligation-matrix.fey-split-cards .ct-card-fields {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   column-gap: var(--sp-lg);
   row-gap: var(--sp-2xs);
 }
-section.obligation-matrix.lat-split-cards .ct-field { display: contents; }
-section.obligation-matrix.lat-split-cards .ct-field > dd { margin: 0; }
+section.obligation-matrix.fey-split-cards .ct-field { display: contents; }
+section.obligation-matrix.fey-split-cards .ct-field > dd { margin: 0; }
 
 /* ── The label-set key ───────────────────────────────────────────────────────
  * The row of named markers under the grid. Its swatch carries the CELL's own

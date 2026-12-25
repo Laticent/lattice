@@ -3,7 +3,7 @@
 The `## Unreleased` section as it stood when it was archived, moved out of `CHANGELOG.md`
 verbatim (#1735).
 
-**What this is, precisely.** Lattice released 1.0.0 on 2026-08-09 from a hand-written
+**What this is, precisely.** Feybon released 1.0.0 on 2026-08-09 from a hand-written
 section, WITHOUT rolling `## Unreleased` into it. So this is neither history that already
 shipped nor the next release’s notes — it is an accumulated development log, 18,382 lines
 deep, that no release ever consumed and that a release body could not have carried anyway:
@@ -39,8 +39,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   declarations counted per theme as loaded). Affected families include the twelve `--hljs-*`,
   the `--diagram-*` state tokens, and the semantic `--pass`/`--fail`/`--warn`/`--seq-500`.
   The root cause is sharper than a mis-ordered concat: every theme opens with
-  `@import 'lattice';`, which in CSS means the base's rules come *first* and the theme wins,
-  and `lattice-emulator.js`'s own Mermaid token reader already models it that way — citing
+  `@import 'feybon';`, which in CSS means the base's rules come *first* and the theme wins,
+  and `feybon-emulator.js`'s own Mermaid token reader already models it that way — citing
   that exact `@import` rationale in its comment — while the injected CSS does the opposite.
   Consequently **9 tokens resolve two different ways in one render**: a gantt's baked SVG gets
   the palette's `--diagram-active` while the CSS around it gets the base's. Flipping the concat
@@ -186,7 +186,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   loads.** It has had a pre-paint snapshot replay for as long as it has had a preview
   — a cached last slide, painted before the island hydrates. It was switched off for
   almost everybody. Its gate compared the snapshot's hash against
-  `lattice-docs-pg-source`, which holds the visitor's DRAFT and only exists once they
+  `feybon-docs-pg-source`, which holds the visitor's DRAFT and only exists once they
   have typed in the editor; a visitor who only picks components never writes one, so
   the check compared the real hash against the hash of the empty string and rejected
   every time. Measured: every other clause passed, and the preview stayed a void for
@@ -457,10 +457,10 @@ headings each fold appended. A correction belongs in a new entry, never here.
   writes.
 
 - **The size quote follows the Audio quality setting.** mp3 size is exactly linear in bitrate,
-  and the setting governs the two engines whose audio Lattice encodes itself — but the estimate
+  and the setting governs the two engines whose audio Feybon encodes itself — but the estimate
   read only a per-engine table measured at the default. An author on 128 kbps was quoted half the
   real size, and both payload warnings gated on the same halved number: the under-quote the byte
-  table exists to prevent, reintroduced by the setting itself. Audio that Lattice encodes is now
+  table exists to prevent, reintroduced by the setting itself. Audio that Feybon encodes is now
   priced from duration and bitrate; audio that arrives already compressed keeps its measured
   per-engine rate, since the setting is not in that path. Relatedly, the panel no longer suggests
   lowering Audio quality when there is nothing left to record — for a fully rehearsed deck that
@@ -654,7 +654,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   post-mutation pass, each frame ran a cell-aware geometry probe, a text-rect walk over
   anything clipping, culprit drill-down and the Fix-Me overlay draw — all layout-forcing —
   plus the `scroll` listener that draw binds per document. The gallery's tiles and its looks
-  panel now stamp `data-lattice-specimen` on the frames they render, and the runtime routes
+  panel now stamp `data-feybon-specimen` on the frames they render, and the runtime routes
   those to `overflow-marker: off` — the level that already sweeps and then installs nothing.
   The type-floor alarm goes with it; it is the same watcher. **Scoped to catalog samples, not
   to thumbnails**: Present's slide overview and Reshape's variant tiles show the AUTHOR'S OWN
@@ -850,7 +850,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   here:** a commented value used to be refused and reported as unknown; it is now honoured, so
   `color-mode: light  # migrated` renders light and supersedes a legacy `class:` as the register
   always specified. A commented *typo* is still caught. Found by rendering the real CLI — every
-  unit suite passed while `node dist/lattice-emulator.js` still emitted the wrong `--accent`.
+  unit suite passed while `node dist/feybon-emulator.js` still emitted the wrong `--accent`.
 
 - **Fixed: the Studio's pre-paint shell now renders the app's OWN chrome, at build time.**
   Reported (#1438) as "the icons and the middle action bar are missing on a hard reload". The
@@ -860,7 +860,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   space. Hydration then dropped four bands in at once (the phone's eight-cell action bar, the
   preview sub-bar, the slide navigator, the status strip) plus, above tablet, the whole editor
   column, so the hand-off read as a re-layout. The shell now renders `StudioChromeSkeleton` —
-  the app's **own** `Button`, `Separator`, `LatticeMark`, `icons.ts` glyphs, and `BarIcon` /
+  the app's **own** `Button`, `Separator`, `FeybonMark`, `icons.ts` glyphs, and `BarIcon` /
   `PostureDial` / `EditorSkeleton` (lifted out of `StudioShell` into a shared `chrome-parts`)
   — to static HTML at build time, with no client directive, so it ships as markup and **zero
   JS**. No copied SVG path remains in the shell; the eight bar cells are
@@ -1037,7 +1037,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Fixed in Vetrina:** a host-supplied `rest` was applied as a withdrawal AFTER the stroke, so the
   cursor traveled to the gesture's own ending — precisely the position the host had rejected as
   occupied — and then corrected. A visible stutter, and a moment of the pointer sitting on the
-  words it was placed to avoid, on 25-30% of Lattice's gestures. The four deictic strokes now end
+  words it was placed to avoid, on 25-30% of Feybon's gestures. The four deictic strokes now end
   on the given rest directly; `circle` keeps the withdrawal, having no ending to redirect.
 
 - **Guide gestures instead of following.** Present's Guide rung moved on every SENTENCE and had
@@ -1057,7 +1057,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   cue — the cadence rests between them, so a per-cue tally describes a population no viewer sees:
   underline 38.4% / bracket 34.2% / wash 22.0% / tap 4.8% / ring 0.6%, with the match rate
   unchanged at 83.6%. The block cadence suppresses about **one move in six**, not most of them:
-  the dominant Lattice slide is bullets and cells, where each cue genuinely is its own block.
+  the dominant Feybon slide is bullets and cells, where each cue genuinely is its own block.
 
 - **Fixed in Vetrina, found by adversarial review:** `gesture('circle')` never settled when the
   stage was destroyed mid-orbit, so its caller waited forever and held the target, its range and
@@ -1320,7 +1320,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   pinned by tests: an explicit millisecond override (the presenter's live "faster/slower", never
   persisted into the artifact) → the deck's `pace:` → the workspace preset → `natural`. So the
   workspace preset is now a DEFAULT for decks that declare nothing, not an override of one that
-  does. The value survives both export carriers (the `.lattice` envelope and the baked
+  does. The value survives both export carriers (the `.feybon` envelope and the baked
   front-matter block), the editor completes both the key and its values, and a typo is caught by a
   new `unknown-pace` lint rule rather than silently falling back to the viewer's setting — which
   is the one register whose typo is invisible on the author's own machine. The rule reads the
@@ -1572,7 +1572,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `var(--cat-N-ink, var(--cat-N-mark))`, so such a theme degrades to exactly its previous
   rendering instead of collapsing every categorical label onto `--accent`. The fallback lives at
   the consumers and **not** as a `:root` default on purpose: the **emulator's** export bundle
-  concatenates the theme *before* `base.tokens.css` (`lattice-emulator.js`, `paletteCSS +
+  concatenates the theme *before* `base.tokens.css` (`feybon-emulator.js`, `paletteCSS +
   layoutCSS`), so a default there wins on equal specificity and silently reverts every curated
   ink to its mark — measured in Chromium, `atelier`'s curated `#006D70` became the mark
   `#008386`, and `premise` fell from 4.68:1 back to the 4.25:1 this change exists to fix. The
@@ -1599,12 +1599,12 @@ headings each fold appended. A correction belongs in a new entry, never here.
 ### Fixed
 
 - **A dependency bump could never go green, because bumping a dependency made the published
-  bundle stale.** `dist/lattice-emulator.js` is the package `bin`/`main`, built by esbuild from
+  bundle stale.** `dist/feybon-emulator.js` is the package `bin`/`main`, built by esbuild from
   the repo-root source — and the source did `require('./package.json')` for the version string.
   esbuild treats that as a local relative import and inlines the **whole manifest**, so the
   committed bundle carried every declared dependency range verbatim (`pptxgenjs: "^3.12.0"` sat
   in the artifact). Editing any range therefore changed the bundle's bytes, `build:check`
-  reported `dist/lattice-emulator.js` stale, and `lint` went red on a diff no human wrote and no
+  reported `dist/feybon-emulator.js` stale, and `lint` went red on a diff no human wrote and no
   bot could repair — Dependabot cannot run `npm run build`. This is why the auto-merge landed
   one bullet above did not, in practice, land the bumps it was built for: **both** routine
   groups sat red on it (13 root updates, 25 docs updates), and only bumps confined to the
@@ -1805,7 +1805,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   with its diagram amputated; the chat's 4096-token output ceiling — sized for "tighten
   this slide", not "build me a deck" — was hit silently because nothing read
   `finish_reason`; and the model was never told it has no tools, so asked to verify with
-  `mmdc` it fabricated a test run. Now: the edit-block wrapper is `~~~lattice-edit`
+  `mmdc` it fabricated a test run. Now: the edit-block wrapper is `~~~feybon-edit`
   (a marker models never emit spontaneously — length was the fragile axis, since
   CommonMark lets a payload's own bare fence legally close a same-marker wrapper), the
   parser is line-anchored and reports `unterminated` / `fence-collision` instead of
@@ -1841,7 +1841,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   assertion the app had not earned, in the surface this release exists to make honest. It
   now returns `null` for "no answer" and reserves `[]` for a run that happened. Found by the
   adversarial trio, along with a U+2028 escape that broke the JSON-quoted bullet in the
-  system turn, an opener token with no boundary (`~~~lattice-edit-example` parsed as a live
+  system turn, an opener token with no boundary (`~~~feybon-edit-example` parsed as a live
   edit), an empty edit body that blanked a slide and reported success, a delete that ate the
   front matter of a one-slide deck, and a partial-run badge that mixed two counting units.
   Details and the full table: `engineering/decisions/2026-08-04-chat-edit-protocol.md`.
@@ -2001,7 +2001,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   already resolved to under that palette's forced light scheme, so existing a11y decks are
   byte-identical and only the dark-slide case moves. The `gitBranchLabel*` entries are gone
   from `KNOWN_BELOW_AA` and the gate holds them for real. **Scope, stated honestly:** this
-  repairs the *baked* SVG. On a Lattice slide `mermaid.css` repaints the branch chip with
+  repairs the *baked* SVG. On a Feybon slide `mermaid.css` repaints the branch chip with
   `--cat-N-fill` and its text with `--cat-on-fill`, both `!important`, so the slide already
   showed a matched pair and renders identically — verified on a rendered gitgraph in
   `indaco` light and `a11y-deuteranopia` dark. The baked values are what matters wherever
@@ -2094,7 +2094,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   and the third has no committed instance at all — the fix deck and the integration fixture are
   where the wrong bands are reproduced.
   **One committed artifact does change, and it was wrong**: the Export-to-Marp bake of
-  `lib/components/math/math/math.gallery.md` emitted 18 separators for a deck Lattice renders as
+  `lib/components/math/math/math.gallery.md` emitted 18 separators for a deck Feybon renders as
   16 slides, so the exported Marp deck carried a phantom slide. The shared parser removes it —
   17 separators, and the baked deck now re-renders to the same 16 sections as the original. That
   is an export-pipeline byte change and is called out for sign-off rather than folded in quietly:
@@ -2173,7 +2173,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   policy. A `scope` is whatever a path needs to read a token for one slide — the resolved
   band on the PDF path, the `<section>` element in the preview — which is the only real
   difference between the two. That made the deletion #1332 named as its own acceptance
-  test possible: **`data-lattice-slide-bake` is removed**, along with `SLIDE_BAKE_ATTR` /
+  test possible: **`data-feybon-slide-bake` is removed**, along with `SLIDE_BAKE_ATTR` /
   `stampSlideBake` and the qualifier on all nine pinned selectors in
   `themes/{onyx,concrete,a11y-base}.css`. The marker existed only to announce which
   granularity a render had used, and both paths now bake per slide. The texture polarity
@@ -2216,7 +2216,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   baked SVG. Reaches the Studio/Playground, marp-vscode, and — through `lib/core/marp-bundle.js` —
   Export-to-Marp. #1332
 - **A deck-wide `class:` token now reaches the transforms on slides that name their own
-  `_class:`.** A Lattice `<section>` carries the class information twice — `data-class="<raw
+  `_class:`.** A Feybon `<section>` carries the class information twice — `data-class="<raw
   _class: payload>"` (marp-core's contract) and then `class="<resolved list>"`, with the deck-wide
   `class:` register, `form`, the default component, `finish-*` and `mode-*` merged in. An
   unguarded `/class="([^"]*)"/` matches leftmost, so it read the raw directive payload and every
@@ -2332,7 +2332,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   marp-cli render rather than reasoned about: `marp --pdf` and `marp --pptx` carry **no engine code
   at all** (every PDF stream decompressed; all 81 PPTX entries searched), while `marp --html` inlines
   **~852 KB of engine stylesheet** into the output file — the runtime JS stays external, so it is the
-  stylesheet alone. `--pptx-editable` is marked UNMEASURED rather than assumed. Lattice's output exception is written for assets *Lattice's own export pipeline*
+  stylesheet alone. `--pptx-editable` is marked UNMEASURED rather than assumed. Feybon's output exception is written for assets *Feybon's own export pipeline*
   embeds; a marp-cli render is not that, so on a literal reading publishing a `marp --html` file
   conveys engine object code outside the exception — via the exact workflow the kit ships to enable.
   The notice now states that precisely instead of reassuringly. **The grant itself is unchanged:**
@@ -2341,7 +2341,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `engineering/decisions/2026-08-04-marp-render-output-exception.md`. That note also corrects where
   the gap actually is — §Limits (a) excludes assets distributed "other than inside a rendered deck",
   and a `--html` file *is* a rendered deck, so (a) never bites; the exclusion comes from the Grant's
-  "as embedded by Lattice itself" and from §Limits (c), since Marpit rewrites every selector on the
+  "as embedded by Feybon itself" and from §Limits (c), since Marpit rewrites every selector on the
   way in — and records, logged rather than fixed (off-path, and it alters
   exported-artifact bytes), that the **Export-to-Marp bundle ships Mermaid, the KaTeX faces and five
   OFL font families with no `LICENSE`, no `NOTICE` and no license texts at all** — the same defect
@@ -2401,8 +2401,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   verified to fail 12 of its 14 frame-chrome assertions against the pre-fix CSS. **Six** elements
   were affected, not the three an empirical probe-deck sweep found. `.illegible-tab` was caught by
   reading the source; the adversarial trio caught two more after the first cut of the exclusion list
-  had already shipped without them — `.lat-split-rail`, which docks at section level whenever a
-  split run has no footer Cell, and `.lattice-bg`, the worst of the set: on the `image` layout's
+  had already shipped without them — `.fey-split-rail`, which docks at section level whenever a
+  split run has no footer Cell, and `.feybon-bg`, the worst of the set: on the `image` layout's
   `spotlight` and `statement` compositions the photo panel collapsed to `height: 0` and **the
   photograph disappeared entirely**. The `clean` default composition re-declares `position:
   relative` itself and is immune, which is exactly what hid it. Because a list that rots is how this defect happened in the first place (`.overflow-tab`
@@ -2412,9 +2412,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   fails, and so does an excluded name nothing positions any more. That gate guards the *known* set;
   the check that finds the *unknown* is empirical and lives in the render tier — toggle `.finish`
   off and on and assert no direct child of any section changes its computed position. No list, real
-  cascade, and it is what catches `.lattice-bg`. The cause-removing
+  cascade, and it is what catches `.feybon-bg`. The cause-removing
   alternative (`.backdrop { z-index: -1 }`, deleting the list outright) was built and rendered and
-  **fails**: a Lattice `section` does not reliably form a stacking context — `isolation` computes
+  **fails**: a Feybon `section` does not reliably form a stacking context — `isolation` computes
   `auto` on `math` and `title` — so the backdrop escapes behind the section's own opaque background
   and the finish vanished on a shipped slide. See
   `engineering/decisions/2026-08-04-finish-stacking-displaces-frame-chrome.md`.
@@ -2444,14 +2444,14 @@ headings each fold appended. A correction belongs in a new entry, never here.
   - **The engine's public door** — `render()` in `lib/engine/index.js`, where callers hand it raw
     source. Only a *string* argument is touched, so a caller passing a Buffer or an object still
     gets its old loud `TypeError` rather than a silent render of `[object Object]`.
-  - **The CLI read** — `lattice-emulator.js`, the one that actually fixes #1349, because it calls
+  - **The CLI read** — `feybon-emulator.js`, the one that actually fixes #1349, because it calls
     `resolvePalette` *outside* `render()`. And **the deck linter's read** — `tools/lint-deck.js`,
     which gave a Windows author *different advice for identical content* (a CRLF copy of
     `examples/a11y.md` silently dropped a `verbose-eyebrow` finding; a lone-CR copy invented a
     `title-incomplete` one).
   - **`resolve-palette.js` itself**, which normalizes its own input rather than growing another
     `\r?`.
-  - **Three Studio ingests** — deck import (`openImportedDeck`, both `.md` and `.lattice`),
+  - **Three Studio ingests** — deck import (`openImportedDeck`, both `.md` and `.feybon`),
     workspace-backup restore (`importStudioState`), and a component skeleton from an asset zip
     (`unpackBundle`). These call one named `normalizeSourceText`
     (`docs/src/lib/normalize-source-text.ts`) rather than repeating an inline `.replace`.
@@ -2470,7 +2470,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   six, and its replacement claimed to be "the ONE function in `docs/src`" while
   `compose/deck-source.ts` had been doing the same job since #1170 (now delegating, HARD RULE #15).
   The gate also caught the one boundary a reviewer could previously delete with the whole suite
-  still green: `lattice-emulator.js`.
+  still green: `feybon-emulator.js`.
 
   **A UTF-8 BOM is fixed too, and it was worse than the bug this started from.** Notepad,
   PowerShell `>` / `Out-File` and Visual Studio emit one alongside CRLF, and it defeats the same
@@ -2529,7 +2529,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   a box whose only content is generated; KaTeX's invisible `.katex-mathml` mirror no longer
   qualifies as one (23 boxes, a 955px phantom rect each); and `sweepOverflowMarkers` now clears
   the reader class too, which its own "EXHAUSTIVE by contract" docstring had been wrong about.
-- **`lattice-emulator.js` prints a second channel: `⚠ CONTENT CLIPPED`** for slides that lose
+- **`feybon-emulator.js` prints a second channel: `⚠ CONTENT CLIPPED`** for slides that lose
   content inside a clipping box WITHOUT exceeding the frame — an ellipsed footer, a line-clamped
   card, a sheared panel head. The export had been tagging these for the reader without telling
   the author, so the only person who could fix it was the only person not informed.
@@ -2833,7 +2833,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   divider and the feedback button its tail was missing, the full header lost a trailing separator
   that separated nothing (every control after it is compact-only), and the tablet's "Send feedback"
   row is gone from the ⋯ menu now that the header offers it in one tap. Tablet needed the room:
-  the extra button pushed the ⋯ Menu clean off an 820px viewport, so the "Lattice" wordmark beside
+  the extra button pushed the ⋯ Menu clean off an 820px viewport, so the "Feybon" wordmark beside
   the brand mark is now **desktop-only** — the mark and its chevron already say "brand, and it
   opens", and the words return at 1100px. That reclaims 64px against the 44px the button costs, so
   every width below desktop nets +20px: at 1024px the deck title reads 87px wide, against 67px
@@ -2847,8 +2847,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   at 640–699px the phone's full header rendered it before and no longer does — the tightest header
   in the system, so it gains the 64px too.
 
-- **The Mermaid subgraph box now has rounded corners and Lattice's node padding.** A subgraph is a
-  containment surface — the role a Lattice card plays — and it was the one such surface in the
+- **The Mermaid subgraph box now has rounded corners and Feybon's node padding.** A subgraph is a
+  containment surface — the role a Feybon card plays — and it was the one such surface in the
   system still drawn with square corners. `border-radius` does nothing to an SVG `<rect>`, and
   Mermaid writes no `rx` for a flowchart cluster, so the corner comes from a CSS `rx`/`ry` geometry
   property in `mermaid.css`; because the mmdc-produced SVG is embedded inline in the exported HTML,
@@ -3193,7 +3193,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
     they diverge.
 
 - **Generated SVG ids are scoped to their slide, so a preview and an export of the same slide are
-  the same bytes.** A chart's `<title>`/`<desc>` wiring (`lat-svgt-N`) and its `<defs>` gradients
+  the same bytes.** A chart's `<title>`/`<desc>` wiring (`fey-svgt-N`) and its `<defs>` gradients
   (`pie-wedge-N`, `radar-area-N`, `chart-spine-N`, `gantt-fill-*-N`, `q-tint-N`) were numbered from
   the start of whatever document was being rendered — so the same chart was `-1` previewed alone and
   `-3` inside its deck. Nothing announced or painted wrongly (each document wires itself correctly,
@@ -3261,7 +3261,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `slideHasOwnColorMode` guard off the shared `COLOR_MODE_TOKENS` list (`lib/core/color-mode.js`):
   a slide leaves the deck's scheme only by naming its OWN `dark` / `light` token — a component
   class is not on the color axis. `print` is untouched: the emulator deliberately bakes deck-wide
-  print even where the engine drops the class, and the texture pins' `data-lattice-print` marker
+  print even where the engine drops the class, and the texture pins' `data-feybon-print` marker
   is built around that. Caught by `examples/seven-steps-problem-to-code.md`, which was the only
   committed deck combining a dark color-mode with a Mermaid fence — so no other committed artifact
   changes, and nothing on the static-bake path had ever asserted a scheme. It does now:
@@ -3297,7 +3297,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   before the closing `</defs>` (so the common prefix is 15,534 of the previous 15,546 bytes: only
   that closing tag moves). The new patterns carry no `<style>`,
   so they keep the literal-hex, iOS-safe property of the a11y sets. The pins are gated on a new
-  `data-lattice-print` document marker: the emulator BAKES each diagram's label ink for the band it
+  `data-feybon-print` document marker: the emulator BAKES each diagram's label ink for the band it
   renders, CSS repaints the chip but never that baked ink, and on a print render a per-slide
   `_class` replaces the deck's `class: print` — so an ungated pin put baked print ink on a pinned
   dark chip at 2.7:1. With the guard, `--print` output is pixel-identical to before this change.
@@ -3313,7 +3313,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   ink and chip are both deck-wide there and already agree. A per-section chip broke that agreement:
   a real `marp-cli` render of an Export-to-Marp bundle went from 17.14:1 to **1.55:1**.
 
-  So the guard is now a POSITIVE marker rather than a print guard. `data-lattice-slide-bake` is
+  So the guard is now a POSITIVE marker rather than a print guard. `data-feybon-slide-bake` is
   stamped per section by the emulator exactly when it bakes ink PER SLIDE, and the pins require it.
   Absent it they stand down — which is correct for `--print` (deck-wide print ink) AND for every
   runtime path (deck-wide ink baked from slide 1), a case a negative print guard could not express
@@ -3516,12 +3516,12 @@ headings each fold appended. A correction belongs in a new entry, never here.
   development-frozen. What does **not** carry over: the Drawing Board's per-deck **chat
   history**, which lived in its own IndexedDB store. Everything else is either shared already
   or unaffected — **library assets (themes, components, finishes) are untouched**, because the
-  Studio reads the very same `lattice-workbench` IndexedDB store the Workbench wrote to; that
+  Studio reads the very same `feybon-workbench` IndexedDB store the Workbench wrote to; that
   name is user data and deliberately does not change. Any decks left in the Drawing Board's
-  `lattice-drawing-board` store are **not deleted** — the removal drops no stores, and the
+  `feybon-drawing-board` store are **not deleted** — the removal drops no stores, and the
   origin's IndexedDB outlives the page that wrote it. Be aware, though, that **there is no
   in-product way to get those decks back out**: no importer shipped, so recovering one means
-  reading the store by hand (DevTools → Application → IndexedDB → `lattice-drawing-board` →
+  reading the store by hand (DevTools → Application → IndexedDB → `feybon-drawing-board` →
   `decks` → the `source` field) or waiting for an importer to be built. If you have decks there
   and want them, say so — the data is intact and an importer can still be written against it.
   Two smaller capabilities retire with the
@@ -3562,7 +3562,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **The Studio's Architect chat now argues from the same facts the Coach shows, and stops
   re-buying its own prompt every turn.** The chat sent a persona plus the bare deck; it now also
-  carries the **Lattice primer** (every layout, its variants, slot contracts, and an authoring
+  carries the **Feybon primer** (every layout, its variants, slot contracts, and an authoring
   skeleton — so the model stops guessing `_class` names), the **live deterministic assessment**
   (the engine scorecard's grade and its findings, the same ones the Coach panel renders), and the
   **presentation canon** retrieved for those findings. The grounding is split at one seam: a static
@@ -3631,7 +3631,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Ligatures are off wherever the mono face carries a literal — `<!--` rendered as an arrow.**
   `--font-mono` is JetBrains Mono, which ships programming ligatures on by default (`liga` +
   `calt`), and nothing in the engine turned them off. Those features rewrite the **glyphs**, not
-  the characters, so a slide documenting Lattice's own syntax showed `<!-- _class: kpi -->` as
+  the characters, so a slide documenting Feybon's own syntax showed `<!-- _class: kpi -->` as
   arrow-glyph soup — **a reader could not retype what they saw.** A deck that teaches syntax and
   then lies about it is worse than one that omits it. `lib/base/base.elements.css` now sets
   `font-variant-ligatures: none` on `code`, `pre`, `marp-pre`, `kbd` and `samp`. This is the
@@ -3653,7 +3653,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   pair a descendant asking for `font-variant-ligatures: normal` could never get them back. Found by rendering `dist/marp-kit/Sample-Deck.md` through real marp-cli and reading the
   slide; verified fixed the same way, with the literal surviving into the PDF text layer.
 
-- **Math is renderer-agnostic — MathJax is styled, not just tolerated.** Lattice prefers KaTeX and
+- **Math is renderer-agnostic — MathJax is styled, not just tolerated.** Feybon prefers KaTeX and
   still defaults to it, but marp-core typesets with MathJax, and every math layout gated its hero
   equation on `p:has(> .katex-display)` — a selector that can never match a MathJax render. The
   result was not a metric difference, it was a layout that never engaged: a postage-stamp equation
@@ -3705,8 +3705,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **`dist/marp-kit/` — copy the folder, open VS Code, start editing.** No export, no build step,
   nothing to install. `npm run build` generates it like every other `dist/` artifact and
-  `build:check` fails when it goes stale. 48 files, 5.1 MB: `lattice.min.css`, `cuoio.min.css` and
-  a dark palette beside it, `lattice-runtime.min.js`, `mermaid-v11.min.js`, **37 fonts**, a
+  `build:check` fails when it goes stale. 48 files, 5.1 MB: `feybon.min.css`, `cuoio.min.css` and
+  a dark palette beside it, `feybon-runtime.min.js`, `mermaid-v11.min.js`, **37 fonts**, a
   `marp.config.cjs`, a `.vscode/settings.json`, a README, `NOTICE.md` + `LICENSE`, and
   **`Sample-Deck.md`** — a 13-slide deck that documents its own authoring, committed alongside its
   rendered PDF (HARD RULE #9) so the artifact a recipient sees is reviewable in the diff.
@@ -3727,7 +3727,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
     machine), scripts loaded **last** (Marp emits raw HTML inline in document order, so a
     `<script>` at the top lands inside slide 1 and runs before the other slides exist), and
     **`class: dark`, not `color-mode:`**, for dark mode — `class:` is Marp's own key and stamps
-    every slide, while Lattice's richer deck registers are read from a block only the full export
+    every slide, while Feybon's richer deck registers are read from a block only the full export
     writes, so in a hand-authored deck they do nothing. The README said the opposite.
   - **The quote slide was authored against the wrong contract and did not render as a quote at
     all.** `quote` takes a `blockquote` plus a following attribution paragraph; the slide used an
@@ -3764,7 +3764,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
     and `progress` — a single-subject chart — in place of the radar.
   - `tools/build-marp-kit.js` held a THIRD private copy of a shared constant (`^4.3.1`) while the
     same commit was fixing two others; it now imports `MARP_CLI_RANGE`. The README no longer claims
-    the range is "what Lattice tests against" — this project runs no automated test against
+    the range is "what Feybon tests against" — this project runs no automated test against
     marp-cli at all, which is the honest thing to say.
   - `test/unit/tools/marp-kit.test.js` locks the failures that are SILENT: a missing font falls
     back to system serif, a dropped `html: true` prints the script tags as text, a minifier that
@@ -3781,7 +3781,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   steps before `withRuntimeScripts` is reached — `appendAutoGlossary` → `localizeAssets` →
   `liftImageBgImages` → `bakeSplits` → `localizeFrontMatter` — and `lib/core/marp-fidelity.js`
   names the mechanism with a coverage value called `baked` ("the export rewrites the SOURCE").
-  It already rewrites a Lattice-only front-matter key: `split: headings` comes out as
+  It already rewrites a Feybon-only front-matter key: `split: headings` comes out as
   `split: rule` with a literal `---` inserted. The conclusion survives — nothing lowers the
   *directive* vocabulary, so `_class` → `layout` still breaks the Marp render — but the reason is
   now true and the work is smaller: **finish the lowering that ships**, don't build a new one.
@@ -3800,13 +3800,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (`test/integration/parity/` ships 14 files) and flagging it made the backlog an instruction to
   delete accurate docs; and an `OVERRIDES` pin could not protect a file from a drift signal, so
   `ci.yml` printed a "this is a keep" reason beneath its own REWRITE verdict. Two genuine dead
-  references surfaced and were fixed (`lattice-emulator.js`, `examples/chart-theme-gallery/`).
+  references surfaced and were fixed (`feybon-emulator.js`, `examples/chart-theme-gallery/`).
   §5b's `dist/` copy-paste kit is also recorded as a **full manifest** rather than a gesture —
   it previously named the CSS, themes and runtime but omitted the third-party resources, which
   are what decide whether a copied folder works or silently renders bare: `mermaid-v11.min.js`
-  and `dist/fonts/*` (referenced `url(fonts/…)`-relative from `lattice.css`, so a kit without
+  and `dist/fonts/*` (referenced `url(fonts/…)`-relative from `feybon.css`, so a kit without
   them falls back to system serif — the #1256 title-slide defect). All assets are the **minified**
-  builds already in `dist/` — `lattice.min.css` 564 KB vs 1.34 MB and `lattice-runtime.min.js`
+  builds already in `dist/` — `feybon.min.css` 564 KB vs 1.34 MB and `feybon-runtime.min.js`
   466 KB vs 3.23 MB, a 7× difference on the file a recipient loads — keeping their `.min` names
   rather than renaming them away as the export bundle does, so someone grabbing files by hand can
   see what they took. (Minification is safe only because `tools/minify-css.js` preserves the
@@ -3853,10 +3853,10 @@ headings each fold appended. A correction belongs in a new entry, never here.
   vocabulary LFM **borrowed** from Marpit (203), the marp-vscode live-preview
   compatibility tax (293, incl. 237 decks' `marp: true` key), and frozen history plus porting
   provenance (126). Fixed: the shipped CLI's own header called itself a "Marp-faithful HTML
-  renderer" for "lattice.css (**written for Marp**)" and told end users to run Marp CLI instead;
+  renderer" for "feybon.css (**written for Marp**)" and told end users to run Marp CLI instead;
   the docs-site engine loader chain (`load-engine.ts` → `prefetch-engine.ts` → the landing,
   Playground, and Drawing Board pages) called the owned bundle "the marp render engine";
-  `design/design-principles.md` and `lib/engine/css.js` attributed `data-lattice-pagination` to
+  `design/design-principles.md` and `lib/engine/css.js` attributed `data-feybon-pagination` to
   Marp CLI (it is emitted by `lib/engine/slides.js`; Marpit's own attribute is
   `data-marpit-pagination`, which appears nowhere here); `design/forms.md`,
   `lib/core/resolve-finish.js`, and a shipped `examples/sketch.md` slide cited a third render
@@ -3962,7 +3962,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   **It is a setting, not a deck key**: the same source is previewed, exported, and printed,
   and those want three different answers, so it belongs to the render target (the reasoning
   that retired `autosplit:` a day earlier). Choose it with `--overflow-marker=<level>` on
-  `tools/export-marp.js` for one export, `LATTICE_OVERFLOW_MARKER` for every export from a
+  `tools/export-marp.js` for one export, `FEYBON_OVERFLOW_MARKER` for every export from a
   checkout, or — in the Studio — the new **Share → Marp bundle** pre-export step (the same
   options step PDF, Webpage, Print and Image set already have), which starts from a new
   Workspace setting beside the PDF page format. **`off` is per-export only**: a standing
@@ -3971,9 +3971,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   travels in the bundle's own generated settings block — never front matter — so a re-export
   cannot silently inherit the previous export's choice. A stray `overflow-marker:` in a deck
   is flagged by `lint:deck`. `export-marp` also prints the policy in effect and says plainly
-  that it did not render and therefore did not measure overflow, naming `lattice-emulator.js`
+  that it did not render and therefore did not measure overflow, naming `feybon-emulator.js`
   as the command that does. **Every export path honors the setting**, including
-  `lattice-emulator.js` (PDF / PNG / PPTX / HTML / `--fluid` / `--player`), which takes
+  `feybon-emulator.js` (PDF / PNG / PPTX / HTML / `--fluid` / `--player`), which takes
   the same `--overflow-marker` flag — a setting the primary export ignored would not have
   been a setting. Its default is unchanged in effect (a delivered PDF still carries no red
   QA ring) and the overflow warning on stderr is unconditional at every level.
@@ -4063,7 +4063,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   stayed in the body below the hairline. Under `headline: center`, two otherwise-identical chart
   slides therefore disagreed: the one with a speaker note centered its heading and left-pinned its
   subtitle. The common trigger is a note — as its raw `<!-- … -->` comment node, *not* the
-  `<aside class="lattice-notes">`, which does not exist yet when the masthead lift runs (notes are
+  `<aside class="feybon-notes">`, which does not exist yet when the masthead lift runs (notes are
   materialized after render). Prose or raw HTML above the heading did the same. The extractor now
   anchors at the offset the heading vacated — the string equivalent of the DOM kernel's
   `h2.nextElementSibling`, which was always immune, so this was also a live HARD RULE #1 engine↔web
@@ -4229,7 +4229,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   set, added after an inversion review showed the other structural assertions iterate the registry
   and so stayed green when a fact was deleted outright.
 
-- **`paginate: skip` and `paginate: hold` were silently downgraded to `false`.** Lattice numbers
+- **`paginate: skip` and `paginate: hold` were silently downgraded to `false`.** Feybon numbers
   every slide — the counter advances on every section, so a hidden slide still holds its place and
   the next visible one reads its true position — and treats visibility as the only per-slide choice.
   Marp's `skip` (drop the slide from the count) and `hold` (show a number without advancing it) are
@@ -4270,7 +4270,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (3) The bake ran after `bakeSplits`, so a `split: headings` image slide with two top-level
   headings lost the lift entirely — its `_class` and its `![bg]` ended up in different parts. It
   now runs on the unsplit body, where the engine lifts. (4-6) Three parity breaks, two of them in
-  the STRING half: `wrapImageText` removed only the first `.lattice-bg` (flipping the composition
+  the STRING half: `wrapImageText` removed only the first `.feybon-bg` (flipping the composition
   mirror between renderers on a two-`![bg]` slide) and gated on `/\bimage\b/`, which matches
   `image-hero` where the CSS does not; the DOM half counted a comment node as prose.
 
@@ -4340,7 +4340,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `file://` is how both a double-clicked `<name>.html` and marp-cli's own PDF conversion load the
   deck. So a `class: dark` deck exported light, with no logo and an empty masthead. The export now
   BAKES the front matter into the document as an inert
-  `<script type="application/lattice-front-matter">` block and the runtime reads it from the DOM
+  `<script type="application/feybon-front-matter">` block and the runtime reads it from the DOM
   (`lib/core/deck-front-matter.js`), which removes the network from the path instead of
   translating axis by axis: the payload is the raw YAML, so the runtime's existing readers parse
   the same string they used to fetch. Measured on a `file://` open with default Chrome flags:
@@ -4524,7 +4524,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   the climbing module counter moved the real ids aside by accident. On the multi-render surfaces the
   fix exists for (the Studio preview, the Playground, the overview grid) that accidental escape is
   gone. `resetRenderIds(source)` now probes the render's source and, when it finds a minting family
-  named there, shifts the whole id namespace behind `lat-r<N>-`, N chosen as `max(existing) + 1` —
+  named there, shifts the whole id namespace behind `fey-r<N>-`, N chosen as `max(existing) + 1` —
   free by construction rather than by a loop that could return its own last untested candidate,
   which is how `svgA11yNames.uniquePrefix` was broken once before. The probe reads the DECODED id
   space too, since `id="pie&#x2d;wedge-1"` parses to exactly the id about to be minted. **A deck that
@@ -4535,8 +4535,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **Every slide in the Studio printed "1" as its page number.** The engine was right; the caller
   was throwing away the context it needed. The engine derives a slide's number from its ORDINAL
-  POSITION among the sections of the document it parses (`lattice_directives_apply` in
-  `lib/engine/slides.js` counts sections, then stamps the count as `data-lattice-pagination-total`),
+  POSITION among the sections of the document it parses (`feybon_directives_apply` in
+  `lib/engine/slides.js` counts sections, then stamps the count as `data-feybon-pagination-total`),
   so a document holding ONE slide is always "1 of 1" — and all three Studio preview surfaces sliced
   the active slide out of the deck and rendered it alone (the editor preview, Present, and the
   Present slide-overview grid, where every tile read "1"). There is no offset to hand the engine —
@@ -4726,7 +4726,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   you want on the shelf is not the name you want on the slide: "Board pack — Q4 FY26
   (final)" belongs in the switcher and the export filename, not in 90pt across the title
   slide. Setting `title:` in the deck's front matter now names the deck everywhere the
-  Studio names it (switcher, header, ⌘K, Share, the `.md` / `.pdf` / `.lattice` filenames,
+  Studio names it (switcher, header, ⌘K, Share, the `.md` / `.pdf` / `.feybon` filenames,
   and the pre-paint shell on reload) while the cover slide keeps its own heading.
   Set it from **Deck setup → Look → Deck name**; blank clears it and heading derivation
   resumes. Precedence is `title:` → first heading → the deck's creation label, so a deck
@@ -4902,7 +4902,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Charts rendered unstyled in the Marp VS Code preview — the `:is(section…)` distribution now
   runs at BUILD time, not just at export.** The previous fix rewrote only the stylesheet copied
   INTO an exported bundle, which left the manual marp-vscode recipe untouched: point
-  `markdown.marp.themes` straight at `dist/lattice.css` (as this repo's own `.vscode/settings.json`
+  `markdown.marp.themes` straight at `dist/feybon.css` (as this repo's own `.vscode/settings.json`
   does) and every leading-`:is()` rule was still dead to marp-core's selector scoper — measured
   against real marp-core, **835 dead selectors across 518 declaration blocks**, in two populations:
   the chart bucket (roadmap, gantt, radar, quadrant, matrix-grid, kanban, progress, timeline-list,
@@ -4910,13 +4910,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Mermaid diagram internals**. Only the first is visible without a diagram on the slide, which is
   why this was first reported as "only the charts are broken" — that framing predated measuring the
   second population and was wrong. `tools/build-css.js` now pipes
-  the assembled bundle through `distributeLeadingIs`, so `lattice.css`, `lattice.min.css`, the
-  `lattice-default` pair and `dist/themes/*` all ship scopable; the export-time pass is now an
+  the assembled bundle through `distributeLeadingIs`, so `feybon.css`, `feybon.min.css`, the
+  `feybon-default` pair and `dist/themes/*` all ship scopable; the export-time pass is now an
   idempotent no-op. Source keeps the readable dual-surface head — only the artifact is rewritten.
   The scan also became comment-aware, which fixed a second miss (a rule sitting directly after a
   doc comment wasn't at a recognized rule boundary, so 151 survived the first pass) and removes the
   risk of reflowing comment prose that merely discusses `:is(…)`. **Blast radius worth stating:
-  the distributed form is larger — `dist/lattice.min.css` grows ~3.0% (546,666 → 563,221 bytes) and
+  the distributed form is larger — `dist/feybon.min.css` grows ~3.0% (546,666 → 563,221 bytes) and
   ships that way to npm, the docs site, and every `<link>` consumer. Cascade-identical (every arm is
   equal specificity — verified, 0 exceptions across 491 rules), but not free.
 
@@ -4925,7 +4925,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   scale of it: split panels flattened into raw markdown, the matrix grid printed literal
   `[x]`/`[-]`/`[ ]` text, the premise ledger collapsed, every slide fell back to system
   serif/sans, and the closing slide carried a visible
-  `<script src="lattice-runtime.min.js"></script>`. Each cause was independent:
+  `<script src="feybon-runtime.min.js"></script>`. Each cause was independent:
   (a) **the runtime never loaded.** marp-core defaults to `html: false`, which *escapes* raw
   HTML — so the two `<script>` tags the bundle appends to the deck came out as text and every
   transform-driven component rendered flat. The generated `marp.config.cjs` now sets
@@ -4933,7 +4933,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   engine, which has always parsed with `html: true`.
   (b) **~835 CSS rules were dead in any Marp render.** marp-core scopes a theme rule off its
   leftmost compound: a literal leading `section` is the slide, anything else is a slide
-  *descendant*. Lattice's dual-surface `:is(section.x, figure.x)` head therefore scoped to a
+  *descendant*. Feybon's dual-surface `:is(section.x, figure.x)` head therefore scoped to a
   slide-inside-a-slide and matched nothing — taking out the entire chart bucket (matrix-grid,
   roadmap, gantt, kanban, radar, quadrant, funnel, piechart, progress, map, timeline-list,
   word-cloud) plus the shared `:is(section, figure)` Form layer. Our own engine has always
@@ -4941,9 +4941,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (`lib/core/leading-is.js`) and the export bakes it into the CSS it ships, since marp-core
   cannot be patched. (This shipped as an export-only rewrite and that was incomplete — the
   build-time follow-up above supersedes it and DOES change every shipped stylesheet.)
-  (c) **no fonts shipped.** `lattice.css`'s `@font-face` srcs are stylesheet-relative
+  (c) **no fonts shipped.** `feybon.css`'s `@font-face` srcs are stylesheet-relative
   `url(fonts/…)`, and the bundle carried the stylesheet without the directory, so all 37 faces
-  404'd. The bundle now ships `fonts/` beside `lattice.css`, derived from the `url()` refs in
+  404'd. The bundle now ships `fonts/` beside `feybon.css`, derived from the `url()` refs in
   the stylesheet itself so the supply cannot drift from what the CSS asks for.
   (d) **engine-only transforms never ran on the Marp route.** `premise` (now
   `lib/core/premise.js` `applyToDom`) and matrix-grid's bracket-marker cells (now the shared
@@ -5069,7 +5069,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **The emulator read `size:` two ways, and both were narrower than the linter's — so the split
   gate could be sent to the wrong box.** Two divergences, both found by adversarial review, both
   landing on the gate that decides pagination from geometry. (a) Two of the four front-matter
-  readers in `lattice-emulator.js` matched `/^---\n/`, **LF only**, while lint and the other two
+  readers in `feybon-emulator.js` matched `/^---\n/`, **LF only**, while lint and the other two
   already used `\r?\n`: a deck saved with CRLF endings had front matter the marpit engine parsed
   fine, so the engine stamped `data-family="tall"` for `size: story` while the emulator saw no
   front matter at all, defaulted to `hd`, and rendered tall-family CSS into a 1280×720 landscape
@@ -5092,7 +5092,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 ### Changed
 
 - **Auto-split runs unasked at every non-landscape @size.** `autosplit: on` was opt-in, and
-  `lattice-emulator.js` said why in its own comment: *"Default-on is a later decision, once
+  `feybon-emulator.js` said why in its own comment: *"Default-on is a later decision, once
   the catalog is audited."* That audit is done; the directive itself is retired above, so
   this is what the catalog evidence bought. Rendering one gallery slide per family-reflowing
   component at every registered @size, split off against split on, counting **components**
@@ -5127,7 +5127,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **Auto-split ignored a collection that overflowed SIDEWAYS, so members ran off the right
   edge and were lost from the export.** `canSplit` (the measured pass's veto,
-  `lattice-emulator.js`) keyed on vertical spill alone. `list-steps` at `size: square` is the
+  `feybon-emulator.js`) keyed on vertical spill alone. `list-steps` at `size: square` is the
   reproduction: its `<ol>` is `display:flex; flex-direction:row`, and six steps want **1291px
   in a 972px track** with `scrollHeight === clientHeight` — zero vertical overflow. Step 06
   rendered entirely off the frame and step 05 was sliced mid-word, on a component declaring
@@ -5338,17 +5338,17 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Cloudflare Pages is PR previews), so a previous deploy's hashed asset is gone. A page that already
   loaded is fine, but a tab left open — the ordinary case on iOS, where Safari restores tabs from
   memory without re-navigating — hits a 404 the first time it lazy-loads something. `React.lazy`
-  rejected, the `ErrorBoundary` said *"Lattice Studio hit an unexpected error … Try again"*, and the
+  rejected, the `ErrorBoundary` said *"Feybon Studio hit an unexpected error … Try again"*, and the
   retry could not help: **measured, a retry issues zero further requests**, because the browser's
   module map caches the rejection for the document's lifetime and `React.lazy` replays it. A failed
   import is unretryable for every cause, which is why the card now offers exactly one action.
-  It says only what is observable — *"Lattice couldn't load part of the app. Reload to continue."* —
+  It says only what is observable — *"Feybon couldn't load part of the app. Reload to continue."* —
   and **never claims a deploy happened**: a 404, a 403, a 500 and being OFFLINE reject with
   byte-identical text in both engines, so asserting a cause tells a user in a tunnel a falsehood, on
   a surface this PWA explicitly supports. When `navigator.onLine` is false it says so and asks for a
   reconnect first. The same treatment reaches the paths that never touch an error boundary: Share's
   twelve export rows funnel through one catch that used to echo the engine's raw text (leaking a
-  hashed asset URL into user-facing copy), the PDF build blamed the deck, and the `.lattice` import
+  hashed asset URL into user-facing copy), the PDF build blamed the deck, and the `.feybon` import
   blamed the user's file. Detection (`docs/src/lib/chunk-load.ts`) stays narrow — a module that loads
   and then throws is a real bug and still gets the recoverable card. **No background version polling
   and no proactive "new version" toast:** navigations are network-first so a reload always gets the
@@ -5395,14 +5395,14 @@ headings each fold appended. A correction belongs in a new entry, never here.
   once the subtree is pruned.
 
 - **The Playground's returning-visitor first paint would have rendered unstyled.**
-  `snapshot-cache.js` synthesized a `<div class="lattice">` wrapper instead of
+  `snapshot-cache.js` synthesized a `<div class="feybon">` wrapper instead of
   mirroring the live container, so the CSS captured alongside it — scoped
-  `article.lattice > section` — matched nothing on replay. Its test asserted the `<div>`
+  `article.feybon > section` — matched nothing on replay. Its test asserted the `<div>`
   shape and passed, which is why the miss went unnoticed.
 
 - **Split-run chrome detection over-matched.** The class-based check tested a substring
   of serialized outer HTML, so `tile-progress-legend` / `foo-tile-progress` /
-  `lat-split-rail-x` all counted as chrome (a `-` is a word boundary), and any block
+  `fey-split-rail-x` all counted as chrome (a `-` is a word boundary), and any block
   merely *containing* a rail did too — which, since the rail docks inside
   `.cell-footer`, silently reclassified every footer cell and moved trailing notes. Now
   matches the element's own open tag on whole class tokens.
@@ -5489,17 +5489,17 @@ headings each fold appended. A correction belongs in a new entry, never here.
   assertion — the old roster/doc regex was so over-escaped it matched every string,
   including agents that don't exist.
 
-- **The deck container is an `<article class="lattice">`, not a `<div>`.** A deck is a
+- **The deck container is an `<article class="feybon">`, not a `<div>`.** A deck is a
   self-contained composition, which is what `<article>` means; the `<main>` landmark
   stays the document shell's job, because `<main>` says *where* the primary content is
   and `<article>` says *what it is*. `lib/engine/css.js` moves in lockstep — the
-  scaffold's geometry rules and `packSelector` both emit `article.lattice > section`,
+  scaffold's geometry rules and `packSelector` both emit `article.feybon > section`,
   preserving the `(0,1,2)` specificity that has to beat the preview frame's
-  `.lattice > section` sizing rule (`article` is a type selector exactly like `div`, so
+  `.feybon > section` sizing rule (`article` is a type selector exactly like `div`, so
   the specificity is unchanged). Exported PDF pages are pixel-identical to before.
   Four consumers outside the engine needed the same edit in lockstep, one of which
   would have failed silently and expensively: the Studio's player export strips the
-  `div.lattice > ` prefix to un-scope deck CSS, and a missed edit there ships the full
+  `div.feybon > ` prefix to un-scope deck CSS, and a missed edit there ships the full
   stylesheet with **none** of it matching — a `.html` export of raw unstyled Markdown.
 
 ### Fixed
@@ -5527,11 +5527,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   labeled with the diagram's type ("Flowchart", "Sequence diagram", …) read from the
   source; an authored name is never overwritten. A type is a floor, not a description —
   `accTitle:`/`accDescr:` remain the way to say what a diagram *means*. Verified on a real
-  mermaid render: `<svg aria-label="Flowchart" id="lattice-mmd-1" …>`.
+  mermaid render: `<svg aria-label="Flowchart" id="feybon-mmd-1" …>`.
 
 - **Every surface now has a `main` landmark, and two of them have a working skip link.**
   A screen-reader or keyboard user had no way to jump past the chrome to the content on
-  any Lattice surface: the Studio had **zero** `<main>` since it was built, and an
+  any Feybon surface: the Studio had **zero** `<main>` since it was built, and an
   exported deck was a flat pile of `<section>`s with no bypass. Now: the **Studio** puts
   exactly one `<main id="main-content" tabindex="-1">` on each of its four view branches
   (Fabricate, landscape-phone cinema, mobile, and the unified compose spine), with the
@@ -5553,7 +5553,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 ### Changed
 
 - **Both progress rails are `<div>`s, not `<nav>`s.** The section rail
-  (`.tile-progress`) and the k-of-N split rail (`.lat-split-rail`) were `<nav
+  (`.tile-progress`) and the k-of-N split rail (`.fey-split-rail`) were `<nav
   aria-hidden="true">` — claiming the navigation role and then leaving the
   accessibility tree in the same breath, which is the over-tagging the promotion rubric
   forbids. They are decorative echoes of the pagination and now carry no role at all.
@@ -5762,7 +5762,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
      - How is this done?
   ```
 
-  This is the shape every other numbered layout in Lattice already uses (`LEDGER_OL_LAYOUTS`,
+  This is the shape every other numbered layout in Feybon already uses (`LEDGER_OL_LAYOUTS`,
   `lib/authoring/lint-core.js`), so `premise` stops being the one component with a bespoke row
   grammar. Three consequences beyond consistency: the ordinal is now a CSS counter, so **rows
   renumber themselves when reordered** where a typed `01` silently went stale; the term bolds via
@@ -5869,11 +5869,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   preview (Playground, Studio).** `section.premise` set `height: 100%`, making a component a second
   source of truth for a value the deck owns — the `size:` directive resolves to a named `@size`, which
   each render path then pins onto the section. The paths do not agree on who wins: the EXPORT survived
-  only because `lattice-emulator.js` emits `section[data-lattice-slide] { width/height: !important }`,
+  only because `feybon-emulator.js` emits `section[data-feybon-slide] { width/height: !important }`,
   so importance — not specificity — kept the declaration out and the PDF correct. In a live DOM preview
-  the percentage resolved against `div.lattice`, whose inline height the preview's fit() routine sets
+  the percentage resolved against `div.feybon`, whose inline height the preview's fit() routine sets
   to the height of the WHOLE FILMSTRIP. Measured on the real Playground at 390px: the section became
-  1280x2517 — exactly `.lattice`'s 2517px — against ~667px of actual content. (The percentage did not
+  1280x2517 — exactly `.feybon`'s 2517px — against ~667px of actual content. (The percentage did not
   fall back to content height; it resolved against a definite containing block that simply was not the
   slide.) `stampOrientation()`
   in `lib/runtime/index.js` then measured that box, read its 0.51 aspect as portrait, and stamped
@@ -5993,7 +5993,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   the panel's full height instead of clustering in a tight bottom group with a dead zone above.
   `examples/bloom-engineering-journey.md`'s six level slides now each carry their own `cat-1`…`cat-6`
   tint (the sixth also `capstone`), matching the source deck's per-level pastel-panel treatment and
-  its distinct capstone signal-card/proof-pillar finish, while staying on Lattice's own palette
+  its distinct capstone signal-card/proof-pillar finish, while staying on Feybon's own palette
   rather than the source's literal hex values.
 
 - **`list-steps` — new `cat` variant.** Composes with `capsule` only: each step badge tints with its
@@ -6284,7 +6284,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   uses the same mark-as-text-on-neutral-background pattern) — a plain
   structure-substance HTML list, not a chart-family member.
 - **`chart/matrix-grid` — a new chart-family component for two ORDERED axes as
-  an N×M grid.** Fills a real gap: Lattice already had the state-marker cell
+  an N×M grid.** Fills a real gap: Feybon already had the state-marker cell
   mechanism (`obligation-matrix`, `roadmap`, `verdict-grid`), but nothing
   generalized to an arbitrary grid where both axes are ordered categories and
   each ROW carries its own hue (a capability/maturity rubric, not a pass/fail
@@ -6298,7 +6298,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   two-part axis caption (`Wider reach → · Deeper cognition ↑`) — the second part
   renders as a `writing-mode: vertical-rl` label down the grid's left edge. New
   markdown-it plugin `matrixGridCells` in `lib/integrations/markdown-it/plugins.js`,
-  registered in `lib/engine/index.js`'s shared `LATTICE_PLUGINS`.
+  registered in `lib/engine/index.js`'s shared `FEYBON_PLUGINS`.
 - **`statement/split-panel` — new `proof` modifier.** A scenario/signal card plus
   two paired proof cards in the right zone, for a claim that must be demonstrated
   ("you know you're here when…"), not just supported by a list of points. Mostly
@@ -6405,7 +6405,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   for any look regardless. A diagram that sets its **own** colors (an author `%%{init}%%` theme or
   explicit `style`/`classDef` fills) overrides the look — the CLI warns with a count (ungated by
   `--quiet`) and leaves those in their own colors rather than claiming a conversion it can't make.
-  (`lattice-emulator.js`; `engineering/pipeline.md` §5.)
+  (`feybon-emulator.js`; `engineering/pipeline.md` §5.)
 - **Chart mark-detail popups now work in the Studio's live editing preview — and coexist with chart
   motion.** The authored per-mark detail reveal (hover a chart mark → its `.chart-details` popover)
   ran only on `/playground` and the frozen Drawing-Board present; the Studio's live preview never
@@ -6428,7 +6428,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   leaves the loader skeleton in the headless sandbox.)
   (`docs/src/components/chart-detail-layer.tsx`, `DeckPreview.tsx`,
   `docs/src/components/studio/StudioShell.tsx` + `PresentOverlay.tsx`, `docs/src/playground/chart-interact.js`.)
-- **Anima can now animate a real Lattice chart — with zero model calls.** A new ingest bridge
+- **Anima can now animate a real Feybon chart — with zero model calls.** A new ingest bridge
   (`docs/src/lib/chart-anima.ts` `chartToScene`) reads a rendered chart's own marks (the
   `[data-mark]` bands + `<text>` the chart already emits), maps each class to a motion role
   (bar / label / …), mints stable ids, and returns a choreographed Anima scene — bands build in
@@ -6551,13 +6551,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `tools/minify-css.js` destructured `{ code }`, throwing the warnings away. So `npm run build` was
   green over a bundle carrying literal garbage: a mangled comment in `radar.styles.css` had
   swallowed a rule and left a stray backtick, which made Marp's stricter postcss reject the ENTIRE
-  stylesheet — `Cannot register theme CSS: lattice.css`, i.e. every Export-to-Marp deck rendering
+  stylesheet — `Cannot register theme CSS: feybon.css`, i.e. every Export-to-Marp deck rendering
   with no palette at all. Found by driving the real surface (marp-cli 4.3.1 on an exported bundle),
   not by review. Two files fixed; the gate keeps the signal from being discarded again.
 - **`lint:deck` read `size:` from the whole deck body, so a code fence retuned every budget.** A
   ```` ```yaml / size: mobile ```` sample on any slide reclassified the deck's adaptive family — and
   since that family now drives capacity budgets rather than one autosplit warning, every threshold
-  moved with it. Now scoped to the leading `---` block, as `lattice-emulator.js` already scoped its
+  moved with it. Now scoped to the leading `---` block, as `feybon-emulator.js` already scoped its
   own extraction.
 - **The component gate's selector splitter could be blinded into silence.** `findUnscopedSelectors`
   tracked `(`/`[` depth but treated an escaped `\"` inside a CSS string as a closing quote, and let
@@ -6572,7 +6572,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   clipped by 293px on two slides of `examples/adaptive-sweep.md` whose own titles read "collapsed
   to bands" and "collapsed to a stream". A CSS selector list distributes nothing: each comma-part
   needs its own combinator.
-- **Every `@container lattice (aspect-ratio …)` rule was INERT on a square deck — 34 blocks in 30 files.**
+- **Every `@container feybon (aspect-ratio …)` rule was INERT on a square deck — 34 blocks in 30 files.**
   The adaptive family model was classified twice against two different boxes: `familyFor()` on the
   DECK geometry in JS, and a container query on the container's CONTENT box in CSS. `section` is
   `container-type: size` with asymmetric padding (more vertical than horizontal), so its content box
@@ -6591,12 +6591,12 @@ headings each fold appended. A correction belongs in a new entry, never here.
   inert, while `decision` and `matrix-2x2` deliberately KEEP their side-by-side set there — square
   is the balanced family, and a decision read side by side is the point of the layout. See the
   square entry.
-  The container form's advertised box-local reach — a nested Cell naming itself `lattice` so a
-  component resolved against its cell — was never implemented (`container-name: lattice` appeared
+  The container form's advertised box-local reach — a nested Cell naming itself `feybon` so a
+  component resolved against its cell — was never implemented (`container-name: feybon` appeared
   exactly once in the library, on `section`), so nothing real was given up.
   **Breaking:** `familyQuery()` is replaced by `familySelector()` on `lib/adaptive/families.js`, and
   the reserved `CATEGORY_QUERY` export is gone from `lib/typography/scale.js`. Those two shipped;
-  `CSS_BOUNDARIES`, `DECK_TO_CSS_BOUNDARY`, `--lat-family` and `check:families` were introduced AND
+  `CSS_BOUNDARIES`, `DECK_TO_CSS_BOUNDARY`, `--fey-family` and `check:families` were introduced AND
   removed inside this same change, so they are not removals a consumer can observe. A CSS-authoring
   component that wrote its own `@container … aspect-ratio` rule must switch to the stamp; a new unit
   test fails the build if one reappears anywhere in `lib/`.
@@ -6620,11 +6620,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Swept across all 19 non-landscape example decks: **no overflow regressions**, three decks
   improved. Landscape is untouched. **Known limitation:** the Export-to-Marp bundle's marp-cli
   route renders a non-landscape deck in its LANDSCAPE composition. Family reflow now needs a
-  `data-family` stamp, and that route runs marp-core over plain markdown with no Lattice runtime to
+  `data-family` stamp, and that route runs marp-core over plain markdown with no Feybon runtime to
   stamp it — verified against marp-cli 4.3.1 on a real exported bundle (414 family selectors in the
   bundled CSS, 0 stamps in the deck). The bundle's browser route is unaffected. Every fix is worse
   than the limitation: a class carrier reintroduces the second mechanism this change deletes, and a
-  per-deck CSS rewrite breaks `lattice.min.css`'s byte-identical static-asset contract. Noted in
+  per-deck CSS rewrite breaks `feybon.min.css`'s byte-identical static-asset contract. Noted in
   the bundle README.
 - **`progress` drew every bar ~11px too long, so the bars lied about their own values.**
   `.progress-fill` was `box-sizing: content-box` (the CSS default), so its 4px accent border, 1px
@@ -6749,7 +6749,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   the Motion tab; `docs/src/lib/anima/hydrate.ts` `chrome:false` + play-once;
   `engineering/decisions/2026-07-19-anima-svg-first-cut-zdog.md` §0.75.)
 - **Export a deck as an image set — a `.zip` of one image per slide.** A new output format joins
-  PDF / PPTX / PNG: `node lattice-emulator.js deck.md out.zip` writes a zip holding one raster per
+  PDF / PPTX / PNG: `node feybon-emulator.js deck.md out.zip` writes a zip holding one raster per
   slide under `slides/`, small `thumbnails/`, the deck's chart & Mermaid diagrams as standalone
   `.svg` files under `assets/` (each self-styled with fonts embedded, so it opens anywhere), and a
   `manifest.json` index. The default is perfect-fidelity, lossless PNG at 2×; tuning flags trade
@@ -6948,7 +6948,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   authoritative `total_cost` is fetched from OpenRouter in the background (retried, since cost is
   computed async) and applied as a **signed** correction (`adjustSpend`) so the gauge trues **down**
   when the estimate overshot — common, since the estimate ignores prompt caching — not only up; the
-  panel re-reads on a `lattice-spend-changed` event. Best-effort — the estimate stands if the fetch
+  panel re-reads on a `feybon-spend-changed` event. Best-effort — the estimate stands if the fetch
   fails. (`architect-model.js`, `architect.ts`, `drawing-board-settings.js`.)
 - **Director mode — describe a motion scene in plain words, and the Studio builds it.** The Motion
   faculty gains its low-floor front door (a **Director · Rig** switch in the header, remembered per
@@ -7133,7 +7133,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `docs/public/{lente,vetrina,cadenza}-{mark,lockup}.svg`; `engineering/decisions/2026-07-18-sibling-brand-system.md`.)
 
 - **Suono has a brand identity — a mark, a favicon-scale minimal mark, and a Fraunces lockup.** A
-  radial "sound-clock" sibling to the Lattice mark (shared DNA: 128 viewBox, a ringed hub node with a
+  radial "sound-clock" sibling to the Feybon mark (shared DNA: 128 viewBox, a ringed hub node with a
   pale halo, precise geometry, one dark-mode-aware palette, the Fraunces wordmark) that tells Suono's
   own story — the bloom of bars is sound, the warm crown bar is the live onset, the centered base-gap
   is the tuned breath, the ringed hub is the owned clock. On a locked green palette matching the
@@ -7305,7 +7305,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
     out its display text on a light canvas; the rule points you to the house pattern (`finish-none` on
     bookends, or an explicit `finish-<name>` if intended).
 - **`new:component` scaffold checklist now warns about the two CSS footguns and the roster tests.**
-  `tools/new-component.js` prints reminders to keep the component CSS UNLAYERED (Lattice's `@layer
+  `tools/new-component.js` prints reminders to keep the component CSS UNLAYERED (Feybon's `@layer
   components` is inert — `engineering/cascade.md`), to check `base.modifiers.css` for base-modifier
   bleed into generic elements, and to update the enumerative roster tests (`stage-catalog`,
   `component-manifest` partition) a new component is designed to trip.
@@ -7314,9 +7314,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   file in a layer → it silently loses to every unlayered rule). A new `checkCascadeLayers` gate
   (`tools/check-ownership.js`, via `build:check`) now fails the build on any layer block — named
   `@layer x {`, anonymous `@layer {`, or `@import … layer()` — across `lib/` source and the built
-  `dist/lattice.css`, budget 0 + empty allowlist, plus an order-pin and a `LATTICE-LAYERS-INERT`
+  `dist/feybon.css`, budget 0 + empty allowlist, plus an order-pin and a `FEYBON-LAYERS-INERT`
   sentinel comment emitted into the bundle so a `dist` reader isn't misled. `engineering/cascade.md`
-  refreshed with the corrected `!important` inventory, the R-PATH activation veto, and the Lattice
+  refreshed with the corrected `!important` inventory, the R-PATH activation veto, and the Feybon
   Layer Contract. See `engineering/decisions/2026-07-17-layer-footgun-gate.md`.
 - **Accent finishes — the spectrum, heading rule, and eyebrow are now selectable finishes.**
   Three baked-in details graduate to first-class registers on the Finish axis (the *accent*
@@ -7399,7 +7399,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Every theme's palette encodes meaning in hue, which a grayscale office printer throws away;
   print mode swaps in a universal `--print-*` band so nothing depends on color. Turn it on
   three ways: the first-class **`color-mode: print`** front-matter key (also in the Studio's
-  color-mode picker as "Print (B&W)"), the legacy `class: print`, or the new `lattice … --print`
+  color-mode picker as "Print (B&W)"), the legacy `class: print`, or the new `feybon … --print`
   export flag (no source edit — it stamps the deck-wide `print` canvas class). What it does:
   remaps every main token to ink-on-white (surfaces, the 12-token type ramp, accent, status,
   the categorical + diagram ramps) via `section.print`; **every print text token clears WCAG
@@ -7415,7 +7415,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **`glossary: auto` — a deck writes its own glossary from the acronym registry.** The
   `acronyms:` front-matter carries an optional one-sentence `definition` per term (alongside
   the spoken `expansion`), which was parsed but never shown. Add `glossary: auto` to the front
-  matter and Lattice appends a reference-appendix slide built from those definitions — reusing
+  matter and Feybon appends a reference-appendix slide built from those definitions — reusing
   the shipped `glossary` component, so the term/definition table (with its auto A–Z range pill)
   ships on **every** surface: PDF, PPTX, the HTML player, and the live Studio. Terms are listed
   alphabetically; an acronym with only an expansion (no definition) is omitted. The exported
@@ -7939,7 +7939,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   is disabled with an explanatory hint until that tier actually has a model
   available — connected for Cloud, downloaded for On-device — matching how the
   rest of the Workspace treats an unavailable tier. The Studio's voice prefs also
-  moved to their own `lattice-studio-voice-*` keys, so they no longer silently
+  moved to their own `feybon-studio-voice-*` keys, so they no longer silently
   share state with the Drawing Board's voice picker — **one-time reset:** if you
   had already picked a non-default voice/speed via the Drawing Board's Settings →
   Voice tab, Studio read-aloud (Present mode's word-synced narration) picked that
@@ -7966,15 +7966,15 @@ headings each fold appended. A correction belongs in a new entry, never here.
   in the shared file — the DOM asides and the re-import envelope source — mirroring
   the CLI `--strip-notes`; accessible slide descriptions are kept. Same decision
   doc (P3).
-- **The export manifest can now carry a read-along.** The Lattice document manifest
-  (`lib/core/lattice-doc.js`) gained an optional `readAlong` section — voice config
+- **The export manifest can now carry a read-along.** The Feybon document manifest
+  (`lib/core/feybon-doc.js`) gained an optional `readAlong` section — voice config
   plus an optional per-slide measured caption track — carried through export/import
   byte-exact. Additive and forward-compatible: decks without a read-along are
   unchanged, and older importers ignore it. Plumbing for the read-along export
   contract (`engineering/decisions/2026-07-08-read-along-export-manifest.md`); no
   exporter populates it yet.
 
-- **The CLI exports read-along captions.** `lattice deck.md deck.pdf --captions`
+- **The CLI exports read-along captions.** `feybon deck.md deck.pdf --captions`
   writes WebVTT sidecars from the speaker notes — one deck-level `<output>.vtt`
   (continuous, deck-absolute timeline) plus per-slide `<output>.NN.vtt`, alongside any
   output format (the `.vtt` never touches the deck's bytes). Timing is Cadenza's
@@ -8025,7 +8025,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `class:` (deck-wide) or `<!-- _class: … -->` (per-slide) value suggests the universal
   modifiers — `dark`, **`light`**, `numbered`, tone/stamp styles, … — pulled from the
   same lint vocabulary the editor validates against, so they never drift.
-- **A self-contained HTML player export — `--player`.** `lattice-emulator deck.md
+- **A self-contained HTML player export — `--player`.** `feybon-emulator deck.md
   out.pdf --player` (or a `player: true` front-matter key) now writes the `.html`
   sidecar as a portable, offline, double-clickable **player**: one file that *is*
   your deck. It carries three views — **Present** (fit-scaled, arrow-key
@@ -8048,14 +8048,14 @@ headings each fold appended. A correction belongs in a new entry, never here.
   prune is verified safe on a frozen file by a computed-style gate: the pruned CSS
   must render every element pixel-identically across all three views or the full CSS
   ships instead. The exact deck source rides along in a
-  tamper-safe envelope so the file re-opens into Lattice losslessly. Demo:
+  tamper-safe envelope so the file re-opens into Feybon losslessly. Demo:
   `examples/html-player.md`. Read · Article is **component-aware**: it reads the
   semantic slide DOM and gives each component its natural prose form — KPI/stat
   blocks become bold value → label pairs, quotes keep their citation, charts and
   diagrams become captioned figures, tables and nested lists stay intact — with
   every slide in the left table of contents. (Deeper per-component fidelity for the
   remaining buckets continues.) See
-  `engineering/decisions/2026-07-07-html-lattice-player.md`.
+  `engineering/decisions/2026-07-07-html-feybon-player.md`.
 - **The Studio "Watch demo" becomes "Show Me" — a five-tour guided library.** One engine, five
   angles on the same Studio, each launchable from a "Show Me" menu (the top bar on desktop/tablet;
   inlined in the ⋯ menu on a phone): **First look** (the sixty-second version), **The full
@@ -8076,7 +8076,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   slide scaling is byte-identical.
 - **Speaker notes in the player — with a `--strip-notes` privacy export.** Present *from* the file: your
   speaker notes ride along by default and a slide-up notes sheet (toggle: the ☰ control or the `n` key)
-  shows the current slide's note over the stage. For a file you're sharing, `lattice-emulator deck.md out.pdf
+  shows the current slide's note over the stage. For a file you're sharing, `feybon-emulator deck.md out.pdf
   --player --strip-notes` scrubs the note text from **every** baked copy — the slide DOM, the PDF
   annotations, and the embedded source envelope — so nothing leaks (a stripped file re-imports without notes,
   the stated privacy tradeoff). The note/non-note boundary and the source scrub both go through the one
@@ -8287,13 +8287,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   still needs a tagged-PDF pipeline — a tracked follow-on; PPTX and HTML already carry the
   per-slide descriptions. See `engineering/decisions/2026-07-03-semantic-html-accessibility.md`.
 
-- **The `.lattice` project file — your comments travel with the deck.** Share → **Lattice
-  project (.lattice)** saves a single file holding the deck plus its review **comments**;
-  open it back (import a `.lattice`) and the deck returns with every comment intact. Comments
+- **The `.feybon` project file — your comments travel with the deck.** Share → **Feybon
+  project (.feybon)** saves a single file holding the deck plus its review **comments**;
+  open it back (import a `.feybon`) and the deck returns with every comment intact. Comments
   live in the app, not the Markdown, so this is how they move between machines or to a
   collaborator — separately from a plain `.md`. The source round-trips losslessly for any
   well-formed text. The self-contained shareable player and full theme/asset packaging are the
-  next steps for this format. See `engineering/decisions/2026-06-16-lattice-export-format.md`.
+  next steps for this format. See `engineering/decisions/2026-06-16-feybon-export-format.md`.
 
 - **Export options + comments in your PDF.** Share → PDF now opens a short **Export options**
   step before the download. Your review **comments** are off by default (a clean handout never
@@ -8321,7 +8321,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (“double-check this figure”) — a distinct channel from the speaker note and the
   description. Add (⌘↵), resolve/reopen, delete, per-slide, in the drawer's **Comments** tab.
   Comments are app state (per-deck), **not** the deck markdown, and never appear on a slide
-  or in an export. The `.lattice`-file travel and the opt-in PDF sticky-note export are
+  or in an export. The `.feybon`-file travel and the opt-in PDF sticky-note export are
   documented follow-ons. See `engineering/decisions/2026-07-04-comments-layer.md`.
 
 - **`spectrum:` register — white-label the brand bar.** A deck front-matter register
@@ -8402,8 +8402,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `<!-- _class: radar claim-hero -->`. Only the radar and piechart demos used
   it. *(Additive for authors overall — `claim-hero` works on every component;
   this line notes the one renamed token.)*
-- **The installed app is now the Studio.** Installing Lattice (from any page)
-  puts **"Lattice Studio"** on your home screen or dock, launching straight
+- **The installed app is now the Studio.** Installing Feybon (from any page)
+  puts **"Feybon Studio"** on your home screen or dock, launching straight
   into the editor instead of the homepage — docs still open inside the app
   window. New alongside it: an **Install the app** entry in Workspace →
   General (real one-tap install on Android/Chrome; a Share → Add to Home
@@ -8414,7 +8414,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `engineering/decisions/2026-07-03-pwa-studio-identity.md`.
 
 - **Studio: back up and restore your whole workspace.** Workspace → General
-  gains **Backup & restore**: one `lattice-workspace.zip` holding every deck
+  gains **Backup & restore**: one `feybon-workspace.zip` holding every deck
   (with readable `.md` copies), version history, chats, settings, and your
   Library — saved themes, components, finishes, and reference docs — restore
   merges and never overwrites (a
@@ -8510,7 +8510,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
     synthesized click ~300ms after the opening tap): backdrop closes within 400ms of
     opening are ignored, so the opening gesture can't dismiss the player; the close button
     and Escape are unaffected.
-- **PDF export: `--raster` and `--embed-source` flags (lattice-emulator, #690).**
+- **PDF export: `--raster` and `--embed-source` flags (feybon-emulator, #690).**
   `--raster` prints the PDF as one full-bleed 2× JPEG per page (from the same
   screenshots the PPTX path takes) for maximum viewer compatibility — selectable text is
   lost, so it stays opt-in; speaker notes, `--present`, and `--embed-source`
@@ -8544,7 +8544,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **The landing "Can't install anything?" card captures an email for the
   SlideWright waitlist.** A zero-JS Buttondown form (`WaitlistForm` in
-  `landing/sections.tsx`) POSTs to the `latticestyle` list and opens the
+  `landing/sections.tsx`) POSTs to the `feybonstyle` list and opens the
   confirmation in a new tab, so browser-only visitors have a real follow
   mechanism instead of a dead end. Closes the last open item from the
   website-positioning decision doc (§8.3).
@@ -8714,7 +8714,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   numeric-only, so a crafted value can't inject a style.
 - **The Library now manages saved finishes too.** A fabricated finish saved to your
   library appears in the Library shelf (new **Finish** filter) with Apply · Share · Delete,
-  mirroring themes and components — Share exports it as a `kind:"finish"` lattice-asset zip
+  mirroring themes and components — Share exports it as a `kind:"finish"` feybon-asset zip
   (the symmetric counterpart to the import that already existed). Closes the save→manage→share
   loop for finishes.
 - **Prose-density budgets now cover every text-bearing layout (26 of 53).** The
@@ -8774,7 +8774,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   tunable + movable layers.** Adds `finish: nimbus` (a new **mesh** wash — 3–4
   soft overlapping radial accent blooms summed into an organic gradient-mesh
   atmosphere, seated by a vignette; the wash intensity tunes the bloom strength),
-  `loom` (a new **lattice** texture — a woven ±45° diagonal cross-hatch, on-brand
+  `loom` (a new **feybon** texture — a woven ±45° diagonal cross-hatch, on-brand
   for the product, with a *movable* corner glow; tune the weave scale, move the
   glow), `savile` (a new **pinstripe** texture — fine vertical lines whose pitch
   the scale tunes — plus a *movable* monogram mark), and `gallery` (a new
@@ -8800,7 +8800,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   rich value is each preset's slot default; an `--fin-*-opaque` mirror per preset
   holds the export value, and a single guarded block re-points the slots for
   **both** export paths — `@media print` (the CLI vector PDF) and
-  `.lattice-exporting` (the Studio html-to-image raster, which now tags each
+  `.feybon-exporting` (the Studio html-to-image raster, which now tags each
   section before capture so the clone inherits the opaque face). The two guards
   share one declaration list and the opaque values live only on the presets, so
   the faces can't drift. Both faces stay palette-blind with NO `mask`/`url()`/hex/
@@ -8840,7 +8840,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   editable source. (2) **A custom finish now travels with a shared deck** — the
   Markdown/Marp source handoff embeds the finish's generated CSS as a self-contained
   `<style>` block (mirroring the theme embed) instead of emitting a phantom `class:`
-  that wouldn't resolve and would trip the deck-lint; and the **lattice-asset share
+  that wouldn't resolve and would trip the deck-lint; and the **feybon-asset share
   format gained a `kind:'finish'`** (manifest + `<slug>.finish.css` + recipe JSON),
   packed/unpacked symmetrically into the finish library. (3) A monogram/numeral mark
   can now **carry the author's own glyph** (their initials or a section number),
@@ -8849,7 +8849,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   live specimen, so the designer sees the flatter baked look before shipping. (5) A
   saved finish whose name collides with a built-in (the five presets, `boardroom`,
   `sketch`, `none`, `preview`, …) is now **namespaced** (`atrium` → `atrium-custom`)
-  so it can't shadow a preset; `lattice-exporting` is documented as an engine-reserved
+  so it can't shadow a preset; `feybon-exporting` is documented as an engine-reserved
   class. (6) The treatments compositor's broad `[class*="backdrop"]` selector is
   tightened to the exact `[class~="backdrop-none"]` token. A new build-time/unit gate
   asserts the faculty's `PRESET_RECIPES` mirror stays structurally in sync with the
@@ -8886,7 +8886,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   sent) through the same path. See
   `engineering/decisions/2026-06-30-studio-output-language.md`.
 - **Studio newcomer onboarding — a starter deck that is the pitch.** A first-time
-  author now opens into a crafted 7-slide "Welcome to Lattice" deck — brief, a
+  author now opens into a crafted 7-slide "Welcome to Feybon" deck — brief, a
   different component per slide (`title` · `big-number` · `stats` · `cards-grid` ·
   `split-compare` · `list-steps` · `closing`), a genuine boardroom deck that teaches
   the system by being read, then edited or replaced. It comes with a reduced-density
@@ -8949,7 +8949,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **Studio — AI component generation: "Describe a component" (#610).** The Component tab now
   has the mirror of the Theme tab's "Describe a look" — describe a component and the model
-  proposes a manifest + scoped CSS + skeleton that feels native to Lattice's set, not generic
+  proposes a manifest + scoped CSS + skeleton that feels native to Feybon's set, not generic
   CSS. Same architecture as the Theme AI (#613): the model PROPOSES within a tight contract and
   deterministic code DISPOSES. The contract is a concrete **knowledge file** (`lib/layout/ai.js`
   `COMPONENT_CANON`, the analog of `THEME_CANON`) teaching the Form vocabulary (Frame/Cell/Tile,
@@ -8957,7 +8957,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   key-insight/footer/pagination/logo + the three-way rail disambiguation), the token system (the
   `--fs-*` type roles, palette, spacing — never an invented value), every hard invariant with its
   *why* (no margin #20, var(--token) #3, `--fs-*` #4, card-nesting #5, scoping #7, US #21), the
-  12-bucket taxonomy, the 10/10 rubric, the `@container lattice` doubled-class reflow recipe, and
+  12-bucket taxonomy, the 10/10 rubric, the `@container feybon` doubled-class reflow recipe, and
   **three fully-worked, gate-verified examples**. **Dedup-first** (§5): before generating, near-
   duplicate components are surfaced (bge-small embeddings → fuse.js lexical fallback) so you reuse
   rather than bloat the catalog — default-on, with a **Workspace toggle**. **Guardrails** (§6/§7):
@@ -9074,7 +9074,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
     budget, and role-specific delivery coaching with timed beats.
   - **Persistence** — your edits survive switching decks and a full reload;
     new / rename / delete decks and the Inspector/Workspace settings persist
-    (Studio-scoped `lattice-studio-*` localStorage).
+    (Studio-scoped `feybon-studio-*` localStorage).
   - **Inspector controls** write real deck front-matter: Size picks a `size:`
     directive (reflected live in the preview), Page numbers writes `paginate`,
     and Running header writes `header` — each carried into every export.
@@ -9218,12 +9218,12 @@ headings each fold appended. A correction belongs in a new entry, never here.
   - **Library — one shelf for every saved theme + component**, opened from the
     topbar. Browse/search/filter, **Apply** a theme or **Insert** a component,
     **delete**, and a unified **Share** that downloads a `.zip` on the new
-    lattice-asset contract: a theme zip carries `manifest.json` + `<slug>.css` +
+    feybon-asset contract: a theme zip carries `manifest.json` + `<slug>.css` +
     a **live-rendered `showcase.pdf`** (title · KPIs · journey chart · Mermaid ·
     split-panel · closer, in the theme) + README; a component zip carries its CSS
-    + skeleton; multi-select packs a `lattice-assets.zip` bundle. **Import** a
+    + skeleton; multi-select packs a `feybon-assets.zip` bundle. **Import** a
     `.zip` re-hydrates straight into the Library. See
-    `engineering/decisions/2026-06-29-lattice-asset-share.md`.
+    `engineering/decisions/2026-06-29-feybon-asset-share.md`.
   - **Share→PDF renders Mermaid from the local copy** (the Studio's `mermaidUrl`
     now threads through the export capture), so exported decks' diagrams no longer
     depend on the jsdelivr CDN. `renderPdfBlob` extracts the PDF-to-bytes core of
@@ -9302,7 +9302,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `url('fonts/…')`. Every render path — browser, marp-cli, runtime, and the emulator
   PDF — now loads type from the library's own bytes. Colour emoji falls back to the
   installed system emoji font by default; an opt-in full-offline tier
-  (`npm run fonts:emoji` + the committed `dist/lattice-emoji.css`) vendors the ~25 MB
+  (`npm run fonts:emoji` + the committed `dist/feybon-emoji.css`) vendors the ~25 MB
   Noto Color Emoji for air-gapped environments (excluded from the npm tarball). A new
   CDN regression guard in the `fonts:check` gate fails the build if any Google-Fonts
   URL reappears. See `engineering/decisions/2026-06-26-local-font-library.md`.
@@ -9369,7 +9369,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   the bottom edge**; the new **`footer-inset`** universal modifier lifts it into the frame
   so the bottom inset mirrors the top by a full band height. The page number is **de-pseudo'd**
   — it was a `section::after` pseudo-element painted over the slide; it is now a real
-  `<span class="lat-pagination">` (a page number is content, not decoration). The decorative
+  `<span class="fey-pagination">` (a page number is content, not decoration). The decorative
   numbered-divider numeral stays a pseudo. Frames not yet migrated keep the positioned footer
   + pseudo, so nothing regresses. Completes the footer row of the flex cell-tree
   (`2026-06-26-frames-as-flex-cell-trees.md` §6).
@@ -9586,7 +9586,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `engineering/decisions/2026-06-20-chart-detail-reveal-family.md`.
 
 - **Fluid-box viewer mode — read a fixed deck responsively on a phone.** A new
-  `lattice-emulator … --fluid` flag emits the deck's `.html` as an opt-in
+  `feybon-emulator … --fluid` flag emits the deck's `.html` as an opt-in
   *viewer*: each slide sizes to the viewport instead of the authored fixed box,
   so on a phone it reflows to portrait — one slide per screen, vertical
   swipe/snap, the recurated portrait type scale and every component's tall layout
@@ -9597,7 +9597,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   export HTML are byte-unchanged (the raster path renders the clean HTML; the
   viewer is written over the `.html` only after rasterization), and the fluid CSS
   (`lib/base/base.fluid-view.css`) is inert until the viewer sets
-  `:root[data-lattice-view="fluid"]`. Known limit
+  `:root[data-feybon-view="fluid"]`. Known limit
   for this first slice: a slide that overpacks a phone screen can still overflow
   (autofit / re-pagination are sequenced follow-ups). Demo: `examples/fluid-box.md`
   (generate the viewer with `--fluid`). See
@@ -9762,7 +9762,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Charts restructure to a tall box — sequential charts go vertical (Phases 1–2).**
   Charts previously kept their landscape internal layout and shrank into a tiny
   band on a portrait/tall slide. They now *restructure* box-locally via
-  `@container lattice (aspect-ratio …)`, landscape byte-identical: `timeline-list`
+  `@container feybon (aspect-ratio …)`, landscape byte-identical: `timeline-list`
   turns its left-to-right spine into a true vertical timeline (dots on a left rail,
   content filling the width); `kanban`'s side-by-side board stacks into full-width
   lanes (cards wrapping as a row within each); and `progress` distributes its bars
@@ -9773,11 +9773,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `engineering/decisions/2026-06-19-chart-adaptive-sizing.md`.
 - **Box-local adaptive sizing — components reflow to the box they occupy
   (pilot: 5 components).** Components now adapt their *structure* via CSS
-  `@container lattice (aspect-ratio …)` queries over four box-families — `wide`
+  `@container feybon (aspect-ratio …)` queries over four box-families — `wide`
   (>1.05) · `square` (0.9–1.05) · `tall` (0.5–0.9) · `strip` (<0.5) — instead of
-  the deck-wide `data-orientation` stamp. The query reads the nearest `lattice`
+  the deck-wide `data-orientation` stamp. The query reads the nearest `feybon`
   container, so one rule handles a portrait deck today and (once a Cell names
-  itself `lattice`) a narrow nested cell. Scale stays continuous (slide-anchored
+  itself `feybon`) a narrow nested cell. Scale stays continuous (slide-anchored
   `cqi`); only structure steps between families. `kpi`, `list`, `matrix-2x2`,
   `cards-grid`, and `split-compare` are converted; `kpi`'s `strip` family
   additionally sheds its status pills (the declared `adapt.droppable`). The
@@ -9788,13 +9788,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   block (`adapt.families` support list + `priority` / `droppable` /
   `keepTogether` / per-family `capacity`) — declared intent the authored CSS
   honours and a future resolver can consume. Foundation: `section` is named the
-  `lattice` query-container (`lib/base/base.elements.css`); the four thresholds
+  `feybon` query-container (`lib/base/base.elements.css`); the four thresholds
   live once in `lib/adaptive/families.js` (drift-guarded by a unit test). Demo:
   `examples/adaptive-sizing.md`. Landscape output is byte-identical. See
   `engineering/decisions/2026-06-18-component-adaptive-sizing.md`.
 - **Box-local adaptive sizing — sweep batch 1 (5 more components).** `pricing`,
   `verdict-grid`, `stats`, `cards-stack`, and `content` now reflow box-locally via
-  `@container lattice (aspect-ratio …)` — pricing/verdict-grid collapse to one
+  `@container feybon (aspect-ratio …)` — pricing/verdict-grid collapse to one
   column at `tall`/`strip`; stats/cards-stack/content reflow from `square` down
   (numbers stack and enlarge, cards de-balloon, prose measure caps). Each mirrors
   the component's existing `[data-orientation]` reflow (kept as fallback) at matched
@@ -9806,13 +9806,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   nested-cell foundation lands. Manifests gain an `adapt` block.
   See `engineering/decisions/2026-06-18-component-adaptive-sizing.md`.
 
-- **Export-to-Marp bundles now carry an AI-agent kit, so recipients can keep authoring the deck.** Every Marp bundle (CLI `npm run export:marp` and the Drawing Board export) now ships a bundle-tailored `AGENTS.md` at the root + the machine-readable component catalog at `agent/components.json` — so an AI agent (Claude, Copilot, Cursor, …) dropped into the exported folder can extend the deck with full Lattice knowledge: pick the right component, honour its slots, and stay within each layout's **content capacity** instead of inventing `_class` names and overflowing slides. The catalog is a frozen snapshot stamped with the exporting Lattice version. On by default; opt out for a lean Marp-only bundle with `--no-agent` (CLI). Built on the shared bundle spec (`lib/core/marp-bundle.js` — `AGENT_ASSETS` + `agentsMd`) so the CLI and browser producers can't drift. See `engineering/decisions/2026-06-13-export-to-marp.md` §10.
+- **Export-to-Marp bundles now carry an AI-agent kit, so recipients can keep authoring the deck.** Every Marp bundle (CLI `npm run export:marp` and the Drawing Board export) now ships a bundle-tailored `AGENTS.md` at the root + the machine-readable component catalog at `agent/components.json` — so an AI agent (Claude, Copilot, Cursor, …) dropped into the exported folder can extend the deck with full Feybon knowledge: pick the right component, honour its slots, and stay within each layout's **content capacity** instead of inventing `_class` names and overflowing slides. The catalog is a frozen snapshot stamped with the exporting Feybon version. On by default; opt out for a lean Marp-only bundle with `--no-agent` (CLI). Built on the shared bundle spec (`lib/core/marp-bundle.js` — `AGENT_ASSETS` + `agentsMd`) so the CLI and browser producers can't drift. See `engineering/decisions/2026-06-13-export-to-marp.md` §10.
 
 - **Concept ontology — the relationship graph is now machine-readable and drift-gated.** The cross-level concept graph (the four axes Function · Form · Substance · Finish, the structural nouns Frame · Cell · Tile, the Component join, and the typed relationships between them) is encoded as `lib/concepts/concepts.json` and projected to a new machine catalog **`dist/docs/concepts.json`** (beside `components.json` / `forms.json`) by `tools/build-concepts.js` (`npm run docs:concepts`). A **two-tier drift gate** (`docs:concepts:check`, wired into `build:check`, so it runs at pre-push and in CI) checks both the **nodes** (every node's claimed vocabulary resolves in the live catalogs; the counts are *derived* from them, never hand-typed) and the **structural backbone edges** (`frame→cell` (produces) needs a Frame that really lists cells; the join edges need the `function` / `form` / `substance` fields they claim) — so the map can't assert a vocabulary, count, or structural relationship the engine doesn't ship. `design/concepts.md` drops its hardcoded `7/12/4` vocabulary counts and §9 records the new encoded-vs-prose state honestly (the node descriptors remain hand-authored prose).
 
 - **Content-capacity contract — layouts declare how many elements they hold, and the linter warns before an overflow.** Each component manifest can now carry a `capacity` block (`{ axis, min, sweet, soft, hard, escalateTo, note }`) keyed to the collection it's built on (`item` / `row` / `col` / `cell` / `line` — a `focusAxes` member). The agent/author reads it from `components.json` to **pick a layout by content shape** (count first, then filter by capacity), and `lint:deck` emits an advisory warning — `capacity-crowd` past `soft`, `capacity-overflow` past `hard` — with an `escalateTo` fix, both live in the CLI and the Drawing Board. The count is approximate at authoring time (markdown, `lib/authoring/lint-core.js`), with a render-exact counting primitive (`lib/core/collections.js` `countAxis`) landed and tested for the staged render-time gate. The validator rejects an inert contract whose axis can't be measured in the component's own sample. Each component's generated `.docs.md` now shows a **Capacity** line. Seeded on the ten worst overflow offenders (`cards-grid`, `cards-stack`, `stats`, `list-steps`, `verdict-grid`, `compare-table`, `actors`, `agenda`, `checklist`, `kanban`); the rest backfill incrementally. Advisory only — never blocks, so galleries/`stressSample` stay free to push limits. See `engineering/decisions/2026-06-17-content-capacity-contract.md`.
 
-- **`design/concepts.md` — the one concept map.** A new top-of-stack doc that names every Lattice concept on both levels — the four axes (Function · Form · Substance · Finish) and the structural nouns (Frame · Cell · Tile) — and the relationships between them, including the join: a component *is-a* Function, *selects* a Frame, *binds* Substance into Cells, *receives* Finish. Closes the gap where the axes were documented in `design-system.md` and the nouns in `forms.md` with nothing showing they are one system at two scales. Includes a Mermaid lattice diagram and an honest encoded-vs-prose status. Registered in the `CLAUDE.md` canonical-doc table and cross-linked from both docs it joins. Also published to the docs site as **`/model/concepts/`** (a new "The model" sidebar group) with a responsive HTML/CSS `ConceptLattice` diagram; the existing **Form model page moved `/spec/form-model/` → `/model/form-model/`** (redirected) so that group holds the engine's design model and "Specification" reads purely as the LFM standard.
+- **`design/concepts.md` — the one concept map.** A new top-of-stack doc that names every Feybon concept on both levels — the four axes (Function · Form · Substance · Finish) and the structural nouns (Frame · Cell · Tile) — and the relationships between them, including the join: a component *is-a* Function, *selects* a Frame, *binds* Substance into Cells, *receives* Finish. Closes the gap where the axes were documented in `design-system.md` and the nouns in `forms.md` with nothing showing they are one system at two scales. Includes a Mermaid feybon diagram and an honest encoded-vs-prose status. Registered in the `CLAUDE.md` canonical-doc table and cross-linked from both docs it joins. Also published to the docs site as **`/model/concepts/`** (a new "The model" sidebar group) with a responsive HTML/CSS `ConceptFeybon` diagram; the existing **Form model page moved `/spec/form-model/` → `/model/form-model/`** (redirected) so that group holds the engine's design model and "Specification" reads purely as the LFM standard.
 
 - **Portrait "great" pass — stats reflow, de-ballooned cards, hero-number emphasis.** Social/mobile decks now command the tall frame instead of merely fitting it: `stats` stacks its numbers vertically and enlarges them (a new per-geometry `--stat-emphasis` param the engine emits alongside `--canvas-scale`); `list` / `cards-grid` / `cards-stack` keep each card content-height and distribute them to fill (no more one-line cards ballooning to ~600px); `content` prose caps its measure so lines don't sprawl; and the `square` canvas-scale rises 1.5 → 1.65 so square body clears the legibility floor. All keyed on `data-orientation` — landscape stays byte-identical. `kpi` already reflowed (#407) and keeps its variant hierarchy, so it is left as-is.
 
@@ -9948,8 +9948,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Focus & highlighting — tell a dense slide to focus the room on one thing.**
   A new `_focus:` directive names an ordinal target with one universal grammar —
   `<!-- _focus: row 4 -->`, `item 3`, ranges (`item 2-4`) and multiples
-  (`row 2, row 5`). The focus resolver tags the target `.lat-focus` and its
-  siblings `.lat-recede`; the treatment is pure CSS, palette-blind, and survives
+  (`row 2, row 5`). The focus resolver tags the target `.fey-focus` and its
+  siblings `.fey-recede`; the treatment is pure CSS, palette-blind, and survives
   PDF **and** PPTX (no masks). Content-aware default — tables get a **ring**
   (keeps every cell legible), lists/grids get **spotlight** (recede the rest) —
   overridable with `<!-- _focusStyle: spotlight | blur | ring | list-fill | pop -->`
@@ -9976,7 +9976,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   slide, speaker notes, and an elapsed timer, with Window-Management-API
   auto-placement on a second screen where granted. It's the in-app ancestor of
   the player designed for the self-contained `.html` export
-  (`engineering/decisions/2026-06-16-lattice-export-format.md`).
+  (`engineering/decisions/2026-06-16-feybon-export-format.md`).
 
 - **Proactive "type-ahead" completion in the Drawing Board editor.** The
   completion popup now opens automatically the moment the cursor enters a
@@ -10058,7 +10058,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (`fill-center` vs `fill-anchor` on the same Tile). The payoff sequence carries
   one block of content under `form: standard`, `form: minimal`, and a sovereign
   `split-panel` Frame. See `design/forms.md`. An honest, sourced read on how
-  Lattice stacks up against the field: AI generators (Gamma, Beautiful.ai,
+  Feybon stacks up against the field: AI generators (Gamma, Beautiful.ai,
   Decktopus, Presentations.ai, Plus AI, MagicSlides, SlidesAI), office suites
   (PowerPoint + Copilot, Google Slides + Gemini, Keynote), code engines (Marp,
   reveal.js, Slidev, Beamer, Quarto, Spectacle), and design/collab tools (Pitch,
@@ -10067,7 +10067,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   section, answers "isn't this just Marp?", states the bring-your-own-model
   stance (OpenRouter, your key/credits, default Claude Sonnet, plus the
   deterministic-first/prompt-caching/budget-cap cost controls), and concedes
-  where Lattice is the wrong tool. Linked from the primary nav and footer;
+  where Feybon is the wrong tool. Linked from the primary nav and footer;
   research source-of-truth in `engineering/decisions/2026-06-14-competitive-analysis.md`.
 
 - **The LFM standard is now published on the docs site.** The owned standards
@@ -10129,8 +10129,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   and DEFLATE-compresses to ~1.2 MB. Completes
   `engineering/decisions/2026-06-13-export-to-marp.md` (P3).
 - **The bundled CLI now exports PPTX and PNG natively — no marp-cli.**
-  `lattice deck.md out.pptx` writes an image-per-slide PowerPoint, and
-  `lattice deck.md out.png` writes one PNG per slide (`out.001.png`, …). The
+  `feybon deck.md out.pptx` writes an image-per-slide PowerPoint, and
+  `feybon deck.md out.png` writes one PNG per slide (`out.001.png`, …). The
   output extension picks the format; `.pdf` still produces the vector,
   selectable-text PDF. PPTX/PNG rasterize from the same headless-Chromium render
   the PDF uses, so all formats are pixel-identical. PPTX assembly uses
@@ -10151,14 +10151,14 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `chart-family.docs.md` § "Standalone export".
 
 - **Export to Marp — a portable deck bundle (`npm run export:marp`).** Exports a
-  deck as a self-contained directory or `.zip` for use outside Lattice: the
+  deck as a self-contained directory or `.zip` for use outside Feybon: the
   `.md` with its `split: headings` boundaries **baked into literal `---`** (so it
   divides correctly in any Marp tool — incl. the marp-vscode preview — with no
-  Lattice plugin), the engine stylesheet + the deck's palette, localized image
+  Feybon plugin), the engine stylesheet + the deck's palette, localized image
   assets, a bundled zero-install renderer, a `marp-cli` config, and a README.
   The baker (`lib/core/bake-splits.js`) shares its boundary computation with the
   live divider (`lib/core/heading-split-core.js`), so a baked deck is proven to
-  produce the identical slides. The bundle also packs `mermaid` + the Lattice
+  produce the identical slides. The bundle also packs `mermaid` + the Feybon
   browser runtime and appends two `<script>` tags to the deck, so an exported
   **HTML** opened in a browser renders Mermaid/chart diagrams **and** structural
   components (card grids, split panels, islands, badges) client-side. Full
@@ -10195,7 +10195,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   tooling pragma (`markdownlint`/`prettier`) becomes the slide's speaker note,
   matching Marp exactly. The emulator now embeds each note as a per-page **PDF
   text annotation** and a hidden **HTML presenter-notes channel**
-  (`<aside class="lattice-notes">`), and `--notes` writes a plaintext
+  (`<aside class="feybon-notes">`), and `--notes` writes a plaintext
   `.notes.txt` sidecar. The PDF annotation is **hidden by default** — embedded
   and tool-extractable, but no icon marks the boardroom slide and it never
   prints; `--notes-icon` exposes a clickable sticky note instead. Extraction is
@@ -10214,17 +10214,17 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (a `p` whose only child is one inline-`code` span), written above the title,
   are pulled onto that slide instead of orphaning onto the previous one — and
   **hybrid**: an explicit `---` still forces a break. Implemented as one shared
-  `hr`-injection plugin so the Lattice engine, marp-cli, and the playground
+  `hr`-injection plugin so the Feybon engine, marp-cli, and the playground
   split identically (HARD RULE #1), and **slide-count-identical on every classic
   `---`-separated deck**, so existing decks are unaffected. Settable from the
   Drawing Board's Deck Setup panel; an unknown value warns (`unknown-split`) via
   the deck linter. Demo: `examples/split-headings.md`. Note: stock Marp (incl.
   the marp-vscode preview) doesn't run the divider — Marp portability is served
-  by a planned Export-to-Marp bundle; the Lattice engine is the source of truth.
-- **LFM — Lattice-Flavored Markdown, named and specified.** Lattice's authoring
+  by a planned Export-to-Marp bundle; the Feybon engine is the source of truth.
+- **LFM — Feybon-Flavored Markdown, named and specified.** Feybon's authoring
   dialect now has a name and a versioned spec (`LFM 1.0-draft`) under `spec/`.
   LFM is defined as a **profile of Markdown** (`CommonMark + GFM task lists + the
-  Lattice extension set`), with **graceful degradation** as its governing rule:
+  Feybon extension set`), with **graceful degradation** as its governing rule:
   every extension renders as readable Markdown in an LFM-unaware host. Ships
   `spec/LFM-1.0.md` — the extension set, three conformance levels, the
   degradation table (including the one known non-GFM-clean construct, the
@@ -10246,7 +10246,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   swaps the look for the **same Content** with one class — pure CSS, no
   re-author. Ships the `inventory` contract and four conforming, palette-blind
   Layouts — `layout-ledger`, `layout-cards`, `layout-timeline`,
-  `layout-editorial` — bundled into `lattice.css` and recognised by the deck
+  `layout-editorial` — bundled into `feybon.css` and recognised by the deck
   linter. Demo: `examples/contract-inventory.md` (one Content, four Layouts). The
   base KEY INSIGHT rule now excludes the `layout-*` tier (contract Layouts own
   their blockquote; pixel-identical for existing decks). Adds the two-register
@@ -10264,7 +10264,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (boardroom / clean), full power on tap. Editor front-matter autocomplete for
   `finish:` rides along in the Playground.
 - **New `finish:` front-matter key — apply a finish deck-wide by name.**
-  `finish:` is a Lattice front-matter extension (orthogonal to `theme:`) that
+  `finish:` is a Feybon front-matter extension (orthogonal to `theme:`) that
   names the whole-deck finish in one readable token and propagates it to every
   slide, composing with any per-slide `_class:` (so `finish: sketch` +
   `_class: cards-grid` → `class="cards-grid sketch"`). The open register
@@ -10446,7 +10446,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   and renders live — light *and* dark, resolved from its single `light-dark()`
   file. The choice persists in the deck's `theme:` front matter like any palette,
   and every export carries it: **Markdown** embeds the theme's CSS self-contained
-  (so a re-import or a lattice-configured `marp-cli` run keeps the palette without
+  (so a re-import or a feybon-configured `marp-cli` run keeps the palette without
   installing the theme), while PDF / PPTX / Print already rasterize the themed
   preview. Components remain a follow-on slice. See
   `engineering/decisions/2026-06-11-workbench-export-bridge.md`.
@@ -10460,7 +10460,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   remain the reference. A new `npm run scorecard` grades every theme on token
   completeness + palette quality, `npm run scorecard:check` and
   `test/unit/palette/token-parity.test.js` gate that no palette falls back to
-  the lattice cascade for a contract token, and `chart-contrast.test.js` now
+  the feybon cascade for a contract token, and `chart-contrast.test.js` now
   gates the chart palette of all 13 (was 3).
 - **Authoring validator catches two more inline-bold footguns.** The shared
   lint engine (`lib/authoring/lint-core.js` — used by the `lint:deck` CLI, the
@@ -10504,7 +10504,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   palette propagates — an unknown/typo theme is left in the source but never
   applied (the deck can't render unstyled), with a caution note in the drawer. The
   deck's theme now travels with an exported `.md`.
-- **`lattice-engine` owned CSS emitter, opt-in via `?css=engine`.** The owned
+- **`feybon-engine` owned CSS emitter, opt-in via `?css=engine`.** The owned
   engine can now emit its own theme-packed stylesheet instead of borrowing
   marp-core's packer — the last marp dependency on the playground/Drawing Board
   path. The emitter (`lib/engine/css.js`) faithfully mirrors Marpit's pack
@@ -10518,27 +10518,27 @@ headings each fold appended. A correction belongs in a new entry, never here.
   than marp's pack (drops twemoji / `marp-h1` auto-scaling / scroll-snap baggage)
   and the owned `composeCss` is ~7× faster than marp's packer, cutting the full
   playground render path to ~2.6× faster than marp. Default stays on marp's packer
-  pending a real-device check; `?css=engine` (implies `?engine=lattice`) opts in.
-- **`dist/lattice.css` now bundles the KaTeX base stylesheet.** `tools/build-css.js`
+  pending a real-device check; `?css=engine` (implies `?engine=feybon`) opts in.
+- **`dist/feybon.css` now bundles the KaTeX base stylesheet.** `tools/build-css.js`
   vendors KaTeX's layout sheet from the installed `katex` package (font URLs
   rewritten to the pinned jsDelivr CDN, as marp-core does) into the engine bundle,
-  so math glyphs are styled by `dist/lattice.css` alone — no marp-core injection
+  so math glyphs are styled by `dist/feybon.css` alone — no marp-core injection
   required. This is what lets the owned CSS emitter reach math parity; it also
-  means any drop-in `dist/lattice.css` consumer now renders `$…$` math correctly.
+  means any drop-in `dist/feybon.css` consumer now renders `$…$` math correctly.
 
 - **`@slidewright/lattice/engine`** — an experimental, owned markdown→slide
   engine (`lib/engine/`), the P1 core of the Marp-replacement effort
   (`engineering/decisions/2026-06-10-marp-replacement-proposal.md`). Built on
   `markdown-it` 14, it reproduces Marpit's slide/directive token contract so the
-  existing Lattice plugins and the transformer registry run on it unchanged, and
+  existing Feybon plugins and the transformer registry run on it unchanged, and
   matches marp-core's per-section HTML structure across the full gallery corpus
   (55/55 decks; twemoji is the one intentional divergence — emoji render via
   font, not `<img class="emoji">`). It does **not** yet replace any shipping
   render path (marp-cli, the playground, and the emulator are untouched). New
   direct dependency: `markdown-it`.
-- **`lattice-engine` now emits a complete stylesheet (P1.1).** `render().css` is
+- **`feybon-engine` now emits a complete stylesheet (P1.1).** `render().css` is
   no longer a stub: it composes an engine-owned scaffold with the selected
-  theme, resolving `@import 'lattice'` against the registered base palette and
+  theme, resolving `@import 'feybon'` against the registered base palette and
   honouring the `size:` directive's `@size` geometry (`lib/engine/css.js`). The
   scaffold is modeled on Marpit's — load-bearing rules only
   (slide box + `container-type`, pagination pseudo-element, `@page`/print
@@ -10553,20 +10553,20 @@ headings each fold appended. A correction belongs in a new entry, never here.
   auto-scaling, full `div.marpit > section` selector prefixing, the `video`
   webkit hack, `scroll-snap-align`) is deliberately absent. A deck now renders to
   a styled PDF through the engine alone, with no marp-core in the loop.
-- **The docs playground can render through `lattice-engine` (P3, opt-in).** The
-  playground bundle now carries both engines; `window.LatticePlayground` gains
-  `setEngine('marp'|'lattice')` and an `engine` getter, and a `?engine=lattice`
+- **The docs playground can render through `feybon-engine` (P3, opt-in).** The
+  playground bundle now carries both engines; `window.FeybonPlayground` gains
+  `setEngine('marp'|'feybon')` and an `engine` getter, and a `?engine=feybon`
   query param selects the owned engine on load. The default stays marp-core, so
   visitors and every existing gate are unchanged — but the Drawing Board now
   doubles as a live A/B harness for the Marp-replacement engine. Themes register
   on both engines, so switching needs no re-fetch.
 - **Drawing Board: export provenance + a visible build tag.** Because the two
   engines render pixel-identically (the owned engine delegates CSS packing to
-  marp's, so a marp-core and a lattice-engine PDF differ only by the writer's
+  marp's, so a marp-core and a feybon-engine PDF differ only by the writer's
   random PDF `/ID`), exports now record *which* engine produced them. PDF
   (jsPDF) and PPTX exports stamp the document properties — `Creator`/`Subject`
-  carry the engine + Lattice version + build, and a structured `Keywords` string
-  (`engine=…; lattice=…; build=…; theme=…; mode=…; slides=…; src=…`) packs the
+  carry the engine + Feybon version + build, and a structured `Keywords` string
+  (`engine=…; feybon=…; build=…; theme=…; mode=…; slides=…; src=…`) packs the
   full context (the source field is a short FNV-1a hash of the deck markdown).
   The vector Print path encodes the engine into the PDF title (the only field
   Chromium lets us set). A matching `build <hash>` + live engine badge rides the
@@ -10579,7 +10579,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   and watch it derived, contrast-audited, and rendered live on a specimen deck,
   then copy or download a droppable `themes/<name>.css`. Backed by a new pure,
   dependency-free engine module **`lib/theme/`** (`color`, `derive`, `contrast`,
-  `serialize`, `starters`, `ai`): an essential set → the full ~80-token Lattice
+  `serialize`, `starters`, `ai`): an essential set → the full ~80-token Feybon
   contract, repaired contrast-aware to clear WCAG AA in both canvas modes. The
   derivation + contrast maths are the SAME the Node tooling and the palette
   contrast gate use (the gate now shares `lib/theme/color.js`).
@@ -10614,7 +10614,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (`kind:'theme'` / `kind:'component'`), and saved assets load back for editing
   or delete — your crafted themes and components survive a reload. A first slice
   of the asset model (`2026-06-09-drawing-board-asset-import.md`): a dedicated
-  `lattice-workbench` IndexedDB store, kept separate from the Drawing Board's DB
+  `feybon-workbench` IndexedDB store, kept separate from the Drawing Board's DB
   so a first asset slice can't perturb its schema. The record SHAPES are the
   pure, unit-tested repo core (`themeAsset` in `lib/theme/serialize.js`,
   `componentAsset` in `lib/layout/scaffold.js`). Cross-surface reuse (the
@@ -10670,7 +10670,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   it takes effect without reloading. Drawing Board (docs-site) only.
 - **`sketch` finish — a hand-drawn skin for any deck.** A new Finish-layer
   modifier (`class: sketch` deck-wide, or `_class: <layout> sketch` per slide)
-  that swaps Lattice into a hand-drawn register: felt-tip headings (Caveat), a
+  that swaps Feybon into a hand-drawn register: felt-tip headings (Caveat), a
   legible hand-sans for prose (Shantell Sans), a wobbly accent underline, and
   the card surface of every card-style layout (`cards-grid`, `cards-stack`,
   `verdict-grid`, `decision`, `matrix-2x2`, `pricing`, `featured`,
@@ -10764,8 +10764,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   window** (e.g. "200K ctx") alongside price, a **VISION** badge for image-capable
   models, and max-output/modality in the row tooltip. The Cloud AI section gains an
   **account strip**: the OpenRouter balance/usage for the connected key (`$X left ·
-  $Y used`, hidden when unavailable) plus a **per-Lattice spend tally** ("Spent via
-  Lattice: $A this session · $B all-time") accumulated locally from each reply's
+  $Y used`, hidden when unavailable) plus a **per-Feybon spend tally** ("Spent via
+  Feybon: $A this session · $B all-time") accumulated locally from each reply's
   authoritative `usage.cost`. Drawing Board (docs-site) only.
 - **Drawing Board: slide-context autocomplete in the editor.** Inside a
   `<!-- _class: … -->` directive the CodeMirror editor now completes component
@@ -10843,7 +10843,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   public-domain geodata via `tools/build-basemap.js` (no geo library ships):
   **US states** (d3.geoAlbersUsa, AK/HI insets, US Census boundaries) and
   **world countries** (`map world`, Natural Earth 110m). They inline into the
-  emulator/runtime JS bundles, never into `dist/lattice.css`, preserving the
+  emulator/runtime JS bundles, never into `dist/feybon.css`, preserving the
   zero-fetch contract (the world basemaps are the catalog's largest asset — each
   projection lifts the minified runtime/emulator bundles by ~70 KB of
   well-compressed path data). New chart-family kernel module
@@ -10933,7 +10933,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   hues for insignia / crests), `dense` (six columns for a longer roster).
   Pure CSS — no transform. Demo deck: `examples/logo-wall.md`.
 - **The emulator now renders inline content images (`![alt](url)`).** Previously
-  `lattice-emulator.js` only handled block-level `![bg …]` backgrounds, so an
+  `feybon-emulator.js` only handled block-level `![bg …]` backgrounds, so an
   in-flow image rendered as literal markdown text; it now parses inline images
   to `<img>`, matching marp-core (the marp-cli and runtime paths already did
   this natively). Unblocks image-in-prose components such as `logo-wall`.
@@ -10945,9 +10945,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (500+ models, live per-million pricing) and Disconnect. Puter stays the default
   cloud — when both are connected an active-cloud preference decides, defaulting
   to the proven tier. OpenRouter is OpenAI-compatible and streams; it's treated
-  as a capable tier (full Lattice dossier + edit protocol), same as Puter/WebLLM.
+  as a capable tier (full Feybon dossier + edit protocol), same as Puter/WebLLM.
   On the OpenRouter (Anthropic) path the static prompt prefix — persona + the
-  Lattice primer + the edit protocol, ~17K tokens identical every turn — carries
+  Feybon primer + the edit protocol, ~17K tokens identical every turn — carries
   an `ephemeral` prompt-cache breakpoint (1-hour TTL, so it survives think-gaps
   across an authoring session rather than expiring after the default 5 minutes),
   so repeat turns bill that slice at ~10%
@@ -11002,9 +11002,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `examples/token-contrast/` — one deck per palette exercising every
   affected element in both light and dark canvas modes.
 - **Minified `.min` variants of every shipped CSS and JS artifact, with named
-  export subpaths.** `dist/` now also carries `lattice.min.css`,
-  `lattice-default.min.css`, `lattice-runtime.min.js`, and
-  `lattice-emulator.min.js`, reachable via `@slidewright/lattice/css/min`,
+  export subpaths.** `dist/` now also carries `feybon.min.css`,
+  `feybon-default.min.css`, `feybon-runtime.min.js`, and
+  `feybon-emulator.min.js`, reachable via `@slidewright/lattice/css/min`,
   `/default/min`, `/runtime/min`, and `/min` respectively. The CSS minifier
   preserves Marp's `@theme`/`@size` directive comments, so a minified bundle
   still registers as a theme — the `.min` files are render-faithful to their
@@ -11157,7 +11157,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   and dead vocabulary, so the facets stay clustered. See
   `design/design-system.md` §7.
 - **`dist/` is now a self-contained distribution.** It ships the bundled
-  emulator CLI (`dist/lattice-emulator.js`, esbuild bundle of the engine
+  emulator CLI (`dist/feybon-emulator.js`, esbuild bundle of the engine
   graph — the package `bin`/`main`/`.` now resolve to it) and a generated
   `dist/README.md` indexing the folder, alongside the existing CSS/runtime
   bundles and the canonical component reference. A `npm run release:zip`
@@ -11171,7 +11171,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Documentation site.** A public Astro Starlight site under `docs/`
   (intro, getting started, authoring and theming guides) deployed to
   GitHub Pages via `.github/workflows/docs.yml`. Branded with the
-  Lattice palette (indaco accent, Playfair/Outfit/JetBrains Mono).
+  Feybon palette (indaco accent, Playfair/Outfit/JetBrains Mono).
 - **Component reference portal.** `tools/build-docs-portal.js`
   aggregates every component manifest into a single canonical reference
   in two forms: `reference/components.html` — a self-contained, themable
@@ -11192,9 +11192,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (rather than a `::before` pseudo) lets the logo compose with every
   treatment, tints and marks alike. Three render
   paths: `applyDeckLogoToHtml` in `marp.config.js` (marp-cli), the
-  same helper called from `lattice-emulator.js`'s post-render pass
+  same helper called from `feybon-emulator.js`'s post-render pass
   (emulator), and `applyDeckLogoFromFrontMatter` in
-  `lattice-runtime.js` (published HTML). `logo-style: brand` keeps
+  `feybon-runtime.js` (published HTML). `logo-style: brand` keeps
   the logo's original colors on a soft `--bg-alt` plate;
   `logo-on: title` restricts the mark to the cover slide.
   Build-time-only — does not render in marp-vscode preview because
@@ -11313,7 +11313,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **In `--print`, five of the six split-cover layouts rendered a BLANK page.** The print de-flood
   that turns the cover's accent field into the bookends' light framed panel was keyed on the
-  `lat-split-cover` CLASS, which only the shared cover carries. The read-across strategies each
+  `fey-split-cover` CLASS, which only the shared cover carries. The read-across strategies each
   emit their own (`compare-split-cover`, `split-panel-cover`, `list-tabular-cover`,
   `decision-cover`, `compare-code-cover`), so they got no de-flood — and no accent flood either,
   because `section.print` repaints `--bg` over the layout's own field from later in the bundle.
@@ -11340,7 +11340,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **The type-floor ring never appeared in the live preview.** Rule 8 shipped in the export
   watcher only — `lib/runtime/index.js` (the VS Code preview and the docs Playground) never ran
-  the probe, so `dist/lattice.css` carried a ring and a tab no live surface could trigger. Both
+  the probe, so `dist/feybon.css` carried a ring and a tab no live surface could trigger. Both
   watchers run it now, off the same injected probe and the same shared label helper
   (`lib/runtime/fluid-view-policy.js`), so they cannot drift.
 
@@ -11441,7 +11441,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   split page — a bracket around a single card points at nothing, and the loop is carried by the
   "↻ back to {stage 1}" signal instead.
 
-- **`capacity.relationship` reaches the split kernel.** `SPLIT_CAP` in `lattice-emulator.js`
+- **`capacity.relationship` reaches the split kernel.** `SPLIT_CAP` in `feybon-emulator.js`
   projects a hand-listed whitelist of capacity fields, so a field absent from it arrives as
   `undefined` and the feature is a silent no-op — the manifests declared the relationship,
   every unit test passed, and the real render emitted nothing.
@@ -11467,8 +11467,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (`lib/components/inventory/inventory/inventory.styles.css`; rebuilt `examples/inventory.pdf`.)
 
 - **A split slide's page number is no longer stuck on the first page's.** The engine bakes each
-  page number twice — the `data-lattice-pagination` attribute (which `section.form::after` renders)
-  and the real `<span class="lat-pagination">` element inside `.cell-footer` — and a split copies
+  page number twice — the `data-feybon-pagination` attribute (which `section.form::after` renders)
+  and the real `<span class="fey-pagination">` element inside `.cell-footer` — and a split copies
   the section verbatim, so every page of a run repeated the original's number. Nothing renumbered
   the span (the measured pass renumbered the attribute only, and the static count pass renumbered
   neither), so the *visible* number on split body pages was wrong: a seven-page `statute-stack` run
@@ -11827,13 +11827,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   independently-gated pair and `--cat-on-mark` is free to serve categorical marks alone. The
   `['diagram-critical','cat-on-mark']` contract pair (and its mirror unit test) are **retired**; no
   renderer reads that coupling anymore. The mapping is aligned on **both** render paths — the browser
-  runtime (`lib/runtime/index.js`) AND the default CLI/PDF-export path (`lattice-emulator.js`, which had
+  runtime (`lib/runtime/index.js`) AND the default CLI/PDF-export path (`feybon-emulator.js`, which had
   independently borrowed `--cat-on-fill` on `--diagram-critical`) — so both share one error-box mapping
   (HARD RULE #1). *Surface note (HARD RULE #23):* on the **export path** a mermaid parse error degrades to
   a legible source **code block** before mermaid's error SVG is ever drawn — verified by rendering a broken
   block in ardesia (achromatic, worst case) in both light and dark. The **browser** error SVG (Studio
   preview) can't be exercised headless here and stays **UNVERIFIED**, but now carries the correct gated
-  mapping. (`lib/runtime/index.js`, `lattice-emulator.js`, `lib/theme/contrast.js`, `lib/theme/derive.js`,
+  mapping. (`lib/runtime/index.js`, `feybon-emulator.js`, `lib/theme/contrast.js`, `lib/theme/derive.js`,
   `design/theming.md`.)
 - **Animated charts no longer flash the static chart before building in.** A `motion-on` chart used to
   paint the static poster, then — once the async animation host loaded — hide the poster and draw the
@@ -11873,7 +11873,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   which keeps the same `<iframe>` but mints a fresh document + JS realm each time; the detached realms
   accumulated (~1.3 MB per toggle across the previews — the peak-memory driver of iOS PWA tab-discard).
   A new **restyle** render regime (`docs/src/lib/single-slide-render.ts`) swaps the resident
-  `<style id="lattice-theme">` in place and patches the body instead — same iframe, same realm,
+  `<style id="feybon-theme">` in place and patches the body instead — same iframe, same realm,
   restyled — when only the theme/mode/palette changed. Measured on landing: per-toggle heap growth
   dropped from +1.32 MB/cyc to +0.17 MB/cyc (~88%), with the palette and dark mode both still re-coloring
   correctly. Preview-only; exported PDF/PPTX/HTML bytes are unchanged.
@@ -11904,7 +11904,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   but not the slides** — an older engine repainted `:root` when a custom property
   changed but didn't re-propagate the new value down to the already-laid-out slide
   section subtrees. The dark-token overrides are now set on `:root` **and directly
-  on every `section[data-lattice-slide]`**, so a slide's `background:var(--bg)`
+  on every `section[data-feybon-slide]`**, so a slide's `background:var(--bg)`
   reads its own dark value with no reliance on `:root` inheritance re-propagating.
   (2) **Present still wasn't centered** — the stage used `position:fixed` against a
   layout viewport that a mobile in-app browser reports taller than the visible
@@ -11987,10 +11987,10 @@ headings each fold appended. A correction belongs in a new entry, never here.
   unsupported features entirely rather than tuning within them, so the mechanism a
   modern browser exercises is now the same one the old browser gets.*
   the top bar's height. The original design (`engineering/decisions/
-  2026-07-07-html-lattice-player.md`'s verification bar) specified icon-only
+  2026-07-07-html-feybon-player.md`'s verification bar) specified icon-only
   controls on mobile from the start; an intermediate round instead compacted
   the bar to keep icon+text everywhere, which crowded the notes/fullscreen/
-  mode controls toward the edge on a real "Welcome to Lattice" export at phone
+  mode controls toward the edge on a real "Welcome to Feybon" export at phone
   width. The tabs are now icon-only below 560px — the text label is never
   removed from the DOM (still the accessible name via `aria-label`, still
   real content behind a standard sr-only clip), only visually hidden — and
@@ -12001,8 +12001,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   comment no longer shows that description as extra, duplicated visible text.**
   Reported as "the title/subtitle/intro block appears twice" in Read · Article on
   a real deck. Root cause: the CLI's own `docHtml` bakes in a small Marp-equivalent
-  CSS block (`lattice-emulator.js`'s `marpSystemCss` — page-number `content:attr()`,
-  `aside.lattice-notes{display:none}`, and a `.lattice-description{…}` sr-only
+  CSS block (`feybon-emulator.js`'s `marpSystemCss` — page-number `content:attr()`,
+  `aside.feybon-notes{display:none}`, and a `.feybon-description{…}` sr-only
   rule), but the Studio's browser-built `docHtml`
   (`share-export.ts`'s `buildSelfContainedDoc`) never included it — so the
   accessible-description `<p>` it injects (same element both paths inject) had no
@@ -12011,13 +12011,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   had no `content:attr()` binding to read from. That CSS now lives in the ONE
   assembler both paths share (`lib/export/player-core.mjs`'s `playerCss()`), so the
   gap closes for both hosts instead of leaving it CLI-only. Read · Article's prose
-  projection also now skips `.lattice-description` explicitly (`SKIP_SELECTOR`) —
+  projection also now skips `.feybon-description` explicitly (`SKIP_SELECTOR`) —
   it's a screen-reader synonym for content the article already renders as real
   prose, not a second copy to show sighted readers.
 - **`autosplit: on` now works in the packaged CLI.** The npm-shipped bundle
   looked for component manifests in its own `dist/` directory (which ships
   none), so the Fit Ladder's measured auto-split silently never ran for
-  `npx lattice` users — decks rendered with overflowing slides instead of
+  `npx @laticent/feybon` users — decks rendered with overflowing slides instead of
   splitting. The CLI now resolves manifests from the package root, and
   warns if the registry ever comes up empty under `autosplit: on`.
 - **iOS: editing a slide no longer silently forces every later edit onto the slow render path.** The
@@ -12056,7 +12056,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `test/unit/palette/theme-surface-aa.test.js`.)
 - **The Studio's pre-hydration shell title bar is now on-brand and theme-aware, not a grey placeholder.**
   The shell topbar showed a generic gradient-chip logo on a hardcoded grey bar. It now renders the real
-  Lattice **"Spectrum Cell"** mark (inline SVG, bonds keyed to light/dark) and tints the bar with the
+  Feybon **"Spectrum Cell"** mark (inline SVG, bonds keyed to light/dark) and tints the bar with the
   visitor's own theme — `background: color-mix(var(--bg) 92%)`, `var(--border)`, `var(--text-heading)`
   title — matching the hydrated app's topbar, so there's no grey flash or logo swap at hand-off. The shell
   already seeds the visitor's persisted **palette + mode** before first paint, so the whole pre-paint
@@ -12195,8 +12195,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   card"). (**Superseded by the in-flow reframe above:** the shared `position:fixed` host and its
   `visualViewport` re-measure are DELETED — the editor preview is a normal in-flow layout child, so
   nothing tracks a rect and the drift is structurally unreachable. The width-gated reveal survives but
-  is now driven by an `opacity` 0→1 **content gate** — `scaleFrame` reveals once `.lattice` has painted
-  AND the host has real width — polled (iOS drops the srcdoc `onload`) until `__latticePendingLoad`
+  is now driven by an `opacity` 0→1 **content gate** — `scaleFrame` reveals once `.feybon` has painted
+  AND the host has real width — polled (iOS drops the srcdoc `onload`) until `__feybonPendingLoad`
   clears, not by `onload`/a fixed timer.)
   (`docs/src/lib/single-slide-render.ts`,
   `docs/src/components/DeckPreview.tsx`, `docs/src/styles/nacre-loader.css`.)
@@ -12424,7 +12424,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   leaving from any non-first deck failed the match and dropped you onto the raw ~4s cold-boot
   blank (the exact "leave and come back on mobile → blank slide" report; iOS memory-reclaim
   discards the tab, so return is a full reload). The Studio now persists the last-active
-  `{deckId, slideIndex}` (`lattice-studio-active`) and boots from it, and `studio.astro`'s inline
+  `{deckId, slideIndex}` (`feybon-studio-active`) and boots from it, and `studio.astro`'s inline
   `bootId` derives from the SAME key (last-active → index[0] → `DECKS[0]`, validated against the
   index ∪ built-ins) so the instant-shell and the hydrated app agree on which deck leads. The
   wrong-deck-flash guard is preserved (a dangling/foreign pointer still suppresses the replay
@@ -12438,7 +12438,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   grays. Fixed with a BESPOKE raw-concrete texture per category.** Like onyx (below), concrete
   is near-monochrome; its light-mode `--cat-*` fills are all ~`#DDD`, so categories leaned
   entirely on subtle edge tints and any fill-only component collapsed. concrete now gets its
-  own scheme-aware texture set (`latt-concrete-tex-*`) with material motifs — board-form plank
+  own scheme-aware texture set (`fey-concrete-tex-*`) with material motifs — board-form plank
   lines, shutter diagonals, form-tie holes, fluted ribs, herringbone, waffle coffers, rebar
   grid, aggregate speckle — mirroring concrete's own ramp (near-white chips + dark ink ⟷
   muted-tint chips + light ink). Dark mode is now double-encoded (hue + texture). Same
@@ -12450,7 +12450,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   band that blurred at any size. Categories now get a second, non-color channel: a repeating
   texture per slot (diagonal / vertical / horizontal / dots / cross-hatch …) on mindmaps and
   pies, reusing the CVD texture machinery (`lib/core/accessibility-textures.js`) via a new
-  SCHEME-AWARE set (`latt-onyx-tex-*`) that flips with the deck color-scheme — light chips +
+  SCHEME-AWARE set (`fey-onyx-tex-*`) that flips with the deck color-scheme — light chips +
   dark ink (light mode) ⟷ dark chips + light ink (dark mode), true to onyx's inversion. The
   luminance ramp is retained as a redundant channel. The a11y CVD texture sets are byte-for-byte
   unchanged. iOS Safari is UNVERIFIED (the `light-dark()`-in-`<defs>` flip is confirmed only in
@@ -12488,10 +12488,10 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (3) **Black preview box** — the engine writes the iframe srcdoc (which paints an opaque black
   body) and the old code went "live" at srcdoc-set, ~900 ms before the in-frame FIT agent revealed
   the slides → a black flash. The iframe now stays `visibility:hidden` and only goes live once
-  `.lattice` is actually visible, then fades in — the brand fill covers the whole gap.
+  `.feybon` is actually visible, then fades in — the brand fill covers the whole gap.
   (4) **No instant-shell** — the anti-flash last-slide snapshot the Studio already has was never
   wired in. A returning editor's real first slide is now captured (the first filmstrip section,
-  sanitized at the #22 chokepoint, under the Playground's own `lattice-docs-pg-last-slide` key) and
+  sanitized at the #22 chokepoint, under the Playground's own `feybon-docs-pg-last-slide` key) and
   replayed pre-hydration — so the preview paints a real themed slide immediately, then the live
   filmstrip takes over with no visible swap. The replay paints only when the app will boot into
   Edit showing the same draft (palette + mode + rendered-source-hash match), so a wrong deck can
@@ -12667,7 +12667,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Scope: this covers the site chrome; decks rendered into the Studio/Playground preview `srcdoc`
   iframes are isolated documents that set their own `color-scheme`, so their scrollbars are unaffected.
   A shared
-  `native-widgets.css` partial — imported by both style roots (`landing.css`, `lattice.css`) so the
+  `native-widgets.css` partial — imported by both style roots (`landing.css`, `feybon.css`) so the
   two skins can't drift — layers the on-brand tint on top: `scrollbar-color` (thumb = `--text-muted`
   at 38%, matching the code-block scrollbars) + `scrollbar-width: thin`, `accent-color`/`caret-color`
   = `--accent`, an `::selection` tint, a palette `:focus-visible` ring on any un-wrapped focusable
@@ -12697,10 +12697,10 @@ headings each fold appended. A correction belongs in a new entry, never here.
   stage/sequence unit tests and a strengthened `read-aloud` nightly (multi-cycle pause → resume →
   progress → finish-once); the audible pop/again is device-only and signed off on the preview.
 - **Map, quadrant, and radar charts no longer render black in the playground / Studio / Player.**
-  The client-side engine wraps every selector under `div.lattice > section` (`packTheme` in
+  The client-side engine wraps every selector under `div.feybon > section` (`packTheme` in
   `lib/engine/css.js`), but its "targets the slide" step only recognized a *literal* leading
   `section`. A chart rule led by `:is(section.map, figure.chart-frame)` — the Read·Article
-  re-host broadening — was mis-scoped as a slide *descendant* (`div.lattice > section :is(section.map, …)`),
+  re-host broadening — was mis-scoped as a slide *descendant* (`div.feybon > section :is(section.map, …)`),
   which can never match the slide (`section.map` **is** the slide), so `--map-base`/`--quadrant-*`/
   `--radar-*` were never defined and those fills fell to SVG's black default. `packTheme` now
   distributes a leading `:is(…)` so each arm scopes by its own leftmost combinator. Locked by a
@@ -12741,7 +12741,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   until they remounted. All four pref setters (`setOrModel` / `setOrVoice` / `setKokoroVoice` /
   `setSpeed`) now emit `db-voice-changed`, which every voice-aware surface already listens for.
 
-- **Read-aloud now speaks a `split-compare` column's header — "Slide editors: …", "Lattice: …",
+- **Read-aloud now speaks a `split-compare` column's header — "Slide editors: …", "Feybon: …",
   not just the unattributed bullets.** Each column renders as `.option > <strong>header</strong> +
   <ul>bullets`, but a bare `<strong>` is not a block the generic narration walker selected, so the
   column header was dropped and its bullets read with no owner. The walker now picks up a bare
@@ -12762,9 +12762,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   work. Regression-guarded in `test/unit/transformers/prose-projection.test.js`.
 
 - **Read-aloud reads a decorative separator as a pause, not a swallowed word — an eyebrow like
-  "Lattice · A guided tour" now narrates "Lattice, A guided tour".** A standalone interpunct
+  "Feybon · A guided tour" now narrates "Feybon, A guided tour".** A standalone interpunct
   (`·`), pipe (`|`), bullet (`•`) and kin have no good TTS reading; the old rule dropped `·` to
-  nothing, so the two label halves ran together ("Lattice A guided tour"). They're now spoken as a
+  nothing, so the two label halves ran together ("Feybon A guided tour"). They're now spoken as a
   soft comma pause (whole-token only — a `·` inside a voice id like "Heart·US" is untouched), in the
   SPOKEN form only, so captions and the `.vtt` keep the glyph. One rule in cadenza `toSpoken` owns
   the family; the dead `'·': ''` lexicon entry is retired. Guarded in `cadenza/normalize.test.ts`.
@@ -12791,7 +12791,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   cropped it (visible in production too). The kernel is now bound as `var fitScale = …; var
   padInset = …;` so the names survive bundling. The stage also stopped scaling the engine's own
   `<section>`s (which the engine runtime re-manages) — the deck is wrapped in a private
-  `#latt-film` element that's scaled + translated as a filmstrip clipped to the current slide, so
+  `#fey-film` element that's scaled + translated as a filmstrip clipped to the current slide, so
   nothing fights the engine. Fixes the Studio presenter and, via the shared kernel, the Drawing
   Board's presenter and rehearsal stage. (Studio Present.)
 
@@ -12992,9 +12992,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `engineering/decisions/2026-07-09-studio-cloud-ondevice-config-split.md`'s
   speedSupport follow-up (and its round-2 adversarial-trio section).
 - **The Studio/Workbench/Playground live preview's fonts no longer 404.**
-  `lattice.css`'s `@font-face` block ships a package-relative
+  `feybon.css`'s `@font-face` block ships a package-relative
   `url(fonts/<file>.woff2)` — correct for the npm package, where
-  `dist/fonts/` sits next to `dist/lattice.css` (`lib/fonts/text-faces.js`).
+  `dist/fonts/` sits next to `dist/feybon.css` (`lib/fonts/text-faces.js`).
   The docs site never links that CSS as a real stylesheet resource though:
   every consumer hands the fetched text to `PG.addThemes`, which the engine
   embeds as an inline `<style>` wherever it renders — a `srcdoc` iframe with
@@ -13002,11 +13002,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   elsewhere — so the relative `url()` resolved against whichever PAGE
   happened to embed it (`/studio/fonts/…`, `/workbench/fonts/…`,
   `/playground/fonts/…`) instead of where the fonts actually live, 404ing
-  the same way on all three app surfaces. `lattice.css` also bakes in
+  the same way on all three app surfaces. `feybon.css` also bakes in
   KaTeX's own `@font-face` block unconditionally, with the identical
   footgun. `docs/scripts/sync-playground-assets.mjs` now stages the same 17
   text faces (`lib/fonts/text-faces.js`'s canonical manifest) under
-  `themes/fonts/`, co-located with `themes/lattice.css` exactly like the
+  `themes/fonts/`, co-located with `themes/feybon.css` exactly like the
   existing KaTeX-fonts staging pattern; `docs/src/lib/theme-fetch.ts`
   rewrites each relative `url(fonts/…)` to an absolute URL (routing
   `KaTeX_*` refs to the sibling `katex/fonts/` dir already staged for
@@ -13022,18 +13022,18 @@ headings each fold appended. A correction belongs in a new entry, never here.
   two kernel consumers are the owned engine (serving both the CLI/PDF path
   and the browser playground) and the runtime. Last item in the Marp-legacy
   audit's §6 backlog. Both light/dark gallery PDFs rebuilt.
-- **`dist/README.md`'s artifact descriptions no longer frame `lattice-emulator.js`
-  as a "Marp-faithful renderer."** It's Lattice's own engine (no Marp involved);
-  the stale phrasing predates the Marp-independence work. `lattice-runtime.js`'s
+- **`dist/README.md`'s artifact descriptions no longer frame `feybon-emulator.js`
+  as a "Marp-faithful renderer."** It's Feybon's own engine (no Marp involved);
+  the stale phrasing predates the Marp-independence work. `feybon-runtime.js`'s
   entry now also names the Export-to-Marp bundle's full-fidelity HTML route
   (it already ships there) alongside the marp-vscode preview and web export.
-  Also filled in the missing `lattice-emoji.css` row (was a `TODO` placeholder).
+  Also filled in the missing `feybon-emoji.css` row (was a `TODO` placeholder).
   See `tools/build-dist-readme.js`.
 - **The Playground's live preview rendered faster on first load.** Same class
   of bug as the landing page's Hero preview fix below, in a different render
   pathway: `docs/src/lib/playground-engine.ts`'s `renderInto()` only starts
   the theme CSS fetch once the engine bundle is already loaded (it needs
-  `window.LatticePlayground` to register a theme), and the render loop
+  `window.FeybonPlayground` to register a theme), and the render loop
   handled "not ready yet" with a 60ms polling retry rather than a promise
   chain — so the theme fetch never started until the engine bundle already
   had, the same serialization, just implemented differently. Added a
@@ -13125,16 +13125,16 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Form-migration audit
   (`engineering/decisions/2026-07-09-form-migration-audit.md`), which also
   added a permanent regression guard: a test loading the real bundled
-  `dist/lattice-runtime.js` into jsdom, stubbing `fetch`, and simulating a
+  `dist/feybon-runtime.js` into jsdom, stubbing `fetch`, and simulating a
   live-edit DOM replacement to assert logo/meta/class persist without a
   second fetch (`test/integration/parity/runtime-frontmatter-refire.test.js`).
 - **Accessibility-theme (`theme: a11y-*`) chart/diagram fills resolve in the
   live preview.** `lib/core/accessibility-textures.js`'s categorical CVD
   texture pattern `<defs>` — the redundant non-color encoding a11y themes
-  rely on — was injected into every export (`lattice-emulator.js`) but never
+  rely on — was injected into every export (`feybon-emulator.js`) but never
   into the browser runtime, despite the module's own header comment saying
   "the runtime follows." Chart/Mermaid fills under an a11y-* theme reference
-  `fill: url(#latt-a11y-tex-N)`; with no matching `<pattern>` in the
+  `fill: url(#fey-a11y-tex-N)`; with no matching `<pattern>` in the
   live-preview document, that paint-server reference silently resolved to
   nothing. The runtime now injects the same defs once at boot. Found by the
   Form-migration audit (`engineering/decisions/2026-07-09-form-migration-audit.md`).
@@ -13188,7 +13188,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   masthead-lift wraps a Form slide's body into `.cell-stage` for every
   `STAGE_MIGRATED` layout (the common case, since Form has been default since
   2026-06-26), moving the list one level deeper than that selector reached,
-  so the axis silently found nothing and no `lat-focus`/`lat-recede` classes
+  so the axis silently found nothing and no `fey-focus`/`fey-recede` classes
   or `data-build-step` attributes were ever stamped in the runtime/DOM path
   (the HTML/export path was unaffected — its string scan is depth-agnostic).
   Both now also check `:scope > .cell-stage > ul, :scope > .cell-stage > ol`.
@@ -13196,8 +13196,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (`engineering/decisions/2026-07-09-form-migration-audit.md`).
 
 - **The browser runtime now composes decks as Form by default, matching the
-  engine.** `dist/lattice-runtime.js` never stamped the `form` class the engine
-  adds at render time, so a deck built from `lattice.css` + the runtime + a theme
+  engine.** `dist/feybon-runtime.js` never stamped the `form` class the engine
+  adds at render time, so a deck built from `feybon.css` + the runtime + a theme
   and rendered through Marp (the marp-vscode preview, or an export-to-Marp
   bundle's HTML opened in a browser) came out Form-**blind** — no masthead band,
   bay, footer cell, progress rail, or watermark, since that whole chrome layer
@@ -13205,7 +13205,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   the live DOM via a shared kernel (`lib/forms/form-default.js`) that reuses the
   engine's `formToggleClass`, so the sovereign-frame skip set and the
   `form` / `no-form` opt-outs stay single-sourced across all three render paths.
-  It also stamps `data-lattice-slide` (which the Tiles + overflow probe scope on;
+  It also stamps `data-feybon-slide` (which the Tiles + overflow probe scope on;
   Marp omits it). The runtime reads no front matter, so the deck-wide `form: off`
   opt-out remains a render-time (engine / CLI) key. See
   `engineering/decisions/2026-07-08-runtime-form-default.md`.
@@ -13352,7 +13352,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   browser (the file downloaded fine but opened to raw, unstyled slides that
   couldn't be navigated), both invisible to the unit tier because nothing opened
   the real artifact: (1) the browser engine scopes every deck rule to its
-  live-preview wrapper (`div.lattice > section …`), but the export lays sections
+  live-preview wrapper (`div.feybon > section …`), but the export lays sections
   out flat like the CLI — so the file carried the full CSS yet **none of it
   applied**. The export now un-scopes the deck CSS to the CLI's shape. (2) the docs
   production build **minifies** `player-core`, renaming the transport-kernel
@@ -13365,7 +13365,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   this can't regress unseen.
 
 - **The docs site no longer stalls on a render-blocking Google-Fonts request.** The
-  site chrome (`landing.css` / `lattice.css`) pulled Playfair Display / Outfit /
+  site chrome (`landing.css` / `feybon.css`) pulled Playfair Display / Outfit /
   JetBrains Mono from Google Fonts via a remote CSS `@import`, which blocks first
   paint until it resolves — so a slow or flaky Google Fonts response (mobile, cold
   cache) left the whole app, Studio live preview included, blank for many seconds.
@@ -13500,7 +13500,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Hero keeps the page number but had collapsed the footer reserve to the bare edge inset,
   so a grid that fills the height (matrix-2x2, verdict-grid, statute-stack) ran its
   bottom-right cell under the number. Hero now reserves a thin page-number strip — but
-  only when the number is actually shown (`:has(.lat-pagination)` and not
+  only when the number is actually shown (`:has(.fey-pagination)` and not
   `no-paginate`/`silent`), so a `claim-hero no-paginate` slide still fills fully to the
   edge.
 
@@ -13719,7 +13719,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `examples/gallery.md` / `examples/gallery-mermaid.md`, which don't exist —
   a newcomer's first command exited with `error: source markdown not found`,
   and the introduction's "See it first" link 404'd. Commands now use the
-  bundled `lattice` bin against the real fixture path, the dead
+  bundled `feybon` bin against the real fixture path, the dead
   gallery-mermaid line is gone, and the introduction links the served
   `/gallery.pdf`. README's matching stale paths and its "committed to
   `examples/`" claim are fixed too.
@@ -13885,7 +13885,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (`stats` / `diagram` / `code` / `content` / `compare-code`).
 - **`math` slide titles clear the running header again — uniform with every other slide.**
   The no-margins centring rework had pinned the `derivation`/`theorem` heading at
-  `top: var(--sp-lg/xl)`, which sat *inside* the `LATTICE · MATH` eyebrow band (the title
+  `top: var(--sp-lg/xl)`, which sat *inside* the `FEYBON · MATH` eyebrow band (the title
   visibly overlapped it). The pinned title now clears the header by the base section's
   header-clearance (`calc(var(--sp-2xl) + var(--sp-md))` = 6.875cqi, the same berth Form
   slides use), and every `math` variant swaps its `padding-block` override for
@@ -13941,7 +13941,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   waiting on a protocol response that never arrived — turning a transient, environmental Chrome
   crash into a multi-minute stall that masked the real signal. Every render call now races
   against the browser's `disconnected` event (a crash rejects in ms) **and** a per-call watchdog
-  (`LATTICE_RENDER_WATCHDOG_MS`, default 90 s — a silent wedge with no disconnect event), and a
+  (`FEYBON_RENDER_WATCHDOG_MS`, default 90 s — a silent wedge with no disconnect event), and a
   wedged render is retried **once** with hardening flags (`--disable-dev-shm-usage --disable-gpu`,
   the classic swiftshader/`/dev/shm` crash fix) before exiting non-zero with a clear message. New
   shared kernel `lib/engine/render-guard.js` (pure, unit-tested in isolation). (#502)
@@ -13953,8 +13953,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **A split `q-and-a` continues its index instead of restarting at "01".** When an
   overflowing q-and-a paginates (cover-paginate), each body page's list reset the `qa`
   CSS counter, so page 2 began again at "01". The auto-splitter now stamps
-  `--lat-split-offset` (the count of pairs on prior body pages) on each body page, and
-  `counter-reset: qa var(--lat-split-offset, 0)` carries the numbering across the split
+  `--fey-split-offset` (the count of pairs on prior body pages) on each body page, and
+  `counter-reset: qa var(--fey-split-offset, 0)` carries the numbering across the split
   (…03, 04). Computed post-convergence, so it stays correct even when a page splits
   across several measured passes. An unsplit slide is unchanged (offset 0).
 
@@ -14046,9 +14046,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   The stage layout was sharing one cascade with the engine `out.css`, which
   clobbered the centering rules (`body`/`.marpit`/`section`) — so the slide fell
   to the engine's default flow and pushed up on mobile Safari. The slide is now
-  wrapped in our own `#latt-stage`/`#latt-fit` elements (ID selectors `out.css`
+  wrapped in our own `#fey-stage`/`#fey-fit` elements (ID selectors `out.css`
   can't clobber, and *outside* `.marpit` so the slide's `transform` can't trap the
-  fixed stage); `#latt-stage` fills `100dvh` and flex-centers `#latt-fit` (sized to
+  fixed stage); `#fey-stage` fills `100dvh` and flex-centers `#fey-fit` (sized to
   the scaled slide box) — so the slide maximises + stays centered in portrait AND
   landscape, re-fitting on `orientationchange`/`visualViewport`. Verified centered
   in all three orientations in Chrome (desktop/portrait/landscape).
@@ -14066,7 +14066,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   The half-canvas/full-bleed image rode in an `<img>` whose deck-relative `src`
   resolved against the *output* directory, so any deck rendered to a PDF outside
   its own folder showed a broken-image placeholder. The image is now a CSS
-  `background-image` on the `.lattice-bg` panel, with the asset URL resolved to
+  `background-image` on the `.feybon-bg` panel, with the asset URL resolved to
   an absolute `file://` URL against the deck directory. Moving off `<img>` also
   retires the 22 `!important` overrides `image.styles.css` carried to beat
   Marpit's `section img` catch-all. Visual output is unchanged (pixel-parity with
@@ -14078,7 +14078,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Slides render fully styled again in the playground, Drawing Board, and every
   browser-engine surface.** The marp purge switched those surfaces from the
   unminified palettes to the **minified** `dist/themes/*.min.css`, whose base
-  import is written without a space (`@import"lattice"`). The engine's
+  import is written without a space (`@import"feybon"`). The engine's
   base-inlining regexes required `\s+` after `@import`, so the minified import
   never matched — every palette collapsed to scaffold-only CSS (~7 KB) and slides
   rendered as unstyled raw markup (no theme, no component layouts). Relaxed
@@ -14103,7 +14103,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `package.json` listed `@slidewright/lattice` as a dependency, but that package
   is unpublished — so a recipient following the README's marp-cli route
   (`npm install` → `npm run pdf`) hit `E404` and never even got marp-cli. The
-  engine ships pre-bundled as `dist/lattice-emulator.js` (the README's
+  engine ships pre-bundled as `dist/feybon-emulator.js` (the README's
   zero-install primary route), so the dependency was both unnecessary and
   breaking; the bundle now pins only `@marp-team/marp-cli`.
 
@@ -14173,11 +14173,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   overflowing pages** to fix before delivering. (Previously the ring was burned
   into the PDF.) The export path enforces this two ways: it strips the
   `.overflow` class before printing, **and** drops the live-preview runtime
-  (`lattice-runtime.js`) `<script>` tag from the export HTML — without that, a
+  (`feybon-runtime.js`) `<script>` tag from the export HTML — without that, a
   deck which embeds the runtime (as the galleries do) would have its
   MutationObserver / ResizeObserver / rAF watcher re-paint the ring and tab
   mid-print. The runtime is a documented no-op for the deliverable (Mermaid is
-  pre-rendered to SVG; styling is the embedded `lattice.css`), and dropping the
+  pre-rendered to SVG; styling is the embedded `feybon.css`), and dropping the
   tag — rather than intercepting the request per page load — keeps every render
   fast (request interception slowed the 53-component invariants suite enough to
   time out in CI).
@@ -14493,13 +14493,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   timeline-list, and the shared chart frame. Second step of #180; journey's
   decorative band/curve strokes (a proportional, not hairline, treatment) and the
   state-chart / word-cloud rebuilds remain tracked there.
-- **`lattice-engine` pagination now counts like marp-core.** A `paginate: false`
+- **`feybon-engine` pagination now counts like marp-core.** A `paginate: false`
   slide is still counted toward the page numbering, so the next slide reads its
   true absolute position and the total reflects the whole deck (the engine had
   renumbered after a hidden slide and undercounted the total — a deck with a
   `_paginate: false` cover read "1" where marp reads "2"). Caught by the parity
   sweep on the diagram gallery.
-- **`lattice-engine` now matches marp-core on fenced code, soft breaks, and
+- **`feybon-engine` now matches marp-core on fenced code, soft breaks, and
   inline-math delimiters.** A full-corpus visual-parity sweep (the new
   `tools/engine-parity.mjs`, which rasterises every gallery slide through both
   engines and pixel-diffs them) caught three real divergences: (1) fenced code
@@ -14575,7 +14575,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   without network (the cloud sandbox, the pre-commit PDF rebuild) embedded a
   serif/sans **fallback** — the committed `.pdf`s (e.g. `examples/sketch.pdf`)
   shipped looking nothing like the design, and the page-count tests never caught
-  it. `lattice-emulator.js` now base64-injects the full self-hosted type stack
+  it. `feybon-emulator.js` now base64-injects the full self-hosted type stack
   (`assets/fonts/` — Playfair Display incl. italics, Outfit, JetBrains Mono, and
   the `sketch` pair Caveat + Shantell Sans) as an inline `@font-face` block that
   wins over the `@import`, and waits on `document.fonts` before printing, so PDFs
@@ -14674,7 +14674,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   had a nested list (`- The \`--accent\` token does X\n  - detail`) was styled
   as a pill. A new `pill-tag` transformer (shared across marp-cli, emulator,
   and runtime) tags only the genuine trailing-`code`-before-a-nested-list case
-  with `.lat-pill`, and the CSS arm now matches that class; the `:last-child`
+  with `.fey-pill`, and the CSS arm now matches that class; the `:last-child`
   pill (a truly trailing `code`) is unchanged. See
   `engineering/decisions/2026-06-08-inline-code-contrast.md`.
 
@@ -14872,14 +14872,14 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `nth-of-type` (paths only). See `engineering/gotchas.md`.
 
 - **Inline code now escapes HTML.** `parseInline` in
-  `lattice-emulator.js` was wrapping backtick spans in `<code>` tags
+  `feybon-emulator.js` was wrapping backtick spans in `<code>` tags
   without escaping `<`/`>`/`&`, so authors who wrote sample HTML in
   inline code (e.g. `` `<section>` ``) ended up with the browser
   parsing literal text as real nested DOM elements, breaking page
   layout. Now escapes per standard markdown behavior.
 - **Overflow watcher scoped to Marp sections.** The watchers in
-  `lattice-emulator.js` and `lattice-runtime.js` now select
-  `section[data-lattice-slide]` instead of every `section`, so any
+  `feybon-emulator.js` and `feybon-runtime.js` now select
+  `section[data-feybon-slide]` instead of every `section`, so any
   literal `<section>` text that does end up in the DOM no longer
   pollutes the warning indices. Same scope applied to the
   per-section sizing override.
@@ -14915,8 +14915,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   scatter benefits from less chrome above the plot.
 
   Three-renderer kernel parity enforced as for radar: `lib/quadrant.js`
-  is canonical; `lattice-emulator.js` inlines the build-path dispatch;
-  `lattice-runtime.js` mirrors the kernel for the marp-vscode preview.
+  is canonical; `feybon-emulator.js` inlines the build-path dispatch;
+  `feybon-runtime.js` mirrors the kernel for the marp-vscode preview.
   Feature deck at `examples/quadrant.md` (+ committed PDF) demos every
   variant. Unit coverage in `test/unit/quadrant.test.js` (47 tests)
   covers parsing, eyebrow grammar, geometry, every variant, and
@@ -14927,7 +14927,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `MERMAID_VAR_MAP` referenced `--mermaid-mid-slate` for
   `quadrantInternalBorderStrokeFill`, but no palette defined that
   token, so Mermaid silently fell back to its default color. Pointed
-  the entry at `--cat-slate` to match what `lattice-runtime.js`
+  the entry at `--cat-slate` to match what `feybon-runtime.js`
   already uses for the same role. Caught by the new
   `mermaid-var-map.test.js`.
 
@@ -14947,7 +14947,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   warm-orange contrast accent as `--mermaid-accent-warm` so audits recognize it.
   Audit verified deterministic across 3 rounds: 0 strays, 0 missing SVGs, 37/37
   diagrams on palette. Smoke test still passes (42 + 38 pages).
-- **Silent diagram failures in browser runtime.** `lattice-runtime.js` was passing
+- **Silent diagram failures in browser runtime.** `feybon-runtime.js` was passing
   `layout: "tidy-tree"` to `mermaid.initialize()`, which is not a valid Mermaid 11
   layout algorithm (only `dagre` and `elk` are recognized). Mermaid threw
   "Unknown layout algorithm" mid-render, but `suppressErrorRendering: true` swallowed
@@ -15110,7 +15110,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   for any look regardless. A diagram that sets its **own** colors (an author `%%{init}%%` theme or
   explicit `style`/`classDef` fills) overrides the look — the CLI warns with a count (ungated by
   `--quiet`) and leaves those in their own colors rather than claiming a conversion it can't make.
-  (`lattice-emulator.js`; `engineering/pipeline.md` §5.)
+  (`feybon-emulator.js`; `engineering/pipeline.md` §5.)
 - **Chart mark-detail popups now work in the Studio's live editing preview — and coexist with chart
   motion.** The authored per-mark detail reveal (hover a chart mark → its `.chart-details` popover)
   ran only on `/playground` and the frozen Drawing-Board present; the Studio's live preview never
@@ -15133,7 +15133,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   leaves the loader skeleton in the headless sandbox.)
   (`docs/src/components/chart-detail-layer.tsx`, `DeckPreview.tsx`,
   `docs/src/components/studio/StudioShell.tsx` + `PresentOverlay.tsx`, `docs/src/playground/chart-interact.js`.)
-- **Anima can now animate a real Lattice chart — with zero model calls.** A new ingest bridge
+- **Anima can now animate a real Feybon chart — with zero model calls.** A new ingest bridge
   (`docs/src/lib/chart-anima.ts` `chartToScene`) reads a rendered chart's own marks (the
   `[data-mark]` bands + `<text>` the chart already emits), maps each class to a motion role
   (bar / label / …), mints stable ids, and returns a choreographed Anima scene — bands build in
@@ -15328,7 +15328,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `engineering/decisions/2026-07-19-defer-editor-hydration.md`.)
 - **The live-preview engine bundle is ~half the size on cold load — the docs Playground/Studio now ships
   highlight.js's 36-language `common` build instead of the full 192-language one.** Syntax highlighting for
-  fenced code was quietly the single largest passenger in `lattice-playground.js`: the full highlight.js build
+  fenced code was quietly the single largest passenger in `feybon-playground.js`: the full highlight.js build
   is **~1.05MB raw / ~64% of the bundle**, and 90%+ of it is exotic grammars (1C:Enterprise, Mathematica, Arma
   scripting, …) a slide deck never uses. Swapping to the `common` build (JS/TS/Python/YAML/SQL/Bash/JSON/…, all
   the languages the galleries + examples + component docs actually use) drops the preview bundle **1.65MB → 733KB
@@ -15502,7 +15502,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `RestyleShowcase.tsx`, `specimen.js`, `sw.js`;
   `engineering/decisions/2026-07-17-preview-accumulation-leaks.md`.)
 - **The first live preview render after a page load no longer waits on a cold runtime fetch.**
-  The Studio/Playground preview iframe needs `lattice-runtime.js` before it can paint, but that
+  The Studio/Playground preview iframe needs `feybon-runtime.js` before it can paint, but that
   bundle was the one preview asset nobody warmed — the parent page never loads it, so the iframe
   cold-fetched it the first time it wrote its `srcdoc`, *after* the engine bundle had finished
   loading. On a cold/first/post-deploy load the two heavy fetches ran back-to-back and the runtime
@@ -15650,8 +15650,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (`mermaid.css`, `highlight-js.css`) gained the same arm so the DOM/runtime path renders correctly.
   Simple diagrams (and the sample) are **pixel byte-identical**. A diagram whose stage ALSO carries
   extra content (a dek above and/or a Key Insight below) shifts its self-scaled SVG ~2px on the
-  **CLI/committed-PDF export path** (the standalone Node exporter `dist/lattice-emulator.js` — the
-  package `main`/`lattice` bin that builds the committed PDFs — does not stamp `--_sec-1cqi`, so the
+  **CLI/committed-PDF export path** (the standalone Node exporter `dist/feybon-emulator.js` — the
+  package `main`/`feybon` bin that builds the committed PDFs — does not stamp `--_sec-1cqi`, so the
   stage's cqi body-gap resolves ~10% smaller than the pre-wrap section gap and the self-scaling SVG
   fills the slightly taller box). The **web/desktop runtime** (which stamps `--_sec-1cqi`) renders
   **byte-identical**, and the exporter's new value actually matches what the runtime playground shows —
@@ -15915,7 +15915,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (scheme-aware; bless with `npm run check:render:bless`); runs in the integration tier (PR + nightly) via
   `test/integration/parity/viz-black-render.test.js`. (Mermaid diagrams bake inline fills and are immune to
   this mechanism — covered separately by `test/integration/mermaid/`.)
-- **`lattice-emulator --paper` fits the deck onto a standard sheet for the Node PDF export.**
+- **`feybon-emulator --paper` fits the deck onto a standard sheet for the Node PDF export.**
   `--paper auto|letter|legal|a4` (plus `--orientation auto|landscape|portrait`) bakes a real
   paper MediaBox into the exported PDF — each slide fit + centered with a 9mm safe margin,
   never cropped — so it prints correctly on office paper instead of the default slide-sized
@@ -16184,7 +16184,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   single flowchart.** The diagram bucket has one component, so its generated survey gallery was
   one slide — the playground's "Diagrams" entry loaded that lone flowchart. The bucket gallery is
   now hand-authored (`galleryAuthored` marker, same opt-out as `legal`): twenty-two slides that
-  walk every graph-substance Mermaid type Lattice renders well — flowchart, sequence, sankey,
+  walk every graph-substance Mermaid type Feybon renders well — flowchart, sequence, sankey,
   class, ER, requirement, packet, mindmap, tree, architecture, C4, ishikawa, venn, gitgraph —
   grouped by purpose (flow, structure, hierarchy, cause) and told over one running product story
   so it reads with the chart gallery, not against it. It deliberately **hands the quantitative
@@ -16339,11 +16339,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   parity is tracked as a follow-up. Live audio remains UNVERIFIED (no TTS in CI);
   only the spoken text is claimed.
 
-- **Canonical docs no longer frame Lattice as fundamentally "Marp emulation."**
+- **Canonical docs no longer frame Feybon as fundamentally "Marp emulation."**
   Closes out most of the Marp-legacy audit's §6 doc-framing backlog.
   `architecture.md`'s opening reframed from "Why Marp emulation, not Marp
   itself" to "Why the owned engine, not a Marp CLI wrapper"; the LFM spec's
-  "Lattice is a Marp-based engine" corrected to name the native
+  "Feybon is a Marp-based engine" corrected to name the native
   re-implementation; `cascade.md` and `marp-independence.md`'s seemingly
   contradicting `!important`-scaffold claims reconciled (both true, scoped
   to different render paths); `engineering/pipeline.md`'s ~400 obsolete
@@ -16354,12 +16354,12 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `engineering/decisions/2026-07-10-marp-audit-doc-framing.md`.
 - **The "Two-renderer rule" is now opt-in, not mandatory.**
   `engineering/workflow.md`'s contributor policy used to require every
-  authoring transform to be duplicated in `lattice-runtime.js` (the DOM
+  authoring transform to be duplicated in `feybon-runtime.js` (the DOM
   mirror that serves the vscode Marp preview) forever, regardless of whether
   any author needed it there. New transforms now ship against the owned
   `lib/engine` by default; a runtime mirror is added only when it's actually
   needed, with a comment naming its sunset condition. No existing mirrors
-  were removed. Manually wiring `dist/lattice-runtime.js` + `dist/lattice.css`
+  were removed. Manually wiring `dist/feybon-runtime.js` + `dist/feybon.css`
   + a registered theme + front matter into VS Code's Marp extension (or any
   Marp tool) — the README.md "Embed in a browser" recipe — is unaffected and
   keeps working regardless. When a transform ships without a mirror it would
@@ -16377,8 +16377,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   The gate's own "verify across all Marp/Electron versions" condition had
   never actually been checked since it was written. See
   `engineering/decisions/2026-07-10-hard-rule-12-retirement.md`.
-- **Package description/keywords no longer frame Lattice as "a Marp-based
-  slide deck system."** Lattice's own engine (`lib/engine/`) is a native
+- **Package description/keywords no longer frame Feybon as "a Marp-based
+  slide deck system."** Feybon's own engine (`lib/engine/`) is a native
   Marpit re-implementation with zero `@marp-team` runtime dependency; Marp
   export (`export:marp`) is a named capability, not the framing. See
   `engineering/decisions/2026-07-09-marp-legacy-audit.md` for the full audit
@@ -16436,7 +16436,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   render output change: `single-slide-render.ts`, `playground-engine.ts`,
   `theme-studio.js`, `component-studio.js`, and `share-export.ts` (its
   `buildDeckRender`/`shareHtmlPlayer`/`shareCaptions`) previously each called
-  `window.LatticePlayground.render()` directly. Prep work for the KaTeX
+  `window.FeybonPlayground.render()` directly. Prep work for the KaTeX
   bundle-weight deferral logged in
   `engineering/decisions/2026-07-10-landing-perf-katex-defer.md` §4 — the
   future lazy-load gate becomes one edit inside `renderMarkdown()` instead of
@@ -16444,12 +16444,12 @@ headings each fold appended. A correction belongs in a new entry, never here.
   (`drawing-board-render.js`, frozen — see
   `engineering/decisions/2026-07-03-studio-succession.md`) are unchanged, per
   the freeze. `share-export.ts` also drops a locally-duplicated `PG` type in
-  favor of the canonical `LatticePlaygroundEngine`
+  favor of the canonical `FeybonPlaygroundEngine`
   (`playground-global.d.ts`).
 - **KaTeX no longer ships unconditionally in the docs-site engine bundle —
-  closes out §4 of the perf audit.** `lattice-playground.js` used to bundle
+  closes out §4 of the perf audit.** `feybon-playground.js` used to bundle
   the full KaTeX library even for decks with zero math. It's now split into
-  its own on-demand bundle (`lattice-katex.js`, `tools/build-katex-provider.js`),
+  its own on-demand bundle (`feybon-katex.js`, `tools/build-katex-provider.js`),
   loaded only when a source pre-scan (`lib/engine/math-detect.mjs`'s
   `sourceHasMath`, itself KaTeX-free) finds `$…$`/`$$…$$` syntax — through the
   ONE choke point the prior entry set up
@@ -16458,11 +16458,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   math.js's `katex` import to a small browser-only stub
   (`lib/engine/katex-browser-stub.js`) for this build ONLY — `math.js`'s CODE
   is untouched (only a cross-referencing comment added, pointing at
-  `math-detect.mjs`) and its Node/CLI behavior (`lattice-emulator.js`, the npm
+  `math-detect.mjs`) and its Node/CLI behavior (`feybon-emulator.js`, the npm
   package, every existing math test) is unchanged, since esbuild never runs
   there. Measured locally
-  (same-machine, gzip): `lattice-playground.js` 578,981 → 501,495 bytes
-  (−77,486 bytes, −13.4%); the new `lattice-katex.js` is 76,722 bytes gzip,
+  (same-machine, gzip): `feybon-playground.js` 578,981 → 501,495 bytes
+  (−77,486 bytes, −13.4%); the new `feybon-katex.js` is 76,722 bytes gzip,
   fetched lazily. The Drawing Board (frozen —
   `engineering/decisions/2026-07-03-studio-succession.md`) keeps loading
   KaTeX eagerly, unconditionally, from its page shell — a mechanical
@@ -16507,7 +16507,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **The comparison page leads with the argument, not the scoreboard.** It now
   opens with the problem, what a deck should be, the four commitments the render
   path keeps, and a reframe of speed (fast to a draft is not fast to a deck)
-  before the honest, sourced field comparison — so Lattice reads as a
+  before the honest, sourced field comparison — so Feybon reads as a
   deterministic-craft position, not one more slide tool. Competitor claims are
   re-verified against primary sources (the Deloitte figure is the contract value,
   not the refund; the fact-check receipt names the tools that scored higher), the
@@ -16799,7 +16799,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   section dividers. Replaces the earlier `General · AI model · Spend · Instructions`
   four-tab layout.
 
-- **Breaking: Lattice is relicensed from MIT to AGPL-3.0-only.** The full
+- **Breaking: Feybon is relicensed from MIT to AGPL-3.0-only.** The full
   GNU Affero GPL v3 text replaces MIT in `LICENSE`; `package.json` now
   declares `AGPL-3.0-only`. Modified versions that are distributed or offered
   as a network service must publish their source under the same license;
@@ -16813,9 +16813,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   permits (everyday rendering is obligation-free; redistributing or serving
   the engine is what triggers copyleft). The licensor is identified
   (Sharmarke Aden dba SlideWright), commercial-license inquiries have a
-  contact address, `LICENSE-EXCEPTIONS` (new) grants the Lattice Output
+  contact address, `LICENSE-EXCEPTIONS` (new) grants the Feybon Output
   Exception so the engine CSS/JS embedded in exported HTML decks never
-  encumbers a deck author, and `TRADEMARKS.md` (new) reserves the Lattice /
+  encumbers a deck author, and `TRADEMARKS.md` (new) reserves the Feybon /
   SlideWright names — forks must rename.
 
 - **The Contributor License Agreement is retired — contributors own their
@@ -16925,7 +16925,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   **Manifest** panel (a new Density field: axis + soft/hard, alongside Capacity), the
   JSON round-trip, and `saveStudioComponent` — so a generated component persists the
   budget the reviewer reads, rather than dropping it.
-  **Responsive by construction**: the `@container lattice` single-column reflow is
+  **Responsive by construction**: the `@container feybon` single-column reflow is
   taught as part of the first draft, not a follow-up. **Prefer flex over grid**: the
   multi-column bullet now makes `display:flex` the default layout primitive and reaches
   for `grid` only with a proven two-dimensional-alignment reason (and a true matrix is
@@ -17104,19 +17104,19 @@ headings each fold appended. A correction belongs in a new entry, never here.
   tiles a 2×2 quadrant (the matrix-2x2 flex recipe) with the question reserving a 3em row so
   answers baseline-align. Look-preserving across every variant and portrait reflow; the only
   authoring effect is the (visually transparent) question wrapper.
-- **Breaking:** **The slide-deck wrapper class is now `div.lattice`, not `div.marpit`.**
+- **Breaking:** **The slide-deck wrapper class is now `div.feybon`, not `div.marpit`.**
   The owned engine, emulator, playground, runtime FIT, the CSS scaffold, and the
   CLI chart-export all keyed off Marp's `.marpit` wrapper name purely as a
   historical interop convention — but every first-party path is rendered by
-  Lattice's own engine, so the name is now Lattice's own (`div.lattice`). Internal
+  Feybon's own engine, so the name is now Feybon's own (`div.feybon`). Internal
   Marpit-pack markers (`:marpit-root/container/slide`) and the dead `marpit_comment`
   token are likewise gone. **The Export-to-Marp bundle is unaffected and
   byte-identical:** Marp renders the bundle and emits *its own* `div.marpit`
-  wrapper, scoping our (name-free) `lattice.css` onto it — nothing Lattice ships
+  wrapper, scoping our (name-free) `feybon.css` onto it — nothing Feybon ships
   into the bundle ever named the wrapper. Rendered PDFs/PPTX are pixel-identical;
   only the **HTML export's wrapper class string** changes. Any external consumer
   that scripts the rendered DOM by `.marpit` (e.g. a host embedding the engine)
-  must switch to `.lattice`.
+  must switch to `.feybon`.
 
 - **The integration test tier is split into a PR slice and a nightly slice.** The
   required CI gate (`test:integration:pr`) now runs only the cross-render-path
@@ -17127,7 +17127,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   run on `main` (`test:integration:nightly`, `.github/workflows/integration-nightly.yml`),
   which files a single rolling tracking issue on failure. This cuts PR-critical-path
   time; the moved suites' stale-committed-artifact catches are already backstopped
-  at pre-commit, and `LATTICE_FULL_PUSH=1` still runs the full tier pre-push.
+  at pre-commit, and `FEYBON_FULL_PUSH=1` still runs the full tier pre-push.
   Rationale: `engineering/decisions/2026-06-27-integration-nightly-split.md`.
 
 - **`statute-stack` cards redesigned around a two-pill anatomy keyed to card shape.**
@@ -17160,9 +17160,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **The docs site is moving to its own domain, `lattice.style`, served at the root.**
   Production is now a GitHub Pages site on the `lattice.style` custom domain (DNS via
   Cloudflare, registrar Squarespace), so it serves at the ROOT path instead of the old
-  project-page `/lattice/` base. `astro.config.mjs` sets `base: '/'` in every environment
+  project-page `/feybon/` base. `astro.config.mjs` sets `base: '/'` in every environment
   and `site` falls back to `https://lattice.style`; a committed `docs/public/CNAME` pins the
-  custom domain across deploys. The `/lattice` project-page base is retired, so the
+  custom domain across deploys. The `/feybon` project-page base is retired, so the
   build-time `rehype-base-links` plugin (which prefixed that base onto root-relative
   Markdown links) is removed. **Cloudflare Pages PR previews are unaffected** — they already
   served at the root with their own `CF_PAGES_URL`/`SITE_URL` origin, and that branch is
@@ -17309,7 +17309,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Legal-bucket layouts now reflow to a single column in portrait** (native →
   reflow, Batch A1 of the feasibility study). `statute-stack`, `authority-chain`,
   and `regulatory-update` collapse their multi-column grids to one full-width
-  column on a square/tall/strip box via `@container lattice (aspect-ratio …)`, so
+  column on a square/tall/strip box via `@container feybon (aspect-ratio …)`, so
   they also reflow inside a narrow nested cell — not just a portrait deck.
   `citation-card`'s multi-column variants (`split`, `triptych`, `margin`) collapse
   on a portrait/square deck via the `[data-orientation]` stamp (their grids live
@@ -17340,29 +17340,29 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Caption is a centered Title + body placard below the frame. Palette-blind
   (works light + dark). See `engineering/decisions/2026-06-19-adaptive-image.md`.
 
-- **The concept page’s “The lattice” section is now an explorable 3D-CSS graph.**
-  Below the scroll hero, `/model/concepts/` renders the concept lattice as a live,
+- **The concept page’s “The feybon” section is now an explorable 3D-CSS graph.**
+  Below the scroll hero, `/model/concepts/` renders the concept feybon as a live,
   manually-driven 3D constellation (the nine concepts + their typed edges): drag to
   orbit, a **Drill** control pushes into the **Form** node (the other axes fall
   away, Frame · Cell · Tile fan into depth — the same move the hero plays on
   scroll), an **Orbit** toggle pauses the gentle auto-turn, and **Reset** returns
   to the resting view. Pure CSS 3D (no WebGL, no dependency), themed on the live
   palette tokens, and self-centring so every node stays legible at any width;
-  `prefers-reduced-motion` / no-JS fall back to the static `ConceptLattice`
+  `prefers-reduced-motion` / no-JS fall back to the static `ConceptFeybon`
   diagram. The graph reflects the shipped ontology — no recursive Frame-in-Cell
   edge. (`docs/src/components/model/ConceptGraph.astro`.)
 
-- **The concept page opens with a scroll-driven 3D walkthrough — the lattice
+- **The concept page opens with a scroll-driven 3D walkthrough — the feybon
   drills into Form and becomes a slide.** The `/model/concepts/` hero is now a
   single sticky CSS-3D stage (no WebGL, no dependency — real themed DOM) driven by
-  one scroll-progress value: Act 1 shows the concept lattice as a 3D constellation;
+  one scroll-progress value: Act 1 shows the concept feybon as a 3D constellation;
   scrolling **drills into the Form node** (the other axes fall away, Frame · Cell ·
   Tile fan into depth); a crossfade hands that structural fan off to a real slide's
   exploded **z-planes**, which then **recompose** into one clean composed slide —
   making literal the `forms.md` note that z "would become literal depth in a
   spatial renderer." An Explode slider, Reset, and drag-to-orbit drive the slide
   directly; touch-drag suspends page scroll until release; `prefers-reduced-motion`
-  falls back to a static slide and the 2D `ConceptLattice` remains the no-JS
+  falls back to a static slide and the 2D `ConceptFeybon` remains the no-JS
   fallback below. Replaces the renderer bake-off staging from #431. The graph
   reflects the shipped ontology — no recursive Frame-in-Cell edge ([rejected](https://github.com/slidewright/lattice/blob/main/engineering/decisions/2026-06-18-frame-recursion-cells.md)).
 
@@ -17384,7 +17384,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Nav is one source of truth (`docs/src/lib/nav.mjs`); `TopBar.astro` is retired.
 
 - **Internal `!important` cleanup (cascade hygiene).** Removed 22 redundant
-  `!important` declarations that only existed to win Lattice-vs-Lattice cascade
+  `!important` declarations that only existed to win Feybon-vs-Feybon cascade
   races, keeping the cascade outcome pixel-identical (verified by per-cluster
   marp-cli / emulator pixel-diffs at fuzz 25%). Removed: all 12 in
   `scaffold.css` (the `section::after` pagination + `section header/footer > p`
@@ -17421,11 +17421,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **Docs site: the header/footer logo and browser-tab favicon now use the
   existing adaptive SVG mark instead of a 512² PNG.** The header/footer `<img>`
-  points at `lattice-mark-min.svg` and the favicon at `favicon.svg` — both
+  points at `feybon-mark-min.svg` and the favicon at `favicon.svg` — both
   already shipped in `docs/public/` and both light/dark adaptive via
   `prefers-color-scheme`. Pixel-verified identical to the retired raster, but
   crisp at any DPR and ~25KB lighter on the first load of every page. The
-  now-unused `docs/public/lattice-logo.png` was deleted.
+  now-unused `docs/public/feybon-logo.png` was deleted.
 
 - **Practice mode gets an immersive portrait layout.** On a phone/tablet held
   **portrait**, the rehearsal stage fills the viewport and the chrome floats as
@@ -17440,7 +17440,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   instant.** Two layers, each matched to its cost. (1) Astro's built-in link
   prefetching is on site-wide (`hover` strategy): every internal link warms its
   destination HTML when you point at it. (2) The one heavy asset — the ~554KB-gz
-  render engine bundle (`lattice-playground.js`) — gets a connection-first
+  render engine bundle (`feybon-playground.js`) — gets a connection-first
   warming policy (`docs/src/lib/prefetch-engine.ts`): one decision function,
   identical on desktop/tablet/mobile, that drops a `<link rel="prefetch">` so the
   bundle is cached before a surface needs it. Capability drives it — `4g`/fast →
@@ -17464,10 +17464,10 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Playground, Drawing Board, and every component specimen inject the engine
   runtime and engine stylesheet into their preview iframes; the sync step
   (`docs/scripts/sync-playground-assets.mjs`) was staging the *readable* builds.
-  It now stages the already-built minified variants (`lattice-runtime.min.js`,
-  `lattice.min.css`) under the same content-hashed URLs — runtime ~1.5MB → 300KB,
+  It now stages the already-built minified variants (`feybon-runtime.min.js`,
+  `feybon.min.css`) under the same content-hashed URLs — runtime ~1.5MB → 300KB,
   engine CSS ~727KB → 362KB per preview (~2.3MB → ~0.66MB total), with no change
-  to what renders. The readable `dist/lattice-runtime.js` / `dist/lattice.css`
+  to what renders. The readable `dist/feybon-runtime.js` / `dist/feybon.css`
   remain the devtools/debug artifacts; the minified builds already backed the
   Export-to-Marp path, so this just shares them.
 - **Breaking: the `islands` composition feature is renamed to `form`** — the
@@ -17493,14 +17493,14 @@ headings each fold appended. A correction belongs in a new entry, never here.
   a consumer overriding these (undocumented) tokens at `section.chart-frame` level
   would need to retarget `section.word-cloud`.
 
-- **The `math canvas` plot fence is now ` ```functionplot ` (was ` ```latticeplot `).**
+- **The `math canvas` plot fence is now ` ```functionplot ` (was ` ```feybonplot `).**
   The fence is renamed after the library that renders it (function-plot) — the
   same convention as ` ```mermaid ` and the `$$…$$` KaTeX math the same
-  component already uses. Lattice never owned the plot config (the fence body is
+  component already uses. Feybon never owned the plot config (the fence body is
   function-plot's schema verbatim); the old name implied an abstraction that
   doesn't exist, so it was corrected for honesty. Rendered output is unchanged.
   Internal: the placeholder is now `<div class="functionplot">` (was
-  `latticeplot`), and the LFM spec (`spec/LFM-1.0.md` §3.3) documents fences as
+  `feybonplot`), and the LFM spec (`spec/LFM-1.0.md` §3.3) documents fences as
   renderer-named, third-party sub-languages. See
   `engineering/decisions/2026-06-13-lfm-standard.md`.
 
@@ -17508,7 +17508,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   The Starlight docs header is reskinned into the same topbar the landing,
   playground, and component pages carry — brand, the full global nav (incl.
   Workbench + GitHub), search, a palette `<select>`, and a light/dark toggle —
-  wired to the shared `lattice-docs-palette` / `lattice-docs-mode` keys so a
+  wired to the shared `feybon-docs-palette` / `feybon-docs-mode` keys so a
   palette/mode chosen anywhere on the site carries across the jump. Starlight's
   `--sl-color-*` surface is remapped onto the site palette tokens, so **all 14
   palettes re-theme the whole docs chrome** (header, sidebar, prose, search
@@ -17517,7 +17517,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   sidebar/hamburger menu (Home … GitHub), so you can always get back out.
   Implemented as four small Starlight component overrides (`Header`,
   `ThemeProvider`, `Sidebar`, `MobileMenuFooter`) plus the token remap in
-  `docs/src/styles/lattice.css`; no engine or deck behavior changes.
+  `docs/src/styles/feybon.css`; no engine or deck behavior changes.
   **Code blocks** join the theming too: the syntax highlighter switches from
   the default saturated night-owl to the restrained, low-saturation Vitesse
   pair so code sits calmly inside any palette (instead of a cool blue fighting
@@ -17534,13 +17534,13 @@ headings each fold appended. A correction belongs in a new entry, never here.
   topbar, and the docs header + mobile sidebar — so it can't drift. The two
   overlapping doc links (`Get started` + `Guides`) collapse into one **Docs**
   entry that lands on the Overview hub (now carding into Principles, What is
-  Lattice?, Get started, the guides, and Components); the apps (Playground,
+  Feybon?, Get started, the guides, and Components); the apps (Playground,
   Drawing Board, Workbench) and Components stay as their own entries. The docs
-  sidebar is now docs-only — `Introduction` (Overview · What is Lattice? ·
+  sidebar is now docs-only — `Introduction` (Overview · What is Feybon? ·
   **Principles** · The story) → `Get started` → `Guides` — with the duplicate
   "Tools" group removed, so the mobile menu no longer stacks two near-identical
   navigations and Principles is no longer buried.
-  **Fixed:** hand-written content links were hardcoded to the `/lattice/` base,
+  **Fixed:** hand-written content links were hardcoded to the `/feybon/` base,
   so they 404'd on the Cloudflare (root-base) deployment. Content now uses
   base-less root-relative links and a `rehype-base-links` plugin prefixes the
   active base at build, so they resolve under both deploy targets; a branded,
@@ -17635,17 +17635,17 @@ headings each fold appended. A correction belongs in a new entry, never here.
   semantic-invariant suite (render via `lib/engine` → assert computed-style /
   structure; deterministic + machine-independent). See
   `engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md` §0.
-- **The emulator (the `lattice` CLI / shipped `bin`) now renders through the
+- **The emulator (the `feybon` CLI / shipped `bin`) now renders through the
   owned `lib/engine` — one markdown implementation, the same engine that powers
   the marp-cli path.** The bespoke `parseSlide` regex parser the emulator shipped
-  with is retired; the `LATTICE_EMULATOR_ENGINE` opt-in flag is gone (the engine
+  with is retired; the `FEYBON_EMULATOR_ENGINE` opt-in flag is gone (the engine
   is the only path). The swap was gated to **zero regressions** by a full-corpus
   per-page render A/B harness: every deck renders the same or better. The one
   visible render change is a **GFM-correctness improvement** — bold/emphasis
   markers inside inline code (`` `**x**` ``) now stay literal instead of being
   parsed as `<strong>`, matching CommonMark + the marp-cli path. Math (KaTeX) and
   syntax highlighting are handled by the engine; the deck-logo + island injectors
-  still run in the emulator (they key off `data-lattice-slide`, stamped after the
+  still run in the emulator (they key off `data-feybon-slide`, stamped after the
   engine renders). See
   `engineering/decisions/2026-06-11-emulator-on-engine-p2.md` (P2 step d).
 - **The reference trio's chart palettes are re-tuned to the quality bar they
@@ -17666,24 +17666,24 @@ headings each fold appended. A correction belongs in a new entry, never here.
   hand-drawn chip corner under `sketch`, so every metadata pill, state-marker
   chip, and label badge rides the hand like the cards around it (their text was
   already on the hand face). One token override; no per-component selectors.
-- **Playground / Drawing Board now render via the owned `lattice-engine` by
+- **Playground / Drawing Board now render via the owned `feybon-engine` by
   default** (HTML + the owned CSS emitter), with marp-core demoted to the
   `?engine=marp` / `?css=marp` escape hatch and live A/B oracle. The owned path
   reached full pixel parity with marp-core across the gallery corpus + the 89pp
   baseline and renders ~2.6× faster. The default `renderEngine` workspace pref and
-  the playground module both flip to `lattice`. marp-core stays bundled for now;
+  the playground module both flip to `feybon`. marp-core stays bundled for now;
   removing it is a later phase. (Docs-site only; the PDF/build path is unchanged.)
-  - **Fix (dark mode):** the owned CSS emitter only resolved `@import 'lattice'`,
+  - **Fix (dark mode):** the owned CSS emitter only resolved `@import 'feybon'`,
     so every `*-dark` theme — a thin wrapper (`@import '<base>'; :root{color-scheme:
     dark}`) — collapsed to a scaffold-only ~2 KB sheet (no tokens), rendering dark
     slides as unstyled near-black. The theme store now resolves theme-to-theme
     `@import 'name'` recursively against the registered themes, so all 13 dark
-    wrappers inline their base palette + the lattice base. Guarded by a real-theme
+    wrappers inline their base palette + the feybon base. Guarded by a real-theme
     sweep in `test/unit/engine/engine.test.js`.
 
-- **Color emoji now load as a webfont.** `lattice.css` adds `Noto Color Emoji`
+- **Color emoji now load as a webfont.** `feybon.css` adds `Noto Color Emoji`
   to its Google Fonts `@import` so raw unicode emoji can render in color on the
-  owned render paths (`lattice-engine`, `lattice-emulator`), which emit emoji as
+  owned render paths (`feybon-engine`, `feybon-emulator`), which emit emoji as
   plain text rather than twemoji `<img>`. Because Chromium honors an *installed*
   emoji font far more reliably than an `@font-face` one, CI and the cloud session
   hook now also install `fonts-noto-color-emoji`; the SlideWright desktop app
@@ -17906,7 +17906,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   dark now baked correctly, the redundant dark-flip overrides in `mermaid.css` are
   removed (proven 0-pixel-identical under dual-render). ER dark improves: entity
   headers now show their brand category color instead of a flat grey level.
-  Single-scheme decks are unchanged (no second SVG); `LATTICE_MERMAID_SINGLE=1`
+  Single-scheme decks are unchanged (no second SVG); `FEYBON_MERMAID_SINGLE=1`
   forces the prior light-bake + overrides path. The only Mermaid CSS overrides
   that remain target surfaces no themeVariable controls: journey/timeline axes and
   `treeView` labels/lines (Mermaid emits literal `black`), ER crow's-foot marker
@@ -17970,7 +17970,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Every readable content role that used to borrow it (41 sites across 23
   files) was repointed to `--text-secondary`. `--text-label` was retuned to clear AA on canvas in the
   two themes where it sat just below (atelier, mustard). Decks that referenced
-  `--text-muted` only through Lattice components are unaffected; a deck that
+  `--text-muted` only through Feybon components are unaffected; a deck that
   hard-coded `var(--text-muted)` for body-adjacent *content* text should
   switch to `var(--text-secondary)`.
 - **Chart-family fills now share one canvas-aware recipe, and warm hues no
@@ -18117,20 +18117,20 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **BREAKING: Node 22 is now the minimum supported runtime.** `engines.node`
   bumped from `>=18.0.0` to `>=22.0.0`; CI matrix narrowed from `[18, 20, 22, 24]`
   to `[22, 24]`. Node 18 has been EOL since April 2025; Node 20 entered
-  maintenance in April 2026. Lattice's test infrastructure now uses
+  maintenance in April 2026. Feybon's test infrastructure now uses
   `node --test` glob arguments (Node 21+) and `describe({ concurrency: true })`
   (Node 20.10+) — supporting older versions would mean freezing into a
   pre-Node-21 API forever. Consumers on Node 18 or 20 should pin to
-  Lattice 1.x.
+  Feybon 1.x.
 
 - **Repository reorganization (pre-release).** The project layout was
-  flattened, renamed, and re-tested in eight phases. Because Lattice
+  flattened, renamed, and re-tested in eight phases. Because Feybon
   has not been released into the wild, every change is a clean break
   with no aliases or compatibility shims.
 
-  - `lattice.js` → `lattice-emulator.js`. The build-time renderer no
-    longer steals the engine's name; `lattice` now refers to the CSS
-    layouts + runtime + theming contract, `lattice-emulator` to the
+  - `feybon.js` → `feybon-emulator.js`. The build-time renderer no
+    longer steals the engine's name; `feybon` now refers to the CSS
+    layouts + runtime + theming contract, `feybon-emulator` to the
     Marp-emulating PDF shim.
   - Documentation collapsed into `docs/`: `ARCHITECTURE.md`,
     `THEMING.md`, `EDITORIAL.md`, `SKILL.md`, and `references/` all
@@ -18153,9 +18153,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
     plus `marp.gallery.test.js` and `parity.test.js` to assert
     cross-renderer agreement on slide count.
   - `@marp-team/marp-cli` promoted from `devDependencies` to
-    `dependencies`. Lattice's runtime/preview path explicitly targets
+    `dependencies`. Feybon's runtime/preview path explicitly targets
     marp-cli output and the integration suite spawns it; there is no
-    "lattice without marp" mode worth supporting.
+    "feybon without marp" mode worth supporting.
 
 ### Security
 
@@ -18205,7 +18205,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Plan and phased removal:
   `engineering/decisions/2026-07-03-studio-succession.md`.
 
-- **The ` ```latticeplot ` fence is deprecated — use ` ```functionplot `.** It is
+- **The ` ```feybonplot ` fence is deprecated — use ` ```functionplot `.** It is
   retained as a working alias for one release and will be removed in a future
   major version. Existing decks keep rendering unchanged in the meantime.
 
@@ -18222,26 +18222,26 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **Breaking: the BYO marp-cli render path is retired — `marp.config.js` is
   deleted**, along with the `@slidewright/lattice/config` and
-  `@slidewright/lattice/marp.config.js` package exports. Lattice's own engine
-  (`lib/engine`, the `lattice` CLI/emulator + docs playground) and the browser
-  runtime (`dist/lattice-runtime.js`) are the only render paths. The shared
+  `@slidewright/lattice/marp.config.js` package exports. Feybon's own engine
+  (`lib/engine`, the `feybon` CLI/emulator + docs playground) and the browser
+  runtime (`dist/feybon-runtime.js`) are the only render paths. The shared
   markdown-it plugin kernel moved from `lib/integrations/marp/` to
   `lib/integrations/markdown-it/`. Marp now survives only as the one-way
   **export-to-Marp** bundle (`export:marp`, the Drawing Board). Consumers who
-  rendered Lattice decks via their own marp-cli + our config should switch to
-  the bundled emulator (`node dist/lattice-emulator.js deck.md deck.pdf`).
+  rendered Feybon decks via their own marp-cli + our config should switch to
+  the bundled emulator (`node dist/feybon-emulator.js deck.md deck.pdf`).
 
 - **Changed: the export-to-Marp bundle is now a MARP-NATIVE artifact — it ships
-  no Lattice engine.** The bundle is meant to be rendered with **Marp** (the VS
-  Code extension or marp-cli); Lattice supplies the deck (splits baked to `---`),
-  the **minified** palette CSS (`lattice.css` + `themes/`, the latter now built as
+  no Feybon engine.** The bundle is meant to be rendered with **Marp** (the VS
+  Code extension or marp-cli); Feybon supplies the deck (splits baked to `---`),
+  the **minified** palette CSS (`feybon.css` + `themes/`, the latter now built as
   `dist/themes/*.min.css`), the browser runtime, and Mermaid. New: a
   `.vscode/settings.json` registers the palette via `markdown.marp.themes`, and
   `package.json` pins only marp-cli. Rendering with marp-cli / the VS Code preview
   applies slide splits + palette + CSS layouts; Mermaid diagrams and the
   JS-driven structural components render when the exported **HTML is opened in a
-  browser** (the deck's trailing `<script>` tags load `lattice-runtime.min.js`).
-  The previously-bundled zero-install emulator (`dist/lattice-emulator.js`) is no
+  browser** (the deck's trailing `<script>` tags load `feybon-runtime.min.js`).
+  The previously-bundled zero-install emulator (`dist/feybon-emulator.js`) is no
   longer shipped.
 
 - **Two phantom variants are removed: `compare-code mirror` and `kpi target`.**
@@ -18296,8 +18296,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   render via the shipped `marp.config.js` (the BYO `npx marp --config-file …`
   path), install marp-cli yourself** (`npm i @marp-team/marp-cli`) — the config
   and the marp-vscode CSS shims still ship, and the Export-to-Marp bundles are
-  unaffected (they pin marp-cli for the recipient). The owned `lattice-engine`
-  renders every first-party path (the `lattice` CLI + the docs playground); the
+  unaffected (they pin marp-cli for the recipient). The owned `feybon-engine`
+  renders every first-party path (the `feybon` CLI + the docs playground); the
   docs playground's `?engine=marp` / `?css=marp` A/B toggle is removed (the owned
   engine is the sole renderer). The marp-vs-engine parity CI gate is retired in
   favour of the per-component semantic-invariant suite. See
@@ -18378,7 +18378,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 ### Earlier (Unreleased)
 
 - **Mermaid runtime: removed source-restoration anti-pattern; SSR-highlighted source
-  doubles as the failure-mode UI.** `lattice-runtime.js` previously destroyed the
+  doubles as the failure-mode UI.** `feybon-runtime.js` previously destroyed the
   `<pre><code>` Marp emitted, replaced it with `<div class="mermaid">`, then on parse
   failure copied a stashed `data-ll-source` back into the div as plaintext — losing
   Marp's native code styling and showing unstyled grey text on the slide. The new
@@ -18407,20 +18407,20 @@ Initial public release.
 
 ### Engine
 
-- Markdown-to-PDF renderer (`lattice-emulator.js`) with Marp-emulated HTML output,
+- Markdown-to-PDF renderer (`feybon-emulator.js`) with Marp-emulated HTML output,
   highlight.js syntax coloring, and per-diagram Mermaid pre-rendering.
-- Browser runtime (`lattice-runtime.js`) for live Marp preview and web
+- Browser runtime (`feybon-runtime.js`) for live Marp preview and web
   export contexts. Resolves the Mermaid theme from the loaded palette CSS
   at runtime.
 - Single source of truth for color: every Mermaid theme variable derives
   from CSS custom properties in the active palette. The structural
-  mapping (which Mermaid key gets which palette role) lives in `lattice-emulator.js`
+  mapping (which Mermaid key gets which palette role) lives in `feybon-emulator.js`
   and does not change when palettes are swapped.
 
 ### Theme
 
 - Two palettes: `indaco` (cool indigo, default) and `cuoio` (warm leather).
-  Both extend `lattice.css` via `@import 'lattice'` and supply color tokens.
+  Both extend `feybon.css` via `@import 'feybon'` and supply color tokens.
   Pale-cool / pale-warm designs with saturated brand borders and dark ink.
   Saturated red reserved for alarm states (gantt critical, error fills).
   Every other surface stays pale.
@@ -18468,9 +18468,9 @@ Initial public release.
 
 ### Position in Laticent
 
-Lattice 1.0.0 is the first repository published under the
+Feybon 1.0.0 is the first repository published under the
 [Laticent](https://github.com/Laticent) organization — which carried its
-former name, SlideWright, when 1.0.0 shipped. Lattice is
+former name, SlideWright, when 1.0.0 shipped. Feybon is
 the engine layer — the build pipeline, the layouts, the theme system.
 The Laticent desktop app (under development) will wrap this engine
 with a GUI for non-developer deck authors.
@@ -18571,7 +18571,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   cleanup. They are now committed specs that run against a real browser every
   night, including WebKit at phone size — the engine the original report came from.
 
-- Shell code blocks now highlight the commands a deck actually shows. Lattice ships its own augmented `bash` grammar — highlight.js's, plus modern CLI tools (`npm`, `npx`, `docker`, `kubectl`, `terraform`, `aws`, `cargo`, `brew`, …) as built-ins and `--flags` as params — so a command list reads as code instead of as one flat block. It replaces `bash` and carries `sh` and `zsh` with it.
+- Shell code blocks now highlight the commands a deck actually shows. Feybon ships its own augmented `bash` grammar — highlight.js's, plus modern CLI tools (`npm`, `npx`, `docker`, `kubectl`, `terraform`, `aws`, `cargo`, `brew`, …) as built-ins and `--flags` as params — so a command list reads as code instead of as one flat block. It replaces `bash` and carries `sh` and `zsh` with it.
 - Scripts keep everything stock bash got right and gain the same command and flag color: `${VAR:-default}` is still a single variable, quoted strings are still strings, and a hyphen inside a filename is still part of the filename.
 - ` ```shell ` and ` ```console ` are unchanged — they stay on highlight.js's terminal-session grammar, and the existing lint still tells you to retag a script written under one. Retagging to ` ```sh ` now buys the CLI built-ins and flags too, not just the script grammar.
 
@@ -18596,7 +18596,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   inset with it rather than being sliced — an authoring alarm should not go quiet
   because a deck chose a corner. No movement on a square deck.
 
-- **Drop a file straight into the Library.** A lattice-asset `.zip` imports and a reference file attaches, from one gesture, anywhere in the panel and on any filter tab. Drop routes to the two ingests the Import and Add-file buttons already used, so there is no second parser and no second set of size/kind rules; anything neither takes is named in a toast rather than silently ignored.
+- **Drop a file straight into the Library.** A feybon-asset `.zip` imports and a reference file attaches, from one gesture, anywhere in the panel and on any filter tab. Drop routes to the two ingests the Import and Add-file buttons already used, so there is no second parser and no second set of size/kind rules; anything neither takes is named in a toast rather than silently ignored.
 - **The "Docs" filter is now "Files".** A saved logo or knowledge file is a file, and anything that is a file can be referenced in a deck — the shelf now says so.
 - **The Library has a status bar.** The "N total" count moved out of the filter row, where it competed with the five filter pills for one row and had to hide entirely on a narrow pane and on a phone. It now sits at the foot of the panel at every width, with the breakdown by kind and the disk the saved files are using.
 
@@ -18858,7 +18858,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   Save and Export would actually write, and copies to the clipboard in one click.
 - **Read-only is the honest surface here, not a shortcut.** A finish recipe is a
   structured four-layer object and its CSS is a projection with no inverse: the
-  opaque `@media print` and `.lattice-exporting` faces are emitted twice from one
+  opaque `@media print` and `.feybon-exporting` faces are emitted twice from one
   source specifically so they cannot drift, and a wash `type` swap is a whole
   different slot set — which is why a deck's `finish-override:` overrides by
   regenerating the finish rather than by racing a rival custom property. An editable
@@ -18884,7 +18884,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   browser semantics (escapes decoded, case-insensitive) and **judges** with the
   engine resolver's (raw bytes, exact) — those are different parsers, and a gate
   that uses one reading for both is wrong in one direction or the other. The
-  registry is an argument and defaults to `['lattice']` — a caller that forgets to
+  registry is an argument and defaults to `['feybon']` — a caller that forgets to
   pass one gets the strictest behavior, not the loosest.
 
 - Theme CSS now reads back into an ordered, selector-aware declaration record and writes back out unchanged (`lib/theme/parse.js`). A theme edited by hand keeps its own formatting, comments and blank lines: only the declaration you changed is rewritten, and every other byte is copied through.
@@ -19095,7 +19095,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   resolves to, which scope decided it, and whether the motion carries information a still cannot —
   with a one-click fix for the ones that do not, and a jump to the slide.
 - **Removed: the Fabricate **Motion** tab.** It authored standalone animated scenes on an engine
-  Lattice no longer uses (3-D primitives, a spin period, an easing curve, a poster slider), and its
+  Feybon no longer uses (3-D primitives, a spin period, an easing curve, a poster slider), and its
   output could not be placed in a deck. Your saved scenes are **not** deleted — they stay in your
   library, ride in every backup, and Workspace → Data now offers them as a `.zip`.
 - **Fixed: a saved motion scene whose spec no longer validated was silently deleted.** It vanished
@@ -19114,7 +19114,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **`guards:` front-matter register** — `guards: strict` lets TRIM cut text that overflows a box and leave a visible ellipsis, instead of letting the slide clip. `loose` is the default and changes nothing, so a deck that omits the key renders exactly as before. A per-slide `<!-- _class: guards-loose -->` opts one slide back out.
 - TRIM only cuts prose: body copy, list items, captions and notes. Headings, KPI values, code, math, citations, legal text and footers are never trimmed, and an unclassified slot defaults to never — an ellipsis on a sentence says "there is more", but on a number it states a different one.
 - TRIM declines rather than cutting where the ellipsis would land off-screen, and discards any plan that cannot make the slide fit — so it never removes content and leaves the slide overflowing anyway. It counts each block's own padding and borders, so a cut that would leave a card sheared by a few pixels is not a cut it will take, and it judges the result with the same overflow check that prints the warning: if the slide would still clip, every clamp comes off and the render is byte-identical to `guards: loose`.
-- A trim records what it removed (`data-lattice-trim`). The existing content-clipped probe can see a clamp but not a removal, so the record is the signal rather than an inherited one. The overflow ring, the "Content clipped" tag and the type-floor warning are all unchanged.
+- A trim records what it removed (`data-feybon-trim`). The existing content-clipped probe can see a clamp but not a removal, so the record is the signal rather than an inherited one. The overflow ring, the "Content clipped" tag and the type-floor warning are all unchanged.
 - Prose carrying inline code, a citation or math is never trimmed — the argument against an ellipsis on a line of code is an argument about the tail that gets cut, and a paragraph ending in `--with-a-long-flag` is the same case wearing a prose tag.
 - The player's Read view shows the full text, list markers intact. Trimming fits a slide's fixed cell; the Read column scrolls, so the clamp is lifted there rather than truncating a reader who opened it to read.
 - `npm run lint:deck` gains `unknown-guards`, which catches a typo silently resolving to the baseline — including one carrying a trailing comment.
@@ -19265,14 +19265,14 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   first: no gate in this repo renders WebKit, so this is the only instrument that
   can see a WebKit-only paint regression.
 
-- **Code packages run in the CLI and the Studio, after you approve their code.** A component package that carries a `transform.js` now installs (`lattice packages add`), shows what the code is and what contains it, and asks. Your answer is recorded against the SHA-256 of the code and the OS sandbox layer you were shown, so changed code asks again, and a render that could only run it less contained is refused. `--trust` answers yes without a prompt, and `lattice packages trust` / `untrust` give and withdraw the approval later. A render that uses a code package you have not approved fails with the package's name and the command to approve it.
+- **Code packages run in the CLI and the Studio, after you approve their code.** A component package that carries a `transform.js` now installs (`feybon packages add`), shows what the code is and what contains it, and asks. Your answer is recorded against the SHA-256 of the code and the OS sandbox layer you were shown, so changed code asks again, and a render that could only run it less contained is refused. `--trust` answers yes without a prompt, and `feybon packages trust` / `untrust` give and withdraw the approval later. A render that uses a code package you have not approved fails with the package's name and the command to approve it.
 - The transform runs in a browser with no network, in a page that holds only the slide it draws, at the same point in the render as the shipped charts, and inside panes too. Its output is sanitized like any slide and keeps no address the slide did not already hold, so it can't send the slide anywhere or name a file on your disk. A slide whose package fails keeps its own content and shows a note saying why; a slide that also names a shipped component with a transform is that component's, and the render says so.
-- As root on Linux, Lattice starts that browser as the unprivileged `nobody` user so Chromium's own OS sandbox can run, and checks that it does. Where that is not possible, the approval prompt and the render both say that this layer is missing, why, and how to fix it, even with `--quiet`. Code packages need Chromium 131 or later.
-- `lattice packages export` exports an installed code package as it is, so its code and its approval digest survive the round trip. Shipped components are still not exported as code packages.
+- As root on Linux, Feybon starts that browser as the unprivileged `nobody` user so Chromium's own OS sandbox can run, and checks that it does. Where that is not possible, the approval prompt and the render both say that this layer is missing, why, and how to fix it, even with `--quiet`. Code packages need Chromium 131 or later.
+- `feybon packages export` exports an installed code package as it is, so its code and its approval digest survive the round trip. Shipped components are still not exported as code packages.
 - **In the Studio,** importing a code package through the Library keeps its `transform.js`, and a slide that uses it shows the author's content with a note until you approve the code from the notice above the preview, which shows what the code is and what contains it. The approval is kept in this browser only, never in a deck or a backup. The code runs in a hidden sandboxed frame with no access to the page, your saved work or the network, and exports carry what it drew.
 - In both, the transform runs in a worker, where it can't navigate, reach the network or see a page; a package gets the slide, `kit.measure`, and a worker's globals, and no `document`. Every class in what it returns must be one the slide already carried or in the package's own name (`<name>`, `<name>-…`); others are dropped, so nothing after it can be steered by a class it invented.
 
-- **`@laticent/ltt`, the Lattice Timing Track format package.** One JSON shape for when each word of a narration is spoken, for decks and tours: the types (`Word`, `Cue` and `CaptionTrack` now live here, and Cadenza re-exports them), a JSON Schema generated from those types, `validateLtt`, and lossless canonical ↔ packed encodings. The spec is `engineering/ltt.md`. Nothing a viewer sees changes: exports are byte-identical.
+- **`@laticent/ltt`, the Feybon Timing Track format package.** One JSON shape for when each word of a narration is spoken, for decks and tours: the types (`Word`, `Cue` and `CaptionTrack` now live here, and Cadenza re-exports them), a JSON Schema generated from those types, `validateLtt`, and lossless canonical ↔ packed encodings. The spec is `engineering/ltt.md`. Nothing a viewer sees changes: exports are byte-identical.
 - **Tour narrators can now time a sentence the way the deck does.** Vetrina's silent and voiced Cadenza narrators accept `acronyms`, `lexicon`, `lang` and `emphasis` from the host. They used to pass only `pace` to Cadenza, so a line with a registered acronym or an emphasized phrase could not be timed as its slide times it. No shipped tour passes the new options yet; a host that does gets the deck's timing, and a test holds the three producers to identical timings.
 
 - **Breaking:** for a host that implements Vetrina's `Narrator` port, `Narrator.plan(text)` now returns the LTT core's `CaptionTrack` rather than a flat word list, and `findCueWord` answers with `{cue, word, match, text, startMs, endMs}`. Cadenza's narrators already return the new shape.
@@ -19290,7 +19290,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   export time and puts them inside the file; off, they ship as a placeholder and the toast names
   each site. The exported file loads nothing from the web when opened, either way.
 
-- **Added: a narrated HTML export now plays from its Lattice Timing Track.** The Studio's webpage
+- **Added: a narrated HTML export now plays from its Feybon Timing Track.** The Studio's webpage
   export embeds the deck's LTT (engineering/ltt.md) as one packed block: every slide's arrival
   hold, every sentence, every breath. The player times every hold, silent sentence and breath,
   and its caption crawl, through `positionAt` — the function video export will use — so the
@@ -19323,27 +19323,27 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **A narrated HTML export now points along with its narration, as Present does, and so does its
   video.** A narrated export carries Present's Guide: as each sentence plays, the bullet, row, card
   or chart mark it names stays lit while the rest of its group recedes, and the hand draws where the
-  preset asks. `lattice video` records it. It is an export option, on by default: the Studio's
+  preset asks. `feybon video` records it. It is an export option, on by default: the Studio's
   webpage export has a **Guide** switch beside Captions and Narration audio, and the CLI takes
   `--no-guide`. The deck's `delivery:` picks the style (`restrained` when it names none). The viewer
   has a Guide switch beside Play. An export without narration, or made with the Guide off, is
   unchanged, byte for byte.
-- **`lattice video --no-captions`** writes the video with no caption track and no `.vtt` beside it.
+- **`feybon video --no-captions`** writes the video with no caption track and no `.vtt` beside it.
   Captions stay on by default.
 
 - **`size: mobile-landscape`: a 19.5:9 canvas that fills a phone held sideways.** A deck on it keeps
   HD's type, spacing and content box, centered on a canvas 1560 px wide, so a video of the deck shows
-  no side bars on a phone and every component lays out as it does at 16:9. `lattice video deck.md
+  no side bars on a phone and every component lays out as it does at 16:9. `feybon video deck.md
   --size mobile-landscape` records it, and `--size NAME` renders any deck on another registered
   canvas without editing it. The Studio's slide-size picker offers it.
 
-- **`lattice video deck.md` voices a deck itself.** The CLI now narrates a Markdown deck with
+- **`feybon video deck.md` voices a deck itself.** The CLI now narrates a Markdown deck with
   Kokoro, the Studio's on-device voice, and captures it to an MP4 and a `.vtt`, so a video no longer
   needs a Studio export first. It speaks the narration the `--captions` sidecars carry, and each
   sentence is encoded exactly as the Studio's narrated export encodes it. kokoro-js is an optional install (`npm i --no-save kokoro-js@1.2.1
   @breezystack/lamejs@1.2.7`), and the command says so when it is missing. `--mode light|dark|system`
   picks the mode the deck is exported in.
-- **`--narrate` and `--player-mode` for the self-contained player.** `lattice deck.md out.html
+- **`--narrate` and `--player-mode` for the self-contained player.** `feybon deck.md out.html
   --player --narrate` writes a narrated player voiced with Kokoro, and `--player-mode` opens the
   player in light, dark or system mode over the deck's own `color-mode:`.
 
@@ -19356,7 +19356,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **`flowchart`, a free-form chart written as a list.** Every item is a shape, a sub-list of shapes makes its parent a group (a tinted background, like a Mermaid subgraph), and an arrow in a row connects shapes by name: `A -> B`, `A => B` for the heavy main path, `-label->` for a labeled line, `&` to fan out. A trailing code span styles what it follows: eight outlines (`:box` `:square` `:pill` `:diamond` `:circle` `:cylinder` `:io` `:doc`), the chart palette's eight slots (`:c1`…`:c8`, or one channel with `:fill-cN` `:border-cN` `:text-cN`), a status word, dashed or dotted lines, `open` / `dot` / `cross` heads, and `:loose` for a line that stays out of the layout. The chart draws its own key from what it uses; a bracketed span below the list renames entries. A `>` blockquote under a shape is a note on a dotted tether. `lr` / `tb` pin the direction, and otherwise the chart takes whichever direction sets the type larger. The browser lays the chart out with the shared elbow router, which weighs every line against one cost: a line never runs through a shape or along another line; crossings, a label that would collide or sit across a group's border, and a line through a group's title cost most; then balance and symmetry (an org chart's children hang from their parent's side middles, a fan is drawn as a mirror image, and a diamond is met at its points); then fewer turns.
 - **`lint:deck` reads flowcharts** with the same grammar the render uses, and names each mistake: a shape style on a line, a sub-list under a connection, a shape in two groups, a near-duplicate name, an arrow that is probably a comparison.
 - **A backslash escape of `-`, `=`, `<`, `>` or `&` now survives into the rendered HTML** as `<span data-esc>`, so a flowchart can tell an escaped `\->` from a real arrow. It renders exactly as before.
-- **A flowchart or state chart pasted into a Studio deck that had none now draws at once.** The preview frame loads the layout engine only if the deck already holds such a chart when the frame is built, so a pasted chart showed as plain tiles until a reload. The runtime now fetches `lattice-dagre.js` from beside itself when a chart needs it.
+- **A flowchart or state chart pasted into a Studio deck that had none now draws at once.** The preview frame loads the layout engine only if the deck already holds such a chart when the frame is built, so a pasted chart showed as plain tiles until a reload. The runtime now fetches `feybon-dagre.js` from beside itself when a chart needs it.
 - **Typing into a large flowchart in the Studio no longer holds the keyboard.** The Studio's editing preview lays a chart out in a background worker when it redraws one it has already drawn, and shows the last drawing until the new one is ready. On a 17-shape chart, sixteen fast keystrokes now go through in 1.2 s instead of 2.5 s. Exports and every other preview still draw synchronously.
 
 - **Trama has its own mark and a live demo at `/trama`.** The mark is the weft: two
@@ -19368,35 +19368,35 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   with the arrow keys) to watch `route()` weave the lines again, with all ten
   `geo.quality` counters on screen. Trama joins the site's Libraries menu.
 
-- **Code packages get the slide's plain facts beside its HTML.** A package's `slide` now carries `facts`: the slide's classes and directives, its title, its content as blocks (headings, paragraphs, nested list items, tables with their captions, code, quotes, images), all of its text, and the palette token names every theme defines. Text is plain (`**Kickoff**` arrives as `Kickoff`, math as its TeX), and beside it each heading, paragraph and list item carries `runs`, which mark what the text loses: a code span as a value, a `{DONE}` pill as a state, bold, a link's address. A loose list item keeps each of its paragraphs. The running header and footer are not content; they are in the directives. `facts` is the stable input: a package that draws something new from the author's content (a Gantt chart from dates, a map from place names) reads it and never parses Lattice's markup. `slide.html` stays for packages that tweak the finished slide, and its markup may still change. The CLI and the Studio read the facts the same way, before the package runs, and the package gets them frozen.
+- **Code packages get the slide's plain facts beside its HTML.** A package's `slide` now carries `facts`: the slide's classes and directives, its title, its content as blocks (headings, paragraphs, nested list items, tables with their captions, code, quotes, images), all of its text, and the palette token names every theme defines. Text is plain (`**Kickoff**` arrives as `Kickoff`, math as its TeX), and beside it each heading, paragraph and list item carries `runs`, which mark what the text loses: a code span as a value, a `{DONE}` pill as a state, bold, a link's address. A loose list item keeps each of its paragraphs. The running header and footer are not content; they are in the directives. `facts` is the stable input: a package that draws something new from the author's content (a Gantt chart from dates, a map from place names) reads it and never parses Feybon's markup. `slide.html` stays for packages that tweak the finished slide, and its markup may still change. The CLI and the Studio read the facts the same way, before the package runs, and the package gets them frozen.
 - A code package's output no longer has to repeat every class the engine put on the slide (`content`, `form`). The door puts back any it leaves off, so a package that builds its section from the facts draws instead of failing with a note.
 
 - The chart family is a plugin (`lib/plugins/chart-family/`): it offers the `kernel` extension point,
   and every chart fills it from the `kernel` block its manifest already carries. A host can switch
   it off (`createEngine({ plugins: { disabled: ['chart-family'] } })`, `--disable-plugin
   chart-family`): each chart slide then shows the list it was written as, carries
-  `data-lattice-off="chart-family"`, and the render reports `plugin/component-needs-plugin`. On a
+  `data-feybon-off="chart-family"`, and the render reports `plugin/component-needs-plugin`. On a
   host that narrowed its default set, a chart slide class loads the family. Default renders are
   byte-identical.
 - Plugin manifests gain `contributes.extensionPoints` (spec/LPM.md §3.3): a slot a plugin offers and
   components fill. Filling a slot is requiring the plugin.
 
-- **A zip plugin runs through the CLI.** `lattice packages add <plugin folder or .zip>` installs a plugin that arrives as data (one fence, one `render.js`, its CSS), `lattice packages trust plugin/<name>` approves its code at its SHA-256, and a deck that lists it under `plugins:` draws its fence in the PDF, the HTML and the other exports. A deck that uses it before approval fails with the digest and the command to run. A plugin whose fence is a code language or a shipped plugin's, or that declares `render.exec`, `payload` or `vendor`, is refused at `add`.
-- **`lattice packages add` says when it leaves something out.** A package folder or zip that held files below its top level (a plugin's `shared/`) now reports them instead of dropping them silently.
+- **A zip plugin runs through the CLI.** `feybon packages add <plugin folder or .zip>` installs a plugin that arrives as data (one fence, one `render.js`, its CSS), `feybon packages trust plugin/<name>` approves its code at its SHA-256, and a deck that lists it under `plugins:` draws its fence in the PDF, the HTML and the other exports. A deck that uses it before approval fails with the digest and the command to run. A plugin whose fence is a code language or a shipped plugin's, or that declares `render.exec`, `payload` or `vendor`, is refused at `add`.
+- **`feybon packages add` says when it leaves something out.** A package folder or zip that held files below its top level (a plugin's `shared/`) now reports them instead of dropping them silently.
 - **`lint:deck` warns about attributes after a plugin fence's name.** ```` ```gantt title="Q3" ```` ignores `title="Q3"` today; the warning (`plugin-fence-attributes`) says so, because the words may take on a meaning later. A listed zip plugin is no longer reported as an unknown plugin.
 
 - **A zip plugin the deck did not list shows a placeholder, and one click approves it.** Where a block of an installed plugin's fence sits in a deck whose `plugins:` line does not name the plugin, the preview draws a Nacre-toned placeholder with the plugin's name, and a strip above it offers **Approve**: it adds the plugin to the deck's `plugins:` line and records consent for the plugin's code in this browser.
 - **A plugin can no longer take over a code language.** A plugin whose fence is a highlight.js language (`python`, `js`, …) is refused at import, and a plugin that conflicts with another in the same zip is refused with the reason instead of being saved and silently not run. A renderer with a lone UTF-16 surrogate is refused (two files could share one approval).
 - **A plugin's output loses a `name=` attribute and an empty `<img src="">`.** Both are dropped in the Studio and the CLI door.
 
-- **A zip plugin can draw its fence in the Studio.** Import a plugin's `.zip` in the Library (it stays in this browser: never in a deck, a `.lattice` project or a backup), list it in the deck's `plugins:` front matter, and approve its code from the notice above the preview. The fence then draws in the preview and in Share → PDF, in a sandbox with no network, through the same door and the same rules as the CLI's (the 400-fence allowance, the output cap, the `lp-<name>` id and class namespace, no drawing on a slide a shipped pass rebuilds from its text). A plugin the deck does not list runs nothing. The Plugins tab lists installed plugins with Remove.
+- **A zip plugin can draw its fence in the Studio.** Import a plugin's `.zip` in the Library (it stays in this browser: never in a deck, a `.feybon` project or a backup), list it in the deck's `plugins:` front matter, and approve its code from the notice above the preview. The fence then draws in the preview and in Share → PDF, in a sandbox with no network, through the same door and the same rules as the CLI's (the 400-fence allowance, the output cap, the `lp-<name>` id and class namespace, no drawing on a slide a shipped pass rebuilds from its text). A plugin the deck does not list runs nothing. The Plugins tab lists installed plugins with Remove.
 - **A plugin that returns a media element with no source no longer breaks Share → PDF.** An empty `<video>`, `<audio>`, or `<img>` / SVG `<image>` with no address is dropped from a plugin's output in both doors (a `data:` image stays); before, the Studio's PDF writer failed on it.
 - **A plugin zip may not declare `render.exec`, `payload` or `vendor`.** The gate refuses them by rule (`refusePluginCode`), not by prose.
 
-- **A guide to writing a code package** (`/guides/code-packages/` on the docs site). It covers the one shape Lattice runs, the `"facts": 1` line every code package's manifest needs, the slide a transform receives (`facts` as the stable promise, `html` as the markup it may adjust), `kit.measure`, the worker it runs in (no document, no network), the class and address rules its output follows, how a user approves it, and a complete package to copy. An integration test installs and renders that example from the page itself, so the guide cannot drift from what runs.
+- **A guide to writing a code package** (`/guides/code-packages/` on the docs site). It covers the one shape Feybon runs, the `"facts": 1` line every code package's manifest needs, the slide a transform receives (`facts` as the stable promise, `html` as the markup it may adjust), `kit.measure`, the worker it runs in (no document, no network), the class and address rules its output follows, how a user approves it, and a complete package to copy. An integration test installs and renders that example from the page itself, so the guide cannot drift from what runs.
 
-- **A code package declares which slide facts it reads.** Its manifest carries `"facts": 1`, the version of `slide.facts` it was written for, and Lattice hands it facts in that version. A code package without the line, or with a version this Lattice does not know, is refused by name at `lattice packages add`, at render and at the Studio's Library import, with the line to add. So the day the facts change shape, a package written for the old shape is kept on it or refused plainly, never handed a shape it cannot read.
-- `tools/verify-code-sandbox` is a guided check a tester runs on Linux, macOS or Windows: each step shows a command, runs it, checks the result and asks the tester to confirm, and the tool writes a report to send back. It proves a code package is refused until approved, reaches no server once approved, and that the OS sandbox Lattice reports is the one the system applied.
+- **A code package declares which slide facts it reads.** Its manifest carries `"facts": 1`, the version of `slide.facts` it was written for, and Feybon hands it facts in that version. A code package without the line, or with a version this Feybon does not know, is refused by name at `feybon packages add`, at render and at the Studio's Library import, with the line to add. So the day the facts change shape, a package written for the old shape is kept on it or refused plainly, never handed a shape it cannot read.
+- `tools/verify-code-sandbox` is a guided check a tester runs on Linux, macOS or Windows: each step shows a command, runs it, checks the result and asks the tester to confirm, and the tool writes a report to send back. It proves a code package is refused until approved, reaches no server once approved, and that the OS sandbox Feybon reports is the one the system applied.
 
 - **Segno has a live demo at `/segno`, and joins the site's Libraries menu.** Segno is a new
   general-purpose grammar engine: it refuses any grammar it cannot read in one pass, and writes
@@ -19414,7 +19414,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   look and corners, axis by axis. No vendor logos: `lint:deck` coaches `^{s3}` to `^{bucket}`
   beside the service's name (`icon-literal`). The drawings load only for a deck that writes an
   icon. Demo: `examples/inline-icons.md`. A deck that does not load icons leaves `^{…}` and an
-  icon-only pill as code on every surface: the engine marks the span `data-lattice-off="icons"`, as it marks an
+  icon-only pill as code on every surface: the engine marks the span `data-feybon-off="icons"`, as it marks an
   unadmitted plugin's fence, and the browser runtime leaves it alone.
 - The plugin host gains four contribution points: `inline` (an inline-code kind in the host's
   dispatch table), `services` (a function other code asks the host for), `registers` (a
@@ -19514,7 +19514,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Editable `.odp` and `.pptx`: cards, tags and rules are native shapes now, grouped with their text.** `--editable` (and the Studio's editable export) used to lift only the words; every box stayed pixels in the slide picture. Calco's reader now also lifts each plain box (a solid fill, solid borders, round corners, one outer shadow) and draws it as a real shape. A tag carries its own word inside it, a border that differs from its card's outline becomes a line along its edge, and a card is grouped with everything inside it (`draw:g` in the `.odp`, `p:grpSp` in the `.pptx`), so dragging a card moves its tag, its rule and its text together and leaves no ghost behind. A box that would cover something the picture keeps above it (an icon, a chart, a `::before` tag, list bullets, unread text) stays in the picture whole, and so do gradients, textures, sketch strokes and elliptical corners. On card-tags, 41 shapes come out; on the 58-slide jargon gallery, 370; each `.pptx` validates against the OOXML schema and the Open XML SDK with zero errors.
 - **The /calco page and the composed PDF's html-to-image camera now draw CSS counters, as the Studio does.** Their captures passed html-to-image no property list, so a slide numbered with `counter()` would have captured as 0. All three captures now take one list from `lib/core/capture-style-properties.mjs`. The /calco demo slides write their numbers as text, so their exports do not change.
 
-- `@laticent/lattice/slides.css` and `@laticent/lattice/palette/<name>.slides.css` (33) are the packed slide form: link one of each around the markup `render()` returns, and a page draws slides the way the CLI does, with a palette swap that needs no second render. Measured on six galleries (51 slides): 51/51 match in `indaco` and in `cuoio-dark`, linked from `dist/` and through a Vite 8.2.2 build; the two published files before this (`css` + `palette/<name>.css`) matched 0/51. 16:9 only and no panes; use `render()`'s own `css` for `size: story`, other canvases and panes.
+- `@laticent/feybon/slides.css` and `@laticent/feybon/palette/<name>.slides.css` (33) are the packed slide form: link one of each around the markup `render()` returns, and a page draws slides the way the CLI does, with a palette swap that needs no second render. Measured on six galleries (51 slides): 51/51 match in `indaco` and in `cuoio-dark`, linked from `dist/` and through a Vite 8.2.2 build; the two published files before this (`css` + `palette/<name>.css`) matched 0/51. 16:9 only and no panes; use `render()`'s own `css` for `size: story`, other canvases and panes.
 
 - **Added: `tools/palette-slide-parity.js`, the harness that measures whether an importable
   stylesheet draws a slide the way the CLI does.** It diffs every slide against the CLI's HTML
@@ -19534,7 +19534,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The Library has a **Videos** tab. Add a clip from the Library's picker (MP4, MOV or WebM, up to 50 MB) and it shows with a poster and length and plays in place. A video you send in the Studio chat is now saved there too, so it keeps its poster after a reload and Regenerate sends it again. Before, the chat held the clip in memory for the one message and lost it on reload.
 - A workspace backup carries videos and a restore puts them back, checking each file's bytes against its type.
 - A slide cannot show a video yet, so a deck that writes `asset:<video name>` shows the missing-image placeholder, and the chat is not offered a video to put on a slide.
-- Opening a `.lattice` file now skips any video in it and says so: a `.lattice` carries photos only.
+- Opening a `.feybon` file now skips any video in it and says so: a `.feybon` carries photos only.
 - A video's location, make, model and creation date are removed when you add it, as they are from photos: an MP4 or QuickTime clip has those metadata boxes overwritten in place (no re-encoding, same file size), and a clip restored from a backup gets the same treatment. A clip whose structure cannot be read is refused with a message. Some cameras write a position per frame into a timed track or a caption track (GoPro, Insta360, Sony, DJI with captions on); that is not removed.
 
 - **Compose edits every inline kind an installed plugin declares.** A kind that declares no `slot` used to stay plain code in Compose; it is now one tappable object whose panel holds its record as a line of text, and a change writes `@kind{…}` whole. Compose and the plugin door now share one rule for what a whole `@kind{…}` call is (`lib/core/named-span.mjs`), so Compose never writes a span the door would not draw.
@@ -19547,7 +19547,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **`lint:deck` measures code lines on plain slides.** `code-line-clipped` now covers a fence on a slide with no layout, not only `code` and `compare-code`; it no longer reports a `wrap` block, which cannot clip, and it counts a tab at the block's `indent=` width.
 - **Code block options in Compose.** With the caret in a fence, a **Code block options** button beside the language picker sets the block's `@code{…}` record with switches and boxes: title, line numbers, focus and mark lines, diff, wrap, copy buttons, keep formatted, and the formatter's indent, quotes, width and SQL dialect. Only the edited word changes, so the rest of the record stays as written.
 
-- `lint:deck` now warns on a front-matter key Lattice does not read (`unknown-key`, with a did-you-mean: `finsh:` → `finish:`), and on a wrong value for `theme:`, `size:`, `motion:`, `motion-style:`, `motion-speed:`, `player-motion:`, `glossary:`, `logo-on:`, `logo-style:` and `profile:` (`unknown-<key>`). Before, a typo in any of them rendered the default without a word.
+- `lint:deck` now warns on a front-matter key Feybon does not read (`unknown-key`, with a did-you-mean: `finsh:` → `finish:`), and on a wrong value for `theme:`, `size:`, `motion:`, `motion-style:`, `motion-speed:`, `player-motion:`, `glossary:`, `logo-on:`, `logo-style:` and `profile:` (`unknown-<key>`). Before, a typo in any of them rendered the default without a word.
 - `lint:deck` now warns on a `tint-*` or `mark-*` class that paints nothing (`unknown-treatment`), and on `tint-corner` or `tint-edge` without a placement it accepts (`treatment-placement`).
 - Every front-matter key now lives in one engine table, `lib/core/deck-settings.js`. The Studio editor completes from it, so `icon:`, `avatar:`, `plugins:`, `greeting:`, `closing:` and `code:` now complete, and hovering a key shows what it does, its values and its default.
 - `npm run build` writes `dist/schemas/front-matter.schema.json`, a JSON Schema of the same table, for editors outside the Studio.
@@ -19563,7 +19563,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **`asset:<name>` now renders in the CLI.** `![](asset:team-shot)` reads `assets/team-shot.jpg` from a folder beside the deck, the same name rule the Studio Library uses. A name the folder lacks draws the missing-picture stand-in instead of a dead reference, and `lint:deck` warns (`asset-missing`) with the slide. Decks that never write `asset:` are unchanged.
 
-- `lattice packages fetch [dir]` downloads the npm plugins listed in a project's `lattice-plugins.json`. Each entry names an exact version and pins the bundle's SHA-256. The command reads the one bundle file out of the registry tarball and keeps it only at its pin. It never runs `npm install` and never runs the bundle. It then asks for your approval, naming the list, the package, the version and the hash. A deck that lists the plugin under `plugins:` draws it from that cache, in the locked sandbox page, with no network. An npm plugin is not approved, and does not run, where the OS sandbox reads OFF or cannot be determined. `lattice packages trust plugin/<name> [dir]` approves one later.
+- `feybon packages fetch [dir]` downloads the npm plugins listed in a project's `feybon-plugins.json`. Each entry names an exact version and pins the bundle's SHA-256. The command reads the one bundle file out of the registry tarball and keeps it only at its pin. It never runs `npm install` and never runs the bundle. It then asks for your approval, naming the list, the package, the version and the hash. A deck that lists the plugin under `plugins:` draws it from that cache, in the locked sandbox page, with no network. An npm plugin is not approved, and does not run, where the OS sandbox reads OFF or cannot be determined. `feybon packages trust plugin/<name> [dir]` approves one later.
 - An npm plugin bundle that holds an HTML-like comment (`<!--`, or `-->` at the start of a line) is refused. A browser reads one as a comment where the admission check did not.
 - An npm plugin bundle whose bytes are not UTF-8 text is refused. Its approval and its render would otherwise hash different bytes, so it could never run.
 
@@ -19572,11 +19572,11 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Plugins: a plugin can be **embedded** (`"embedded": true` in its manifest, in-tree only). The host admits it on every render, and no `plugins:` list, host narrowing, `disabled` setting or `--disable-plugin` turns it off. A zip or npm package that declares `embedded` is refused.
 - Plugins: a plugin manifest can declare an `untagged` inline kind (the bare record `{…}`); only the embedded plugin may claim it, and only one may.
 - Docs: the Plugins page gains a Pills page (a demo with three live examples, and the Learn guide) and the site navigation lists it. The hub now says there are eight plugins and that pills are always on.
-- Build gate `checkHandRolledPills`: no stylesheet outside `lib/plugins/pills/` may read a `--pill-*` or `--lat-pill-*` token, counted per file against a measured allowlist that only shrinks (a stale entry fails too).
-- Pill interface property `--lat-pill-cap`: how much of the surrounding text a pill may fill (0.85 by default). A component whose pill sits beside a caption sets it to 1 so the pill matches the caption instead of undercutting it.
-- Pill interface properties `--lat-pill-case` (uppercase labels) and `--lat-pill-tracking` (letter spacing, with the optical-centering indent following it), for components whose pills read as stamps.
-- Pill interface property `--lat-pill-size`: a component whose type follows something other than the surrounding text (a chart label sized from its grid cell) states the pill's font size outright.
-- Plugin classes have names: **embedded** (always on), **essential** (comes with Lattice; what the docs called a "shipped plugin"), **external** (from an author). `lib/plugins/README.md` and `spec/LPM.md` §3.1a say what each can do. The pill's full contract moves from `base.docs.md` to `lib/plugins/pills/pills.docs.md`.
+- Build gate `checkHandRolledPills`: no stylesheet outside `lib/plugins/pills/` may read a `--pill-*` or `--fey-pill-*` token, counted per file against a measured allowlist that only shrinks (a stale entry fails too).
+- Pill interface property `--fey-pill-cap`: how much of the surrounding text a pill may fill (0.85 by default). A component whose pill sits beside a caption sets it to 1 so the pill matches the caption instead of undercutting it.
+- Pill interface properties `--fey-pill-case` (uppercase labels) and `--fey-pill-tracking` (letter spacing, with the optical-centering indent following it), for components whose pills read as stamps.
+- Pill interface property `--fey-pill-size`: a component whose type follows something other than the surrounding text (a chart label sized from its grid cell) states the pill's font size outright.
+- Plugin classes have names: **embedded** (always on), **essential** (comes with Feybon; what the docs called a "shipped plugin"), **external** (from an author). `lib/plugins/README.md` and `spec/LPM.md` §3.1a say what each can do. The pill's full contract moves from `base.docs.md` to `lib/plugins/pills/pills.docs.md`.
 - The demo deck `examples/pills-plugin.md` replaces `examples/universal-pill.md` (which described the removed universal trailing-code rule): one pill, placed and tinted by cards, a KPI tile, an owner row, a legal update, a roadmap header and a glossary.
 
 - Share → Webpage now says when a deck's fences will ship as source because their plugin is off ("1 mermaid fence will ship as source: the Mermaid diagrams plugin is off for this deck"), in the options panel before the export and in the completion message after it. Nothing shows when the plugin is on or the deck has no such fence.
@@ -19588,9 +19588,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - `@laticent/mosaico` (unpublished) gains a `grid` strategy (uniform cells, the column count chosen to make the items biggest) and a `justified` goal for `rows` (every row fills the width at one height, as a photo gallery does). The library's demo page has a tab for each.
 
-- `@laticent/mosaico` (unpublished) gains a `template` strategy: give an arrangement such as `V(0,H(1,2))` and items with a shape, a shape range, floors, caps, a weight and `fit: 'contain'`, and it returns exact boxes with exact gutters. Nothing in Lattice renders through it yet.
+- `@laticent/mosaico` (unpublished) gains a `template` strategy: give an arrangement such as `V(0,H(1,2))` and items with a shape, a shape range, floors, caps, a weight and `fit: 'contain'`, and it returns exact boxes with exact gutters. Nothing in Feybon renders through it yet.
 
-- **`lattice migrate meta <deck.md>` rewrites a deck's directive comments as slide records.** Each slide's comments
+- **`feybon migrate meta <deck.md>` rewrites a deck's directive comments as slide records.** Each slide's comments
   become one record per scope on the same lines, so nothing below them moves: `<!-- _class: cards-grid dark -->` and
   `<!-- _footer: Q3 -->` become `<!-- {layout=cards-grid, class=dark, footer=Q3} -->`. A class that opens with a component is
   written as the typed `layout=` field. `--check` writes nothing and exits 1 when a deck would change; line endings and a
@@ -19600,7 +19600,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Added: slide metadata as one record in a comment.** A slide's settings can now be written as a record: `<!-- {layout=cards, footer="Q3 review"} -->`, or the long form `<!-- @meta{…} -->`. Field names are kebab-case (`focus-steps`, `background-color`); `layout`, `variant`, `universal` and `modifiers` build the slide's class, and a plugin register is a field too (`icon=bare`). A record sets its own slide; add `carry` for "from here on". A record writes exactly the `<section>` the directive comments it replaces write: all 354 example and gallery decks render byte for byte the same when every directive is rewritten as a record. Directive comments (`<!-- _class: cards -->`) still work; a later change in this line of work retires them, with a codemod.
 - **Added: notes in a record, and a reader note.** Long text goes on `key: |` lines inside the same comment. `note` is the speaker note; the new `reader` field is a note for whoever opens the exported file: PDF note annotations, PowerPoint notes and the notes sidecar carry it as a paragraph labeled `Reader:` after the speaker note, and the HTML player keeps it as its own hidden channel. `--strip-notes` removes a record's `note` and keeps its `reader`; `--strip-say` removes its `say`. A comment cannot hold `-->`, so a note writes `--\>` (and `--!\>` for `--!>`).
 - **Breaking:** a comment whose first line opens with `{` or `@meta{` is now a slide record, not a speaker note: `<!-- {TODO} check the numbers -->` used to be the slide's note and now reports `meta/record` and sets nothing. Write such a note without the leading brace, or put the brace on the line after `<!--`, which stays a note. None of the shipped decks has one.
-- A record that does not read, sets a deck-only key (`theme`, `lang`, `size`), names an unknown field, or a comment written in the engine's internal form (`lat-meta`, `lat-note`, `lat-pane`) is reported in the render's diagnostics (`meta/record`, `meta/forged`) and applies nothing; it never falls through to the speaker note. `lint:deck` reports a record inside a list item or blockquote (`meta-not-own-line`), including one indented under a list item with no marker on its line.
+- A record that does not read, sets a deck-only key (`theme`, `lang`, `size`), names an unknown field, or a comment written in the engine's internal form (`fey-meta`, `fey-note`, `fey-pane`) is reported in the render's diagnostics (`meta/record`, `meta/forged`) and applies nothing; it never falls through to the speaker note. `lint:deck` reports a record inside a list item or blockquote (`meta-not-own-line`), including one indented under a list item with no marker on its line.
 - **Added for plugin authors: the `source` contribution** (spec/LPM.md §3.3, 0.13-draft): an embedded, in-tree plugin's pure transform of the deck at engine entry, before plugin admission. Additive under `api: 1`; a zip plugin may not declare it, so existing plugin approvals are unchanged.
 - **Export to Marp keeps records working.** The Marp bundle (CLI and Studio) writes each record back as the directive comments Marp reads, quoting values Marp would read as YAML, with the speaker note as a plain comment and the reader note labeled `Reader:`. Checked with `@marp-team/marp-core` on the exported demo deck.
 - **Fixed:** a speaker note reading `$100` in a Studio-shared HTML player no longer corrupts the slide markup (the note was injected with a replacement string, where `$1` is a backreference; the CLI had the same fix).
@@ -19683,7 +19683,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Slide boundaries now come from the deck model in `slide-boundaries.mjs` (and through it the Studio's outline and rail, and the linter) and in narration export's per-section split. No deck renders, splits or numbers differently.
 - `lib/plugins/blocks.generated.mjs` exports `BLOCK_TRIGGERS`, each plugin block rule's start characters from its manifest, so the deck model tries a plugin rule only on lines it can open.
 
-- **Every kind of table now has a narrow layout.** When its box runs out of width, a measure-over-time or cross-tab table (Revenue × Q1–Q4, Region × Product) splits its columns into blocks of two, each block repeating the row labels, and goes to one column per block at the narrowest; an option comparison becomes one block per option, each listing the criteria beside its values; a ranked list and a schedule become two-line rows (rank, name and figure on one line; the date above its item), the other columns labeled beneath. Independent lists (Strengths · Weaknesses · Risks) become one block per column; the engine cannot tell them from a record list, so the author names them with the new `table-lists` modifier. The switches stay low (below 20em of the table's own box), so a full-width or half-pane 16:9 slide never changes, and on a slide a layout that would overflow keeps the table form, as the first two layouts already did. A text label column over a body of one number format is now read as a cross-tab (one of five or more columns switches below 24em, as the card table it used to be did), and a year column over figures (`Year | Revenue | Growth`) is a record list rather than a schedule. `matrix-grid` and `roadmap` still keep their grid. In a table whose layout repeats the row labels, each value cell carries its row's label as `data-lat-row`.
+- **Every kind of table now has a narrow layout.** When its box runs out of width, a measure-over-time or cross-tab table (Revenue × Q1–Q4, Region × Product) splits its columns into blocks of two, each block repeating the row labels, and goes to one column per block at the narrowest; an option comparison becomes one block per option, each listing the criteria beside its values; a ranked list and a schedule become two-line rows (rank, name and figure on one line; the date above its item), the other columns labeled beneath. Independent lists (Strengths · Weaknesses · Risks) become one block per column; the engine cannot tell them from a record list, so the author names them with the new `table-lists` modifier. The switches stay low (below 20em of the table's own box), so a full-width or half-pane 16:9 slide never changes, and on a slide a layout that would overflow keeps the table form, as the first two layouts already did. A text label column over a body of one number format is now read as a cross-tab (one of five or more columns switches below 24em, as the card table it used to be did), and a year column over figures (`Year | Revenue | Growth`) is a record list rather than a schedule. `matrix-grid` and `roadmap` still keep their grid. In a table whose layout repeats the row labels, each value cell carries its row's label as `data-fey-row`.
 - **Fixed:** in a box only a few words wide (a record table in a narrow pane of a 16:9 deck viewed on a phone in the fluid view), a card's fixed label column left its value one letter per line. Below 12em (8em for labels of up to six characters) each label now sits above its value; option and run blocks do the same below 10em, and a ranked row puts its figure under the name. No 16:9 slide reaches these widths.
 
 - The Studio has a **Content** tab in both Deck Settings and Slide Settings, with a control for each switch that had none: below-note, heading period, table row label, pane spine and callouts. The deck sets each one for every slide, and a slide can override it with Auto, On or Off. Every switch now has a Studio control or a stated reason it has none, and a test fails when a new switch lands without one.
@@ -19719,7 +19719,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - A `bleed` slide picks its words' ink from its photo: white words and a darkening scrim over a dark photo, dark words and a lightening veil over a light one, read from the band under the heading (the middle of the photo for a layout that centers its words) as the slide crops the photo. A slide whose own or carried class names a color mode keeps it, and a `print` deck keeps print's ink. The CLI's PDF, picture and HTML exports decide before the page renders, the Studio and the Playground in the preview, and Export-to-Marp writes the choice into the slide's class. No shipped deck changes; `examples/bleed-auto-ink.md` shows each case.
 
-- **System panel** (Workspace settings → Diagnostics, or `?system`): what Lattice sees of this device — browser,
+- **System panel** (Workspace settings → Diagnostics, or `?system`): what Feybon sees of this device — browser,
   graphics chip (and whether the browser draws in software), memory, CPU cores, storage, network and preferences —
   the tier it would run in (Full or Lite) and why, an on-demand speed test, and a "Copy report" button for bug
   reports.
@@ -19799,13 +19799,13 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Fixed a dangling pointer inside the kit.** `components.pick.md` tells the reader to open `lib/components/<bucket>/<name>/<name>.docs.md` — a repository path a kit consumer with no clone does not have. Every such reference in the kit is now rewritten to the file's own kit path, and a test resolves every link in the kit and fails on any that dangles.
 - The shared `chart-family` contract ships as `components/_chart-family.md`; eight of the chart component docs point at it, and it was previously unreachable from the kit for the same reason.
 
-- **New LLM agent kit, published to the orphan `dist-kits` branch under `agent/`.** Everything a model or coding agent needs to author a Lattice deck, fetchable one file at a time with no clone, no `npm install` and no build: the deck canon and authoring rules, one file per component, the seven `design/skills/` guides, a runnable deck checker, and the machine catalogs. Its authoring primer is the **same** one the Studio chat sends to its own model, generated from the live manifests by the same two functions the Studio calls, so it cannot drift into a second source of truth.
+- **New LLM agent kit, published to the orphan `dist-kits` branch under `agent/`.** Everything a model or coding agent needs to author a Feybon deck, fetchable one file at a time with no clone, no `npm install` and no build: the deck canon and authoring rules, one file per component, the seven `design/skills/` guides, a runnable deck checker, and the machine catalogs. Its authoring primer is the **same** one the Studio chat sends to its own model, generated from the live manifests by the same two functions the Studio calls, so it cannot drift into a second source of truth.
 - **`dist-kits` replaces `dist-marp-kit`,** carrying both kits (`marp/` and `agent/`) behind one name, one ruleset and one publish. It is republished on every push to `main` that changes an input, with a nightly backstop, by `.github/workflows/publish-kits.yml`.
 - **The branch root carries a `.vscode/settings.json` fallback.** Moving the Marp kit from the branch root into `marp/` would otherwise break its workspace-relative theme paths and render **unstyled slides with no error**; opening either the branch root or `marp/` as a VS Code workspace now works.
 - **`npm run build` gained an `agent kit (dist/agent-kit)` step** (`tools/build-agent-kit.mjs`), behind the same freshness gate as every other generated artifact.
 - The three places that route an agent to `dist/docs/components.pick.md` — `CLAUDE.md`, `AGENTS.md`, `README.md` — now say the file is generated, name the command that produces it, and link the published branch for anyone without a clone.
 
-- **The kit ships a runnable, independent deck checker.** `review/check.mjs` is the *same* reviewer AND the *same* linter the Lattice Studio runs on decks its own model writes, bundled as one self-contained file. `node check.mjs deck.md` names what is wrong — an invented `_class`, a card written flat where the layout needs nested bullets, placeholder titles, headings that are labels rather than takeaways, a missing ask, elements past their word budget — each with the fix, in about a tenth of a second, **offline and at zero token cost**. `--json` emits one envelope carrying a `partial` flag, `--strict` exits non-zero. It reads the kit's own `reference/components.json` for per-element word budgets, and says plainly when that is absent rather than reporting a partial check as clean.
+- **The kit ships a runnable, independent deck checker.** `review/check.mjs` is the *same* reviewer AND the *same* linter the Feybon Studio runs on decks its own model writes, bundled as one self-contained file. `node check.mjs deck.md` names what is wrong — an invented `_class`, a card written flat where the layout needs nested bullets, placeholder titles, headings that are labels rather than takeaways, a missing ask, elements past their word budget — each with the fix, in about a tenth of a second, **offline and at zero token cost**. `--json` emits one envelope carrying a `partial` flag, `--strict` exits non-zero. It reads the kit's own `reference/components.json` for per-element word budgets, and says plainly when that is absent rather than reporting a partial check as clean.
 - **Why it is there:** a model reviewing its own draft against a rubric it just read will declare the draft fine. The checker is code, so it cannot be talked into approving. It catches the falsifiable half; `review/rubric.md` lists the same checks in plain form for a human pass, and taste is still the reader's.
 - **Every folder is now its own entry point.** `README.md` in each of `authoring/`, `components/`, `skills/`, `review/` and `reference/` says what is inside and in what order to read it — and GitHub renders them on open, so a human browsing lands oriented. The root `README.md` is the single front door, costed by task — one door, so a reader is never choosing between two.
 - **`components/README.md` carries what to use a component FOR, what it is NOT for, and what to use instead.** All 61 components, derived from their manifests' `antiPatterns` and the 244 `related` edges. The pick list truncates to a first sentence and says the when-not-to-use half is deliberately off that surface; choosing between two plausible components is exactly where an agent goes wrong, and the deciding fact is the anti-pattern.
@@ -19837,10 +19837,10 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   reach this at all: that gate walks the repo filesystem, and these waits are
   ad-hoc tool calls that never become files.
 
-- The editable `.odp` and `.pptx` now keep each slide's own background (its fill, border rules, washes and ghost numerals) apart from its content. Slides that draw the same background share one master page (`.odp`) or layout (`.pptx`), so it is not a movable object on any slide. A flat-color background is a plain fill, not a picture. A slide that blends or blurs what is behind it keeps its own opaque picture. `lattice` prints how many slides did.
+- The editable `.odp` and `.pptx` now keep each slide's own background (its fill, border rules, washes and ghost numerals) apart from its content. Slides that draw the same background share one master page (`.odp`) or layout (`.pptx`), so it is not a movable object on any slide. A flat-color background is a plain fill, not a picture. A slide that blends or blurs what is behind it keeps its own opaque picture. `feybon` prints how many slides did.
 - The editable export names what each text box is: the slide title is a real title placeholder (Outline view, slide sorter and screen readers list it), the page number is an auto-updating field, and a header, footer or page number that repeats across slides is drawn once on the layout. Eyebrows and subtitles are named "Eyebrow" and "Subtitle" in the selection pane.
 - The slide's content picture is locked against moving and resizing in the editable `.odp` (LibreOffice honors it; Collabora is untested) and marked locked in the `.pptx` (PowerPoint's Lock should honor it, untested; LibreOffice ignores it).
-- **Added:** the Studio's Editable text export (PowerPoint and LibreOffice) now shares backgrounds across slides, crops photos and charts as pictures of their own, and writes inline code as a text highlight, the same as `lattice --editable`; both run one capture, `captureOfficeSlides` in `@laticent/calco`.
+- **Added:** the Studio's Editable text export (PowerPoint and LibreOffice) now shares backgrounds across slides, crops photos and charts as pictures of their own, and writes inline code as a text highlight, the same as `feybon --editable`; both run one capture, `captureOfficeSlides` in `@laticent/calco`.
 
 - The editable `.odp` and `.pptx` now draw more of a slide as native shapes instead of pixels in the picture: pills with their dot, ring and icon (grouped as one object inside their card), accent bars, counter text such as "STEP 01", linear gradients (a real gradient fill with its stops and transparency), and sized one-color rules.
 - Two outer shadows draw as the wider one and a frosted box keeps its translucent fill; the export line counts both (`approximated: 2 stacked shadows, 1 frosted fill`).
@@ -19852,13 +19852,13 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - A text box, table or chart added on a dark slide in a light deck (or a light one in a dark deck) now reads: the theme is written the Office way, dark colors first, and each such layout maps text to the light pair, as Office's own dark themes do.
 - The running header, footer and page number are drawn once on the slide master, so they are edited in one place in Slide Master view and appear on new slides. A slide on a background no other slide uses now shares them too, and a layout whose slides show none (the title slide) hides them.
 - A header whose text changes from slide to slide (a section name) no longer splits the deck into a layout per slide: the layout offers a header placeholder in its look, and each slide keeps its own text.
-- The page number now reaches the master and layouts in Lattice's own style (letter-spaced, translucent). It used to stay a separate text box on every slide, so a slide added in PowerPoint had no number.
+- The page number now reaches the master and layouts in Feybon's own style (letter-spaced, translucent). It used to stay a separate text box on every slide, so a slide added in PowerPoint had no number.
 - Existing slides look the same as before in the `.pptx` and `.odp` (checked pixel for pixel in LibreOffice on five decks, an anchor-slide deck among them).
 
-- **LibreOffice Impress export.** `lattice deck.md deck.odp` writes an OpenDocument Presentation: one full-bleed image per slide, like the `.pptx`, with speaker notes on each page's notes view and each slide's `describe:` text as the picture's alt text. Lattice builds the file itself, so exporting needs no LibreOffice install. `--strip-notes` removes the notes.
+- **LibreOffice Impress export.** `feybon deck.md deck.odp` writes an OpenDocument Presentation: one full-bleed image per slide, like the `.pptx`, with speaker notes on each page's notes view and each slide's `describe:` text as the picture's alt text. Feybon builds the file itself, so exporting needs no LibreOffice install. `--strip-notes` removes the notes.
 - **Editable office export.** `--editable` on a `.odp` or `.pptx` turns every paragraph into a real text box in the deck's own font, over a picture of the slide with its text removed, so the file can be edited in LibreOffice Impress or PowerPoint. Both formats embed the deck's fonts, every weight included, so the text looks the same on a machine that does not have them. Charts, diagrams and equations stay part of the picture.
 - **Studio: LibreOffice export and editable text.** The Share sheet has a LibreOffice row (`.odp`), and the PowerPoint and LibreOffice options steps have an Editable text switch that does the same as `--editable`.
-- **Calco (`@laticent/calco`), the office-export library.** A new sibling library that turns a rendered HTML slide into an editable `.odp` or `.pptx`: a reader that measures each paragraph and hides it for a clean background photo, and writers for both formats. It has no dependencies of its own (JSZip and a font pinner are passed in). Lattice is its first user.
+- **Calco (`@laticent/calco`), the office-export library.** A new sibling library that turns a rendered HTML slide into an editable `.odp` or `.pptx`: a reader that measures each paragraph and hides it for a clean background photo, and writers for both formats. It has no dependencies of its own (JSZip and a font pinner are passed in). Feybon is its first user.
 - **`/calco`, the Calco page.** A live demo on plain HTML slides: see what Calco reads, lift the text, and download a real `.odp` or `.pptx` written in the browser. Listed under Libraries.
 
 - `@callout{…}` now draws on nineteen charts, not only the heatmap: `bar`, `stacked-bar`, `line`, `histogram`, `ep-curve`, `waterfall`, `bullet`, `scatter`, `slope`, `tower`, `piechart`, `funnel`, `map`, `quadrant`, `radar`, `gantt`, `hub-spoke`, `risk-matrix` and `journey`. A note names its mark with `for=` (a category, a stage, a task, an axis, a region, a point), the mark is ringed and carries a numbered marker, and the words sit under the chart as a centered group that sets side by side and wraps to a new row when the width runs out (`side=beside` in the `@callout` span puts them beside it instead; a chart's manifest can set its own default with `callout.side`, and the pie and donut do). On a `journey` the task's chip is ringed and the notes read in a list under the board (the board is browser-measured CSS layout, so there is no side to choose), one list per stage on a portrait deck. A slide with no callout renders as before. The rule, the per-chart naming and the limits are in `lib/plugins/callout/callout.docs.md`.
@@ -20007,22 +20007,22 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The agent kit ships a `skills/cli.md` skill that teaches an agent to pick the right output for a recipient, render it, and check the result before handing it over. It also ships in the npm package under `design/skills/`.
 - A unit test ties the CLI docs to the argument parsers, so a new flag that ships undocumented, or a documented flag that no longer exists, fails the suite.
 - Fixed: the **Getting started** example deck authored its `big-number` slide with the number as a heading, which renders the number slot blank. The number is now a list item.
-- Fixed: `lattice deck.md out/deck.pdf` creates the `out/` folder when it is missing. It used to finish the render and then crash with a Node stack trace at the first write.
+- Fixed: `feybon deck.md out/deck.pdf` creates the `out/` folder when it is missing. It used to finish the render and then crash with a Node stack trace at the first write.
 
-- The CLI renders a `.lattice` project file from the Studio: `lattice deck.lattice deck.pdf` (or `.pptx`, `.odp`, `.html`, `.png`, `.zip`). It opens the file with the same checks the Studio uses and takes the photos the deck names from the file as the Library stored them. The saved themes, components and plugins the file carries are used for that render only, never installed, and the ones you installed still work alongside them. A package in the file wins over an installed one of the same name, and the CLI says so.
-- `--trust` runs the code in the components and plugins a `.lattice` input carries, for that render only. Without it, or an approval from `lattice packages trust`, a render that needs that code fails and names the package. Nothing is written to the trust store.
-- The CLI writes a `.lattice` too: `lattice deck.md deck.lattice` packs the deck and the installed theme and components it uses. It starts no browser and runs no package code. From a `.lattice` input, the deck's title, its review comments and every package the file carried go back out with it. Photos that came in a `.lattice` input go through the same cleaner as the Studio's Library, so one the Studio made comes back out byte for byte and a camera original packed by hand loses its location; only the ones the deck names go, as in the Studio, including a photo named only inside an image plugin span such as `@image{asset:harbor}`. Photos from an `assets/` folder go the way the Studio keeps an original: their location, camera data, text and comments are removed, and the pixels, transparency and rotation stay. A photo the CLI cannot clean (a HEIC, an AVIF, a damaged file), or a link in `assets/` that points outside the deck's folder, is left out and named with the reason, and photos past the size cap are named too.
-- `--strip-notes` and `--strip-say` work on a `.lattice` output the way they do on `--reopenable`'s copy: the speaker notes and say lines are removed from the deck it carries, and its review comments stay out.
+- The CLI renders a `.feybon` project file from the Studio: `feybon deck.feybon deck.pdf` (or `.pptx`, `.odp`, `.html`, `.png`, `.zip`). It opens the file with the same checks the Studio uses and takes the photos the deck names from the file as the Library stored them. The saved themes, components and plugins the file carries are used for that render only, never installed, and the ones you installed still work alongside them. A package in the file wins over an installed one of the same name, and the CLI says so.
+- `--trust` runs the code in the components and plugins a `.feybon` input carries, for that render only. Without it, or an approval from `feybon packages trust`, a render that needs that code fails and names the package. Nothing is written to the trust store.
+- The CLI writes a `.feybon` too: `feybon deck.md deck.feybon` packs the deck and the installed theme and components it uses. It starts no browser and runs no package code. From a `.feybon` input, the deck's title, its review comments and every package the file carried go back out with it. Photos that came in a `.feybon` input go through the same cleaner as the Studio's Library, so one the Studio made comes back out byte for byte and a camera original packed by hand loses its location; only the ones the deck names go, as in the Studio, including a photo named only inside an image plugin span such as `@image{asset:harbor}`. Photos from an `assets/` folder go the way the Studio keeps an original: their location, camera data, text and comments are removed, and the pixels, transparency and rotation stay. A photo the CLI cannot clean (a HEIC, an AVIF, a damaged file), or a link in `assets/` that points outside the deck's folder, is left out and named with the reason, and photos past the size cap are named too.
+- `--strip-notes` and `--strip-say` work on a `.feybon` output the way they do on `--reopenable`'s copy: the speaker notes and say lines are removed from the deck it carries, and its review comments stay out.
 - `--reopenable` now carries the deck's photos by the same rule, up to 32 MB. It used to carry none, so a re-openable PDF made by the CLI opened in the Studio with every photo missing.
-- The CLI now refuses an input that is neither Markdown nor a `.lattice` (a PDF, a picture) at once. It used to read the bytes as Markdown and fail after a 60-second timeout.
+- The CLI now refuses an input that is neither Markdown nor a `.feybon` (a PDF, a picture) at once. It used to read the bytes as Markdown and fail after a 60-second timeout.
 
-- **CLI `--reopenable`** puts the deck inside a `.pdf` or `.pptx` as a `.lattice` project, so whoever you send it to can open it in the Studio with Import deck… and edit it. It is the same payload the Studio's "Re-openable in Lattice" switch embeds: `lib/core/reopenable.js` now builds and places it for both tools, so a deck is re-openable whichever tool exported it. Comments never ride along. Hidden slides do, and so do speaker notes unless you add `--strip-notes`, which scrubs the embedded copy too. The installed theme and components the deck uses travel with it as package folders, and the payload's clock is pinned like every other PDF date, so an unchanged deck still re-renders to the same bytes.
+- **CLI `--reopenable`** puts the deck inside a `.pdf` or `.pptx` as a `.feybon` project, so whoever you send it to can open it in the Studio with Import deck… and edit it. It is the same payload the Studio's "Re-openable in Feybon" switch embeds: `lib/core/reopenable.js` now builds and places it for both tools, so a deck is re-openable whichever tool exported it. Comments never ride along. Hidden slides do, and so do speaker notes unless you add `--strip-notes`, which scrubs the embedded copy too. The installed theme and components the deck uses travel with it as package folders, and the payload's clock is pinned like every other PDF date, so an unchanged deck still re-renders to the same bytes.
 
 - **`--reopenable` warns when `-p` themed the export but the deck re-opens in another
-  theme.** The `.lattice` carries the deck as written, so a deck themed by `-p cuoio` with no
+  theme.** The `.feybon` carries the deck as written, so a deck themed by `-p cuoio` with no
   `theme:` line re-opened in the default theme. The CLI now prints one warning naming both
   themes and the `theme:` line that makes the theme travel, and says nothing when the deck
-  already names it. (`lattice-emulator.js`)
+  already names it. (`feybon-emulator.js`)
 
 - A `code` plugin now renders every fenced block that no other plugin claims, on any slide. It loads highlight.js core plus only the grammars a deck's fences name (and the ones those embed, such as the JavaScript and CSS inside HTML), instead of the full 192-language build the engine used to load in every process. Every highlight.js language colors as the full build did, with one deliberate exception: an `http` block now looks for a JSON or XML body instead of guessing among all 192 languages, which fetched about 190 grammars in the Studio and colored a plain-text error body as EBNF. The `code` and `compare-code` slide classes now declare that they require it. A host that narrows the default plugins without it gets plain, uncolored code blocks.
 - Fixed: `_focus: line N` and `_build` line stepping counted a multi-line comment or string as one line, so every later line was off by one, and they added an empty extra line at the end of each block. Line N is now source line N, matching what `lint:deck` counts.
@@ -20032,8 +20032,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `diff` fences color added and removed lines with two new roles, `--syntax-inserted` and `--syntax-deleted`, on full-width tinted bands. Every theme declares its own pair, and the four accessibility themes use pairs that stay distinct under the condition each is built for.
 - Configure a code block with a record on the line above it: `` `@code{title=src/load.ts, numbers, focus=4-5}` ``. The fields are `title=` (a file-name bar), `numbers` and `start=`, `focus=` and `mark=` (the `_focus: line` grammar, `3-5 9`), `diff` (each line's `+`/`-` marks it, and the rest is highlighted in the fence's own language), `wrap`, and `format`/`width=`/`dialect=` for the formatter. `code: numbers, wrap` in the front matter sets a deck-wide default. The record renders nothing; a plain caption span above a fence on a `code` or `compare-code` slide is still a caption. A slide's `_focus: line` and `_build: lines` work on a configured block too.
 - `lint:deck` adds `code-record` (a record that does not read), `code-record-orphan` (a record with no fence after it) and `code-line-range` (a `focus=`, `mark=` or `_focus: line` past the end of its block, which silently marked nothing).
-- `lattice fmt deck.md` pretty-prints a deck's code blocks in place, and **Format code blocks** in the Studio's command palette does the same as one undoable edit. Prettier formats JavaScript, TypeScript, JSON, CSS, SCSS, Less, HTML, Vue, Markdown, YAML and GraphQL, and with its plugins PHP, XML and Java; ruff formats Python; sql-formatter formats SQL (PostgreSQL unless a record says `dialect=`). A record's `format=off` keeps a block as written, `width=48` sets its line width, and `format` (or `code: format` for the deck) keeps a block formatted: the Studio formats it when you leave the editor. Formatting rewrites the source and the render never formats, so a formatter upgrade never changes a deck nobody re-formatted. Code a formatter cannot parse keeps its text and is reported. The formatters are optional dependencies, loaded per language; `lattice fmt --check` exits 1 when a block would change. `lint:deck` adds `code-format-unsupported` for a block that asks in a language no formatter reads.
-- Export to Marp colors a shell command list the way Lattice does. marp-core's own bash grammar left `npm`, `docker`, `kubectl` and every flag uncolored. The bundle's `marp.config.cjs` now rebuilds bash on marp-core's highlight.js from Lattice's shell grammar. VS Code's Marp preview does not read that config, so it still shows stock bash.
+- `feybon fmt deck.md` pretty-prints a deck's code blocks in place, and **Format code blocks** in the Studio's command palette does the same as one undoable edit. Prettier formats JavaScript, TypeScript, JSON, CSS, SCSS, Less, HTML, Vue, Markdown, YAML and GraphQL, and with its plugins PHP, XML and Java; ruff formats Python; sql-formatter formats SQL (PostgreSQL unless a record says `dialect=`). A record's `format=off` keeps a block as written, `width=48` sets its line width, and `format` (or `code: format` for the deck) keeps a block formatted: the Studio formats it when you leave the editor. Formatting rewrites the source and the render never formats, so a formatter upgrade never changes a deck nobody re-formatted. Code a formatter cannot parse keeps its text and is reported. The formatters are optional dependencies, loaded per language; `feybon fmt --check` exits 1 when a block would change. `lint:deck` adds `code-format-unsupported` for a block that asks in a language no formatter reads.
+- Export to Marp colors a shell command list the way Feybon does. marp-core's own bash grammar left `npm`, `docker`, `kubectl` and every flag uncolored. The bundle's `marp.config.cjs` now rebuilds bash on marp-core's highlight.js from Feybon's shell grammar. VS Code's Marp preview does not read that config, so it still shows stock bash.
 - In Export to Marp, a fence on a plain slide now sits on the code panel too. Marp renders a fence as a bare `<pre>`, which the panel rule did not match.
 - Export to Marp removes `@code{…}` record lines, which Marp would otherwise print as text above each block. Marp does not draw what a record asks for (line numbers, focus, marks, diff bands, a title, wrapping); the bundle's README lists it.
 - Fixed: a receded code line (a block's `focus=`, or a slide's `_focus: line`) faded to about 1.5:1 against the code panel, and a receded comment to about 1.2:1, so the context lines read as blank. A receded line now drops to one quiet color held at 3:1 or better on every theme, and the build checks it.
@@ -20100,12 +20100,12 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   (`diagram` → mermaid, `code` → js) so it is never bare. Typing ` ``` ` does the
   same.
 - **Syntax highlighting in Compose comes from the engine's own highlighter**, so a
-  fence's colors in the editor are its colors on the slide — Lattice's own mermaid and
+  fence's colors in the editor are its colors on the slide — Feybon's own mermaid and
   augmented-shell grammars included. An engine sub-language is colored through the body
   grammar it declares: `mermaid` by our mermaid grammar, `anima` and `functionplot` as
   the JSON they are.
 - **The language picker offers every grammar the renderer carries** — all 192, the
-  three Lattice fence languages first, then the ones this deck already uses — and
+  three Feybon fence languages first, then the ones this deck already uses — and
   coaches rather than refuses: it names the `shell`-versus-`bash` mix-up that
   silently kills highlighting, and says when a tag has no grammar at all.
 - **Fixed: `Tab` inside a fence moved focus out of the editor.** It now indents (and
@@ -20204,7 +20204,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   ~14px, not a hairline; `color-mode:` has five values and one of them is `print`;
   and nineteen of twenty-five pages carry a lab, not twenty-two.
 - **The specificity remedy the track taught did not work.** Repeating a component's
-  class buys back one class, but the `article.lattice >` prefix the engine adds is a
+  class buys back one class, but the `article.feybon >` prefix the engine adds is a
   class *and* an element name — so against a base rule that names a class of its own
   (`section.form > .cell-stage`, the first one an author meets) the doubled selector
   still loses. Measured in the built lab: plain 8px, doubled 8px, tripled 42px. Both
@@ -20282,21 +20282,21 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Studio: Lite mode looks lighter.** On a device the Studio reads as Lite (a software-rendered browser, 4 GB or less, 4 cores or less, or a slow speed test), the slide preview's loading screen is the landing page's single pulsing placeholder instead of the three-layer Nacre animation, no panel or bar uses a backdrop blur (the site header and chart pop-ups turn opaque), and a picture still loading in a live slide shows a still painting rather than moving brushwork. Full mode is unchanged, and exports are byte-for-byte the same in both modes. `?tier=lite` and `?tier=full` pin either mode for a page load.
 - **Studio: Lite mode uses less memory.** A Lite device runs exports with one picture encoder and one slide in flight, packs narration with one worker, keeps 6 to 12 live slide previews instead of 10 to 28, prefetches no panels or fonts on a guess, and does not offer the downloaded on-device models (Kokoro voice, WebLLM and Transformers.js chat; they show why they are off). Exports are the same files in both modes, only slower on Lite.
-- **Studio: the device check ranks the graphics chip and watches start-up.** The Studio now ranks the graphics chip with detect-gpu, using tables served by Lattice itself (never a CDN), and notices when it fell behind while starting up. Either can switch a session to Lite mode, with a short notice saying why. The System panel shows the GPU rank (or why there is none, such as a chip newer than detect-gpu's tables, Save-Data or a Mac's masked GPU name) and the start-up result.
-- **Studio and Playground: a browser Lattice can't run gets told so.** Instead of a broken page, it gets a full-page notice naming what is missing (for example CSS `:has()`) and what to use instead, with "Copy system report" and a small "Continue anyway" that runs the rest of the session in Lite mode under a one-line banner. Workspace settings has a new Performance mode setting: Auto, Full or Lite.
+- **Studio: the device check ranks the graphics chip and watches start-up.** The Studio now ranks the graphics chip with detect-gpu, using tables served by Feybon itself (never a CDN), and notices when it fell behind while starting up. Either can switch a session to Lite mode, with a short notice saying why. The System panel shows the GPU rank (or why there is none, such as a chip newer than detect-gpu's tables, Save-Data or a Mac's masked GPU name) and the start-up result.
+- **Studio and Playground: a browser Feybon can't run gets told so.** Instead of a broken page, it gets a full-page notice naming what is missing (for example CSS `:has()`) and what to use instead, with "Copy system report" and a small "Continue anyway" that runs the rest of the session in Lite mode under a one-line banner. Workspace settings has a new Performance mode setting: Auto, Full or Lite.
 
 - A `font-embedding:` front-matter line and `--font-embedding` flag choose how much of each typeface an export carries: `exact` (only the characters shown), `used` (the whole face we ship, so edited text keeps every glyph; the default for text), `full`, or `system` (embed nothing). A word ending in `-emoji` sets the Noto Color Emoji font (default `exact`): `font-embedding: used exact-emoji`. The player, PDF and editable PowerPoint and LibreOffice files read it from one shared kernel (`lib/core/font-policy.js`). `unknown-font-embedding` warns on a word it does not know.
 - The Studio offered this setting as `fonts:` from 5 November; it is now `font-embedding:`, because `fonts:` read as choosing fonts. The exports ignore a `fonts:` line, and `lint:deck` flags one (`fonts-renamed`) with a fix that renames the key and keeps the words. When the deck also has a `font-embedding:` line that names no tier, the fix stays off, so it never deletes an author's words. The command line's `--fonts` flag is `--font-embedding` too, and the old flag stops with a message naming the new one.
 - The exported player now keeps the text faces whole by default (`used`) instead of cutting them to the shown characters, about 130 KB more on a small deck; `font-embedding: exact` restores the old size.
 - `font-embedding: exact-emoji` (the default) cuts the player's emoji font to the emoji the deck uses, about 2 KB each instead of a 60 to 700 KB slice. It runs through a color build of HarfBuzz's subsetter (`lib/fonts/hb/hb-subset-color.wasm`), because the stock one drops the color tables and leaves emoji blank. A deck with five emoji went from a 3.1 MB player to 1.06 MB.
 - `font-embedding: system` now keeps the engine's faces out of a Studio PDF too. The PDF writer both hosts run skips them, so words set in those faces stay in the page picture. Before, only the CLI honored it.
-- The published `lattice` command now cuts the emoji font too (the color wasm is found through the package's `lib/`), and so do `--read` and `--fluid` pages; a character written as an entity (`&#x1F389;`) keeps its glyph, and an emoji in the `title:` gets its slice. The Studio's slide camera no longer inlines every emoji slice into every slide.
+- The published `feybon` command now cuts the emoji font too (the color wasm is found through the package's `lib/`), and so do `--read` and `--fluid` pages; a character written as an entity (`&#x1F389;`) keeps its glyph, and an emoji in the `title:` gets its slice. The Studio's slide camera no longer inlines every emoji slice into every slide.
 - The Studio's Pictures, Resolution and Fonts choices in the Share panel share one dropdown: each row has a title and a one-line explanation, the closed control stays one row tall, and the follow-the-deck row reads `Auto — <what it lands on>` like the other pickers.
 - The plain `.html`, `--read` and `--fluid` exports now cut the KaTeX math faces to the glyphs the page uses, as the player already did. Text drawn only at view time falls back to another font.
 - `font-embedding: system-emoji` now applies to PDFs, PowerPoint, LibreOffice and image exports as well as web pages: the picture draws its emoji with the computer that makes it (a machine with no emoji font draws boxes), in the command line and the Studio alike. `exact-emoji`, `used-emoji` and `full-emoji` still draw Noto Color Emoji in a picture, because no emoji font file rides in a PDF.
 - Editable PowerPoint and LibreOffice exports take the `font-embedding:` text tiers and the `images:` choice: `exact` embeds just the characters the deck draws in each face (capitals from `text-transform` included), `used` and `full` the whole face, `system` none; `images: original` keeps every picture in the file lossless, and the quality now applies to cropped pictures too (default 90, was a fixed 92 for crops). The rules live in one place, `lib/core/office-export-policy.js`, and Calco (the Office writer) is handed finished fonts and plain instructions instead of holding any policy. Emoji are not embedded in these files: Noto Color Emoji is COLR v1, which LibreOffice draws blank, so the reader's own emoji font draws them.
 
-- **Markdown, Marp and re-openable PDF/PowerPoint exports now carry the Library photos a deck names.** A Markdown export of a deck with photos downloads as a `.zip` (the `.md` beside `photos/<name>.<ext>`, references rewritten to those paths); a deck with none is still a bare `.md`. The Marp bundle puts the photos in a `photos/` folder. The `.lattice` inside a re-openable PDF or PowerPoint carries them too, up to 32 MB of photos (smaller than the standalone `.lattice`'s 128 MB so the file stays under the size the importer opens), and the importer reads that larger embedded file. Photos over the cap or missing from the Library are named in the toast.
+- **Markdown, Marp and re-openable PDF/PowerPoint exports now carry the Library photos a deck names.** A Markdown export of a deck with photos downloads as a `.zip` (the `.md` beside `photos/<name>.<ext>`, references rewritten to those paths); a deck with none is still a bare `.md`. The Marp bundle puts the photos in a `photos/` folder. The `.feybon` inside a re-openable PDF or PowerPoint carries them too, up to 32 MB of photos (smaller than the standalone `.feybon`'s 128 MB so the file stays under the size the importer opens), and the importer reads that larger embedded file. Photos over the cap or missing from the Library are named in the toast.
 
 - **Filo has a page on the docs site.** `/libraries/filo/` runs the real undo history in your
   browser: four writers (an editor, a settings panel, a section list with an AI rewrite, and a lint
@@ -20367,7 +20367,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   item. 79 items from the last two months of briefs are backfilled verbatim and marked
   `backfill: true`. They have not been re-checked against `main`.
 
-- `venue:` front matter names where a deck will be seen: `laptop` (the default), `huddle` (4–6 people), `conference` (10–30) or `hall` (50–2,000). Lattice derives the type size from it (1x / 1.15x / 1.3x / 1.5x), lifts labels, captions, the header and page numbers a little more than body text at `conference` and `hall`, and `lint:deck` warns when a slide is over its budget for the room. `engineering/typography.md` §7 "Venue" has the viewing-distance math behind the four bands.
+- `venue:` front matter names where a deck will be seen: `laptop` (the default), `huddle` (4–6 people), `conference` (10–30) or `hall` (50–2,000). Feybon derives the type size from it (1x / 1.15x / 1.3x / 1.5x), lifts labels, captions, the header and page numbers a little more than body text at `conference` and `hall`, and `lint:deck` warns when a slide is over its budget for the room. `engineering/typography.md` §7 "Venue" has the viewing-distance math behind the four bands.
 
 - **A Frame now declares which stage kinds it can host.** `admits` (`flow` · `canvas` · `sovereign`) is the frame side of the `accepts`/`fits` containment contract in `design/forms.md` §7. The component side has shipped since 2026-07-14 as each manifest's `stage` field; the frame side did not exist, so a Frame could not state what it accepts and admissibility lived only in the render. A sovereign Frame admits exactly `["sovereign"]` — it hosts the one component carrying its name, which is what `exemptFromChrome` has always meant.
 - Three checks tie the field to the generated stage catalog. A Frame that claims a kind no component declares fails validation; a **chrome-hosting** Frame that leaves out a non-sovereign kind fails validation; a stage kind left with no Frame to compose in fails the catalog load. **For a chrome-hosting Frame this makes `admits` a verified contract, not a declaration:** such a Frame is the fallback host for every component that is not its own sovereign, so its correct value *is* the set of non-sovereign kinds the catalog declares — and `admits` never feeds that catalog back.
@@ -20438,7 +20438,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Histogram bars look like bar-chart bars.** They use the same soft wash and outline, and a thin background-colored cut separates two touching bars, so neighbors never merge into one shape under any finish, in light or dark.
 - **Hovering a histogram bar shows its full outline.** The cuts between bars step aside while a bar is held, and they never catch the pointer, so moving across a bar's edge doesn't close its card. Bars that overlap by mistake also get a cut, so they read as two shapes.
 
-- **Added: `.html` is a real output format — `lattice deck.md out.html` now writes
+- **Added: `.html` is a real output format — `feybon deck.md out.html` now writes
   HTML.** It previously fell through the format switch to PDF, so that command wrote
   **PDF bytes into a file named `.html`** and put the actual HTML in a second
   `out.html.html`. The rendered HTML was always produced as a sidecar of every render;
@@ -20471,10 +20471,10 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Works with `marks:`.** `pigment`, `etch` and `tone` repaint the group discs and the key, and a status disc takes the finish's quieter level while keeping its state hue (`STATUS_MARKS` in `tools/build-marks-css.js`). Under `tone`, a group's connectors, arrowheads and names join the one hue. The hub and neutral satellites carry no color, so every finish leaves them as drawn. On a slide with groups, `pigment` and `tone` draw the hub in the full heading ink, so no group disc reaches the hub's lightness (onyx dark had put a gray group at the hub's exact shade).
 - `lib/core/chart-values.js` gains `unitKey()`, the family's answer to "are these two values in the same unit" (`$1.2bn` and `$1.2B` are; `20 mg` is not twenty million).
 
-- Icons draw as glyphs of **Lattice Icons**, our own font of the curated icons, by default. They look the same on the slide (within a third of a pixel), and the PDF, the web page and the player carry the font: in a PDF an icon copies as its label. An editable PowerPoint or ODP draws icons as native shapes (see the office icons entry). A file carries each icon once (about 0.3 KB) in every theme and color mode, sized by the Emoji font setting; under `system` icons draw as SVG. `icon: svg` keeps the drawing for a deck or a slide (`engineering/decisions/2026-11-01-icon-font.md`).
+- Icons draw as glyphs of **Feybon Icons**, our own font of the curated icons, by default. They look the same on the slide (within a third of a pixel), and the PDF, the web page and the player carry the font: in a PDF an icon copies as its label. An editable PowerPoint or ODP draws icons as native shapes (see the office icons entry). A file carries each icon once (about 0.3 KB) in every theme and color mode, sized by the Emoji font setting; under `system` icons draw as SVG. `icon: svg` keeps the drawing for a deck or a slide (`engineering/decisions/2026-11-01-icon-font.md`).
 - `npm run icons:font` rebuilds the font from the curated drawings when the icon list changes; `fonts:check` fails while it is stale.
 
-- **Icons draw on a raw Marp render.** An Export-to-Marp bundle, or any Marp preview that loads the Lattice runtime, now draws `^{…}` icons and pill icons. Before, they stayed as code. The runtime fetches the drawings (`lattice-plugin-icons.js`) from beside itself the first time a slide writes an icon, and the bundle carries that file. A bundle whose deck turned the icons plugin off leaves its spans as code.
+- **Icons draw on a raw Marp render.** An Export-to-Marp bundle, or any Marp preview that loads the Feybon runtime, now draws `^{…}` icons and pill icons. Before, they stayed as code. The runtime fetches the drawings (`feybon-plugin-icons.js`) from beside itself the first time a slide writes an icon, and the bundle carries that file. A bundle whose deck turned the icons plugin off leaves its spans as code.
 
 - **A card opacity level, and hairline dividers, on `image spotlight` and `image statement`.** The backing is now a 0–100% level: the four names stay (`card-solid` 100%, `card-soft` 80%, `card-sheer` 55%, `card-clear` 0%) and every other 5% step is a class too (`card-o5` … `card-o95`). On the deck line, `image-card: 65%` writes a level. In the Studio, Deck settings → Image and a slide's Image tab show the backing as a slider with the four names as chips. A thin backing needs a matching `ink-light` or `ink-dark`.
 - **Dividers that take no space.** A stacked card now draws a thin line under its heading, and a `band` draws a vertical line between its heading and text columns. Both paint `--spectrum-structure`, so they follow the deck's `spectrum-trim:` and a slide's own `spectrum-trim` class (a quiet accent tint by default, the deck's spectrum under `on`); `rule: none` drops them. Measured with `check:jank`: the card's geometry is identical with and without them at every heading length. **Existing `spotlight` and `statement` slides with a heading and a body gain the under-heading line.** Demo: `examples/image-band.md`.
@@ -20486,7 +20486,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **A thin spotlight card gets an ink that reads, picked from the photo.** A spotlight card under 60% opaque lets the photo show through, so the theme's own ink was read against the photo and could vanish. In the Studio, dragging a slide's Card backing slider below 60% with no ink set on the slide or the deck now samples the pixels behind the card in the live preview and writes `ink-light` or `ink-dark`, whichever has the higher contrast ratio (WCAG 2, counting the card's own fill at that opacity). It never overwrites an ink you set, Card ink → Auto removes it, and a photo the browser cannot read (a cross-origin image) gets no automatic ink. For everyone else, lint warns when a thin spotlight card has neither: `thin-card-no-ink`. The rule and the choice share one kernel, `lib/core/card-ink.mjs`.
 
-- **New plugin: avatars.** Write `` `!{Ada Okafor}` `` in inline code and Lattice draws a
+- **New plugin: avatars.** Write `` `!{Ada Okafor}` `` in inline code and Feybon draws a
   head-and-shoulders portrait. The name picks every trait you leave out, so it is the same face on
   every render. Pin the ones that matter by name: `skin=1`–`8`, `hair`, `hair-color`, `face`, `eyes`,
   `eye-color`, `brows`, `nose`, `mouth`, `beard`, `glasses` and `top`. `gender=woman|man|neutral`
@@ -20514,7 +20514,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   `file://`, where `fetch` is CORS-blocked outright, and over http(s) the answer arrives
   after the pills are drawn. So the CLASS is the contract that always lands:
   `class: inline-code-literal` puts the token on every section by marp-core's own doing,
-  verified against real marp-cli. Through the Lattice engine, and in any export (which
+  verified against real marp-cli. Through the Feybon engine, and in any export (which
   bakes its front matter), the register does it for you.
 - **Known limit: a marp-core render carrying no baked front matter.** That is a
   hand-authored marp-kit deck (`marp --pdf`, `marp --html`, the VS Code preview) or an
@@ -20556,7 +20556,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   the nearest kind, and its pill, spark, icon and spelling checks read the `@kind{…}` spelling too.
 - A plugin from a zip can bring its own inline kinds: its manifest declares them under `contributes.inline`, and a deck
   that lists the plugin calls one as `` `@kind{…}` ``. The plugin's code draws each span in the same sandbox as its
-  fence, after you approve it (`lattice packages trust`, or Approve in the Studio). Until the deck lists the plugin, the
+  fence, after you approve it (`feybon packages trust`, or Approve in the Studio). Until the deck lists the plugin, the
   Studio shows a small chip where each span is; a span that cannot draw stays as code, and the Studio or the CLI says
   why.
 
@@ -20619,7 +20619,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   enters the line box and gives one line of a paragraph leading its neighbors lack
   (measured 75.6px to 82px). Vertical room stays the container's, through `line-height`.
 
-- **Inline sparks.** A `~{…}` in inline code now renders as a word-sized chart that sits wherever inline code can go: a `kpi` line, a table cell, a `big-number` caption, a sentence. `` `~{12 14 13 17 21}` `` draws a line; `:area`, `:bar`, `:step` and `:winloss` draw the same series other ways; `` `~{72%}` `` draws a ring and `` `~{72/80}:bullet` `` a bar against a target. `:sm` / `:lg` / `:fill` size it, `:c1`–`:c12` color it, `:end` / `:minmax` mark values, `:zero` starts a line at zero. Every spark sits in a squared 3:2 frame by default. A **look** decides how its one color is spent across the tile, the edge and the marks: `:pigment` (the default, the color fills the tile), `:etch` (a clear tile, the color is the line) and `:tone` (one hue stepped by value), the same three finishes Lattice's charts use, drawing from the chart color cycle so a spark and a chart show a slot in the same hue. A spark that names no color is `:c1`. `:bare` and `:rounded` change the frame and corners. Each is set for one spark, for one slide with a `spark-*` class, or for the whole deck with the new `spark:` front-matter register (`spark: bare`, `spark: etch rounded`). A span that doesn't parse stays code, and `lint:deck` warns with the reason (`spark-literal`). In the Studio, typing `` `~ `` offers starter sparks and `:` after the brace offers the next step only (a type, then a size, then a color …), limited to what the spark can take — and pills now complete the same way, a shape, then a color, then a size; a spark measured too big for where it landed (past its space, or more than 1.5 lines tall) gets a `spark-too-big` warning with a one-click fix to the size that fits. See the docs site's new **Sparks** guide, under a new **Inline elements** sidebar group (`/guides/inline/sparks/`), `lib/base/base.docs.md` § Inline sparks, and `examples/inline-sparks.md`.
+- **Inline sparks.** A `~{…}` in inline code now renders as a word-sized chart that sits wherever inline code can go: a `kpi` line, a table cell, a `big-number` caption, a sentence. `` `~{12 14 13 17 21}` `` draws a line; `:area`, `:bar`, `:step` and `:winloss` draw the same series other ways; `` `~{72%}` `` draws a ring and `` `~{72/80}:bullet` `` a bar against a target. `:sm` / `:lg` / `:fill` size it, `:c1`–`:c12` color it, `:end` / `:minmax` mark values, `:zero` starts a line at zero. Every spark sits in a squared 3:2 frame by default. A **look** decides how its one color is spent across the tile, the edge and the marks: `:pigment` (the default, the color fills the tile), `:etch` (a clear tile, the color is the line) and `:tone` (one hue stepped by value), the same three finishes Feybon's charts use, drawing from the chart color cycle so a spark and a chart show a slot in the same hue. A spark that names no color is `:c1`. `:bare` and `:rounded` change the frame and corners. Each is set for one spark, for one slide with a `spark-*` class, or for the whole deck with the new `spark:` front-matter register (`spark: bare`, `spark: etch rounded`). A span that doesn't parse stays code, and `lint:deck` warns with the reason (`spark-literal`). In the Studio, typing `` `~ `` offers starter sparks and `:` after the brace offers the next step only (a type, then a size, then a color …), limited to what the spark can take — and pills now complete the same way, a shape, then a color, then a size; a spark measured too big for where it landed (past its space, or more than 1.5 lines tall) gets a `spark-too-big` warning with a one-click fix to the size that fits. See the docs site's new **Sparks** guide, under a new **Inline elements** sidebar group (`/guides/inline/sparks/`), `lib/base/base.docs.md` § Inline sparks, and `examples/inline-sparks.md`.
 - **Sketch mode draws sparks by hand.** On a `mode: sketch` slide a spark's tile edge, its line, its bars' outlines, a bullet's tick and a ring's arc are drawn by the same rough.js hand as the tables around it; fills keep their look.
 - **Fixed: sketch-mode ink sat 4px low.** Every hand-drawn table frame, row rule and ledger rule was drawn one section-border-width below where it belongs; the rules now sit on the row edges.
 
@@ -20669,9 +20669,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - A `dead-code` pre-push job holds knip's unused files, exports and packages, imports of undeclared packages, and every other knip finding at zero in `.js` files (`node tools/quality-assessment.js --check --only dead-code`, about 5 s). Of the 20 files knip flagged, 19 are used through a route knip cannot follow and are now listed with their reason in `knip.jsonc`; the 20th, `lib/core/transform-dsl/index.js`, is an unwired prototype waiting on an owner decision. All 16 flagged packages are used. `pngjs`, `puppeteer-core`, `marked` and `js-yaml` are declared devDependencies at their installed versions instead of resolving by accident. `.mjs` files are not covered yet.
 
 - Every page of the site (the landing page, the Studio, the Playground and the docs) now tells a browser too old to run
-  Lattice so, instead of showing it a broken page. The notice covers the
-  page with the site's own background, shows one real Lattice slide, and says what this reader has and what Lattice needs
-  ("You have Safari 15.6. Lattice needs Safari 16.4 or newer"), how to update that browser, with a link to its vendor's
+  Feybon so, instead of showing it a broken page. The notice covers the
+  page with the site's own background, shows one real Feybon slide, and says what this reader has and what Feybon needs
+  ("You have Safari 15.6. Feybon needs Safari 16.4 or newer"), how to update that browser, with a link to its vendor's
   update page, and that browsers this old no longer get security fixes. "Continue anyway" dismisses it for the tab. Current
   browsers download nothing extra.
 - Getting started has a new "Supported browsers" section: Chrome and Edge 111, Firefox 128, Safari 16.4 (iOS 16.4 on
@@ -20701,7 +20701,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   and link-highlight colors now apply only in browsers that support `color-mix()`; the original Edge painted them onto
   the whole page, which was the mustard flash on every refresh of the old-browser notice.
 
-- **`lat` is a short name for the `lattice` command.** After `npm install -g @laticent/lattice` (or in your project's scripts), `lat deck.md deck.pdf` works exactly like `lattice deck.md deck.pdf`, and tab completion covers both in bash, zsh, fish and PowerShell. Don't run it through `npx` in a folder without Lattice: the unscoped `lat` package on npm belongs to someone else.
+- **`fey` is a short name for the `feybon` command.** After `npm install -g @laticent/feybon` (or in your project's scripts), `fey deck.md deck.pdf` works exactly like `feybon deck.md deck.pdf`, and tab completion covers both in bash, zsh, fish and PowerShell. Don't run it through `npx` in a folder without Feybon: the unscoped `fey` package on npm belongs to someone else.
 
 - **Added: the `legend` plugin, and heatmap callouts as its first capability.** A heatmap can now
   point at a cell in one line under its table:
@@ -20717,7 +20717,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   (`lib/plugins/legend/legend.docs.md`,
   `engineering/decisions/2026-10-19-universal-legend.md`).
 
-- LFM 1.0 is ratified, with an owner. Its shared test cases live in `spec/conformance/lfm/`: small decks, each with what a Markdown viewer, a Lattice renderer and a linter must produce from it, so another tool can check itself against the same cases. `node tools/lfm-conformance.js` runs them against Lattice.
+- LFM 1.0 is ratified, with an owner. Its shared test cases live in `spec/conformance/lfm/`: small decks, each with what a Markdown viewer, a Feybon renderer and a linter must produce from it, so another tool can check itself against the same cases. `node tools/lfm-conformance.js` runs them against Feybon.
 - LFM 1.0 §2.3 now matches the engine: `boardroom`, `sketch` and `sketch-clean` are `mode:` values, and `finish:` names a backdrop such as `halo`. §3.3 lists the `math` fence, and §2.2 says when splitting at headings changes a deck's slides.
 
 - LFM 1.1 is drafted for the owner's sign-off in `spec/LFM-1.1.md`. It specifies every front-matter setting a deck can use (26 of them, each with its values and the warning an unknown value gets), how slides divide at headings, the `_lens` tag, and the inline notation for pills, marks, sparks and icons. Each part has shared test cases in `spec/conformance/lfm/`.
@@ -20736,7 +20736,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Suggest a name and description** in a photo's detail view asks your image model to look at the photo and draft both, for you to edit. A camera's name such as `img-4568` is replaced by the suggested one (the old name stays working as an alias); a name you chose is only offered. It sends a picture only when you press it, to your own OpenRouter account, and saves nothing until you press Save. With no model connected, or a model that cannot read images, it says so instead of doing nothing.
 - **Workspace → Model → Image model** picks the model that looks at your photos (vision models only; the latest Claude Sonnet by default), and **Look closer** sets how closely: Quick, Careful (default) or Thorough, which sends a larger picture and asks the model to think first. The panel shows the cost in tokens.
 - Each photo card has an **Edit** button beside Delete. On a phone the detail view no longer pans sideways, the date field is short, and the picture is not left broken after you save.
-- A suggested name is made unique against your other photos, and a backup file can no longer choose which model looks at your photos. A `.lattice` file now carries a photo that a deck still names by an old name, and a code sample in a table cell is no longer rewritten by **Use new name**.
+- A suggested name is made unique against your other photos, and a backup file can no longer choose which model looks at your photos. A `.feybon` file now carries a photo that a deck still names by an old name, and a code sample in a table cell is no longer rewritten by **Use new name**.
 - The photo detail view is fully keyboard-driven: Enter on a card opens it, Tab stays inside, Enter in a field saves, and Escape closes it and returns focus to the card.
 - A photo's description is never read as a slide directive: a description such as "bg contain" stays alt text.
 - Reading a photo's own details is safe against crafted files, including a packet built to freeze the page, and a file's text is cleaned the same way text you type is.
@@ -20744,14 +20744,14 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Use new name** reads markdown the way the renderer does: a list item, heading or quote ends an inline code span, an HTML `<pre>` block runs to its closing tag, and a code fence inside a list item ends with the item, so the count of decks and the rewrite agree with what a slide really shows. A very long block no longer crashes the detail view.
 - A description keeps a family emoji, a flag and a Persian word's joiner when it is saved, while hidden-text characters are still removed. A **Suggest** answer from a cancelled visit can no longer overwrite what you typed after reopening the same photo.
 - **Use new name** now asks the same markdown parser the slides render with where code, tables, lists and quotes are, instead of guessing, so the count of decks that still use an old name is exactly what a slide shows. Every place the engine resolves a photo name follows the rename (a video poster, a background directive, an inline image tag); only code is left alone. A flag emoji and a family emoji survive a description; hidden text made of invisible characters does not.
-- Fixed a photo going broken after you edit it: on iPhone and Safari, saving a description or a new name could leave the stored picture unreadable. A photo's bytes are now rewritten safely, and a photo the browser cannot draw shows a Lattice placeholder (a lattice with one cracked tile) instead of the browser's broken-image mark.
+- Fixed a photo going broken after you edit it: on iPhone and Safari, saving a description or a new name could leave the stored picture unreadable. A photo's bytes are now rewritten safely, and a photo the browser cannot draw shows a Feybon placeholder (a feybon with one cracked tile) instead of the browser's broken-image mark.
 - The photo detail view is laid out as one tight column on every device: every field the same height, Credit and Date side by side at the same width, the picture capped so Name and Save are on screen without scrolling, a full-width **Suggest with AI** button under the Description field, and old names and the file's own details folded away until they matter.
 
 - The Studio Library has an **Images** tab. Add photos from your camera roll, camera or files (on Android and iOS the picker opens natively), or drop them on the panel. Each image can belong to **all decks** or to **this deck** only, and moves between the two without renaming. JPEG and HEIC photos are resized to a 2560 px long edge and re-encoded, which also removes their embedded location. Photos are included in workspace backups and come back on restore: a restore never deletes or overwrites a photo already on the device, a photo it already holds is reused, and a different one under a taken name comes back under a new name with the restored decks updated to match. A file's bytes, not its extension, decide how it is treated, so a JPEG renamed `.png` still loses its location. PNG, WebP and GIF keep their pixels but lose every metadata block (only a picture's rotation survives), AVIF is converted to JPEG, and a backup's photos get the same cleaning on restore, so no photo's location rides into an export. Share tells you which photos a Markdown or Marp file does not carry, and names any photo it could not read for a picture export. In a browser that refuses to store files (Safari in a private window), the Library keeps the photo as raw bytes instead of failing, and says so if it cannot store it at all. Adding a photo whose name is taken keeps the old one and says which name the new one took. Deleting a photo that decks use, or a deck that owns photos, asks first. Deleting a deck deletes the photos kept to that deck only, and the Workspace storage line now counts photos by their size.
-- A deck can show a Library photo by name: `![](asset:team-photo)`, `![bg](asset:hero)`, or in a `collage` photo list. The name is the one the Images tab shows on the card. The reference works in the live preview and the Present overlay; the Library card counts the decks that use it. A photo that was deleted, or that belongs to another deck, shows the drawn missing-image stand-in instead of a broken picture. PDF, PowerPoint, image-set and webpage exports carry the photo as pixels, never as a link that dies with the tab. Markdown and Marp exports keep the reference as written, and a `.lattice` carries the photo itself. The CLI keeps the reference, because a Library lives in the browser.
+- A deck can show a Library photo by name: `![](asset:team-photo)`, `![bg](asset:hero)`, or in a `collage` photo list. The name is the one the Images tab shows on the card. The reference works in the live preview and the Present overlay; the Library card counts the decks that use it. A photo that was deleted, or that belongs to another deck, shows the drawn missing-image stand-in instead of a broken picture. PDF, PowerPoint, image-set and webpage exports carry the photo as pixels, never as a link that dies with the tab. Markdown and Marp exports keep the reference as written, and a `.feybon` carries the photo itself. The CLI keeps the reference, because a Library lives in the browser.
 - The Studio editor completes Library photos. Typing inside the parentheses of any image (`![alt](`, `![bg](`) offers `asset:<name>` for the photos the open deck can see, with their size and whether they are kept to this deck. On a `collage` slide, a bare list item (`- `, then a letter or Ctrl-Space) offers whole `![Alt](asset:name)` lines with the alt text selected so you can replace it. The shelf is read on first use, so a deck that never names a photo pays nothing.
 
-- **Libraries and Plugins hubs on the website.** `/libraries/` introduces all nine libraries, grouped by the job each one does, and `/plugins/` introduces the six plugins an author writes: Math, Mermaid, Icons, Avatars, Function plots and Code. It also explains how plugins load, how a plugin differs from a component or a library, and how to write your own. Each library and plugin has a live demo and a Learn page beside it. The Learn page covers the problem it solves, the idea, how to use it, where else it fits, how Lattice uses it and what it doesn't do, and ends with links to the repository docs.
+- **Libraries and Plugins hubs on the website.** `/libraries/` introduces all nine libraries, grouped by the job each one does, and `/plugins/` introduces the six plugins an author writes: Math, Mermaid, Icons, Avatars, Function plots and Code. It also explains how plugins load, how a plugin differs from a component or a library, and how to write your own. Each library and plugin has a live demo and a Learn page beside it. The Learn page covers the problem it solves, the idea, how to use it, where else it fits, how Feybon uses it and what it doesn't do, and ends with links to the repository docs.
 - **Plugin demos.** Each plugin has a live, editable slide at `/plugins/<name>/`, with captioned examples that open in the Playground.
 - **A plugin manifest can carry its icon.** The new optional `icon` field holds path data tagged `line`, `accent` or `fill`, and the website's Plugins hub draws it in the active theme's colors, so a plugin's mark keeps its contrast on every palette and can't carry a color or markup of its own (spec/LPM.md §3.1, `lib/plugins/plugin-icon.mjs`). Math, Mermaid, Icons, Avatars, Function plots and Code ship one.
 
@@ -20779,11 +20779,11 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - Live: a **⋯ on your own row** opens **Your settings**, where you choose what others see of you: your cursor, which slide you are on, and when you are typing. Withholding your slide shows "Slide hidden" on your row for everyone else.
 
-- **Added: `logo: lattice`, a built-in mark that works on every surface.** A `logo:`
+- **Added: `logo: feybon`, a built-in mark that works on every surface.** A `logo:`
   path only means something where the deck FILE is — the CLI resolves it against the
   `.md`, and the web cannot, so a deck carrying `logo: ../lib/base/_logo/…` showed no
   mark in the Playground, none in the Studio, and failed the PDF export outright. The
-  built-in name inlines Lattice's own mark, so it paints in the CLI, the Playground,
+  built-in name inlines Feybon's own mark, so it paints in the CLI, the Playground,
   the Studio, an exported `.html` opened offline, and on a phone. Your own mark still
   takes a path or a URL — on a web surface it needs one the viewer can fetch. The
   jargon gallery now uses the name, and its rendered pages are unchanged.
@@ -20791,7 +20791,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `logo-finish:` styles the deck logo on one line, one word per axis, autocompleted in the editor: a placement (`top-left` … `bottom-right`), a color (`auto`, `accent`, `ink`, `muted`, `canvas`, `inverse`, `brand`, or the blends `accent-ink`, `accent-canvas`, `ink-canvas`), a size (`sm`, `md`, `lg`) and a scope (`all`, `title`). Naming a placement hides the header, footer or page number in that band, since the logo wins. Colors follow light and dark mode. `_class: no-logo` hides the logo on one slide.
 - Studio → Chrome → Logo has a Position, Color, Size and Show on control, all writing that one line.
 
-- The Lattice Timing Track spec is published at `/spec/ltt/`, from its new home `spec/LTT-1.0.md`, and the home page has a Specs group listing LFM 1.0, the Diagnostic Protocol and LTT 1.0. LTT's card moved there from the Libraries group; `@laticent/ltt` is named as its reference implementation.
+- The Feybon Timing Track spec is published at `/spec/ltt/`, from its new home `spec/LTT-1.0.md`, and the home page has a Specs group listing LFM 1.0, the Diagnostic Protocol and LTT 1.0. LTT's card moved there from the Libraries group; `@laticent/ltt` is named as its reference implementation.
 
 - **The Vetrina page records and replays a tour.** `/vetrina` gains Record, which writes its
   "Point at a thing" beat down as a seekable timing track (`.ltt.json`), and Replay, which plays the
@@ -20800,7 +20800,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   ("rule", "boundary", "swept", "tapped") when it plays live too. A test checks the recording against the page's own storyboard, so an edited line
   is flagged as stale instead of replaying out of step.
 
-- **Video export: `lattice video <narrated-export.html>`** renders a narrated HTML export to an
+- **Video export: `feybon video <narrated-export.html>`** renders a narrated HTML export to an
   MP4 (1920×1080, 30 fps, H.264 video, AAC audio, a caption track) and a `.vtt` sidecar.
   The video is the export's own player, played on a clock the capture controls and captured frame
   by frame, so it shows exactly what the export shows; the audio is mixed from the export's own
@@ -20812,7 +20812,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **The exported player gains a render mode** (`window.__lpRender`, set only by the video
   capture), so a narrated HTML export's player script grows by a few hundred bytes; an export
   without narration is byte-identical. A viewer's browser never enters it.
-- **`lattice video --help` carries FFmpeg's LGPL-2.1 notice** for the AAC encoder, and the
+- **`feybon video --help` carries FFmpeg's LGPL-2.1 notice** for the AAC encoder, and the
   license text ships as `assets/licenses/LGPL-2.1-ffmpeg.txt`.
 
 - **Every hand-authored manifest is now checked against its JSON Schema.** All
@@ -20877,17 +20877,17 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **The copy-and-go Marp kit is published to the orphan `dist-kits` branch**, under `marp/`, so it is browsable and raw-fetchable straight from the repo again — the surface lost when `dist/` stopped being committed to `main`. npm install and the GitHub Release zip already carried it; this restores the third.
 
-- A `@video{…}` record (or its short form `>{…}`) now draws in a deck written in Marp, the copy-and-go kit's or a record typed into an Export-to-Marp bundle: the same poster figure and `video` card Lattice draws, in `marp --pdf`, in a `marp --html` file, and in the VS Code preview at the *Disable* security level. It used to print as a line of code. The address comes only from your Markdown (marp-cli reads it as it parses; VS Code reads the saved file), so a record you have just typed in VS Code draws when you save.
-- The kit and the Export-to-Marp bundle state the Marp versions they work with: marp-cli 4.x (marp-core 4.x) and Marp for VS Code 3.x. Lattice's CI now renders every Marp suite on the oldest of that range (marp-cli 4.0.0 with marp-core 4.0.0) on every change and on the newest 4.x every night, and both READMEs print a line generated from the same record. The bundle's `package.json` asks for `^4.0.0`.
-- On a Marp slide whose Lattice stylesheet did not register, the runtime now says so once in the console, with the fix, instead of leaving plain-text slides and no message.
+- A `@video{…}` record (or its short form `>{…}`) now draws in a deck written in Marp, the copy-and-go kit's or a record typed into an Export-to-Marp bundle: the same poster figure and `video` card Feybon draws, in `marp --pdf`, in a `marp --html` file, and in the VS Code preview at the *Disable* security level. It used to print as a line of code. The address comes only from your Markdown (marp-cli reads it as it parses; VS Code reads the saved file), so a record you have just typed in VS Code draws when you save.
+- The kit and the Export-to-Marp bundle state the Marp versions they work with: marp-cli 4.x (marp-core 4.x) and Marp for VS Code 3.x. Feybon's CI now renders every Marp suite on the oldest of that range (marp-cli 4.0.0 with marp-core 4.0.0) on every change and on the newest 4.x every night, and both READMEs print a line generated from the same record. The bundle's `package.json` asks for `^4.0.0`.
+- On a Marp slide whose Feybon stylesheet did not register, the runtime now says so once in the console, with the fix, instead of leaving plain-text slides and no message.
 - The kit README says what its settings allow (raw HTML, local files, and the VS Code preview at *Disable*), and that they apply to every deck in the folder.
-- The kit's readable `lattice-runtime.js` no longer carries its 8.5 MB DevTools source map (the file drops from 11 MB to 2.7 MB), and NOTICE.md names the repository the kit's engine files are built from.
+- The kit's readable `feybon-runtime.js` no longer carries its 8.5 MB DevTools source map (the file drops from 11 MB to 2.7 MB), and NOTICE.md names the repository the kit's engine files are built from.
 - The kit's sample deck states the current layout count (80) and what a render loads (13 MB), and a test now holds both to the catalog and the build. Its "what renders where" slide marks charts and diagrams in the VS Code preview as working once the preview runs scripts, which is what a real VS Code shows.
 - Typing in the VS Code preview no longer blanks a diagram or leaves a chart unbuilt on every keystroke: the runtime now lays the slides out in the same task as the preview's re-render, so Mermaid finds its cached drawing (0 frames with a missing diagram or chart, from 25 and 34, typing on those slides in a real VS Code).
-- Typing in the VS Code preview of a kit deck or an Export-to-Marp bundle is about four times faster: a keystroke shows in ~0.3 s instead of ~1.0 s (p50, typing on a diagram or chart slide in a real VS Code). Marp for VS Code used to re-process Lattice's 1.1 MB stylesheet on every keystroke; VS Code now registers only each theme's name and sizes, and the deck links the stylesheet, packed once when Lattice is built. Slides look exactly as before, pixel for pixel, on every Marp for VS Code 3.x release (3.0.0 to 3.6.1), and a deck's own CSS (a `<style>` block or `style:`) still beats Lattice's there, as it does in marp-cli. Keep the deck's last lines: the `<link rel="stylesheet" …>` line is what styles the preview. A bundle carrying a Studio library theme works as before.
+- Typing in the VS Code preview of a kit deck or an Export-to-Marp bundle is about four times faster: a keystroke shows in ~0.3 s instead of ~1.0 s (p50, typing on a diagram or chart slide in a real VS Code). Marp for VS Code used to re-process Feybon's 1.1 MB stylesheet on every keystroke; VS Code now registers only each theme's name and sizes, and the deck links the stylesheet, packed once when Feybon is built. Slides look exactly as before, pixel for pixel, on every Marp for VS Code 3.x release (3.0.0 to 3.6.1), and a deck's own CSS (a `<style>` block or `style:`) still beats Feybon's there, as it does in marp-cli. Keep the deck's last lines: the `<link rel="stylesheet" …>` line is what styles the preview. A bundle carrying a Studio library theme works as before.
 - A Mermaid diagram no longer lays out with the fallback font's widths when the deck's font arrives late: the diagram now waits for the body font (at most 1.5 s) before it measures.
 - Typing inside a Mermaid diagram's source in the VS Code preview no longer blanks the diagram on every keystroke: the previous drawing stays until the new one is drawn (0 frames with an empty slot across 22 keystrokes, from 67 to 76).
-- The Marp kit and every Export-to-Marp bundle now carry VS Code completions for all 80 layouts: in the deck, type `lattice-` and press Ctrl+Space, pick a layout, and VS Code writes its slide skeleton. The six layout snippets whose skeletons hold a dollar sign (`math`, `kpi`, `pricing`, `stats`, `tower`, `ep-curve`) used to insert mangled (`$2.4B` became `.4B`, `$0` vanished); they now insert exactly as written, and the snippets apply to Markdown files only.
+- The Marp kit and every Export-to-Marp bundle now carry VS Code completions for all 80 layouts: in the deck, type `feybon-` and press Ctrl+Space, pick a layout, and VS Code writes its slide skeleton. The six layout snippets whose skeletons hold a dollar sign (`math`, `kpi`, `pricing`, `stats`, `tower`, `ep-curve`) used to insert mangled (`$2.4B` became `.4B`, `$0` vanished); they now insert exactly as written, and the snippets apply to Markdown files only.
 
 - **`npm run merge:order` finds digest PRs that conflict with each other and lands the smaller of each pair first.** It checks every pair of ready PRs for conflicts the way GitHub merges (in memory, merge drivers ignored), holds back any PR that already conflicts with `main`, and orders the rest: a PR built on another's branch after it, the smaller of two conflicting PRs first (the other rebases after it lands), otherwise oldest first, with the reason on each row. Every PR lands in exactly one list: ordered, held (it or the PR it is built on conflicts with `main`), or unordered (a dependency cycle). It checks pairs only, so a conflict that needs three PRs together, or a later change to `main`, is still the queue's to catch. `/desk-merge` step 3 now uses it. On its first run against nine real ready PRs it found two that conflict with each other (#3351 and #3361) and one that conflicts with `main` (#3345).
 
@@ -20896,7 +20896,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Added: the Mosaico demo page shows more than the two strategies.** Five one-click sets show
   what each strategy does, including one where the search takes margin rather than shrink a box to a
   sliver. The live CSS grid that `toGrid()` returns for the current layout, a speed test that runs
-  in the reader's browser, Lattice's two layouts before and after, and a comparison with diorama and
+  in the reader's browser, Feybon's two layouts before and after, and a comparison with diorama and
   justified-layout follow. The page and the Learn page now say what the `tree` search keeps: the
   least empty space and crop, with a penalty on boxes that shrink to slivers, not simply the least
   empty space. The README's CSS recipe now scales the `fr` tracks by 1000, because row tracks sum
@@ -20908,7 +20908,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   the container a `width` and `height` and every length is read in that unit, so a 16 px gutter
   is `gap: 16` whatever the strategy. Each result now carries `frame`, where the layout sits in the
   container, and `placed`, one box per item ready to draw; a `tree` layout that is too wide for its
-  box keeps every gutter exact as it shrinks, and so does `fit: 'fill'`. Lattice's collage and logo
+  box keeps every gutter exact as it shrinks, and so does `fit: 'fill'`. Feybon's collage and logo
   wall lay out exactly as before. Two edges move for other callers: `toGrid` on a `rows` result now
   uses `rowGap` for the row tracks, and a `tree` arrangement whose gutters span the whole box
   yields to the next one that has room; when none has (gutters about as tall as the box), `pack`
@@ -21094,28 +21094,28 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - Nine new skills for work on a deck you already have: `edit-deck`, `restyle-deck`, `fix-findings`, `chart-from-data`, `diagram`, `math`, `import`, `accessibility-review` and `studio`. The Studio chat offers every one except `import`, and Claude Code and the agent kit get all nine through the skill index.
 
-- **Added: `lattice packages list | add | check | export | remove`.** Install a theme or
-  component exported from the Studio with `lattice packages add <file>.zip`, and every
+- **Added: `feybon packages list | add | check | export | remove`.** Install a theme or
+  component exported from the Studio with `feybon packages add <file>.zip`, and every
   deck that names it renders from the CLI. Finishes and motions install and export too,
   but the CLI doesn't render them by name yet. Packages live in
-  `~/.lattice/packages`, or `$LATTICE_HOME/packages`, or the folder `--packages <dir>`
+  `~/.feybon/packages`, or `$FEYBON_HOME/packages`, or the folder `--packages <dir>`
   names for one run. `add` runs the Studio's import checks, so CSS that loads from
   the network is refused by name. A component that carries JavaScript installs only in
   the one form a code package takes, and runs only after you approve its code.
-- **Changed: a deck naming a theme Lattice doesn't have fails with that name.** The
-  error prints the `lattice packages add` command that fixes it.
-- **Added: a `.lattice` project carries the saved theme, components and finishes the
+- **Changed: a deck naming a theme Feybon doesn't have fails with that name.** The
+  error prints the `feybon packages add` command that fixes it.
+- **Added: a `.feybon` project carries the saved theme, components and finishes the
   deck uses.** Opening it on another machine adds them to that Library through the
   same checks as a `.zip` import.
 - **Changed: `jszip` is a declared runtime dependency.** The CLI reads and writes zips
   at run time. It used to arrive only through `pptxgenjs`'s own dependency, which a
-  strict installer such as pnpm does not expose to Lattice.
+  strict installer such as pnpm does not expose to Feybon.
 
-- **Shipped motion library.** Lattice now ships four motion scenes as packages in
+- **Shipped motion library.** Feybon now ships four motion scenes as packages in
   `lib/motion/<name>/`: `rotor`, `pipeline-beats`, `arrivals` and `ring-marker`.
-  `lattice packages list --type motion` lists them, `lattice packages export motion/<name>`
+  `feybon packages list --type motion` lists them, `feybon packages export motion/<name>`
   zips one, and the Studio's Library lists them on its Motion tab under "Shipped with
-  Lattice", where Insert places one in the deck like a saved scene.
+  Feybon", where Insert places one in the deck like a saved scene.
 - **Theme manifests take `type` and `format`.** `themes/theme.schema.json` accepts
   `"type": "theme"` and `"format": 1`, and every shipped theme manifest carries both, so a
   theme exported from the Studio or the CLI is a valid `themes/` manifest as written.
@@ -21123,14 +21123,14 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   dropped each stroke painted from the categorical ramp (`--cat-N-mark`), because the
   Studio page does not define it; the cards now use the Motion faculty's fallback ramp.
 - **A palette a bundler can import.** Each shipped theme now also publishes as
-  `@laticent/lattice/palette/<name>.css`: its tokens with every `@import` resolved, dark
+  `@laticent/feybon/palette/<name>.css`: its tokens with every `@import` resolved, dark
   variants carrying their base. It imports cleanly in Vite and webpack, where the theme file
-  fails (`ENOENT: open 'lattice'`), because its `@import 'lattice'` is a Marp theme
+  fails (`ENOENT: open 'feybon'`), because its `@import 'feybon'` is a Marp theme
   reference, not a file. A palette is for tokens, not for showing slides: to render slides in
-  a web page, use `render()` from `@laticent/lattice/engine`, which matched the CLI's render
+  a web page, use `render()` from `@laticent/feybon/engine`, which matched the CLI's render
   pixel for pixel. The themes guide has the recipe.
 - **The docs no longer promise that a stylesheet pair renders slides.** The README called
-  `dist/lattice-default.css` "browser-droppable" and its browser embed linked the engine and
+  `dist/feybon-default.css` "browser-droppable" and its browser embed linked the engine and
   a theme. Neither sizes the slide, and a `dark` slide keeps the light canvas. The README and
   the themes guide now point to the engine for slides, and the README no longer says the
   runtime fetches a Mermaid section from the palette file (it reads tokens from the slide).
@@ -21275,18 +21275,18 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - A deck that does not load a plugin now draws none of it on any surface that shows the engine's
   render. The engine marks such a
-  plugin's code fence `data-lattice-off="<plugin>"`, and the browser runtime's Mermaid pass, the
+  plugin's code fence `data-feybon-off="<plugin>"`, and the browser runtime's Mermaid pass, the
   Studio's drawn-fence probes and the preview's ink-withholding rule all skip it, so the Studio's
   preview and export and a `--fluid` or `--player` page show the source instead of a diagram.
   `--disable-plugin` now reaches `--fluid` and `--player` pages too.
 - `--default-plugins <names|none>` narrows the CLI's default plugin set for one run. The CLI decides
   admission once and hands it to the engine, the plugins' bakes and its source-side slide splits.
-- `LatticePlayground.setPluginDefaults(names | null)` and `render(…, { pluginDefaults })` let a
+- `FeybonPlayground.setPluginDefaults(names | null)` and `render(…, { pluginDefaults })` let a
   browser host narrow the default set per bundle or per render; the Studio's one-slide renders
   take the whole deck's admission (`pluginAdmission`), since a slide class anywhere loads its plugin.
 
 - A plugin that declares `contributes.returns` can put `${field}` in the drawing it returns, and the host fills it with the checked value: a word, number, flag or text value as escaped plain text, a markdown value as the host's own sanitized HTML (bare tags, no attributes). A slot fills in visible text only, never inside a tag, a comment, `<style>` or `<script>`, so a returned value cannot become a link or a style; a `${name}` that is not a declared field stays as written. A markdown value fills only in a block fence, outside `<svg>` and `<math>`; in an inline span it fills as its escaped source text. The fills of one render are budgeted at 2 million characters. Works in the CLI and in the Studio. Demo: `lib/packages/_demo-host-slots/host-slots.md`.
-- An installed plugin's `styles.css` now reaches the CLI export and the Studio's previews and exports. The host parses the sheet and writes every selector back behind the plugin's own root (`[data-lattice-plugin="<name>"]`), so it can style that plugin's drawing and nothing else, then passes it through `sanitizeStyleText`. A sheet may hold style rules and `@media` / `@supports` blocks; an unbalanced brace, a nested rule, `&`, a leading combinator, `@keyframes`, `@font-face`, `@import` or any other at-rule is refused when the plugin is added.
+- An installed plugin's `styles.css` now reaches the CLI export and the Studio's previews and exports. The host parses the sheet and writes every selector back behind the plugin's own root (`[data-feybon-plugin="<name>"]`), so it can style that plugin's drawing and nothing else, then passes it through `sanitizeStyleText`. A sheet may hold style rules and `@media` / `@supports` blocks; an unbalanced brace, a nested rule, `&`, a leading combinator, `@keyframes`, `@font-face`, `@import` or any other at-rule is refused when the plugin is added.
 
 - **A plugin system, with math as its first plugin.** A plugin is one folder under
   `lib/plugins/<name>/` — a manifest that declares what it contributes and which plugins it
@@ -21296,7 +21296,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   missing, the dependencies form a cycle, or two plugins claim one syntax trigger or token. Math (`$…$`, `$$…$$`, the `math` slide class) moved onto it with **no change to any
   render**: 4,059 engine renders across every tracked deck at three slide sizes and three math
   settings, and every boundary-parser token stream, are byte-identical before and after.
-  `lattice packages list --type plugin` lists it. `createEngine({ math: false, mathOutput })`
+  `feybon packages list --type plugin` lists it. `createEngine({ math: false, mathOutput })`
   keeps working; `createEngine({ plugins: { disabled, options } })` is the general form. Design
   and roadmap (function-plot, Mermaid and the chart family next):
   `engineering/decisions/2026-09-27-plugin-system.md`.
@@ -21306,7 +21306,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   from `lib/plugins/host.js`. `lib/engine/math-detect.mjs` and `lib/core/math-block-rule.{js,mjs}`
   are now `lib/plugins/math/math.syntax.mjs`, which keeps the `sourceHasMath`, `hasDisplayMath`,
   `hasInlineMath` and `mathBlockRule` exports. Only code that deep-imports these files through the
-  `./lib/*` export is affected; `@laticent/lattice/engine` and `createEngine` are unchanged.
+  `./lib/*` export is affected; `@laticent/feybon/engine` and `createEngine` are unchanged.
 
 - **`npm run pr:park -- <PR>` and `npm run pr:ready -- <PR>`** drive the draft-iterate CI procedure. `pr:ready` waits out the push's draft run before marking the PR ready and confirms a real CI run started, closing a race that left a ready PR with only a skipped `ci` run. Both are allowed in `.claude/settings.json`, so a session's permission check no longer refuses them.
 
@@ -21432,7 +21432,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   longer changes the verdict as a result; a value folded onto the following line is the one
   exception, since reading it depends on the two lines staying adjacent.
 
-- **Tables reflow when they run out of width.** A record list (each row one thing: a person, a file, a risk) becomes one card per row, its first cell the card's title and every other cell a `LABEL value` line, the values aligned in one column (a label past 10 characters sits above its value); a two-column table puts each label above its value. Every other table keeps its grid. The engine names each table's kind on its own (`lib/core/table-shape.js`), and the switch is a container query on the table's own box, so it fires in a narrow pane, on a portrait canvas or on a phone, and never on a full-width or half-pane 16:9 slide. On a slide it switches only where the new layout fits: when the cards would make the slide overflow, the table keeps its table form and the export says so with an `ⓘ` line. Overrule a wrong guess per slide with `table-cards`, `table-pairs` or `no-table-reflow` (a slide's override reaches its panes; a pane marker can name its own). The components that own a table follow: a `glossary` puts each term above its definition, a `math derivation` puts each justification under its step, and `obligation-matrix` and the `statute-stack lane` take the cards; `matrix-grid` and `roadmap` keep their grid. In a table that reflows, each body cell carries its column header as `data-lat-col`, and the table carries ARIA table roles.
+- **Tables reflow when they run out of width.** A record list (each row one thing: a person, a file, a risk) becomes one card per row, its first cell the card's title and every other cell a `LABEL value` line, the values aligned in one column (a label past 10 characters sits above its value); a two-column table puts each label above its value. Every other table keeps its grid. The engine names each table's kind on its own (`lib/core/table-shape.js`), and the switch is a container query on the table's own box, so it fires in a narrow pane, on a portrait canvas or on a phone, and never on a full-width or half-pane 16:9 slide. On a slide it switches only where the new layout fits: when the cards would make the slide overflow, the table keeps its table form and the export says so with an `ⓘ` line. Overrule a wrong guess per slide with `table-cards`, `table-pairs` or `no-table-reflow` (a slide's override reaches its panes; a pane marker can name its own). The components that own a table follow: a `glossary` puts each term above its definition, a `math derivation` puts each justification under its step, and `obligation-matrix` and the `statute-stack lane` take the cards; `matrix-grid` and `roadmap` keep their grid. In a table that reflows, each body cell carries its column header as `data-fey-col`, and the table carries ARIA table roles.
 - **`npm run lab:build`**, the Frame Lab: every component's gallery in a frame you can narrow, with type held at slide size and no height limit, to see how each one responds. **`npm run tables:bakeoff`** scores the table-kind detectors against 225 independently labeled tables.
 - **Rows of cards drop columns when their box narrows.** `cards-grid`, `verdict-grid`, `pricing`, `stats`, `statute-stack`, `decision`, `list-steps`, `compare-prose`, `team-profile`, `cards-stack horizontal`, `q-and-a`, `inventory cards`/`timeline`, `kpi` and `list principles` respond to the width of their content area, not only to the deck's aspect, through one shared rule (`lib/base/base.card-reflow.css`); a full-width 16:9 slide never changes, and on a slide a row that would overflow keeps its columns. statute-stack's status pill no longer lands on the label in a narrow card.
 - **Fixed:** a `cards-grid three` grid stayed three across on portrait and mobile decks wherever nothing splits the slide (the live preview, an exported Marp bundle, the fluid view); it now stacks one card per row, as `cards-grid` always intended. That reaches exported PDFs too where the grid sits in a tall pane of a wide deck (it rendered three squeezed cards across); a full portrait or mobile export was not affected, because its auto-split already put one card per page.
@@ -21455,7 +21455,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   string of up to 64 characters; and a grammar can raise its nesting cap from 64 to 1,000. Each
   one keeps Segno's guarantee that a parse takes time proportional to its input and never throws.
   Grammars written with them read every CSS, HTML and Markdown file in the repository
-  (`npm run parser:bakeoff:languages`). Nothing in a deck changes: Lattice's inline notation
+  (`npm run parser:bakeoff:languages`). Nothing in a deck changes: Feybon's inline notation
   parser is byte-for-byte identical.
 
 - **Added: the Studio's deck and slide settings panels can be searched, and can
@@ -21475,7 +21475,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Every settings row now carries a ⓘ** with the full explanation, on both the deck and
   slide panels. It opens on tap as well as hover, so the help is reachable on a phone.
 
-- **Tab completion for the `lattice` command in bash, zsh, fish and PowerShell.** `lattice completion <shell>` prints a script you install with one line (for example `eval "$(lattice completion bash)"` in `~/.bashrc`, which works from bash 3.2, the macOS default, up). Tab then completes the subcommands, every option, the values an option takes (palettes, `--size` canvases, `--paper` sheets, plugin names, the image-set settings) and the packages you installed, and narrows paths to the files that fit. A Tab press costs one Node start, about 50 ms.
+- **Tab completion for the `feybon` command in bash, zsh, fish and PowerShell.** `feybon completion <shell>` prints a script you install with one line (for example `eval "$(feybon completion bash)"` in `~/.bashrc`, which works from bash 3.2, the macOS default, up). Tab then completes the subcommands, every option, the values an option takes (palettes, `--size` canvases, `--paper` sheets, plugin names, the image-set settings) and the packages you installed, and narrows paths to the files that fit. A Tab press costs one Node start, about 50 ms.
 
 - `mode: sketch` (and the legacy deck-wide `class: sketch`) now carries into Mermaid
   diagrams. Flowchart, state, class and ER nodes are drawn with Mermaid's native
@@ -21498,7 +21498,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   pre-existing gap in the diagram font path (`engineering/mermaid.md` §5.3), not
   something this change regressed.
 
-- Every Lattice skill (`design/skills/*.md`) now opens with front matter (`name`, `description`, `kind`, `studio`), and `tools/skill-index.js` generates one index from it: the README table with a read cost per skill, `design/skills/index.json`, the agent kit's skills index, and a `.claude/skills/lattice-<name>/SKILL.md` per skill so Claude Code can pick a skill from its description. The Studio chat's guide list now comes from the same index instead of a hand-kept table.
+- Every Feybon skill (`design/skills/*.md`) now opens with front matter (`name`, `description`, `kind`, `studio`), and `tools/skill-index.js` generates one index from it: the README table with a read cost per skill, `design/skills/index.json`, the agent kit's skills index, and a `.claude/skills/feybon-<name>/SKILL.md` per skill so Claude Code can pick a skill from its description. The Studio chat's guide list now comes from the same index instead of a hand-kept table.
 
 - `lint:deck` now checks every slide against its layout's slot contract (`slot-contract`, an error). A required heading, list, blockquote or table that is missing, a heading written at the wrong level (`#` where the layout reads `##`), and a list written with a marker the layout does not read (`agenda` with `-`, `journey` with `1.`) are reported. Before, `lint:deck --strict` passed a slide with its required heading deleted on 67 of 69 layouts; now it passes none.
 - Each manifest slot carries a structured `match` (what the author writes, in Markdown terms) that `lint:deck` executes, and a variant can change a slot's shape with `variantSlots` (`statute-stack lane` takes a table, `split-panel pullquote` anchors on a blockquote). The component guides list each slot as what to write, not as a CSS selector.
@@ -21524,7 +21524,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   paginated an option's inner rows instead; this strategy reads the rendered shape
   the component actually produces.
 
-- **Added: Squadra's demo and Learn pages, and its mark.** `/libraries/squadra/` runs the real library in the browser: six rules for a small notes language, three honest and three broken, and the reader turns them on to watch the compiler refuse each broken one by name before it can touch the text, then edits the notes and presses Fix all. The Learn page at `/libraries/squadra/learn/` carries the code, the refusals and the whole-deck comparison behind Lattice's Fix all. The mark is a copper set-square with a graphite scale on its hypotenuse.
+- **Added: Squadra's demo and Learn pages, and its mark.** `/libraries/squadra/` runs the real library in the browser: six rules for a small notes language, three honest and three broken, and the reader turns them on to watch the compiler refuse each broken one by name before it can touch the text, then edits the notes and presses Fix all. The Learn page at `/libraries/squadra/learn/` carries the code, the refusals and the whole-deck comparison behind Feybon's Fix all. The mark is a copper set-square with a graphite scale on its hypotenuse.
 
 - **Added: "Fix all" says which fixes it did not apply, and why.** The Studio's Fix all (its button, the command palette and the phone drawer) and the Playground's Alt-Shift-F now end with a notice: how many issues it fixed, then each fix the fix driver refused, by slide, rule and reason ("Slide 2, card-style-inline-title: Fix all stopped before reaching it; press Fix all again."). A refused fix keeps its underline, which before this came with no explanation. The fix driver also stops listing one refusal twice, and stops reporting a refusal whose issue a later fix resolved anyway.
 
@@ -21560,7 +21560,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The checklist, verdict-grid and pricing references now name the same words the engine speaks for each marker: checklist `[/]` is "skipped", verdict-grid `[-]` is "partial" and `[/]` "not applicable", and pricing `[/]` is "not included". An inline mark's accessible name for `[x]` is "yes", not "done", as `base.docs.md` had said.
 - The docs-site glossary adds the status terms and lists **mark** as a fourth word with more than one meaning, and the theme track explains why the unknown, open and does-not-apply marks share one gray.
 - **Added: a "Deck settings" guide and a generated front-matter reference.** The guide explains how the front-matter block works — it applies to every slide, one slide can differ, a wrong value is linted, and the Studio's Settings writes it — then walks the settings most decks want, with live examples. The new **Reference → Front matter** page lists all 60 keys with their accepted values, default, Studio control and per-slide form; its keys come from the Studio's autocomplete list and its values from the list `lint:deck` accepts, so it cannot drift from either.
-- **Fixed: four false claims on the docs site.** The introduction said Lattice has no animation or presenter timer; it has chart motion, `_build` reveals and a rehearsal clock in Present mode (the PDF stays still). Getting Started sent readers to the removed Drawing Board for the Marp export (it is **Share → Marp bundle** in the Studio) and quoted stale layout counts. The authoring guide listed `loose`, which is not a modifier.
+- **Fixed: four false claims on the docs site.** The introduction said Feybon has no animation or presenter timer; it has chart motion, `_build` reveals and a rehearsal clock in Present mode (the PDF stays still). Getting Started sent readers to the removed Drawing Board for the Marp export (it is **Share → Marp bundle** in the Studio) and quoted stale layout counts. The authoring guide listed `loose`, which is not a modifier.
 - The Studio's front-matter autocomplete now describes four keys correctly: `spectrum-trim` also takes `restrained`, `motion` reaches the exported player, `paginate` treats anything but `false` as on, and `debug` accepts `off`. The logo-size help text says an out-of-range value is clamped, which is what the engine does.
 
 - The Studio editor now completes everything the Playground editor does, because both run one shared list of completion sources: slide directive names after `<!-- _`, `_focus:` axes and `_focusStyle:` values, the keys of a nested `backdrop:` map, Mermaid keywords inside a `mermaid` fence, a component's slot skeleton on an empty slide, and region names on a `map` slide. Inside a nested `backdrop:` map the editor used to offer the deck's top-level keys; it now offers the map's own.
@@ -21571,7 +21571,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   - **Note channels.** `<!-- ` offers `say:`, `describe:`, `reader:` and the pane keys.
   - **TeX commands** after `\` inside `$…$`, `$$…$$` or a `math` fence. A command that takes arguments writes its braces, with the caret in the first.
   - **Flowchart slides.** The chart's own shape and group names after an arrow, the arrow forms after a name, and the span words (outline, color, status, line) inside a backtick, all from the flowchart grammar.
-  - **Sample art.** `sample:` inside an image reference offers Lattice's sample pictures, so an image completes even with an empty Library.
+  - **Sample art.** `sample:` inside an image reference offers Feybon's sample pictures, so an image completes even with an empty Library.
   - **A blank line.** Ctrl-Space offers what a line starts with: a layout directive, a record, a say line, a speaker note, a heading, a list item, a fence or a new slide.
 - **Fixed:** the editors no longer offer `chart` as a fence language; the engine renders it as plain code. Fence languages now come from the plugin registry, which adds `functionplot` and `anima` to the Playground's list and `math` to the Studio's.
 - **Fixed:** the Studio's CSS fields (Theme CSS, Component CSS, the Craft lab) had no completion at all, because the field replaced CodeMirror's own CSS completion with nothing. CSS properties and values complete again. Inside `var(` the fields now offer the token names: the palette contract grouped by role, and the type scale with each token's role, listed first after `font-size`.
@@ -21580,7 +21580,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Engineering:** `tools/chat-figures-bakeoff.mjs` and an isolated harness page (`/proto/chat-figures/`) measure what it costs to draw a mermaid, math, plot or slide figure in a chat bubble under four strategies; the result and decision are in `engineering/decisions/2026-10-12-chat-figures-bakeoff.md`.
 
-- **Studio chat:** a reply's ` ```mermaid `, ` ```math `, ` ```functionplot ` and ` ```lattice ` fences (a diagram, an equation, a plot, one slide) are now drawn in the bubble, in the open deck's theme, instead of printed as source. Each has a Source toggle. Figures share a small pool of frames, so a long conversation does not grow in memory with its figure count.
+- **Studio chat:** a reply's ` ```mermaid `, ` ```math `, ` ```functionplot ` and ` ```feybon ` fences (a diagram, an equation, a plot, one slide) are now drawn in the bubble, in the open deck's theme, instead of printed as source. Each has a Source toggle. Figures share a small pool of frames, so a long conversation does not grow in memory with its figure count.
 
 - **The Studio chat checks that its slides fit.** Each edit is rendered off-screen and the
   agent is told which slides overflow, cut text or shrink type below the legibility floor. An
@@ -21591,19 +21591,19 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Studio chat:** a short video can be attached the same way, up to 15 seconds and 15 MB, to a model the catalog lists as reading video. It shows as a poster with its length and goes to the model for that turn; it is not stored (the Library has no video shelf yet).
 
 - **Import deck… now sits in the deck switcher, under New deck, and in ⌘K.** It used to be
-  in the Lattice brand menu, where people looking next to "New deck" didn't find it. It now
-  opens **`.lattice`**, **Markdown**, a **webpage (`.html`) export**, and a **PDF or
-  PowerPoint exported from Lattice** with the new switch below. The importer detects the
+  in the Feybon brand menu, where people looking next to "New deck" didn't find it. It now
+  opens **`.feybon`**, **Markdown**, a **webpage (`.html`) export**, and a **PDF or
+  PowerPoint exported from Feybon** with the new switch below. The importer detects the
   format from the file's contents, so a renamed file still opens. A PDF or PowerPoint that
   carries no deck is refused with a message saying how to get one that does. Import never
   tries to rebuild a deck from slide pictures. (`docs/src/components/studio/deck-import.ts`)
-- **New: "Re-openable in Lattice" on PDF and PowerPoint export.** With the switch on, the
-  exported file carries the deck's `.lattice` project, so anyone you send it to can import
+- **New: "Re-openable in Feybon" on PDF and PowerPoint export.** With the switch on, the
+  exported file carries the deck's `.feybon` project, so anyone you send it to can import
   it and edit the deck exactly as you wrote it. In a PDF it is an attachment named
-  `deck.lattice`; in a PowerPoint, a package part. The switch is **off by default**,
+  `deck.feybon`; in a PowerPoint, a package part. The switch is **off by default**,
   because the embedded deck includes your speaker notes and hidden slides. Each deck
   remembers its own setting. Review comments never ride in a PDF or PowerPoint this way;
-  to pass them along, send the `.lattice` file. PowerPoint now opens an options step
+  to pass them along, send the `.feybon` file. PowerPoint now opens an options step
   before downloading, as PDF already did. With the switch off, PDF and PowerPoint files are
   built exactly as before. (`docs/src/components/studio/embedded-source.ts`,
   `engineering/decisions/2026-10-05-reopenable-exports.md`)
@@ -21612,8 +21612,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Studio: bring your own OpenAI, Anthropic or Gemini key.** Workspace → AI → API key now has a provider picker beside OpenRouter (still the default). A pasted key is checked with its provider, stored sealed in this browser, and runs every Studio AI feature on that provider. Spend shows an estimate from token counts, priced from OpenRouter's public catalog, plus "Balance not available for this provider" with a link to the provider's billing page. Errors name the provider ("Your OpenAI account is out of credits").
 
-- **Drop a deck file anywhere on the Studio to open it.** A `.lattice`, `.md`, `.html`, or a
-  PDF or PowerPoint exported "Re-openable in Lattice" now opens as a new deck when you drag it
+- **Drop a deck file anywhere on the Studio to open it.** A `.feybon`, `.md`, `.html`, or a
+  PDF or PowerPoint exported "Re-openable in Feybon" now opens as a new deck when you drag it
   onto the Studio, through the same reader and checks as **Import deck…**. A sign shows where
   the drop will land. The Library and the editor keep their own drops, and a drop never changes
   the deck you have open. (`docs/src/components/studio/deck-drop.ts`)
@@ -21655,8 +21655,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   home, while the wordmark and its chevron open the workspace menu (Decks ·
   Fabricate · Import).
 
-- `dist/styles/` — `lattice.css` cut into ordered style modules (187 today) plus a `manifest.json` (id, file, bytes, SHA-256, source). Joined in manifest order (the manifest's `note` gives the separator rule) they are `lattice.css` byte for byte, and no existing file changes. The package gains this folder and `dist/styles-min/` (about 0.94 MB gzipped together). First step toward loading only the CSS a deck uses (`engineering/decisions/2026-10-18-on-demand-styles.md`).
-- `dist/styles-min/` — the minified twin of `dist/styles/`: same ids, file names and order; concatenating the files is `lattice-min.css` byte for byte (about 0.98 MB raw, 0.14 MB gzipped).
+- `dist/styles/` — `feybon.css` cut into ordered style modules (187 today) plus a `manifest.json` (id, file, bytes, SHA-256, source). Joined in manifest order (the manifest's `note` gives the separator rule) they are `feybon.css` byte for byte, and no existing file changes. The package gains this folder and `dist/styles-min/` (about 0.94 MB gzipped together). First step toward loading only the CSS a deck uses (`engineering/decisions/2026-10-18-on-demand-styles.md`).
+- `dist/styles-min/` — the minified twin of `dist/styles/`: same ids, file names and order; concatenating the files is `feybon-min.css` byte for byte (about 0.98 MB raw, 0.14 MB gzipped).
 - `tools/style-baseline.mjs` — prints how much CSS a rendered deck carries and how much it uses, on Chromium and WebKit.
 - `tools/style-needs.js` and `tools/style-needs-audit.mjs` — say which style modules a rendered document needs, with an audit that checks no needed module is skipped, in Chromium and WebKit (results in the decision note).
 - `npm run branch:owner` (`tools/branch-owner.sh`) — lists the sessions whose commits are on a branch, so a session does not push to one another session owns (HARD RULE #31).
@@ -21740,7 +21740,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **The Studio assistant can fix pronunciation.** It adds or changes deck terms (`set_terms`) and shows how a slide or a line will be spoken (`preview_speech`), so you no longer paste YAML by hand.
 - **`@laticent/cadenza` exports `houseTerms()`**: the built-in terms with what each stands for and how it is said, for a glossary or a term picker.
 
-- Two more formats are written down as specs, each a draft for the owner's sign-off with shared test cases: the theme contract (`spec/THEME-1.0.md`: what a theme file holds, the 118 tokens it declares, its manifest, and what a reader refuses) and the `.lattice` project file (`spec/LATTICE-FILE-1.0.md`: the archive, the manifest, carried packages, and the checks a reader runs before trusting one). `node tools/theme-conformance.js` runs the theme cases against Lattice.
+- Two more formats are written down as specs, each a draft for the owner's sign-off with shared test cases: the theme contract (`spec/THEME-1.0.md`: what a theme file holds, the 118 tokens it declares, its manifest, and what a reader refuses) and the `.feybon` project file (`spec/FEYBON-FILE-1.0.md`: the archive, the manifest, carried packages, and the checks a reader runs before trusting one). `node tools/theme-conformance.js` runs the theme cases against Feybon.
 
 - `engineering/development.md` §Context cost now sizes the `MAX_THINKING_TOKENS` lever instead of only naming it: thinking is 37% of output tokens and about 6% of the bill, measured over 69 turns. §Re-measuring gains the script that produces it, with the five traps that each produced a wrong number first — the transcript stores no thinking text, one API message spans several records that repeat the same usage, a mid-stream record carries a partial `output_tokens`, the o200k-to-meter gap is proportional rather than constant, and some turns record an `output_tokens` below their own visible content.
 - The script now self-checks: run over turns that did no thinking, it must find none. That line is what catches the proportional-gap trap, and the signature cross-check does not — a correlation is scale-invariant, so it validates the estimator's shape and never its level.
@@ -21841,7 +21841,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The Studio's video player now always shows "Not playing? Open on {provider}" under it. Some browsers (Firefox, Orion) block a third-party player frame and leave it blank with no error the page can see; the link opens the clip's own page.
 - When a TikTok or Instagram player stays silent for 8 seconds, the Studio's video player says it didn't load and that a tracking blocker may be the cause, above the "Open on" link. The close button now sits on the backdrop's corner instead of over the player, so it no longer hides TikTok's logo.
 
-- **Layout names as you type in VS Code.** The Marp kit ships `lattice-layouts.vsix`, a small extension: type `<!-- _class: ` and a menu lists every layout with its one-line summary, again after a space for a second class. It answers nowhere else, so typing prose never opens a menu. Install it with **Extensions → ⋯ → Install from VSIX…** or `code --install-extension lattice-layouts.vsix`. An Export-to-Marp bundle's README links to the kit's copy.
+- **Layout names as you type in VS Code.** The Marp kit ships `feybon-layouts.vsix`, a small extension: type `<!-- _class: ` and a menu lists every layout with its one-line summary, again after a space for a second class. It answers nowhere else, so typing prose never opens a menu. Install it with **Extensions → ⋯ → Install from VSIX…** or `code --install-extension feybon-layouts.vsix`. An Export-to-Marp bundle's README links to the kit's copy.
 
 - **Waterfall `lower-is-better`.** `<!-- _class: waterfall lower-is-better -->` swaps the meaning colors for a walk where a rise is bad news, such as a loss ratio, claims, cost or churn: a rise is drawn in the fail color and a fall in the pass color, in every theme and finish. Direction is unchanged: the bars, the signs and the print textures still show up and down. It combines with `zoom`.
 
@@ -21871,7 +21871,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - The docs site now builds on astro 7.2 with `@astrojs/starlight` 0.41, replacing astro 6.3 and
   Starlight 0.39. The two can only move together — Starlight 0.41 is the first release to peer
-  astro 7 — which is why #1483 sat blocked for three weeks. Nothing the Lattice package ships
+  astro 7 — which is why #1483 sat blocked for three weeks. Nothing the Feybon package ships
   changes; the built site is the docs site only.
 - `astro.config.mjs` names its Markdown processor explicitly —
   `markdown: { processor: unified({ rehypePlugins: [rehypeScrollableTables] }) }` — instead of the
@@ -21898,7 +21898,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   conclusion is unchanged and the earlier four-themes-light-only sample was still a wide
   underestimate. **The preview already renders the
   flipped order** — `lib/engine`'s `composeCss` inlines the base at the theme's own
-  `@import 'lattice'` position, so the Studio, the docs site and the browser playground show the
+  `@import 'feybon'` position, so the Studio, the docs site and the browser playground show the
   palette's value; driven on the real engine, 932 of 932 disputed tokens resolve exactly as the
   flip would and none as the export does. Preview and export therefore disagree *today*, on every
   theme, and the flip makes them agree rather than swapping which one is wrong. **And the flip is
@@ -22082,9 +22082,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Fixed:** the two `image`-layout marker berths (`.illegible-tab`, `.fixme-tab`) were being folded into the `.image-text` panel by the runtime, duplicating them and pointing `section.image .image-text > :last-child` at an empty marker div instead of the author's last block. Nothing moved on screen — a composition rule won the tie — but the panel-order invariant was being violated.
 - **Fixed:** an auto-split cover page carried no marker berth, so its ring depended on the runtime minting one at watch time rather than on the markup. The export now re-berths after the split converges; verified on a 26-row deck split into 10 real pages, every page carrying exactly one of each berth.
 - **Fixed:** the viewport band alone left slides silently unmeasured — a document nobody scrolls (a print, an Export-to-Marp bundle, which renders through this runtime) got only its first viewport measured, and a slide scrolled straight past could be skipped permanently. An idle **completeness backstop** now sweeps the whole document at the current generation, so every slide gets a verdict; it costs 0.1–0.4ms because the cache skips everything already measured. A max-wait on the interactive debounce fixes the second half — a trailing debounce never fired during a continuous scroll.
-- **Fixed:** the Fix-Me signal would have baked into Studio raster exports (PNG/PPTX/PDF). The old overlay lived outside the capture's clone boundary by accident; moving it into the slide moved it inside. `.lattice-exporting` now suppresses it, restoring the previous property explicitly.
-- `window.latticeSweep.complete()` gives every slide a verdict without re-opening a generation — what the backstop runs, exposed for a host that needs it now (before a print or an export).
-- `window.latticeSweep` lets a host that knows when its render landed (the Studio, the Playground) drive the sweep directly rather than waiting on the observer's settle window.
+- **Fixed:** the Fix-Me signal would have baked into Studio raster exports (PNG/PPTX/PDF). The old overlay lived outside the capture's clone boundary by accident; moving it into the slide moved it inside. `.feybon-exporting` now suppresses it, restoring the previous property explicitly.
+- `window.feybonSweep.complete()` gives every slide a verdict without re-opening a generation — what the backstop runs, exposed for a host that needs it now (before a print or an export).
+- `window.feybonSweep` lets a host that knows when its render landed (the Studio, the Playground) drive the sweep directly rather than waiting on the observer's settle window.
 
 - Slide layering is now a model instead of a habit. A slide is six named planes (`lib/base/base.tokens.css`): `--z-canvas` and `--z-atmosphere` sink below the words, content rests at the natural flow, and `--z-chrome`, `--z-mark` and `--z-alarm` rise above it. Every layering decision at slide scale names one. This executes the plane model the Form manifests have always declared: every Cell and Tile carries a `z`, and until now nothing read it.
 - Every `section` is a stacking context unconditionally. It used to be gated on `.form`, so a sovereign frame such as `title`, `math` or `divider` formed none at all (`image` and `scene` declared one for themselves) and its `z-index` values escaped to the page root, where they were ordered against *other slides*.
@@ -22096,7 +22096,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Two new gates. `checkZPlanes` (`npm run build:check`) rejects any `z-index` outside the local `0–9` band that does not name a plane token, plus plane tokens nothing reads and tokens nothing defines. `test/integration/invariants/slide-planes.test.js` renders a corpus and asserts every real direct child of every section is on a named plane or in the content flow, and that the canvas and atmosphere planes are the right way round. The Form manifest ↔ CSS check (§4.3) is now an equality test — the manifest plane and the CSS plane must be the same plane — where it was only a monotonicity test that the watermark defect passed.
 - **Removed:** `base.finish.css`'s blanket `section.finish > *:not(.backdrop)` rules, their `:where(…)` frame-chrome exclusion list, and the `checkFinishChromeExclusions` gate that kept the list honest. With planes there is nothing to exclude.
 
-- **The Studio's lint popup is a Lattice surface now, not library default chrome.** The
+- **The Studio's lint popup is a Feybon surface now, not library default chrome.** The
   hover card that reports an authoring problem is restyled as the Coach panel's finding
   card — a severity glyph and word beside the rule id, the message, then the fix as a
   filled accent pill on its own row — replacing `@codemirror/lint`'s stock interior (a
@@ -22264,7 +22264,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   stripped from the docs-side registration and restored the moment a source contains
   math — gated on the engine's own detector, so the first math slide already has them.
   Preview fonts on a math-free deck: **39 → 19 files**; `@font-face` rules in the frame
-  37 → 17. The published `dist/lattice.css` is unchanged, so exports still render math
+  37 → 17. The published `dist/feybon.css` is unchanged, so exports still render math
   with zero network.
 
 - **Studio cold load, overall:** eager JavaScript **983KB → 642KB gz (−34.7%)** and
@@ -22539,7 +22539,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   catalog is now `1`.
 - **Changed: every split run ends on a CLOSING page carrying the section's below-note, key insight
   and annotation together.** The below-note used to ride the last body page one size down
-  (`lat-split-note`) while the key insight got a page of its own — a footnote pinned to a page
+  (`fey-split-note`) while the key insight got a page of its own — a footnote pinned to a page
   already full of content. Both now close the run, at full size, with nothing else on the page. A
   run whose section has no trailing material ends on its last body page rather than on an empty one.
 - **Changed: the carousel signal is on every split run, not four components.** The
@@ -22615,7 +22615,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Fixed: a run's numbering continues across its pages instead of restarting at 01.** Eight
   components draw a per-member ordinal from a private CSS counter, and a fresh `<ol>`/`<ul>` on
   every page resets it — so a three-item `list-criteria` read `01 · 01 · 01`, telling the reader
-  there were three first criteria. The kernel already did its half (`--lat-split-offset` on every
+  there were three first criteria. The kernel already did its half (`--fey-split-offset` on every
   body page, `start="N"` on a split `<ol>`); three components read it and the rest never did,
   which stayed invisible while a page held several members and their numbering was at least
   sequential within it. `list-criteria`, `list`, `agenda`, `inventory`, `cards-grid`,
@@ -22686,7 +22686,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   does. Its docblock now states what it does NOT prove: it is a declaration check, the
   recipe-driven seeds are insurance rather than a demonstrated fix (measured, none of those four
   renders a numeric ordinal on a split page today), and a recipe-driven run receives no
-  `--lat-split-offset` at all because `applyRails` computes it on a hardcoded `item` axis.
+  `--fey-split-offset` at all because `applyRails` computes it on a hardcoded `item` axis.
 - **Fixed: a leading key-insight `<blockquote>` repeated on every body page.** Several components
   document one ABOVE the collection as a slot — `cards-grid`'s manifest calls it "Optional
   key-insight panel above the cards" — but the region reader admitted only `<p>`, so it was
@@ -22731,7 +22731,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   slide keeps the plain partition (it gets the envelope minus the cover). A deck about the
   envelope's invariants, printing the previous ones.
 - **Fixed: the split's wayfinding signal was unstyled on every carousel-strategy page.** Its
-  treatment was keyed on `section.form.lat-split-native`, which only the PLAIN envelope's body
+  treatment was keyed on `section.form.fey-split-native`, which only the PLAIN envelope's body
   pages carry — the ten carousel strategies give their pages their own classes, so all of them
   missed it, and so did the closing page. The rule carries the `display: flex` the drawn mark
   needs, so the cost was not cosmetic: measured on `examples/read-across-carousel.pdf`, a
@@ -22740,7 +22740,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   `data-split-role` — a page a split emitted, whatever built it — because the signal is a
   RUN-level fact rather than a property of the page's layout. The first widening still required
   `.form` and so still missed `premise`, which is not a Form layout (`class="premise
-  lat-split-native"`); the gate certified that incomplete fix because every fixture in it was a
+  fey-split-native"`); the gate certified that incomplete fix because every fixture in it was a
   Form page. Both the rule and the gate now cover a non-Form shape.
 - **Fixed: a `stats` or `kpi` run pointed at its own numbers, never at its metrics.** Those
   components lead a member with the VALUE and nest the metric name under it, so `labelOf` took the
@@ -22820,7 +22820,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   **over-reports**, because `splitDoc` does not gate on the size family — only the emulator
   decides whether auto-split runs at all. Measured against each other on every deck the fast
   sweep says moves: they agree on 27 of 29 at portrait, with the fast sweep counting one slide
-  too many. The totals now quoted come from driving `dist/lattice-emulator.js` in both trees.
+  too many. The totals now quoted come from driving `dist/feybon-emulator.js` in both trees.
 
 - A coverless `split-panel` split page carries its k-of-N rail but **not** a forward pointer, for now. The pointer is a flex item of whichever box its layout puts it in, and a coverless native page has no footer cell — so on this component it lands in the panel row itself and becomes a third column, squeezing the content panel from 450.9px to 252.7px at `square` and running off the slide. Placing it properly needs its own change (absolute placement, a reserved band, and rail ink keyed to whichever field holds the corner), so these runs split without it rather than shipping it broken.
 
@@ -23064,7 +23064,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The finish vocabulary gains four terms the shipped finishes needed: a thin `rule` mark (atrium's margin rule), a `wash.hairline` strip (strata's top line), a corner-anchored glyph (`mark.anchor: "corner"` with `mark.inset`, as used by meridian, savile and gallery), and a hand-tuned screen face for the fold (`edge.rich`, ledger's). In the Studio, moving an anchored glyph turns it into a free one.
 - A Studio-made finish's texture on screen is one accent step lighter (+2 instead of +3, matching the shipped finishes), its monogram mixes at 9% like the numeral, and its inset frame is sized in the slide's own units, as the shipped gallery frame always was.
 
-- **Breaking:** each shipped theme now lives in its own folder, `themes/<name>/<name>.css` beside `themes/<name>/<name>.manifest.json`, like every other Lattice package. The published import path is unchanged: `@laticent/lattice/themes/<name>.css` (and `<name>.manifest.json`) resolves to the folder's file through the package's `exports` map. Code that read `node_modules/@laticent/lattice/themes/<name>.css` straight off disk, or a CDN's raw file URL such as unpkg's (CDNs ignore `exports`), must use `themes/<name>/<name>.css` instead. Build outputs keep their layout: `dist/themes/<name>-min.css`, the Marp export's `themes/` folder and the Marp kit are still flat.
+- **Breaking:** each shipped theme now lives in its own folder, `themes/<name>/<name>.css` beside `themes/<name>/<name>.manifest.json`, like every other Feybon package. The published import path is unchanged: `@laticent/feybon/themes/<name>.css` (and `<name>.manifest.json`) resolves to the folder's file through the package's `exports` map. Code that read `node_modules/@laticent/feybon/themes/<name>.css` straight off disk, or a CDN's raw file URL such as unpkg's (CDNs ignore `exports`), must use `themes/<name>/<name>.css` instead. Build outputs keep their layout: `dist/themes/<name>-min.css`, the Marp export's `themes/` folder and the Marp kit are still flat.
 - `npm run new:theme -- <name>` writes the new palette and its `-dark` twin into their own folders.
 
 - **Breaking:** `list-steps` (its side-by-side row, including `phase`, `stage` and `tier`), `compare-prose` (both panes, except `decision`) and `cards-stack horizontal` now opt into the `cards:` register with a `center` default. Sparse cards size to their text and the row centers on the stage instead of stretching to fill it. A slide that ends in a key-insight or note still stretches. Add `cards: stretch` to the front matter, or `_class: … cards-stretch` on one slide, to restore the old look. `cards: center | stretch | top | spread` and `cards-*` now work on all three (#2317).
@@ -23100,7 +23100,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - `lint:deck`'s `capacity-scale` now judges `list` (bare, `takeaway`, `takeaway numbered`), `cards-grid` (bare, `three`, `four`) and `list-steps` (written `1.`, two to five steps) by the lines their eyebrow, heading, items and trailing callout wrap to at the deck's `venue:`, instead of by how many items of how many words they hold. A title over a body now costs its own line whatever its word count, and a narrow card column wraps by each glyph's width. Scored against five real decks forced to each venue, lint finds 14 more of the slides the export clips (summed over huddle, conference and hall), raises 7 fewer false warnings, and neither drops a slide it caught before nor raises a new false one. All four false warnings on the agentic-practices talk at `venue: huddle` are gone, and on 22 more decks rendered the same way it adds no false warning. Inline `code` spans are measured as the mono pills they are, and a slide carrying a modifier that may change the geometry (`spectrum-card`, a `class: sketch` deck) keeps its count row, as does every slide of a deck whose front matter sets a key that may (`meta:`, `logo:`, `preset:`, `inline-code:`, …). The claim panel's wrap uses the same glyph widths and now also catches `seven-steps` slide 11 at hall. `venueCapacity.rows` in those three manifests holds the geometry, measured by `tools/calibrate-capacity.js <component> --rows`. A slide the geometry does not describe (another register, `compact`, a paragraph or fence under the heading, six or more steps) keeps its count row. On a deck with no `size:` (720 px high), both line budgets now allow the export's own overflow tolerance, so a slide within it no longer reads as clipped.
 
-- **`lattice video` muxes its captions as `tx3g`**, the 3GPP timed-text format QuickTime, iOS
+- **`feybon video` muxes its captions as `tx3g`**, the 3GPP timed-text format QuickTime, iOS
   and macOS use for subtitles, in place of the WebVTT-in-MP4 (`wvtt`) track no player offered.
   The track is off until the viewer picks it, and each caption shows exactly while its sentence
   plays and clears between sentences. It suggests an on-brand look: light bold text on the
@@ -23146,7 +23146,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   frame moved from `lib/components/chart/_chart-family/chart-family.js` to
   `lib/plugins/chart-family/chart-family.dispatch.js`, the generated dispatch table to the plugin's
   `shared/chart-registry.generated.js`, and the chart-frame stylesheet to
-  `chart-family.styles.css`, the plugin's `styles` contribution. In `dist/lattice.css` that sheet
+  `chart-family.styles.css`, the plugin's `styles` contribution. In `dist/feybon.css` that sheet
   now sits in the plugin slot, after the forms and accent finishes rather than before the
   treatments; every element's computed style is unchanged across the tracked decks, and the
   Guide's focus and highlight inside a chart paint as before. Rendered HTML is byte-identical.
@@ -23157,8 +23157,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - A plugin that offers an extension point ships `<name>.dispatch.js`, the module that calls its
   fillers (spec/LPM.md §2); the build fails a slot with no dispatch, and a dispatch with no slot.
 
-- **Mermaid's browser half runs on the plugin host.** The Studio, the Playground, the landing previews and the Stage load the diagram library as the Mermaid plugin's declared payload, which the runtime's plugin host fetches from beside `lattice-runtime.js` (`mermaid.min.js`, preloaded by the frame that needs it), instead of a URL each page threaded into every frame. The runtime can now also draw a fence patched into a live document without a rebuild (the docs site's frames still rebuild when a deck gains its first diagram). A library that fails to load hands every fence back to its source before the page's `load`, as before, and Mermaid's own on-load pass no longer paints its error graphic into an empty diagram slot.
-- **Breaking:** a diagram fence's `<pre>` carries the plugin host's settle markup — `data-lattice-hydrate="mermaid"` and `data-lattice-settle` (`pending` · `hydrating` · `rendered` · `error` · `unavailable`, plus `data-lattice-final`) — instead of `data-mermaid-state` and `data-mermaid-final`. CSS or scripts that read the old attributes (a custom theme, an integration waiting on diagrams) should read the new ones; the old `rendering` state is now `hydrating`. A page that serves `lattice-runtime.js` and wants diagrams must now either serve `mermaid.min.js` beside it or write its own Mermaid `<script src>` before the runtime (the old shape, still honored); `buildSrcdoc` and the single-slide renderer no longer take a `mermaidUrl`. Exports are unchanged: the CLI's PDFs are byte-identical, and the Studio's PDF export of the diagram gallery is pixel-identical.
+- **Mermaid's browser half runs on the plugin host.** The Studio, the Playground, the landing previews and the Stage load the diagram library as the Mermaid plugin's declared payload, which the runtime's plugin host fetches from beside `feybon-runtime.js` (`mermaid.min.js`, preloaded by the frame that needs it), instead of a URL each page threaded into every frame. The runtime can now also draw a fence patched into a live document without a rebuild (the docs site's frames still rebuild when a deck gains its first diagram). A library that fails to load hands every fence back to its source before the page's `load`, as before, and Mermaid's own on-load pass no longer paints its error graphic into an empty diagram slot.
+- **Breaking:** a diagram fence's `<pre>` carries the plugin host's settle markup — `data-feybon-hydrate="mermaid"` and `data-feybon-settle` (`pending` · `hydrating` · `rendered` · `error` · `unavailable`, plus `data-feybon-final`) — instead of `data-mermaid-state` and `data-mermaid-final`. CSS or scripts that read the old attributes (a custom theme, an integration waiting on diagrams) should read the new ones; the old `rendering` state is now `hydrating`. A page that serves `feybon-runtime.js` and wants diagrams must now either serve `mermaid.min.js` beside it or write its own Mermaid `<script src>` before the runtime (the old shape, still honored); `buildSrcdoc` and the single-slide renderer no longer take a `mermaidUrl`. Exports are unchanged: the CLI's PDFs are byte-identical, and the Studio's PDF export of the diagram gallery is pixel-identical.
 
 - **The plugin placeholder takes space the way the plugin says.** A zip plugin declares `contributes.fences.<fence>.placeholder` in its manifest (new in `plugin.schema.json`): `placement` is `stage` (fills the stage, like a diagram), `figure` (the default: the content width at an `aspect`, within the stage's height, like an image) or `chip` (a mark-only square in the avatar size scale, `size` `sm` to `xl`). For a figure, the proportions of the plugin's last drawn output, remembered in this browser, win over the declared `aspect`. It was a thin strip.
 
@@ -23177,7 +23177,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Vetrina has two new gestures: `encircle`, a hand-drawn loop fitted to its target (a circle for a compact one, an ellipse for a wide one), and `connect`, a curved arrow from one part to another with the hand traveling it.
 - Every component manifest now declares a `gesture`: which of ten structures it renders (statement, list, grid, table, compare, three chart shapes, flow, media) and any unit its render names differently. A gate checks that each component's gallery draws its archetype's primary unit.
 - The Studio loads about 11 KB less JavaScript on first load: it shipped the Vetrina walkthrough engine twice (its tours read the prebuilt copy, the demo read the source), and now every docs import reads the source.
-- **The Guide now focuses prose, bullets and table rows from what the narration was built from**, not by matching the spoken words against the slide. Each sentence carries the heading, paragraph, item or row it was read from, in Present, in a webpage exported from the Studio, and in the CLI's narrated player (`--player --narrate`, so `lattice video` too), and a slide with no component class plays as a statement. What steps back around the focused part is unchanged: a bullet's siblings, a row's other cells, never the headline. A sentence the builder could not trace to one element, or an author's `say:` that replaces the narration, still falls back to matching words.
+- **The Guide now focuses prose, bullets and table rows from what the narration was built from**, not by matching the spoken words against the slide. Each sentence carries the heading, paragraph, item or row it was read from, in Present, in a webpage exported from the Studio, and in the CLI's narrated player (`--player --narrate`, so `feybon video` too), and a slide with no component class plays as a statement. What steps back around the focused part is unchanged: a bullet's siblings, a row's other cells, never the headline. A sentence the builder could not trace to one element, or an author's `say:` that replaces the narration, still falls back to matching words.
 - **In Present, the Guide's focus now lands with the word instead of just after it.** It moves to each sentence ahead of the reader, by a lead that calibrates itself to the device: Present measures how long each focus move takes to be painted, and after three sentences the lead becomes the recent median of that delay plus the fade's settle (starting at 120 ms, capped at 300 ms). The Guide never steps back a sentence when a clip starts later than estimated. A webpage exported from the Studio does not lead yet. Measured on desktop Chromium it settles near 90 ms. The focused part fades in fast and settles slowly, so it is fully on as the first word is heard. The captions and the word-by-word read-along keep the audio's own timing.
 
 - The Mermaid plugin owns its copy of the Mermaid library: `lib/plugins/mermaid/vendor/mermaid.min.js`,
@@ -23193,7 +23193,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   that did not exist since the galleries moved into bucket folders.
 - Plugin manifests gain `payload.vendored` and plugin folders an in-tree `vendor/` (spec/LPM.md §2, §3.4).
 
-- A drawn plugin figure now carries the host's marker, `data-lattice-figure="<plugin>"`, on its container on every surface (the Mermaid pass's `div.mermaid` in a browser, the CLI bake's `div.mermaid-svg`). The Studio's exports, the CLI player capture, Anima's diagram host, the Guide, the diagram layout's CSS and the fit and label gates select it instead of Mermaid's own classes; diagrams look and export exactly as before. A plugin manifest may declare its own output classes as `render.figureClasses` (LPM 0.5-draft), and `checkPluginMigration` keeps every selector outside the plugin off them.
+- A drawn plugin figure now carries the host's marker, `data-feybon-figure="<plugin>"`, on its container on every surface (the Mermaid pass's `div.mermaid` in a browser, the CLI bake's `div.mermaid-svg`). The Studio's exports, the CLI player capture, Anima's diagram host, the Guide, the diagram layout's CSS and the fit and label gates select it instead of Mermaid's own classes; diagrams look and export exactly as before. A plugin manifest may declare its own output classes as `render.figureClasses` (LPM 0.5-draft), and `checkPluginMigration` keeps every selector outside the plugin off them.
 - The CLI has a `--disable-plugin <names>` flag (comma-separated). It switches the plugins off for the engine **and** their CLI bakes, which until now ignored a switched-off plugin and baked its figures anyway; an unknown name fails the run.
 - The Studio's and the docs site's previews take a generic `drawn` prop where they took `mermaid` (the sample holds a fence a runtime draws).
 
@@ -23201,21 +23201,21 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   (`lib/plugins/function-plot/vendor/function-plot.js`), KaTeX with its stylesheet and fonts
   (`lib/plugins/math/vendor/katex/`), and the CLI diagram bake's ZenUML and mermaid-cli render page
   (`lib/plugins/mermaid/vendor/`) ship from the plugin folder to every surface: the engine, the CLI
-  export and bake, the HTML player, `dist/lattice.css` and the docs site. Each is pinned to an exact
+  export and bake, the HTML player, `dist/feybon.css` and the docs site. Each is pinned to an exact
   version, recorded with its SHA-256 in the manifest, and refreshed with `npm run vendor:plugins`;
   the build fails a copy that drifts. Gallery PDFs are byte-identical.
 - Each vendored library's MIT `LICENSE` now ships beside its copy, Mermaid's included.
 - Plugin manifests gain `vendor` for owned copies that are not the browser payload; a copy may be a
   file, a directory or one directory's files of one extension (spec/LPM.md §3.4).
 - The CLI's warning for a plot whose library is missing now names the file and says to reinstall
-  Lattice, since `npm install` no longer provides it.
-- Fixed: the installed `lattice` command (the `dist/` bundle) exported every function plot showing
+  Feybon, since `npm install` no longer provides it.
+- Fixed: the installed `feybon` command (the `dist/` bundle) exported every function plot showing
   its config since #2557, because it looked for the plugin's library one folder above the package.
   It now finds every plugin library from the package root, as the source entry does.
 
 - The CLI now warns when the `.html` it leaves, or the `.html` sidecar beside a PDF, PPTX or PNG, keeps a deck's own `<script>`, `on…` handlers, `srcdoc` frames or `javascript:` URLs live, and points at `--player`, which sanitizes them. The exported bytes do not change: a plain `.html` running the deck's raw HTML is by design, because the PDF is captured from that same page (`engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md` § 10).
 
-- A PDF, PPTX, ODP, PNG or ZIP export no longer leaves a live `<out>.html` sidecar on disk. The emulator captures the raster from that file and then deletes it on success, because the file keeps the deck's own raw HTML and runs it when opened (theme-css note § 10). Pass `--keep-html` (or set `LATTICE_KEEP_HTML=1`) to keep it. An `.html` output, an extensionless output (the sidecar idiom), and the `--player`/`--fluid`/`--read` viewers are unaffected — there the `.html` is the deliverable.
+- A PDF, PPTX, ODP, PNG or ZIP export no longer leaves a live `<out>.html` sidecar on disk. The emulator captures the raster from that file and then deletes it on success, because the file keeps the deck's own raw HTML and runs it when opened (theme-css note § 10). Pass `--keep-html` (or set `FEYBON_KEEP_HTML=1`) to keep it. An `.html` output, an extensionless output (the sidecar idiom), and the `--player`/`--fluid`/`--read` viewers are unaffected — there the `.html` is the deliverable.
 
 - **Changed: inline code renders faster on both paths.** The inline-code dispatcher asked all five kinds (state mark, pill, spark, icon, avatar) about every span. It now looks up the span's first character and asks only the kinds that open with it, so `` `npm run build` `` reaches none. Per ordinary span on the markdown-it path (the escape, `renderHtml`, `offPlugin`) that is 112 ns down to 18 ns, and with one plugin switched off 1,426 ns down to 58 ns. The backslash escape also stopped building reasons it threw away: `` `\^{databse}` `` searched the whole icon set for a "did you mean" (173 µs) only to decide whether to strip a backslash, and now takes about 1.6 µs. Render output is unchanged.
 - **Changed: an inline kind's `resolve` and `diagnose` take a trailing flag.** `resolve(text, off, probe)` may return `true` without building its fields, and `diagnose(text, off, explain)` may return `true` without building its reason. A plugin kind that ignores them is still right, only slower (`plugin.schema.json`).
@@ -23232,7 +23232,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The chat's attach controls are now two buttons in the message box: the **paperclip** opens your phone's or computer's own picker straight away (photos, videos, take one now, or files, each sent where it belongs), and a **Library button** next to it lets you tap saved photos, videos and files to attach them, with a check on what's attached. The one popover that sat on top of the phone's picker, with its search box and extra rows, is gone. Taking a clip you picked from the Library off a message leaves it in the Library; one you added from the device is removed again. The message box now gives the text its own full-width line, with the buttons on a bar underneath, and the two attach buttons are larger and further apart so a tap on one cannot land on the other. In dark mode the message box no longer draws a second, faintly filled box inside its own border; it looks the same as in light mode.
 
 - **The Segno bakeoff's ratios hold still across runs.** `npm run parser:bakeoff:segno` now times a row's columns in alternating ~150 µs slices and reports each ratio as the median of the per-slice ratios, timed back to back. Five runs of unchanged code read the shipped dispatcher's every-span ratio at 1.32x to 1.40x (a spread of 0.08); the old harness divided two fastest rounds and spread by 0.20 (1.34x to 1.54x). The ns columns are now each column's median slice, not its fastest round.
-- **Segno's `isDirective` is about 15 ns a span faster on ordinary code again.** Since #2513 it ran a `TAGS.includes(text[i])` substring search on every span that does not open with `{`. It now compares the three tag characters as char codes, and a test holds that comparison to `TAGS`. The bakeoff's Segno column returns from about 2.0x the retired kernel to 1.41x to 1.54x, in line with phase 1. Lattice's shipped dispatcher was not affected, but callers of the published `@laticent/segno` were.
+- **Segno's `isDirective` is about 15 ns a span faster on ordinary code again.** Since #2513 it ran a `TAGS.includes(text[i])` substring search on every span that does not open with `{`. It now compares the three tag characters as char codes, and a test holds that comparison to `TAGS`. The bakeoff's Segno column returns from about 2.0x the retired kernel to 1.41x to 1.54x, in line with phase 1. Feybon's shipped dispatcher was not affected, but callers of the published `@laticent/segno` were.
 
 - Playground: the 16 curated Galleries decks (4 showcases, 12 families) load when you pick one instead of shipping inside the page, so the Playground HTML drops from 555.5 KB to 429.9 KB.
 
@@ -23250,7 +23250,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - The Export-to-Marp bundle's README now states what the Marp for VS Code preview does with the deck's scripts, instead of saying nobody can confirm it. At VS Code's default preview security level (*Strict*) the scripts do not run, so Mermaid and the other runtime-built slides show as plain markdown. They run at one level only: trust the folder, then **Markdown: Change Preview Security Settings → Disable**. The two "Allow insecure … content" levels do not run them. VS Code stores the level per workspace, so the bundle cannot set it.
 
-- Every `.vscode/settings.json` Lattice generates for Marp for VS Code (the Export-to-Marp bundle and the Marp kit) now writes `"markdown.marp.html": "all"` instead of `"markdown.marp.enableHtml": true`. marp-vscode deprecated the boolean key in 3.0.0 (2024-12-31), and 3.6.1 shows a warning popup when it is set. The new key needs Marp for VS Code 3.0 or later; an older extension ignores it and shows the deck's raw HTML as text.
+- Every `.vscode/settings.json` Feybon generates for Marp for VS Code (the Export-to-Marp bundle and the Marp kit) now writes `"markdown.marp.html": "all"` instead of `"markdown.marp.enableHtml": true`. marp-vscode deprecated the boolean key in 3.0.0 (2024-12-31), and 3.6.1 shows a warning popup when it is set. The new key needs Marp for VS Code 3.0 or later; an older extension ignores it and shows the deck's raw HTML as text.
 
 - `stats`, `actors` and `kpi` follow the deck's `cards:` register (`center`, `top`, `spread`, `stretch`; `kpi compliance`, a flex column with its own spacing, does not follow it). By default `actors` rows and `kpi` tiles now size to their content and sit centered instead of growing to fill the stage; `cards-stretch` (per slide) or `cards: stretch` (deck-wide) restores the previous look. `stats` looks the same by default and gains the other three compositions on wide slides. Demo: `examples/cards-stats-actors-kpi.md`.
 
@@ -23276,7 +23276,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Breaking:** where the host gives the render a `file:` deck folder (the CLI), a relative image or background that points outside that folder (`![bg](../assets/a.jpg)`, `![](/etc/hostname)`) now shows the drawn missing-picture stand-in. Keep pictures in the deck's folder or below. Before, `![bg](../x.jpg)` loaded. A `file:///…` address, a `data:` URL and the Studio's site-origin paths are unchanged.
 - Internal: one `lib/core/media-sources.js` table now decides which picture sources (`data:`, relative path, `file:`, web, `sample:`, `asset:`) are local or remote, and `isRemoteUrl` is derived from it. Its answers are never looser than before.
 
-- An npm plugin's approval is now kept per pinned version. Two projects that pin different versions of one plugin no longer replace each other's approval at every `lattice packages fetch`; each render reads the OS layer its own pin was approved at. `lattice packages untrust plugin/<name>` withdraws every pin. Zip plugins and components keep one approval, as before.
+- An npm plugin's approval is now kept per pinned version. Two projects that pin different versions of one plugin no longer replace each other's approval at every `feybon packages fetch`; each render reads the OS layer its own pin was approved at. `feybon packages untrust plugin/<name>` withdraws every pin. Zip plugins and components keep one approval, as before.
 
 - The code door now measures Chromium's OS sandbox on macOS and Windows as well as Linux. Before, it assumed the platform default on those two. An npm plugin runs only where the sandbox reads on. A code package whose sandbox cannot be measured still renders, now with a warning, where before the line said the sandbox was on by default.
 
@@ -23286,26 +23286,26 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Breaking:** `policy-recommendation` draws the citation chip at the end of an evidence line with the pills plugin. Write it as `` `{FTC 2025}` ``; a bare code span there is now plain inline code. The panel keeps its quiet fill, hairline and secondary ink through the pill's color properties.
 - **Breaking:** `list-tabular register` draws its row tags with the pills plugin. Write the tag as `` `{stable}` ``; a bare trailing code span in a register is now the ledger's plain meta cell. The register keeps its accent fill, uppercase label and wide tracking through the pill's color, case and tracking properties; the tag is slightly narrower than the old stamp.
 - **Breaking:** `regulatory-update` draws the effective-date pill that closes each row with the pills plugin. Write it as `` `{Effective Feb 2026}` ``; a bare code span as the last nested bullet is now plain inline code. The citation (first nested bullet) stays inline code, since it was never drawn as a pill. The timeline counter and the `priority` tier badge are not pills; they keep their look on their own constants and a new base token, `--radius-full`.
-- **Breaking:** `statute-stack` draws the citation and status pills with the pills plugin. Write them as `` `{15 U.S.C. §6501}` `` in the jurisdiction line and `` `{In effect since 2000}` `` as the last body bullet; bare code spans there are now plain inline code. Pill color follows the jurisdiction through `--lat-pill-edge` and `--lat-pill-ink`.
+- **Breaking:** `statute-stack` draws the citation and status pills with the pills plugin. Write them as `` `{15 U.S.C. §6501}` `` in the jurisdiction line and `` `{In effect since 2000}` `` as the last body bullet; bare code spans there are now plain inline code. Pill color follows the jurisdiction through `--fey-pill-edge` and `--fey-pill-ink`.
 - **Breaking:** `roadmap` draws the meta pill on each phase header with the pills plugin. Write it as `` `Foundation `{Q2 2026}`` ``; a bare trailing code span in a phase header is now plain inline code, and the horizons layout no longer lifts it. The pill keeps its accent fill, its seat on the spectrum line and its grid-cell sizing; the canvas-colored ring around it is now a shadow outside the pill, so the filled pill is 1px larger on each side.
 - `glossary` draws its auto-derived range pill (`A – N`) with the pills plugin in both render paths, marked `data-glossary-range`; the old `.range-pill` class is gone. The pill keeps the meta type step and the accent-soft colors.
 - **Breaking:** `actors` draws the actor-name chip with the pills plugin. Write it as `` `{Head of Product}` `` at the end of the row; a bare trailing code span there is now plain inline code. The chip is outlined in the row's categorical hue and keeps the plugin's default padding.
 - **Breaking:** the universal trailing-code pill rule is gone, with its `pill-tag` transformer. A trailing `` `code` `` on a list row is plain inline code in every layout; a pill is `` `{…}` `` (the pills plugin), and a label with a comma needs quotes, `` `{"a, b"}` ``. `checklist` takes its row pill the same way and keeps the right-edge push. The engine's split-page pointer states its own type and shape instead of reading the pill tokens.
-- **Breaking:** `kpi` draws every status pill with the pills plugin. Write each as `` `{On plan}` `` on the tile row; a bare code span there is now plain inline code. The eyebrow above the heading stays a bare code span (it was never a pill). kpi keeps its uppercase labels, wide tracking, meta type step and status colors through the pill's case, tracking, size and color properties. The pill's legacy `--pill-border`, `--pill-bg` and `--pill-fg` hooks are removed: set `--lat-pill-edge`, `--lat-pill-bg` and `--lat-pill-ink`.
+- **Breaking:** `kpi` draws every status pill with the pills plugin. Write each as `` `{On plan}` `` on the tile row; a bare code span there is now plain inline code. The eyebrow above the heading stays a bare code span (it was never a pill). kpi keeps its uppercase labels, wide tracking, meta type step and status colors through the pill's case, tracking, size and color properties. The pill's legacy `--pill-border`, `--pill-bg` and `--pill-fg` hooks are removed: set `--fey-pill-edge`, `--fey-pill-bg` and `--fey-pill-ink`.
 - `lint:deck` warns `bare-row-pill` where a bare code span sits in a place a component used to draw a pill from one (cards, kpi, actors, a register, a roadmap header and the rest), and names the `{…}` spelling to write, quoted when the label has a comma. The first-party exemplars and the kit sample are migrated.
 - A pill whose author named a color (`{label, c5}`) keeps it inside every component that tints its pill by default, and the author's `sm` / `lg` still scale a pill a component sized outright. kpi's uppercase, tracking and size apply to the pills in its tile rows only, not to a heading's. The glossary range pill is skipped, with no stray space, for a first letter the notation reserves for a state mark (`-`, `/`, a space).
 - `bare-row-pill` runs in `lint:deck` (the CLI), not in the Studio, to keep the Studio's lint bundle under its size ceiling; it covers the components the old universal rule reached (inventory, topic, cycle, citation-card, scene, obligation-matrix as well), reads a row indented up to three spaces as top-level, and stays quiet under `inline-code: literal`.
 - Fixed two selectors left targeting `code` after the migration: regulatory-update's tall/strip row placement (the portrait pill sat in the head row and squeezed the body) and actors' dense-roster `order` (the pill landed before the name).
 
 - Slide-comment metadata has one vocabulary and one reader. A new always-on `meta` plugin (`lib/plugins/meta/`) declares every comment key with its type; the engine, the linter, the notes extractor, the Studio and the packaged slide facts read the key list from it instead of five hand-kept copies. `meta` cannot be switched off, by a deck or by a host setting. No syntax changes: `<!-- _class: … -->` renders exactly as before, checked against the engine over 478 committed decks.
-- The notes extractor treats `lat-meta`, `lat-pane`, `lat-panes` and the `<!-- stress-slide -->` marker as tooling, never as speaker notes.
+- The notes extractor treats `fey-meta`, `fey-pane`, `fey-panes` and the `<!-- stress-slide -->` marker as tooling, never as speaker notes.
 - New lint rules for a record-shaped comment in a place that cannot be read: `meta-opener-bare`, `meta-not-own-line`, `meta-in-html-block`, `meta-block-in-container`. `legacy-directive-comment` exists and is off until the old form is cut.
 
 - A logo wall is held back while its marks are measured on a first visit in the live preview, so it paints once, packed, instead of drawing the grid and jumping into rows. If a mark never arrives, the wall appears as the grid after 4 s.
 - Studio exports (PDF, PowerPoint, images, webpage) and the Studio's print wait up to 4 s for a collage or logo wall to finish measuring before they capture, and never bake or print one that is still hidden.
 - `collage` and `logo-wall` share one measuring kit, so a collage seen before also stamps at once on a revisit.
 
-- **Changed: a record slide edits in the Studio as a directive slide does.** The "This slide" drawer edits a record in place (`<!-- {layout=cards, finish=ledger} -->`): a modifier joins it, a register word is written as its field (`head-left` becomes `headline=left`), and swapping the layout keeps `layout=` typed. The speaker note, say line and description editors read and write a record's `note`, `say` and `describe` fields. A key the slide does not set joins the slide's record; a slide written in directive comments keeps them (`<!-- _footer: Q3 -->`), and Compose rewrites a record pane marker in place, keeping its other fields, and writes a new one as `<!-- _pane: bar -->`, so the Studio does not put the record form into a deck Marp and VS Code still read. Lattice's own Marp export turns records back into the comments Marp reads; a raw `.md` opened straight in Marp does not see a record (step 4 of this line of work brings the full bridge).
+- **Changed: a record slide edits in the Studio as a directive slide does.** The "This slide" drawer edits a record in place (`<!-- {layout=cards, finish=ledger} -->`): a modifier joins it, a register word is written as its field (`head-left` becomes `headline=left`), and swapping the layout keeps `layout=` typed. The speaker note, say line and description editors read and write a record's `note`, `say` and `describe` fields. A key the slide does not set joins the slide's record; a slide written in directive comments keeps them (`<!-- _footer: Q3 -->`), and Compose rewrites a record pane marker in place, keeping its other fields, and writes a new one as `<!-- _pane: bar -->`, so the Studio does not put the record form into a deck Marp and VS Code still read. Feybon's own Marp export turns records back into the comments Marp reads; a raw `.md` opened straight in Marp does not see a record (step 4 of this line of work brings the full bridge).
 - **The host's registers are record fields.** `finish`, `headline`, `rule`, `eyebrow`, `spectrum`, `spectrum-edge`, `spectrum-card`, `spectrum-card-edge`, `spectrum-trim`, `lift`, `stamp`, `tone` and `corners` take the values their front-matter register takes, on one slide: `{finish=ledger}` is `_class: finish finish-ledger`, and a register's default asks for its documented restore word (`{lift=off}` is `flat`). The two render the same `<section>`.
 - **Completion inside a record.** After `<!-- {` the editor offers the record's fields, and after `field=` its values: components for `layout`, that layout's variants for `variant`, the class grammar for `class`, a register's own words for the rest.
 - **Two lint rules for records.** `meta-record`: `lint:deck` reports what the engine drops from a record it reads: an unknown field, a value outside its register, braces or a quote that never close, a deck-only key, a repeated field. Each finding names the engine's code (`meta-unknown-key`, `meta-field-value`, `unterminated-record`, …). `meta-class-overridden` warns when two comments on one slide each set its class (`<!-- _class: stats -->` then `<!-- {headline=left} -->`): the class is one value, so the first one's words are dropped.
@@ -23319,7 +23319,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Breaking:** the `no-paginate` class is renamed `no-pagination`, to pair with the new `with-pagination`.
 - A component opts its slides out of page numbers in its manifest, with `"chrome": { "pagination": false }`. Title, divider and closing do, so their skeletons no longer carry `_paginate: false`. A slide's class wins over the manifest.
 - Export to Marp writes Marp's own `paginate` and `_paginate` directives, so a Marp render numbers the same slides.
-- Slide facts (`lattice facts`) report `paginate: "true"` on every numbered slide, since numbering is now the default.
+- Slide facts (`feybon facts`) report `paginate: "true"` on every numbered slide, since numbering is now the default.
 - `with-pagination` wins over every opt-out, including `silent`, collage and a statement image, which used to hide the number in CSS alone. `paginate:` reads the same everywhere: `false`, `no`, `off`, `0`, `skip` and `hold` are off, in the engine, the Studio and Export to Marp.
 - `lint:deck` names `no-paginate` as renamed to `no-pagination`.
 - The PDF writer draws a page number on a split slide under a finish as selectable text. Its `pointer-events: none` hid it from the hit test, so the number was kept in the photo layer.
@@ -23473,20 +23473,20 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The fence wrapper chain is gone: one fence table in the plugin host owns every plugin fence, and
   a name a code language already owns (`json`, `tex`, …) cannot be claimed. ` ```anima ` moved onto
   it as the `anima` plugin.
-- A ` ```latticeplot ` fence (the deprecated alias) now reports `function-plot/deprecated-alias` in
+- A ` ```feybonplot ` fence (the deprecated alias) now reports `function-plot/deprecated-alias` in
   `render().diagnostics`.
 - **Breaking:** for deep importers only — `functionPlotFences` and `animaSceneFences` are no longer
   exported from `lib/integrations/markdown-it/plugins.js`, and `lib/core/function-plot-viewbox.js`
   is removed; the engine installs both fences through `installPlugins` (`lib/plugins/host.js`). A
-  function-plot placeholder carries `data-lattice-hydrate` / `data-lattice-config` /
-  `data-lattice-settle` (`pending` → `hydrating` → `rendered` / `error` / `unavailable`, plus
-  `data-lattice-final`) instead of `data-fp-config` / `data-fp-inflated` / `data-fp-state` /
+  function-plot placeholder carries `data-feybon-hydrate` / `data-feybon-config` /
+  `data-feybon-settle` (`pending` → `hydrating` → `rendered` / `error` / `unavailable`, plus
+  `data-feybon-final`) instead of `data-fp-config` / `data-fp-inflated` / `data-fp-state` /
   `data-fp-final`.
 - **Added: a component's plugins in `components.json` and the pick list.** A component that is
   designed around a plugin now carries `plugins: { requires, optional }` in
   `dist/docs/components.json`, and `components.pick.md` has a `plugins` column — so an agent
   choosing `math` sees that it needs the math plugin (and can use function-plot).
-- **Added: `lattice packages new plugin <name>`** writes a plugin package — a manifest, a fence
+- **Added: `feybon packages new plugin <name>`** writes a plugin package — a manifest, a fence
   renderer, a token-only stylesheet, docs and two fixtures — into `lib/plugins/<name>/` (or
   `--dir`), refusing a name a plugin, a plugin fence or a code language already owns. It builds and
   passes the conformance harness unedited. **`spec/LPM.md`** is the first draft of the plugin
@@ -23504,7 +23504,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   one.** `build:check` holds each regex literal to `tools/regex-census.json`, where the `recheck` checker recorded
   whether it runs in linear time, and holds each file's count of slow patterns so it can only shrink. A new pattern
   is decided with `npm run regex:census -- --write`, which refuses one that would add to a file's slow count.
-  recheck is pinned in its own folder, `tools/recheck/`, so installing Lattice does not pull it in.
+  recheck is pinned in its own folder, `tools/recheck/`, so installing Feybon does not pull it in.
 - **Changed: the slide map stamps the scroll offset its tiles were planned for** (`data-plan-at` on the rail's
   scroller), once that plan is on the page. A tile's `data-tier` follows a scroll one frame later, so a script that
   reads the tiers right after scrolling now has something to wait on.
@@ -23561,8 +23561,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   changes on screen.
 
 - **Breaking:** a Segno top-level value can no longer start with `>` (`>` is now the video record's tag); no shipped deck wrote
-  one. Author HTML's `data-lattice-title`, `data-lattice-description` and `data-lattice-media` attributes are renamed to
-  `data-author-…`, since only Lattice may stamp a media figure's words. The `video-slide-class` lint rule is removed.
+  one. Author HTML's `data-feybon-title`, `data-feybon-description` and `data-feybon-media` attributes are renamed to
+  `data-author-…`, since only Feybon may stamp a media figure's words. The `video-slide-class` lint rule is removed.
 - **`>{…}` is the video record's short form** (`` `>{"https://youtu.be/x", title="Tour"}` ``), as `^{…}` is an icon's and
   `!{…}` an avatar's; `@video{…}` still works. Segno's tag set (`TAGS`) gains `>`, so a top-level value can no longer start
   with `>`: no shipped deck wrote one (all 458 render byte-identically).
@@ -23573,7 +23573,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   (`duotone`, `grayscale`) and `show=title|all|none`; a deck sets them once with the `video:` register. The same shared layer
   (`lib/base/base.media.css`) serves pictures, so a clip and the photo beside it match.
 - Narration speaks a media figure's title, then its description, from the record, whatever the slide shows; author HTML can
-  no longer forge a figure's `data-lattice-title`, `data-lattice-description` or `data-lattice-media` (renamed `data-author-…`).
+  no longer forge a figure's `data-feybon-title`, `data-feybon-description` or `data-feybon-media` (renamed `data-author-…`).
 - **The `image` plugin**: `@image{photo.jpg, title="…", description="…"}` on a line of its own, with Markdown's
   `![title](src "description")` as its alias. The slide places it: an `image` slide makes it the photo panel (`mirror` puts it
   on the left), the new `bleed` class makes it a slide's background, and any other slide shows it as a figure with the shared
@@ -23625,16 +23625,16 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Playwright no longer retries a failing test in CI.** `docs/playwright.config.ts` sets `retries: 0`, held by
   `checkPlaywrightRetries`; the nightlies now report a flaky test as a failure instead of a pass.
 
-- Every PowerPoint file Lattice writes now comes from Calco's own PPTX writer: the plain picture-per-slide `.pptx` and the `--editable` one from the command line, and both from the Studio. pptxgenjs is no longer a dependency, so installing `@laticent/lattice` no longer pulls in `image-size` 1.x and its infinite-loop advisories. The files say the same thing (text, fonts, positions, notes, alt text and groups match the old writer's, tested), with these differences: identical pictures are stored once; a slide with no notes has no notes page; a note's line breaks become paragraphs; the document subject is no longer "PptxGenJS Presentation" when the deck gives none; a slide's picture is named "Slide N" rather than "Image 0"; the title and slide-number placeholders use the type and index PowerPoint itself writes; and a drawn mark whose corners the page rounds (`stroke-linejoin: round`) keeps round corners even when its line ends are square. The new bytes pass the ISO 29500 schema, Microsoft's Open XML SDK and LibreOffice; they have not yet been opened in PowerPoint, Keynote or Google Slides.
+- Every PowerPoint file Feybon writes now comes from Calco's own PPTX writer: the plain picture-per-slide `.pptx` and the `--editable` one from the command line, and both from the Studio. pptxgenjs is no longer a dependency, so installing `@laticent/feybon` no longer pulls in `image-size` 1.x and its infinite-loop advisories. The files say the same thing (text, fonts, positions, notes, alt text and groups match the old writer's, tested), with these differences: identical pictures are stored once; a slide with no notes has no notes page; a note's line breaks become paragraphs; the document subject is no longer "PptxGenJS Presentation" when the deck gives none; a slide's picture is named "Slide N" rather than "Image 0"; the title and slide-number placeholders use the type and index PowerPoint itself writes; and a drawn mark whose corners the page rounds (`stroke-linejoin: round`) keeps round corners even when its line ends are square. The new bytes pass the ISO 29500 schema, Microsoft's Open XML SDK and LibreOffice; they have not yet been opened in PowerPoint, Keynote or Google Slides.
 - **Breaking:** `@laticent/calco`'s `writePptx` takes JSZip as its first argument, `writePptx(JSZip, deck, outputType)`, as `writeOdp` does. `buildPptx(JSZip, deck)` returns the unwritten zip. `tidyPptxPackage`, `embedPptxFonts`, `groupShapes`, `applyRoles`, `uniqueShapeIds` and the `PptxGenJSClass` / `PptxGenJSLike` types are removed: there is no PptxGenJS output left to mend.
-- The PowerPoint writer now follows the spec and the browser where pptxgenjs had its own defaults. Text is kerned at every size, as the browser kerns it, so small labels and letter-spaced headings no longer come out wider in PowerPoint. Each run carries the page's language (`lang:` in the front matter, or a `lang` attribute on an element) instead of always US English. A font the reader lacks is described by its own PANOSE and pitch, or by the deck's `serif` / `sans-serif` / `monospace` fallback, so a code font falls back to a fixed-pitch face, not Arial. A slide that is not exactly 16:9 keeps its own aspect at PowerPoint's 13⅓ in, and lengths and opacity are written exactly. A portrait deck's notes page shows its slide undistorted, and a layout that numbers its slides says so to PowerPoint's Header & Footer dialog. The file's properties state only what the deck says: its title is the deck's own title rather than the file name, with no "deck" stand-in, no "Lattice" or "Calco" author, no zero word count, and "Widescreen" rather than "On-screen Show (16:9)".
+- The PowerPoint writer now follows the spec and the browser where pptxgenjs had its own defaults. Text is kerned at every size, as the browser kerns it, so small labels and letter-spaced headings no longer come out wider in PowerPoint. Each run carries the page's language (`lang:` in the front matter, or a `lang` attribute on an element) instead of always US English. A font the reader lacks is described by its own PANOSE and pitch, or by the deck's `serif` / `sans-serif` / `monospace` fallback, so a code font falls back to a fixed-pitch face, not Arial. A slide that is not exactly 16:9 keeps its own aspect at PowerPoint's 13⅓ in, and lengths and opacity are written exactly. A portrait deck's notes page shows its slide undistorted, and a layout that numbers its slides says so to PowerPoint's Header & Footer dialog. The file's properties state only what the deck says: its title is the deck's own title rather than the file name, with no "deck" stand-in, no "Feybon" or "Calco" author, no zero word count, and "Widescreen" rather than "On-screen Show (16:9)".
 
 - `a11y-achromatopsia`'s light face now orders its status fills by lightness, so a reader who sees no color reads severity as one ramp. Done (the risk matrix's low band) is the lightest fill, at risk (medium) sits in the middle, blocked (high) is the darkest, and the critical band steps further still. Before, medium was the lightest band (luminance 0.098 against low's 0.039) and critical sat 1.09:1 under high. Now the steps are 1.59, 1.47 and 1.20:1. Every status mark on that face changes with it: gantt bars, checklist discs, kpi pills, state tiles. A palette may now set `--risk-critical-shade-keep`, the share of the fail fill critical keeps on the light face (82% by default); achromatopsia keeps 40%. Every other palette renders the same as before.
 
 - `carbone`'s chart color cycle now starts with its blue, and its electric green moves to second. A chart paints a mark with no status in the first color, and green there sat so close to the on-track fill (0.075 OKLab on the light face, 0.053 on the dark) that an unstatused state tile or gantt bar read as on track. Blue sits 0.224 and 0.233 away. Everything that reads carbone's first chart color turns blue with it: single-series bars and lines, a chart's first group, the default icon tint, the default avatar ground and the first stop of a title or closing spectrum bar. The sequential ramps, a heatmap and a map choropleth, keep their green under every finish through two new optional tokens, `--ramp-hue` and `--ramp-ink`, so their range is unchanged (6.53:1 heatmap top step on light). Every color in the cycle is the same; only the first two swapped.
 
-- CLAUDE.md now says Lattice is developed here and never consumed: a session measures, tests, renders and audits only on this repo's own install and `npm run build`, and stops and tells the owner when either fails.
-- The cloud SessionStart hook now prints a plain "Lattice cannot be built in this session" banner when `npm install` or `npm run build` fails, and exits 0 so the banner reaches the session. It adds a likely-cause line only when `npm ping` cannot reach the registry, and withholds the "sandbox ready" line after a failed build.
+- CLAUDE.md now says Feybon is developed here and never consumed: a session measures, tests, renders and audits only on this repo's own install and `npm run build`, and stops and tells the owner when either fails.
+- The cloud SessionStart hook now prints a plain "Feybon cannot be built in this session" banner when `npm install` or `npm run build` fails, and exits 0 so the banner reaches the session. It adds a likely-cause line only when `npm ping` cannot reach the registry, and withholds the "sandbox ready" line after a failed build.
 
 - The rule that decides whether an overflowing slide can be fixed by splitting — and into how many pages — moved out of the export CLI into `lib/core/split-verdict.js`, beside the overflow probe it already shares. No behavior change: the splitting decks in the corpus render byte-identically. It is what lets a second measurer (the live runtime, per the Option B architecture) reach the same decision instead of re-deriving it.
 
@@ -23666,7 +23666,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **The small-model path is measured, not just designed.** 60 decks from three real small models (`Qwen2.5-3B`, `Llama-3.2-3B`, `Gemma-3-4B`) at Ollama's default 4,096-token context, scored by the kit's own checker: **60/60 with valid front matter and zero layout names invented outside the 20**. Every structural error across all three families — 16 of 16 — is the one nested-vs-inline title rule, at a sharply family-dependent rate (Gemma 11 decks of 20; Qwen and Llama 1 each), and the checker catches it with an autofix. Method, limits and a harness bug that nearly shipped as a finding: decision note §5.
 - **A prose fix for that rule was tried, measured, and reverted.** Showing the wrong shape beside the right one made Gemma *worse* — 14 errors across 11 decks became 22 across 13. Warning-framed content is learned at the rate of direct exposure, which is the same reason `solo` carries no "not for" lines. The rule stays stated once, positively, and `check.mjs` catches the rest.
 
-- The agent kit's render page now teaches a second route that does **not** move the deck: hand `marp-cli` the stylesheets with `--theme-set` and render the deck where it already sits. The page also names, for the first time, what Marp contributes and what Lattice contributes, the six things that make a deck Marp-renderable, and the three runtime `<script>` tags with the order they have to run in.
+- The agent kit's render page now teaches a second route that does **not** move the deck: hand `marp-cli` the stylesheets with `--theme-set` and render the deck where it already sits. The page also names, for the first time, what Marp contributes and what Feybon contributes, the six things that make a deck Marp-renderable, and the three runtime `<script>` tags with the order they have to run in.
 - It states where the assets come from — one `curl` of the published `dist-kits` tarball for everything including `fonts/`, a jsDelivr URL for the runtime scripts, and a warning that `raw.githubusercontent.com` serves JavaScript as `text/plain` with `nosniff`, so a `<script src>` pointing there is downloaded and never executed.
 - Three asset rules, each measured by rendering the same deck both ways: `--theme-set` takes local paths only (a URL renders the deck in default Marp styling, silently), `fonts/` must sit beside the **output** file rather than the stylesheet, and the runtime scripts may be local or a CDN URL.
 - The kit README said "the two runtime `<script>` tags" while every deck it ships emitted three. Both counts now derive from `RUNTIME_SCRIPT_SRCS`, the one list that names the runtime engines — the tag block is generated from it too, so the pair cannot desynchronise again.
@@ -23678,7 +23678,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The publish path filter now covers `design/skills/**`; without it, editing a skill would not have republished the kit.
 - **Known gap, recorded rather than half-answered:** there is no motion/Anima skill. Anima has four decision records, a player bundle and shipped examples, but no `design/skills/` file — so the kit cannot teach it either. That is its own piece of authoring work.
 
-- The agent kit teaches Lattice, not Marp. Every deck shape it hands a model now opens with `theme: indaco` and `paginate: true`, without `marp: true`, and its render page leads with `npx @laticent/lattice deck.md deck.pdf` and the Studio. Rendering with marp-cli moved to one page, `render/lattice-export-to-marp.md`.
+- The agent kit teaches Feybon, not Marp. Every deck shape it hands a model now opens with `theme: indaco` and `paginate: true`, without `marp: true`, and its render page leads with `npx @laticent/feybon deck.md deck.pdf` and the Studio. Rendering with marp-cli moved to one page, `render/feybon-export-to-marp.md`.
 - The agent kit has a single entry file, `start.md` (about 7.6k tokens): what a good deck is, the rules, all 80 layouts in one line each, the skeletons of the 19 most-used, and how to check and render.
 - The kit's build fails when a link points outside the kit, or when any page but the export page teaches Marp.
 - The kit's starter deck draws its kpi status pills again: `` `{On plan}` `` replaces a bare `` `On plan` `` span, which has rendered as plain code since 2026-10.
@@ -23969,7 +23969,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `npm run check:chart-fit` now also renders the chart fixture at the `strip` family (`size: mobile`, 1080x2340), so a later tall/strip edit to a chart no longer needs a by-hand check. It runs in the nightly integration tier only: +26s per run, green on the first run across 57 chart slides.
 
 - **Breaking (visual):** `funnel` and `timeline-list` now draw every mark in **one hue** instead of cycling six. A funnel's stage label sits beside its own band and a timeline dot has its title directly under it, so hue had no job to do — nothing to bind a mark to a name (no legend rail, no leader line) and nothing to separate (the marks do not touch). The single hue is slot 1, the family's single-series slot, which both components already declared as their default. Decks using either member re-render with a flat palette; no authoring change is needed.
-- A funnel's a11y and print bands take **one texture** (`latt-a11y-chart-tex-1`) to match, so grayscale no longer claims six categories where color says one.
+- A funnel's a11y and print bands take **one texture** (`fey-a11y-chart-tex-1`) to match, so grayscale no longer claims six categories where color says one.
 
 - **Breaking: a chart component's `kernel` block now requires a `marks` array.**
   Every chart member declares its data marks and the three facts a chart finish
@@ -24086,7 +24086,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Checks in a CLI or Studio PDF are drawn as vector paths (the disc, its rings and its mark), so they stay crisp at any zoom and in print. They used to be part of the slide's 96 ppi background photo. A pill's outline around a check is now a vector too, and a stroked chart line keeps its round corners.
 - A pill whose words include an emoji no longer prints empty in a CLI or Studio PDF.
 
-- **Breaking:** verdict-grid and pricing no longer draw a `.badge` span. A criterion is a check inside a pill (`.lat-pill > .lat-pill-lead > .lat-state`) and a pricing feature a check then its words (`li > .lat-state`), so CSS that targets `.badge` there matches nothing. Restyle the check with the `checks-*` modifiers, or target `.lat-state`.
+- **Breaking:** verdict-grid and pricing no longer draw a `.badge` span. A criterion is a check inside a pill (`.fey-pill > .fey-pill-lead > .fey-state`) and a pricing feature a check then its words (`li > .fey-state`), so CSS that targets `.badge` there matches nothing. Restyle the check with the `checks-*` modifiers, or target `.fey-state`.
 - **Breaking:** three modules moved into the checks plugin, and their old paths are gone: `lib/core/state-marks.js` is `lib/plugins/checks/shared/registry.js`, `lib/core/check-compose.js` is `lib/plugins/checks/shared/compose.js`, and `lib/core/leading-marker.js` (where `readLeadingMarker` lives) is `lib/plugins/checks/shared/leading.js`. `STATE_WORDS` is gone from `lib/core/segno-slots.js`, with the core `state` slot it spelled.
 - The six check answers (`[x] [-] [!] [?] [ ] [/]`) now live in one registry table, `CHECKS` in `lib/plugins/checks/shared/registry.js`; the stylesheet, the layout word maps and the Studio's marker picker are pinned to it by test. No rendered output changes.
 - A pill can hold content a component hands it: `pillHtml` / `pillElement` take an optional `lead`, drawn before the label with a `0.35em` gap, and `pillHtmlFrom` / `pillElementFrom` build a pill from parts. Narration reads a check that leads a pill in the layout's own words ("Residency: yes"), as it reads a badge.
@@ -24114,25 +24114,25 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **CI:** `docs-build` and `studio-smoke` no longer run a separate root build: their `npm ci` already builds the built-not-committed artifacts (the root `prepare` script), so the step built them twice. The route-budget base build runs `npm run build:uncommitted` instead of the full build. The committed artifacts are already in the checkout, and `lint` checks them against their generators.
 - **CI:** the docs horizontal-overflow guard (`npm run check:overflow`) checks its four widths at once instead of one after another: the same 40 states and the same pauses, 106 s to 62 s.
 
-- The CLI export (PDF, PNG, HTML and `--player`) now ships the engine's flat stylesheet, the same one the Studio's Webpage player ships, instead of inlining `lattice.css` and the palette unpacked. A token that derives from another now follows each slide's own overrides, so a print slide's page number takes the print ink. Over every committed deck, that page number (`print-mode`, `finish-canvas-print-face`) is the only thing that renders differently.
-- **Breaking:** in a CLI export, a deck's bare `section { --token: … }` override (front-matter `style:` or an in-body `<style>`) no longer beats a token the palette declares at `:root`, which is how Marp and every other Lattice host already behave. Write the override at `:root` (`:root { --accent: … }`), which keeps working, or on a class (`section.brand`).
+- The CLI export (PDF, PNG, HTML and `--player`) now ships the engine's flat stylesheet, the same one the Studio's Webpage player ships, instead of inlining `feybon.css` and the palette unpacked. A token that derives from another now follows each slide's own overrides, so a print slide's page number takes the print ink. Over every committed deck, that page number (`print-mode`, `finish-canvas-print-face`) is the only thing that renders differently.
+- **Breaking:** in a CLI export, a deck's bare `section { --token: … }` override (front-matter `style:` or an in-body `<style>`) no longer beats a token the palette declares at `:root`, which is how Marp and every other Feybon host already behave. Write the override at `:root` (`:root { --accent: … }`), which keeps working, or on a class (`section.brand`).
 - A `<section>` an author nests inside a slide is no longer styled as a slide in the CLI export. It used to pick up slide padding and chrome.
-- An installed theme package that omits `@import 'lattice'` still renders on the layout sheet.
+- An installed theme package that omits `@import 'feybon'` still renders on the layout sheet.
 - The exported player's CSS prune now reads one-colon `:before`/`:after` (KaTeX's, and every rule in the Studio's minified sheet) as pseudo-elements, so it keeps those rules instead of dropping them or giving up on the prune.
-- `tools/palette-sweep.js` re-themes a rendered export by swapping the whole deck sheet between `/* lattice:sheet-start size=… theme=… */` and `/* lattice:sheet-end */`, composed by the builder the CLI itself uses (`lib/export/cli-deck-sheet.js`), and refuses a render whose sheet that builder does not reproduce. The `/* lattice:palette-end */` sentinel is gone.
+- `tools/palette-sweep.js` re-themes a rendered export by swapping the whole deck sheet between `/* feybon:sheet-start size=… theme=… */` and `/* feybon:sheet-end */`, composed by the builder the CLI itself uses (`lib/export/cli-deck-sheet.js`), and refuses a render whose sheet that builder does not reproduce. The `/* feybon:palette-end */` sentinel is gone.
 - The engine's comment stripper no longer reads a `/*` inside a CSS string as a comment. A custom layout sheet carrying `content: "/*"` lost every rule after it.
 
-- **Changed: the command is `lattice` everywhere, and `lattice --help` fits one screen.**
-  `--version` prints `lattice 1.0.0`, and the help, usage and examples show `lattice deck.md
-  deck.pdf` rather than `node lattice-emulator.js deck.md deck.pdf`: the CLI stopped emulating
-  Marp long ago, and its name had not caught up. `lattice --help` now shows the output formats
-  and the options most decks need; `lattice --help all` (or `--help=all`) prints every option,
-  as before. The package's CLI files are `dist/lattice.js` and `dist/lattice-min.js`; the
-  `lattice` bin and the `@laticent/lattice` and `@laticent/lattice/min` imports are unchanged.
-- **Breaking:** the CLI source file in the package is `lattice.js`, not `lattice-emulator.js`, so a
-  script that ran `node node_modules/@laticent/lattice/lattice-emulator.js` must run `npx lattice`
-  (or that `lattice.js`) instead; and `lattice --version` prints `lattice <version>`, not
-  `lattice-emulator <version>`.
+- **Changed: the command is `feybon` everywhere, and `feybon --help` fits one screen.**
+  `--version` prints `feybon 1.0.0`, and the help, usage and examples show `feybon deck.md
+  deck.pdf` rather than `node feybon-emulator.js deck.md deck.pdf`: the CLI stopped emulating
+  Marp long ago, and its name had not caught up. `feybon --help` now shows the output formats
+  and the options most decks need; `feybon --help all` (or `--help=all`) prints every option,
+  as before. The package's CLI files are `dist/feybon.js` and `dist/feybon-min.js`; the
+  `feybon` bin and the `@laticent/feybon` and `@laticent/feybon/min` imports are unchanged.
+- **Breaking:** the CLI source file in the package is `feybon.js`, not `feybon-emulator.js`, so a
+  script that ran `node node_modules/@laticent/feybon/feybon-emulator.js` must run `npx @laticent/feybon`
+  (or that `feybon.js`) instead; and `feybon --version` prints `feybon <version>`, not
+  `feybon-emulator <version>`.
 
 - **The code map is now easy for agents to find.** A plain search for a folder or part name now
   lands on `dist/engineering/codemap.md`: a new root `.ignore`, which only search tools read,
@@ -24203,7 +24203,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   punctuation (em dash, `→`, curly quotes) and maps each space to its own hyphen instead of
   collapsing runs (`Marp / Chromium` → `marp--chromium`).
 - One mis-leveled `##` section in the old `gotchas.md` ("G-gen merge must use non-G file's G-gen
-  block") is now an entry under **Lattice internals**, where its Symptom/Cause/Mitigation shape
+  block") is now an entry under **Feybon internals**, where its Symptom/Cause/Mitigation shape
   says it always belonged.
 - **Both indexes carry headings and gists only, so grep them for a SYMPTOM or a TOPIC — not for
   an API name.** `grep z-index engineering/gotchas.md` found 7 entries before the split and 0
@@ -24231,17 +24231,17 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Studio: crash reports now capture `console.error`.** `window.onerror` only sees exceptions nobody caught, so a session that logged a stack trace seconds before it died used to report no errors at all. Console errors are recorded with their stacks and printf-style format strings substituted, and are labeled as errors the page survived. Console output itself is untouched.
 - **Studio: crash reports lead with what failed.** Errors and files that failed to load come first; memory, freezes and tab identity follow. A session that ended while its tab was in the background now says so — "The Studio stopped while the tab was in the background", with "nothing to do" as its next step — instead of "stopped unexpectedly", and a tab the browser froze and never resumed is reported as an unload rather than a stop.
 
-- **Breaking:** every minified file Lattice builds or ships now uses a `-min` suffix instead of
+- **Breaking:** every minified file Feybon builds or ships now uses a `-min` suffix instead of
   `.min`, because the dotted form trips tools that read the part after the first dot as the file
-  type. `dist/lattice.min.css` is now `dist/lattice-min.css`, `dist/lattice-runtime.min.js` is
-  `dist/lattice-runtime-min.js`, and the same holds for `lattice-default`, `lattice-dagre`,
-  `lattice-emulator`, `lattice-pdf-compose`, every `dist/themes/<name>-min.css`, the vendored
+  type. `dist/feybon.min.css` is now `dist/feybon-min.css`, `dist/feybon-runtime.min.js` is
+  `dist/feybon-runtime-min.js`, and the same holds for `feybon-default`, `feybon-dagre`,
+  `feybon-emulator`, `feybon-pdf-compose`, every `dist/themes/<name>-min.css`, the vendored
   `mermaid-v11-min.js`, and the Marp kit on the `dist-kits` branch. The package subpaths
-  (`@laticent/lattice/css/min`, `/runtime/min`, `/default/min`, `/min`) keep their names and
+  (`@laticent/feybon/css/min`, `/runtime/min`, `/default/min`, `/min`) keep their names and
   now point at the new files. **Update any `<link>`, `<script src>`, CDN URL, or
   `markdown.marp.themes` entry that names a `.min` file.** Third-party files read from
   `node_modules` (KaTeX's `katex.min.css`, Mermaid's `mermaid.min.js`) keep their upstream names.
-- Decks and package galleries written before the rename keep working where Lattice reads them
+- Decks and package galleries written before the rename keep working where Feybon reads them
   back: re-exporting a deck baked with the old `.min.js` runtime tags to Marp swaps them for the
   new `-min.js` block instead of stacking a second one, the CLI still strips an old-name runtime
   tag from its export HTML, and a gallery that loads `mermaid-v11.min.js` still passes the
@@ -24385,9 +24385,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - An emoji in a CLI or Studio PDF is real text now, and so is the paragraph around it: it can be selected, searched and read aloud. Before, any paragraph holding an emoji was part of the slide's background picture.
 
-- **Changed: `@laticent/lattice` now publishes from `packages/lattice/`.** The engine's
+- **Changed: `@laticent/feybon` now publishes from `packages/feybon/`.** The engine's
   published fields (`name`, `version`, `bin`, `exports`, `files`, `dependencies` and the rest)
-  moved out of the repository root `package.json` into `packages/lattice/package.json`, so
+  moved out of the repository root `package.json` into `packages/feybon/package.json`, so
   Changesets can version the engine as a workspace. Its `prepack` builds at the root and
   `tools/stage-engine-package.js` links the shipped files in. The tarball holds the same 2,202
   files as before; the one file that changes is the shipped `package.json`, which no longer
@@ -24406,9 +24406,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   `eagerJsGz` never saw.
 
 - Noto Color Emoji is now self-hosted like every other font, as 11 `unicode-range` woff2 slices (about 2 MB together) in `dist/fonts/`, and it leads every emoji fallback. A deck draws the same emoji on every machine. An export embeds the font only when the deck has emoji, and the HTML player and the plain `.html` cut it to those emoji (about 2 KB each; see `font-embedding:`). PDF, PowerPoint and image sets draw emoji into the slide picture and carry no emoji font.
-- `dist/lattice-emoji.css` and `npm run fonts:emoji` are retired. The file stays, empty, so existing imports resolve.
+- `dist/feybon-emoji.css` and `npm run fonts:emoji` are retired. The file stays, empty, so existing imports resolve.
 
-- **Editable PowerPoint and LibreOffice exports now say which fonts they could not embed.** A font used in a deck was left out of the file silently when no font file was available (a system font such as Arial) or its license forbids embedding, and the reader's office suite then substituted its own font. The command line now prints one warning per font on stderr (`font "Arial" is not embedded (…)`), and the Studio adds it to the "ready" message. None of the fonts Lattice ships (Playfair Display, Outfit, JetBrains Mono, Caveat, Shantell Sans, KaTeX) forbids embedding.
+- **Editable PowerPoint and LibreOffice exports now say which fonts they could not embed.** A font used in a deck was left out of the file silently when no font file was available (a system font such as Arial) or its license forbids embedding, and the reader's office suite then substituted its own font. The command line now prints one warning per font on stderr (`font "Arial" is not embedded (…)`), and the Studio adds it to the "ready" message. None of the fonts Feybon ships (Playfair Display, Outfit, JetBrains Mono, Caveat, Shantell Sans, KaTeX) forbids embedding.
 
 - **PDF, the offline player, PowerPoint and LibreOffice now shrink big pictures by default.** In the PDF and the player, a photo or screenshot over 150 KB is capped to 2560 px on its long edge and re-encoded as JPEG (quality 90), but only when that saves at least 30% (a format change) or 10% (a resize). A file that does not win, a transparent PNG, a GIF and an SVG are embedded exactly as before. On a 52-slide deck of 21 PNG screenshots (23.9 MB), the PDF went from 33.5 MB to 6.0 MB and the player from 66.6 MB to 12.6 MB; a deck of photos that were already tight JPEGs came out the same size.
 - **A 4K deck now exports its PDF, PowerPoint and LibreOffice file at HD by default.** The design is the same at either size; the pixels are what make the file big (typically 1.6x for a PDF and 2x for PowerPoint, measured on a 52-slide photo deck). `--size 4k` on the command line, or **4K** in the export panel's new Resolution control (shown only for a 4K deck, with the cost), keeps 4K. The command line says when it lowered the size, and both hosts show the finished file's size. The deck's own `size:` is never rewritten.
@@ -24484,13 +24484,13 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Renamed: `FORM_TOGGLE_SKIP` is now `SOVEREIGN_FRAMES`,** because it is no longer
   a toggle's skip-list — it is the set of Frames that declare a single `stage` Cell.
 
-- **Breaking:** a slide's notes are now four named comments, each named for where it shows up: `<!-- @note{…} -->` (speaker notes), `<!-- @say{…} -->` (the voice and the captions), `<!-- @alt{…} -->` (alt text) and `<!-- @handout{…} -->` (the handout and the player's Read view). A plain `<!-- comment -->` is no longer the speaker note: it reaches no rendered, spoken or annotated surface, and `--strip-notes` removes it from every export that carries the source. Run `lattice migrate notes deck.md` to rewrite a deck.
+- **Breaking:** a slide's notes are now four named comments, each named for where it shows up: `<!-- @note{…} -->` (speaker notes), `<!-- @say{…} -->` (the voice and the captions), `<!-- @alt{…} -->` (alt text) and `<!-- @handout{…} -->` (the handout and the player's Read view). A plain `<!-- comment -->` is no longer the speaker note: it reaches no rendered, spoken or annotated surface, and `--strip-notes` removes it from every export that carries the source. Run `feybon migrate notes deck.md` to rewrite a deck.
 - **Breaking:** removed with no alias, each reported by `lint:deck` with its replacement: `<!-- say: … -->`, `<!-- describe: … -->` (now `@alt`), `<!-- reader: … -->` (now `@handout`), the Studio's `<!-- note: … -->`, the front-matter `say:` map (put each line on its slide as `@say`), and a record's `note=`, `say=`, `describe=` and `reader=` fields. The lint rules `caption-key-retired` and `say-key-case` are replaced by `note-key-retired` and `note-malformed`.
 - PPTX and PDF label the handout `Handout:` after the speaker note (it was `Reader:`), and the HTML player's Read view now prints each slide's handout under the slide.
 - The export to Marp writes `@note` as a Marp speaker note and `@handout` as a `Handout:` note, and drops `@say`, `@alt` and plain comments, which Marp would otherwise show as speaker notes.
 - `list-steps-inline-body` also flags a step written as one whole sentence on its `1.` line with no nested body, which renders as a single bold block; `examples/meta.md` had three such slides.
-- A deck written the old way (no named note, two or more plain comments) gets an info finding, `plain-comment-notes`, whose fix migrates the whole deck, so the Studio's quick fix converts it in one step; every CLI export with a notes channel says so once. `lattice migrate notes` lists converted comments that read like a TODO or a draft, for review.
-- `lattice migrate notes --back` writes the four notes back in the LFM 1.x forms (a plain comment, `say:`, `describe:`, `reader:`), so a deck can go back to 1.x with one command, and lists what 1.x reads differently.
+- A deck written the old way (no named note, two or more plain comments) gets an info finding, `plain-comment-notes`, whose fix migrates the whole deck, so the Studio's quick fix converts it in one step; every CLI export with a notes channel says so once. `feybon migrate notes` lists converted comments that read like a TODO or a draft, for review.
+- `feybon migrate notes --back` writes the four notes back in the LFM 1.x forms (a plain comment, `say:`, `describe:`, `reader:`), so a deck can go back to 1.x with one command, and lists what 1.x reads differently.
 
 - The Studio's markdown editor, slide rail, slide counter and live preview now stay in step
   through one focus hub (Fuoco, `docs/src/lib/fuoco`) instead of eight hand-written guards in
@@ -24509,10 +24509,10 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Plugin block rules declare `scansAhead` in their manifest: whether the rule decides by reading
   lines past the block it opens. `math`'s `$$` block does. The plugin resolver refuses a block
   rule without it.
-- Fuoco is a standalone library, `@laticent/fuoco`, usable without Lattice: any text cut into
+- Fuoco is a standalone library, `@laticent/fuoco`, usable without Feybon: any text cut into
   units and parts (Markdown sections, transcript cues, code symbols, slides) through an
   outliner, with a general `createTextOutliner` and `byPattern` / `byHeadings` /
-  `byBlankLines` splitters built in. Lattice's slide outliner is one adapter
+  `byBlankLines` splitters built in. Feybon's slide outliner is one adapter
   (`docs/src/lib/deck-outline`). A live demo with its own brand is at `/libraries/fuoco/` on the docs site.
 
 - **The capability, decision and gotcha indexes are generated into `dist/engineering/` and no
@@ -24538,7 +24538,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   discovery contexts, both mitigations (zero-blur spread ring, zero-blur opaque offset) and the
   warning that every local rasterizer composites it correctly and so hides the bug.
 - **The two 4K-geometry entries are now findable from the topic each was observed on.** They
-  stay together in `lattice-internals.md` — one cause, and the trap catalog cites them as a
+  stay together in `feybon-internals.md` — one cause, and the trap catalog cites them as a
   pair — but `vscode.md` and `studio-playground.md` each gain a pointer stub, so the symptom
   index names them under those topics. That was the one thing the 2026-08-17 refile gave up
   when it chose not to split them.
@@ -24557,10 +24557,10 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Breaking:** `heatmap` is authored as a **markdown table**, not a nested list. The header row names the columns, each body row leads with its label, and a **blank cell is a crossing nobody measured**. Heatmap data starts in a spreadsheet, and a table is paste-compatible where the list had to be transcribed by hand — the 10×12 stress matrix is 94 authored lines as a list against 12 as a table. Every deck in this repo is migrated; a heatmap deck kept elsewhere must be converted, and until it is, the slide renders as the plain table it contains rather than erroring.
 - A heatmap cell can carry its own description with a `` `note=prose` `` annotation — `` | 62 `note=dipped after onboarding` | ``. The `note=` name keeps it apart from a hex color or an issue ref in a cell.
 
-- The docs site's home page now leads with what a deck is for: being understood by the people who decide. The hero shows a real board decision and names the rooms a deck is made for. A new "Say more with less" section sets a memo paragraph beside the same content as one live slide, and the audience cards are organized by room (the boardroom, the pitch, the briefing, the lecture hall, the mission, the review) instead of by job title. The library and spec sections moved off the home scroll into one "Building on Lattice?" line under Next steps, and the "why" cards are in plain words.
+- The docs site's home page now leads with what a deck is for: being understood by the people who decide. The hero shows a real board decision and names the rooms a deck is made for. A new "Say more with less" section sets a memo paragraph beside the same content as one live slide, and the audience cards are organized by room (the boardroom, the pitch, the briefing, the lecture hall, the mission, the review) instead of by job title. The library and spec sections moved off the home scroll into one "Building on Feybon?" line under Next steps, and the "why" cards are in plain words.
 - The home page's palette carousel puts the palette name on its own line under the swatches, so a long name no longer runs off a phone's edge or moves the swatches as the carousel cycles.
-- The home page's hero shows its slide above the buttons on a phone and says up front that Lattice renders what you wrote rather than guessing. "How it works" follows the thesis, the room cards swipe on a phone, the palette section shows a branded quarterly review, and a "For builders" panel beside the AI section links the open specs, the standalone libraries and CI rendering.
-- The home page's hero slide is one readable board-decision number, each room card links a full worked deck for that room as a PDF, and the page says plainly that the Studio's welcome deck and the layout gallery are made with Lattice.
+- The home page's hero shows its slide above the buttons on a phone and says up front that Feybon renders what you wrote rather than guessing. "How it works" follows the thesis, the room cards swipe on a phone, the palette section shows a branded quarterly review, and a "For builders" panel beside the AI section links the open specs, the standalone libraries and CI rendering.
+- The home page's hero slide is one readable board-decision number, each room card links a full worked deck for that room as a PDF, and the page says plainly that the Studio's welcome deck and the layout gallery are made with Feybon.
 - The home page's hero shows the before/after itself: a memo paragraph above the live chart that says the same thing in six lines. A drawn comparison shows four blank-canvas slides drifting beside four that match, the drift and brand sections are one, each room card leads with its outcome, "For builders" answers Marp and Slidev users, and the color-blind palettes are named in plain words.
 
 - **New HARD RULE #30 — house voice.** Everything we write *about* the work — a chat
@@ -24646,9 +24646,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   lines ends in an ellipsis rather than shrinking below the key's words.
   (`engineering/decisions/2026-10-20-callout-placement.md` § 6.)
 
-- **Breaking for anyone importing by package name:** the npm scope is now `@laticent`. `@workwel/lattice`, `cadenza`, `lente`, `suono` and `vetrina` become `@laticent/*`. Nothing was ever published under the old scope — all five 404 on the registry — so no consumer is pinned and there is no deprecation path to run; the rename is breaking only for anyone building against this tree directly.
+- **Breaking for anyone importing by package name:** the npm scope is now `@laticent`. `@workwel/feybon`, `cadenza`, `lente`, `suono` and `vetrina` become `@laticent/*`. Nothing was ever published under the old scope — all five 404 on the registry — so no consumer is pinned and there is no deprecation path to run; the rename is breaking only for anyone building against this tree directly.
 - **The org, product and dba are renamed from SlideWright to Laticent**, and the retired `@workwel` scope goes with them. `TRADEMARKS.md` and `LICENSE-EXCEPTIONS` now assert the Laticent name, and the exception document goes to **version 1.1** so two different texts never both claim v1.0; the AGPL grant and the copyright holder are unchanged.
-- **"Lattice Style" is retired as the umbrella project name** — the project is Laticent. The docs stay at `lattice.style`, so the brand and the domain now differ.
+- **"Feybon" is retired as the umbrella project name** — the project is Laticent. The docs stay at `lattice.style`, so the brand and the domain now differ.
 - Repository, Pages and schema URLs move with it: `github.com/Laticent/lattice`, `laticent.github.io`, `laticent.io`, and the five JSON Schema `$id`s. Demo payloads and schema `$id`s point at `laticent.io`, a domain the project owns, rather than the retired `slidewright.dev`. The 31 committed demo PDFs that carried the old brand were re-rendered, so their footers and QR payloads carry the new domain.
 - The old name survives in six files, for three reasons. **The rename is their subject:** `engineering/decisions/2026-08-09-org-rehost-playbook.md` (a run sheet written from inside the source org), `engineering/decisions/2026-08-09-changesets-multi-package-release.md` (keeps the scope names its dated registry check actually covered), and `engineering/decisions/2026-07-02-website-copy-positioning.md` (a dated record of the three-brand debate). **They record a shipped fact:** `CHANGELOG.md`'s frozen `## 1.0.0` section notes that 1.0.0 shipped under the former name, and [`changelog/pre-release-archive.md`](https://github.com/Laticent/lattice/blob/main/changelog/pre-release-archive.md) is untouched — it declares itself frozen, and a decision record pins it byte-for-byte. **It is generated:** `BACKLOG.md` mirrors live issue titles verbatim.
 
@@ -24662,7 +24662,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - LFM 1.1 §3.6 gains rule 4: an inline-code span in a component's declared data slot (today the list rows of flowchart, hub-spoke and state-chart) belongs to that slot and never renders as a pill, mark, spark or icon. `dist/docs/grammar.json` now lists each component's slots as `dataSlots`, and `spec/conformance/lfm/data-slots.json` pins the rule. The engine already behaved this way; the spec now says so before ratification.
 
-- The Library now keeps a photo as you added it by default: **Keep original** is preselected when you add photos, instead of JPEG. Location and camera details are still removed. A `.lattice` project then carries your originals, and each other export still offers **Smaller file** or **Original quality**. A choice you made before is remembered and still wins.
+- The Library now keeps a photo as you added it by default: **Keep original** is preselected when you add photos, instead of JPEG. Location and camera details are still removed. A `.feybon` project then carries your originals, and each other export still offers **Smaller file** or **Original quality**. A choice you made before is remembered and still wins.
 
 - **Changed: the library marks no longer share one palette.** Trama moved from sienna to brick red with a gold accent, Lente moved from blue to a periwinkle, Suono moved toward emerald, and Cadenza and Vetrina traded the shared amber accent for magenta and violet. The closest two library marks are now 0.068 apart in OKLab instead of 0.027. The demo pages of those libraries carry the new colors.
 - **Fixed: library mark and demo-page colors hold contrast in light and dark.** Veduta's light accent was 2.83:1 on paper, Trama's was 3.0:1 and Fluido's was 2.96:1; every drawn color is now at least 3:1 on both grounds, and the text colors on the demo pages are at least 4.5:1. A new unit test, `test/unit/docs/library-mark-palette.test.js`, keeps it that way.
@@ -24673,7 +24673,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Studio Library: one Import button, the same on every tab.** It takes a package `.zip`, photos, videos and reference files together (and, on a phone, the camera). The Library sorts each file by what it is and opens the matching section: photos open Images, clips open Videos, a package opens Design, reference files open Files, and a mixed batch opens All. The new items sort to the top and wear a ring for a few seconds.
 - **Studio Library: one row of four sections, and a filter button.** All · Design · Media · Files, with a filter button on the right whose menu follows the section: Design offers Themes, Components, Finishes and Motions, and Media offers Images, Videos and where new media goes. A dot on the button shows when the list is narrowed. Everything is sorted by date added, newest first.
-- **Studio Library: packages that came from a `.zip` or `.lattice` file carry an "Imported" tag**, so they read apart from the themes, components and finishes you made in Fabricate. Items saved before this change show no tag.
+- **Studio Library: packages that came from a `.zip` or `.feybon` file carry an "Imported" tag**, so they read apart from the themes, components and finishes you made in Fabricate. Items saved before this change show no tag.
 - **Exported bundle READMEs** now say **Library → Import** instead of **Import .zip**.
 
 - **Changed: the Studio loads about half as much lint code after first paint.** The lint core now
@@ -24746,7 +24746,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Fixed: three theme-import scanners had drifted apart, and the emulator's required whitespace after `@import` — so a minified `@import"indaco"` would have lost its parent there while resolving correctly elsewhere. Latent rather than live (the CLI only reads source-form themes), but the fix had reached one copy and not the others. The `check:ownership` theme gate carried the same `\s+` form and now reads the minified shape correctly too.
 - Removed: `themeImportNames()` from the docs theme fetcher and the emulator's private palette flattener, both replaced by the declared chain — verified byte-for-byte identical to the flattener's output across all 32 palettes.
 
-- **Breaking:** Share → Markdown now downloads the deck source exactly as written. It no longer adds a `<style>` block holding the theme's CSS (about 10 KB, even for a built-in theme), nor the CSS of a saved finish or component. A deck that uses a saved theme, finish or component names it in the `.md`, and the Studio says so: share a Lattice project (`.lattice`) to carry them, or the Marp bundle for Marp.
+- **Breaking:** Share → Markdown now downloads the deck source exactly as written. It no longer adds a `<style>` block holding the theme's CSS (about 10 KB, even for a built-in theme), nor the CSS of a saved finish or component. A deck that uses a saved theme, finish or component names it in the `.md`, and the Studio says so: share a Feybon project (`.feybon`) to carry them, or the Marp bundle for Marp.
 
 - **The overflow and "text too small" markers are now ONE pill, centered against the slide's
   bottom edge.** They used to be two separate flags stacked in the slide's top-right corner,
@@ -24770,7 +24770,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   rather than re-derived. The Fix-Me marker is unaffected: it keeps its bottom-right corner
   and its inset.
 - **New contract markup:** `.marker-rail` wraps the two markers as the last children of every
-  slide (`lib/core/fit-berth.js`). It is engine-emitted, carries `data-lattice-berth`, and is
+  slide (`lib/core/fit-berth.js`). It is engine-emitted, carries `data-feybon-berth`, and is
   excluded from both overflow probes by name — a marker measured as content is a marker that
   manufactures the overflow it reports.
 
@@ -24781,13 +24781,13 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `no-period` no longer trims an ellipsis: a heading that ends `...` keeps its dots.
 - In an Export-to-Marp bundle, `no-pagination`, `silent` and `with-pagination` now set the page number, and `no-period` / `with-period` now set the heading period. Marp's own stylesheet processing removed the rule that hid the page number, so it always showed, and the heading period was never applied. A deck-wide `class:` now also reaches the page numbers of slides that set their own `_class`.
 - New reference page, Switches, lists every switch.
-- **Breaking:** an Export-to-Marp bundle keeps Lattice's deck-wide settings (`class:`, `color-mode:`, `finish:`, `logo:`, …) in ONE settings block directly under the front matter, instead of a hidden copy at the end of the file. Editing the deck's settings after export used to do nothing for every key Marp does not read, and only half of `class: no-progress` landed: Marp drops a deck class on any slide with its own `_class`, so the section rail vanished from some slides and stayed on the rest. The block is read as you edit it in marp-cli, the VS Code preview (unsaved edits included) and VS Code's Export command, and a deck `class:` reaches every slide. A `class:` written in the front matter instead still works, in marp-cli at once and in the VS Code preview once saved. Re-exporting a bundle, or rendering its deck with Lattice, folds the block back into the front matter.
+- **Breaking:** an Export-to-Marp bundle keeps Feybon's deck-wide settings (`class:`, `color-mode:`, `finish:`, `logo:`, …) in ONE settings block directly under the front matter, instead of a hidden copy at the end of the file. Editing the deck's settings after export used to do nothing for every key Marp does not read, and only half of `class: no-progress` landed: Marp drops a deck class on any slide with its own `_class`, so the section rail vanished from some slides and stayed on the rest. The block is read as you edit it in marp-cli, the VS Code preview (unsaved edits included) and VS Code's Export command, and a deck `class:` reaches every slide. A `class:` written in the front matter instead still works, in marp-cli at once and in the VS Code preview once saved. Re-exporting a bundle, or rendering its deck with Feybon, folds the block back into the front matter.
 - An exported bundle always says `marp: true`. A deck with front matter but no `marp: true` exported a bundle that VS Code opened as plain Markdown rather than as slides.
 - A deck-wide `class: no-callout` now also silences the narrated callouts, and a deck-wide `class: no-pagination` no longer leaves a hidden page-number attribute on each slide (an exported player read it).
 - Rendering a deck that uses a retired switch spelling now warns by name with the new spelling (`"finish-none" was renamed to "no-finish"`), including the four that were silent.
-- In an exported Marp bundle, removing `no-pagination` from the settings block after export brings the page numbers back, and a settings block that is hand-edited into the wrong shape is ignored rather than read differently by Lattice and Marp.
+- In an exported Marp bundle, removing `no-pagination` from the settings block after export brings the page numbers back, and a settings block that is hand-edited into the wrong shape is ignored rather than read differently by Feybon and Marp.
 - `with-period` no longer puts a period before a heading's trailing code or math (`Use .npm`).
-- In an exported Marp bundle, a collage, a statement image and a claim-bleed slide now hide their page number, as they do in Lattice, and `mark-asterisks` draws its second cluster. Marp's stylesheet processing removed those rules. Marp draws its page number in the same place as that cluster, so a `mark-asterisks` slide shows no page number in Marp.
+- In an exported Marp bundle, a collage, a statement image and a claim-bleed slide now hide their page number, as they do in Feybon, and `mark-asterisks` draws its second cluster. Marp's stylesheet processing removed those rules. Marp draws its page number in the same place as that cluster, so a `mark-asterisks` slide shows no page number in Marp.
 
 - **math:** a hero equation with no legend now takes the whole slide, centered, instead of sitting in the left column beside an empty half and a divider. The `align-left` / `align-center` / `align-right` and `align-top` / `align-middle` / `align-bottom` modifiers move it, on one slide or deck-wide. With a legend, nothing changes. Demo: `examples/math-bare-equation.md`.
 
@@ -24890,9 +24890,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   (onyx 15.91 → 3.44). Nothing drops below the 3:1 floor, but the light accent is visibly
   quieter than it was.
 
-- Lint now warns on every old directive comment (`<!-- _class: cards -->`, `<!-- _footer: … -->`, …) with `legacy-directive-comment`, and its fix rewrites the whole deck as `<!-- @meta{…} -->` records: the Studio's quick fix and "Fix all", `lint:deck --fix` and `lattice migrate meta` all write the same text, and the slides render the same.
-- `@meta` is the one record spelling. `lattice migrate meta` and the fix now write `<!-- @meta{…} -->` and respell a bare `<!-- {…} -->` record as `@meta`.
-- `lattice migrate meta` now merges a slide's adjacent records into one, as its help always said; the merge had never run.
+- Lint now warns on every old directive comment (`<!-- _class: cards -->`, `<!-- _footer: … -->`, …) with `legacy-directive-comment`, and its fix rewrites the whole deck as `<!-- @meta{…} -->` records: the Studio's quick fix and "Fix all", `lint:deck --fix` and `feybon migrate meta` all write the same text, and the slides render the same.
+- `@meta` is the one record spelling. `feybon migrate meta` and the fix now write `<!-- @meta{…} -->` and respell a bare `<!-- {…} -->` record as `@meta`.
+- `feybon migrate meta` now merges a slide's adjacent records into one, as its help always said; the merge had never run.
 - The Studio editor and the editable sample on each component page complete `<!-- @meta{`: `<!-- @m` offers it, then the fields, then each register's values. The blank-line insert list offers `<!-- @meta{layout=} -->` and `<!-- @meta{} -->` in place of `<!-- _class: -->` and the bare `<!-- {} -->`. Lint fix messages teach the record.
 - `lint:deck --strict`, the pre-commit deck check and the Coach's Contract score do not count the old-comment warnings yet. `lint:deck` lists them once per file. This lasts until the committed decks are converted.
 
@@ -24936,7 +24936,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Changed: the collage lays out about six times faster, with the same layouts.** The collage
   packer moved out of `lib/core/collage-pack.js` into a new workspace library, `@laticent/mosaico`
-  (`docs/src/lib/mosaico`), and Lattice's side of it now lives beside the component in
+  (`docs/src/lib/mosaico`), and Feybon's side of it now lives beside the component in
   `lib/components/imagery/collage/collage.pack.js`. Six photos in free order pack in about 9 ms
   instead of about 58 ms; ordered collages in about 0.4 ms instead of 3.3 ms. Every collage lays
   out exactly as before: a golden file of 4,128 cases pins the output byte for byte to the old
@@ -24954,7 +24954,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   `examples/logo-wall-equal-weight.md`, show it. `@laticent/mosaico` now has both of the users
   its first npm release waits for; the owner triggers that release.
 
-- **Changed: `lib/base/base.table-reflow.css` is written with native CSS nesting; every shipped stylesheet stays flat.** `tools/build-css.js` lowers it, nesting only, so `dist/lattice-min.css`, `dist/styles-min/` and the VS Code sheets are byte-identical and `dist/lattice.css` carries the same 5,605 rules in the same order. The unminified sheets that carry this file (`dist/lattice.css`, `dist/lattice-default.css`, `dist/slides.css`, `dist/marp-kit/lattice.css` and its `dist/styles/` module) no longer repeat its source comments (`dist/lattice.css` is 11.4 KB smaller); read them in the source. When a nested rule starts with `&` under a parent selector list whose selectors differ in specificity, the build refuses it, because splitting the lowered `:is()` would change the cascade. The ownership gates read a nested source flat, and `node tools/css-rule-equiv.js` checks that two stylesheets carry the same style rules and at-rules.
+- **Changed: `lib/base/base.table-reflow.css` is written with native CSS nesting; every shipped stylesheet stays flat.** `tools/build-css.js` lowers it, nesting only, so `dist/feybon-min.css`, `dist/styles-min/` and the VS Code sheets are byte-identical and `dist/feybon.css` carries the same 5,605 rules in the same order. The unminified sheets that carry this file (`dist/feybon.css`, `dist/feybon-default.css`, `dist/slides.css`, `dist/marp-kit/feybon.css` and its `dist/styles/` module) no longer repeat its source comments (`dist/feybon.css` is 11.4 KB smaller); read them in the source. When a nested rule starts with `&` under a parent selector list whose selectors differ in specificity, the build refuses it, because splitting the lowered `:is()` would change the cascade. The ownership gates read a nested source flat, and `node tools/css-rule-equiv.js` checks that two stylesheets carry the same style rules and at-rules.
 
 - **The plugin notes no longer describe the superseded npm contract.** Axis 2 of the plugin-architecture note and §4.10 of the plugin-system note now say what v1 allows an npm plugin to do: render in the locked page only, return a fragment or host-sanitized data, never send code, no `bake`, no Studio or desktop loading. (`engineering/decisions/`)
 
@@ -25070,7 +25070,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Changed: a Studio asset `.zip` is now the package folder.** Exporting a theme,
   component, finish or motion from the Library writes `<name>/<name>.manifest.json`
-  and its files under the names a Lattice repo uses (`<name>.styles.css`,
+  and its files under the names a Feybon repo uses (`<name>.styles.css`,
   `<name>.gallery.md`, `<name>.recipe.json`…), with no `manifest.json` envelope. A
   bundle holds one `<type>/<name>/` folder per asset. Zips exported before this
   change still import.
@@ -25101,7 +25101,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   browser's own `CompressionStream` straight into the PDF. Measured on an 18-page
   deck: Chromium 39.6 s → 4.6 s, Firefox 56.1 s → 5.8 s, WebKit 48.7 s → 6.1 s; a
   56-page deck goes 130.8 s → 14.7 s. Pages are pixel-identical (AE = 0 across 56
-  pages), the file is ~5% smaller, and the PDF now reports Lattice as its producer.
+  pages), the file is ~5% smaller, and the PDF now reports Feybon as its producer.
   Exporting with comments still puts each note on its own slide — and a comment
   containing a parenthesis or a backslash no longer breaks the notes on that page.
 - **Changed: the PDF page-format preference is no longer a speed choice.** "Fast
@@ -25121,12 +25121,12 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `npm run perf:frame:check` (in `docs/`) now measures the Studio's theme or mode restyle and its full preview rewrite as separate budgets beside the typing budget, and fails if a run stops producing either.
 
 - **Changed: the player refuses a document it cannot read, and its prune no longer passes on an
-  empty check.** `assemblePlayer` now throws on a document with no Lattice slides, where it used to
+  empty check.** `assemblePlayer` now throws on a document with no Feybon slides, where it used to
   export a player with zero slides and no warning; the CLI reports "--player assembly failed". The
   prune's computed-style gate refuses when the element it watches is absent, where two empty
-  snapshots used to pass. Its view-cycling is now declared data (`LATTICE_CONNECTOR` in
+  snapshots used to pass. Its view-cycling is now declared data (`FEYBON_CONNECTOR` in
   `lib/export/player-prune.js`), which a reveal.js export used to show that the prune is not
-  Lattice-specific. Lattice exports are unchanged.
+  Feybon-specific. Feybon exports are unchanged.
 
 - The nightly player-contrast sweep now audits the 75 component galleries instead of the 280 `examples/` decks, three at a time (`--concurrency auto`), and on weekdays only the galleries a change since the last green run could have moved (`tools/player-contrast-select.js`; Sunday audits all). A full gallery sweep measured 15 minutes on four cores; the example sweep took 2 hours 2 minutes in CI.
 - `test/oracle/player-contrast.json` is re-keyed to the galleries (44 known findings, blessed from scratch). A sweep over a subset of decks no longer reads the baseline rows of decks it did not open as fixed, and `contrast:player:bless` over a subset rewrites only those decks' rows.
@@ -25141,7 +25141,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   defaults to what the preview shows), and a Mermaid fence inside a blockquote or a deeply indented
   list item draws in the Studio but ships as source from the CLI. Each fix:
   - Both hosts compose the deck sheet from the minified builds the docs site serves
-    (`dist/lattice-min.css`, `dist/themes/<name>-min.css`). The CLI's player CSS gets shorter;
+    (`dist/feybon-min.css`, `dist/themes/<name>-min.css`). The CLI's player CSS gets shorter;
     the rules don't change, and its PDF pages render pixel-identical on the decks checked.
   - The Studio builds its document from the CLI's own scaffold (`lib/export/export-scaffold.js`),
     so its players carry the page-number rule, the deck's `style:` block, and only the texture
@@ -25212,16 +25212,16 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   finish, motion), where it used to pass unseen.
 
 - Mermaid's browser half belongs to the Mermaid plugin now. The diagram pass that draws every ` ```mermaid ` fence in the Studio, the Playground and `--fluid` moved out of `lib/runtime/index.js` into `lib/plugins/mermaid/mermaid.hydrate.js`. The runtime drives it through the plugin registry and no longer names Mermaid in its code. Diagrams draw exactly as before.
-- The plugin model replaces `render.exec.hydrate: "runtime"` with `"pass"` and adds a `highlight` contribution (LPM 0.4-draft). A pass is a `hydrate.js` that exports `createPass(ctx)`, a document pass the runtime bundles and drives. A `highlight.js` exports a highlight.js grammar, which the host registers under the plugin's code fences. Mermaid's stylesheet (`mermaid.styles.css`) and grammar (`mermaid.highlight.js`) moved into the plugin. The stylesheet now sits in the plugin slot of `dist/lattice.css`, after the math and function-plot sheets; no selector of theirs matches Mermaid's output.
+- The plugin model replaces `render.exec.hydrate: "runtime"` with `"pass"` and adds a `highlight` contribution (LPM 0.4-draft). A pass is a `hydrate.js` that exports `createPass(ctx)`, a document pass the runtime bundles and drives. A `highlight.js` exports a highlight.js grammar, which the host registers under the plugin's code fences. Mermaid's stylesheet (`mermaid.styles.css`) and grammar (`mermaid.highlight.js`) moved into the plugin. The stylesheet now sits in the plugin slot of `dist/feybon.css`, after the math and function-plot sheets; no selector of theirs matches Mermaid's output.
 - A CLI bake's context carries only the generic services in `BAKE_SERVICES` (`lib/plugins/host-bake.js`), and `bakeDeck` refuses any other. `diagramTheme` is gone. `paletteReader` replaces it, and Mermaid's bake builds its own theme variables with it. The image-set export's cross-scheme look reads the bake's generic re-bake hook (`state.rebake`) instead of Mermaid's record.
 
-- Mermaid is a plugin now (`lib/plugins/mermaid/`): its ` ```mermaid ` fence is declared by the plugin, and the CLI's diagram bake moved out of `lattice-emulator.js` into the plugin's `mermaid.bake.js`, run by the plugin host before the deck renders. Exports are unchanged: the engine's HTML is byte-identical, and the CLI's HTML for every tracked diagram deck matches `main`.
-- The plugin model gains three contribution points (LPM 0.2-draft): `bake` with `render.exec.bake`, a fence rendered `as: "code"`, and `render.exec.hydrate: "runtime"`. `mermaid` is no longer a host-reserved fence name; `lattice packages new plugin mermaid` is refused because the plugin exists.
+- Mermaid is a plugin now (`lib/plugins/mermaid/`): its ` ```mermaid ` fence is declared by the plugin, and the CLI's diagram bake moved out of `feybon-emulator.js` into the plugin's `mermaid.bake.js`, run by the plugin host before the deck renders. Exports are unchanged: the engine's HTML is byte-identical, and the CLI's HTML for every tracked diagram deck matches `main`.
+- The plugin model gains three contribution points (LPM 0.2-draft): `bake` with `render.exec.bake`, a fence rendered `as: "code"`, and `render.exec.hydrate: "runtime"`. `mermaid` is no longer a host-reserved fence name; `feybon packages new plugin mermaid` is refused because the plugin exists.
 
 - The plugin manifest has one "always on" flag, `embedded: true`. The `meta` plugin, which used to be always on through a separate flag the registry derived from `contributes.meta`, is now embedded like `pills`, and a plugin that contributes `meta` must be embedded.
 - The Studio's Plugins tab lists every embedded plugin on its one quiet line: "Always on: Slide metadata, Pills". The line used to name only Pills, and `meta` had no mention at all.
-- `--disable-plugin=meta` is refused on `lattice export-marp` and on the render CLI (`lattice <deck> -o …`), as `--disable-plugin=pills` already was. It used to be accepted and ignored, so a script that passed it now exits 1. The refusal and the render CLI's help text now name both embedded plugins.
-- `lattice` shell completion no longer offers `pills` as a plugin to disable, matching `meta`, which it already left out.
+- `--disable-plugin=meta` is refused on `feybon export-marp` and on the render CLI (`feybon <deck> -o …`), as `--disable-plugin=pills` already was. It used to be accepted and ignored, so a script that passed it now exits 1. The refusal and the render CLI's help text now name both embedded plugins.
+- `feybon` shell completion no longer offers `pills` as a plugin to disable, matching `meta`, which it already left out.
 
 - The editor's `_class:` autocomplete now completes by position, the way a shell completes a command line. The first word offers only components. Every later word offers only what THAT component accepts: its own variants first, then its family modifiers and the modifier groups as labeled sections, with the finishes last. A modifier already on the line drops out, and so does every other member of an exclusive axis once you pick one (`tone-pass` hides `tone-warn`; `us` hides `world` on a map). A dependent such as `at-tl` appears only after `tint-corner`. A bare space after the component opens no menu, so pressing Enter for the default look never picks a variant by accident. The menu opens on the first letter, or on Ctrl-Space. `_class: dark` still works: once the first word names no component, it completes as the default `content` slide.
 - A modifier is offered only where the slide part it acts on exists. `big-number` has no heading, so it stops offering `rule-none` and `with-period`. `lifted` appears on the components whose cards actually lift, and after `kpi ops` but not plain `kpi`. The table modifiers appear on a table component, or on any slide whose body contains a table. No manifest lists modifiers: each component's surfaces are derived from its anatomy and corrected by a render proof, `npm run check:modifier-effects`, which renders every component with and without each modifier and records what actually changes.
@@ -25283,7 +25283,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   level in: that one overstated the beacon's SCOPE, this one the result INSIDE it.
 - **Changed: the `queue-triage` skill warns that a hook's ✔️ is not proof a job ran.**
   `lefthook` prints an identical green tick for a skipped job and a passing one, and the
-  pre-push integration tier is opt-in behind `LATTICE_FULL_PUSH=1`. PR #2239 cited it as
+  pre-push integration tier is opt-in behind `FEYBON_FULL_PUSH=1`. PR #2239 cited it as
   green from a `✔️ integration-tests (0.01 seconds)` line — a ~4.5-minute render tier cannot
   finish in 10ms — and that claim reached a merged PR body and a pre-merge card. Name where
   a gate ran and sanity-check its duration before citing it (HARD RULE #23).
@@ -25355,7 +25355,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   the most churn. The mechanism is Chrome's tagged-PDF accessibility node IDs (26 bytes across
   `/ID`, `/Headers` and the structure-ID name tree), and every state rasterizes
   pixel-identical.
-- New opt-in bench tier, `npm run bench -- --cli`, times a whole `lattice-emulator.js` render —
+- New opt-in bench tier, `npm run bench -- --cli`, times a whole `feybon-emulator.js` render —
   node boot, browser launch, navigation and PDF encode. Nothing measured that before: every
   other tier drives the engine in-process or calls `page.setContent` in a browser the bench
   itself launched, so a change to the CLI's navigation strategy moved no number in the file at
@@ -25378,7 +25378,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   set is 19% smaller (136.9 MB to 111.1 MB).
 - **The CLI's PDF photo uses Chrome's normal PNG encoder again.** It had used the fast one, which
   made a flat deck's PDF about 2x larger. Tests still use the fast encoder (`node --test`, or
-  `LATTICE_PDF_PHOTO_FAST=1`); the pixels are identical either way.
+  `FEYBON_PDF_PHOTO_FAST=1`); the pixels are identical either way.
 
 - **matrix-2x2 stacks in a narrow box and keeps each quadrant's place.** Below 24em of the content area the 2×2 becomes one column instead of squeezing each quadrant to a word per line, and every stacked card carries a small drawn 2×2 mark with its own cell filled. A portrait or mobile deck's single column carries the same mark. 16:9 slides are unchanged.
 - **redline stacks in a narrow pane.** A `.three-col` redline below 40em of its box, or a `.split` one below 32em, stacks old, new and the rationale in reading order instead of squeezing each column to a word per line. On a slide, a stack that would overflow is held as the grid. Full-width slides are unchanged.
@@ -25423,23 +25423,23 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Each PR that runs the docs build may add up to 2KB of gzipped startup JavaScript to a route, measured against `main` in CI, while the route stays at or under its soft target. Every byte above soft is declared per route (`studio: +N` plus why) in the PR's own file under `docs/route-budget.d/`.
 - The route budget now counts the code a page's scripts import statically, not only the scripts named in its HTML. Home, components and getting-started read 262KB, 167KB and 150KB gzipped instead of 80KB, 81KB and 77KB; their budgets were reset to match.
 
-- **The player runtime and the engine bundle no longer carry the web-reference scanner.** `lattice-runtime-min.js` (the script every exported deck loads) bundled all of `remote-ref.js` for one constant, the blocked-image placeholder, and `sampleName`/`assetName`. Those now come from `media-sources.js`, the leaf the scanner already depended on. Measured with the build's own esbuild settings (`tools/build-runtime.js` minified options) against the merge base: the minified runtime is about 7 to 9 KB gzipped smaller, and about 8 KB gzipped smaller than the same runtime with the scanner's new checks.
+- **The player runtime and the engine bundle no longer carry the web-reference scanner.** `feybon-runtime-min.js` (the script every exported deck loads) bundled all of `remote-ref.js` for one constant, the blocked-image placeholder, and `sampleName`/`assetName`. Those now come from `media-sources.js`, the leaf the scanner already depended on. Measured with the build's own esbuild settings (`tools/build-runtime.js` minified options) against the merge base: the minified runtime is about 7 to 9 KB gzipped smaller, and about 8 KB gzipped smaller than the same runtime with the scanner's new checks.
 
-- **Breaking:** Lattice's sample art moved to one folder, `lib/samples/`, and the files were renamed by kind: `photo-wide.svg`, `portrait-ada.svg`, `logo-acme.svg`, `logo-acme-mark.svg` and `video-poster.svg`. A deck that pointed into the old homes, such as `../lib/components/inventory/team-profile/ada.svg` or `lib/base/_logo/acme-logo.svg`, should now name the picture as `sample:portrait-ada.svg`. A deck saved in the Studio under an old sample name (`ada.svg`, `logo-wall/acme.svg`) keeps working: the site still serves those names.
+- **Breaking:** Feybon's sample art moved to one folder, `lib/samples/`, and the files were renamed by kind: `photo-wide.svg`, `portrait-ada.svg`, `logo-acme.svg`, `logo-acme-mark.svg` and `video-poster.svg`. A deck that pointed into the old homes, such as `../lib/components/inventory/team-profile/ada.svg` or `lib/base/_logo/acme-logo.svg`, should now name the picture as `sample:portrait-ada.svg`. A deck saved in the Studio under an old sample name (`ada.svg`, `logo-wall/acme.svg`) keeps working: the site still serves those names.
 - Adds `sample:<name>`, which names a picture in `lib/samples/`. The CLI reads it from the package wherever the deck sits, and its PDF, HTML, player and Export-to-Marp outputs carry it. The Playground, the Studio and the component pages load the copy the site serves, and the Studio's PDF, PNG, PPTX and player exports carry it too. It works in an image slide, a background, a prose image, a `logo-wall` mark, a `team-profile` portrait, a `video` poster and a deck `logo:`. The Studio's in-browser Export to Marp does not carry it yet, as it carries no local picture today.
 - Fixes sample portraits and logos showing as hatched "web image" placeholders in the Studio and on the component pages. The preview counted the site's own `samples/` folder as a third-party site. A third-party picture is still refused or embedded exactly as before, and an exported file still never fetches anything, from the site or anywhere else.
 - Fixes `logo-wall` marks coming out as stripes in the Studio's HTML player export. The player now embeds each mark's picture.
 - Fixes the Studio's **Add slide** templates for `logo-wall` and `team-profile`, which pointed at `logo-1.svg` … `logo-6.svg` and `portrait.jpg`. None of those files existed, so every inserted slide showed broken images. The templates now show real sample logos and portraits.
 - Fixes a `video` poster and a non-image `![bg]` with a relative path not loading in the website's previews. Both now resolve the way every other picture does.
 
-- **Breaking:** the `lib/` modules that handle a slide's `say:` line no longer call it a caption. For code that deep-imports `@laticent/lattice/lib/*`: `lib/core/resolve-captions.mjs` is now `lib/core/resolve-narration.mjs`, its `frontMatterCaptions` is `frontMatterSayMap`, and `parseNarrationFrontMatter()` returns the map as `.say` instead of `.captions`. In `lib/authoring/notes-core.js`, `captionFromHtml` is `sayLineFromHtml`, `extractSlideCaptions` is `extractSlideSayLines`, `isCaptionComment` is `isSayComment`, `stripCaptionsFromSource` is `stripSayFromSource`, `stripCaptionsFrontMatter` is `stripSayFrontMatter`, `stripChannelsFromSource`'s `captions` option is `say` (the old key throws, so a privacy strip never silently skips the say text), and `slideNoteRecord` returns `say` instead of `caption`. `mergeNarration` (`lib/core/read-along-build.js`) takes `{ sayLines, fmSayMap }` and throws a `TypeError` that names the new keys when it is passed `captions` or `fmCaptions`, so an old call fails at once instead of quietly dropping every override. The rendered output does not change.
+- **Breaking:** the `lib/` modules that handle a slide's `say:` line no longer call it a caption. For code that deep-imports `@laticent/feybon/lib/*`: `lib/core/resolve-captions.mjs` is now `lib/core/resolve-narration.mjs`, its `frontMatterCaptions` is `frontMatterSayMap`, and `parseNarrationFrontMatter()` returns the map as `.say` instead of `.captions`. In `lib/authoring/notes-core.js`, `captionFromHtml` is `sayLineFromHtml`, `extractSlideCaptions` is `extractSlideSayLines`, `isCaptionComment` is `isSayComment`, `stripCaptionsFromSource` is `stripSayFromSource`, `stripCaptionsFrontMatter` is `stripSayFrontMatter`, `stripChannelsFromSource`'s `captions` option is `say` (the old key throws, so a privacy strip never silently skips the say text), and `slideNoteRecord` returns `say` instead of `caption`. `mergeNarration` (`lib/core/read-along-build.js`) takes `{ sayLines, fmSayMap }` and throws a `TypeError` that names the new keys when it is passed `captions` or `fmCaptions`, so an old call fails at once instead of quietly dropping every override. The rendered output does not change.
 - Three CLI messages now say "say" for the spoken line: the `--captions` log line when a split remaps the front-matter `say:` map, the "nothing to narrate" message, and the warning when the Markdown attached to a PDF could not have a note or say comment removed.
 
 - **Breaking:** a slide's spoken line is now `<!-- say: … -->`, and the front-matter map is `say:` (slide number → line). `<!-- caption: … -->` and `captions:` are retired: the engine no longer reads them, `lint:deck` reports them as a `caption-key-retired` error, and the render warns. Rename the key; the value keeps its shape. The key is lowercase only: `<!-- Say: … -->` stays a private speaker note, so a presenter's "Say: …" note-to-self is never published, and `lint:deck` warns (`say-key-case`) in case it was meant to be spoken. "Caption" now means only visible text: the on-screen band, the `.vtt` sidecar and figure captions.
 - **Breaking:** `--strip-captions` is now `--strip-say`. The old flag exits with an error that names the new one. `--captions` (the `.vtt` sidecar) is unchanged. `--strip-say` also removes the retired `<!-- caption: … -->` comments (in any case, as `--strip-captions` did, so a note that starts with `Caption:` goes too) and a top-level `captions:` map from every shipped copy, and prints a line when it does.
 - The Studio's per-slide field is now **Say — what this slide says aloud**, and writes `<!-- say: … -->`. Its help text no longer claims an empty field falls back to the speaker note; it falls back to the generated narration.
 
-- **Changed: `npm run parser:bakeoff:segno` now times the inline dispatcher Lattice ships.**
+- **Changed: `npm run parser:bakeoff:segno` now times the inline dispatcher Feybon ships.**
   The arm compared Segno against the retired pre-Segno kernel and its own copy of the
   dispatcher, so no figure said how fast `lib/core/inline-code-directives.js` is. Every row now
   reports the shipped dispatcher's time per span as well, including the 386 spans written in
@@ -25466,7 +25466,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - Segno's generated parsers read whole CSS, HTML and Markdown files about 1.3x–2x faster (CSS
   112 → 178 MB/s, HTML 117 → 156, Markdown 101 → 207), ahead of postcss's, css-tree's, parse5's
-  and markdown-it's tokenizer layers on Lattice's own files. Trees and errors are unchanged.
+  and markdown-it's tokenizer layers on Feybon's own files. Trees and errors are unchanged.
   `npm run parser:bakeoff:languages` now also races those tokenizers like for like.
 
 - **Segno's generated parsers finish a run over "anything but 1-3 characters" with a cached native search.** A rule such as `noneOf('|\n')` now asks `indexOf` for each stop character and reuses the answer until the cursor passes it, instead of looping per character. The trees are identical; the generated line tokenizer in the deck-pipeline bake-off reads 460 MB/s, up from 315 MB/s on the same machine. `list-text.generated.js` regenerates with the new helpers; the two notation parsers have no such run and change by one blank line.
@@ -25507,7 +25507,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Studio Settings: Color mode, Size and Venue are now the same picker as the rest of the panel, with an Auto row and icons. Venue keeps its "who it is for" line under each room.
 - Studio Settings: the bar, rule, alignment, card-row, corner and fit previews drew as solid squares. The preview chip wrote an empty `background-size`, and that wiped the sizing out of every swatch that uses a `var()` in its background. Each chip now draws its real shape again.
 - Studio Settings: options that pick a position, an alignment, a spacing or a fit action now show an icon from the site's icon set, sized and colored to match the color swatches. Bar and card-rail placement, headline and tag-text alignment, card rows, corners, fit, slide splitting, tag size, venue, logo position and scope, and the image card's placement and density all have one.
-- Studio Settings: options for Lattice's own looks show a small drawing of the result: every stamp shape and tone shape, card tag color and placement, slide size as its aspect ratio, logo color and size, delivery, a level meter for motion speed and pace, and the image card's ink, size and shape. The heading-rule chips draw a heading with its rule beneath, the eyebrow Arrow chip draws a real chevron, Brand bar None draws the hairline it leaves, and the Claim and Sketch chips are easier to see.
+- Studio Settings: options for Feybon's own looks show a small drawing of the result: every stamp shape and tone shape, card tag color and placement, slide size as its aspect ratio, logo color and size, delivery, a level meter for motion speed and pace, and the image card's ink, size and shape. The heading-rule chips draw a heading with its rule beneath, the eyebrow Arrow chip draws a real chevron, Brand bar None draws the hairline it leaves, and the Claim and Sketch chips are easier to see.
 - Studio Settings: the card rail's "follow the bar" value reads "Match bar", and the deck's stamp and tone shape rows record their change under their own names, so a live session can point at them.
 - Studio and site menus: on iPhone and iPad, a tap outside an open picker or menu now closes it. Before, the list stayed open, and tapping another picker opened a second list on top of the first. Every dropdown built on the shared select and menu gets the fix, and a tap outside now only closes the list instead of also pressing whatever was underneath. At phone width, a list wider than its picker no longer runs off the right edge of the screen.
 - Studio: Debug overlay and the Audit panel's "Style judged as" are now the same picker as the rest of Settings, with an Auto row and icons. Debug overlay was a hand-built menu, and the profile picker was a browser `<select>`.
@@ -25607,7 +25607,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - The engine now owns the slide-size registry. Named canvases (`hd`, `story`, `mobile`, …) live in `lib/core/sizes.js` and a deck still selects one with `size:` in front matter. Source stylesheets no longer declare `@size` — the same 14-line table had been duplicated byte-for-byte across 32 palettes plus the base sheet, and the engine parsed it back out of its own CSS comment on every render.
 - **Breaking (theme authors only):** a theme can no longer register or redefine an `@size`. The registered names are the whole vocabulary; a stylesheet that declares `@size` is rejected by `check:ownership`. In-repo themes all declared the identical table, so no deck changes shape — but an out-of-tree theme carrying a custom canvas will now render at that theme's `size:` name only if the name is registered, and otherwise at the `hd` default. A canvas we do not ship is a one-line addition to the registry.
-- Export-to-Marp is unaffected: `@theme` stays in every stylesheet, and the build stamps the `@size` directives Marp reads into `dist/lattice.css`, `dist/lattice-min.css`, `dist/themes/*-min.css`, and the marp-kit. A new `check:ownership` gate fails in both directions — on source CSS that declares `@size`, and on a Marp-facing artifact whose stamp is missing or has drifted.
+- Export-to-Marp is unaffected: `@theme` stays in every stylesheet, and the build stamps the `@size` directives Marp reads into `dist/feybon.css`, `dist/feybon-min.css`, `dist/themes/*-min.css`, and the marp-kit. A new `check:ownership` gate fails in both directions — on source CSS that declares `@size`, and on a Marp-facing artifact whose stamp is missing or has drifted.
 - `lint:deck` derives a deck's adaptive family from the same registry the renderer resolves against, in Node and in the browser alike. It previously fell back to a hand-copied name table in the browser, which a newly registered size slipped past.
 - Fixed: a `size:` value naming an inherited `Object` property (`size: constructor`) resolved to a function instead of a canvas, yielding `NaN` page geometry. Unregistered names now resolve to the `hd` default, and the emulator still rejects a typo'd `size:` before launching Chrome.
 
@@ -25623,7 +25623,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   key and the `spark-*` slide classes work unchanged, and a deck can name it in `plugins: [sparks]`.
   The author's reference moved from `lib/base/base.docs.md` to `lib/plugins/sparks/sparks.docs.md`.
 - **Breaking:** a host that narrows the default plugin set (`createEngine({ plugins: { defaults } })`,
-  `--default-plugins`, `LatticePlayground.setPluginDefaults`) or disables plugins now turns sparks off
+  `--default-plugins`, `FeybonPlayground.setPluginDefaults`) or disables plugins now turns sparks off
   too, unless it lists `sparks`. A spark that is off renders as inline code, like every plugin kind.
 
 - **Breaking:** the spectrum settings are three keys, each named for the thing first and taking one word per axis in any order. `spectrum:` sets the stripe on the slide edge (`spectrum: solid left band`), `card-spectrum:` the stripe on each card (`card-spectrum: solid top`), and `trim-spectrum:` the accent on tables, timelines and rules (`trim-spectrum: mono`). No key follows another: each has its own default (the slide edge rainbow, the cards off, the trim quiet) and names its own style. `spectrum-edge:`, `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:` and `spectrum: on` no longer render. `npm run lint:deck` reports each as an error, and `npm run lint:deck -- --fix` rewrites it: `spectrum: duo` plus `spectrum-edge: left` becomes `spectrum: duo left`, `spectrum-card: auto` and `spectrum-trim: on`, which copied the slide edge, become the style the deck was showing (`spectrum: duo` plus `spectrum-card: auto` becomes `card-spectrum: duo`), and `spectrum-trim: restrained` becomes `trim-spectrum: mono`.
@@ -25634,13 +25634,13 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Changed: "Fix all" in the Studio and the Playground, and `lint:deck --fix`, now run through Squadra's fix driver.** Every fix that does not overlap another applies in one pass, where the old loop applied one fix and re-linted the whole deck after each. The driver never edits inside a code fence, so a fenced example of the wrong form stays as written. It never applies a fix that changes the number of slides or drops the front matter, unless the fix emptied the front matter on purpose. It reverts a fix that does not make its own finding go away. And it keeps going past a fix that cannot apply, where the old loop stopped at the first one. `lint:deck --fix` now prints each fix it refused, with the rule, the slide and the reason.
 
-- The front-matter island: one reader for where a deck's front matter ends and which of its lines are keys (`lib/core/front-matter-island.mjs`). The engine's `parseFrontMatter`, the shared markdown-it kernel, the pane render, the register resolvers, the slide splitter, the deck model, the plugin admission and the `lattice-deck` lint language read it, where each used to carry its own pattern. `lattice-deck` gains an `fm-key` node per front-matter key (name, value and block-scalar body spans, and the key it nests under) and the `deck.settings` and `deck.registers` facts. No tracked deck renders or lints differently.
+- The front-matter island: one reader for where a deck's front matter ends and which of its lines are keys (`lib/core/front-matter-island.mjs`). The engine's `parseFrontMatter`, the shared markdown-it kernel, the pane render, the register resolvers, the slide splitter, the deck model, the plugin admission and the `feybon-deck` lint language read it, where each used to carry its own pattern. `feybon-deck` gains an `fm-key` node per front-matter key (name, value and block-scalar body spans, and the key it nests under) and the `deck.settings` and `deck.registers` facts. No tracked deck renders or lints differently.
 - **Fixed:** a deck whose front matter closes with `---` followed by spaces no longer reads the start of its first slide as deck-wide classes; the engine already ended the front matter there for every other setting.
 - **Fixed:** a Windows (CRLF) deck that opens with two `---` lines is no longer read as having an empty front matter, which made adding a plugin in the Studio drop the author's first slide.
 
 - The `deck` lint ruleset gains its first family: 23 front-matter register rules (`deck/unknown-finish`, `deck/unknown-mode`, `deck/unknown-pace`, the five spectrum dials and the rest of the single-value registers), ported from lint-core and held to it by the reference diff. Nothing reads them yet: lint-core still answers every consumer until the Squadra rewrite's step 5. The vocab bridge now keeps a register's names in their authored order, which the hint and the did-you-mean read.
 
-- The lint-core rewrite's foundation (internal; no deck lints differently yet). `@laticent/squadra` gains a `./runtime` entry that loads only rules the build verified, with no compiler or fixtures (10.7 KB gzipped against 14.6 KB for the whole library), and its Markdown language nests blocks in lists, items, quotes and tables. `@laticent/segno-markdown`'s deck model lists those containers (`model.containers`). Lattice gains the `lattice-deck` language (directives with key and value spans, speaker notes, folded comments), `lintDeck`/`fixDeck`, build-time rule stamps checked by `build:check`, and `npm run squadra:reference-diff`, which holds every migrated rule to lint-core as main has it, run from a git worktree of the commit the branch left main at.
+- The lint-core rewrite's foundation (internal; no deck lints differently yet). `@laticent/squadra` gains a `./runtime` entry that loads only rules the build verified, with no compiler or fixtures (10.7 KB gzipped against 14.6 KB for the whole library), and its Markdown language nests blocks in lists, items, quotes and tables. `@laticent/segno-markdown`'s deck model lists those containers (`model.containers`). Feybon gains the `feybon-deck` language (directives with key and value spans, speaker notes, folded comments), `lintDeck`/`fixDeck`, build-time rule stamps checked by `build:check`, and `npm run squadra:reference-diff`, which holds every migrated rule to lint-core as main has it, run from a git worktree of the commit the branch left main at.
 
 - **The standup and continuation cards now land as a comment on the PR, not only
   in chat.** Their location was never specified: `workflow.md` said "post two
@@ -25672,8 +25672,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   #25's ~10-agent human gate, which otherwise assumes a human is reachable.
   (`engineering/workflow.md` §Post-merge standup)
 
-- The dagre layout engine no longer ships inside `lattice-runtime-min.js`. It is a
-  separate `dist/lattice-dagre-min.js`, fetched only by a page that actually has a
+- The dagre layout engine no longer ships inside `feybon-runtime-min.js`. It is a
+  separate `dist/feybon-dagre-min.js`, fetched only by a page that actually has a
   state chart — the shape Mermaid and the KaTeX provider already use. The runtime
   bundle drops from 243,431 to 216,937 bytes gzipped (−25.9 KiB, −10.9%) for every
   reader, including the ones whose decks have no state chart at all.
@@ -25683,11 +25683,11 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   rather than by asking whether the component is present. All 9 drawn machines in the
   shipped galleries are chains, so none of them pays for a layout that was computed
   and discarded. Rendered output is unchanged — 0 differing pixels across 33 pages.
-- **Consumers embedding `lattice-runtime-min.js` directly:** load
-  `lattice-dagre-min.js` beside it, with a `<script src>` *before* the runtime tag.
+- **Consumers embedding `feybon-runtime-min.js` directly:** load
+  `feybon-dagre-min.js` beside it, with a `<script src>` *before* the runtime tag.
   Without it a state chart still draws, but a branching machine falls back to the
   numbered column; the runtime names the missing file on the console. Decks exported
-  by Lattice carry both automatically.
+  by Feybon carry both automatically.
 
 - **Breaking (visual):** A state-chart state marked `live` now paints blue (info) instead of green, matching gantt: `live` is running work and `done` is finished work, and a chart that paints the status on the state has to tell them apart. The pill vocabulary shared by kanban, progress and slope is unchanged.
 - The state-chart legend shows one chip per color. Words that paint alike share a chip (`on-track · done`), so a key no longer lists two identical green chips.
@@ -25719,7 +25719,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Breaking:** a `_focusSteps` slide is now ONE slide everywhere: one page number, one section, one rail dot. It used to be copied once per step, so a three-step table printed three pages and pushed every later page number up by two. Present walks the steps instead (the Studio, the presenter's Stage window and the exported HTML player): next lights the next target, and entering the slide backward lands on its last step. PDF, PowerPoint, images, the narrated video and the editor preview show the slide at rest, every unit even and nothing lit. For a printed walkthrough, export with `--steps` (or turn on "One page per step" in the Studio's export sheet): each stepping slide prints once per step, and every page keeps the slide's page number. Presenting live to a room carries the step, so everyone following sees the same reveal. `focusSteps` sets one slide only: front matter does not set it, and the bare `<!-- focusSteps: … -->` sets the slide it is on, like `_focusSteps`.
 - `_build` now walks in Present, as `examples/build.md` always promised: entered by next, or jumped to (the rail, the overview, opening Present on it), the slide starts with nothing revealed and each click reveals the next step. Still formats show the whole slide, as before.
-- `lattice <deck> --steps` and the Studio's "One page per step" switch (PDF, PowerPoint, LibreOffice, and "One image per step" for an image set) give each step of a `_build` or `_focusSteps` slide its own page, painted at that step. Every page keeps its slide's page number, and speaker notes and alt text ride on each page. Off by default.
+- `feybon <deck> --steps` and the Studio's "One page per step" switch (PDF, PowerPoint, LibreOffice, and "One image per step" for an image set) give each step of a `_build` or `_focusSteps` slide its own page, painted at that step. Every page keeps its slide's page number, and speaker notes and alt text ride on each page. Off by default.
 - `lint:deck` flags a slide that carries both `_build` and `_focusSteps` (`one-stepping-directive`): a slide takes one stepping directive.
 - `lint:deck` warns when a slide carries a static `_focus` beside `_focusSteps` (`focus-with-steps`): the walk owns the slide's focus, so the static one is ignored.
 - A focused line of code (`_focus: line N`, a `_focusSteps` line walk, or the code block's own `focus=`) is now outlined (one box around a run of adjacent focused lines), and the dimmed lines around it stay readable at 4.5:1, so the whole slide passes WCAG AA. Before, the focused line differed from the dimmed ones by color alone, which did not read as focused on a dark code panel, and the dimmed lines were held only at 3:1.
@@ -25960,11 +25960,11 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The docs site's palette picker gained a test for the one question it asks. `listBasePalettes()` decides which palettes the picker offers, and the edge map it consults has two shapes — the generated one omits root palettes, the manifest builder keeps them with an undefined value — so a predicate written against one of them silently empties the picker under the other. It now routes the question through `themeChain()`, which reconciles both, and `test/unit/theme/base-palette-predicate.test.js` drives the real function with each encoding.
 
 - A theme's name now has one owner: `themes/<name>.manifest.json`. The filename and the `@theme` directive are projections of it, and a new `check:ownership` gate fails if any of the three disagree. They agreed by discipline before, but nothing checked — `themes/foo.css` declaring `@theme bar` would pass every gate and register under a name no picker, manifest, or `@import` referred to.
-- `addThemes()` accepts `{ name, css }` alongside a bare CSS string, on both the engine (`./engine`) and `window.LatticePlayground`. Passing the name is now the contract: every caller in the engine, CLI, and docs already had it and was discarding it, leaving the store to recover it by regex. A second gate keeps new callers in `lib/`, `docs/src/`, `tools/` and the emulator on the object form; it parses a real AST rather than scanning text, so a regex literal or a template can't hide a call site from it.
+- `addThemes()` accepts `{ name, css }` alongside a bare CSS string, on both the engine (`./engine`) and `window.FeybonPlayground`. Passing the name is now the contract: every caller in the engine, CLI, and docs already had it and was discarding it, leaving the store to recover it by regex. A second gate keeps new callers in `lib/`, `docs/src/`, `tools/` and the emulator on the object form; it parses a real AST rather than scanning text, so a regex literal or a template can't hide a call site from it.
 - Fixed: registering a stylesheet with no `@theme` directive scanned the entire buffer before giving up — hundreds of microseconds on a large sheet — and then registered nothing while returning a `false` no caller checked, so the theme vanished and the deck rendered unstyled with no signal. The legacy scan is now bounded to the file header.
 - Fixed: a *named* registration could hit the same silent failure. `add(name, undefined)` discarded the name and scanned it as a stylesheet, and `add(name, null)` returned `true` while storing `null` — leaving `hasTheme(name)` permanently true, disarming the Playground's theme self-heal, while renders came back unstyled. Both now throw.
-- **Breaking (narrow, external consumers only):** the bare-CSS form of `addThemes()` now looks for `@theme` in the first 4096 characters instead of the whole file. Every stylesheet Lattice ships declares it within 1005, so nothing in the package is affected — but a vendored or concatenated sheet carrying a banner longer than that before its directive will no longer register. Pass `{ name, css }` (or move the directive to the header) if you have one.
-- `@theme` deliberately stays in source theme CSS, unlike `@size`: `@laticent/lattice/themes/<name>.css` is a published export documented as a Marp theme file, and Marp throws without the directive.
+- **Breaking (narrow, external consumers only):** the bare-CSS form of `addThemes()` now looks for `@theme` in the first 4096 characters instead of the whole file. Every stylesheet Feybon ships declares it within 1005, so nothing in the package is affected — but a vendored or concatenated sheet carrying a banner longer than that before its directive will no longer register. Pass `{ name, css }` (or move the directive to the header) if you have one.
+- `@theme` deliberately stays in source theme CSS, unlike `@size`: `@laticent/feybon/themes/<name>.css` is a published export documented as a Marp theme file, and Marp throws without the directive.
 
 - `topic`: the current topic's column on the track is now lit as a filled tab in the upper band's own field, capped with a bar in the heading's ink, so the topic named above visibly reaches down into its place in the section. It replaces the thin accent bar, which sat on the spectrum seam and read as part of it. The tab needs no hue, so it also shows on the palettes where `--accent` collapses onto `--border` (onyx, concrete, a11y-achromatopsia, a11y-base).
 - `topic`: the tab has one fixed height for the whole section, so it no longer changes size as the deck moves from one topic slide to the next.
@@ -26011,7 +26011,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Vetrina — a beat says its line before what the line explains.** A `gesture` is the say-point only when it is the beat's only doing: a `say` + `type` + `gesture` beat was typing before it said the line explaining the typing, a `say` + `until` + `gesture` beat held the advance gate — up to ~15s — with no caption on screen at all, and a beat whose `act` threw never showed its caption, because the throw leaves before the gesture block. The caption's own dwell also pins itself visible now, so a drag beat's reading window no longer depends on a side effect of `say()`.
 
 - **Breaking:** a `video` slide names its clip with an `@video{"https://…", title="…", poster=…}` record on a line of its own, from the new `video` plugin. The bullet form (`- https://…`, with `caption` and `poster` bullets) is gone: nothing reads a slide's text into an address any more. `lint:deck --fix` rewrites old slides (`video-bullet`); the shipped decks are migrated. An address holding `=` or `,` must be quoted.
-- A zip plugin's fence now draws on a `video` slide, where the shipped `video` pass used to keep it out. The address comes only from the author's own span at parse time, so a plugin's text cannot become a poster, link or code. The runtime's inline-code mirror skips everything inside `[data-lattice-plugin]`, and the Studio's video overlay and the Reading view take a poster only from the video plugin's own figure (`data-lattice-media="video"`).
+- A zip plugin's fence now draws on a `video` slide, where the shipped `video` pass used to keep it out. The address comes only from the author's own span at parse time, so a plugin's text cannot become a poster, link or code. The runtime's inline-code mirror skips everything inside `[data-feybon-plugin]`, and the Studio's video overlay and the Reading view take a poster only from the video plugin's own figure (`data-feybon-media="video"`).
 - Inline kinds can be `named` (reached only as `@kind{…}`, no sigil) and `address` (resolved on the markdown-it path only, never on the DOM mirror). New lint rules: `video-bullet`, `video-not-alone`, `video-literal`.
 
 - **On desktop, the Studio narrates with the on-device Kokoro voice by default.** The first read starts its download in the background, using the cloud voice when one is connected and captions only when none is. Later reads use the local voice, which is free per clip and works offline. A cloud model you picked yourself still takes precedence. Phones and tablets keep the cloud voice. (`docs/src/playground/voice-model.js`)
@@ -26060,13 +26060,13 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   same way (replaying the merge rather than reading code) and removed four more of the same
   shape: the `**N components · M buckets.**` line in `dist/docs/components.md`, two totals in
   the §0c split-treatment footer, and the font counts in the Marp kit's `README.md` /
-  `NOTICE.md`. Everything else is safe for reasons worth distinguishing — `dist/lattice.css`
+  `NOTICE.md`. Everything else is safe for reasons worth distinguishing — `dist/feybon.css`
   is a concatenation that merges clean *and* correct, while the esbuild bundles and
-  `lattice-min.css` conflict loudly. A new gate replays the merge over the real catalog rather
+  `feybon-min.css` conflict loudly. A new gate replays the merge over the real catalog rather
   than banning a field name, so a future aggregate of any shape fails without anyone having to
   predict it. (`engineering/decisions/2026-08-11-generated-artifact-sweep.md`)
 
-- Removed `lib/authoring/fact-check-core.js`, the unused first half of a deck fact-check feature that was never built. Nothing in Lattice called it; `engineering/decisions/2026-06-16-deck-fact-checking.md` records why it went and how to restore it.
+- Removed `lib/authoring/fact-check-core.js`, the unused first half of a deck fact-check feature that was never built. Nothing in Feybon called it; `engineering/decisions/2026-06-16-deck-fact-checking.md` records why it went and how to restore it.
 
 - **Breaking:** `_focusStyle: pop` is removed. It scaled the target and dropped a shadow past its edge, which moved the layout and was clipped at the stage. `_focusStyle: highlight` does the same job without shifting anything. The lint flags a deck that still says `pop`.
 
@@ -26126,7 +26126,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Breaking:** `lib/core/state-marks.js` no longer exports `LEADING_MARKER_RE` or `LEADING_MARKER_PREFIX_RE`, `lib/core/matrix-grid-cells.js` no longer exports `CELL_MARKER`, and `lib/core/table-row-label.js` no longer exports `MARKER_CELL`. A parser that Segno generates from `lib/core/list-text-grammar.js` now reads leading state markers, matrix-grid cells and `_track`, and decks render as before. To read a marker, call `readLeadingMarker(text)` from the new `lib/core/leading-marker.js` (`{ marker, rest }`) or `leadingMarkerPrefix(text)` (`{ marker, length }`); `isMarkerCell(text)` replaces `MARKER_CELL.test`, and `parseCell` and `parseTrackSpec` keep their signatures.
 
 - **The Playground's Math renderer control is retired.** Nothing in the engine reads
-  `math:` — Lattice types all math with KaTeX — so the control wrote a key no renderer
+  `math:` — Feybon types all math with KaTeX — so the control wrote a key no renderer
   honored. A deck that already carries the key keeps it verbatim; only the control is gone.
 
 - The Studio's four long "Show me" tours (the full walkthrough, the board deck, "It's just Markdown" and the quiet tour) are retired in favor of lessons. "First look" remains as the one tour and is now what "Watch demo" plays.
@@ -26276,7 +26276,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   into one gray.
 - **Fixed: the DEFAULT syntax colors — the ones every deck gets before a theme is chosen.**
   `lib/base/base.tokens.css` shipped Night Owl's `#637777` and `#ff5874`, tuned for Night Owl's
-  panel rather than Lattice's. These matter more than any theme's: the PDF/PPTX/HTML **export
+  panel rather than Feybon's. These matter more than any theme's: the PDF/PPTX/HTML **export
   loads the base after the theme**, so the base's syntax colors are what actually paint in an
   exported deck. On `indaco` that was a comment at 3.06:1 and a literal at 3.71:1 in every exported
   file. Both are now solved against *every* code panel in the corpus — comment `#92a8a8` (worst
@@ -26291,12 +26291,12 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   cannot parse instead of skipping it silently, and fails on a comment/punctuation collapse.
   (`engineering/decisions/2026-08-11-palette-concat-signoff.md` §7)
 
-- **Breaking (visual): a palette's own tokens now win the cascade in an exported deck.** `lattice-emulator.js` built the deck stylesheet with the palette FIRST and the engine bundle second, so the engine's `:root` defaults landed later at equal specificity and overrode the theme — the opposite of what every theme's own `@import 'lattice';` declares, and the opposite of what the Studio, the docs Playground and the engine's own Mermaid token reader have always done. **675 declarations across 28 tokens, on all 32 shipped palettes**, resolved to the engine's value and painted nothing their author wrote, so a deck looked one way in the Playground and another in the PDF it exported. The two sheets are engine-first, palette-last on every path now.
+- **Breaking (visual): a palette's own tokens now win the cascade in an exported deck.** `feybon-emulator.js` built the deck stylesheet with the palette FIRST and the engine bundle second, so the engine's `:root` defaults landed later at equal specificity and overrode the theme — the opposite of what every theme's own `@import 'feybon';` declares, and the opposite of what the Studio, the docs Playground and the engine's own Mermaid token reader have always done. **675 declarations across 28 tokens, on all 32 shipped palettes**, resolved to the engine's value and painted nothing their author wrote, so a deck looked one way in the Playground and another in the PDF it exported. The two sheets are engine-first, palette-last on every path now.
 - **What moves:** the twelve `--hljs-*` syntax colors plus `--code-text` (code panels), the eight `--diagram-*` state tokens (gantt, kanban, Mermaid), `--seq-500` (sequential ramps and word-cloud spectrums), and a short tail of `--on-accent` / `--on-dark-*` / `--seq-pole-*`. The status trio and `--chart-state-*` are **not** in that list: they reach the page through the `:root:root` bump landed separately, whichever order the sheets are concatenated in.
 - **Swept across every palette in both modes before landing:** 64 of 64 theme-modes change at least one slide, and no palette is unaffected. The shape is narrow — 36 of the 38 distinct theme-mode states change exactly one slide, the `code` panel, because every palette curates twelve syntax colors and none of them had ever reached an export. `cuoio` changes more (6 of 10 sample slides in dark mode), being the palette with the most declarations of its own.
 - **Nine tokens stop resolving two different ways in one render.** `--diagram-active`, `--diagram-critical`, `--diagram-done`, `--diagram-note`, `--diagram-today`, their `-mark` companions and `--fail` are read by both the CSS and the Mermaid token map. The baked SVG took the palette's value while the CSS framing it took the engine's, so a gantt bar and the rule around it came from one token name and two different colors.
 - **Fixed: `journey` actor dots were unreadable on `carbone`** — 1.91:1, a shipping AA failure. The dot paints `--on-accent` over a categorical mark, so the engine's white won the cascade and landed on carbone's bright cyan; carbone's own dark ink now paints, at 4.89:1. On `atelier` the same surface moved the other way (4.57 → 3.91), so its light `--on-accent` is lifted `#F0EDE6` → `#FFFEFB` — imperceptible on accent surfaces, where it goes 15.42:1 → 17.28:1.
-- `tools/palette-sweep.js` finds the palette region in an exported deck by an explicit `/* lattice:palette-end */` sentinel rather than by the next stylesheet banner, which no longer follows it.
+- `tools/palette-sweep.js` finds the palette region in an exported deck by an explicit `/* feybon:palette-end */` sentinel rather than by the next stylesheet banner, which no longer follows it.
 
 - **Fixed: `word-cloud spectrum`'s quietest ramp tier fell below WCAG AA.** The
   `>=1.5` weight tier renders below the 18.66px large-text threshold for any
@@ -26317,7 +26317,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   dead at `portrait`.** The probe picked its sample section with
   `className.includes('stats')`, a substring match. At `portrait` the stats slide
   auto-splits into a generated cover plus two native sections, and the cover's class
-  is `content lat-split-cover form split-cover-stats` — so the substring matched the
+  is `content fey-split-cover form split-cover-stats` — so the substring matched the
   cover, which carries no `.cell-stage > ol`, and the probe read `MISSING` off a
   section that was never the stats layout. The real sections resolve `column` /
   `nowrap`, exactly what the gate asserts, so the engine was correct throughout and
@@ -26398,12 +26398,12 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Fixed: a patched-in slide lost the specimen flag's overflow suppression.** A catalog tile is a
   SPECIMEN — a sample the author did not write and cannot fix — so its overflow watcher resolves to
   `off`, and at `off` the runtime deliberately installs "no probe, no observer, no resize handler".
-  Nothing was left to stamp `data-lattice-overflow-marker` on a section that arrived by patch
+  Nothing was left to stamp `data-feybon-overflow-marker` on a section that arrived by patch
   rather than by boot, and that attribute is what the CSS keys the suppression on: measured on the
   pooled gallery, 6 of 10 frames carried no marker after a scroll and never recovered, so an
   overflowing sample painted the loud red authoring ring. The patch site now carries the level
   across the swap. It stamps the article's own `<section>` children rather than
-  `section[data-lattice-slide]`, because that attribute is written by the runtime and is not yet on
+  `section[data-feybon-slide]`, because that attribute is written by the runtime and is not yet on
   the sections a patch inserts — keyed on it, the stamp matched nothing at all.
 
 - **Fixed: every preview frame parsed its own private copy of the 640KB engine stylesheet.**
@@ -26521,7 +26521,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   slide screenshots byte-identical before and after, across all six hoisted sites at two
   geometries, and the player's DOM outside its inlined `<style>` byte-identical too. The
   player's file bytes do change — by exactly 5,060 in each geometry — which is the inlined
-  `lattice.css` and nothing it paints. One result corrects a sentence worth not repeating: the
+  `feybon.css` and nothing it paints. One result corrects a sentence worth not repeating: the
   computed background is **not** identical. The shorthand is two layers (the decoration, plus a
   final layer whose color is the canvas and whose image is `none`) and the longhands are one
   layer plus `background-color`, so all 11 site-by-geometry cells differ 2 layers to 1 while
@@ -26561,7 +26561,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   now re-declared at the pinned scope, verbatim and transitively, so the substitution happens
   where the pin is.
 - **A `_class: dark` accent slide keeps its scheme in both player modes.** The player replaces
-  `light-dark()` with static CSS, which erased Lattice's per-slide scheme pins — so a dark-pinned
+  `light-dark()` with static CSS, which erased Feybon's per-slide scheme pins — so a dark-pinned
   slide viewed in light got light surfaces under `--text-display`, a constant `#FFFFFF`: white ink
   on a white canvas. The pin is re-emitted, `.light`/`.color-light` keep light values in dark, and
   `.print` keeps its own band in both directions — including a `_class: dark` slide inside a
@@ -26628,14 +26628,14 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   an nth-child arm, the entire `--fs-*` type scale on size classes), and at `(0,7,1)` the hoisted
   copy outranked the rule it was read from: `_class: flat` got the lifted card's shadow back,
   and a pill border recolored to a categorical mark — in the DEFAULT light view, no toggle
-  needed. Measured on `dist/lattice.css` + `themes/indaco.css`: 281 of 435 candidate tokens had
+  needed. Measured on `dist/feybon.css` + `themes/indaco.css`: 281 of 435 candidate tokens had
   a declaration outside `:root`. The scan now takes only blocks whose SUBJECT is `:root`
-  (`:root[…] .lattice-bg` does not qualify), and takes the LAST declaration of a token rather
+  (`:root[…] .feybon-bg` does not qualify), and takes the LAST declaration of a token rather
   than the first, as the cascade does — 203 tokens carry more than one.
 - **The prune gate identifies the deck stylesheet by id, not by size.** The dual-mode block
   carries the token body once per scheme scope, so it is not necessarily smaller than the
   PRUNED deck CSS beside it; once it overtook it, the integration gate silently measured the
-  wrong block and went red. It ships as `<style id="lattice-dual-mode">` and is excluded by id,
+  wrong block and went red. It ships as `<style id="feybon-dual-mode">` and is excluded by id,
   the same way the embedded-font block already was.
 - **A diagram that fails to bake now says so on both hosts.** The per-diagram `catch` was
   silent, and an unbaked diagram keeps its `<foreignObject>` — which the sanitizer strips,
@@ -26937,7 +26937,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The deck logo sits on the content plane, not chrome. Its *kind* is chrome — frame furniture rather than author content — but a plane decides what may cover what, and a deck mark must never cover the words. On the chrome plane an off-corner `logo-style: brand` plate (a documented placement) painted over a pull-quote and erased four words; the content plane is where it already painted before the model existed.
 - Status stamps return to `z-index: 100` and the authoring tabs rise to `90`. An earlier cut of the scale ran them at 50 and 40 for tidiness, which put both inside the range decks reach for by habit — a single `<div style="position:absolute;inset:0;z-index:60">` erased a CONFIDENTIAL marking from a delivered PDF. The distance from chrome is a guarantee, not spare room.
 
-- `logo:` front matter now renders on every surface. The engine's injector selected slides by `data-lattice-slide`, an attribute the owned engine never writes, so on the canonical render path it matched nothing — the Studio, the playground and every live preview showed no logo at all, for a relative path, an absolute `https://` URL and a `data:` URI alike. It now selects slides with the shared section walker, so one pass inside the engine serves every render path and the emulator's second, post-stamp pass is gone. Exported artifacts are unchanged: every committed deck that uses `logo:` renders pixel-identical.
+- `logo:` front matter now renders on every surface. The engine's injector selected slides by `data-feybon-slide`, an attribute the owned engine never writes, so on the canonical render path it matched nothing — the Studio, the playground and every live preview showed no logo at all, for a relative path, an absolute `https://` URL and a `data:` URI alike. It now selects slides with the shared section walker, so one pass inside the engine serves every render path and the emulator's second, post-stamp pass is gone. Exported artifacts are unchanged: every committed deck that uses `logo:` renders pixel-identical.
 - An `image` slide carrying `logo:` no longer folds the mark into its `.image-text` panel, which would have duplicated it.
 
 - The Studio no longer flashes its chrome unstyled on reload. Astro appends a page's bundled stylesheet after the page's own head content, which put the render-blocking link 51KB into a 58KB `<head>` — behind a 12.5KB inline `<style>` and a 28KB parser-blocking inline `<script>` — so the browser painted the raw DOM before it knew a stylesheet was pending. A post-build pass now moves each page's stylesheet link as early in `<head>` as it can go without crossing a `<style>`, leaving the cascade byte-for-byte unchanged. Measured in Firefox on the built artifact over a 1.2Mbps/200ms link: first paint 347ms with the stylesheet applied at 3569ms (3.2s unstyled) becomes first paint 723ms with the stylesheet applied at 713ms — paint follows the stylesheet, and the stylesheet itself arrives 2.86s earlier.
@@ -27025,7 +27025,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Fixed:** text on a title, closing, or divider bookend could render in light-canvas ink on the dark field — bold body text measured 1.61:1 against a 3:1 floor, effectively invisible. Those bookends painted `--surface-inverse` without declaring `color-scheme: dark`, so every `light-dark()` token on the slide resolved to its light side and anything the base layer had not named explicitly inherited the wrong ink. The scheme is now declared with the surface, and **re-asserted after the canvas registers**: `section.title` and `section.color-light` are the same specificity and the registers are emitted later, so a deck carrying `color-mode: light` (or a slide written `_class: title light`) otherwise kept the original bug at 1.61:1, with links at 1.20:1.
 - The `split-panel` and `split-compare` dark rails are **not** fixed by that and deliberately keep explicit `--on-dark-*` inks: they are descendants, and `light-dark()` in a custom property resolves where the property is *declared* — on `section` — so a rail flipping its own `color-scheme` inherits ink that has already resolved to the light value. Their remaining un-named inks are pre-existing and logged, not addressed here.
-- **Fixed:** on the CLI/export path, every theme's inline-code ink was being discarded. `--code-inline-fg` had an engine default of `var(--accent)`, and `lattice-emulator.js` composes a render as palette-then-bundle, so the engine's copy landed last and won at equal specificity. Eight themes deepen that ink so the chip clears AA on a *card* rather than only on the canvas; all eight were dropped, and the chip shipped `--accent` at 4.36:1 against a 4.5 floor. (On the packing path — browser runtime, Playground, Studio — `composeCss` inlines the bundle at the theme's `@import`, so the theme already won there.)
+- **Fixed:** on the CLI/export path, every theme's inline-code ink was being discarded. `--code-inline-fg` had an engine default of `var(--accent)`, and `feybon-emulator.js` composes a render as palette-then-bundle, so the engine's copy landed last and won at equal specificity. Eight themes deepen that ink so the chip clears AA on a *card* rather than only on the canvas; all eight were dropped, and the chip shipped `--accent` at 4.36:1 against a 4.5 floor. (On the packing path — browser runtime, Playground, Studio — `composeCss` inlines the bundle at the theme's `@import`, so the theme already won there.)
 - `--code-inline-fg` is now a derived, required token (`lib/theme/derive.js`, `ink` group). It was ink falling back onto `--accent`, an area token held to the 3:1 graphical floor rather than a text contract — the same shape as the `--cat-N-ink` defect. It is repaired against **the chip's own wash** (`0.1·ink + 0.9·surface`, the composite the glyphs actually sit on) rather than the bare card; repairing against the card left five of fourteen palettes deriving a sub-AA chip, indaco among them at 4.38:1.
 - **Fixed:** the `split-compare` rail was missing from the inline-code on-dark rebind list. Latent while the chip rode `--accent`, it became a measurable regression the moment themes' deepened (darker, card-tuned) ink started reaching the page — mustard 3.65:1 → 2.49:1, with six other themes alongside it.
 - Measured on the rendered DOM with `tools/check-slide-contrast.js`: `examples/accent-finishes.md` goes from 14 sub-AA text runs to **0** in `indaco`, and to 0 in `a11y-base`, `indaco-dark`, `mustard`, `onyx` and `cuoio`.
@@ -27130,7 +27130,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   fills `--bg-alt` deepened toward `--surface-inverse` — a surface that tracks whatever
   canvas it is on — but its ink was pinned to the always-light `--on-dark-primary`. On
   a light deck that put 92%-white labels on a mid slate at 1.87:1 against a 3:1 floor,
-  in every palette Lattice ships (31 of 64 palette x scheme pairs). The ink is now
+  in every palette Feybon ships (31 of 64 palette x scheme pairs). The ink is now
   `--text-heading`, which follows the fill: 0 of 64 pairs below AA 4.5:1, worst 5.63:1.
   The print band renders byte-identically (`section.print` already remapped the old
   token to the same value). Dark mode was never the defect and stays far clear of the
@@ -27185,7 +27185,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `--text-muted` was below AA on 44 of 72 palette-mode-surface pairs, worst 2.11:1, while 53 engine-CSS sites painted real text with it — captions, table headers, the CodeMirror gutter and completion detail, the docs chrome. All 36 palette-modes now clear AA on both surfaces.
 - Finish vignette rims (`finish-halo`, `finish-nimbus`) painted in the brand accent instead of a neutral ink. They read `var(--ink, var(--accent))`, and `--ink` was declared nowhere in any palette, so the fallback won on every theme. The rims now read `--text-heading`. Studio-fabricated finishes, the Finish Studio's placement handles and `examples/finish-override.md` carried the same phantom.
 - A highlighted mark in a chart→anima scene took its emphasis stroke from the same phantom `--ink` with no fallback at all, so it resolved to whatever text color it inherited rather than to an emphasis color.
-- The four `a11y-*` palettes inherited `onyx`'s syntax colors for slide code panels — green strings beside red keywords, the red-green axis those palettes exist to avoid. Each now has its own family, spaced on the axes its own condition leaves; worst separation under the condition improves 6x to 8x. These paint on the engine's own composed CSS and on the live slide preview (Studio and docs site). They do NOT reach an emulator-exported PDF: `lattice-emulator.js` loads the base after the theme, so the base's syntax colors win there until that order flips (#1527).
+- The four `a11y-*` palettes inherited `onyx`'s syntax colors for slide code panels — green strings beside red keywords, the red-green axis those palettes exist to avoid. Each now has its own family, spaced on the axes its own condition leaves; worst separation under the condition improves 6x to 8x. These paint on the engine's own composed CSS and on the live slide preview (Studio and docs site). They do NOT reach an emulator-exported PDF: `feybon-emulator.js` loads the base after the theme, so the base's syntax colors win there until that order flips (#1527).
 - The Studio's Markdown deck editor applied no syntax highlighting at all, so deck source rendered as untokenized plain text while both sibling editors highlighted.
 - New `build:check` gates: `checkPhantomTokenReads` (a token read in engine CSS or a slide-bound emitter that no palette declares and nothing writes at render time), `checkMutedTierFloors` (each half of the muted tier against its own floor), and `checkHljsSeparation` (a11y syntax colors measured through a color-vision simulation, not just for contrast).
 - `lib/theme/cvd.js` gained an achromatopsia simulation; it previously modeled only the three dichromacies, so the condition one shipped palette is named for could not be measured.
@@ -27232,7 +27232,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Fixed: a `classDiagram` deck now renders to the same bytes every time.** Mermaid's
   class-node shape builds its box through rough.js on every render and only flattens the
-  wobble afterwards, so a *classic* diagram still read `handDrawnSeed` — which Lattice
+  wobble afterwards, so a *classic* diagram still read `handDrawnSeed` — which Feybon
   emitted only for `look: handDrawn`. rough.js treats the resulting default of `0` as
   "use `Math.random()`", and spends one draw positioning each edge's bezier control
   points along the segment. Both points stay on the straight line between the endpoints,
@@ -27291,7 +27291,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   draws: the model id the predicate reads was already resolved asynchronously, so
   first paint never had the answer to begin with.
 
-- **Breaking: `lattice deck.md out.webp` no longer writes a PDF under the name you asked
+- **Breaking: `feybon deck.md out.webp` no longer writes a PDF under the name you asked
   for — it is a usage error now.** The CLI's extension dispatch handled `.pptx`, `.png`,
   `.zip` and `.html` and fell through to the PDF path for **everything else**, so any
   unrecognized extension exited 0 and left an artifact whose bytes `file(1)` reads as
@@ -27301,7 +27301,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   used to get a mislabeled PDF, which is why this is marked breaking. `.webp` / `.jpeg` /
   `.jpg` are the ones actually asked for — they are supported formats, just as an image
   set — so their refusal prints the command that does the job, with the paths as you typed
-  them: `lattice deck.md out.zip --image-format webp`. An output path with **no**
+  them: `feybon deck.md out.zip --image-format webp`. An output path with **no**
   extension is unaffected and still renders the PDF: that is the sidecar idiom the
   `--player` verifiers use, and nothing is mislabeled when nothing is labeled. The refusal
   runs before Chromium is launched, so a typo costs milliseconds instead of a full render.
@@ -27342,8 +27342,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Fixed: the Studio's live AI-architect E2E scenario can pass again.** Its per-finding "Fix" scenario had become permanently red: the Coach renders that chip only for a SLIDE-scoped finding, and the two-slide deck under test scored 95/100 with a single deck-level one, so the chip could never exist and the spec died on a 30-second locator timeout that looked like a broken AI affordance. The deck now trips a real slide-scoped finding, the spec asserts that finding before reaching for its chip, and the chip locator no longer assumes the model catalog has priced the connected model.
 
-- **Fixed: a rebase no longer blocks the push with a "lattice.css is stale"
-  failure.** `build-css.test.js` compared `dist/lattice.css` on disk against
+- **Fixed: a rebase no longer blocks the push with a "feybon.css is stale"
+  failure.** `build-css.test.js` compared `dist/feybon.css` on disk against
   `bundle()`. Since #1742 gitignored `dist/`, that file is whatever the last
   local build wrote, so the test asserted how recently someone had built rather
   than anything about the source tree — vacuous in CI, which full-builds first,
@@ -27434,7 +27434,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **What the warning claims, precisely.** It never fires for work that ran, for work
   canceled with `clearTimeout`, for an interval that has already ticked, or for the
   engine's own scripts — every `<script>` the export emits now carries
-  `data-lattice-script`, censused twice, so a bootstrap of ours can never be counted as the
+  `data-feybon-script`, censused twice, so a bootstrap of ours can never be counted as the
   deck's (the overflow watcher arms a 2,000 ms race on every deck in the repo). It does
   fire for deck-authored work still outstanding at capture. A plain `.html` export does not
   warn at all: its sidecar keeps the deck's script live, so nothing is lost. Every captured
@@ -27795,7 +27795,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **A hand-edited theme's swatches no longer paint the palette you walked away
   from.** Four surfaces render a saved theme from its `essentials` — the Library
   card's swatch row, the theme picker dot in two places, the Studio drawer — plus
-  the `lattice-asset/1` zip manifest. Those are the *pickers*, and once the CSS is
+  the `feybon-asset/1` zip manifest. Those are the *pickers*, and once the CSS is
   the model they describe a generator that no longer produces the file. The COLORS
   are read back out of the record now. (The Library card's `N essentials` count is
   not fixed and still always reads 10: a token the record does not declare keeps the
@@ -27915,7 +27915,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - No committed deck changes — nothing in the tree numbers a verdict-grid card or nests three deep, and the common "last nested item is prose" card renders identically (32 committed slides checked, 0 differ).
 - **Known, and not addressed here:** the two shapes this unblocks have no card chrome. `verdict-grid.styles.css` and `pricing.styles.css` select `> .cell-stage > ul > li > ul > li` — bullet lists, depth 2 — so a numbered card or a depth-3 criterion now badges *consistently on both paths* but renders unstyled. Closing the divergence and styling the shapes are separate jobs.
 
-- **A `mirrored` row in the Marp fidelity ledger is now attested by RENDERED OUTPUT**, not by a symbol name. The old check asserted that a function of the named shape appeared somewhere in the runtime source — it rendered nothing, compared nothing, and read the source rather than the bundle a preview loads, so it could not fail for the right reason. Each claim now renders a deck through `lib/engine` and the same content through the real `dist/lattice-runtime.js`, and compares. All ten `mirrored` rows are covered. The declared-gap list remains, empty and gated against staleness, so a new row must either get a probe or land there with a reason.
+- **A `mirrored` row in the Marp fidelity ledger is now attested by RENDERED OUTPUT**, not by a symbol name. The old check asserted that a function of the named shape appeared somewhere in the runtime source — it rendered nothing, compared nothing, and read the source rather than the bundle a preview loads, so it could not fail for the right reason. Each claim now renders a deck through `lib/engine` and the same content through the real `dist/feybon-runtime.js`, and compares. All ten `mirrored` rows are covered. The declared-gap list remains, empty and gated against staleness, so a new row must either get a probe or land there with a reason.
 - **Fixed: the verdict-grid and pricing badge mirror dropped the last row of every card.** `transformVerdictGridBadges` assumed the final nested item is body prose and sliced it off; the engine instead tests each item against the state-marker regex. Where a card ends on a marker row — legal markdown that the convention simply does not cover — the engine rendered 6 badges and the runtime printed raw `[x]` / `[-]` markdown to the reader, and a card with one marker and no prose line rendered 3 badges against 0. The runtime now lets the marker decide, exactly as the engine does.
 - A change to `lib/runtime/**` now also selects `test:core` under `affected-tests`, so the attestation written to catch runtime divergence is actually run by the edits it guards against.
 
@@ -27963,7 +27963,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `perf-nightly`'s narrow closer discriminates on the thread's latest firing instead of its create-time body. The body describes the first firing forever, so a harness-failure night followed by a real regression and one clean night closed a live regression.
 
 - The `redline` component's own summary line rendered its example `<ins>`/`<del>` as live elements, so the words "ins" and "del" were eaten out of the sentence on the gallery cover and the rest of the line displayed underlined and struck through — a fake tracked change on the summary of the component about tracked changes. Backticked, matching how every other component's docs refer to a tag.
-- The rendered-slide contrast audit no longer scores screen-reader-only text as ink. The house idiom for it — a 1×1 box with `overflow:hidden` and a zero-area clip — is neither `display:none` nor `visibility:hidden` (either would defeat its purpose), so `.cell-sr-label` and `.lattice-description` were being measured against a backdrop for glyphs the renderer never draws.
+- The rendered-slide contrast audit no longer scores screen-reader-only text as ink. The house idiom for it — a 1×1 box with `overflow:hidden` and a zero-area clip — is neither `display:none` nor `visibility:hidden` (either would defeat its purpose), so `.cell-sr-label` and `.feybon-description` were being measured against a backdrop for glyphs the renderer never draws.
 - Fence scanning now sees a deeply indented fence. A fence inside a list item is indented past CommonMark's three-space top-level cap, so a ```` ```powershell ```` in a list was invisible to the language scan: the Playground never fetched the grammar and the fence stayed monochrome there while the CLI export colored it — the exact cross-surface gap the on-demand grammar loading exists to close.
 - A fence tagged with a JavaScript prototype name (```` ```constructor ````, ```` ```__proto__ ````) no longer resolves to a bogus grammar URL. It injected `<script src=".../hljs/undefined">`, 404'd, and was retried on every render — once per debounced keystroke in the Studio.
 
@@ -28164,7 +28164,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Fixed: the Studio's desktop print document no longer claims it will draw a diagram it
   cannot.** The vector print document is built by the same builder as the live previews and
-  was stamping `data-lattice-diagrams`, which withholds an un-tagged Mermaid fence's ink —
+  was stamping `data-feybon-diagrams`, which withholds an un-tagged Mermaid fence's ink —
   right for a frame a human watches, wrong for a file the author keeps. It takes the same
   opt-out the raster export already did. **This does not change what you see today**: when
   Mermaid fails, an older rule hides the fence in that document either way, so the printed
@@ -28180,7 +28180,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **`CHROME_PATH` now actually selects the browser the renderer launches.** It never did: `detectChromeExecutable()` read `PUPPETEER_EXECUTABLE_PATH`, then puppeteer's cache, then `which` — while the SessionStart hook, `AGENTS.md`, `engineering/gotchas/ci.md`, `design/skills/deck.md`, `README.md`, `engineering/pipeline.md` and `test/benchmark/engine-bench.mjs` all set or documented `CHROME_PATH` as the way to fix "no browser". Measured both directions: `CHROME_PATH=/nonexistent/chrome` rendered a deck fine, and with the puppeteer cache made undiscoverable a *correct* `CHROME_PATH` failed while `PUPPETEER_EXECUTABLE_PATH` to the same file rendered. The variable looked load-bearing on every machine that already worked and did nothing on the one machine that did not.
 - The two variables are deliberately not symmetric. `PUPPETEER_EXECUTABLE_PATH` stays first and unconditional — a pin that quietly renders on a different browser is worse than one that fails, and `overflow-nightly.yml` pins a specific Chromium precisely so its baseline stays comparable. `CHROME_PATH` is accepted only when it names a file the process may execute, so a stale or decorative value falls through to the cache scan instead of becoming a new render failure. Existence alone is not enough: `/Applications/Google Chrome.app` is a directory, a non-executable file is just as unlaunchable, and both reach puppeteer as `spawn … EACCES`.
-- **Every puppeteer-cache resolver in the tree now picks the same build — the newest.** Ten shell sites resolved it with `ls … | head -1`, which picks the *oldest*, while both JavaScript resolvers sort newest-first. That disagreement was harmless only while `CHROME_PATH` was inert; the moment it reached the renderer, a cache holding two builds would have silently moved every sandbox render, the `LATTICE_FULL_PUSH=1` pre-push tier and `npm run bench` onto an older Chromium than the one before. All ten are now `sort -V | tail -1`.
+- **Every puppeteer-cache resolver in the tree now picks the same build — the newest.** Ten shell sites resolved it with `ls … | head -1`, which picks the *oldest*, while both JavaScript resolvers sort newest-first. That disagreement was harmless only while `CHROME_PATH` was inert; the moment it reached the renderer, a cache holding two builds would have silently moved every sandbox render, the `FEYBON_FULL_PUSH=1` pre-push tier and `npm run bench` onto an older Chromium than the one before. All ten are now `sort -V | tail -1`.
 - **Fixed:** `engineering/gotchas/ci.md` blamed browser auto-detection for not knowing about the puppeteer cache. The owned emulator scans that cache itself, so the entry's own "removable when the launcher adds puppeteer-cache discovery" exit had already been met. That half is true of marp-cli, not of the owned engine.
 - **Fixed:** `engineering/pipeline.md` and the resolver's own comment described the cache scan as `$HOME/.cache/puppeteer`. It also walks every `/home/<user>/.cache/puppeteer` regardless of `HOME` — which is why overriding `HOME` does not isolate it, and why a test that tried to was a no-op on CI.
 
@@ -28627,7 +28627,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **The whole emitted dark block is NOT `:where()`-free, and an earlier draft of the bullet
   above claimed it was.** `hoistRuleLightDark` copies each source rule's selector verbatim,
   so any `:where()` an author or the engine sheet wrote reaches the scoped copy — 55 of them
-  over `dist/lattice.css` on this branch (`themeDualMode(dist/lattice.css).darkBlock`; the
+  over `dist/feybon.css` on this branch (`themeDualMode(dist/feybon.css).darkBlock`; the
   count moves with the bundle, so it is quoted with its base rather than as a constant). By
   the same argument the block's own docblock makes, those are exposed: the base rule reads
   `prop: var(--lp-ld-N, <light arm>)`, so an engine that drops the scoped copy freezes the
@@ -28724,7 +28724,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   scroll left them describing where the host used to be. The handler is rAF-coalesced and compares
   the seated geometry before it writes, so a scroll of a host that already spans the window — the
   common case — does no layout work at all. Registered only under `bounds: 'host'`, which no shipped
-  Lattice tour uses today: this closes a library-API limit rather than a Studio defect.
+  Feybon tour uses today: this closes a library-API limit rather than a Studio defect.
 
 - **Fixed: `build:check` no longer claims to have checked artifacts it skipped.** It runs
   with `--exclude-uncommitted`, so the 28 built-not-committed artifacts (`dist/`, the
@@ -28743,7 +28743,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Fixed: the page number is one mark on every frame, not two chosen by the frame's kind.**
   A chrome-hosting frame (`minimal`, `standard`) drew it as a real
-  `<span class="lat-pagination">` in its footer Cell; the other nine — every sovereign frame —
+  `<span class="fey-pagination">` in its footer Cell; the other nine — every sovereign frame —
   fell back to the `section::after` pagination pseudo. Different box models, different styling
   surfaces, and nothing in the source or on the slide told an author which they had. A
   pagination Tile (`lib/forms/tile/pagination`) now mints the real element on every paginated
@@ -28854,7 +28854,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **The range and rank rules no longer claim tokens that are not ranges or ranks.** Both spellings of a range multiplier (`2-3x`, `2-3×`) now read the same way. Both shipped too wide inside this same change set and a pre-merge review caught them on real decks. A hyphenated legal citation was renumbered — `§22-1201` narrated as "section twenty-two to one thousand two hundred one", a section the slide does not show, on seven decks including the legal component's own gallery. A hyphen now needs a unit (currency, magnitude, percent, multiplier) to read as a range; an en dash still reads as one on its own, so `$1.2–1.4B`, `50-60%` and `2-3x` are unaffected while `2026-09`, `555-1234` and `9-5` are left alone. Separately, an all-digit hex color read as a rank (`#000000` → "number zero"), so the two hex lengths — exactly three or six digits — are refused.
 - **A very large integer reads its digits rather than an exponent's letters.** `toFixed(0)` is itself exponential at or above 10²¹, so the fallback spoke "one e + two one".
 - **The direction dedup stops at a sentence boundary.** "We are up. +18% YoY." is two sentences and the second one's sign is not a duplicate — the caption track and the plain-text render disagreed on exactly that input.
-- **A `:::tint` suffix no longer hides a state transition.** A tinted transition matched neither the narrator nor its suppression filter, so a chart read half its transitions by name and the other half as raw `accept => 3:::state-pass-hue` glyphs. (The tint is Lattice’s own state-chart channel, written *after* the closing backtick — an earlier attempt at this looked for it inside the backticks, which is Mermaid’s unrelated `:::className` shape, and was therefore a no-op on every deck that ships one.)
+- **A `:::tint` suffix no longer hides a state transition.** A tinted transition matched neither the narrator nor its suppression filter, so a chart read half its transitions by name and the other half as raw `accept => 3:::state-pass-hue` glyphs. (The tint is Feybon’s own state-chart channel, written *after* the closing backtick — an earlier attempt at this looked for it inside the backticks, which is Mermaid’s unrelated `:::className` shape, and was therefore a no-op on every deck that ships one.)
 - **An unresolved transition is read rather than dropped.** The suppression filter removed every transition-shaped line, including one whose target does not exist — which the slide still renders as `typo => 9 (unresolved)`. It is spoken again.
 - **Journey mood mirrors the chart's own clamp**, so narration cannot state a score the picture does not plot: `:99` reads five, `:0` reads one, `:4x` reads four, and a bare `@` is ignored instead of producing an empty actor.
 
@@ -28911,7 +28911,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Fixed: markup an author writes themselves is no longer mistaken for a slide
   under `--read`.** The engine passes raw HTML through unescaped, so a deck that
-  teaches slide markup — by pasting a bare `<section data-lattice-slide>`, or the whole
+  teaches slide markup — by pasting a bare `<section data-feybon-slide>`, or the whole
   `<main id="deck">` export scaffold — had that example projected twice, once inside its
   real slide and once as a phantom slide with its own table-of-contents row, which is
   the double copy the flag exists to prevent. `--read` now resolves the real slide
@@ -29059,7 +29059,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **An accent cover under `accent` gets its ground back, which was the accessibility half.** A cover keeps `color: var(--on-accent)`; losing the accent ground under `section.accent.dark` left dark ink on a dark ground. Measured, indaco: `decision-cover dark accent` went from `rgb(0,29,51)` to `rgb(130,200,229)` — the same 1.52:1 → 6.10:1 defect #2293 fixed one rule over.
 - **`--fin-canvas` loses every register exclusion it carried.** Nine arms in `base.finish.css` each carried `:not(:where(.dark:is(.accent, .spectrum-off, .spectrum-edge-left, .spectrum-edge-right, .spectrum-edge-bottom, .spectrum-edge-off)))`, mirroring rules that no longer repaint anything. What is left is `:not(.print)`, and only on the frames that genuinely lose the surface to print. The trackless `topic` arm carries no condition at all. `finish-canvas-contract.test.js`'s `REGISTERS` list is now empty, and that emptiness is the assertion.
 - **`divider` under print is consistent with `title` and `closing` now, and that is a visible change.** Its print exclusion used to be conditional (`.print:not(.spectrum-off):not(.spectrum-edge-off)`) because the spectrum carve-outs restated `--surface-inverse` and so survived print. They restate nothing now, so a printed divider takes the print ground whatever the spectrum register says — which is what a printed title and closing already did.
-- **These rules clear the whole bar — four longhands, not one.** A first cut declared only `background-image: none` and argued the geometry longhands were inert with no image to apply to. They are inert only while nothing else supplies an image, and something else can: a deck carries `<style>`, a theme is a stylesheet, and `dist/marp-kit/lattice.css` ships these rules to renderers we do not control. Measured with an author rule setting a full-bleed `background-image` on the section, `divider dark spectrum-off` rendered it as a **3.75px vertical rail** and `content dark spectrum-off` as a **1px strip**. `background-position`, `-size` and `-repeat` are reset with the image now; `background-color` is the one longhand left alone, which is the whole point. Found by the HARD RULE #25 checker.
+- **These rules clear the whole bar — four longhands, not one.** A first cut declared only `background-image: none` and argued the geometry longhands were inert with no image to apply to. They are inert only while nothing else supplies an image, and something else can: a deck carries `<style>`, a theme is a stylesheet, and `dist/marp-kit/feybon.css` ships these rules to renderers we do not control. Measured with an author rule setting a full-bleed `background-image` on the section, `divider dark spectrum-off` rendered it as a **3.75px vertical rail** and `content dark spectrum-off` as a **1px strip**. `background-position`, `-size` and `-repeat` are reset with the image now; `background-color` is the one longhand left alone, which is the whole point. Found by the HARD RULE #25 checker.
 - Gated by the same 60,263-cell computed-value cross as #2294, plus `spectrum-shorthand-safety.test.js`, which now pins `section.accent.dark` as a rule that declares a stripe and **no** canvas — the stronger form of #1528's guarantee, since a rule with no canvas cannot lose one. Two mutants die: re-adding the canvas line, and restoring either `background:` shorthand.
 
 - **A split cover's eyebrow clears AA.** All six covers set `opacity: 0.85` on `var(--on-accent)`, which over a **light** accent lands at **4.40:1** — just under the 4.5 floor, and the `--player` HTML export's light toggle is where a reader meets it. The opacity is gone; the demotion is carried by size and tracking, which is what `base.tokens.css` prescribes for this exact case ("if you need a quieter label here, spend size or weight, not alpha" — seven of the fourteen palettes are sub-AA on the 70% `--on-accent-secondary` tier, so the obvious token swap would have been worse).
@@ -29069,7 +29069,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Not fixed here, and filed:** *any* paragraph containing exactly one inline-code span is styled as a subtitle, because `:only-child` counts element children and ignores text nodes — so `<p>The <code>background:</code> shorthand clears every longhand.</p>` matches `section h2 + p:has(> code:only-child)` and takes `--text-secondary`, a light-canvas ink, onto a dark panel. Measured at **1.65:1** on a `topic` slide. The rule's own comment says "a paragraph whose only child is an inline code span", so the selector does not express the intent it documents. Tracked as #2308.
 
 - **A finish composites against the surface the slide paints in every mode, not only under `dark`.** #2293 re-pointed `--fin-canvas` at a frame's own canvas, but scoped the accent-cover half to `.dark` because that is the mode it had broken. A cover paints `var(--accent)` in every mode, so the light, `color-light`, `color-system` and print rows carried the same mismatch all along — and the cross **pinned them by name**, which certifies a defect rather than recording it. The pin is gone and the pinned set is empty.
-- **`lat-split-cover` joins the list, and it was wrong in all six modes.** It needs no entry in `base.modifiers.css`'s dark exemption — it is declared ~2,200 lines after that rule and already wins at equal specificity — but nothing about source order makes `--fin-canvas` follow it, so the shared split cover every plain-pagination layout gets had never been named.
+- **`fey-split-cover` joins the list, and it was wrong in all six modes.** It needs no entry in `base.modifiers.css`'s dark exemption — it is declared ~2,200 lines after that rule and already wins at equal specificity — but nothing about source order makes `--fin-canvas` follow it, so the shared split cover every plain-pagination layout gets had never been named.
 - **Print gets its own arm, keyed on the role stamp the de-flood is keyed on.** `section.print[data-split-role="cover"]` repaints a split cover's accent field with the bookends' framed panel, so a printed cover is `rgb(236,236,236)` while `--fin-canvas` was white. The mirror carries no frame class for the same reason the painter does not: the stamp lands on every cover the splitter emits.
 - **Two canvases nothing had ever measured.** `section.split-panel-cover:is([data-split-mods~="cat-N"])` paints `var(--panel-fill)` and the `image`/`scene` gallery, spotlight and statement compositions paint the matte (`var(--bg-alt)` through `--img-matte`/`--scene-matte`). Both are gated on an **attribute**, and every derivation in the cross walked `ClassSelector` nodes — so 40 imagery rows and the whole category-tint family were invisible to it. Measured, indaco: `image gallery` is `rgb(242,245,250)` on a light deck, `rgb(0,40,71)` under dark and `rgb(245,245,245)` under print, against a `--fin-canvas` of white in all three.
 - **The cross grew a subject-attribute axis**, derived from the built bundle the way the modifier list is: any attribute selector in a section-subject painting rule becomes an axis value, crossed against every canvas mode and register with and without `dark`. It takes the cross from 48,636 cells to 60,263 — 11,627 rows, +24%, +1.7s. It refuses an attribute it cannot turn into a probe, proves each built probe matches the selector it came from in the browser, and proves the `[class…]` selectors it declines are reached by the class axis instead.
@@ -29114,8 +29114,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - Restoring a workspace backup whose `workspace.json` has a wrong type inside (for example `"chats": null`) now refuses with a message that names the file and the field, and says nothing was changed, instead of "Cannot read properties of null (reading 'welcome')".
 
-- `lattice` now warns when a theme or component Lattice ships hides an installed package of the same name, at render time and in `lattice packages list`, with the fix (re-add it and it installs as `<name>-custom`).
-- A zip that understates an entry's size is stopped at the 64 MB cap while it inflates, in the Studio's imports and in `lattice packages add`, instead of after the whole entry has inflated.
+- `feybon` now warns when a theme or component Feybon ships hides an installed package of the same name, at render time and in `feybon packages list`, with the fix (re-add it and it installs as `<name>-custom`).
+- A zip that understates an entry's size is stopped at the 64 MB cap while it inflates, in the Studio's imports and in `feybon packages add`, instead of after the whole entry has inflated.
 - Importing a component under a shipped name now also renames selectors written with CSS escapes (`.\6b pi` for `.kpi`).
 
 - **Fixed: Mermaid labels fit their boxes on a plain slide.** A flowchart, class, state, ER,
@@ -29201,9 +29201,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The Studio's Present **Guide** now points at the slide when an authored `<!-- caption: -->` says the slide in other words. Before, it matched the spoken sentence only as exact text, so a caption like "First, we announce to customers in November with twelve months' notice." found nothing on the list item "Announce — November, with twelve months' notice…" and the pointer hid. A new paraphrase tier scores each block, and each chart mark's declared name and value, by the content words it shares with the sentence. It refuses to guess on a weak match or on a tie between unrelated blocks. On the Q3 board fixture, cues that resolve went from 37 of 63 to 52 of 63.
 - The Guide's hand now **holds still** through a sentence that names nothing on the slide ("Thank you.", "No."). Before, it blinked out and came back between two gestures on the same slide.
 
-- `lattice video deck.md`, `--captions`, Present and the Studio's narrated export now say the same sentences for a `glossary: auto` deck. The Studio used to drop its component-aware narration for the whole deck because of the one extra glossary slide and read the raw markdown instead, so dividers, tables and quotes were worded differently from the CLI's (8 of 17 slides on the Q3 fixture). The glossary slide is now silent on every path, including the Studio's "Captions (.vtt)" download, and the closing line is checked against the last slide you wrote rather than the glossary. A deck whose clips were stored before this change re-voices those slides once.
+- `feybon video deck.md`, `--captions`, Present and the Studio's narrated export now say the same sentences for a `glossary: auto` deck. The Studio used to drop its component-aware narration for the whole deck because of the one extra glossary slide and read the raw markdown instead, so dividers, tables and quotes were worded differently from the CLI's (8 of 17 slides on the Q3 fixture). The glossary slide is now silent on every path, including the Studio's "Captions (.vtt)" download, and the closing line is checked against the last slide you wrote rather than the glossary. A deck whose clips were stored before this change re-voices those slides once.
 
-- A narrated webpage export no longer drifts off its own timing when a spoken sentence runs longer than its estimate. The player waited 4 ms (the browser's minimum for a deeply nested timer) where the layout said 0, so every later slide arrived 4 ms late per such sentence. `lattice video` refused some exports because of it ("the slides did not arrive on the frames the layout gives them"), including the tone-voiced Q3 fixture.
+- A narrated webpage export no longer drifts off its own timing when a spoken sentence runs longer than its estimate. The player waited 4 ms (the browser's minimum for a deeply nested timer) where the layout said 0, so every later slide arrived 4 ms late per such sentence. `feybon video` refused some exports because of it ("the slides did not arrive on the frames the layout gives them"), including the tone-voiced Q3 fixture.
 
 - **Present's caption no longer lights a sentence before Kokoro speaks it.** Kokoro starts every
   clip with about 0.3 s of near-silence, and Present started each caption when the clip started.
@@ -29218,7 +29218,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - A chart key sizes its value column to the values it holds. The column was sized for a number ("100%") and right-anchored, so a text value ran left across its own row's name: on five pages of `examples/global-south.md`, a `map highlight` key printed "Caribbean / Central America" over "Global South — North America". The column now grows to its widest value and wraps past about 11 characters. A key whose values are all 5 characters or fewer keeps the old column and renders exactly as before.
 
-- Export to Marp no longer puts a panes deck's markers (`pane: list`, `panes: 35/65`) in the presenter's speaker notes. Marp cannot place two components side by side, so each panes slide exports as its two panes' content, stacked, and looks exactly as it did. Lattice splits some panes slides into one slide per pane; Marp keeps those as one slide. The markers are gone from the exported `.md`, so opening it in Lattice again gives stacked content, not panes. Keep your original deck to go on editing the layout.
+- Export to Marp no longer puts a panes deck's markers (`pane: list`, `panes: 35/65`) in the presenter's speaker notes. Marp cannot place two components side by side, so each panes slide exports as its two panes' content, stacked, and looks exactly as it did. Feybon splits some panes slides into one slide per pane; Marp keeps those as one slide. The markers are gone from the exported `.md`, so opening it in Feybon again gives stacked content, not panes. Keep your original deck to go on editing the layout.
 - The Studio no longer shows a tooling comment such as `<!-- markdownlint-capture -->` as a slide's speaker note, matching the engine.
 
 - A left-to-right Mermaid flowchart in a tall pane now flows top to bottom, as it does on a portrait slide, in both the exported PDF and the live preview. Before, it stayed wide and its labels shrank to about a third of a full slide's. A 35% pane is tall only under a bare headline: an eyebrow, a subtitle or a Key Insight leaves it square or wide, and the flowchart keeps your direction there.
@@ -29261,7 +29261,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   clock and the Stage pill were keyed on those nodes rather than on the Stage being open. The
   clock went blank for a frame and re-zeroed on every palette, lens or mode change.
 
-- **The approval prompt for a code package names the right fix when AppArmor turns the OS sandbox off.** On Ubuntu 23.10 and later, AppArmor stops an ordinary user's Chrome from starting its sandbox, and the prompt told them to set `CHROME_PATH`, which cannot help. It now says AppArmor is the cause and names the two fixes: an AppArmor profile for the browser, or the `kernel.apparmor_restrict_unprivileged_userns` sysctl. Inside a container (a seccomp filter on Lattice and on the container's first process), it names the container's seccomp profile instead: Docker's default profile is what blocks the sandbox there. Each render's warning gives the same remedy, and the other OFF cases each get their own. On macOS and Windows, where the sandbox is the platform's default, a render no longer prints that line as a warning.
+- **The approval prompt for a code package names the right fix when AppArmor turns the OS sandbox off.** On Ubuntu 23.10 and later, AppArmor stops an ordinary user's Chrome from starting its sandbox, and the prompt told them to set `CHROME_PATH`, which cannot help. It now says AppArmor is the cause and names the two fixes: an AppArmor profile for the browser, or the `kernel.apparmor_restrict_unprivileged_userns` sysctl. Inside a container (a seccomp filter on Feybon and on the container's first process), it names the container's seccomp profile instead: Docker's default profile is what blocks the sandbox there. Each render's warning gives the same remedy, and the other OFF cases each get their own. On macOS and Windows, where the sandbox is the platform's default, a render no longer prints that line as a warning.
 
 - A stats or kpi slide's line typed after its stat list (a `*Source: …*` note followed by a key insight) now reaches Read · Article and the narration, after the stats. Both dropped it before.
 - The Studio's first load no longer holds an image slide blank while its photo loads. The preview appears as soon as its fonts are in, showing the photo's placeholder with the slide's text held back until the photo's size is known; before, the whole slide stayed hidden for up to 4 s.
@@ -29302,12 +29302,12 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   on-device voice makes no network request, so the export's refusal now names the real cause:
   the voice is too slow on this device.
 
-- A `say:` line written with Markdown (`<!-- say: … **It costs more.** -->`, or a front-matter `say:` entry) now shows and speaks its words without the markup. Present's caption band, the exported player, `lattice video` and the `.vtt` used to show the asterisks. Bold, italics, code spans, strikethrough and links are all read as their text, and a `*` or `_` that is not emphasis, such as `2 * 3` or `snake_case`, is left alone.
+- A `say:` line written with Markdown (`<!-- say: … **It costs more.** -->`, or a front-matter `say:` entry) now shows and speaks its words without the markup. Present's caption band, the exported player, `feybon video` and the `.vtt` used to show the asterisks. Bold, italics, code spans, strikethrough and links are all read as their text, and a `*` or `_` that is not emphasis, such as `2 * 3` or `snake_case`, is left alone.
 
 - The shared PDF writer (the CLI's PDF export since #2404, not yet released) keeps underlines and strikethroughs. It hid each drawn word by its fill color, and Chrome paints a default-colored decoration with that fill, so the line vanished with the text: a `compare-prose rejected` or `decision` slide showed the rejected option's tag unstruck. The writer now pins each decoration's color before it photographs the slide, so the line stays exactly where the browser drew it.
 - The Studio preview numbers a `glossary: auto` deck's slides as its PDF does. The appended glossary slide made the whole-deck render one section longer than the editor's slide count, so the preview fell back to rendering each slide alone, and every slide read "1".
 
-- **A moved `--html`, `--fluid`, `--read` or `--player` export sets its math in KaTeX again.** The CLI page linked KaTeX's stylesheet by its `file://` path in the exporting machine's `node_modules`, so a copy opened anywhere else lost all 20 KaTeX faces and showed the math in Times — a small integral, bare delimiters. A deck that renders math now carries the sheet inline with its faces as `data:` URIs (the player keeps only the faces the deck paints, subset to the glyphs it uses), and a deck without math carries no KaTeX at all. The PDF exports are byte-identical for a standard install (checked on the math and KPI galleries, light and dark); where KaTeX is installed outside Lattice's own package (a hoisted install), the PDF now draws its math as vector text instead of leaving it in the photo layer.
+- **A moved `--html`, `--fluid`, `--read` or `--player` export sets its math in KaTeX again.** The CLI page linked KaTeX's stylesheet by its `file://` path in the exporting machine's `node_modules`, so a copy opened anywhere else lost all 20 KaTeX faces and showed the math in Times — a small integral, bare delimiters. A deck that renders math now carries the sheet inline with its faces as `data:` URIs (the player keeps only the faces the deck paints, subset to the glyphs it uses), and a deck without math carries no KaTeX at all. The PDF exports are byte-identical for a standard install (checked on the math and KPI galleries, light and dark); where KaTeX is installed outside Feybon's own package (a hoisted install), the PDF now draws its math as vector text instead of leaving it in the photo layer.
 
 - **Fixed: the overflow tag no longer sits on a framed finish's keyline.** On a slide that
   overflows, the "Content clipped" tag (and the author's "Overflows" tag) sits in the strip
@@ -29355,7 +29355,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   slide with no verdict no longer ends its run on a near-empty page that held only that stray
   number.
 
-- **`npm ci` builds Lattice on Windows.** The `prepare` step was a shell one-liner that cmd.exe could not run, so a Windows checkout started with no `dist/` and every render failed with "layout CSS not found". It is now `tools/prepare.js`, and the build steps that failed on Windows (the esbuild and tsc calls, the anatomy catalog's console encoding and CRLF output, the CLI bundle's entry path, the agent kit's `import()` of a Windows path) run there.
+- **`npm ci` builds Feybon on Windows.** The `prepare` step was a shell one-liner that cmd.exe could not run, so a Windows checkout started with no `dist/` and every render failed with "layout CSS not found". It is now `tools/prepare.js`, and the build steps that failed on Windows (the esbuild and tsc calls, the anatomy catalog's console encoding and CRLF output, the CLI bundle's entry path, the agent kit's `import()` of a Windows path) run there.
 
 - **A render on Windows no longer warns "No Chrome binary detected" before rendering with Chrome.** The browser lookup read only `HOME`, which Windows does not set, and knew no Windows build of puppeteer's Chrome. It now reads the user's home on every platform and finds `chrome-win64`.
 
@@ -29389,7 +29389,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - An Export-to-Marp bundle now follows the deck's plugin admission: a host that narrowed its
   default set (`tools/export-marp.js --default-plugins=none`, `--disable-plugin=…`, or the Studio
-  under `LatticePlayground.setPluginDefaults`) writes the plugins it left off into the bundle's
+  under `FeybonPlayground.setPluginDefaults`) writes the plugins it left off into the bundle's
   settings block, and the bundled runtime leaves those Mermaid fences as source and those charts as
   lists, and its Marp config turns Marp's own math off when math is not loaded. Default-set
   bundles are unchanged.
@@ -29397,7 +29397,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   does (with math not loaded, a `---` inside `$$` is a slide break in both).
 
 - The Playground page's preview re-renders when the host changes its plugin defaults
-  (`LatticePlayground.setPluginDefaults`), as its editor's lint already did; it used to keep the
+  (`FeybonPlayground.setPluginDefaults`), as its editor's lint already did; it used to keep the
   render made under the old defaults until the next keystroke.
 
 - CLI PDF export: digits set with tabular figures (`tnum`, used by tables, glossaries, KPIs and charts) now draw where the screen draws them and copy out of the PDF. Before, "24 hours" drew as "2 4hours" and the digits were missing from the text layer, so copy-paste and screen readers lost them. The 47 committed PDFs that carried the defect are re-rendered.
@@ -29463,7 +29463,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   engine CSS with Vite.** Vite 8's default minifier, lightningcss, rewrote the engine's
   `border-image: none` to an empty declaration that the browser drops, so those slides showed the
   spectrum gradient instead. The engine now resets `border-image-source`, which draws the same in
-  every Lattice renderer and survives the minifier.
+  every Feybon renderer and survives the minifier.
 
 - `spectrum: solid|duo|mono` no longer paints over a slide's own bar. An `accent` slide and a `tone-pass|warn|fail|skip` + `tone-edge` slide keep their solid accent or tone-colored top bar, as they already did in a default-rainbow deck. Before, the deck-wide gradient covered both, so a `tone-fail` slide lost its failure color. Every other slide still carries the deck's style.
 
@@ -29503,7 +29503,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   CLI export already did. The reset's selector packed to a section inside a section and matched
   nothing, so the panel painted white under its white text.
 
-- Removed nine `:where(.lattice-exporting) section…` selector arms that matched nothing in the Studio and Playground preview (the packer scoped them as a section inside a section) or anywhere else: the export class is always stamped on the section, and each arm had a `section….lattice-exporting` sibling that does the work. Saved finishes no longer emit the dead arm; older saved CSS still works. The slide renders identically; the css-scope guard now also fails on `section :where(…) section`.
+- Removed nine `:where(.feybon-exporting) section…` selector arms that matched nothing in the Studio and Playground preview (the packer scoped them as a section inside a section) or anywhere else: the export class is always stamped on the section, and each arm had a `section….feybon-exporting` sibling that does the work. Saved finishes no longer emit the dead arm; older saved CSS still works. The slide renders identically; the css-scope guard now also fails on `section :where(…) section`.
 
 - The `/segno` playground's time-limit message no longer blames a long `alt()`, which Segno now refuses in well under the limit. It names the cause that still reaches it: a long text run through a grammar that builds a large tree per character (deeply nested `node()` calls), and suggests a shorter text or flatter nesting.
 
@@ -29530,7 +29530,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - `export-marp` now ships every palette the deck's palette extends, all the way up its chain. A Marp bundle used to carry only the palette and its `-dark` companion, so a palette that `@import`s a parent rendered without its colors in Marp: `atelier-dark` shipped without `atelier`, and `a11y-deuteranopia` without `a11y-base` or `onyx`. Five example decks were affected. The Studio's export already walked the chain; the CLI now reads the same declared graph (`THEME_EDGES`).
 
-- Mermaid diagrams in an Export-to-Marp bundle no longer go blank in the Marp for VS Code preview. VS Code's built-in `mermaid-markdown-features` extension removes every `<svg>` inside a `.mermaid` element each time it processes a Markdown preview: on load and on every update. When it ran after the Lattice runtime had drawn, the diagrams vanished and stayed blank while the source stayed hidden. The runtime now redraws a diagram whose SVG another script removed, from its cache, or re-renders it when nothing is cached. Measured on code-server 4.141.0 with marp-vscode 3.6.1 at the Disable security level: 4 blank runs in 19 before the fix, 0 in 12 after it (the strip fired in 5 of those 12, and every diagram came back).
+- Mermaid diagrams in an Export-to-Marp bundle no longer go blank in the Marp for VS Code preview. VS Code's built-in `mermaid-markdown-features` extension removes every `<svg>` inside a `.mermaid` element each time it processes a Markdown preview: on load and on every update. When it ran after the Feybon runtime had drawn, the diagrams vanished and stayed blank while the source stayed hidden. The runtime now redraws a diagram whose SVG another script removed, from its cache, or re-renders it when nothing is cached. Measured on code-server 4.141.0 with marp-vscode 3.6.1 at the Disable security level: 4 blank runs in 19 before the fix, 0 in 12 after it (the strip fired in 5 of those 12, and every diagram came back).
 
 - `actors`: a roster of five to seven rows now renders each row as one line (responsibility, body, chip), so the seven-row ceiling fits the stage when each body is one line (about 10 words); longer bodies wrap and still overflow. Before, the stage seated four two-line rows and every title overprinted its body from the fifth.
 
@@ -29580,7 +29580,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - The Studio's Webpage (.html) export now draws the logo wall packed in equal-weight rows, as the live preview does. The Studio inlines each mark as `data:image/svg+xml;charset=utf-8,…`, and the wall's shape reader accepted only a bare or `;base64` data URI, so every wall in that export fell back to equal cells.
 
-- **Export to Marp no longer puts Lattice-only settings in the speaker notes.** Marp shows a comment of keys it
+- **Export to Marp no longer puts Feybon-only settings in the speaker notes.** Marp shows a comment of keys it
   does not know as a presenter note, so a slide's `_focusSteps`, `_build`, `_track` or `_logo` comment reached the
   recipient's PowerPoint and PDF notes, in either spelling. The export now leaves those comments out of the bundle;
   a comment that also holds a key Marp knows stays whole. (`lib/export/marp-directives.mjs`)
@@ -29631,7 +29631,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **The same holds for a `<!--` inside a double-backtick span** (``` ``<!--`` ```): spans are matched by backtick-run
   length, as CommonMark does.
 
-- The installed `lattice` command no longer crashes with `Invalid manifest: dist/styles/manifest.json: name must be a non-empty string`. The crash hit any deck with a class the CLI checks against the deck linter, meaning anything that is not a component or a reserved name, such as `ratio-50-50` on a pane slide. The bundled component loader walked `dist/` instead of `lib/components/` and read the CSS-module index as a component manifest. The loader now resolves `lib/components/` from the package root, the same way it already finds the manifest schema.
+- The installed `feybon` command no longer crashes with `Invalid manifest: dist/styles/manifest.json: name must be a non-empty string`. The crash hit any deck with a class the CLI checks against the deck linter, meaning anything that is not a component or a reserved name, such as `ratio-50-50` on a pane slide. The bundled component loader walked `dist/` instead of `lib/components/` and read the CSS-module index as a component manifest. The loader now resolves `lib/components/` from the package root, the same way it already finds the manifest schema.
 
 - A photo alone in a plain `columns` or `rows` pane is now fitted to its pane and centered, never cropped. Before, a picture taller than its pane ran past the pane's edge and the export stamped "Content clipped": five of the twelve slides in a four-shapes-by-three-shares matrix (wide at 75%; tall at 50% and 75%; square at 50% and 75%); after, none do, in light and dark. The picture scales down to fit and never up past its own pixels. An `image` pane keeps its cover crop, prose that holds an inline picture still flows as text, and the pane slides of nine existing decks (74 slides) render pixel-identical.
 
@@ -29718,7 +29718,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - The editable `.pptx` and `.odp` no longer cut the last letters off a letter-spaced translucent label that sits on a translucent panel. LibreOffice dropped the tracking from the width of text with an opacity, so a dark `collage bleed` eyebrow read "THE ATELI". The reader now writes such a label in its flattened color, blended over the panel's own color, as it already did over a gradient. Plain, unspaced translucent text keeps its opacity.
 
-- An export to `.pdf`, `.pptx`, `.odp` or `.png` no longer overwrites and then deletes a `deck.html` the author keeps beside `deck.md`, and two exports of one deck no longer collide on it. The temporary HTML page the export is captured from now has a name only that run owns (`<out>.lattice-<pid>-<random>.html`). A sibling `deck.html` survives byte-for-byte; `--keep-html`, `--player`, `--fluid`, `--read` and extensionless outputs still write `<out>.html` as before.
+- An export to `.pdf`, `.pptx`, `.odp` or `.png` no longer overwrites and then deletes a `deck.html` the author keeps beside `deck.md`, and two exports of one deck no longer collide on it. The temporary HTML page the export is captured from now has a name only that run owns (`<out>.feybon-<pid>-<random>.html`). A sibling `deck.html` survives byte-for-byte; `--keep-html`, `--player`, `--fluid`, `--read` and extensionless outputs still write `<out>.html` as before.
 
 - The Playground editor no longer jumps when you click a line while the page is busy. The sync read its own
   preview scroll as yours when the browser delivered the scroll event late, and moved the editor to follow.
@@ -29833,7 +29833,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   still, then loaded its code, and a scroll that landed in between got a capture mid-scroll. It now checks again once
   the code has loaded and waits for the rail to settle if a scroll landed.
 
-- **Fixed: rendering a deck into another folder no longer refuses the deck's own relative files.** The CLI writes the page it captures into the output folder, so a deck's `<script src="…">` written relative to the deck resolved against the output folder instead. With `-o` elsewhere the diagram gallery printed `⚠ refused …/vendor/mermaid.min.js: it resolves outside the deck folder` for a file that does not exist there. The capture page now reads such an address from the deck folder, under the same confinement check; a file outside the deck and the Lattice install is still refused. The exported HTML keeps the addresses as written, and the diagram gallery's 31 pages render pixel-identical to an in-folder render.
+- **Fixed: rendering a deck into another folder no longer refuses the deck's own relative files.** The CLI writes the page it captures into the output folder, so a deck's `<script src="…">` written relative to the deck resolved against the output folder instead. With `-o` elsewhere the diagram gallery printed `⚠ refused …/vendor/mermaid.min.js: it resolves outside the deck folder` for a file that does not exist there. The capture page now reads such an address from the deck folder, under the same confinement check; a file outside the deck and the Feybon install is still refused. The exported HTML keeps the addresses as written, and the diagram gallery's 31 pages render pixel-identical to an in-folder render.
 
 - **Gemini keys that start with `AQ.` are accepted.** The Studio refused them as "not a Gemini key", although Gemini accepts them; it now takes `AIza…` and `AQ.…`.
 - **A direct Gemini key no longer defaults to a retired model.** Gemini's model list carries no dates, so the default fell to the first model listed, `gemini-2.5-flash`, which Gemini refuses to new users. The default is now the newest model of the provider's everyday family (Flash, GPT, Sonnet).
@@ -29847,7 +29847,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   key.** The key store removed a stored key whenever IndexedDB answered "no sealing key", and WebKit
   can answer a read of a stored `CryptoKey` with nothing. The store now counts the entry first: one
   that is there but could not be read is a passing fault, so the key is kept and tried again. Every
-  path that removes a key now logs a `[lattice-key]` line to the console saying why.
+  path that removes a key now logs a `[feybon-key]` line to the console saying why.
 - **Fixed: no character of a stored OpenRouter key sits in clear storage.** The sign-in's mint
   record named its key by the key's last four characters; it now uses a one-way hash. Clears
   CodeQL's clear-text-storage alert on `openrouter-key.js`.
@@ -29856,7 +29856,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - The Reading view no longer redraws every chart when the window is resized or the Studio re-renders around it. React re-applied the article's markup on each re-render, which threw away all its hydrated figures and drew them again.
 
-- **Fixed: a deck's own `@font-face` now draws in PNG and picture exports, as it does in HTML and PDF.** A font a deck's `style:` block (or a `--css` sheet) loads from a file beside the deck, such as `url('fonts/x.woff2')`, used to fall back to a Times-like face in `lattice deck.md deck.png` while `deck.html` and the PDF's text showed it, and the only message called the font "a picture". The slide camera now reads that font file from the same folders the PDF writer reads it from (the deck's folder and Lattice's install). A font it still refuses, from outside those folders or from a web address, prints a warning that names the font file and says why.
+- **Fixed: a deck's own `@font-face` now draws in PNG and picture exports, as it does in HTML and PDF.** A font a deck's `style:` block (or a `--css` sheet) loads from a file beside the deck, such as `url('fonts/x.woff2')`, used to fall back to a Times-like face in `feybon deck.md deck.png` while `deck.html` and the PDF's text showed it, and the only message called the font "a picture". The slide camera now reads that font file from the same folders the PDF writer reads it from (the deck's folder and Feybon's install). A font it still refuses, from outside those folders or from a web address, prints a warning that names the font file and says why.
 
 - Chart text now grows with `venue:` instead of shrinking. A chart drew its labels in viewBox units, so when the venue grew the title and chrome around it, its box got shorter and its labels got smaller: a bar chart's category labels printed 17.4 px at laptop and 13.0 px at hall. The chart frame now hands each kernel a venue factor (`lib/transformers/chart-text-venue.js`). The kernel draws on a canvas that many times smaller, so its labels print larger in the same box, and the room it reserves for them grows with them. The factor reads the slide's own title, eyebrow, subtitle and source line, because those decide how much box the venue takes. The frame keeps a venue drawing only when it costs no label the old drawing printed (no name cut to "…", no label dropped, no smaller unit), and otherwise steps the factor down. Bar, funnel and heatmap now hold 8 arcminutes of x-height at the back row at every venue (10.1 / 15.1 / 20.1 / 26.8 px); a bar chart's labels print 32.5 px at hall. Waterfall, stacked-bar, ep-curve, line, histogram and scatter grow too, short of that floor where the full size would cut a name. No chart prints smaller than before at any venue or slide size. Portrait, square and 4:3 slides, charts in panes, and bullet, slope, risk-matrix, tower and quadrant keep their previous drawing; `followups.d/3098-p1-chart-text-venue-remaining-kinds.md` lists every kind still short. At laptop the charts are unchanged byte for byte.
 
@@ -29886,7 +29886,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   `PersistentSurface`); `PanelHeader` drops its screen-reader-only `srDescription`. A visible
   description stays on screen, and a confirmation dialog keeps its question.
 
-- An `image` slide no longer lifts an author's raw `.lattice-bg` panel out of a quote, a list item or a plugin's drawing: a quoted raw panel used to draw as the slide's photo and hide the slide's own. The slide's photo is decided by who wrote the panel: the image plugin's panel carries a marker an author cannot write, so it is lifted from anywhere; any other panel stays where the author put it, on the engine path and the DOM mirror alike. The `image` layout's panel rules now style only the section's own panel (`section.image > .lattice-bg`), and the adaptive layout measures only that one. An unclosed raw `<div>` written before the photo now holds it, as a browser nests it. No shipped deck changes.
+- An `image` slide no longer lifts an author's raw `.feybon-bg` panel out of a quote, a list item or a plugin's drawing: a quoted raw panel used to draw as the slide's photo and hide the slide's own. The slide's photo is decided by who wrote the panel: the image plugin's panel carries a marker an author cannot write, so it is lifted from anywhere; any other panel stays where the author put it, on the engine path and the DOM mirror alike. The `image` layout's panel rules now style only the section's own panel (`section.image > .feybon-bg`), and the adaptive layout measures only that one. An unclosed raw `<div>` written before the photo now holds it, as a browser nests it. No shipped deck changes.
 
 - One rule now decides whether a lone `![title](src)` is a slide's placed photo, and every reader asks it (`lib/core/placed-picture.mjs`): the engine, Export-to-Marp, the Studio's Placement control and badge, the Studio's photo finder and the image lint. Fixed drifts against the engine: Export-to-Marp placed an indented picture inside a list item; the photo finder took a `![BG right](…)` picture, an `http:` address or a picture inside a sentence as the slide's photo; Compose missed a deck-wide `class: bleed` on a slide with its own class, a deck-wide `class: collage` and a `backgroundImage` directive.
 - A `backgroundColor` directive, a `_backgroundImage: none`, and a `backgroundImage` value the slide style refuses (so the slide gets no background) no longer stop a lone picture from becoming an `image` slide's photo panel. The engine used to read any background directive as a photo already in place. No shipped deck changes.
@@ -30076,7 +30076,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   where the claimed element rides a MEMBER, which is `redline` alone. A strategy that re-emits
   source repeats everything outside its member set on every page, so a claimed beat left there is
   duplicated rather than preserved.
-- **Removed: the `insight` split role, its two page builders, and the four `.lat-split-insight`
+- **Removed: the `insight` split role, its two page builders, and the four `.fey-split-insight`
   selectors that shipped with no emitter.** A key insight closes the run beside the note now, so
   nothing built or styled a page for it alone.
 - **Fixed: a split run of `compare-prose`, `split-panel`, `decision` or `list-tabular` now names
@@ -30144,7 +30144,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   across.
 - **Fixed: the run's CLOSING pointer was built by a second producer, and drifted the moment the
   first one changed.** `closingSignal` in `auto-split.js` hand-assembled the same
-  `.lat-split-rel` div that `relationship.js` builds (HARD RULE #1). The two agreed for as long as
+  `.fey-split-rel` div that `relationship.js` builds (HARD RULE #1). The two agreed for as long as
   the element was a bare div: when the label needed wrapping in a span so the pill could ellipsise
   — `text-overflow` never applies to a flex container — the kernel grew one and the copy did not,
   so a closing pointer rendered unwrapped. Both go through the one builder now.
@@ -30303,12 +30303,12 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - Corrected four false claims shipped with the bundle-era-skew fix (#2162), three of them
   in a permanent decision record: the package-root walk was never "two byte-identical
-  copies" (it existed once, in `lattice-emulator.js`; the duplicate was in an unshipped
+  copies" (it existed once, in `feybon-emulator.js`; the duplicate was in an unshipped
   draft), `build-anima-player.js` cannot abort on a **type** error because esbuild strips
   types rather than checking them (only a syntax error, unresolvable import or esbuild
   crash aborts it), the runtime bundle carries **167** module markers and not 1288, and
-  the `loadAll()` call site is `lattice-emulator.js:2006`.
-- The `LatticeManifestSchema` warning no longer claims the bundle's behavior on both
+  the `loadAll()` call site is `feybon-emulator.js:2006`.
+- The `FeybonManifestSchema` warning no longer claims the bundle's behavior on both
   surfaces: the loose source rethrows from the fallback `require` rather than validating
   against anything.
 - Pinned the three fixes with regression tests, each proven to fail under the mutation it
@@ -30317,7 +30317,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   schema freeze (checked in a child process, because an in-file assertion is masked by an
   earlier test loading `lib/layout/gate.js`). Adds `test/unit/core/pkg-root.test.js`.
 
-- `dist/lattice-emulator.js` no longer validates manifests against a schema frozen at
+- `dist/feybon-emulator.js` no longer validates manifests against a schema frozen at
   bundle time. `lib/components/index.js` read `lib/components/**/*.manifest.json` from
   disk at run time but `require`d `manifest.schema.json`, which esbuild inlines — so a
   bundle older than the working tree rejected manifests the loose source accepted, with
@@ -30546,7 +30546,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - The chat's model menu no longer jumps when it finishes loading the model list. The "Ask a question" and "Make an edit" price rows now show a dash until the price arrives, instead of appearing late above the source buttons. Before, the buttons dropped 50 px as the prices landed, and a tap on "On-device" at that moment could miss and leave the source unchanged.
 
-- **Fixed: on a busy machine the CLI no longer gives up starting Chrome after 30 seconds.** Puppeteer's own 30-second launch limit fired before the CLI's 90-second render watchdog, so a slow Chrome start failed with "Timed out after 30000 ms while waiting for the WS endpoint URL". Every browser `lattice` starts to render or export a deck now gets the watchdog's limit, which `LATTICE_RENDER_WATCHDOG_MS` still sets. A Chrome that never starts now fails after about twice that limit (180 seconds by default), because the render is retried once with hardening flags; it used to fail at 30 seconds. `lattice video` keeps Puppeteer's default.
+- **Fixed: on a busy machine the CLI no longer gives up starting Chrome after 30 seconds.** Puppeteer's own 30-second launch limit fired before the CLI's 90-second render watchdog, so a slow Chrome start failed with "Timed out after 30000 ms while waiting for the WS endpoint URL". Every browser `feybon` starts to render or export a deck now gets the watchdog's limit, which `FEYBON_RENDER_WATCHDOG_MS` still sets. A Chrome that never starts now fails after about twice that limit (180 seconds by default), because the render is retried once with hardening flags; it used to fail at 30 seconds. `feybon video` keeps Puppeteer's default.
 
 - The CI-green beacon and the golden-diff sticky comment now read every page of a PR's comments, so a PR past 100 comments no longer piles up duplicate beacons.
 
@@ -30554,7 +30554,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - `claim-hero` and `claim-bleed` now drop the deck's running `header:` along with the footer and meta bay, so it no longer prints over the slide heading. A slide that set `_header: ''` only to clear it can drop that line.
 
-- `lattice video --help` names the Studio's export menu as **Share → Webpage**, the label the Studio shows, instead of "Share -> HTML".
+- `feybon video --help` names the Studio's export menu as **Share → Webpage**, the label the Studio shows, instead of "Share -> HTML".
 
 - The CLI names its output page and the MP4 encoder pages with `pathToFileURL` instead of string concatenation, so the address is a valid `file:///C:/…` on Windows (and percent-encoded correctly for a path with a space or `#` everywhere).
 - A host-qualified `file://host/share/x` address is refused before any file-system call, so on Windows it can no longer reach a network share.
@@ -30649,7 +30649,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Compose: the slide settings gear on a slide's formatting bar opens the settings panel at Write. It only set state before, because the panel docks at Craft, so on desktop and tablet the click showed a first-use nudge and nothing else. It now reveals Craft the way the compact toolbar's button does.
 - Studio: the first slide chip in the slide navigator is no longer clipped on load. The rail centered the active chip while it still had zero width, which scrolled it 39.5px; it now waits for a real width and centers once.
 - Compose: inline code (pills, sparks, avatars) no longer gets spellcheck underlines. Prose keeps its spellcheck.
-- Studio: the "N issue" chip in the editor bar is a button that opens the Coach and names the unknown layouts ("compare-table isn't a layout Lattice knows. Fix all swaps it for the closest match."); the Coach's issue card says the same.
+- Studio: the "N issue" chip in the editor bar is a button that opens the Coach and names the unknown layouts ("compare-table isn't a layout Feybon knows. Fix all swaps it for the closest match."); the Coach's issue card says the same.
 
 - Compose keeps a line break inside a paragraph. Editing a paragraph used to join `line one` and `line two` into one line, though the slide draws each newline as a break; the newline now writes back as written.
 
@@ -30667,27 +30667,27 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   off at the same measurement. Rows that share a page render byte-identical; a row
   authored without a bold lead keeps the previous placement.
 
-- **The two curated model decks now carry the Lattice mark.** `design/forms.gallery.md` taught the logo Tile in prose while rendering no logo at all — which is how it came to claim on two slides that the masthead bay holds it. It does not: the logo is frame-anchored to the slide box, which is why the mark rides the corner *above* the bay. With `logo:` set the render now contradicts a wrong sentence on the same slide. `examples/gallery-jargon.md` gains it for brand presence; it makes no claim the mark verifies.
-- Adds `lib/base/_logo/lattice-mark-min.svg` — the repo's first non-fictional logo asset (`acme-logo.svg` stays the placeholder for feature demos). The **minimal** variant is deliberate: at watermark size (~6% of slide width) the full mark's nine circles congest into a blob, while the four-bond mark stays legible. It is also the smaller artifact, so there is no tradeoff.
+- **The two curated model decks now carry the Feybon mark.** `design/forms.gallery.md` taught the logo Tile in prose while rendering no logo at all — which is how it came to claim on two slides that the masthead bay holds it. It does not: the logo is frame-anchored to the slide box, which is why the mark rides the corner *above* the bay. With `logo:` set the render now contradicts a wrong sentence on the same slide. `examples/gallery-jargon.md` gains it for brand presence; it makes no claim the mark verifies.
+- Adds `lib/base/_logo/feybon-mark-min.svg` — the repo's first non-fictional logo asset (`acme-logo.svg` stays the placeholder for feature demos). The **minimal** variant is deliberate: at watermark size (~6% of slide width) the full mark's nine circles congest into a blob, while the four-bond mark stays legible. It is also the smaller artifact, so there is no tradeoff.
 - **Both committed PDFs grow**, and the cost is the mark repeated on every slide rather than its complexity: `forms.gallery` 455 KB → 563 KB, `gallery-jargon` 1.80 MB → 2.85 MB. `--keep-vector-images` was measured and is *larger* (3.13 MB), so rasterizing is not the cause.
 
 - `cycle`: the chevron between stages is now a real inline SVG element (`span.cycle-link`, inserted by `cycle.transform.js`) that owns a slot in the stage row, not a `li::after` pseudo-element placed into a fixed gap. At the hall venue the old mark was `1em` of a type size that scales 1.5x, sitting in a gap that does not scale, so it painted over the next card. The slot is sized from the same type size, so the cards now give way to the chevron at every venue. The chevron draws in the accent color and turns to point down in the tall and strip layouts. Split pages (one stage each) get no connector, as before. Measured at `venue: hall`: the chevron clears both cards, and the 6-stage ring fits as it did before the change.
 
-- **Dark mode no longer repaints a frame that paints its own canvas.** `section.dark` set the deck-wide canvas at the same `(0,1,1)` specificity as a frame's own rule, and component stylesheets are bundled before `base.modifiers.css` — so at equal specificity source order decided it and the deck ground won. Nine frames are now exempt: the four anchors (`title`, `divider`, `closing`, `topic`) and the five accent covers the splitter emits (`decision-cover`, `compare-code-cover`, `compare-split-cover`, `list-tabular-cover`, `split-panel-cover`). A tenth painter, `lat-split-cover`, needs no entry — it is declared after the rule and already wins.
+- **Dark mode no longer repaints a frame that paints its own canvas.** `section.dark` set the deck-wide canvas at the same `(0,1,1)` specificity as a frame's own rule, and component stylesheets are bundled before `base.modifiers.css` — so at equal specificity source order decided it and the deck ground won. Nine frames are now exempt: the four anchors (`title`, `divider`, `closing`, `topic`) and the five accent covers the splitter emits (`decision-cover`, `compare-code-cover`, `compare-split-cover`, `list-tabular-cover`, `split-panel-cover`). A tenth painter, `fey-split-cover`, needs no entry — it is declared after the rule and already wins.
 - **The accent covers were an accessibility defect, not only a cosmetic one.** A cover keeps `color: var(--on-accent)` — the theme's inverse surface under dark — while losing its accent ground, so it rendered dark ink on a dark ground. Measured in Chromium on indaco: `decision-cover` and `split-panel-cover` both went from **1.52:1 to 6.10:1**.
 - **`divider` gets its spectrum rail back** — `background-size` was collapsing from `6px 100%` at the default 16:9 export to the deck-wide `100% 1px` hairline, and it had been shipping that way in `divider.gallery.dark.pdf`.
 - **A dark split cover now draws the spectrum bar above it.** The old rule carried `border-top: none` deck-wide; the four anchors set their own, the five covers did not. The same covers already draw that bar in light mode, so this brings dark into line rather than adding a treatment.
-- A new gate, `test/unit/palette/dark-canvas-ownership.test.js`, parses the built bundle with css-tree — source order is a property of `dist/lattice.css`, so no source-tree walk can ask the question — and fails on a painter declared ahead of the rule without an exemption, on an entry that no longer paints, and on `lat-split-cover` moving ahead of the rule.
+- A new gate, `test/unit/palette/dark-canvas-ownership.test.js`, parses the built bundle with css-tree — source order is a property of `dist/feybon.css`, so no source-tree walk can ask the question — and fails on a painter declared ahead of the rule without an exemption, on an entry that no longer paints, and on `fey-split-cover` moving ahead of the rule.
 - **Not fixed: the `spectrum:` register repaints the same frames** through `section.dark.spectrum-off` and `section.dark:is(.spectrum-edge-*)`, which out-specify a frame's own canvas rather than merely outranking it on order. The *surface* is unchanged here and still flattens; the finish above is excluded across those registers so it follows whatever the slide really paints. Tracked as #2291.
 - **A finish on a dark bookend or accent cover now composites against the surface that slide actually paints.** `--fin-canvas` (#1656) names the color every finish layer mixes toward, and it excluded `.dark` because `section.dark` used to repaint a bookend — so once the exemption above landed, a finish on a dark `title` mixed toward the deck ground while the slide painted `--surface-inverse`. The five accent covers were never named in that file at all. Both follow their own canvas now.
 - **`topic` is named in that file for the first time.** It paints `--surface-inverse` in every mode and had never been listed, so a finish on a topic slide composited against the deck ground.
 - The re-point applies **only where the frame keeps its canvas**, which is a per-frame question: `print` remaps the consumed tokens and `section.print` resets the surface, while `accent` / `spectrum-off` / `spectrum-edge-*` out-specify a frame's own rule — but each of those needs `.dark` to fire, so excluding them unconditionally would break light decks. `divider` keeps its canvas wherever its own `(0,3,1)` spectrum carve-outs beat the repainter, and `topic` takes three arms — `section.topic:not(:has(> ul.tile-track))` restates its canvas at `(0,2,2)`, so a topic carrying its track loses it as `title` does, except as `.fact`.
 - Measured over 18 frames × 219 modifier classes × {plain, dark} plus every register pair, in both DOM shapes — 9,918 cells per palette, repeated on all 33 palettes in Chromium 131. Five representative palettes were re-run in Firefox 142 and WebKit 26, where all three engines agree cell for cell, computed `rgb()` values included. Outside the two families tracked as #2294, `main` leaves **26–759** rows per palette compositing against a color the slide does not paint, and this leaves **0** on every one.
 - **A `fact` topic keeps its panel under print, and that took a third arm.** `section.topic.fact` `(0,2,1)` restates topic's canvas above `section.print` `(0,1,1)`, so a fact slide holds its inverse panel where a plain tracked topic correctly gives it up — and a blanket `:not(.print)` on the tracked arm sent `--fin-canvas` to white over a surface still painting `rgb(236,236,236)`. That is the same #1656 failure this change exists to remove, on a shape the engine really emits: `fact` hides the track with `display: none`, but the `<ul>` is still in the DOM, so `:has(> ul.tile-track)` matches. Present on `main` in both DOM shapes; the arm that shipped fixed the trackless half and left the half that ships. The exclusions on the new arm were measured across all seven registers rather than copied from the arm beside it.
-- **The `topic` arms moved into their own rule block**, because Selectors-4 invalidates a whole selector list on one unparsable complex selector. While topic's `:has()` arms shared a list with `title`, `closing` and `divider`, a renderer that does not understand `:has()` dropped the declaration for those three too — frames that were immune before this file learned about topic. `dist/marp-kit/lattice.css` ships the rule to third-party Marp renderers, so the split bounds the loss to topic for one duplicated declaration.
+- **The `topic` arms moved into their own rule block**, because Selectors-4 invalidates a whole selector list on one unparsable complex selector. While topic's `:has()` arms shared a list with `title`, `closing` and `divider`, a renderer that does not understand `:has()` dropped the declaration for those three too — frames that were immune before this file learned about topic. `dist/marp-kit/feybon.css` ships the rule to third-party Marp renderers, so the split bounds the loss to topic for one duplicated declaration.
 - **The gate that is supposed to catch the next one can no longer be disarmed in silence.** Its shape derivation was a regex demanding `tag.class`, with no self-check — collapse the topic split AND neuter the derivation and it passed green. It now reads the bundle with css-tree, refuses to guess at a `:has()` form it cannot build into a probe element (and fails naming it), and asserts the tracked-topic shape is still there. A new `variant x register` axis covers the pairing that hid the `fact` defect from both gates, and the anti-vacuity check now names the DOM shape it inspects — it had been silently reading the trackless topic, never the shape that ships.
 - **The probe the gate measures with now has to prove it matches.** The shape derivation's self-check tested the probe *string* — that some shape mentioned `tile-track` — which a probe can satisfy while not matching at all. Wrapping the built element in one classless `<div>` keeps every row's label reading `[tile-track]` while `:has(> ul.tile-track)` stops matching, so the tracked axis silently measures the trackless shape again; measured, that one token plus deleting the `topic.fact` arm shipped green through both gates. Each probe is now asserted in the browser against the selector it was derived from.
-- **The rule-block split is gated, in both places it can be undone.** Nothing detected collapsing the two `--fin-canvas: var(--surface-inverse)` blocks back into one list — the mutant passed both gates. The contract now asserts the invariant rather than a rule count (no rule may mix a `:has()` arm with a non-`:has()` arm, which survives a legitimate third block where a count would not), and the bundle gate asserts the same thing over `dist/lattice.css`, because a merge introduced by a build step that folds rules sharing a declaration block is invisible to a source-level check.
+- **The rule-block split is gated, in both places it can be undone.** Nothing detected collapsing the two `--fin-canvas: var(--surface-inverse)` blocks back into one list — the mutant passed both gates. The contract now asserts the invariant rather than a rule count (no rule may mix a `:has()` arm with a non-`:has()` arm, which survives a legitimate third block where a count would not), and the bundle gate asserts the same thing over `dist/feybon.css`, because a merge introduced by a build step that folds rules sharing a declaration block is invisible to a source-level check.
 - **A second demo deck, `examples/finish-canvas-print-face.md`**, shows the third arm. The dark deck could not: `print` is a deck-level color mode, and its `fact` slide resolves no track (the section's other topic slide declares `_track:`, so derivation yields too few labels and returns none), which left it matched by the arm that already shipped and rendering identically with and without the fix — while its own caption claimed otherwise. Measured on the new deck: page 4 differs, the other five pages are identical.
 
 - **Fixed: the docs dev server (`npm run dev`) now runs the Studio's webpage export and the
@@ -30701,12 +30701,12 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Fixed: the `numbered` section stamp renders again — on every render path, and alongside `silent`.** It wrote the numeral onto `section::after`, the pseudo the engine reserves for the page number. Two owners took it back: the pagination mask (ours, and Marpit's own on the marp-vscode / marp-kit / export-to-Marp path) comments out any non-pagination `content` on that pseudo, so the counter was stripped from every browser surface while the emulator PDF kept it; and `silent` / `no-paginate` null the same pseudo at an equal specificity from a later file, so `divider silent numbered` — the sample shipped in the docs, the manifest and the gallery deck — rendered nothing anywhere. The numeral now rides the slide heading's `::after`, which neither can reach, and no longer suppresses the page number.
 - **Changed: the stamp is one running count on dividers only, at the top-left edge, inked to be read.** Four changes to what it is, not just where it comes from:
-  - **One counter.** `divider` and `divider light` share a single series, so a mid-deck light break reads 05 after 04 instead of restarting at 01. The `lat-divider-light` and `lat-closing` counters are gone.
+  - **One counter.** `divider` and `divider light` share a single series, so a mid-deck light break reads 05 after 04 instead of restarting at 01. The `fey-divider-light` and `fey-closing` counters are gone.
   - **Breaking: `closing numbered` is removed.** A bookend is not a section, and a closing that announced itself as "01" was the clearest symptom of the three-counter design. `title` never took the modifier. Authors using `closing numbered` should drop the token; the class is inert, not an error.
   - **A masthead in the top band, set as display type** — a `--fs-hero` numeral in `--font-display` at weight 700 with no tracking, on the divider's own left margin, over a hairline that stops just past mid-canvas so the top-right corner stays free for a deck logo. It had been `--fs-h1` at `+0.04em` tracking, a heading size and a label idiom on a display mark. The two rungs follow the on-dark ramp's division of labour — `--on-dark-secondary` for the numeral, `--on-dark-ghost` for the rule, resetting to `--text-secondary` / `--border` on `divider light`. It is pinned to the SECTION rather than the heading, so it holds the same position on every divider however long the heading runs.
   - **A numbered divider suppresses its running header and footer.** The masthead owns the top band. The page number is untouched — it sits bottom-right. 
   - **The mark's band is reserved, so a long heading cannot climb into it.** Pinning the numeral was not enough: the headline block is flex-centered, so it grew in both directions and at four lines its top edge crossed the hairline while the numeral struck through the eyebrow. The slide now reserves the band with symmetric padding and centers the block with `safe center`, which falls back to `start` exactly when the block would overflow — the top edge stops at the band and the growth goes downward instead. Headings of one or two lines render byte-identically to before (the reservation is symmetric, so the midpoint does not move); a three-line heading shifts 6.14px down, and from there the block pins with a constant `2.5cqi` of clearance under the mark's painted edge. `divider light` and `divider qr` needed it too — measured without the band, a light divider carrying a lede sits at −15.2 and `divider numbered qr` at −85.3. And because the growth now runs toward the bottom, a heading long enough to fill the band eventually leaves the FRAME, which the engine already reports — `⚠ OVERFLOW` on export, a "Content clipped" tag on the slide, the runtime ring. The collision was silent before because an absolutely-positioned pseudo lying on the copy is an overlap, and the overflow probe measures spill past the frame.
-  - **The value is an attribute now, not a CSS counter — because the counter was wrong on every Marp surface.** Marpit scopes a theme by prefixing its selectors, so `body { counter-reset }` became `section body { … }`, a `<body>` inside a section that matches nothing; and Marpit puts each slide in its own `<svg><foreignObject>`, so the sections are not siblings and each one implicitly started its own counter. The result, measured on real marp-cli 4.5.0: `01` on **every** divider in the deck. `lib/core/section-index.js` stamps `data-lat-section` from one kernel through two adapters — the engine's HTML and a live DOM — and the stylesheet reads `attr()`, which is the same mechanism Marpit's own pagination uses for the same reason. Where nothing stamps it the numeral does not draw at all: a blank mark is a gap an author can see, a wrong one is misinformation the room cannot check. Verified on real marp-cli 4.5.0 against a 13-slide deck with four dividers: `01/02/03/04` in **both** its HTML and its PDF output, the PDF's confirmed in the text layer, alongside the same series on our own export and packed browser path. The runtime stamps at boot as well as in the transform tail, which is what lets a consumer that captures the page early still get the number.
+  - **The value is an attribute now, not a CSS counter — because the counter was wrong on every Marp surface.** Marpit scopes a theme by prefixing its selectors, so `body { counter-reset }` became `section body { … }`, a `<body>` inside a section that matches nothing; and Marpit puts each slide in its own `<svg><foreignObject>`, so the sections are not siblings and each one implicitly started its own counter. The result, measured on real marp-cli 4.5.0: `01` on **every** divider in the deck. `lib/core/section-index.js` stamps `data-fey-section` from one kernel through two adapters — the engine's HTML and a live DOM — and the stylesheet reads `attr()`, which is the same mechanism Marpit's own pagination uses for the same reason. Where nothing stamps it the numeral does not draw at all: a blank mark is a gap an author can see, a wrong one is misinformation the room cannot check. Verified on real marp-cli 4.5.0 against a 13-slide deck with four dividers: `01/02/03/04` in **both** its HTML and its PDF output, the PDF's confirmed in the text layer, alongside the same series on our own export and packed browser path. The runtime stamps at boot as well as in the transform tail, which is what lets a consumer that captures the page early still get the number.
   - **Inked as content.** It was bound to `--on-dark-watermark`, the 12% decoration rung, under an `opacity` — 1.4:1, present but not readable. It now takes `--on-dark-secondary` (`--text-secondary` on `divider light`), the same rungs the eyebrow beside it uses, with no CSS opacity: measured 5.05:1 to 11.79:1 across the shipped palettes. It also moves from `--z-atmosphere` to `--z-content`.
 
 - **Fixed: a stale `docs/node_modules` in a web session no longer breaks the docs
@@ -30972,7 +30972,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The footer band gives its text back the room #3095 took on slides without a section rail. Empty rail and split-counter columns no longer reserve a gap, and the page-number column holds a fixed width only when a rail stands against it. Ten example decks whose footers ended in "…" now print them in full, and the rail still holds still.
 
 - **An authored `form` token no longer changes a sovereign slide.** `<!-- _class: title form -->` used to keep the class, so a sovereign Frame picked up `section.form`'s chrome geometry and its ink moved 16px at 2560x1440. The Frame now decides alone — the token is stripped, which is what `lint:deck` always claimed it was.
-- **`data-frame` is re-derived after an auto-split re-authors a page.** A `premise` cover becomes a `content lat-split-cover form` field page, and the attribute kept naming the Frame the AUTHOR wrote — measured across two shipped decks, eleven sections in all. Pinned by an invariant test over ten split-heavy decks, which asks the rendered DOM whether a slide claiming a sovereign Frame was in fact composed with chrome Cells.
+- **`data-frame` is re-derived after an auto-split re-authors a page.** A `premise` cover becomes a `content fey-split-cover form` field page, and the attribute kept naming the Frame the AUTHOR wrote — measured across two shipped decks, eleven sections in all. Pinned by an invariant test over ten split-heavy decks, which asks the rendered DOM whether a slide claiming a sovereign Frame was in fact composed with chrome Cells.
 - **`lint:deck` now sees every shape a deck used to leave Form by.** A deck-wide `class: no-form`, a Marpit directive split across lines, and `form: off  # a trailing comment` all warned incorrectly or not at all. Findings also name the slide they are on — they all reported slide 0, which put every editor squiggle on the deck's opening `---`.
 - **A retired `form` token draws one warning instead of two.** The generic `unknown-class` rule had started telling authors to check the spelling of a token that is spelled correctly and is not coming back.
 - **A `form` / `no-form` token quoted inside a code fence is no longer warned on** — a deck documenting the migration was warned about its own example.
@@ -30985,7 +30985,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **An uppercase `<SECTION>` is stamped or left alone as a whole, never half of each.** The walker reads tag names case-insensitively, as HTML defines them, but the Form stamp did not — so such a slide came out carrying the `form` chrome class with no `data-frame` at all, the exact half-stamped state the frame-identity invariant forbids.
 
 
-- **The render path now says so when a deck still carries a retired Form opt-out.** `form: off`, a deck-wide `class: no-form` and a slide's `no-form` all SUPPRESSED chrome, so a deck carrying one renders differently the moment it is built against a current engine — the masthead band, the meta bay and the progress rail come back. That used to happen with a successful exit code and no other sign; `lattice` now names each shape on stderr, with the slide number and where to get the fix. The render still succeeds — we warn and coach, we never refuse an author's deck. Inert shapes (`form: standard`, a bare `form` token) stay silent, because a warning on a deck that renders identically is what teaches people to ignore warnings.
+- **The render path now says so when a deck still carries a retired Form opt-out.** `form: off`, a deck-wide `class: no-form` and a slide's `no-form` all SUPPRESSED chrome, so a deck carrying one renders differently the moment it is built against a current engine — the masthead band, the meta bay and the progress rail come back. That used to happen with a successful exit code and no other sign; `feybon` now names each shape on stderr, with the slide number and where to get the fix. The render still succeeds — we warn and coach, we never refuse an author's deck. Inert shapes (`form: standard`, a bare `form` token) stay silent, because a warning on a deck that renders identically is what teaches people to ignore warnings.
 
 - **The Form-model z-plane legend no longer breaks its rows mid-word.** `.zlegend li` is
   a flex container, so `<b>z3</b>`, the bare text "chrome" and the `<small>` list were
@@ -31007,8 +31007,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   `layoutTokenFor` already uses. Measured across every component × variant
   combination the manifests declare (273): exactly one answer changes.
 
-- **The Form gallery now carries the Lattice mark, and stops mis-stating where it lives.** `design/forms.gallery.md` taught the logo Tile in prose while rendering no logo at all — which is how it came to claim, on two slides, that the masthead bay holds the logo. It does not, and never did: the logo is frame-anchored to the slide box, which is why the mark rides the corner *above* the bay. With `logo:` set, the render now contradicts a wrong sentence on the same slide, so the next one is visible.
-- Adds `lib/base/_logo/lattice-mark.svg` — the Lattice brand mark, the repo's first non-fictional logo asset (`acme-logo.svg` remains the placeholder for feature demos).
+- **The Form gallery now carries the Feybon mark, and stops mis-stating where it lives.** `design/forms.gallery.md` taught the logo Tile in prose while rendering no logo at all — which is how it came to claim, on two slides, that the masthead bay holds the logo. It does not, and never did: the logo is frame-anchored to the slide box, which is why the mark rides the corner *above* the bay. With `logo:` set, the render now contradicts a wrong sentence on the same slide, so the next one is visible.
+- Adds `lib/base/_logo/feybon-mark.svg` — the Feybon brand mark, the repo's first non-fictional logo asset (`acme-logo.svg` remains the placeholder for feature demos).
 
 - **`logo` and `watermark` now name the Cell they actually render into.** Both Tile manifests claimed a band Cell that nothing ever docked them in — `logo` said `masthead-bay`, `watermark` said `stage` — while `base.modifiers.css` and `watermark.css` position both against the section box. The manifests said one thing and the render did another, a divergence invisible for as long as a single Frame existed.
 - **They get a Cell each, not a shared one.** The two have exactly one property in common — neither docks in a band — and it is a negative one; every other Cell in the catalog names a position. A shared Cell forced a single `z`, `accepts` and `capacity` onto two Tiles that agree on none of them. `logo` is content-plane and accepts `chrome`; `watermark` is atmosphere-plane and accepts `surface`; both are `capacity: "one"`, `fill: "anchor"`.
@@ -31152,7 +31152,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   old golden (`indaco` 10.1%, `atelier` 100%, `cuoio` 100%). The engine is not at fault:
   `resolve-palette.js` is byte-unchanged since that golden was blessed, the producer passes
   no palette argument, and the deck renders `atelier-dark` deterministically today. A CLI
-  palette argument or an exported `LATTICE_PALETTE` outranks a deck's own front matter, and
+  palette argument or an exported `FEYBON_PALETTE` outranks a deck's own front matter, and
   nothing reports the substitution — so a golden can be blessed against a theme its deck
   never asked for.
 - **The docs site's showcase rasters follow the gallery goldens.** Re-blessing the `kpi`
@@ -31260,8 +31260,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   5.2pt") on a slide whose live chart set them at 12.3pt. It now skips any figure that
   renders no box.
 
-- The comparison page no longer says Lattice's PowerPoint export cannot be edited. It now describes both exports as they ship: the plain `.pptx` is one picture per slide, and `--editable` (the Studio's Editable text switch) writes every paragraph as a real text box, with charts, diagrams and equations kept as pictures. The home page's pitch card now says a deck exports to PowerPoint with text you can edit.
-- The comparison page catches up with the Studio. It no longer says Lattice has no live co-editing, no editor without Markdown, or nothing for presenting: the matrix marks live co-editing and no-syntax editing as partial, and the "where we're weaker" cards now name the real limits (up to four people and no video in a live session, no free-form canvas, no slide transitions). It credits Compose, live sessions, comments, on-device AI and the installable Studio, and it reads the component count from the catalog instead of the stale "fifty-six". The office suites and design tools now get partial credit for version history.
+- The comparison page no longer says Feybon's PowerPoint export cannot be edited. It now describes both exports as they ship: the plain `.pptx` is one picture per slide, and `--editable` (the Studio's Editable text switch) writes every paragraph as a real text box, with charts, diagrams and equations kept as pictures. The home page's pitch card now says a deck exports to PowerPoint with text you can edit.
+- The comparison page catches up with the Studio. It no longer says Feybon has no live co-editing, no editor without Markdown, or nothing for presenting: the matrix marks live co-editing and no-syntax editing as partial, and the "where we're weaker" cards now name the real limits (up to four people and no video in a live session, no free-form canvas, no slide transitions). It credits Compose, live sessions, comments, on-device AI and the installable Studio, and it reads the component count from the catalog instead of the stale "fifty-six". The office suites and design tools now get partial credit for version history.
 - The home page's Studio section now says you can write in Compose, a plain writing page with no Markdown, and that up to four people can edit a deck live, with an optional voice call.
 
 - A `functionplot` figure no longer blinks while you type on its slide in the Studio: the plugin host now remembers each finished drawing (at the size it was drawn) and holds the old one while an edited plot redraws. Measured in the real Studio, six keystrokes in the heading went from 15–19 empty frames to none, and six edits to the plot's own config from 24–25 to none. The Playground runs the same runtime code; it was not measured separately.
@@ -31280,7 +31280,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Fixed: every export stopped issuing 37 doomed font requests per navigation.** A
   stylesheet's relative `url()` resolves against the stylesheet, and the export inlines
-  `dist/lattice.css` into the deck document instead of linking it — silently rebasing its
+  `dist/feybon.css` into the deck document instead of linking it — silently rebasing its
   37 self-hosted `url('fonts/…woff2')` faces onto the output directory, where all 37
   404ed. Measured on a real sidecar: 74 declared faces, 37 `loaded` and 37 `error`. Type
   was never wrong (each doomed face had a working twin — the base64 block, or KaTeX's
@@ -31297,11 +31297,11 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The forward "next" pill on a split page is now right-aligned in components whose stage is a grid. It stretched into a full-width bar under the row, seen on `inventory editorial` at portrait.
 - `inventory` at `size: portrait` in the Playground and Studio now fits all four looks on one page. Those surfaces render in the browser with no auto-split, so a portrait inventory is a single tall page carrying every row. Measured in the Playground at 390px on the gallery's four rows, the 844px stage held cards at 866px, editorial at 934px, and a timeline still laid out as four 200px columns with its titles wrapping one word per line. At `tall` the timeline now runs vertically, with the dot beside each title and a connector between dots. Cards and editorial come down one spacing rung and set their prose at `--lh-snug`, and editorial's item titles use `--fs-h3`. The gallery deck now measures 820px (cards), 810px (timeline) and 827px (editorial), and the skeleton with its insight leaves 41–194px spare in every look. Landscape slides are unchanged.
 
-- **Studio:** Import deck… now lets you pick a `.lattice` file on iPhone and iPad. iOS grayed it out because it has no file type for `.lattice`, so the picker there no longer filters by type. On desktop, the picker also accepts a `.lattice` saved as `.zip`.
+- **Studio:** Import deck… now lets you pick a `.feybon` file on iPhone and iPad. iOS grayed it out because it has no file type for `.feybon`, so the picker there no longer filters by type. On desktop, the picker also accepts a `.feybon` saved as `.zip`.
 
 - The agent kit's checker now runs the **linter** as well as the presentation
   reviewer. It shipped with only the second, so an invented `_class` — the single
-  most likely mistake a model makes writing a Lattice deck — came back "No
+  most likely mistake a model makes writing a Feybon deck — came back "No
   findings. The checkable half is clean" over a deck that would not render.
   Findings merge, errors first.
 - `check.mjs --json` emits one envelope, `{ partial, files: [...] }`, and it
@@ -31434,7 +31434,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   description is shortened, and `sync-labels.test.js` now fails on any entry over
   the cap, a missing name or description, and duplicate names.
 
-- **One image library, `@laticent/lastra`, now reads, cleans, resizes and encodes every picture an export or the Studio handles.** Lattice had four header readers, three EXIF orientation parsers and a metadata scrubber only the Studio could use; each is one function in `docs/src/lib/lastra/` now, with no dependencies, the same in Node, a browser and a worker. Exports keep their bytes on the galleries and on a photo deck of PNG, JPEG, turned JPEG and transparent PNG pictures (a PowerPoint's own run-time stamp aside, which never followed `SOURCE_DATE_EPOCH`).
+- **One image library, `@laticent/lastra`, now reads, cleans, resizes and encodes every picture an export or the Studio handles.** Feybon had four header readers, three EXIF orientation parsers and a metadata scrubber only the Studio could use; each is one function in `docs/src/lib/lastra/` now, with no dependencies, the same in Node, a browser and a worker. Exports keep their bytes on the galleries and on a photo deck of PNG, JPEG, turned JPEG and transparent PNG pictures (a PowerPoint's own run-time stamp aside, which never followed `SOURCE_DATE_EPOCH`).
 - **A turned photo now exports the way the browser paints it.** Only a deck holding one of these pictures exports different bytes (`examples/lastra-image-reading.md` shows the first three):
   - a JPEG whose EXIF block sits after its frame header (every engine turns it) stays upright in the PDF and is sized upright by the `image` layout;
   - a PNG turned by its `eXIf` chunk (Chromium and Firefox turn it) is no longer drawn stretched in the PDF, is sized turned, and is no longer re-encoded squeezed into its stored box;
@@ -31442,11 +31442,11 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   - an AVIF photo on an `image` slide is now sized, where it used to fall back to the plain composition;
   - a JPEG whose first EXIF block does not turn it is no longer turned by a later one; a TIFF block with the wrong magic number or an orientation outside 1 to 8 turns nothing; junk or fill bytes between JPEG segments no longer hide a large photo from the export's re-encode.
 - **A file whose first bytes only resemble a PNG, JPEG or GIF, and that no browser decodes, is no longer taken for one** by the PDF writer, the CLI's PDF asset reader or the image layout's sizing; they all read the full signature now, as the browsers do.
-- **A JPEG the Studio keeps as its original, or the CLI packs into a `.lattice`, keeps only the segments a picture needs.** Before, an APP0 that was not JFIF (a `JFXX` thumbnail, which can carry anything), a JFIF thumbnail and the reserved marker segments F0 to FD survived the cleaning; now the file keeps a minimal JFIF block, the turn, the color profile, the Adobe color transform, the tables and the scans, and decodes to the same pixels.
+- **A JPEG the Studio keeps as its original, or the CLI packs into a `.feybon`, keeps only the segments a picture needs.** Before, an APP0 that was not JFIF (a `JFXX` thumbnail, which can carry anything), a JFIF thumbnail and the reserved marker segments F0 to FD survived the cleaning; now the file keeps a minimal JFIF block, the turn, the color profile, the Adobe color transform, the tables and the scans, and decodes to the same pixels.
 - **The Studio's cleaned photos keep only the turn a browser applies.** A JPEG with two EXIF blocks, or a PNG with two `eXIf` chunks, could be stored turned by a later block: a photo whose first block says upright and whose second says a quarter turn was stored with only the quarter turn, so it painted turned where the original did not. It now keeps the first block's turn only, so the stored photo paints as the original did.
 - **lastra decodes PNG and JPEG itself, in plain JavaScript, with the same answer in Node and every browser** (`@laticent/lastra/decode`, an entry of its own, so the player and the CLI do not carry it). Baseline and progressive JPEG decode exactly as libjpeg-turbo's C code does (including damaged files and progressive files missing their last scans), PNG of every color type and depth decodes exactly, and the inflate is lastra's own, so a damaged PNG gets one verdict everywhere. Hostile files are refused quickly with a typed reason instead of exhausting memory or time. Nothing uses the decoders for exports yet: that step waits on color management and a real-iPhone memory measurement (`engineering/decisions/2026-11-13-image-library.md` §5, slice 5).
 
-- A `.lattice` project file now carries the Library photos the deck names, so it looks the same when opened on another device. "Lattice project" in the Share sheet opens an options step with an "Include photos" switch, on by default. Opening a `.lattice` adds its photos to your Library without overwriting a different photo that already has the same name.
+- A `.feybon` project file now carries the Library photos the deck names, so it looks the same when opened on another device. "Feybon project" in the Share sheet opens an options step with an "Include photos" switch, on by default. Opening a `.feybon` adds its photos to your Library without overwriting a different photo that already has the same name.
 
 - The website's home page now has a Libraries section with a card for each of the nine libraries, and the footer links to it. The header's Libraries menu now lists LTT and Tavola, which it had left out.
 
@@ -31557,7 +31557,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The Marp bundle export no longer breaks a deck's front matter when a list is written at its key's own column (`class:` then `- lead` on the next line, which YAML allows). The exporter's reader left the list items behind when it moved the key into the settings block, Marp then rejected the whole front matter, and the bundle lost its title, footer, page numbers and color mode in VS Code and marp-cli.
 
 - An Export-to-Marp bundle whose deck ends inside markup it leaves open (a `<title>`, an `<svg>`, or a
-  `<style>`) now still loads the Lattice runtime in marp-cli; before, Mermaid, the charts and every
+  `<style>`) now still loads the Feybon runtime in marp-cli; before, Mermaid, the charts and every
   runtime-built layout came out bare. The export also says when a deck leaves a `<title>` open, which
   turns the slides after it into text, and the bundle's own comments no longer show up as speaker notes.
 
@@ -31607,7 +31607,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - A diagram slide's narration now speaks exactly the Mermaid diagram the slide shows: the narrator reads the same fences the export draws, as the engine parses them, so a block the engine reads as HTML, math or code is never narrated as a diagram.
 
-- A Mermaid pie's legend and wedge percentages are larger: 20px and 22px in the diagram's own units, up from 13px and 14px. On a diagram slide with a callout the legend now draws near 12px instead of 8px, in Lattice and in the Marp bundle. Demo: `examples/mermaid-pie-legibility.md`.
+- A Mermaid pie's legend and wedge percentages are larger: 20px and 22px in the diagram's own units, up from 13px and 14px. On a diagram slide with a callout the legend now draws near 12px instead of 8px, in Feybon and in the Marp bundle. Demo: `examples/mermaid-pie-legibility.md`.
 
 - **Fixed: every node in a mindmap branch now takes that branch's color, whatever its shape.**
   The position cycle that colors sankey, flowchart, state and ER nodes also caught mindmap
@@ -31785,7 +31785,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   under a shipped name before this change no longer overrides the shipped item.
 - **Fixed: Library import refuses an oversized asset `.zip`.** It had no size
   caps, so a small archive that declared gigabytes of content could take the tab
-  down. It now applies the same caps `.lattice` import does: 25 MB on disk, 64 MB
+  down. It now applies the same caps `.feybon` import does: 25 MB on disk, 64 MB
   inflated, and at most 2,000 entries.
 
 - **Fixed: the `halo` and `nimbus` finishes print their accent again.** On the
@@ -31796,13 +31796,13 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   canvas color at zero opacity. Finishes made in the Studio's Finish faculty had the
   same defect in their mesh and vignette layers and get the same fix.
 
-- **Fixed: opening a `.lattice` project never changes your saved themes, components or
+- **Fixed: opening a `.feybon` project never changes your saved themes, components or
   finishes.** An asset in the file that differs from one you saved is added under a new
   name (`brand-2`), and the deck you opened uses it; your other decks keep yours.
-- **Fixed: a saved or installed component can't take a slide class Lattice uses**, such as
+- **Fixed: a saved or installed component can't take a slide class Feybon uses**, such as
   `finish`, `print` or `dark`. It saves or installs as `<name>-custom`.
 - **Fixed: the CLI checks installed packages every time it renders**, not only at
-  `lattice packages add`, so a package copied into the store by hand is checked too. A
+  `feybon packages add`, so a package copied into the store by hand is checked too. A
   deck naming a component nobody has now gets a warning instead of unstyled slides.
 - **Fixed: a finish saved before the halo/nimbus print fix gets the fix** without being
   saved again.
@@ -31854,7 +31854,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   each slide's background and stored that photo as JPEG, which blurred a 1 px line on a dark
   slide (the accent rule along its top edge) into a duller color and bled it into the row below.
   The photo is now PNG on a plain slide background, and on a busier one (a photograph, a
-  finish's grain) whichever of PNG and JPEG is smaller. This applies to `lattice deck.md out.pdf` and the Studio's Export to PDF. A
+  finish's grain) whichever of PNG and JPEG is smaller. This applies to `feybon deck.md out.pdf` and the Studio's Export to PDF. A
   plain 16:9 deck's PDF from the CLI is usually smaller than before: re-rendered, the committed demo
   decks' PDFs came out 16% smaller in total and the component galleries' 25%. CLI export takes about 5-10% longer on a 16:9 deck; a 20-slide Studio export
   about 1.3 s longer. A 4K deck's photo is unchanged for now.
@@ -32088,12 +32088,12 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The desktop print path waits for that gate rather than a fixed 450ms beat before
   opening the print dialog. This is hardening, not a bug fix, and the measurement
   says so: driving the real Share → Print deck → Print with faces on a 600ms link,
-  `.lattice` computed `visible` at the instant `print()` was called *with the wait
+  `.feybon` computed `visible` at the instant `print()` was called *with the wait
   removed as well*, because the reveal lands before the frame's `load` event; with
   faces hung, `load` never fires and nothing prints on either arm. What the change
   removes is a latent coupling — the print path's correctness rested on "the reveal
   happens before `onload`", which is incidental rather than guaranteed, and
-  `buildSrcdoc` hides `.lattice` until that reveal, so losing the race would print
+  `buildSrcdoc` hides `.feybon` until that reveal, so losing the race would print
   blank pages into a file the author keeps.
 
 - On phones and tablets, the Studio's previews (the main preview, Present, the slide overview, and the Add slide, Reshape and Print grids) now show each photo at the size it is drawn, not at its original size; on a desktop, the small previews do. A 12-megapixel photo is about 48 MB once decoded, whether it fills the preview or a small thumbnail, and an iPhone could discard the tab on decks with many photos. In a WebKit test (the engine of Safari on iPhone and iPad), ten such photos in ten preview frames went from 1,016 MB to 204 MB; Firefox saves about as much, while Chrome, which keeps the memory it used making the copies, saves little. This covers photo backgrounds (`![bg]`) and photos in the text (`![alt](…)`, what the Compose photo picker and the chat agent add), but not yet the photos of a collage, whether they come from the Library (the camera roll), the site's own samples or a web address you have allowed. A web photo you have not allowed is never fetched to make a copy. A background photo's first appearance takes slightly longer while its smaller copy is made: an image panel shows its loading painting meanwhile, and a full-slide background stays blank until the copy arrives. A photo in the text shows its original until its copy is ready, then switches in the same place; the copies of photos on nearby slides are made ahead. Zooming into the preview loads a sharper copy once the zoom settles, up to 1920 pixels wide. A desktop's main preview keeps showing the original photo. A photo from a site that does not allow it to be read keeps loading at full size, as before.
@@ -32155,7 +32155,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **`contact` and `wifi` now follow the deck's card alignment.** Both used to sit at the top of the stage whatever `cards:` or `_class: cards-*` said. They now center by default, and `top`, `spread` and `stretch` apply. `wifi` also drops a stray 21px of browser margin under its fields that pushed the card off center.
 
-- The CLI's self-contained player (`lattice deck.md -o deck.html --player`) now embeds local pictures its own CSS tokenizer missed, though Chromium loads them: an escaped `u\72l(photo.png)` or `image-s\65t("photo.png" 1x)`, an unquoted `url(` or an `image-set()` string that the end of a style closes, and an address holding a no-break space. Each used to ship the deck's local file path in the shared file and show no picture. The export now reads CSS with `cssRefSpans`, the reader the gallery gate, the Studio's export and the narrator share (Segno R4). Every deck in the repo exports the same bytes as before.
+- The CLI's self-contained player (`feybon deck.md -o deck.html --player`) now embeds local pictures its own CSS tokenizer missed, though Chromium loads them: an escaped `u\72l(photo.png)` or `image-s\65t("photo.png" 1x)`, an unquoted `url(` or an `image-set()` string that the end of a style closes, and an address holding a no-break space. Each used to ship the deck's local file path in the shared file and show no picture. The export now reads CSS with `cssRefSpans`, the reader the gallery gate, the Studio's export and the narrator share (Segno R4). Every deck in the repo exports the same bytes as before.
 - The CLI's player no longer ships your folder's path when the deck sits in a folder whose name holds a parenthesis or a quote (`Decks (2024)`, `Bob's decks`). A relative picture there was neither embedded nor reported missing.
 
 - The Studio's player export now finds the pictures it embeds with the same HTML and CSS readers the web-image placeholder pass uses (`scanHtml` and `cssRefSpans` in `lib/core/remote-ref.js`), not its own regular expressions. Every deck in the repo exports byte-for-byte as before. Where the old patterns misread markup, the export now reads what the browser reads. It now embeds three pictures the old patterns missed, which shipped blank: an escaped `u\72l(…)`, an HTML `<image src>` (which the browser loads as an `<img>`), and a custom property's `url()` under any name, not only `--logo-mask`. It no longer fetches an `<img>` written inside a comment, a repeated `src` the browser ignores, or a malformed `url(…)` the browser never loads. (Segno R4.)
@@ -32187,7 +32187,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - An image slide's text in the Studio and Playground previews now sits in the same column as in the export. The preview had been drawing the text card twice, one inside the other, which indented the text and added a second accent bar.
 - In the Studio and Playground previews, an image slide whose photo is still loading now shows a loading placeholder and holds its text back until the photo's size is known. The text then appears once, in its final place, instead of moving when the photo arrives.
 
-- The export's OVERFLOW, content-cut and chart label warnings, and the guards trim now number pages by the deck's own slides. A deck that pasted a `<section data-lattice-slide>` example, or the whole export scaffold, used to count it as a slide, so every later page number was off by one ("pages 1, 3" on a two-slide deck).
+- The export's OVERFLOW, content-cut and chart label warnings, and the guards trim now number pages by the deck's own slides. A deck that pasted a `<section data-feybon-slide>` example, or the whole export scaffold, used to count it as a slide, so every later page number was off by one ("pages 1, 3" on a two-slide deck).
 - A `functionplot` whose config holds non-ASCII text now draws it correctly. An axis label `x²` used to draw as `xÂ²` on the slide, in the PDF, in `--player` and in the `--read` article: both inflaters decoded the UTF-8 config with a bare `atob`.
 - A `functionplot` fence now draws in the Studio: in the preview, the Read pane and the webpage export. No docs-site host loaded the function-plot library, so every plot there was an empty stage. The runtime now loads it on demand, only for a deck that has a plot.
 - A function plot in a reading article (`--read`, the player's Read · Article, the Studio Read pane) now scales to the column instead of being clipped. At phone width only one corner of the plot used to show.
@@ -32212,14 +32212,14 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   bundle and every exported deck — only the pick surface filtered it. That relation now
   points at `list-tabular`, and `checkRelatedTargets` (in `build:check`) stops the next one.
 
-- **Fixed: `npm i @laticent/lattice` gives a working `lattice` command.** The installed CLI
+- **Fixed: `npm i @laticent/feybon` gives a working `feybon` command.** The installed CLI
   exited with `Cannot find module '@laticent/segno/read'` before rendering anything, and an
   install without jsdom quietly skipped the compare-code, scene, wifi and build transforms.
   The bundled CLI now inlines every workspace library it uses, and the package declares the
   libraries and jsdom as dependencies.
 - **Breaking:** the npm package's public paths are named, and it carries less. The `./lib/*`
   and `./dist/*` wildcard exports are gone; the named exports (`/css`, `/runtime`, `/engine`,
-  `/themes/<name>.css`, `dist/lattice-emoji.css`, `dist/docs/components.json`) remain. The
+  `/themes/<name>.css`, `dist/feybon-emoji.css`, `dist/docs/components.json`) remain. The
   Marp kit and the agent kit leave the tarball (take them from the `dist-kits` branch or the
   release zip). Mermaid, its CLI, ZenUML, KaTeX and function-plot are no longer installed,
   because their plugins ship their own copies. Packed size goes from 28.1 MB to 22.0 MB.
@@ -32248,7 +32248,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The same player fix applies to every token an a11y palette fixes over onyx's pairs. On a dark slide in the player, the categorical ramp (`--cat-N-fill`, `--cat-N-mark`), `--cat-on-mark` and `--diagram-critical` now use the a11y palette's own values, as the PDF already did, rather than onyx's dark arms.
 - An exported HTML player no longer crashes Chrome 119-122 on a slide with a picked ink, such as a dark risk matrix. Those versions have relative color but no light-dark(), and they crash on a relative color over a color-mix(). The player now keeps the @supports light-dark() probe, so they take the plain, curated ink.
 
-- `require('@laticent/lattice')` and `import '@laticent/lattice'` now load the render engine (the same module as `@laticent/lattice/engine`) instead of running the CLI, which exited the program that imported it. The CLI is still the `lattice` command; `@laticent/lattice/min` is no longer an import path.
+- `require('@laticent/feybon')` and `import '@laticent/feybon'` now load the render engine (the same module as `@laticent/feybon/engine`) instead of running the CLI, which exited the program that imported it. The CLI is still the `feybon` command; `@laticent/feybon/min` is no longer an import path.
 
 - On Windows, the code sandbox now retries removing the sandbox browser's temporary profile when a file in it is still busy, instead of giving up at once. A render with a code package or npm plugin could fail with `EBUSY: resource busy or locked, unlink …\Cache_Data\sqldb0`, because Chromium's helper processes can hold a file there for a moment after the browser exits. The removal now uses Node's retry-on-EBUSY backoff, up to about 5.5 s.
 
@@ -32287,7 +32287,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - The Studio's speaker-note, `describe:` and `say:` editors find a slide's comments where the engine does: a comment in a `$$` equation or an indented code block is code, a comment in a fence inside a `<div>` block is a note, and an unclosed `<!--` in a code fence no longer hides the note after it.
 - The Studio's outline and preview no longer re-read a whole deck on every keystroke when it holds a `$$` equation: an edit re-reads only its slide unless a `$$` with no closer is above it.
-- Lattice now reads a deck's front matter with a generated grammar: the `---` block and each settings line, with a small reader for where a `style: |` block's text ends. No deck renders or lints differently.
+- Feybon now reads a deck's front matter with a generated grammar: the `---` block and each settings line, with a small reader for where a `style: |` block's text ends. No deck renders or lints differently.
 
 - Studio and Playground pickers, menus and popovers now open above toasts. At phone width a setting change raises an Undo toast at the foot of the screen, and a picker opened while it was up opened under it: a tap on a row the toast covered closed the list and chose nothing, or hit Undo and reverted the change just made. Measured at 390px in the logo settings, where the toast covered the color list's last two visible rows. Menus and popovers follow the same rule, so the chat's Attach popover, which reaches into the same band, is covered too.
 
@@ -32301,7 +32301,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   bullets.
 
 - **Fixed: the CLI's "refused … outside the deck folder" warning now names the path you wrote.** With `-o` pointing at another folder, the export's capture page asks for a deck's relative file from the output folder, so the warning named a path nobody wrote. It now adds the deck-folder path it also checked: `(from the deck folder: …)`.
-- The Studio's AI and voice requests now identify themselves to OpenRouter as `Lattice Studio` instead of the retired `Lattice Drawing Board`.
+- The Studio's AI and voice requests now identify themselves to OpenRouter as `Feybon Studio` instead of the retired `Feybon Drawing Board`.
 
 - On a phone, a tap on the deck above a panel now closes it even in the panel's first moment on screen. A Library opened for the first time could ignore that tap: its real sheet replaces its loading sheet in place, the dialog library starts listening for outside taps only a moment after mount, and in iOS Safari the finger can lift on a different backdrop than it went down on, so Safari sends no click at all. The tap is now read from the finger going down and up on the backdrop, and goes through the same keep-open rules as any outside tap.
 
@@ -32603,7 +32603,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   on a hidden `visibilitychange`.
 - **Fixed: a deck you only looked at is no longer saved as if you had edited it.**
   Opening the Studio and leaving wrote a stored source for the active deck. That row's
-  existence is what tells Lattice a deck carries edits, so it pinned a built-in sample
+  existence is what tells Feybon a deck carries edits, so it pinned a built-in sample
   to the copy shipped the day you first visited — later releases' improvements never
   reached it — and it armed the "back up your work" nudge for people who had done none.
 - **Fixed: the Studio's top bar can no longer be left hidden after a phone keyboard
@@ -32636,7 +32636,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Studio: after the window shrinks and grows again, the side panels go back to the widths you left them at, or to the defaults if you never dragged a divider (a docked pane used to come back at 371px instead of 320).
 - Studio and Playground editors: `<!--` and `-->` show as typed, no longer drawn as arrows by the font's ligatures.
 
-- PDFs exported from the Studio now list `Lattice Studio` as their author instead of the retired `Lattice Drawing Board`.
+- PDFs exported from the Studio now list `Feybon Studio` as their author instead of the retired `Feybon Drawing Board`.
 
 - Tapping a result in the Studio's phone search now runs it. Before, only Enter worked: the tap took focus from the search field, the panel shrank by 54px, and the result slid out from under your finger.
 
@@ -32683,7 +32683,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **The Studio refuses a plugin package by name instead of dropping it.** Importing a zip that held
   a plugin with no code imported nothing and said nothing; one with code was refused as "a plugin
-  package is data". Both now get the refusal `lattice packages add` gives, from one shared string:
+  package is data". Both now get the refusal `feybon packages add` gives, from one shared string:
   plugins are in-tree only until the plugin zip channel ships.
   (`docs/src/components/studio/package-zip.ts`, `lib/packages/plugin-refusal.js`)
 
@@ -32796,7 +32796,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Fixed: the annotation register now reaches every layout that renders a below-note, up from 15 of 36.** An italic-only trailing paragraph (`_Source: …_`) renders as an annotation — the drawn `✦`, a dotted rule, label-size muted text. That register was a hand-enumerated opt-in union of seventeen layouts in `base.modifiers.css`, written three times over, while the below-note it decorates is opt-out. Measured through the emulator, one probe slide per component: 19 layouts that take a below-note silently rendered an annotation as an ordinary one instead — including `content`, which is what every un-classed slide resolves to. Two of the seventeen names (`timeline`, `principles`) are not components but VARIANT classes, so the union was also reaching across an axis it never declared. The register is now keyed on the `.below-note` wrapper the kernel emits and names no component, so it shares `rendersBeat` with the published `authoring.blocks` contract and the two sets cannot drift apart again.
 - **Fixed: `diagram` and `big-number` render a below-note and an annotation.** Both withheld the trailing paragraph via `coda.claims` to protect anatomy they do not render. `diagram` claimed it for a `.diagram-caption` that no code path emits — what actually caught the paragraph was diagram's *dek* rule, so the author's closing sentence set as a second dek at the foot of the slide; the dead rule is deleted with the claim. `big-number` had no rule matching a trailing paragraph at all. Three further candidates were examined and keep their claims: `matrix-grid` and `state-chart` use that paragraph as their swatch `legend` (dropping the claim harvested the legend into the band and the chart lost it), and dropping `math`'s docks the band inside its equation grid at half width.
-- **Fixed: a trailing italic note on a split page no longer takes the wrong size.** The split envelope carried a rule whose 16-arm `:not()` chain mirrored the annotation enumeration by hand, to size the em-only notes that enumeration missed. With the register universal there is nothing left to miss, and a stale mirror would have out-specified the register itself. Both copies (`lat-split-native`, `lat-split-cards`) are gone.
+- **Fixed: a trailing italic note on a split page no longer takes the wrong size.** The split envelope carried a rule whose 16-arm `:not()` chain mirrored the annotation enumeration by hand, to size the em-only notes that enumeration missed. With the register universal there is nothing left to miss, and a stale mirror would have out-specified the register itself. Both copies (`fey-split-native`, `fey-split-cards`) are gone.
 - **Fixed: `<!-- annotation: … -->` is documented as what it is.** `base.docs.md` described it as a corner overlay and `design/forms.md` mapped it to the `overlay` Cell. It renders nothing on any layout — the text is swallowed by the speaker-notes channel — so the claim is retired from both, and the `annotation` Tile manifest no longer reports `status: shipped`.
 
 - `journey` now holds at conference and hall: at those venues not even one stage fit, because the mood band and curve stayed full size while the legend grew. A venue now tightens the band (the faces and plumb lines follow), and the legends no longer inherit a 1.6 line height.
@@ -32898,14 +32898,14 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Accessibility, decks:** `--text-muted` — the ink for the running header, running footer and pagination counter on every slide — was the one text role the theme contrast audit never scored, its AA standing asserted only in a comment. It is now gated against both the canvas and the card in all 32 themes.
 - **New gate:** `docs/e2e/axe-site.spec.ts` runs the WCAG 2.2 A/AA rule set over 12 site routes at desktop, tablet and phone widths in both color modes, plus the site menu open. An exact 1:1 contrast ratio — which axe reports as `incomplete` rather than a violation — now fails.
 
-- On Windows, when a render with a code package or npm plugin runs out of time, Lattice no longer kills the sandbox browser by its process id. By then Windows has usually ended the browser already and may have given that id to another program, which Lattice could have killed instead. Lattice now stops the processes that name the browser's temporary profile folder, its helper processes included, and then removes the folder. It falls back to the process id only when that search cannot run.
+- On Windows, when a render with a code package or npm plugin runs out of time, Feybon no longer kills the sandbox browser by its process id. By then Windows has usually ended the browser already and may have given that id to another program, which Feybon could have killed instead. Feybon now stops the processes that name the browser's temporary profile folder, its helper processes included, and then removes the folder. It falls back to the process id only when that search cannot run.
 
 - **Windows: npm plugins are no longer refused because a renderer was still starting.** The code sandbox reads Chromium's `chrome://sandbox` page to confirm its OS sandbox is on. A renderer that is still starting is listed there as not sandboxed for a moment, and one such reading made the sandbox measure OFF, so the npm plugins in a deck were refused on a machine whose sandbox was on. It now reads the page again and counts a renderer as unsandboxed only when it stays that way, as every renderer does in a browser started without the sandbox.
 
 - A split-panel point whose title carries its own bold run (`- **6** again`) no longer leaves a `<strong>` open on the split page. The split now reads the title as a balanced element, so later slides stop rendering bold, the export finds every slide again, and the title keeps its trailing words ("6 again", not "6").
 - A `<style>`, `<pre>`, `<textarea>` or `<script>` block closed with a space before the bracket (`</style >`) now ends at that tag. It used to run on, swallow the next `---`, and merge two slides into one, so a lens export could show a withheld slide's body under the next slide's lens tag.
 - A front-matter key nested under a block, such as a lens named `footer` under `lenses:`, is no longer read as the deck's directive. That lens registry used to print in every slide's footer and could overwrite the real `footer:`.
-- When a deck's front matter repeats a top-level key, Lattice now reads the **last** one everywhere, as the engine always rendered it. That covers the shared front-matter readers (every register such as `finish:`, `motion:` and `class:`), the linter, the Studio, the CLI export's `size:`, `style:` and `logo:`, the Export-to-Marp `class:` and `paginate:`, the color-mode band, block keys such as `lexicon:` and `say:`, the Studio's own front-matter reader and writer (so its controls show and edit the line that counts), and the Studio's lens list; they used to read the first. The render-target keys (`fluid:`, `player:`, `present:`, `read:`) keep their deliberate rule, on if any line says on. A top-level line now also beats a nested one of the same name. `key :` (a space before the colon) counts as the same key, as it does in YAML. `lint:deck` warns on each earlier line (`duplicate-key`), since the deck ignores it. The writers act on every copy too: resetting a setting in the Studio ("Theme default", motion off, a preset) removes every top-level copy of its key, clearing the plugin list removes every `plugins:` line, rather than letting an earlier one take effect again, and the auto-glossary and heading-split exports strip every `glossary:` and `split:` line, so a re-import does not add a second glossary. `--print` export collapses every `color-mode:` line into `color-mode: print`, `color-mode :` included.
+- When a deck's front matter repeats a top-level key, Feybon now reads the **last** one everywhere, as the engine always rendered it. That covers the shared front-matter readers (every register such as `finish:`, `motion:` and `class:`), the linter, the Studio, the CLI export's `size:`, `style:` and `logo:`, the Export-to-Marp `class:` and `paginate:`, the color-mode band, block keys such as `lexicon:` and `say:`, the Studio's own front-matter reader and writer (so its controls show and edit the line that counts), and the Studio's lens list; they used to read the first. The render-target keys (`fluid:`, `player:`, `present:`, `read:`) keep their deliberate rule, on if any line says on. A top-level line now also beats a nested one of the same name. `key :` (a space before the colon) counts as the same key, as it does in YAML. `lint:deck` warns on each earlier line (`duplicate-key`), since the deck ignores it. The writers act on every copy too: resetting a setting in the Studio ("Theme default", motion off, a preset) removes every top-level copy of its key, clearing the plugin list removes every `plugins:` line, rather than letting an earlier one take effect again, and the auto-glossary and heading-split exports strip every `glossary:` and `split:` line, so a re-import does not add a second glossary. `--print` export collapses every `color-mode:` line into `color-mode: print`, `color-mode :` included.
 
 ### Security
 
@@ -32917,10 +32917,10 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - The docs site's dev dependency tree now resolves `brace-expansion` at 1.1.18, picking up the v1
   backports for CVE-2026-13149 and GHSA-mh99-v99m-4gvg. It reaches the tree only through
-  `minimatch`, so nothing the Lattice package ships changes; the bump landed by hand because
+  `minimatch`, so nothing the Feybon package ships changes; the bump landed by hand because
   Dependabot's own PR for it (#1489) has been unable to regenerate itself since 2026-08-10.
 
-- **A shared deck can no longer add fake slides to the exported player.** A slide that carried its own `<div class="lp-frame">` or a nested `<section data-lattice-slide>` made the `--player` export count extra slides, show a fragment of one slide when Next was clicked, and play the next slide's narration over it. The player now finds its slides only inside its own stage, and the exporter frames only top-level slides. Every player export's script, and so its CSP hash, changes; markup and styles do not.
+- **A shared deck can no longer add fake slides to the exported player.** A slide that carried its own `<div class="lp-frame">` or a nested `<section data-feybon-slide>` made the `--player` export count extra slides, show a fragment of one slide when Next was clicked, and play the next slide's narration over it. The player now finds its slides only inside its own stage, and the exporter frames only top-level slides. Every player export's script, and so its CSP hash, changes; markup and styles do not.
 - The browser check for forged player chrome (`npm run verify:narrated-player`) now runs every night, and its two checks that could not fail now assert what the player actually bound.
 
 - **A Studio tab coming to the front no longer writes deleted data back.** After "Delete Everything" in one tab, a second Studio tab that missed the wipe broadcast rewrote its crash-sentinel session record, deck title included, the moment it became visible. The visibility handler now checks the durable wipe mark first, as the resume, page-cache and heartbeat paths already did.
@@ -32953,7 +32953,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   the theme's remaining CSS into markup. Both now guard the whole element body, since the
   theme/component name rides in the comment header and is free text too.
 - **Changed: the HARD RULE #22 stylesheet gate now covers the export pipeline.** It scanned
-  `docs/src` alone, so `lattice-emulator.js` and `lib/export/**` were not checked at all. Its
+  `docs/src` alone, so `feybon-emulator.js` and `lib/export/**` were not checked at all. Its
   roots are the three shipped document assemblers, and a new per-site check catches a
   `<style>` rebuilt from css-tree-pruned CSS — the shape a document-assembly marker cannot
   see. The one entry in `SANCTIONED_STYLE_SINK_EXEMPT` is gone: the export player's generator
@@ -33133,16 +33133,16 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Fixed: a test helper escaped dots but not backslashes when building a regular expression.** Caught by CodeQL (`js/incomplete-sanitization`). Nothing was exploitable — the input is a hostname — but the partial escape is replaced by a complete one.
 - **Security: video id extraction no longer matches a hostname with a regular expression.** Each extractor embedded its provider's host in an unanchored pattern, so `instagram\.com\/p\/` also matched `https://evil.example/instagram.com/p/x` — harmless in place, because the host had already been established separately, but a redundant check that is wrong on its own. Extraction now reads the parsed path and query, which also removes an unbounded `.*` from the YouTube matcher.
 
-- A component package whose sample slide (`gallery.md`) loads anything from the network is now refused on import — by the Studio's Library and `.lattice` import and by `lattice packages add`, `check` and `list` — with the URL in the message. The check renders the slide through the engine and reads what a browser would load: images, `<image href>`, `url()` in styles, the `logo:` front matter key, a component's own poster, Mermaid image shapes, and remote link reference definitions. Links, relative paths and `data:` images are still fine, and every shipped gallery still imports. Fabricate warns about it live while you edit a component.
+- A component package whose sample slide (`gallery.md`) loads anything from the network is now refused on import — by the Studio's Library and `.feybon` import and by `feybon packages add`, `check` and `list` — with the URL in the message. The check renders the slide through the engine and reads what a browser would load: images, `<image href>`, `url()` in styles, the `logo:` front matter key, a component's own poster, Mermaid image shapes, and remote link reference definitions. Links, relative paths and `data:` images are still fine, and every shipped gallery still imports. Fabricate warns about it live while you edit a component.
 - Motion art (`art` / `poster`) no longer keeps remote references: `<image href>`, `<feImage href>`, `xlink:href` and remote `url()` values are stripped when a scene is saved and again when the Library reads it, so a scene saved before this fix is drawn without them too.
-- `lattice` now depends on `parse5`, the HTML parser behind jsdom, for that check.
+- `feybon` now depends on `parse5`, the HTML parser behind jsdom, for that check.
 - A component's sample slide may not use, in a Mermaid diagram, any construct that can load a resource — an image shape, an HTML media tag, a `click` directive, `url()`, `themeCSS`, `@import`, `//` or an entity code — nor contain an `iframe`, `object`, `embed` or other nested document. These are refused whatever they point at, instead of by URL spelling. No shipped gallery or example deck uses any of them.
 - A component's sample slide may not carry script: an inline `<script>`, a script whose `src`, `href` or `xlink:href` is a `data:` or `javascript:` URL, an `on…` event handler, a `javascript:` link, or a `<meta http-equiv="refresh">`. An empty script loaded by a relative path, as the shipped diagram gallery does, is still allowed.
 
-- **Security: a component's sample slide may load only Lattice's own vendored scripts.** An
+- **Security: a component's sample slide may load only Feybon's own vendored scripts.** An
   empty `<script>` with any relative `src` used to pass the import gate; in the Studio that path
   resolves against the Studio's own origin. The gate (the Studio's Library import and
-  `lattice packages add` alike) now allows only the vendored Mermaid, dagre and runtime builds
+  `feybon packages add` alike) now allows only the vendored Mermaid, dagre and runtime builds
   and refuses any other script source. No shipped gallery or tracked deck is affected.
 - **The CLI's offline render is now tested against a live proxy listener.** The resolver rule
   behind `--allow-remote`'s default also stops the browser reaching the proxy port at all, and
@@ -33152,14 +33152,14 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   zip.** Restore used to save every theme and component in a backup straight to the Library, so
   a backup file someone sent you skipped the CSS and sample-slide gates. Restore now checks each
   item: a theme or component that would reach the network is skipped and named in the restore
-  message, and every deck and every other item still comes back. A `.lattice` file's deck and
+  message, and every deck and every other item still comes back. A `.feybon` file's deck and
   manifest are now read under the same size budget as its packages, so an archive that
   understates an entry's size can no longer make the Studio inflate it in full.
 
 - **A code package's worker can no longer load a font, so a font load can't carry data out.** `new FontFace(name, 'url(…)').load()` and `self.fonts.load(…)` reached a loopback server from the worker in Playwright's Gecko build (Firefox 142), where the frame's content-security policy (`font-src data:`) did not hold, just as it had not for `EventSource`. Stock Firefox 156 applied the policy to both. `FontFace`, `FontFaceSet` and `self.fonts` are now removed with the worker's other network tools, so the wall no longer depends on the policy for them: both reach nothing in stock Chrome 154, Firefox 156 and Safari 26.6, and in Playwright's Chromium, Gecko and WebKit builds. A package that loaded a font in its worker now gets "FontFace is not a constructor"; the guide never offered that, and `kit.measure` still measures with the installed fonts.
 - The worker's network tools are now removed from every prototype above its global, not only from the global. Chromium defines `fetch`, `importScripts` and `indexedDB` on `WorkerGlobalScope.prototype`, not on the global, so the old wall only shadowed them and `WorkerGlobalScope.prototype.fetch.call(self, …)` reached them (the policy still stopped the request). `navigator.storage` and `navigator.storageBuckets` go too, and the wall checks itself: a package does not load if any name survives.
 
-- **A code package can no longer hold a dynamic `import()`.** `import()` is syntax, so the worker's wall, which removes names, could not take it away; it rested on the frame's content-security policy alone, and with no policy it reached a local server on Chromium, Gecko and WebKit. Lattice now parses a package's `transform.js` (with acorn, as the script the worker runs) and refuses one that holds an `import(…)` call when you add it, list it, render with it, and when the Studio imports it or runs it. The word in a string or a comment is fine. A transform that does not parse is refused too.
+- **A code package can no longer hold a dynamic `import()`.** `import()` is syntax, so the worker's wall, which removes names, could not take it away; it rested on the frame's content-security policy alone, and with no policy it reached a local server on Chromium, Gecko and WebKit. Feybon now parses a package's `transform.js` (with acorn, as the script the worker runs) and refuses one that holds an `import(…)` call when you add it, list it, render with it, and when the Studio imports it or runs it. The word in a string or a comment is fine. A transform that does not parse is refused too.
 - **Nothing in a code package's worker turns a string into code.** `eval`, `Function` and the `constructor` of every kind of function now throw an `EvalError` when called (they still exist, so `Function.prototype` and `instanceof Function` keep working), `ShadowRealm` is gone, and `setTimeout` and `setInterval` throw when handed a string. Code built at run time therefore cannot bring an `import()` back. None of the shipped code packages used any of them. Measured with no content-security policy at all, the worker now reaches nothing in Playwright's Chromium, Firefox and WebKit builds or in stock Chrome 154, Firefox 156 and Safari 26.6.
 - `acorn` is now a runtime dependency of the CLI (it was a development one).
 
@@ -33172,10 +33172,10 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **The Studio's Compose editor takes the `prosemirror-view` paste fix.** `prosemirror-view` 1.42.1 had a paste-handling XSS (GHSA-c8x8-7fp4-3x9w, fixed in 1.42.3); the Studio now bundles 1.42.8 with `prosemirror-model` 1.25.12. A hostile clipboard could otherwise run script in the Studio origin, where API keys live.
 
 - An author's raw HTML can no longer write the plugin host's figure markers: wherever author markup
-  spells `data-lattice-hydrate`, `-config`, `-settle`, `-final` or `-off`, the engine renames it
-  `data-author-lattice-…`, so a deck cannot forge a pending figure that a plugin draws from a config
+  spells `data-feybon-hydrate`, `-config`, `-settle`, `-final` or `-off`, the engine renames it
+  `data-author-feybon-…`, so a deck cannot forge a pending figure that a plugin draws from a config
   the author packed. Other
-  `data-lattice-*` attributes, such as a motion asset's `data-lattice-motion`, are kept.
+  `data-feybon-*` attributes, such as a motion asset's `data-feybon-motion`, are kept.
 - On a host that narrowed its default plugin set, an author's raw-HTML
   `<pre><code class="language-mermaid">` of a plugin the deck did not load stays code: its class
   becomes `language-off-mermaid`, which nothing draws.
@@ -33184,9 +33184,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   there too.
 
 - An Export-to-Marp bundle now refuses an author's forged plugin markers, as the engine has since
-  #2557: raw HTML in the deck that spells `data-lattice-hydrate`, `-config`, `-settle`, `-final` or
-  `-off` is renamed `data-author-lattice-…` in the bundle's Markdown. That includes a `header:` or
-  `footer:` directive that spells one only after YAML decodes it (`data-lattice\x2dhydrate`), which
+  #2557: raw HTML in the deck that spells `data-feybon-hydrate`, `-config`, `-settle`, `-final` or
+  `-off` is renamed `data-author-feybon-…` in the bundle's Markdown. That includes a `header:` or
+  `footer:` directive that spells one only after YAML decodes it (`data-feybon\x2dhydrate`), which
   Marp renders as HTML. A deck with no such markup exports byte-identically.
 - In a bundle whose producer left a drawing plugin off, an author's raw
   `<pre><code class="language-mermaid…">` stays code, including one spelled
@@ -33203,13 +33203,13 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **A plugin's fence drawing can no longer paint over the rest of the slide.** An approved zip plugin whose renderer returned a `position:fixed` box covered the whole slide, heading and page number included. The plugin's root now contains its own paint (`contain: paint`), so anything the renderer positions stays inside the plugin's block, and the door drops `popover` and `command` attributes, which would open the browser's top layer over everything. Two layout effects follow for plugin drawings: anything drawn outside the plugin's box is now clipped at its edge, and a child's margins no longer collapse through the root, so a drawing whose first or last child has a margin grows by that margin. Decks without plugins are unaffected.
 
-- **A picture a deck names can no longer reach outside the deck folder through a symlink or a typed `file:///…` address.** The CLI checks the real path of every local file it reads: the PDF/PNG/PPTX render, the `--player` inliner, logo-wall marks and the SVG rasterizer all refuse a file whose real path is outside the deck's folder and Lattice's install, draw the missing-picture stand-in, and name the address on stderr. Before, a symlink to `/etc/hostname` or a stranger's `file:///` address was loaded into the render and baked into the shared player. Decks whose pictures sit inside their folder export byte-identical.
+- **A picture a deck names can no longer reach outside the deck folder through a symlink or a typed `file:///…` address.** The CLI checks the real path of every local file it reads: the PDF/PNG/PPTX render, the `--player` inliner, logo-wall marks and the SVG rasterizer all refuse a file whose real path is outside the deck's folder and Feybon's install, draw the missing-picture stand-in, and name the address on stderr. Before, a symlink to `/etc/hostname` or a stranger's `file:///` address was loaded into the render and baked into the shared player. Decks whose pictures sit inside their folder export byte-identical.
 
 - The CLI now draws function-plot figures for its PDF, PNG, PPTX, `--player` and `--read` exports in a locked page: a fresh, isolated context of the export's own browser, with no network and a strict content policy. It sanitizes each drawing before inserting it into the page being captured. That page no longer loads the function-plot library, and no extra browser starts; an export with plots takes about half a second longer. The plain `.html` export still carries the library, so its plots keep zoom and drag. Exports are byte-identical.
 
 - The CLI and the library API now typeset math with KaTeX behind a wall: QuickJS compiled to WebAssembly, in the same process, with no browser, no access to files, the network or the process, and hard limits on memory (128 MB) and time (5 s per formula). Each result is checked against what KaTeX emits before it is used. Exports are byte-identical. A formula past those limits (nested about 100 deep, or a matrix of thousands of cells) shows its source. A math-heavy deck takes about a quarter of a second longer to render.
 
-- The CLI now draws Mermaid diagrams in a locked browser page: Chromium's OS sandbox where the machine allows it, no network, and a page that can load only Lattice's own Mermaid files. Before, the bake ran with the OS sandbox off on a `file:` page. Exports are byte-identical.
+- The CLI now draws Mermaid diagrams in a locked browser page: Chromium's OS sandbox where the machine allows it, no network, and a page that can load only Feybon's own Mermaid files. Before, the bake ran with the OS sandbox off on a `file:` page. Exports are byte-identical.
 
 - A package stylesheet that holds a network address in a custom property (`--q: "https://…"`, read by `image-set(var(--q))`) or in an `@property` `initial-value` is now refused. Before, the gate passed it and the export fetched the address. The `image-set()` check now reads past an earlier `url(data:…)` or `type()` option. A plugin's `styles.css` is held to the same rules in the CLI and in the Studio import, ahead of the step that applies it.
 - The code-package door's markup filter now reads an address with a tab or newline escaped into it (`ht\9 tps://…`), and a style attribute that uses a form feed or a bare CR as a line break. Both used to slip an address past it.
@@ -33217,7 +33217,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Breaking:** a background image may no longer build a URL from another value: `image-set(var(--header) 1x)` (and `src()`, `image()`, `cross-fade()` beside `var()`, `env()` or `attr()`) is dropped. That route turned a `header:` string into a URL of any scheme (measured: Chromium fetched `http://127.0.0.1/…`). A plain gradient that reads a token (`linear-gradient(var(--accent), red)`) is unchanged.
 - A slide's `_backgroundImage: url(…)`, the photo an `image` or `bleed` slide places and the deck `logo:` now follow one scheme allowlist (`lib/core/url-scheme.js`): relative paths, `https:`, `data:image/…`, `sample:` and `asset:` render; `javascript:`, `file:`, `http:`, `data:text/…`, `blob:` and protocol-relative `//host/x` are dropped, and the render carries a `meta/url-scheme` diagnostic (an `image`-slide `![bg]` is dropped silently). Before, a hostile scheme reached a real `background-image` or `<img src>` unchecked. A Windows drive path (`C:\logo.png`) and `http://localhost` are refused too.
 
-- **A deck's own script can no longer stand in for the CLI's slide camera.** The camera ran in the deck's JavaScript world and skipped loading its code when `LatticePdfCompose.captureSlide` already existed, so a deck that defined that global first was handed the export's picture reader and could replace every slide picture in a PNG set, PowerPoint or LibreOffice export. The camera now runs in an isolated world (a second JavaScript context over the same page, the one browser extensions use), and its file reader is bound to that world alone. A deck can still see a picture the camera has already read for one of its slides, as the PDF export already lets it. Every export's pictures are byte-identical to before.
+- **A deck's own script can no longer stand in for the CLI's slide camera.** The camera ran in the deck's JavaScript world and skipped loading its code when `FeybonPdfCompose.captureSlide` already existed, so a deck that defined that global first was handed the export's picture reader and could replace every slide picture in a PNG set, PowerPoint or LibreOffice export. The camera now runs in an isolated world (a second JavaScript context over the same page, the one browser extensions use), and its file reader is bound to that world alone. A deck can still see a picture the camera has already read for one of its slides, as the PDF export already lets it. Every export's pictures are byte-identical to before.
 - Two Studio exports started at once (a double click on PowerPoint and LibreOffice) no longer swap picture settings. The `images:` choice was held in one shared variable, so the export that started last decided every picture of both; each export now carries its own.
 - An emoji drawn only by a pseudo-element (`h1::before { content: "🎉" }`, or the escape `"\1F389"`) now keeps its emoji font slice in the Studio's exports and in every picture the camera takes, instead of drawing in a fallback face. On the command line this covers CSS in the front matter's `style:` and a `--css` stylesheet, whose emoji used to bring no emoji font into the export at all.
 - The slide camera no longer rewrites the word `body` or `html` inside a CSS string or comment: `content: " body "` drew as ` .__lc-body ` in PNG, PowerPoint, LibreOffice and the PDF's photo layer.
@@ -33236,16 +33236,16 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **A deck full of unterminated `<![CDATA[` sections no longer stalls the web-reference scan.** Inside `<svg>` or `<math>`, each unclosed section searched for its `]]>` to the end of the text again, so 3.4 MB of them held `blockWebImages` for 18 s. Segno's generated readers now remember an `until` search across the reader's calls on the same text; the same input takes under a second, and the scan's result is unchanged.
 - **A long run of spaces on a prose slide no longer stalls the render.** Splitting off a trailing running `<footer>` retried a pattern from every space of the run: 128 KB of spaces in a code block took 6.5 s. It is now one pass.
 
-- **`lattice packages add` refuses a zip with a hostile entry name.** An archive whose entries name `..`, an absolute path, a drive letter or a backslash is now refused whole (a harmless `./` prefix is still accepted), before anything is read. Before, JSZip quietly cleaned such names up and the package installed; nothing was written outside the package store, but the archive was accepted. The store's own `install` and `uninstall` now also refuse a package type or name that is not one plain path segment, so a future importer cannot write or delete above the store by skipping the manifest checks.
+- **`feybon packages add` refuses a zip with a hostile entry name.** An archive whose entries name `..`, an absolute path, a drive letter or a backslash is now refused whole (a harmless `./` prefix is still accepted), before anything is read. Before, JSZip quietly cleaned such names up and the package installed; nothing was written outside the package store, but the archive was accepted. The store's own `install` and `uninstall` now also refuse a package type or name that is not one plain path segment, so a future importer cannot write or delete above the store by skipping the manifest checks.
 
 - The CLI now installs puppeteer 25.17 (it was 23.11), which clears ten high-severity advisories in what
-  `npm install @laticent/lattice` pulls in: zip symlink path traversal in `extract-zip`, the proxy-agent
+  `npm install @laticent/feybon` pulls in: zip symlink path traversal in `extract-zip`, the proxy-agent
   chain, and `zod` under `chromium-bidi`. The Chrome that puppeteer downloads moves from 131 to 157; PDFs
   rendered on the same Chrome are byte-identical, and the newer Chrome blends translucent tinted fills a
   few color levels differently.
-- `image-size` 1.x (with infinite-loop advisories) no longer installs with Lattice: it came only through
-  pptxgenjs, which Lattice no longer uses (Calco writes PowerPoint itself; see the native PPTX writer entry).
-- Behind a company proxy, puppeteer's Chrome download needs `proxy-agent` installed alongside Lattice;
+- `image-size` 1.x (with infinite-loop advisories) no longer installs with Feybon: it came only through
+  pptxgenjs, which Feybon no longer uses (Calco writes PowerPoint itself; see the native PPTX writer entry).
+- Behind a company proxy, puppeteer's Chrome download needs `proxy-agent` installed alongside Feybon;
   puppeteer 25 made it optional.
 
 - **The theme, layout and package gates refuse an address inside `image()`.** A stylesheet that wrote a web address as a
@@ -33261,18 +33261,18 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   which Dependabot's security PR (#1497) could not land because the bump changes three
   committed export bundles. Those bundles are rebuilt here.
 
-- **Breaking:** the plain `.html` export now refuses scripts, frames and stylesheets from anywhere but itself. A deck that puts its own remote `<script src>`, `<iframe>` or `<link rel=stylesheet>` in the `.html` has it refused unless you export with `--allow-remote`; inline scripts, local files, `data:` and `blob:` still work. A script running inside an exported deck could load another script, a frame, a stylesheet or `@import`, or a prefetch from any host; the export's policy now carries `default-src`, `script-src`, `style-src` and `frame-src` limited to the file itself. Measured on real exports in Chromium, WebKit and Firefox: those five loads stop reaching a server, and five decks (KaTeX, Mermaid, function-plot, charts) render with no policy violation and identical screenshots. Navigation, `window.open`, WebRTC, a meta refresh and `target=_blank` links stay possible for a running script in every export, because no content-security directive covers them; that is accepted in the npm-plugin threat model note (§5.4). (`lib/core/export-load-lock.js`, `lattice.js`)
+- **Breaking:** the plain `.html` export now refuses scripts, frames and stylesheets from anywhere but itself. A deck that puts its own remote `<script src>`, `<iframe>` or `<link rel=stylesheet>` in the `.html` has it refused unless you export with `--allow-remote`; inline scripts, local files, `data:` and `blob:` still work. A script running inside an exported deck could load another script, a frame, a stylesheet or `@import`, or a prefetch from any host; the export's policy now carries `default-src`, `script-src`, `style-src` and `frame-src` limited to the file itself. Measured on real exports in Chromium, WebKit and Firefox: those five loads stop reaching a server, and five decks (KaTeX, Mermaid, function-plot, charts) render with no policy violation and identical screenshots. Navigation, `window.open`, WebRTC, a meta refresh and `target=_blank` links stay possible for a running script in every export, because no content-security directive covers them; that is accepted in the npm-plugin threat model note (§5.4). (`lib/core/export-load-lock.js`, `feybon.js`)
 
-- **Photos no longer carry their metadata out of an export.** A PDF, a self-contained player (`--player`) and an `export:marp` bundle used to embed a photo's own file as it was whenever the image policy did not re-encode it, so a camera JPEG's location, camera name and comments, or a PNG's text chunks, went out with the deck. Every photo now passes through the same cleaner the Studio's Library and the `.lattice` writer use: the metadata is removed and the pixels stay exactly as they were. A photo that was already clean, which includes every photo from the Studio's Library, comes out byte for byte, so only decks whose photos carried metadata export different bytes. A file the cleaner cannot read is never shipped as it is: the PDF keeps it in the slide's picture, the player shows the drawn stand-in, and the Marp bundle leaves it out, each with a note. One exception remains until a follow-up lands (the owner chose to clean it): a photo pasted into the Markdown itself as `data:` text rides verbatim wherever the deck's source travels (the player's embedded source, a `.lattice` file's `deck.md`, `--embed-source`, the Marp bundle's `deck.md`), metadata included.
+- **Photos no longer carry their metadata out of an export.** A PDF, a self-contained player (`--player`) and an `export:marp` bundle used to embed a photo's own file as it was whenever the image policy did not re-encode it, so a camera JPEG's location, camera name and comments, or a PNG's text chunks, went out with the deck. Every photo now passes through the same cleaner the Studio's Library and the `.feybon` writer use: the metadata is removed and the pixels stay exactly as they were. A photo that was already clean, which includes every photo from the Studio's Library, comes out byte for byte, so only decks whose photos carried metadata export different bytes. A file the cleaner cannot read is never shipped as it is: the PDF keeps it in the slide's picture, the player shows the drawn stand-in, and the Marp bundle leaves it out, each with a note. One exception remains until a follow-up lands (the owner chose to clean it): a photo pasted into the Markdown itself as `data:` text rides verbatim wherever the deck's source travels (the player's embedded source, a `.feybon` file's `deck.md`, `--embed-source`, the Marp bundle's `deck.md`), metadata included.
 - **The player cleans every picture a browser draws, and the pictures inside an SVG.** A `data:` picture written as `image/jpg`, in upper case, with a `;name=` parameter, wrapped across lines or percent-encoded used to ship with its metadata, and so did a JPEG inside an SVG, in the player and in an `export:marp` bundle. Each now meets the same cleaner, decided by the file's own bytes; the SVG around it is otherwise unchanged. An address spelled with a CSS escape (`data\3a image/…`) or, inside an SVG, an XML character reference (`data&#58;image/…`) is read the way the browser reads it and cleaned too, and the drawn stand-in for a picture the cleaner cannot read no longer breaks a single-quoted SVG attribute or CSS rule.
 
 - Raw HTML in a deck can no longer carry the `data-split-*` or `data-fluid-*` attributes the engine stamps on split pages. The engine renames them to `data-x-split-*` / `data-x-fluid-*` before rendering, so a deck cannot forge a split page's role, label or page budget.
 
-- **Fixed a script-injection hole in the Export-to-Marp bundle's math.** Marp typesets `$…$` with MathJax, which writes an unescaped `"` into an attribute for `\style`, `\cssId` and similar commands, so a deck could run a handler or load a remote resource in the recipient's `npm run pdf` or VS Code preview, with no click. The export now typesets every equation itself with Lattice's own KaTeX, rebuilds the markup through a strict grammar, escapes every other `$` in the deck (a `header:` or `footer:` directive included), and turns Marp's math off in `marp.config.cjs` and `.vscode/settings.json`.
-- Math in an Export-to-Marp bundle now looks like Lattice's own render (KaTeX instead of MathJax) and carries MathML for screen readers. A `math` fence now renders as an equation instead of a code block. The TeX is kept inside each equation's annotation; edit equations in the source deck and re-export.
+- **Fixed a script-injection hole in the Export-to-Marp bundle's math.** Marp typesets `$…$` with MathJax, which writes an unescaped `"` into an attribute for `\style`, `\cssId` and similar commands, so a deck could run a handler or load a remote resource in the recipient's `npm run pdf` or VS Code preview, with no click. The export now typesets every equation itself with Feybon's own KaTeX, rebuilds the markup through a strict grammar, escapes every other `$` in the deck (a `header:` or `footer:` directive included), and turns Marp's math off in `marp.config.cjs` and `.vscode/settings.json`.
+- Math in an Export-to-Marp bundle now looks like Feybon's own render (KaTeX instead of MathJax) and carries MathML for screen readers. A `math` fence now renders as an equation instead of a code block. The TeX is kept inside each equation's annotation; edit equations in the source deck and re-export.
 - In VS Code, open an Export-to-Marp bundle's folder as trusted: in Restricted Mode the extension turns HTML off and the typeset equations lose their layout.
 
-- **The Export-to-Marp bundle no longer runs a deck's own script on the recipient's machine.** The bundle's `marp.config.cjs` needs `html: true` to load the Lattice runtime, and that same flag let marp-cli run a deck's `<script>`, `on…` handlers and `srcdoc` frames during `npm run pdf`. One of them could reach the network. Both the CLI and the Studio's Share sheet now drop those from the bundled deck, along with `javascript:` URLs, and keep Lattice's own runtime tags. Code samples are untouched, and the CLI says what it removed.
+- **The Export-to-Marp bundle no longer runs a deck's own script on the recipient's machine.** The bundle's `marp.config.cjs` needs `html: true` to load the Feybon runtime, and that same flag let marp-cli run a deck's `<script>`, `on…` handlers and `srcdoc` frames during `npm run pdf`. One of them could reach the network. Both the CLI and the Studio's Share sheet now drop those from the bundled deck, along with `javascript:` URLs, and keep Feybon's own runtime tags. Code samples are untouched, and the CLI says what it removed.
 
 - A Mermaid label longer than 500 characters no longer reaches Mermaid's markdown renderer, which could take minutes on crafted text: an 8 KB label rendered in 26.7 s and a 16 KB mindmap label in 16.7 s; both are now refused in under 2 s. Labels are measured across lines (quoted spans in every diagram; bracket labels and lines in mindmap, kanban and architecture). The CLI shows the refused diagram's source as code with a warning; the live preview shows the diagram error box. The longest label in any shipped diagram is 83 characters.
 
@@ -33283,14 +33283,14 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **A hostile-plugin test now guards the code sandbox.** `npm-plugin-canary.test.js` runs a deliberately hostile plugin renderer through the real plugin door and checks that a local HTTP, WebSocket and UDP listener sees nothing and that no storage read returns data; a control arm proves the listener can see each exit. A second test, `npm-plugin-export-check.test.js`, opens the real `--player` and plain HTML exports in Chromium, WebKit and Firefox and lists the exits they leave open. It is marked `todo` until the export policy gaps are closed. (`test/integration/export/`)
 - **The code-package door's sanitizer no longer keeps an address hidden in a CSS variable.** A plugin could return `style="--q:'https://x/y'"` on one element and `background-image:image-set(var(--q) 1x)` on another, and the door kept both, so an online page fetched the address. `cssRefTargets` now lists an address-shaped string (a network scheme, `//` or a backslash pair) from any custom property; a label that merely holds `/` or `:` (`--sep:"/"`) is left alone. The package stylesheet gate has the same hole and is logged. (`lib/core/door-attr.mjs`)
 
-- **A small file can no longer make the Studio or the CLI build millions of values.** The size caps bound how much a backup, a `.lattice` file or a package zip inflates to, but not what `JSON.parse` builds from it, and a value can be two bytes: a 3 MB file could ask for a million objects, and a 256 MB one for 134 million numbers. Every JSON file those doors read (a workspace restore, a `.lattice` manifest, and every package manifest, theme `essentials.json`, finish recipe and scene spec, in the Studio and in `lattice packages add`) now has its values counted first, and is refused past one million, far above anything real.
+- **A small file can no longer make the Studio or the CLI build millions of values.** The size caps bound how much a backup, a `.feybon` file or a package zip inflates to, but not what `JSON.parse` builds from it, and a value can be two bytes: a 3 MB file could ask for a million objects, and a 256 MB one for 134 million numbers. Every JSON file those doors read (a workspace restore, a `.feybon` manifest, and every package manifest, theme `essentials.json`, finish recipe and scene spec, in the Studio and in `feybon packages add`) now has its values counted first, and is refused past one million, far above anything real.
 - **A backup with oversized or broken reference docs still restores your decks.** The reference docs and any unreadable scenes in a backup are now skipped when they are too large, unreadable, or hold more than 2,000 rows, and everything else comes back. What was skipped is listed in a notice that is shown again after the Studio reloads and stays until you dismiss it, where it used to vanish with the reload. Only the backup's core (its decks, settings and library) refuses the whole restore, and the message says which part.
 - **A backup too large to restore in full now says so when you make it.** If your reference docs are over the 256 MB a restore reads, or your library or settings over their limits, the backup still downloads, and a message that stays up long enough to read says what will not come back. No message means no size limit will refuse the file.
 - **Restoring a backup, and saving any new Library item, no longer reads every stored PDF.** The Library store looked up records by reading the whole shelf, reference docs included; it now reads only the kind it needs. A restore with many scenes and a few large reference docs went from about 2 seconds to under 20 ms in the measured case.
 
 - **A workspace backup no longer inflates without bound.** Restoring a backup used to inflate `workspace.json`, the side files and the nested `library.zip` in full, so a few-KB file whose `workspace.json` was a deflate bomb could exhaust the Studio tab's memory. Every read now goes through a size budget: the Studio's own text shares the 64 MB package cap, `library.zip` the 25 MB asset-zip cap, and `refdocs.json` its own 256 MB cap, because reference docs are the one legitimately large part of a backup (a 5 MB PDF rides as 6.7 MB). An oversized backup is refused with "That workspace backup is too large to restore." before any deck or setting is imported, and so is a backup whose `refdocs.json` does not parse.
 
-- **Fixed: `--palette` and `LATTICE_PALETTE` took a PATH, not a name.** The value is joined onto the
+- **Fixed: `--palette` and `FEYBON_PALETTE` took a PATH, not a name.** The value is joined onto the
   themes directory to build a file path, and the front-matter reader has always constrained it with
   `SAFE_PALETTE_NAME` — but the CLI argument and the environment variable did not. So
   `--palette ../../elsewhere/sheet` loaded a stylesheet from anywhere on disk, measured carrying a
@@ -33303,15 +33303,15 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **`build:check` now fails when plugin or component code uses the network, storage or our key.** `checkPluginPurity` (G1 of the npm-plugin threat model) parses every source file under `lib/plugins`, `lib/components` and `lib/runtime` and fires on `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `localStorage`, `sessionStorage`, `indexedDB`, `importScripts`, `WebTransport`, `RTCPeerConnection` or an OpenRouter key name, including `window['fetch']` and `process.env.OPEN_ROUTER_KEY`. A file named `.min` or `.generated` is scanned like any other. One use is sanctioned, with its justification: the runtime fetching the deck's own markdown. It adds about 0.3 s. (`tools/check-ownership.js`)
 
-- The package gallery gate (`lattice packages add` and the Studio's Library import) now reads a rendered sample slide with the same `scanHtml` reader the preview and every export use, instead of a parser of its own (parse5 in the CLI, `DOMParser` in the Studio). Where that reader cannot be sure how a browser builds the markup, the gallery is refused, and the reason names the character where it starts. That refuses some sample slides the gate used to admit: an inline SVG that carries a `<style>` or a `<foreignObject>`, a `<select>`, a `<noscript>`, and an HTML Mermaid `<div>` whose text holds markup such as a `<br>`. No shipped gallery is affected: the 96 shipped galleries still import, and all 446 rendered decks and galleries in the repo give the same references as before.
+- The package gallery gate (`feybon packages add` and the Studio's Library import) now reads a rendered sample slide with the same `scanHtml` reader the preview and every export use, instead of a parser of its own (parse5 in the CLI, `DOMParser` in the Studio). Where that reader cannot be sure how a browser builds the markup, the gallery is refused, and the reason names the character where it starts. That refuses some sample slides the gate used to admit: an inline SVG that carries a `<style>` or a `<foreignObject>`, a `<select>`, a `<noscript>`, and an HTML Mermaid `<div>` whose text holds markup such as a `<br>`. No shipped gallery is affected: the 96 shipped galleries still import, and all 446 rendered decks and galleries in the repo give the same references as before.
 
-- **Fixed: the inline-run transformer no longer turns an attribute's text into markup.** Its string path read a tag with a regex that stopped at the first `>`, so `<li title="a><img src=x onerror=…>">` ended the tag inside the quoted value and the transformer wrote its `<span class="lat-run">` there, which made the `<img onerror>` a live element. `lib/core/inline-run.js` now reads tags with a small state machine that follows the HTML tokenizer: a quoted value is one piece, an unquoted value ends at whitespace or `>`, a `<script>` body follows the script escape rules, `<title>` and `<style>` are ordinary elements inside SVG and MathML, and a slot's class comes from the `class` attribute itself rather than from any text that looks like one. It also tokenizes a section once instead of once per list item, so a long list or a comment-heavy item no longer costs quadratic time. No shipped deck's output changes: all 322 example and gallery decks render byte-identical HTML. A seeded differential fuzz checks that the string path and the DOM path build the same tree on 800 items full of `>`, `<`, quotes, SVG and script edge cases.
+- **Fixed: the inline-run transformer no longer turns an attribute's text into markup.** Its string path read a tag with a regex that stopped at the first `>`, so `<li title="a><img src=x onerror=…>">` ended the tag inside the quoted value and the transformer wrote its `<span class="fey-run">` there, which made the `<img onerror>` a live element. `lib/core/inline-run.js` now reads tags with a small state machine that follows the HTML tokenizer: a quoted value is one piece, an unquoted value ends at whitespace or `>`, a `<script>` body follows the script escape rules, `<title>` and `<style>` are ordinary elements inside SVG and MathML, and a slot's class comes from the `class` attribute itself rather than from any text that looks like one. It also tokenizes a section once instead of once per list item, so a long list or a comment-heavy item no longer costs quadratic time. No shipped deck's output changes: all 322 example and gallery decks render byte-identical HTML. A seeded differential fuzz checks that the string path and the DOM path build the same tree on 800 items full of `>`, `<`, quotes, SVG and script edge cases.
 - **Fixed: the Studio preview no longer parses sanitized slide markup twice.** When it patched a new slide into the live frame, `patchSlideBody` parsed DOMPurify's output into a holder, serialized it, and parsed the text again into the same-origin frame. That round trip is where mutation XSS lives: a tree that does not survive it can come back holding an element the sanitizer never saw. The function now moves the holder's parsed nodes with `replaceChildren`, so the frame shows exactly the tree DOMPurify's verdict covers.
 - **Fixed: an unterminated `<!-- class:` directive no longer freezes the Studio.** The prose counter stripped class directives with a regex whose three side-by-side whitespace quantifiers backtracked in cubic time when no `-->` followed: 4000 spaces after `<!-- class:` took 24 s, on the main thread, and a shared or imported deck could carry it. `stripClassComments` in `lib/authoring/prose-budgets.js` now does the strip with a linear scan, and `review-core.js` uses that one copy instead of its own. The same input takes under 0.1 ms, and 20,000 unterminated directives take under 1 ms. A differential test pins the scan to the old regex on a seeded corpus and on every Markdown file the repo ships.
 
-- **Security dependency bumps.** DOMPurify 3.4.17 (a critical advisory) and markdown-it 14.3.3 (four quadratic-time advisories), with linkify-it, undici, ws, js-yaml and the rest of `npm audit fix`'s non-major set, at the root and in the docs site. `npm audit --omit=dev` goes from 19 (1 critical) to 11 at the root and from 16 (1 critical) to 4 in docs/; what is left needs a major (puppeteer 25, image-size 2, sharp 0.35, esbuild 0.28). markdown-it 14.3 is linear on unclosed inline `<!--` by itself, so Lattice's own `html_inline` guard is retired. One authoring edge moves with it: a `<!-- … -->` directive opened in a list item and closed after a blank line now runs to its `-->` and applies, as CommonMark says; before, the item's end cut it off.
+- **Security dependency bumps.** DOMPurify 3.4.17 (a critical advisory) and markdown-it 14.3.3 (four quadratic-time advisories), with linkify-it, undici, ws, js-yaml and the rest of `npm audit fix`'s non-major set, at the root and in the docs site. `npm audit --omit=dev` goes from 19 (1 critical) to 11 at the root and from 16 (1 critical) to 4 in docs/; what is left needs a major (puppeteer 25, image-size 2, sharp 0.35, esbuild 0.28). markdown-it 14.3 is linear on unclosed inline `<!--` by itself, so Feybon's own `html_inline` guard is retired. One authoring edge moves with it: a `<!-- … -->` directive opened in a list item and closed after a blank line now runs to its `-->` and applies, as CommonMark says; before, the item's end cut it off.
 - **The vendored Mermaid moves to 11.17.2**, so diagram labels are sanitized by DOMPurify 3.4.12 instead of 3.3.1 (21 published advisories down to 5). C4 diagrams now draw people as a head and body, and honor `mode: sketch`. Mermaid 11.17 writes C4 box colors inline, out of the stylesheet's reach, so the engine now sends the deck palette through Mermaid's own C4 color keys. A block diagram's cylinders size to their labels. C4 relationship labels, and their `[technology]` line, now sit centered just above their line, with a halo, instead of drifting into the target box or onto the arrowhead.
-- **Raw HTML can no longer forge a slide's number.** An author's `data-lattice-slide` in raw HTML becomes `data-x-lattice-slide`, the way `data-split-*` and `data-fluid-*` already did, so a quote carried across two HTML tokens cannot plant a slide index the split, the slide rail or the Studio would trust. Other `data-lattice-*` names an author writes, such as `data-lattice-motion`, are untouched. The rename also reaches an author `<style>` block, so a selector like `section[data-lattice-slide="2"]` there no longer matches; give the slide a `_class` and select that. Only that exact name is reserved: `data-lattice-slides` passes through. A front-matter `header:`, `footer:` or `class:` that mentions `data-lattice-slide=` no longer switches off slide numbering in the Studio's split preview. A speaker note that mentions one of these reserved names is now stripped by `--strip-notes` too; before, the rename made the note's rendered text differ from its source, and the strip left it in the embedded source.
+- **Raw HTML can no longer forge a slide's number.** An author's `data-feybon-slide` in raw HTML becomes `data-x-feybon-slide`, the way `data-split-*` and `data-fluid-*` already did, so a quote carried across two HTML tokens cannot plant a slide index the split, the slide rail or the Studio would trust. Other `data-feybon-*` names an author writes, such as `data-feybon-motion`, are untouched. The rename also reaches an author `<style>` block, so a selector like `section[data-feybon-slide="2"]` there no longer matches; give the slide a `_class` and select that. Only that exact name is reserved: `data-feybon-slides` passes through. A front-matter `header:`, `footer:` or `class:` that mentions `data-feybon-slide=` no longer switches off slide numbering in the Studio's split preview. A speaker note that mentions one of these reserved names is now stripped by `--strip-notes` too; before, the rename made the note's rendered text differ from its source, and the strip left it in the embedded source.
 - **The Export-to-Marp bundle carries its license texts.** Every bundle, from the CLI and from the Studio, now ships `THIRD-PARTY-LICENSES.txt` with the full MIT and SIL OFL 1.1 texts for Mermaid, dagre-d3-es, Lodash, Tabler Icons and the fonts, and its README names the file. The Marp kit ships the same file from the same source.
 - **Live says who sees your IP address.** The Start live session card and the lobby now say that a guest's browser connects directly to everyone in the session, before being let in, and that the public servers that help browsers find each other see the address too.
 
@@ -33342,21 +33342,21 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The docs site no longer loads any runtime dependency from a third-party CDN. Mermaid and KaTeX were self-hosted on the Studio and Playground but fell back to jsdelivr wherever a host did not pass a URL — including the landing page, which renders diagrams and passed none, so it executed a floating `mermaid@11` with no `integrity` check inside the preview frame. Every host now passes the locally-vendored copy, the CDN fallbacks are gone, and a missing URL leaves the diagram unrendered rather than reaching out.
 - Exports no longer fetch a stylesheet from a third party at export time. The Studio's `.html` export inlines KaTeX CSS; it used to fall back to a CDN URL when the caller passed none, making a third-party request part of building a file the author hands to someone else.
 
-- **Agent skills and agent instructions we ship are now scanned nightly for security problems** with NVIDIA SkillSpector: the 19 skills in `.claude/skills/`, and every file in the agent kit, exactly as users download it (`dist-kits`): its skills, the files an agent loads on its own (`CLAUDE.md`, `AGENTS.md`, `lattice.mdc`, the plugin manifests), the paste-in instructions, the component catalog and the bundled deck checker. A finding the reviewed baseline does not excuse opens a tracking issue and lands in the repository's code scanning tab. Run it locally with `npm run scan:skills`.
-- Eight sentences across the skills and the component catalog are reworded so the scanner's checks stay fully on: the `lattice-theme` skill writes "deltaE" for the Greek "ΔE", the `cli` and `import` skills no longer use the phrase "no warning(s)" to describe a clean build, and five catalog sentences (bar, gantt, list-steps, team-profile, the chart-family notes) lose "no warning", "without checking" and "without asking".
-- **The agent skills now run Lattice as `npx @laticent/lattice`.** They used to say `npx lattice`, and the unscoped `lattice` package on npm belongs to an unrelated publisher, so an agent following a skill outside a Lattice project downloaded and ran someone else's code.
+- **Agent skills and agent instructions we ship are now scanned nightly for security problems** with NVIDIA SkillSpector: the 19 skills in `.claude/skills/`, and every file in the agent kit, exactly as users download it (`dist-kits`): its skills, the files an agent loads on its own (`CLAUDE.md`, `AGENTS.md`, `feybon.mdc`, the plugin manifests), the paste-in instructions, the component catalog and the bundled deck checker. A finding the reviewed baseline does not excuse opens a tracking issue and lands in the repository's code scanning tab. Run it locally with `npm run scan:skills`.
+- Eight sentences across the skills and the component catalog are reworded so the scanner's checks stay fully on: the `feybon-theme` skill writes "deltaE" for the Greek "ΔE", the `cli` and `import` skills no longer use the phrase "no warning(s)" to describe a clean build, and five catalog sentences (bar, gantt, list-steps, team-profile, the chart-family notes) lose "no warning", "without checking" and "without asking".
+- **The agent skills now run Feybon as `npx @laticent/feybon`.** They used to say `npx @laticent/feybon`, and the unscoped `feybon` package on npm belongs to an unrelated publisher, so an agent following a skill outside a Feybon project downloaded and ran someone else's code.
 
-- **Plugins draw on every layout, and no built-in pass reads their output as an address.** A zip plugin's fences and `@kind{…}` spans used to stay code on the 42 layouts a shipped pass rebuilds from its bullets (the charts, `kanban`, `roadmap`, `team-profile`, `logo-wall`, a `qr` closing slide…), because a pass such as `qr` would have turned a plugin's bullet into a QR code. Every pass that turns slide text into something the viewer loads or scans (the `contact`, `wifi` and `qr` codes, the `video` poster, logo masks, roster and collage photos, the runtime's data probe) now reads through a mask that skips `[data-lattice-plugin]`, on the engine's pass and the runtime's DOM pass alike, so the door draws everywhere. `contact` and `wifi` still keep only their card, as they always have for any code block.
+- **Plugins draw on every layout, and no built-in pass reads their output as an address.** A zip plugin's fences and `@kind{…}` spans used to stay code on the 42 layouts a shipped pass rebuilds from its bullets (the charts, `kanban`, `roadmap`, `team-profile`, `logo-wall`, a `qr` closing slide…), because a pass such as `qr` would have turned a plugin's bullet into a QR code. Every pass that turns slide text into something the viewer loads or scans (the `contact`, `wifi` and `qr` codes, the `video` poster, logo masks, roster and collage photos, the runtime's data probe) now reads through a mask that skips `[data-feybon-plugin]`, on the engine's pass and the runtime's DOM pass alike, so the door draws everywhere. `contact` and `wifi` still keep only their card, as they always have for any code block.
 - New `checkSlideTextAddressReaders` gate (`build:check`): a source file that reads slide text (`textContent`, a walk over `<li>`s, a regex hunting `href=`/`src=` in markup) and writes an address (a `src`, `href`, `url()`, poster or QR code) fails the build unless `SANCTIONED_SLIDE_TEXT_ADDRESS_READERS` lists it with its reason. Each entry pins its address writes and its guard calls by COUNT, so a new write or a deleted guard in a large file fails too, and a stale entry fails. Today's 19 readers are listed: 8 that skip plugin output, 11 that build no address from slide text (export readers of a finished document, the consent gate, resolvers that never invent an address).
 - **Fixed: a plugin's list item can no longer leave its box.** A plugin fence written inside a bullet, whose output held a bare `<li>`, had that item moved by the browser out of the plugin's box and into the author's list, where the live preview's `qr` pass encoded it (found by this change's red team, before release). The door now refuses an `<li>`, `<dd>` or `<dt>` outside its own list, in the Studio and the CLI; the block stays code with a note saying why.
 - A plugin `@kind{…}` span that a chart layout turns into label text (`piechart`, `funnel`) now gets a warning instead of silently showing as written.
-- The Reading view and the webpage export's reading document now copy a plugin's drawing whole, with its `[data-lattice-plugin]` root, instead of lifting its lists and paragraphs as if the author had written them.
-- Every reading surface (the Studio's Read view, the webpage and player article, `lattice --read`) contains a plugin's paint as a slide does: a `position:fixed` box or the plugin's own stylesheet stays inside the plugin's box, and a wide drawing scales to the reading column.
+- The Reading view and the webpage export's reading document now copy a plugin's drawing whole, with its `[data-feybon-plugin]` root, instead of lifting its lists and paragraphs as if the author had written them.
+- Every reading surface (the Studio's Read view, the webpage and player article, `feybon --read`) contains a plugin's paint as a slide does: a `position:fixed` box or the plugin's own stylesheet stays inside the plugin's box, and a wide drawing scales to the reading column.
 
 - **Studio: the slide preview refuses any script it did not write.** The preview frame's Content Security Policy now carries a per-page nonce `script-src` with `'strict-dynamic'`, so an inline event handler or `<script>` in a shared deck cannot run there even if the slide sanitizer missed it. The author's AI keys no longer rest on the sanitizer alone. The CLI export and the other preview surfaces are unchanged.
-- **Runtime: `lattice-runtime.js` no longer trusts a clobbered `document.currentScript`.** A deck element named `currentScript` could stand in for the runtime's own `<script>`, and the runtime would load its dagre and plugin-data files from that element's URL. It now accepts only a real `<script>` element.
+- **Runtime: `feybon-runtime.js` no longer trusts a clobbered `document.currentScript`.** A deck element named `currentScript` could stand in for the runtime's own `<script>`, and the runtime would load its dagre and plugin-data files from that element's URL. It now accepts only a real `<script>` element.
 
-- **Closed 30 ways a deck's CSS or HTML could load a web resource past Lattice's web-reference checks.** A CSS string a form feed or carriage return ends, escaped or string-only spellings of a URL, character references and attribute separators the HTML parser accepts, an SVG `<style>` the regexes read as plain text, and an address in an SVG paint attribute, an SVG filter image or a table's `background` each let a stranger's gallery past the Library's Insert gate or a deck's images load in the Studio's Reading view without the reader's say-so. Every check now reads CSS with one tokenizer and HTML tags with one scanner, and markup inside `<svg>` that the scanner cannot model is checked with the page's own HTML parser.
+- **Closed 30 ways a deck's CSS or HTML could load a web resource past Feybon's web-reference checks.** A CSS string a form feed or carriage return ends, escaped or string-only spellings of a URL, character references and attribute separators the HTML parser accepts, an SVG `<style>` the regexes read as plain text, and an address in an SVG paint attribute, an SVG filter image or a table's `background` each let a stranger's gallery past the Library's Insert gate or a deck's images load in the Studio's Reading view without the reader's say-so. Every check now reads CSS with one tokenizer and HTML tags with one scanner, and markup inside `<svg>` that the scanner cannot model is checked with the page's own HTML parser.
 - In the Studio's Reading view, which has no content-security policy behind it, a deck's web fonts now wait for the reader's choice like its web images.
 - A crafted deck could freeze the Studio while its web images were being blocked: two regexes took 25-50 seconds on 1,000 repeated fragments. The scanner that replaces them reads the same input in milliseconds.
 

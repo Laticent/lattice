@@ -23,11 +23,11 @@ import { studioVault, withMediaLock } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, forgiveAttemptOnLeave, MAX_DEAD_ATTEMPTS, settleMediaStorage } from './media-vault-move';
 import { deckDirection, decksReady } from './studio-store';
 
-const ATTEMPT_KEY = 'lattice-deck-move-attempt';
+const ATTEMPT_KEY = 'feybon-deck-move-attempt';
 /** Set once this device has refreshed the backup for the deck move. */
-export const DECK_BACKUP_KEY = 'lattice-deck-move-backed-up';
+export const DECK_BACKUP_KEY = 'feybon-deck-move-backed-up';
 /** How many decks the last move-back could not put back (they stay readable in the vault). */
-export const DECK_MOVE_BACK_LEFT_KEY = 'lattice-deck-move-back-left';
+export const DECK_MOVE_BACK_LEFT_KEY = 'feybon-deck-move-back-left';
 const BACKUP_TMP = `${BACKUP_PATH}.tmp`;
 /** How many times one move tries a deck whose key a save changed while its copy was written (see the per-deck loop). */
 const SAVED_DECK_TRIES = 3;
@@ -101,7 +101,7 @@ async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studio
  *  a failure (an e2e run under load, a person's console) names its path (#33, deck-vault.spec.ts "pre-slice-3"). */
 function warnIfShort(r: DeckMoveReport): DeckMoveReport {
 	const why = r.reasons?.length ? `: ${r.reasons.slice(0, 3).join('; ')}${r.reasons.length > 3 ? `; and ${r.reasons.length - 3} more` : ''}` : '';
-	if (r.stopped || r.failed) console.warn(`lattice: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}${r.cause ? `: ${r.cause}` : ''}` : `${r.failed} failed, ${r.moved} moved${why}`}); it tries again next start`);
+	if (r.stopped || r.failed) console.warn(`feybon: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}${r.cause ? `: ${r.cause}` : ''}` : `${r.failed} failed, ${r.moved} moved${why}`}); it tries again next start`);
 	return r;
 }
 /** Count a deck that stayed in its key, with why. */
@@ -128,7 +128,7 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 				// A listing that fails says nothing about the backup: stop, rather than read it as "the person deleted it" and
 				// never write one (the checker's C5).
 				let listFailure = 'the backup folder could not be listed';
-				const listed = await vault.list('.lattice/backups').catch((err) => {
+				const listed = await vault.list('.feybon/backups').catch((err) => {
 					listFailure = `the backup folder could not be listed: ${causeOf(err)}`;
 					return null;
 				});
@@ -222,7 +222,7 @@ export function moveDecksOutOfVault(): Promise<DeckMoveBackReport> {
 			}
 		}
 		ls.set(DECK_MOVE_BACK_LEFT_KEY, String(report.left));
-		if (report.left) console.warn(`lattice: ${report.left} deck(s) could not move back out of the storage vault; they still read from it`);
+		if (report.left) console.warn(`feybon: ${report.left} deck(s) could not move back out of the storage vault; they still read from it`);
 		return report;
 	});
 }

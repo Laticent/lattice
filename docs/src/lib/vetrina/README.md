@@ -466,7 +466,7 @@ createStage({ root, onExit, theme: resolveTheme({ caption: 'none' }) });
 
 No dock, no narration, no Exit — just the cursor and its cues. Use it only when the HOST owns
 the chrome and the escape, and nothing awaits user input: a stage driven as a pure pointer layer
-over an app that already has its own controls. Lattice's Guide rung is the case it exists for —
+over an app that already has its own controls. Feybon's Guide rung is the case it exists for —
 a cursor pointing at the sentence a narrator is currently speaking, inside a presentation overlay
 that already has Pause and Exit. A second Exit button and a "click anywhere to take over" hint
 there would be chrome competing with chrome.
@@ -909,4 +909,4 @@ CSS-first theming, root-scoping, and interleave + take-over — live in
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

@@ -104,7 +104,7 @@ export function describeImport({ imported, failed }: WebImportResult): { title: 
 	if (count(odd)) parts.push(`${count(odd)} from ${sites(odd).join(', ')} isn't a picture the Library can keep (a video, a stylesheet background, an unusual format, or too large). Download it and drop it in.`);
 	// GIF is refused from every source (the owner's call, 2026-12-12).
 	const gifs: ImportFailure[] = ['gif'];
-	if (count(gifs)) parts.push(`${count(gifs)} from ${sites(gifs).join(', ')} is a GIF, which Lattice doesn't use. Save it as a PNG, JPEG or WebP and drop it into the Library.`);
+	if (count(gifs)) parts.push(`${count(gifs)} from ${sites(gifs).join(', ')} is a GIF, which Feybon doesn't use. Save it as a PNG, JPEG or WebP and drop it into the Library.`);
 	const lost: ImportFailure[] = ['not-saved', 'not-allowed'];
 	if (count(lost)) parts.push(`${count(lost)} couldn't be saved in this browser.`);
 	return { title, detail: parts.join(' ') };

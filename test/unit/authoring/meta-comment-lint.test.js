@@ -108,7 +108,7 @@ test('legacy-directive-comment fires on every deck, as an error since the cut, w
   assert.equal(f.severity, 'error');
   assert.match(f.message, /`_class:`/);
   assert.match(f.message, /@meta/);
-  assert.match(f.fix, /lattice migrate meta/);
+  assert.match(f.fix, /feybon migrate meta/);
   assert.equal(f.autofixable, true);
   assert.equal(f.rewrite, 'migrate-meta');
   const fixed = core.applyFix(src, f);
@@ -116,7 +116,7 @@ test('legacy-directive-comment fires on every deck, as an error since the cut, w
   assert.deepEqual(linted(fixed), [], 'the fixed deck is clean');
 });
 
-test('legacy-directive-comment: the fix writes what `lattice migrate meta` writes, byte for byte', async () => {
+test('legacy-directive-comment: the fix writes what `feybon migrate meta` writes, byte for byte', async () => {
   const { migrateDeckText } = await import('../../../lib/cli/migrate-meta.mjs');
   const src = deck('<!-- _class: kpi dark -->\n<!-- _footer: Q3 -->\n\n# One', '<!-- {headline-align=left} -->\n\n# Two', '<!-- _class: dark kpi -->\n\n# Three');
   const f = core.lintTextWith(src, VOCAB).find((x) => x.rule === 'legacy-directive-comment');

@@ -33,7 +33,7 @@ run again in dark mode on `cuoio` and reproduced the same way; the lint finding 
 palette or mode.
 **Sweep tallies, re-derived (2026-11-19).** The tallies were then re-derived with new scripts
 written from scratch, not the originals: one slide per manifest sample (80), rendered with the real
-CLI and pixel-diffed (`dist/lattice.js`), or linted with `lintText` with the unmutated sample's
+CLI and pixel-diffed (`dist/feybon.js`), or linted with `lintText` with the unmutated sample's
 findings subtracted.
 
 | Tally | First run | Re-derived | Note |
@@ -220,7 +220,7 @@ checking that the text is present, placed and unclipped.
   (`@image`, `@video` or a picture; `video` keeps its own video card), `bleed` and `@legend`.
   `contact` also drops the heading itself, the eyebrow, the subtitle and pills; `wifi` and
   `gift-card` drop the subtitle. `video` keeps its eyebrow (rendered: `eyebrow-bar` draws). The notes are missing from the HTML
-  (`aside.lattice-notes` is never written), so the presenter view loses them, and so does the PowerPoint export (measured: a `contact` deck exports with no notes slide; a control `content` deck keeps its note).
+  (`aside.feybon-notes` is never written), so the presenter view loses them, and so does the PowerPoint export (measured: a `contact` deck exports with no notes slide; a control `content` deck keeps its note).
 - **Overflow is flagged by the engine but not by lint.** Eleven layouts with no coda claim clip
   their own sample once a Key Insight is added (kpi shows its fourth tile under the panel).
 - **`premise`** puts an eyebrow in a third flex column as a raw code chip, and a subtitle collapses
@@ -486,7 +486,7 @@ behind the one before it only where it reads that one's output.
 
 ### W3 — Bold is emphasis, never structure (R4)
 
-- The engine marks labels with its own element (`<span class="lat-label">`), never `<strong>`.
+- The engine marks labels with its own element (`<span class="fey-label">`), never `<strong>`.
   `slot-label-lift`, `inlineRun.slots`, `card-tag-equalize`, the CSS and the JS readers move to it.
 - The layouts that teach bold as a title (inventory, citation-card, matrix-2x2, verdict-grid,
   redline, statute-stack, q-and-a, math theorem) move to nesting or a heading, and their docs and
@@ -497,7 +497,7 @@ behind the one before it only where it reads that one's output.
 
 **W3 shipped (2026-11-27, #3572).** What landed, and where it differs from the plan above:
 
-- **The label.** `lib/core/slot-label-lift.js` wraps an item's WHOLE lead in `<span class="lat-label">`
+- **The label.** `lib/core/slot-label-lift.js` wraps an item's WHOLE lead in `<span class="fey-label">`
   on every path (markdown-it, the runtime mirror, the split-panel string path); an author's `<strong>`
   stays inside it as emphasis. `inventory` and `citation-card` joined the lift and `math matrix` lifts
   on its host; these three label only an item with a nested body, so an un-migrated `- **Lead.**

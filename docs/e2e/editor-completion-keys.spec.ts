@@ -285,7 +285,7 @@ test('a slide directive completes its values, and <!-- @ offers the four notes @
 	await expect(editorText(page)).toContainText('<!-- @say{Hi}');
 });
 
-test('an image reference completes Lattice’s sample art, from the list the site serves @crosswidth @webkit-phone @gecko', async ({ page }) => {
+test('an image reference completes Feybon’s sample art, from the list the site serves @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await gotoStudio(page);
 	await setEditorContent(page, '---\ntitle: Pics\n---\n\n# Team\n\n');
 	await watchMenuOpen(page);

@@ -26,7 +26,7 @@ export async function openFolderVault(opts: { purgeEveryMs: number }): Promise<D
 	if (vault.copied && !vault.copied.done) {
 		// One notice; the browser copy is untouched and the next start resumes the copy.
 		const { notify } = await import('../notify');
-		notify('Some files did not reach your Lattice folder yet.');
+		notify('Some files did not reach your Feybon folder yet.');
 	}
 	return vault;
 }

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { deckFenceTags, fenceAdvice, fenceGroups, type HljsManifest, highlightLanguageFor, hljsOptions, isEngineFence, LATTICE_FENCES, latticeFencesCovered, PLAIN_FENCE, resolveFenceTag } from './fence-catalog';
+import { deckFenceTags, FEYBON_FENCES, fenceAdvice, fenceGroups, feybonFencesCovered, type HljsManifest, highlightLanguageFor, hljsOptions, isEngineFence, PLAIN_FENCE, resolveFenceTag } from './fence-catalog';
 
 // A stand-in manifest: lazy grammars with aliases, and the bundled shell grammar. Small on
 // purpose — the REAL manifest is exercised by the last block, which reads the built
@@ -18,11 +18,11 @@ const MANIFEST: HljsManifest = {
 	bundled: { bash: ['sh', 'zsh'] },
 };
 
-describe('the Lattice group', () => {
+describe('the Feybon group', () => {
 	it('carries every engine sub-language, and each one is named for what it draws', () => {
 		// The Insert menu's fences first, in its order (each plugin's `insert.order`), then the rest.
-		expect(LATTICE_FENCES.map((f) => f.tag)).toEqual(['mermaid', 'math', 'functionplot', 'anima']);
-		for (const f of LATTICE_FENCES) {
+		expect(FEYBON_FENCES.map((f) => f.tag)).toEqual(['mermaid', 'math', 'functionplot', 'anima']);
+		for (const f of FEYBON_FENCES) {
 			expect(f.label).toBeTruthy();
 			expect(f.highlight, `${f.tag} must declare the grammar that colors it`).toBeTruthy();
 		}
@@ -37,7 +37,7 @@ describe('the Lattice group', () => {
 		const grammar = JSON.parse(fs.readFileSync(grammarPath, 'utf8')) as { fences?: Record<string, { deprecatedAliases?: string[] }> };
 		const tags = Object.keys(grammar.fences || {});
 		expect(tags.length).toBeGreaterThan(0);
-		expect(latticeFencesCovered(tags)).toEqual([]);
+		expect(feybonFencesCovered(tags)).toEqual([]);
 		// The deprecated spellings resolve too, or a deck written before the rename
 		// would show a language the picker cannot name.
 		for (const [, spec] of Object.entries(grammar.fences || {})) {
@@ -70,22 +70,22 @@ describe('the Lattice group', () => {
 		// anything, and that is how `anima` sat outside this pin while the decision doc
 		// said the map matched the registry for all three fences.
 		const entries = Object.entries(grammar.fences || {});
-		expect(entries.map(([tag]) => tag).sort()).toEqual(LATTICE_FENCES.map((f) => f.tag).sort());
+		expect(entries.map(([tag]) => tag).sort()).toEqual(FEYBON_FENCES.map((f) => f.tag).sort());
 		let checked = 0;
 		for (const [tag, spec] of entries) {
 			expect(spec.body, `${tag} must declare its body grammar`).toBeTruthy();
 			expect(highlightLanguageFor(tag), tag).toBe(spec.body);
 			checked++;
 		}
-		expect(checked).toBe(LATTICE_FENCES.length);
+		expect(checked).toBe(FEYBON_FENCES.length);
 	});
 });
 
 describe('the starter an engine fence is inserted with', () => {
-	const starter = (tag: string) => LATTICE_FENCES.find((f) => f.tag === tag)?.starter ?? '';
+	const starter = (tag: string) => FEYBON_FENCES.find((f) => f.tag === tag)?.starter ?? '';
 
 	it('exists for the fences a starter can make work on their own, and for no other', () => {
-		expect(LATTICE_FENCES.filter((f) => f.starter).map((f) => f.tag).sort()).toEqual(['functionplot', 'math', 'mermaid']);
+		expect(FEYBON_FENCES.filter((f) => f.starter).map((f) => f.tag).sort()).toEqual(['functionplot', 'math', 'mermaid']);
 		// An empty Anima scene draws nothing, so it has none: scenes come from the scene library.
 		expect(starter('anima')).toBe('');
 	});
@@ -98,7 +98,7 @@ describe('the starter an engine fence is inserted with', () => {
 	});
 
 	it('never holds a fence line, which would end the fence it is written into', () => {
-		for (const f of LATTICE_FENCES) expect(f.starter ?? '', f.tag).not.toMatch(/^ {0,3}(`{3,}|~{3,})/m);
+		for (const f of FEYBON_FENCES) expect(f.starter ?? '', f.tag).not.toMatch(/^ {0,3}(`{3,}|~{3,})/m);
 	});
 });
 
@@ -134,10 +134,10 @@ describe('the picker model', () => {
 		expect(deckFenceTags(DECK)).toEqual(['powershell', 'mermaid', 'klingon']);
 	});
 
-	it('groups Lattice first, then this deck, then everything else — with no row twice', () => {
+	it('groups Feybon first, then this deck, then everything else — with no row twice', () => {
 		const groups = fenceGroups({ source: DECK, manifest: MANIFEST });
-		expect(groups.map((g) => g.key)).toEqual(['lattice', 'deck', 'all']);
-		// `mermaid` is already in the Lattice group, so the deck group does not repeat it.
+		expect(groups.map((g) => g.key)).toEqual(['feybon', 'deck', 'all']);
+		// `mermaid` is already in the Feybon group, so the deck group does not repeat it.
 		expect(groups[1].options.map((o) => o.tag)).toEqual(['powershell', 'klingon']);
 		const all = groups.flatMap((g) => g.options.map((o) => o.tag));
 		expect(new Set(all).size).toBe(all.length);
@@ -157,7 +157,7 @@ describe('the picker model', () => {
 		const groups = fenceGroups({ source: DECK, manifest: MANIFEST, query: 'py' });
 		const tags = groups.flatMap((g) => g.options.map((o) => o.tag));
 		expect(tags).toContain('python'); // matched by its `py` alias
-		expect(tags).not.toContain('mermaid'); // the Lattice group is filtered too
+		expect(tags).not.toContain('mermaid'); // the Feybon group is filtered too
 	});
 
 	it('caps the long group so the picker never renders 192 rows at once', () => {
@@ -167,7 +167,7 @@ describe('the picker model', () => {
 
 	it('survives a manifest that has not loaded', () => {
 		const groups = fenceGroups({ source: DECK, manifest: null });
-		expect(groups.find((g) => g.key === 'lattice')?.options.length).toBe(LATTICE_FENCES.length);
+		expect(groups.find((g) => g.key === 'feybon')?.options.length).toBe(FEYBON_FENCES.length);
 		expect(groups.find((g) => g.key === 'all')?.options).toEqual([PLAIN_FENCE]);
 	});
 });

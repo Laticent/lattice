@@ -80,7 +80,7 @@ a[href="https://selector.example/"] { color: red; }
 
 <script>alert(1)</script>
 
-<script src="../dist/lattice-runtime.js"></script>
+<script src="../dist/feybon-runtime.js"></script>
 
 <div onclick="x()">click</div>
 
@@ -160,7 +160,7 @@ describe('security spine S2: the linter warns on exactly what the renderer block
       const add = (k) => n.set(k, (n.get(k) || 0) + 1);
       for (const el of doc.body.querySelectorAll('*')) {
         const tag = el.localName;
-        // Lattice's own vendored build is not the author's mistake (lint-core `findWebMarkup`): counted apart.
+        // Feybon's own vendored build is not the author's mistake (lint-core `findWebMarkup`): counted apart.
         if (tag === 'script' && !el.textContent.trim() && POLICY.isVendoredScript(el.getAttribute('src') || '')) add('vendored');
         else if (POLICY.ACTIVE_STRIPPED_TAGS.has(tag)) add(`<${tag}>`);
         for (const a of el.attributes) {

@@ -83,7 +83,7 @@ forcing any into another's mold:
   section patch that would leave a stale palette baked in the `<style>`.
 
 The inline (`is:inline`) controllers (Playground, Drawing Board) reach the module
-through a small bundled bridge that sets `window.LatticeDeckPreview`; the studios
+through a small bundled bridge that sets `window.FeybonDeckPreview`; the studios
 (ES modules) import it directly.
 
 The **gap constant stays per-surface** (Playground 16, studios 18, Drawing Board

@@ -15,7 +15,7 @@ import { inlineObjectSpec, serializeInlineObject } from './inline-object';
 import { createTokenizer, mathInlineSpec, rawBlockSpec, serializeMathInline, serializeRawBlock } from './raw-block';
 
 
-// The deck-model library core — Lattice slide prose ⟷ ProseMirror document,
+// The deck-model library core — Feybon slide prose ⟷ ProseMirror document,
 // LOSSLESS. This is the foundation the Compose editor (Option B, one true
 // document) rests on, and the reason we moved off Lexical: ProseMirror's
 // markdown layer is markdown-it based, so it parses and re-emits NESTED lists —
@@ -27,7 +27,7 @@ import { createTokenizer, mathInlineSpec, rawBlockSpec, serializeMathInline, ser
 // built ON this; they never re-implement the round-trip.
 //
 // Deviations from ProseMirror's defaults:
-//  - bullets serialize as `-` (the Lattice house marker, HARD RULE #5's card grammar);
+//  - bullets serialize as `-` (the Feybon house marker, HARD RULE #5's card grammar);
 //  - thematic breaks serialize as `***` (a bare `---` is the slide separator);
 //  - GFM TABLES are modeled as real schema nodes and round-tripped to pipe syntax
 //    (2026-07-19-compose-table-editing.md), so a table slide is edited in place
@@ -193,7 +193,7 @@ export const proseSchema = new Schema({
 		// (`## A pill sizes itself `{LIVE, c2}``, which examples/inline-pills.md ships) was pushed out into a
 		// paragraph of its own on write. A heading takes the object too.
 		.update('heading', { ...(mdSchema.spec.nodes.get('heading') as NodeSpec), content: '(text | image | inline_object | inline_math | hard_break)*' })
-		// A list made IN Compose (typing `- ` or the toolbar) starts TIGHT, the shape every Lattice
+		// A list made IN Compose (typing `- ` or the toolbar) starts TIGHT, the shape every Feybon
 		// deck writes. prosemirror-markdown's default is loose, so a list typed into a chart row's
 		// `>` description came back with a blank `>` line between its items (#2690). A list parsed
 		// from Markdown still takes the tightness it was written with.
@@ -226,8 +226,8 @@ function alignAttrs(token: any) {
 	return { align: m ? m[1] : null };
 }
 
-/** The Lattice markdown parser — Lattice slide prose → ProseMirror document. */
-export const latticeMarkdownParser = new MarkdownParser(proseSchema, tableTokenizer, {
+/** The Feybon markdown parser — Feybon slide prose → ProseMirror document. */
+export const feybonMarkdownParser = new MarkdownParser(proseSchema, tableTokenizer, {
 	...defaultMarkdownParser.tokens,
 	// The markers as written (see `withAttr` / `withMarkup` above).
 	// biome-ignore lint/suspicious/noExplicitAny: prosemirror-markdown's token specs are loosely typed upstream.
@@ -239,12 +239,12 @@ export const latticeMarkdownParser = new MarkdownParser(proseSchema, tableTokeni
 	table: { block: 'table' },
 	softbreak: { node: 'hard_break', getAttrs: () => ({ soft: true }) },
 	// The whole `<!-- … -->` arrives as one token; its `content` is the source bytes.
-	lattice_comment: { node: 'comment', getAttrs: (tok) => ({ text: tok.content }) },
+	feybon_comment: { node: 'comment', getAttrs: (tok) => ({ text: tok.content }) },
 	// A block of HTML or a `$$` display block, and an inline `$tex$` (raw-block.ts). Each carries its source bytes.
-	lattice_html: { node: 'raw_block', getAttrs: (tok) => ({ kind: 'html', text: tok.content }) },
+	feybon_html: { node: 'raw_block', getAttrs: (tok) => ({ kind: 'html', text: tok.content }) },
 	// An atomic typed block's kind is the plugin that owns it (raw-block.ts puts it in `meta.plugin`).
-	lattice_typed_block: { node: 'raw_block', getAttrs: (tok) => ({ kind: tok.meta?.plugin, text: tok.content }) },
-	lattice_typed_inline: { node: 'inline_math', getAttrs: (tok) => ({ tex: tok.content }) },
+	feybon_typed_block: { node: 'raw_block', getAttrs: (tok) => ({ kind: tok.meta?.plugin, text: tok.content }) },
+	feybon_typed_inline: { node: 'inline_math', getAttrs: (tok) => ({ tex: tok.content }) },
 	thead: { ignore: true },
 	tbody: { ignore: true },
 	tr: { block: 'table_row' },
@@ -452,7 +452,7 @@ function guardParagraphLines(out: string, htmlModeled: boolean): string {
 	return kept.join('\n');
 }
 
-const latticeNodes = {
+const feybonNodes = {
 	...defaultMarkdownSerializer.nodes,
 	hard_break(state: SerializerState, node: PMNode, parent: PMNode, index: number) {
 		// An ATX heading is one line, so a break in one writes a space (only a level 1-2 heading has the two-line setext form; see `heading`).
@@ -525,7 +525,7 @@ const latticeNodes = {
 		state.closeBlock(node);
 	},
 
-	// Bullet lists use `-` (Lattice), not the default `*`. Same 2-space continuation
+	// Bullet lists use `-` (Feybon), not the default `*`. Same 2-space continuation
 	// indent, so nesting under an ordered item stays at the `   - ` depth the engine
 	// reads. (renderList's second arg is the child-line indent.)
 	bullet_list(state: SerializerState, node: PMNode) {
@@ -613,7 +613,7 @@ const unescapeAll = new MarkdownIt().utils.unescapeAll;
 export const entitySafeHref = (href: string): string => href.replace(/&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi, (m) => (unescapeAll(m) !== m ? `&amp;${m.slice(1)}` : m));
 
 const defaultLink = defaultMarkdownSerializer.marks.link;
-const latticeMarks = {
+const feybonMarks = {
 	...defaultMarkdownSerializer.marks,
 	link: {
 		...defaultLink,
@@ -622,19 +622,19 @@ const latticeMarks = {
 	},
 };
 
-/** The Lattice markdown serializer — ProseMirror doc → Lattice markdown. */
-export const latticeMarkdownSerializer = new MarkdownSerializer(latticeNodes, latticeMarks);
+/** The Feybon markdown serializer — ProseMirror doc → Feybon markdown. */
+export const feybonMarkdownSerializer = new MarkdownSerializer(feybonNodes, feybonMarks);
 
 /** Parse one slide's prose (markdown) into a ProseMirror document. */
 export function parseSlideProse(md: string): PMNode {
-	const doc = latticeMarkdownParser.parse(md);
+	const doc = feybonMarkdownParser.parse(md);
 	if (!doc) throw new Error('compose: markdown did not parse to a document');
 	return doc;
 }
 
-/** Serialize a ProseMirror document back to Lattice slide prose. */
+/** Serialize a ProseMirror document back to Feybon slide prose. */
 export function serializeSlideProse(doc: PMNode): string {
-	return latticeMarkdownSerializer.serialize(doc);
+	return feybonMarkdownSerializer.serialize(doc);
 }
 
 /** parse → serialize, the round-trip the whole engine's fidelity rests on. */

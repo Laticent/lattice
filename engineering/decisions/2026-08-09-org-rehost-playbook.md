@@ -1,13 +1,13 @@
 ---
 status: proposed
-summary: Operational run sheet for moving lattice to another GitHub org, built from the repo's actual wiring and hardened by an adversarial trio (red team, Munger inversion, independent checker) that overturned three of the first draft's load-bearing claims. THE TRANSFER IS EFFECTIVELY ONE-WAY — GitHub permanently retires the OWNER/NAME combination when a repo had >100 clones or >100 Actions uses in the prior week, which this repo exceeds by an order of magnitude, so "transfer it back" is not a rollback and a git clone --mirror plus an issue/PR export is the only real safety net. "Every automation fails loudly" is FALSE — docs-preview.yml fails GREEN by explicit design, studio-e2e self-skips green, and golden-diff is continue-on-error, so the realistic outcome of a lost secret is silent degradation. The verification sequence itself was defeated: a blocked third-party action makes ci.yml's dependent tiers report `skipped`, which the `ci` aggregate accepts, so the required check goes GREEN with zero tests run. Also corrects: GitHub Pages URLs are explicitly NOT redirected (11 refs), the URL sweep is ~25-43 files with committed generator output and three failing tests rather than the four files first listed, org-level Project v2 board and a second artifact branch were missing from the inventory, issue types are DELETED on org-to-org transfer unless the destination has matching types, and Pages domain verification belongs in pre-transfer prep because it is repo-independent and doing it late opens a takeover window. Disposable: delete once the move is done.
+summary: Operational run sheet for moving feybon to another GitHub org, built from the repo's actual wiring and hardened by an adversarial trio (red team, Munger inversion, independent checker) that overturned three of the first draft's load-bearing claims. THE TRANSFER IS EFFECTIVELY ONE-WAY — GitHub permanently retires the OWNER/NAME combination when a repo had >100 clones or >100 Actions uses in the prior week, which this repo exceeds by an order of magnitude, so "transfer it back" is not a rollback and a git clone --mirror plus an issue/PR export is the only real safety net. "Every automation fails loudly" is FALSE — docs-preview.yml fails GREEN by explicit design, studio-e2e self-skips green, and golden-diff is continue-on-error, so the realistic outcome of a lost secret is silent degradation. The verification sequence itself was defeated: a blocked third-party action makes ci.yml's dependent tiers report `skipped`, which the `ci` aggregate accepts, so the required check goes GREEN with zero tests run. Also corrects: GitHub Pages URLs are explicitly NOT redirected (11 refs), the URL sweep is ~25-43 files with committed generator output and three failing tests rather than the four files first listed, org-level Project v2 board and a second artifact branch were missing from the inventory, issue types are DELETED on org-to-org transfer unless the destination has matching types, and Pages domain verification belongs in pre-transfer prep because it is repo-independent and doing it late opens a takeover window. Disposable: delete once the move is done.
 ---
 
-# Rehosting Lattice in another org — the run sheet
+# Rehosting Feybon in another org — the run sheet
 
 **Date:** 2026-08-09
 **Status:** ready to run — hardened by the adversarial trio (HARD RULE #25)
-**Scope:** moving the `lattice` repository to a different GitHub organization.
+**Scope:** moving the `feybon` repository to a different GitHub organization.
 Not a rebrand — product, copyright holder and SPDX headers stay SlideWright.
 
 > **This note is disposable.** Delete it after the move, per
@@ -103,8 +103,8 @@ Hence: re-paste regardless.
 | Dependabot alerts + security updates | repo security settings | verify |
 | Artifact branches | `ci-drift-images` (exists) **and** `ci/preview-e2e-screenshots` (`preview-e2e-nightly.yml:35`, not yet created) | yes |
 | Repo settings | auto-merge ON · delete-branch-on-merge ON · **public** | yes — but confirm visibility after |
-| `github.com/<org>/lattice/…` links | redirected — **unless a repo is created at the old location** | conditional |
-| **`slidewright.github.io/lattice/…`** | *"we don't redirect GitHub Pages"* — **11 references** | **NO — must be swept** |
+| `github.com/<org>/feybon/…` links | redirected — **unless a repo is created at the old location** | conditional |
+| **`slidewright.github.io/feybon/…`** | *"we don't redirect GitHub Pages"* — **11 references** | **NO — must be swept** |
 
 ### Outside GitHub
 
@@ -145,7 +145,7 @@ each one closes a window that would otherwise be open during the move.
       Otherwise CI breaks *and reports green*.
 - [ ] **Allow fine-grained PATs**; decide the approval policy.
 - [ ] **Install the Claude GitHub App** on the destination org.
-- [ ] **No `lattice` repo — and no fork in the same network** — in the destination.
+- [ ] **No `feybon` repo — and no fork in the same network** — in the destination.
 - [ ] **Recreate the Project (v2) board** on the destination org (auto-add,
       PR-merged → Done).
 - [ ] **Check the Cloudflare dashboard** — `lattice-docs` → Builds & deployments:
@@ -170,7 +170,7 @@ each one closes a window that would otherwise be open during the move.
 4. **Re-enter the Pages custom domain** (`lattice.style`). Verification is
    already done from Phase 0, so this is just re-attaching it.
 5. **Re-mint `AUTOMATION_PAT`**: resource owner = destination org, repo =
-   `lattice` only, **Contents: write** + **Pull requests: write**. Approve it.
+   `feybon` only, **Contents: write** + **Pull requests: write**. Approve it.
    Update it **inside the `automation` environment**.
 6. **Re-paste `CLOUDFLARE_API_TOKEN` and `OPEN_ROUTER_KEY`** — they fail green,
    so "it looks fine" proves nothing.
@@ -186,7 +186,7 @@ in four categories:
   `tools/build-docs-portal.js:119,703`, `lib/concepts/concepts.json:3`. Editing
   these restales `docs/src/content/docs/spec/*.md` and `dist/docs/*.json`.
 - **`package.json`** `homepage` / `repository.url` / `bugs.url` — inlined into
-  `dist/lattice-emulator.js`, so this touches `dist/`. **HARD RULE #2: run
+  `dist/feybon-emulator.js`, so this touches `dist/`. **HARD RULE #2: run
   `npm run build`, don't hand-edit.**
 - **Three tests that hard-assert the old URL and will go red** —
   `docs/src/lib/feedback-issue.test.ts:8`, `test/unit/tools/sync-backlog.test.js:20`,
@@ -222,7 +222,7 @@ Still deliberately excluded: dated `engineering/decisions/` records and
 5. **Production docs** — merge anything touching `docs/`, `dist/`, `palettes/` or
    `lib/` and confirm `lattice.style` serves it. If assets 404 while HTML loads,
    the custom domain is detached and Astro is serving from
-   `<neworg>.github.io/lattice/` with `base: '/'`.
+   `<neworg>.github.io/feybon/` with `base: '/'`.
 6. **Project board** — file a test issue and confirm it lands on the board.
    Nothing anywhere goes red if it doesn't.
 7. **Nightlies** — check the next morning. All but `studio-e2e` file a tracking

@@ -39,7 +39,7 @@ export const EXTRA_ALLOW_FILES = [];
 export const OLD_NAME = [/l[a]ttice/gi, /(?:(?<![A-Za-z])|(?<=\\[A-Za-z]))l[a]tt?(?:-|&#x2d;)/gi, /__l[a]t(?=[A-Z])/g];
 
 /** Check 3: npx with the bare command, which would fetch whatever package holds that unscoped name. */
-export const BARE_NPX = /\bnpx\s+(?:feybon|fey)(?![\w@/.-])/;
+export const BARE_NPX = /(?:\b|(?<=\\[a-z]))npx\s+(?:feybon|fey)(?![\w@/.-])/;
 
 /** The one command a branch cut before the rename runs to rename its own changes, then take main. It needs nothing
  *  from the branch: it fetches the codemod from origin/main (node built-ins only) into a temp folder. */

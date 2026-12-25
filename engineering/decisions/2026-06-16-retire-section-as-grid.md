@@ -40,7 +40,7 @@ Content-height, in-flow bands are strictly better for variable content; a grid t
 is a regression.
 
 ### 2.2 It costs responsiveness
-Lattice ships to desktop · tablet · mobile (CLAUDE.md § Website/responsive). Flex
+Feybon ships to desktop · tablet · mobile (CLAUDE.md § Website/responsive). Flex
 flow + content-height bands reflow naturally across breakpoints; rigid grid areas
 must be re-declared per breakpoint and resist variable content. Section-as-grid
 trades a fluid model for a brittle one.

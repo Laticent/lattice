@@ -28,7 +28,7 @@ const shipped = () =>
 // Fragments that put the cases this reader decides next to each other: imports by name, quoted and not, inside strings,
 // comments and urls, comment openers inside strings, escapes and case.
 const PIECES = [
-  "@import 'lattice';", '@import "indaco";', "@import 'a b';", '@import url(x.css);', '@IMPORT "x";', "@imp\\6frt 'y';",
+  "@import 'feybon';", '@import "indaco";', "@import 'a b';", '@import url(x.css);', '@IMPORT "x";', "@imp\\6frt 'y';",
   "'/*'", '"*/"', '/* @import "z"; */', '/*', '*/', "content: '@import \"q\"';", 'url(@import"w")', ':root{--a:1}',
   "a{b:'c'}", '\n', ' ', ';', '"', "'", '\\', '@import', "'n'", '{', '}',
 ];

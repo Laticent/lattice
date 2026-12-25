@@ -86,7 +86,7 @@ cannot make the presenter say "this is for me".
 | **Where** | Unnamed | Named sectors, each backed by a fact we already ship |
 
 **Positioning statement (internal, not copy):** *For anyone who has to make a room
-understand and decide, Lattice turns what you know into slides that show it: one idea
+understand and decide, Feybon turns what you know into slides that show it: one idea
 per slide, in a form built for that idea, in a design that is finished before you start.
 Unlike AI deck generators, it never invents a number or reshuffles a layout. Unlike a
 blank canvas, it never drifts.*
@@ -110,7 +110,7 @@ Three claims, each backed by what the engine does rather than by assertion:
 
 **The proof belongs in the page, not in an adjective.** The strongest single move is a
 *before → after*: a dense paragraph of the kind executives skim past, then the same
-content as one Lattice slide (a `verdict-grid` or a `big-number`). This is the "visuals
+content as one Feybon slide (a `verdict-grid` or a `big-number`). This is the "visuals
 say more than words" claim demonstrated in one glance, rendered live by the same island
 machinery the hero already uses.
 
@@ -156,14 +156,14 @@ and standing decision July §7.1 (no auto-generation language).
 
 **A — lead with the outcome (recommended)**
 > **Say more with less. Be understood the first time.**
-> Decisions get made in rooms where nobody reads paragraphs. Lattice turns what you know
+> Decisions get made in rooms where nobody reads paragraphs. Feybon turns what you know
 > into slides that show it: one idea per slide, in a design that's finished before you
 > start, and the same every time.
 
 **B — keep the current H1 and change the lead**
 > **Write the *words*. The deck is already designed.**
 > For the boardroom, the pitch, the briefing and the lecture hall: say what you mean, and
-> Lattice sets it in slides your audience understands at a glance, with no dragging and
+> Feybon sets it in slides your audience understands at a glance, with no dragging and
 > no drift.
 
 **C — lead with the audience**
@@ -266,9 +266,9 @@ Both independently named the same defects. The owner picked the fix for each:
 |---|---|
 | The hero preview was the weakest slide: the verdict-grid manifest sample ("Option one", "Criterion") | The hero renders a board decision authored for the page (`room-decks.ts` `HERO_SLIDE`). The Source tab still shows its exact text. The boardroom card now shows a real verdict grid. `showcase.hero` stays on verdict-grid for the showcase rasterizer, and its schema description now says the hero no longer reads it |
 | Two cards promised what their slides did not show (pitch: logos and quotes; mission: map and people) | The bodies now name the slide shown ("like this one") and list the rest as other layouts |
-| The developer visitor lost the most | "Markdown in one text file" is back in the hero lead. A slim "Building on Lattice?" line under Next steps links the libraries and specs, and says in plain words that the AGPL exception leaves decks license-free |
+| The developer visitor lost the most | "Markdown in one text file" is back in the hero lead. A slim "Building on Feybon?" line under Next steps links the libraries and specs, and says in plain words that the AGPL exception leaves decks license-free |
 | Developer jargon in the drift cards (`var(--token)`, `git diff`) | Rewritten in plain words. The protected section heading is unchanged |
-| The AI section came before the line that sets Lattice apart from AI generators | The proof strip ("The artsy deck wins the demo…") moved to directly after the rooms |
+| The AI section came before the line that sets Feybon apart from AI generators | The proof strip ("The artsy deck wins the demo…") moved to directly after the rooms |
 
 Single-agent findings acted on:
 
@@ -296,17 +296,17 @@ changes, each mapped to the finding that asked for it:
 | Finding (scoring round) | Change |
 |---|---|
 | On a phone the hero slide fell below the first screen, under the buttons and three paragraphs of small print | The hero is three grid children (copy, slide, actions), like the Studio section. On a phone the slide sits right after the copy. The small print is one paragraph |
-| Nothing near the fold contrasts Lattice with AI generators | A line under the lead: "Not an AI that guesses your slides: Lattice renders what you wrote, the same way every time." |
+| Nothing near the fold contrasts Feybon with AI generators | A line under the lead: "Not an AI that guesses your slides: Feybon renders what you wrote, the same way every time." |
 | "Markdown" splits the audiences | Kept, and glossed in the same breath ("as simple as a bulleted email") |
 | "Get started" sends a business visitor to a toolchain install | The secondary button now reads "Use the command line" |
 | "How it works" arrived late | It sits directly after "Say more with less" |
 | The drift argument (vs blank canvases) sat far from the proof strip (vs AI generators) | The two are adjacent, right after the rooms |
-| The palette demo was a slide about slides, and "the brand lives in one file" was never shown | Retitled "Your brand, one line". It cycles a quarterly-review kpi slide carrying `logo: lattice` (the one built-in mark) through every palette |
-| Developer depth was cut, not moved | A "For builders" panel beside "Point your copilot at Lattice": open specs, standalone libraries and CI rendering, each linked, plus the AGPL exception in plain words. It replaces the one-line strip |
+| The palette demo was a slide about slides, and "the brand lives in one file" was never shown | Retitled "Your brand, one line". It cycles a quarterly-review kpi slide carrying `logo: feybon` (the one built-in mark) through every palette |
+| Developer depth was cut, not moved | A "For builders" panel beside "Point your copilot at Feybon": open specs, standalone libraries and CI rendering, each linked, plus the AGPL exception in plain words. It replaces the one-line strip |
 | Six stacked room cards were about six phone screens of scroll | Below `sm` they form a scroll-snap swipe row, each card 84% wide so the next peeks in. The row cancels the `.wrap` gutter and scrolls itself; the page stays 390 px wide |
 | The 20% statistic read as uncited | The proof strip links the study inline (the same source and date the comparison page cites). The protected headline is unchanged |
 | "No account / no telemetry" appeared four times | The hero and briefing card no longer repeat it. The drift card is its home |
-| "Every number on it is one you wrote" sat beside sample figures | It now reads "Lattice never adds a number you didn't write" |
+| "Every number on it is one you wrote" sat beside sample figures | It now reads "Feybon never adds a number you didn't write" |
 
 Left out, with the reason:
 
@@ -344,7 +344,7 @@ for gap 3, and merge.
 |---|---|
 | Hero unreadable | The hero is a `big-number` board decision ("$4M saved by year three: $6M to build in-house vs $10M to buy"). It is readable at 390 px, and its Source tab is five lines |
 | Repeats | The "why" grid drops the brand-colors and contrast cards and becomes two by two. The boardroom card drops its number line, so the proof strip is the claim's one home |
-| "Not an AI that guesses" beside "Point your copilot at Lattice" | The AI section opens with the bridge: Lattice itself never guesses, a model can still draft the words, and the engine renders only what is in the file |
+| "Not an AI that guesses" beside "Point your copilot at Feybon" | The AI section opens with the bridge: Feybon itself never guesses, a model can still draft the words, and the engine renders only what is in the file |
 | Five rooms hidden in the phone swipe row | A phone-only line above the row names all six rooms |
 | Business visitors meet "For developers" first in Next steps | "Make your first deck in your browser" leads; the developer card is second |
 | No real proof | Each room card links a full worked deck from `exemplars/`, committed with its PDF and opened via GitHub's preview of `main`, since the site does not serve those PDFs. A "We make our own decks with it" line links the Studio's welcome deck and the layout gallery. No user or quote is invented |
@@ -371,7 +371,7 @@ reach. It is mapped to `followups.d/2956-p2-home-page-next-round.md`:
 |---|---|
 | (1) The hero undersold the product; the strongest proof sat one section down | The hero shows the before/after: a memo card ("Before · the memo"), then the live waterfall with its six-line Source tab and a caption pointing at Source. On a phone the memo clamps to three lines. "Say more with less" keeps the thesis and its three beats and no longer repeats the demonstration |
 | (2) Repeats | The hero's router sentence is gone (the button labels name the two doors, and How it works and the Studio section say the rest). The proof strip no longer repeats the hero's "renders what you wrote, the same way every time". The drift cards and the brand carousel are one section, "Your brand, on every deck", under the protected drift heading |
-| (3) Blank-canvas contrast told, not shown | `DriftDemo`: four slides from four blank canvases (drifting font, size, alignment and accent shade) beside the same four in one Lattice palette. Drawn in CSS from real tokens; the ownership gate caught two raw-`var()` reads of Tailwind bridge names (`--card`, `--primary`) that resolve to nothing outside a class, and they now read `--bg-alt` / `--bg` |
+| (3) Blank-canvas contrast told, not shown | `DriftDemo`: four slides from four blank canvases (drifting font, size, alignment and accent shade) beside the same four in one Feybon palette. Drawn in CSS from real tokens; the ownership gate caught two raw-`var()` reads of Tailwind bridge names (`--card`, `--primary`) that resolve to nothing outside a class, and they now read `--bg-alt` / `--bg` |
 | (4) Marp/Slidev engineer | "For builders" adds "Coming from Marp or Slidev?" with the live layout count, linked to the comparison page's Marp section (new anchor `#vs-marp`) |
 | (5) Room cards described layouts, not outcomes | Each card leads with what its audience gets ("The board reads the decision, not the decoration.") before naming any layout |
 | (6) Palette carousel jargon | The accessibility palettes read "Color-blind safe (red-green)" and so on, instead of "A11y Deuteranopia" |
@@ -431,7 +431,7 @@ and the Compose specs. The two-lens rescore was not rerun for this one-row chang
 
 ## 17. Next round (2026-11-28): the Studio up, a venue demo, quality in three layers
 
-An outside proposal ("Lattice Homepage Strategy and Wireframes") was reviewed by an expert, a
+An outside proposal ("Feybon Homepage Strategy and Wireframes") was reviewed by an expert, a
 red-team, an inversion and a fact-checker. The verdict kept this page's structure, the §10
 protect list and the six audience rooms, and took a few ideas. The owner settled the rest in
 the brief that started the round. What shipped, as a delta on the page:
@@ -461,7 +461,7 @@ the brief that started the round. What shipped, as a delta on the page:
   or identical pixels across machines. The builders panel's "renders the same way on every
   machine" got the same bound. The `/comparison` page keeps the sourced study.
 - **Licenses by name** in the builders panel: AGPL-3.0-only, CC-BY-4.0 for the specs, and the
-  Lattice Output Exception, whose version is read from `LICENSE-EXCEPTIONS` (1.2 since #3598;
+  Feybon Output Exception, whose version is read from `LICENSE-EXCEPTIONS` (1.2 since #3598;
   the brief said 1.1).
 
 **Cost, measured** (dev server, 1440/820/390, light and dark, `.scratch/home-shots/{before,after}`):
@@ -484,15 +484,15 @@ visitor test instead of a rescore number.
 **After #3629 and #3621 landed (2026-11-28).** Main alone measured home htmlRaw 126,880 B, and with #3618 merged in the page was 2.5 KB past its 130.9 KB ceiling. Astro ships `<!-- -->` comments in the HTML (9.2 KB of them on home), so the comments in the sections this round owns (say-more, Studio, quality, AI) became `{/* */}`, which Astro strips. Home then measured htmlRaw 129.8 KB and eagerJsGz 324.7 KB, both under their ceilings, with about 1.1 KB and 0.3 KB of room.
 
 **Prose round (2026-11-28, owner: "review all the prose", mostly for non-technical readers).** Three independent reviews ran: a conversion copywriter, a B2B marketing and sales lead, and a cold read as a non-technical COO. The owner's picks:
-- Hero lead A: "Write each slide in Compose, as you would a document, or in Source as Markdown. Pick the layout that fits, and Lattice designs every page…"
+- Hero lead A: "Write each slide in Compose, as you would a document, or in Source as Markdown. Pick the layout that fits, and Feybon designs every page…"
 - The second hero button becomes "For developers: the command line".
 - The brand body is rewritten without `logo:`/`theme:` (its chip now reads "Deck settings").
-- The AI heading becomes "Let your AI assistant draft. Lattice still designs."
+- The AI heading becomes "Let your AI assistant draft. Feybon still designs."
 
 Consensus fixes applied:
 - The `<title>` no longer leads with Markdown.
 - The Studio lead and Edit row drop "with no Markdown at all".
 - Plain names replace code slugs in the how-it-works step and the slide-jobs captions.
-- The venue demo's labels read "Before · one slide" / "After · two slides" and "Lattice's checks: no warnings". The engine's warning text stays verbatim.
+- The venue demo's labels read "Before · one slide" / "After · two slides" and "Feybon's checks: no warnings". The engine's warning text stays verbatim.
 - Jargon is cut from the review room, the why cards and the next-step cards.
 - The hero small print says the decks you make are yours to share on any terms.

@@ -84,7 +84,7 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 |---|---|---|---|---|
 | diagram | wide floored figure is keyboard-focusable (`tabindex=0`) | engineering/mermaid.md:180-184 | axe on hand-written `gallery.md` only | hand-list |
 | diagram | `@media print` drops the floor so paper never clips | engineering/mermaid.md:185 | UNVERIFIED | UNVERIFIED |
-| diagram | layout/capture code selects `[data-lattice-figure]`/`[data-lattice-hydrate]`, never `.mermaid` | lib/plugins/README.md:247-252,260 | `checkPluginMigration` drawnFigureClasses arm CO:8120 | auto |
+| diagram | layout/capture code selects `[data-feybon-figure]`/`[data-feybon-hydrate]`, never `.mermaid` | lib/plugins/README.md:247-252,260 | `checkPluginMigration` drawnFigureClasses arm CO:8120 | auto |
 | diagram | every capture waits until no placeholder is `pending`/`hydrating` | lib/plugins/README.md:254-258 | settle barrier; per-surface (CLI, Studio export) — hand-wired | hand-list |
 | diagram | diagram scope selectors | — | `checkDiagramScopeSelectors` CO:6840 | auto |
 
@@ -243,7 +243,7 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | plugin | hydrator self-contained (no require/import/module helper) | lib/plugins/README.md:214-217; spec/LPM.md:230 | build refusal + `test/unit/plugins/hydrate-host.test.js` | auto |
 | plugin | hydrator emits sanitizer-allowed SVG/HTML; no `<canvas>` | spec/LPM.md:236 | UNVERIFIED | UNVERIFIED |
 | plugin | hydrator shows reason + `settle('error')` on failure (SHOULD) | spec/LPM.md:235 | UNVERIFIED | UNVERIFIED |
-| plugin | figure writes `data-lattice-figure`; library global is a function | lib/plugins/README.md:243-247,217; spec/LPM.md:194,324 | `checkPluginMigration` CO:8120 (classes); fn check UNVERIFIED | auto (partial) |
+| plugin | figure writes `data-feybon-figure`; library global is a function | lib/plugins/README.md:243-247,217; spec/LPM.md:194,324 | `checkPluginMigration` CO:8120 (classes); fn check UNVERIFIED | auto (partial) |
 | plugin | `styles.css` passes every component-CSS gate | spec/LPM.md:263-265 | CO gates scan lib/** (UNVERIFIED that plugins dir is in each arm) | UNVERIFIED |
 | plugin | `styles.css` type sizes use `--fs-*` | spec/LPM.md:265-266 | NONE ("no gate enforces that yet") | none |
 | plugin | second pass SHOULD prefix its `describe()` keys | spec/LPM.md:257 | NONE | none |
@@ -270,14 +270,14 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | speaker note | no private/reviewer remark (it surfaces in teleprompter) | design/skills/speaker-notes.md:333 | NONE | none |
 | say line | one per slide (last wins) | design/skills/speaker-notes.md:347 | NONE found | none |
 | say line | acronyms expanded via `acronyms:` | design/skills/speaker-notes.md:334 | discovery lint (advisory, off under `--all`) | none (CI) |
-| review comment | lives in `.lattice` manifest, never markdown; off by default in export | design/skills/speaker-notes.md:24,336 | UNVERIFIED | UNVERIFIED |
+| review comment | lives in `.feybon` manifest, never markdown; off by default in export | design/skills/speaker-notes.md:24,336 | UNVERIFIED | UNVERIFIED |
 
 ## Exporter / CLI render / render path
 
 | kind | expectation | source | enforced by | enrollment |
 |---|---|---|---|---|
-| render path | all render modes faithful to `lattice.css` | design/skill.md:7 | `geometry:check` (nightly, examples list) | hand-list |
-| render path | deck logo: engine, lattice.js, runtime agree | lib/base/base.docs.md:1546-1556 | `test/integration/parity/deck-logo.test.js` | hand-list |
+| render path | all render modes faithful to `feybon.css` | design/skill.md:7 | `geometry:check` (nightly, examples list) | hand-list |
+| render path | deck logo: engine, feybon.js, runtime agree | lib/base/base.docs.md:1546-1556 | `test/integration/parity/deck-logo.test.js` | hand-list |
 | exporter | every export path reads `overflow-marker` (PDF, PNG set, PPTX, Marp) | design/skill.md:122-124 | `export-formats.test.js`, `content-clipped-pill.test.js` (per format, hand-written) | hand-list |
 | exporter | console names clipped pages at every level, incl. `off` | design/skill.md:145-149 | UNVERIFIED | UNVERIFIED |
 | exporter | a 10/10 run is quiet: no OVERFLOW/placeholder/palette warning | design/skills/cli.md:28-30 | NONE (exit 0 while warning) | none |
@@ -333,7 +333,7 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | skill doc | checklist rosters/instructions current | design/skills/palette.md:337 (stale THEMES instruction) | NONE | none |
 | tool / script | registered in capabilities before building | CLAUDE.md:358-360 | `capabilities:check` | auto |
 | spec part | spec file parts valid | — | `checkSpecParts` CO:12506 | auto |
-| spec | LFM / THEME / LATTICE-FILE have conformance case folders; LPM via plugin test; LTT via `test/unit/export/ltt-conformance.test.js` | spec/README.md | per-spec tests | auto |
+| spec | LFM / THEME / FEYBON-FILE have conformance case folders; LPM via plugin test; LTT via `test/unit/export/ltt-conformance.test.js` | spec/README.md | per-spec tests | auto |
 | perf change | before/after bench + ratcheted baseline + scenario covering the path | CLAUDE.md:440-450 | NONE blocking (`bench:check` on demand) | none |
 | e2e spec | no hard sleeps | — | `checkE2ESleeps` CO:6694 | auto |
 | committed PDF | none in a PR | workflow.md:187-189 | `tools/check-no-pdf-in-pr.mjs`, `checkCommittedPdfs` CO:11412 | auto |
@@ -344,6 +344,6 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | voice sample asset | — | — | `checkVoiceSampleAssets` CO:8544 | auto |
 | dist verbatim copy | equals its committed source | CO:12683 | `checkVerbatimDistCopies` | auto |
 | package (portable) | identity + gate; code package runs only after SHA-256 approval | engineering/pipeline.md:139-142 | `checkPackageIdentity` CO:978; `lib/packages/gate.js` (runtime) | auto |
-| .lattice file | deck.md byte-for-byte; reader refuses unsafe entries; has size limits | spec/LATTICE-FILE-1.0.md:45-100 | `docs/src/components/studio/lattice-file.conformance.test.ts` | auto |
+| .feybon file | deck.md byte-for-byte; reader refuses unsafe entries; has size limits | spec/FEYBON-FILE-1.0.md:45-100 | `docs/src/components/studio/feybon-file.conformance.test.ts` | auto |
 | visual review claim | reviewer views whole slides; "downloaded + toast fired" is not fidelity | engineering/visual-review.md:30,112-119 | NONE (discipline) | none |
 | verification claim | names surface + artifact | CLAUDE.md:509 | NONE (discipline) | none |

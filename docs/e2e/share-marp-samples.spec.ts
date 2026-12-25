@@ -3,7 +3,7 @@ import { addedNote, expect, gotoStudio, openAddSlide, setEditorContent, shareExp
 
 // THE STUDIO'S EXPORT TO MARP CARRIES `sample:` PICTURES, on the real Studio (HARD RULE #23).
 //
-// `sample:<name>` is how every template names Lattice's sample art
+// `sample:<name>` is how every template names Feybon's sample art
 // (engineering/decisions/2026-10-07-sample-images.md). Marp cannot read the prefix, and this
 // producer has no filesystem, so it used to ship the reference as written and drop a
 // `logo: sample:…` outright. It now fetches each file from the site's staged `samples/` into
@@ -31,7 +31,7 @@ test('a Studio Marp export carries the deck’s sample pictures and names them i
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	const [file] = await Promise.all([page.waitForEvent('download'), shareExport(page, 'marp')]);
 	const path = await file.path();
-	const out = process.env.LATTICE_EVIDENCE_DIR;
+	const out = process.env.FEYBON_EVIDENCE_DIR;
 	if (out) fs.copyFileSync(path, `${out}/${file.suggestedFilename()}`);
 
 	const { default: JSZip } = await import('jszip');
@@ -47,7 +47,7 @@ test('a Studio Marp export carries the deck’s sample pictures and names them i
 	expect(md, 'no `sample:` reference is left for Marp to miss').not.toContain('sample:');
 	expect(md).toContain('![](assets/portrait-ada.svg)');
 	// Twice: once in Marp's front matter, once in the baked block the runtime reads.
-	// ONE copy: since #3023 the bundle keeps Lattice's deck-wide keys only in the settings block under the front
+	// ONE copy: since #3023 the bundle keeps Feybon's deck-wide keys only in the settings block under the front
 	// matter (lib/export/marp-bundle.js), where it once carried a second, baked copy that went stale on edit.
 	expect(md.match(/logo: assets\/logo-acme-mark\.svg/g)?.length).toBe(1);
 });

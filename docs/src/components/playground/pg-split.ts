@@ -18,7 +18,7 @@
 import { bucketFor } from '../ui/split-storage';
 
 /** `useResizableSplit`'s `storageKey` on the Playground surface. */
-export const PG_SPLIT_KEY = 'lattice-docs-split-playground';
+export const PG_SPLIT_KEY = 'feybon-docs-split-playground';
 
 /**
  * The split's panel ids — ONE declaration, used for the Panels themselves, for the storage

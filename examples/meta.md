@@ -1,7 +1,7 @@
 ---
 palette: indaco
 pagination: true
-header: "Lattice · slide records"
+header: "Feybon · slide records"
 footer: "One record per slide"
 ---
 
@@ -105,7 +105,7 @@ The second one says the arrow --\> needs an escape inside a comment.} -->
 ## One command converts an old deck.
 
 ```text
-$ lattice migrate meta deck.md
+$ feybon migrate meta deck.md
 rewrote deck.md: 12 comments → records
 
 before   <!-- _class: cards dark -->
@@ -114,7 +114,7 @@ before   <!-- _class: cards dark -->
 after    <!-- @meta{layout=cards, class=dark, footer=Q3 review} -->
 ```
 
-The same pass runs from `lattice lint --fix` and from the fix button in the Studio. A deck is never converted when it is opened.
+The same pass runs from `feybon lint --fix` and from the fix button in the Studio. A deck is never converted when it is opened.
 
 ---
 
@@ -124,4 +124,4 @@ The same pass runs from `lattice lint --fix` and from the fix button in the Stud
 
 `Records · the meta record, after the cut`
 
-Only `<!-- @meta{…} -->` sets a slide; `lattice migrate meta` converts the rest.
+Only `<!-- @meta{…} -->` sets a slide; `feybon migrate meta` converts the rest.

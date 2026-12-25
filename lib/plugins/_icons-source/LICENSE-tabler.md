@@ -2,7 +2,7 @@
 
 The drawings in `icons.data.generated.js` come from [Tabler Icons](https://tabler.io/icons)
 (`@tabler/icons`, the version `package-lock.json` locks), except `stream` and `gateway`, which are
-Lattice's own (`lib/plugins/_icons-source/own/`) and carry this repository's license.
+Feybon's own (`lib/plugins/_icons-source/own/`) and carry this repository's license.
 
 MIT License
 

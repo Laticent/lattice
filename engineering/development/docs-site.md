@@ -26,7 +26,7 @@ cd docs && npm install
 #    is not global; and the manual bin path SKIPS the sync steps, so the
 #    preview can serve a stale bundle after a lib/ rebuild.) The site serves
 #    at the ROOT base — pages live at http://127.0.0.1:4321/… (the old
-#    /lattice project-page base is retired; see astro.config.mjs).
+#    /feybon project-page base is retired; see astro.config.mjs).
 cd docs && npm run dev > /tmp/astro.log 2>&1 &
 #   wait until /tmp/astro.log prints "ready". In the cloud sandbox a plain `&`
 #   server can get reaped — prefer the harness's run_in_background to keep it up.
@@ -114,7 +114,7 @@ visual pass over either surface covers: default split, editor collapsed,
 preview collapsed (in Studio: including the collapsed preview rail sitting
 beside the closed Inspector rail — the dual-rail adjacency is a named review
 state), at 1440/820/390, light + dark. **Pin or clear the storage keys**
-(`lattice-docs-split-playground` / `lattice-docs-split-studio`, plus their
+(`feybon-docs-split-playground` / `feybon-docs-split-studio`, plus their
 `-collapsed` sessionStorage twins) before every shot — a stray persisted ratio
 shifts every pixel.
 
@@ -175,7 +175,7 @@ file for a tool that reads one URL (`docs/scripts/llms-full.mjs`, after `md-twin
 are `LLMS_FULL_PARTS` in `discovery.mjs`, with relative links made absolute outside code, and `check-discovery.mjs` fails a dead link or a part that is missing,
 out of order or truncated, or a file over 200 KB. The same tree is published to Laticent/kits as `ai/`, so edit the kit's
 generator, never the copies. The kit build fails on a link that leaves the kit, on Marp wording
-outside `render/lattice-export-to-marp.md`, and on a `start.md` over 990 o200k tokens
+outside `render/feybon-export-to-marp.md`, and on a `start.md` over 990 o200k tokens
 (`START_TOKEN_MAX`: the owner's 1,500 on Claude's count, at the measured 1.51× ratio); `tools/agent-pack-eval.mjs`
 (nightly) has a model write decks from `start.md` alone. Why: `engineering/decisions/2026-11-17-agent-pack.md`.
 The design kit has its own on-demand eval, `tools/design-kit-eval.mjs`: does a model pick the right skill, and does
@@ -186,7 +186,7 @@ HTML comments (a Markdown preview, a chat upload, a RAG loader) still sees `@met
 YAML comment in an example deck's front matter (a preview drops that, so each example deck also ships a
 byte-identical `.txt` twin that a preview shows as written), and `test/unit/tools/agent-kit-plain-record.test.js`
 fails a kit file, a `design/skills/` source or `AGENTS.md` that loses it (#3736).
-The link-preview card is `docs/public/og/lattice.png`, drawn by `node tools/make-og-card.js`
+The link-preview card is `docs/public/og/feybon.png`, drawn by `node tools/make-og-card.js`
 (committed, like the PWA icons; re-run it after changing the lockup, the promise or the showcase
 slides it uses).
 
@@ -217,7 +217,7 @@ only** and self-unregisters in dev; Playwright blocks it globally except
 `gotchas.md` § Docs site.
 
 **The installed app is the Studio**: the manifest launches `/studio/` under
-the name "Lattice Studio" (scope stays site-wide so docs open inside the app
+the name "Feybon Studio" (scope stays site-wide so docs open inside the app
 window), tapping the icon focuses a running Studio rather than opening a
 second copy, and the icon carries New deck / Docs shortcuts.
 Install is offered in-app (Settings › Tours and help › Install the app;

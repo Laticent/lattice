@@ -165,7 +165,7 @@ describe('typeVoiceOf: the hydrate\'s type half, serializable and equal to the v
 
 describe('faces', () => {
   test('firstFamily unquotes the head of a stack', () => {
-    assert.equal(firstFamily("'Outfit', 'Lattice Symbols', sans-serif"), 'Outfit');
+    assert.equal(firstFamily("'Outfit', 'Feybon Symbols', sans-serif"), 'Outfit');
     assert.equal(firstFamily('"Shantell Sans", cursive'), 'Shantell Sans');
     assert.equal(firstFamily(''), '');
   });

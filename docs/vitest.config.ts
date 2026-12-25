@@ -15,7 +15,7 @@ function libSource(): Plugin {
 	const lib = fileURLToPath(new URL('./src/lib/', import.meta.url));
 	const bundle = /^(.*)[\\/]dist[\\/]([^\\/]+?)\.(?:c|m)?js$/;
 	return {
-		name: 'lattice-lib-source',
+		name: 'feybon-lib-source',
 		enforce: 'pre',
 		async resolveId(source, importer, options) {
 			const hit = await this.resolve(source, importer, { ...options, skipSelf: true });

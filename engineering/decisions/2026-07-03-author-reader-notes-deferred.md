@@ -11,7 +11,7 @@ summary: Deferred design for splitting a slide's single speaker note into speake
 > unenforceable in a file-based model. The pieces resolved elsewhere — the
 > **"private/working note" became a comment**, decided in
 > [`2026-07-04-comments-layer.md`](./2026-07-04-comments-layer.md) (comments live
-> in the `.lattice` file, not PDF/PPTX); the **"reader/leave-behind" register**
+> in the `.feybon` file, not PDF/PPTX); the **"reader/leave-behind" register**
 > folds into the still-open accessibility description/alt-text channel. Speaker
 > notes stay one note (and now reach PPTX — shipped, #741). Kept for the record.
 

@@ -1,4 +1,4 @@
-// LTT — the Lattice Timing Track. The public surface of `@laticent/battuta`.
+// LTT — the Feybon Timing Track. The public surface of `@laticent/battuta`.
 //
 // The format only: the types, a validator, the two encodings, and the timing functions a player
 // reads it with (`makeCursor`, `positionAt`, `timeline`). No engine (that is Cadenza),

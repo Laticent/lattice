@@ -24,11 +24,11 @@ const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' }
 const mock = () => renderMarkdown as unknown as ReturnType<typeof vi.fn>;
 
 const section = (n: number, total: number, body: string) =>
-	`<section class="form" id="${n}" data-paginate="true" data-lattice-pagination="${n}" data-lattice-pagination-total="${total}">` +
+	`<section class="form" id="${n}" data-paginate="true" data-feybon-pagination="${n}" data-feybon-pagination-total="${total}">` +
 	`<div class="cell-stage"><h1>${body}</h1></div></section>`;
 // Three SOURCE slides, the middle one a split panes slide: four rendered sections.
-const DECK4 = `<article class="lattice">\n${section(1, 4, 'Opening')}\n${section(2, 4, 'Pane A')}\n${section(3, 4, 'Pane B')}\n${section(4, 4, 'After')}\n</article>`;
-const ALONE = `<article class="lattice">\n${section(1, 2, 'Pane A')}\n${section(2, 2, 'Pane B')}\n</article>`;
+const DECK4 = `<article class="feybon">\n${section(1, 4, 'Opening')}\n${section(2, 4, 'Pane A')}\n${section(3, 4, 'Pane B')}\n${section(4, 4, 'After')}\n</article>`;
+const ALONE = `<article class="feybon">\n${section(1, 2, 'Pane A')}\n${section(2, 2, 'Pane B')}\n</article>`;
 // A deck that needs the whole-deck render (a running global), so narrowing is exercised.
 const DECK_SCOPED = '<!-- @meta{header=Q3, carry} -->\n\nbody';
 
@@ -42,7 +42,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	mock().mockReset();
 	clearDeckMemo();
 	clearSliceCache();
@@ -50,7 +50,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	restoreFrames();
-	(window as unknown as { LatticePlayground?: unknown }).LatticePlayground = undefined;
+	(window as unknown as { FeybonPlayground?: unknown }).FeybonPlayground = undefined;
 	document.body.innerHTML = '';
 });
 
@@ -70,7 +70,7 @@ describe('whole-deck render through a split panes slide', () => {
 		const doc = srcdocOf(host);
 		expect(doc.match(/<section\b/g)?.length).toBe(1);
 		expect(doc).toContain('After');
-		expect(doc).toContain('data-lattice-pagination="4"');
+		expect(doc).toContain('data-feybon-pagination="4"');
 		expect(mock().mock.calls.map((c) => c[1])).toEqual([DECK_SCOPED]); // no fallback render
 		expect(status.page).toBeUndefined();
 	});
@@ -153,18 +153,18 @@ describe('author CSS reaches a pane (extraCss)', () => {
 		const classes = paneCss.paneClasses(html);
 		return classes.length ? paneCss.widenForPanes(css, classes, paneCss.paneLayouts(html)) : css;
 	};
-	const PANED = `<article class="lattice">\n<section class="lat-pane-host"><div class="cell-stage"><lat-pane class="my-card form"><ul><li>a</li></ul></lat-pane></div></section>\n</article>`;
+	const PANED = `<article class="feybon">\n<section class="fey-pane-host"><div class="cell-stage"><fey-pane class="my-card form"><ul><li>a</li></ul></fey-pane></div></section>\n</article>`;
 
 	it('a saved layout\'s rule gains its pane twin in the frame; a deck without panes keeps it as written', async () => {
-		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {}, widenPaneCss };
+		(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {}, widenPaneCss };
 		mock().mockImplementation(async (_pg: unknown, md: string) => ({ html: md === 'PANES' ? PANED : DECK4, css: '' }));
 		const css = 'section.my-card li { letter-spacing: 1px; }';
 		const host = mountHost();
 		await createSingleSlideRenderer(opts).renderInto(host, 'PANES', false, undefined, undefined, undefined, css);
-		expect(srcdocOf(host)).toContain('section.my-card li, section lat-pane.my-card li{');
+		expect(srcdocOf(host)).toContain('section.my-card li, section fey-pane.my-card li{');
 		const plainHost = mountHost();
 		await createSingleSlideRenderer(opts).renderInto(plainHost, 'PLAIN', false, undefined, undefined, undefined, css);
 		expect(srcdocOf(plainHost)).toContain(css);
-		expect(srcdocOf(plainHost)).not.toContain('lat-pane.my-card');
+		expect(srcdocOf(plainHost)).not.toContain('fey-pane.my-card');
 	});
 });

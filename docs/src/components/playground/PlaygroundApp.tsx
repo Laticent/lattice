@@ -179,7 +179,7 @@ const REALIGN_TRIES = 60;
  *  The top comes from the rect too, plus the frame's scroll: the transform's origin is the
  *  section's top-left, so its rect top is its layout top, in the frame's viewport. (It used
  *  to come from `offsetTop`, which is measured from the section's `offsetParent` — the
- *  `.lattice` container, whose `filter` makes it one — so it left out the frame's html and
+ *  `.feybon` container, whose `filter` makes it one — so it left out the frame's html and
  *  body padding, and every band sat 36px high.) */
 /** Line endings folded, for COMPARING two spellings of the same document — never for
  *  making one canonical. `\r\n?` and not `\r\n`: the second cannot match a classic-Mac
@@ -199,7 +199,7 @@ function bandSig(bands: SlideBand[]): string {
  *
  * The two differ only when the preview split a slide (lib/engine/structural-split.js): at
  * portrait/square one authored slide renders as a run of pages, numbered `2`, `2.2`, `2.3` on
- * `data-lattice-slide`. A deck walk counts what it sees (its count comes from the render), so a
+ * `data-feybon-slide`. A deck walk counts what it sees (its count comes from the render), so a
  * page is its unit. A tour's steps are the plan's AUTHORED slides, so step N has to address the
  * whole run of authored slide N+1, or every step after the first split lands on the wrong page.
  * An unsplit deck gives one page per slide either way.
@@ -209,7 +209,7 @@ function walkUnits(frame: HTMLIFrameElement, byAuthored: boolean): HTMLElement[]
 	try {
 		// Every slide, real or a virtual-filmstrip placeholder (deck-render.js), in deck order:
 		// the walk, the bands and the reading index count slides, not mounted ones.
-		secs = frame.contentDocument?.querySelectorAll<HTMLElement>('.lattice > section, .lattice > div[data-lv-ph]');
+		secs = frame.contentDocument?.querySelectorAll<HTMLElement>('.feybon > section, .feybon > div[data-lv-ph]');
 	} catch {
 		return []; // a frame mid-navigation; the next poll gets it
 	}
@@ -219,7 +219,7 @@ function walkUnits(frame: HTMLIFrameElement, byAuthored: boolean): HTMLElement[]
 	const units: HTMLElement[][] = [];
 	let key = '';
 	all.forEach((el, i) => {
-		const k = (el.getAttribute('data-lattice-slide') || String(i + 1)).split('.')[0];
+		const k = (el.getAttribute('data-feybon-slide') || String(i + 1)).split('.')[0];
 		if (units.length && k === key) units[units.length - 1].push(el);
 		else units.push([el]);
 		key = k;
@@ -233,7 +233,7 @@ function frameBands(frame: HTMLIFrameElement, byAuthored = false): SlideBand[] {
 		const first = u[0].getBoundingClientRect();
 		const last = u[u.length - 1].getBoundingClientRect();
 		// Position from the RECT plus the scroll, not `offsetTop`: `offsetTop` is measured from
-		// the `.lattice` container (its `filter` makes it the offsetParent), so it left out the
+		// the `.feybon` container (its `filter` makes it the offsetParent), so it left out the
 		// frame's html and body padding and every band sat 36px above where the slide really is. A step aimed with it landed the slide 16px low —
 		// the previous slide's foot showing above it and the bottom of the target clipped, on
 		// every Next and every Prev at every width.
@@ -610,7 +610,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 
 	// Defer the "live" transition until the in-frame slides are actually VISIBLE. The
 	// engine writes the srcdoc, then the in-iframe FIT agent scales the sections and only
-	// THEN flips `.lattice` visible — for a ~900ms window on a cold load the iframe has
+	// THEN flips `.feybon` visible — for a ~900ms window on a cold load the iframe has
 	// painted its own opaque body (a black box in dark mode) with the slides still hidden.
 	// Going live at srcdoc-set (the old behavior) tore down the covering skeleton during
 	// exactly that window → the black flash the returning-editor shell never masked. Poll
@@ -659,7 +659,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			let ready = false;
 			try {
 				const win = frame.contentWindow;
-				const lat = frame.contentDocument?.querySelector('.lattice') as HTMLElement | null;
+				const lat = frame.contentDocument?.querySelector('.feybon') as HTMLElement | null;
 				ready = !!(lat && win && win.getComputedStyle(lat).visibility === 'visible');
 			} catch {
 				ready = true; // a same-origin srcdoc shouldn't throw; if it does, don't get stuck
@@ -775,7 +775,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const mountAroundIndex = React.useCallback(
 		(index: number) => {
 			const frame = frameRef.current;
-			if (frame && window.LatticeDeckPreview?.mountAround?.(frame, previewStateRef.current, index)) onVirtualChange();
+			if (frame && window.FeybonDeckPreview?.mountAround?.(frame, previewStateRef.current, index)) onVirtualChange();
 		},
 		[onVirtualChange],
 	);
@@ -797,8 +797,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			frame.style.display = 'none';
 			void frame.offsetHeight;
 			frame.style.display = display;
-			frame.contentWindow?.__latticeFit?.();
-			if (window.LatticeDeckPreview?.syncVirtual?.(frame, previewStateRef.current)) onVirtualChange();
+			frame.contentWindow?.__feybonFit?.();
+			if (window.FeybonDeckPreview?.syncVirtual?.(frame, previewStateRef.current)) onVirtualChange();
 			bindDeckInputRef.current();
 		};
 		window.addEventListener('pageshow', onShow);
@@ -812,7 +812,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		const step = () => {
 			// A later switch owns the hold now: a switch to Explore dropped it, a new one to Edit runs its own settle.
 			if (seq !== realignSeqRef.current) return;
-			if (first && tries === 0) frameRef.current?.contentWindow?.__latticeFit?.();
+			if (first && tries === 0) frameRef.current?.contentWindow?.__feybonFit?.();
 			const sync = syncRef.current;
 			sync?.loaded();
 			if (!sync?.pending() || ++tries > REALIGN_TRIES) {
@@ -828,15 +828,15 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// touch and scroll listeners to the new one.
 		bindDeckInputRef.current();
 		// …and hand the new document's window to the virtual filmstrip, which follows its scroll.
-		if (frameRef.current) window.LatticeDeckPreview?.attachVirtual?.(frameRef.current, () => previewStateRef.current, onVirtualChange);
+		if (frameRef.current) window.FeybonDeckPreview?.attachVirtual?.(frameRef.current, () => previewStateRef.current, onVirtualChange);
 		applyDebug(frameRef.current, { force: forceRef.current });
 		videoOverlayRef.current?.rebind();
 		collageOverlayRef.current?.rebind();
 		liveHostsRef.current?.sync();
 		// Close the expand-during-srcdoc-load race: an expand that fired before the
-		// fresh document defined __latticeFit would silently no-op; the loaded doc
+		// fresh document defined __feybonFit would silently no-op; the loaded doc
 		// re-fits itself here against the now-final pane width.
-		frameRef.current?.contentWindow?.__latticeFit?.();
+		frameRef.current?.contentWindow?.__feybonFit?.();
 		// A full write starts the new document at the top. Put the author on the slide they
 		// are editing if they just edited; otherwise back where they were reading.
 		const anchor = anchorRef.current;
@@ -852,7 +852,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				// By AUTHORED slide when the frame numbers them: a size change can split one slide
 				// into pages, and then the old section index names a different slide.
 				const secs = walkUnits(frame, false).map((u) => u[0]);
-				const byKey = anchor.slide ? secs.findIndex((el) => (el.getAttribute('data-lattice-slide') || '').split('.')[0] === anchor.slide) : -1;
+				const byKey = anchor.slide ? secs.findIndex((el) => (el.getAttribute('data-feybon-slide') || '').split('.')[0] === anchor.slide) : -1;
 				const i = byKey >= 0 ? byKey : anchor.index;
 				mountAroundIndex(i);
 				const band = frameBands(frame)[i];
@@ -947,8 +947,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// A control inside a slide keeps its own meaning, and a drag-select is not a pick.
 		if (!target?.closest || target.closest('a[href], button, input, select, textarea, summary, video, audio, [contenteditable], [data-no-pick]')) return;
 		if (!frameRef.current?.contentWindow?.getSelection()?.isCollapsed) return;
-		const secs = frameRef.current.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]');
-		const hit = target.closest('.lattice > section, .lattice > div[data-lv-ph]');
+		const secs = frameRef.current.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]');
+		const hit = target.closest('.feybon > section, .feybon > div[data-lv-ph]');
 		const page = hit && secs ? Array.prototype.indexOf.call(secs, hit) : -1;
 		// In Explore a click only names a slide: it moves the caret when the reader goes back to Edit.
 		if (page >= 0 && viewRef.current === 'read') {
@@ -983,7 +983,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			}
 			const root = document.documentElement;
 			const rawPalette = root.getAttribute('data-palette') || 'cuoio';
-			// Self-heal a stale persisted palette: `lattice-docs-palette` (seeded onto
+			// Self-heal a stale persisted palette: `feybon-docs-palette` (seeded onto
 			// data-palette pre-hydration) can hold a theme that no longer exists — a
 			// renamed/retired palette from an earlier session. Its theme CSS 404s and
 			// the render fails, blanking the preview (the "blank in my browser, fine in
@@ -994,7 +994,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			if (palette !== rawPalette) {
 				root.setAttribute('data-palette', palette);
 				try {
-					localStorage.setItem('lattice-docs-palette', palette);
+					localStorage.setItem('feybon-docs-palette', palette);
 				} catch {
 					/* private mode */
 				}
@@ -1025,7 +1025,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (baked) {
 					state = baked;
 					isFresh = false;
-					window.LatticeDeckPreview?.attachVirtual?.(frame, () => previewStateRef.current, onVirtualChange);
+					window.FeybonDeckPreview?.attachVirtual?.(frame, () => previewStateRef.current, onVirtualChange);
 				} else root.removeAttribute('data-pg-bake');
 			}
 			const r = await engine.renderInto(frame, src, palette, mode, state, isFresh).finally(() => clearTimeout(slowStatus));
@@ -1054,7 +1054,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (!r.patched) anchorRef.current = r.anchor ?? null;
 				// A patch can change the slide count or restyle every slide; re-fit the virtual
 				// window to the scroll position (a full write does this on load, in onFrameLoad).
-				else if (window.LatticeDeckPreview?.syncVirtual?.(frame, r.state)) onVirtualChange();
+				else if (window.FeybonDeckPreview?.syncVirtual?.(frame, r.state)) onVirtualChange();
 				// Record the source THIS frame renders, so a capture stamps the snapshot's
 				// identity from the bytes actually on screen (see lastRenderedEditSrcRef).
 				if (viewRef.current === 'edit') lastRenderedEditSrcRef.current = src;
@@ -1285,7 +1285,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `stage` is the explicit re-fit trigger; the fit agent reads the attribute off the frame.
 	React.useEffect(() => {
 		// The attribute is already on the frame by the time this runs; re-fit so the gap follows.
-		frameRef.current?.contentWindow?.__latticeFit?.();
+		frameRef.current?.contentWindow?.__feybonFit?.();
 	}, [stage]);
 	// px collapsed-pane rail width (the always-visible restore edge), declared in pg-split.ts.
 	const RAIL_W = PG_SPLIT_RAIL;
@@ -1311,7 +1311,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (swapped) {
 					freshRender();
 				} else {
-					frameRef.current?.contentWindow?.__latticeFit?.();
+					frameRef.current?.contentWindow?.__feybonFit?.();
 					render(false);
 					if (owedSlide && seq === realignSeqRef.current) {
 						syncRef.current?.expanded();
@@ -1324,7 +1324,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	}, [freshRender, render, coverPreview, settleRealign, markLiveWhenSlidesVisible]);
 	// react-resizable-panels split state (shared hook, 2026-07-19). The library
 	// owns pointer capture, keyboard/ARIA, double-click reset, and persistence; we
-	// own the srcdoc iframe pointer shield + __latticeFit re-fit via the callbacks:
+	// own the srcdoc iframe pointer shield + __feybonFit re-fit via the callbacks:
 	// onDragStart suspends the in-iframe FIT agent, onDragEnd/onSettle re-fit once.
 	const split = useResizableSplit({
 		storageKey: PG_SPLIT_KEY,
@@ -1356,9 +1356,9 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				setStatusLine(lastRenderStatusRef.current);
 			}
 		},
-		onSettle: () => frameRef.current?.contentWindow?.__latticeFit?.(),
-		onDragStart: () => frameRef.current?.contentWindow?.__latticeFitSuspend?.(),
-		onDragEnd: () => frameRef.current?.contentWindow?.__latticeFitResume?.(),
+		onSettle: () => frameRef.current?.contentWindow?.__feybonFit?.(),
+		onDragStart: () => frameRef.current?.contentWindow?.__feybonFitSuspend?.(),
+		onDragEnd: () => frameRef.current?.contentWindow?.__feybonFitResume?.(),
 	});
 	// EXPLORE NEVER SHOWS A COLLAPSED PREVIEW. Explore hides the editor, so a preview collapsed
 	// in Edit left the whole stage empty ("Preview collapsed — render deferred.") after any
@@ -1374,7 +1374,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// Re-entering the split regime (iPad rotate back above 820px) re-fits the
 	// preview against its new width (no-op before the engine loads / empty frame).
 	React.useEffect(() => {
-		if (splitActive) frameRef.current?.contentWindow?.__latticeFit?.();
+		if (splitActive) frameRef.current?.contentWindow?.__feybonFit?.();
 	}, [splitActive]);
 
 	// Collapse via a header glyph: if focus was inside the now-inert pane it would
@@ -1722,7 +1722,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			document.body.setAttribute('data-pane', 'preview');
 			split.expand('b'); // the same `toPreview` intent as a layout pick
 			freshRender();
-			requestAnimationFrame(() => frameRef.current?.contentWindow?.__latticeFit?.());
+			requestAnimationFrame(() => frameRef.current?.contentWindow?.__feybonFit?.());
 		},
 		[freshRender, split.expand],
 	);
@@ -1846,7 +1846,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	);
 	// Scroll the preview filmstrip to the walk position — instant by default,
 	// smooth as an enhancement on stepping (prefers-reduced-motion honored).
-	// Same-origin srcdoc + the FIT agent's own `.lattice > section` geometry.
+	// Same-origin srcdoc + the FIT agent's own `.feybon > section` geometry.
 	//
 	// It also ARMS the scroll observer's guard, because the two are the same loop run
 	// in opposite directions: this writes a scroll from an index, `onDeckScroll` reads
@@ -1884,7 +1884,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		if (!win || !target) return;
 		// Mount the target's slides before the scroll (the virtual filmstrip), so the step lands on
 		// a real slide. Geometry is unchanged by a mount — a placeholder is sized like its slide.
-		const di = Array.prototype.indexOf.call(frame.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]') ?? [], target);
+		const di = Array.prototype.indexOf.call(frame.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]') ?? [], target);
 		if (di >= 0) mountAroundIndex(di);
 		const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 		const animated = smooth && !reduce;
@@ -2079,7 +2079,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (!frame || !walkRef.current || viewRef.current !== 'read' || preempted()) return done();
 				const bands = frameBands(frame, walkRef.current?.kind === 'plan');
 				const win = frame.contentWindow;
-				const lat = frame.contentDocument?.querySelector('.lattice') as HTMLElement | null;
+				const lat = frame.contentDocument?.querySelector('.feybon') as HTMLElement | null;
 				const revealed = !!(lat && win && win.getComputedStyle(lat).visibility === 'visible');
 				const key = bands.length ? `${bands.length}:${bands[0].height}:${bands[bands.length - 1].top}` : '';
 				stable = key !== '' && key === lastKey ? stable + 1 : 0;
@@ -2258,7 +2258,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// about to be replaced.
 		const doc = frameRef.current?.contentDocument;
 		const wrote = (previewStateRef.current as { writeId?: number }).writeId;
-		return !!doc && doc.readyState === 'complete' && doc.documentElement.getAttribute('data-lattice-write') === String(wrote ?? '');
+		return !!doc && doc.readyState === 'complete' && doc.documentElement.getAttribute('data-feybon-write') === String(wrote ?? '');
 	}, [getSource]);
 	/** Flip the surface. Entering Explore walks the remembered component; leaving
 	 * re-renders the untouched draft. Read mode never wrote it (invariant). */
@@ -2410,7 +2410,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			}
 			// The pane the frame lives in changed width (Explore is single-pane) —
 			// re-fit after layout so the filmstrip scales to the new box.
-			requestAnimationFrame(() => frameRef.current?.contentWindow?.__latticeFit?.());
+			requestAnimationFrame(() => frameRef.current?.contentWindow?.__feybonFit?.());
 		},
 		[freshRender, render, reusableFrame, readerLayout, startWalk, backupDraft, getSource, setSource, coverPreview, settleRealign],
 	);
@@ -2992,9 +2992,9 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// from the frame's window so it belongs to that document and dies with it — there is
 		// nothing to disconnect on rebind, which is the same reason none of the listeners
 		// above are torn down here.
-		const lattice = doc.querySelector('.lattice');
+		const feybon = doc.querySelector('.feybon');
 		const RO = (win as Window & { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
-		if (lattice && RO) new RO(() => onDeckGeometry()).observe(lattice);
+		if (feybon && RO) new RO(() => onDeckGeometry()).observe(feybon);
 		doc.addEventListener('keydown', onDeckKey as EventListener);
 		doc.addEventListener('touchstart', onDeckTouchStart as EventListener, { passive: true });
 		doc.addEventListener('touchmove', onDeckDrive, { passive: true });
@@ -3048,7 +3048,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				landScheduledRef.current = false;
 				if (viewRef.current !== 'read' || previewCollapsedRef.current) return;
 				const frame = frameRef.current;
-				frame?.contentWindow?.__latticeFit?.();
+				frame?.contentWindow?.__feybonFit?.();
 				// THE READER OUTRANKS THE RE-LAND. A wheel inside the debounce window used to be
 				// undone: resize, scroll to slide 4, and 120ms later the deck jumped back to the
 				// slide the index still named (the stress spec "a wheel during the post-render
@@ -3096,7 +3096,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	}, [scheduleRender]);
 
 	// ── Re-render when the host changes its plugin defaults ─────────────────────
-	// `LatticePlayground.setPluginDefaults` changes what the same source renders (a deck that
+	// `FeybonPlayground.setPluginDefaults` changes what the same source renders (a deck that
 	// relied on a default plugin loses it) with no edit, and fires PLUGIN_DEFAULTS_EVENT. The
 	// editor re-lints on it (editor.js); the preview kept the render made under the old defaults
 	// until the next keystroke. Through the same scheduler as an edit, for the in-flight guard above;
@@ -3105,14 +3105,14 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// statically imports the lint bundle, which this page loads lazily, and importing it for one
 	// string made the bundle eager (+110 KB gzip, the route budget's ceiling). editor.js does the same.
 	React.useEffect(() => {
-		window.addEventListener('lattice:plugin-defaults', scheduleRender);
-		return () => window.removeEventListener('lattice:plugin-defaults', scheduleRender);
+		window.addEventListener('feybon:plugin-defaults', scheduleRender);
+		return () => window.removeEventListener('feybon:plugin-defaults', scheduleRender);
 	}, [scheduleRender]);
 
 	// Trigger the on-demand engine load once the chrome has mounted/painted. The
 	// preview is core to the playground, so load it promptly (on idle / next
 	// tick) — but NOT eagerly in <head>, so the toolbar + editor host paint
-	// first. The render loop already polls window.LatticePlayground, so the first
+	// first. The render loop already polls window.FeybonPlayground, so the first
 	// render fires as soon as the bundle resolves.
 	React.useEffect(() => {
 		const engine = engineRef.current;
@@ -3155,13 +3155,13 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		document.body.setAttribute('data-pane', pane);
 		// Reveal a deck that was rendered while this pane was display:none (0-width):
 		// on mobile the inactive pane is hidden, so a component/variant pick renders
-		// the deck into a zero-width iframe and the FIT gate keeps `.lattice` hidden
+		// the deck into a zero-width iframe and the FIT gate keeps `.feybon` hidden
 		// (it can't scale a 0-width box). This effect runs AFTER the attribute above
 		// makes the pane visible, so re-running the in-iframe FIT agent now measures
 		// the real width and flips the deck visible. Direct (not a re-render) so it
 		// can't race the fresh srcdoc write on a gallery/pick load. (The Drawing Board's
 		// pane machine did the same — set data-pane THEN render — before it was removed.)
-		if (pane === 'preview') frameRef.current?.contentWindow?.__latticeFit?.();
+		if (pane === 'preview') frameRef.current?.contentWindow?.__feybonFit?.();
 	}, [pane]);
 	React.useEffect(() => () => document.body.removeAttribute('data-pane'), []);
 
@@ -3253,7 +3253,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		<main className="lx-ui contents">
 			{/* The page's one H1, visually hidden — the visible label is the branded site
 			    header, which is chrome, not a heading. */}
-			<h1 className="sr-only">Lattice playground</h1>
+			<h1 className="sr-only">Feybon playground</h1>
 			<PlaygroundTourCard />
 			{/* Chart detail reveal — the shared parent-hosted layer + its popover (PREVIEW mode:
 			    reveal whichever chart is under the pointer as the author edits). */}

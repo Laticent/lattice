@@ -3,7 +3,7 @@ marp: true
 size: portrait
 palette: indaco
 pagination: true
-header: "Lattice · typography categories"
+header: "Feybon · typography categories"
 ---
 
 <!-- @meta{layout=title} -->

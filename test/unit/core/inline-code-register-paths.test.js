@@ -24,16 +24,16 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const { INLINE_CODE_LITERAL } = require(path.join(ROOT, 'lib/core/resolve-inline-code.js'));
 
 const BODY = 'Prose with `{ALPHA, c2}` and `[x]` and `\\[y]` and plain `getUserId()`.';
 const deck = (fm, body) => ['---', 'palette: indaco', ...fm, '---', '', body || `# Deck\n\n${BODY}`].join('\n');
 
-const render = (fm, body) => new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;
+const render = (fm, body) => new JSDOM(feybonEngine.createEngine().render(deck(fm, body)).html).window.document;
 const counts = (doc) => ({
-  pills: doc.querySelectorAll('.lat-pill').length,
-  marks: doc.querySelectorAll('.lat-state').length,
+  pills: doc.querySelectorAll('.fey-pill').length,
+  marks: doc.querySelectorAll('.fey-state').length,
   codes: [...doc.querySelectorAll('section code')].map((e) => e.textContent),
 });
 
@@ -99,14 +99,14 @@ test('an unknown value leaves the deck rendering, and stamps nothing', () => {
  * bug behind that blind spot: the register was never added to the runtime's own
  * deck-register mirror, so `inline-code: literal` never became a class there at all.
  *
- * Boots the REAL `dist/lattice-runtime.js` over marp-core-shaped markup, with the sibling
+ * Boots the REAL `dist/feybon-runtime.js` over marp-core-shaped markup, with the sibling
  * `.md` supplied the way `deckFrontMatterSource` fetches it — the path where the runtime is
  * the ONLY implementation and nothing of the engine's work is present.
  */
 
 const fs = require('node:fs');
 const MarkdownIt = require('markdown-it');
-const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 
 /** Boot the bundle with the deck's front matter BAKED into the document, as an export does. */
 function renderRuntimeBaked(deckSource, markup) {
@@ -205,7 +205,7 @@ test('the RUNTIME gates the deck CHROME too, and gates it on the same class the 
   const on = await renderRuntimeBaked(deck([]), chrome('content'));
   const off = await renderRuntimeBaked(deck([]), chrome(`content ${INLINE_CODE_LITERAL}`));
 
-  const inChrome = (doc, sel) => doc.querySelectorAll(`${sel} .lat-pill, ${sel} .lat-state`).length;
+  const inChrome = (doc, sel) => doc.querySelectorAll(`${sel} .fey-pill, ${sel} .fey-state`).length;
 
   // CONTROL: without the class the grammar runs in chrome, so the arm below measures the
   // gate rather than a header the transform never reached.
@@ -215,7 +215,7 @@ test('the RUNTIME gates the deck CHROME too, and gates it on the same class the 
   assert.equal(inChrome(off, 'header'), 0, 'a literal section must leave its header text alone');
   assert.equal(inChrome(off, 'footer'), 0, 'and its footer');
   assert.equal(
-    off.querySelectorAll('p .lat-pill').length, 0,
+    off.querySelectorAll('p .fey-pill').length, 0,
     'control on the other side: the body of the same section is literal too, so the gate ' +
       'is the section class and not something specific to chrome',
   );
@@ -242,14 +242,14 @@ test('a per-slide `_class: inline-code-literal` turns the grammar off for that s
   const doc = render([], `# One\n\n${BODY}\n\n---\n\n<!-- @meta{class=${INLINE_CODE_LITERAL}} -->\n\n# Two\n\n${BODY}`);
   const [first, second] = [...doc.querySelectorAll('section')];
   // The control is the FIRST slide: same body, same deck, grammar running.
-  assert.equal(first.querySelectorAll('.lat-pill').length, 1, 'control: slide 1 must still draw');
-  assert.equal(first.querySelectorAll('.lat-state').length, 1);
-  assert.equal(second.querySelectorAll('.lat-pill').length, 0);
-  assert.equal(second.querySelectorAll('.lat-state').length, 0);
+  assert.equal(first.querySelectorAll('.fey-pill').length, 1, 'control: slide 1 must still draw');
+  assert.equal(first.querySelectorAll('.fey-state').length, 1);
+  assert.equal(second.querySelectorAll('.fey-pill').length, 0);
+  assert.equal(second.querySelectorAll('.fey-state').length, 0);
 });
 
-test('a deck-wide `class: inline-code-literal` works on a Lattice deck too', () => {
-  // The spelling the docs teach for raw Marp. Carried into a Lattice deck it used to stamp
+test('a deck-wide `class: inline-code-literal` works on a Feybon deck too', () => {
+  // The spelling the docs teach for raw Marp. Carried into a Feybon deck it used to stamp
   // the token and draw the pills anyway — the same three lines rendering two ways with no
   // warning on either.
   const off = counts(render([`class: ${INLINE_CODE_LITERAL}`]));
@@ -266,14 +266,14 @@ test('header and footer obey the register — chrome is a span like any other', 
   const doc = render(fm);
   const chrome = [...doc.querySelectorAll('header, footer')].map((e) => e.innerHTML.trim());
   assert.ok(chrome.length >= 2, 'anti-vacuity: the deck must actually have chrome');
-  assert.equal(doc.querySelectorAll('header .lat-pill, footer .lat-pill').length, 0);
-  assert.equal(doc.querySelectorAll('header .lat-state, footer .lat-state').length, 0);
+  assert.equal(doc.querySelectorAll('header .fey-pill, footer .fey-pill').length, 0);
+  assert.equal(doc.querySelectorAll('header .fey-state, footer .fey-state').length, 0);
   assert.ok(chrome.some((h) => h.includes('<code>{LABEL}</code>')), `header kept its code: ${chrome}`);
 
   // CONTROL: the same chrome with the register absent MUST draw, or this proves nothing.
   const on = render(fm.slice(1));
-  assert.equal(on.querySelectorAll('header .lat-pill').length, 1, 'control: chrome draws when the deck says nothing');
-  assert.equal(on.querySelectorAll('footer .lat-state').length, 1);
+  assert.equal(on.querySelectorAll('header .fey-pill').length, 1, 'control: chrome draws when the deck says nothing');
+  assert.equal(on.querySelectorAll('footer .fey-state').length, 1);
 });
 
 /**
@@ -303,10 +303,10 @@ test('chrome obeys a per-slide `_class: inline-code-literal`', () => {
   assert.ok(chrome.length >= 4, 'anti-vacuity: both slides must carry chrome');
   // Slide 1 is the CONTROL: same chrome text, no token, so it must draw.
   const first = doc.querySelectorAll('section')[0];
-  assert.ok(first.querySelector('header .lat-pill'), 'control: slide 1 chrome must draw');
+  assert.ok(first.querySelector('header .fey-pill'), 'control: slide 1 chrome must draw');
   // Slide 2 carries the token and must not.
   const second = doc.querySelectorAll('section')[1];
-  assert.equal(second.querySelectorAll('header .lat-pill, footer .lat-state').length, 0);
+  assert.equal(second.querySelectorAll('header .fey-pill, footer .fey-state').length, 0);
 });
 
 test('chrome obeys a deck-wide `class:` even on a slide that sets its own `_class:`', () => {
@@ -317,8 +317,8 @@ test('chrome obeys a deck-wide `class:` even on a slide that sets its own `_clas
   const body = ['# One', '', BODY, '', '---', '', '<!-- @meta{layout=content} -->', '', '# Two', '', BODY].join('\n');
   const doc = render([`class: ${INLINE_CODE_LITERAL}`, 'header: "H `{HDR}`"', 'footer: "F `[x]`"'], body);
   assert.ok(doc.querySelectorAll('header, footer').length >= 4, 'anti-vacuity: chrome on both slides');
-  assert.equal(doc.querySelectorAll('.lat-pill').length, 0, 'no pill anywhere — body or chrome, either slide');
-  assert.equal(doc.querySelectorAll('.lat-state').length, 0);
+  assert.equal(doc.querySelectorAll('.fey-pill').length, 0, 'no pill anywhere — body or chrome, either slide');
+  assert.equal(doc.querySelectorAll('.fey-state').length, 0);
   // And the token really is on both sections, so this is the reconstruction being right
   // rather than the deck being empty.
   for (const s of doc.querySelectorAll('section')) {

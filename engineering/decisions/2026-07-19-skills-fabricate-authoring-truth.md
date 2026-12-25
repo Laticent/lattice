@@ -16,7 +16,7 @@ summary: >
   floor), and the derive unit test + the live Studio "WCAG report" both bless it GREEN
   because their predicate (auditBoth) only checks text pairs, never the edge floor; (2)
   FINISH_SYSTEM teaches a NARROWER finish vocabulary than the shipped closed set (missing
-  mesh/pinstripe/lattice/frame), so the finish generator cannot propose the premium layers.
+  mesh/pinstripe/feybon/frame), so the finish generator cannot propose the premium layers.
   So the real problem is "one canon has several hand-synced renderings and the product ones
   drifted worst, silently." Recommends: (0) fix both drifted product prompts + the
   derivation + the audit predicate blind spot; (1) the load-bearing drift-safety move —
@@ -118,7 +118,7 @@ and it is blessed green today by both the unit test and the shipped UI — a sha
 `FINISH_SYSTEM` (`architect.ts:435-437`) gives the model these closed vocabularies: wash
 `none|corner-glow|duotone|spotlight|bands`; texture `none|grid|dots|hatch|contour|rings|ruled`;
 edge `none|vignette|margin-rule|fold`. The **actual** closed set (`finish-generate.ts:30-33`,
-exported as `as const` arrays) is wider: wash adds **`mesh`**, texture adds **`pinstripe`, `lattice`**,
+exported as `as const` arrays) is wider: wash adds **`mesh`**, texture adds **`pinstripe`, `feybon`**,
 edge adds **`frame`** — the premium layers from the Finish redesign (the same one that added
 `nimbus/loom/savile/gallery` to the register, which `finish.md` teaches correctly). So the AI
 finish generator **cannot propose the premium layers**: a silent capability regression, and — the

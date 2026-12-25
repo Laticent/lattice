@@ -3,14 +3,14 @@ marp: true
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Graph charts: rearrange"
+header: "Feybon · Graph charts: rearrange"
 terms:
   QA: { expansion: Q A }
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 # A chart may move a state to cross fewer lines.
 

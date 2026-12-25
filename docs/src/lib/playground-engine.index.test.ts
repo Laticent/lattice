@@ -12,14 +12,14 @@ vi.mock('./theme-fetch', () => ({ createThemeFetcher: () => ({ ensure: async () 
 
 import { createEngineBridge } from './playground-engine';
 
-const section = (stamp: string) => `<section data-lattice-slide="${stamp}"></section>`;
-const deckHtml = (stamps: string[]) => `<article class="lattice">${stamps.map(section).join('')}</article>`;
+const section = (stamp: string) => `<section data-feybon-slide="${stamp}"></section>`;
+const deckHtml = (stamps: string[]) => `<article class="feybon">${stamps.map(section).join('')}</article>`;
 
 function setup(stamps: string[]) {
 	const splitForPreview = vi.fn((html: string) => ({ html: deckHtml(stamps), changed: 0, applies: false }));
 	const renderDeck = vi.fn((a: { html: string }) => ({ count: stamps.length, state: {}, patched: false, anchor: null, html: a.html }));
-	(window as unknown as Record<string, unknown>).LatticePlayground = { hasTheme: () => true, splitForPreview };
-	(window as unknown as Record<string, unknown>).LatticeDeckPreview = { renderDeck };
+	(window as unknown as Record<string, unknown>).FeybonPlayground = { hasTheme: () => true, splitForPreview };
+	(window as unknown as Record<string, unknown>).FeybonDeckPreview = { renderDeck };
 	render.mockImplementation(async (_pg: unknown, md: string) => ({ html: md.includes('# B') ? deckHtml(['1', '2']) : deckHtml(['1']), css: '', width: 1280, height: 720 }));
 	return { splitForPreview, renderDeck };
 }

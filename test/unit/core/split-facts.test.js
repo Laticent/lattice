@@ -28,7 +28,7 @@ describe('core: splitFactsFor — mirrors what the split registry actually reads
   });
 
   // The drift that bit us: an axis under `adapt.capacity` reads like a per-family COUNT
-  // estimate, but lattice.js's SPLIT_CAP resolves `capacity.axis ??
+  // estimate, but feybon.js's SPLIT_CAP resolves `capacity.axis ??
   // adapt.capacity.axis` and the registry consumes the result as an OPT-IN switch. The
   // resolver must therefore treat it as enrolling, and say which site it came from.
   test('an axis hidden under adapt.capacity still ENROLLS, and declaredIn says so', () => {
@@ -46,11 +46,11 @@ describe('core: splitFactsFor — mirrors what the split registry actually reads
     }
   });
 
-  // Why the rule-9 invariant gate is hollow today: it keys on the CLASS `lat-split-cover`,
+  // Why the rule-9 invariant gate is hollow today: it keys on the CLASS `fey-split-cover`,
   // which the per-layout strategies never emit. The oracle records that difference so the
   // discrepancy is visible in data rather than only in a render.
-  test('per-layout strategies emit their OWN cover class, not lat-split-cover', () => {
-    assert.equal(splitFactsFor({ name: 'glossary', split: { strategy: 'cover-paginate' } }).coverClass, 'lat-split-cover');
+  test('per-layout strategies emit their OWN cover class, not fey-split-cover', () => {
+    assert.equal(splitFactsFor({ name: 'glossary', split: { strategy: 'cover-paginate' } }).coverClass, 'fey-split-cover');
     assert.equal(splitFactsFor({ name: 'split-panel', split: { strategy: 'feature-cover' } }).coverClass, 'split-panel-cover');
     assert.equal(splitFactsFor({ name: 'title' }).coverClass, null);
   });

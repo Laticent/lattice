@@ -1,7 +1,7 @@
 ---
 palette: indaco
 pagination: true
-header: "Lattice · the slot contract"
+header: "Feybon · the slot contract"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

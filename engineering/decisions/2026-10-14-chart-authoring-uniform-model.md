@@ -121,7 +121,7 @@ comma-grouped value (funnel 64, hub-spoke 19, line 12, bar 1; 122 when `.docs.md
 
 - **Segno** owns a general production: `>` after `{` makes the rest of the record prose (§9). Nothing in Segno names
   hover, speaker notes or charts (Segno decision 13).
-- **Lattice manifests** own each chart's schema, in the existing `segno` block, not a new `rows` key (`venueCapacity.rows` already
+- **Feybon manifests** own each chart's schema, in the existing `segno` block, not a new `rows` key (`venueCapacity.rows` already
   means line geometry for capacity lint in 5 manifests, and `rows` is a slot name in 8, including bullet, heatmap,
   progress and roadmap). They also own what a description means.
 - **LFM** owns the shapes and how they degrade, and references the Segno notation; it never names a chart's fields
@@ -278,7 +278,7 @@ The adversarial trio (red team, inversion, checker) reviewed the first draft. Wh
    (`chart-places.js`, the same counting the engine's pill pass uses) says which spans `ownsRecordSpan` claims and on which
    line they end. `test/unit/core/place-oracle.test.js` holds every other reader to the engine's answer on a seeded corpus. The
    bridge decides nothing: whoever CLAIMS a span (the markdown-it pill pass on the engine path, the DOM mirror in the browser, each
-   asking `ownsRecordSpan` from its own surface, tokens or DOM) stamps it with `data-lat-record`, and `bridgeRecordsHtml`
+   asking `ownsRecordSpan` from its own surface, tokens or DOM) stamps it with `data-fey-record`, and `bridgeRecordsHtml`
    rewrites exactly the stamped spans and strips the stamp. A claimed span is therefore always rewritten or shown as it was, and
    a second, different reading of the HTML (a raw `<blockquote>`, a stray `</ul>`, a no-break space, a comment) cannot leave it
    as raw braces, which is what four independent review rounds kept finding when the bridge re-decided. Grid charts convert

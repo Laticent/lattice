@@ -38,7 +38,7 @@ const SOURCES = [
   { kind: 'markdown', specs: ['design'], keep: /\.md$/ },
   { kind: 'markdown', specs: ['docs/src/content'], keep: /\.mdx?$/ },
   { kind: 'markdown', specs: ['lib/base', 'lib/layouts', 'lib/plugins/chart-family/kinds'], keep: /\.docs\.md$/ },
-  { kind: 'markdown', specs: ['.claude/skills'], keep: /^\.claude\/skills\/lattice-[^/]+\/SKILL\.md$/ },
+  { kind: 'markdown', specs: ['.claude/skills'], keep: /^\.claude\/skills\/feybon-[^/]+\/SKILL\.md$/ },
   { kind: 'chat', specs: ['lib/use-cases'], keep: /\.use-case\.json$/ },
   { kind: 'text', specs: ['docs/src/lib/discovery.mjs'], keep: /discovery\.mjs$/ },
 ];
@@ -62,7 +62,7 @@ const SANCTIONED = {
     keys: { _class: 1 },
   },
   'docs/src/content/docs/reference/cli.md': {
-    why: "the `lattice migrate notes` table lists the old forms it rewrites; the row's left column is the input",
+    why: "the `feybon migrate notes` table lists the old forms it rewrites; the row's left column is the input",
     keys: { say: 1 },
   },
   'docs/src/content/catalog/libraries/suono.md': {
@@ -70,7 +70,7 @@ const SANCTIONED = {
     keys: { tone: 1 },
   },
   'docs/src/content/catalog/libraries/lente.md': {
-    why: "the standalone `lente` package reads a `<!-- _lens: … -->` comment itself; the same line gives Lattice's record, `@meta{lens=…}`",
+    why: "the standalone `lente` package reads a `<!-- _lens: … -->` comment itself; the same line gives Feybon's record, `@meta{lens=…}`",
     keys: { _lens: 1 },
   },
 };
@@ -153,7 +153,7 @@ function retiredInSpan(span) {
 const BARE = new RegExp(`(?<![\\w-])(${ALT})[ \\t]*:`, 'g');
 const FENCE = /^[ \t]*(`{3,}|~{3,})/;
 // A fence whose body is settings or a deck: a bare `key:` line in one is something an author copies.
-const SETTINGS_FENCE = /^[ \t]*(?:`{3,}|~{3,})[ \t]*(?:(?:md|markdown|lfm|lattice|html)(?:[ \t].*)?)?$/i;
+const SETTINGS_FENCE = /^[ \t]*(?:`{3,}|~{3,})[ \t]*(?:(?:md|markdown|lfm|feybon|html)(?:[ \t].*)?)?$/i;
 const YAML_FENCE = /^[ \t]*(?:`{3,}|~{3,})[ \t]*(?:yaml|yml)\b/i;
 const UNIT_START = /^[ \t]*(?:[-*+][ \t]|\d+\.[ \t]|\|)/;
 

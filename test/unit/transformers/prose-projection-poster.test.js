@@ -55,7 +55,7 @@ describe('the narrator reads a video poster with cssRefSpans (Segno R4)', () => 
     let videoPosters = 0;
     const bad = [];
     for (const f of files) {
-      const { html } = engine.render(fs.readFileSync(path.join(ROOT, f), 'utf8'), undefined, { samplesUrl: 'https://studio.test/lattice/samples/' });
+      const { html } = engine.render(fs.readFileSync(path.join(ROOT, f), 'utf8'), undefined, { samplesUrl: 'https://studio.test/feybon/samples/' });
       for (const t of remoteRef.scanHtml(html).tags) {
         for (const a of t.attrs) {
           if (a.name !== 'style' || a.vq == null) continue;

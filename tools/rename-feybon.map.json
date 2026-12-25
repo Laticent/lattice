@@ -8,12 +8,16 @@
   ],
   "allow": [
     {
-      "pattern": "(?<!@)laticent\\\\?/l[a]ttice(?![\\w-])",
+      "pattern": "(?<!@)laticent\\\\{0,2}/l[a]ttice(?![\\w-])",
       "why": "The repository, until the public move (S8)."
     },
     {
-      "pattern": "l[a]ttice\\\\?\\.style(?!\\\\?\\.[a-z])(?![\\w-])",
+      "pattern": "l[a]ttice\\\\{0,2}\\.style(?!\\\\{0,2}\\.[a-z])(?![\\w-])",
       "why": "The domain, until S8."
+    },
+    {
+      "pattern": "l[a]ttice\\\\{0,2}\\.dev(?![\\w-])",
+      "why": "The old .dev domain, its subdomains too: an origin fallback and the attribution header outside services see. Domains move with the owner's legal word (D6), in S8; nothing points an outside service at a domain we do not hold."
     },
     {
       "pattern": "(?<!\"name\":\\s*\")l[a]ttice-docs(?=-5ji\\b|[^\\w-]|$)",
@@ -24,11 +28,11 @@
       "why": "The clone path, until the repository renames (S8)."
     },
     {
-      "pattern": "laticent\\\\?\\.github\\\\?\\.io\\\\?/l[a]ttice(?![\\w-])",
+      "pattern": "laticent\\\\{0,2}\\.github\\\\{0,2}\\.io\\\\{0,2}/l[a]ttice(?![\\w-])",
       "why": "Retired GitHub Pages URLs of the repository: part of its name until S8, which removes or renames them."
     },
     {
-      "pattern": "SlideWright\\\\?/l[a]ttice(?![\\w-])",
+      "pattern": "SlideWright\\\\{0,2}/l[a]ttice(?![\\w-])",
       "why": "The repository's earlier owner and name, an outside URL: S8 removes or renames it."
     },
     {
@@ -40,7 +44,7 @@
       "why": "The repository's name as a GitHub API field (`repo: '…'`), beside the `Laticent` owner: it moves with the repository in S8."
     },
     {
-      "pattern": "(?<=(?:Laticent|SlideWright)\\\\?/l[a]ttice[^'\"\\n]*['\"],\\s*['\"])l[a]ttice(?=['\"])",
+      "pattern": "(?<=(?:Laticent|SlideWright)\\\\{0,2}/l[a]ttice[^'\"\\n]*['\"],\\s*['\"])l[a]ttice(?=['\"])",
       "why": "The repository's short name passed right after one of its URLs (branch-prune's `linksTo`)."
     }
   ],
@@ -68,7 +72,7 @@
       "slice": "S0",
       "kind": "regex",
       "retired": true,
-      "pattern": "\\bnpx(\\s+)(?:l[a]ttice|l[a]t)(?![\\w@/.-])",
+      "pattern": "(?:\\b|(?<=\\\\[a-z]))npx(\\s+)(?:l[a]ttice|l[a]t)(?![\\w@/.-])",
       "replace": "npx$1@laticent/feybon",
       "note": "A doc never tells a user to run the bare command through npx: the unscoped names are not ours (owner, 2026-12-24). npx always names the scoped package."
     },

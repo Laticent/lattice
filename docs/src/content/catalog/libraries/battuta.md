@@ -3,14 +3,14 @@ kind: library
 name: Battuta
 order: 15
 promise: One file that says when each word of a narration is spoken.
-intro: LTT, the Lattice Timing Track, is a small JSON format for narration timing, and Battuta (`@laticent/battuta`) is its reference implementation. It holds the types, a validator, a compact encoding for shipping and the functions that answer "what is on screen at this moment". A deck, a product tour and a video all read the same file the same way.
+intro: LTT, the Feybon Timing Track, is a small JSON format for narration timing, and Battuta (`@laticent/battuta`) is its reference implementation. It holds the types, a validator, a compact encoding for shipping and the functions that answer "what is on screen at this moment". A deck, a product tour and a video all read the same file the same way.
 group: Sound and timing
-inLattice: Carries the narration of every shared deck and video, and every recorded tour.
+inFeybon: Carries the narration of every shared deck and video, and every recorded tour.
 useWhen: Several players need to agree on when each word of a narration lands — the browser, a video renderer, a recorder — and you would rather they read one file than each re-derive the timing.
 mark: /battuta-mark.svg
 facts:
   - { k: Package, v: '@laticent/battuta' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
   - { k: License, v: 'Apache-2.0 (spec: CC-BY-4.0)' }
@@ -28,7 +28,7 @@ reference:
     href: https://github.com/Laticent/lattice/tree/main/docs/src/lib/battuta/conformance
     note: Sample files with the timeline and positions a reader must produce.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-lattice-timing-track.md
+    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-feybon-timing-track.md
     note: The design note, and why the timing is a file rather than code.
 ---
 
@@ -60,7 +60,7 @@ Write the timing down once, in a file every player reads.
 npm install @laticent/battuta
 ```
 
-> Battuta publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/battuta`.
+> Battuta publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/battuta`.
 
 Build a track (Cadenza estimates one from text), wrap it in a file, check it, and ask what is on screen:
 
@@ -100,9 +100,9 @@ const small = pack(ltt);           // for embedding; unpack(small) gives the fil
 - **Video renderers** that need every caption's frame before they start, from the same file the browser plays.
 - **Caption tools** that want one timing source for WebVTT, SRT and an on-page highlight.
 
-## How Lattice uses it
+## How Feybon uses it
 
-When you share a narrated deck as one HTML file, Lattice writes its narration as an LTT file, packed, inside the export. The player in that file inlines `positionAt` and `makeCursor`, so a browser plays the deck with the same arithmetic the spec pins. The video export reads the same file back and lays out every caption with `timeline`. Vetrina's recorder writes a tour's run as an LTT file too, with each wait's recorded length, which makes the tour seekable.
+When you share a narrated deck as one HTML file, Feybon writes its narration as an LTT file, packed, inside the export. The player in that file inlines `positionAt` and `makeCursor`, so a browser plays the deck with the same arithmetic the spec pins. The video export reads the same file back and lays out every caption with `timeline`. Vetrina's recorder writes a tour's run as an LTT file too, with each wait's recorded length, which makes the tour seekable.
 
 ## What it doesn't do
 

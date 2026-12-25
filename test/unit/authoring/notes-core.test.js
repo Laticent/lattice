@@ -40,7 +40,7 @@ function linearWork(fn, length, perChar, what) {
 }
 const { splitSections: splitSectionsCore } = require('@laticent/ordito');
 
-const sec = (inner) => `<section data-lattice-slide="1">${inner}</section>`;
+const sec = (inner) => `<section data-feybon-slide="1">${inner}</section>`;
 
 describe('notes-core: isToolingComment', () => {
   for (const pragma of [
@@ -75,7 +75,7 @@ describe('notes-core: isToolingComment', () => {
   }
 });
 
-describe('notes-core: isLatticePragma', () => {
+describe('notes-core: isFeybonPragma', () => {
   // The markers this repo writes into its own decks. Each one shipped as reader-visible
   // text in every export's presenter-notes field before #1350.
   for (const pragma of [
@@ -101,7 +101,7 @@ describe('notes-core: isLatticePragma', () => {
     'finish-override:', // a BLOCK key: the header carries no value
   ]) {
     test(`pragma excluded: "${pragma}"`, () => {
-      assert.equal(core.isLatticePragma(pragma), true);
+      assert.equal(core.isFeybonPragma(pragma), true);
     });
   }
 
@@ -143,22 +143,22 @@ describe('notes-core: isLatticePragma', () => {
     'LOGO-X: 12',
   ]) {
     test(`note kept: "${note}"`, () => {
-      assert.equal(core.isLatticePragma(note), false);
+      assert.equal(core.isFeybonPragma(note), false);
     });
   }
 
   // `$` is end-of-INPUT without the `m` flag, so an unanchored key matcher swallows a whole
   // multi-line body. Both of these carry a real note after the marker.
   test('a pragma matcher does not swallow prose on a later line', () => {
-    assert.equal(core.isLatticePragma('galleryAuthored: yes\n\nRemember the Q3 numbers.'), false);
-    assert.equal(core.isLatticePragma('tier: full\n\nRemember the caveat about Q3.'), false);
+    assert.equal(core.isFeybonPragma('galleryAuthored: yes\n\nRemember the Q3 numbers.'), false);
+    assert.equal(core.isFeybonPragma('tier: full\n\nRemember the caveat about Q3.'), false);
   });
 
   // The three matchers mirror producers that live elsewhere. Pin the value domains to those
   // producers so the two cannot drift apart silently.
   test('the tier names mirror lib/exemplars/tier-filter.js', () => {
     const { TIERS } = require('../../../lib/exemplars/tier-filter.js');
-    for (const t of TIERS) assert.equal(core.isLatticePragma(`tier: ${t}`), true, `tier: ${t}`);
+    for (const t of TIERS) assert.equal(core.isFeybonPragma(`tier: ${t}`), true, `tier: ${t}`);
   });
   test('the color-mode values mirror the producer REGISTER, not its prose', () => {
     // Reads COLOR_MODE_REGISTER itself. An earlier version grepped the module's doc COMMENT
@@ -170,7 +170,7 @@ describe('notes-core: isLatticePragma', () => {
     assert.ok(names.length > 0, 'the producer register is empty — has it moved?');
     for (const v of names) {
       assert.equal(
-        core.isLatticePragma(`color-mode: ${v}`), true,
+        core.isFeybonPragma(`color-mode: ${v}`), true,
         `resolve-color-mode.js accepts "${v}" but the pragma matcher does not, so `
         + `<!-- color-mode: ${v} --> ships as a speaker note (#1350)`
       );
@@ -185,7 +185,7 @@ describe('notes-core: isLatticePragma', () => {
 
   test('the retired logo keys are no longer pragmas — they stay visible as notes', () => {
     for (const line of ['logo-on: title', 'logo-x: 12', 'logo-y: 88.5', 'logo-scale: 1.5']) {
-      assert.equal(core.isLatticePragma(line), false, `${line}: nothing reads it, so it must not be hidden`);
+      assert.equal(core.isFeybonPragma(line), false, `${line}: nothing reads it, so it must not be hidden`);
     }
   });
 
@@ -193,10 +193,10 @@ describe('notes-core: isLatticePragma', () => {
     const { LOGO_REGISTER } = require('../../../lib/core/resolve-logo.js');
     assert.deepEqual([...core.LOGO_WORDS].sort(), [...LOGO_REGISTER.NAMES].sort(), 'the matcher\'s word list drifted from the register');
     for (const v of ['brand', 'BRAND', '"brand"', "'brand'", 'auto', 'bottom-center accent-ink lg', 'title, bottom-left', 'top-right # corner']) {
-      assert.equal(core.isLatticePragma(`logo: ${v}`), true, `logo: ${v}`);
+      assert.equal(core.isFeybonPragma(`logo: ${v}`), true, `logo: ${v}`);
     }
     // KEY case: the producer does not read it, so neither does this.
-    assert.equal(core.isLatticePragma('LOGO-STYLE: brand'), false);
+    assert.equal(core.isFeybonPragma('LOGO-STYLE: brand'), false);
   });
 
   test('finish-override mirrors the block key parseFinishOverride looks up', () => {
@@ -212,16 +212,16 @@ describe('notes-core: isLatticePragma', () => {
     const m = src.match(/parseFinishOverride[\s\S]*?blocks\.(?:find|filter)\(\(\[k\]\) => k === '([^']+)'\)/); // `filter(…).pop()` since #3050 D1 (the last block wins)
     assert.ok(m, 'parseFinishOverride no longer looks a block key up this way — re-derive the matcher');
     assert.equal(
-      core.isLatticePragma(`${m[1]}:`), true,
+      core.isFeybonPragma(`${m[1]}:`), true,
       `front-matter.ts reads the block key "${m[1]}", but <!-- ${m[1]}: --> still ships as a speaker note`,
     );
   });
 
   // The two sets are deliberately separate, for PROVENANCE — one records what an upstream
   // project excluded, the other what this repo emits. Not because a gate enforces it: there
-  // is no Marpit parity test and there cannot be one (the dependency is gone), so a Lattice
+  // is no Marpit parity test and there cannot be one (the dependency is gone), so a Feybon
   // entry added to the wrong set would pass everything. This asserts the separation directly.
-  test('Lattice pragmas are NOT in the Marpit-mirrored tooling set', () => {
+  test('Feybon pragmas are NOT in the Marpit-mirrored tooling set', () => {
     for (const pragma of ['tier: short', 'galleryAuthored: x', 'color-mode: dark']) {
       assert.equal(core.isToolingComment(pragma), false);
     }
@@ -1464,7 +1464,7 @@ describe('notes-core: the say channel (@say)', () => {
 // THESE ASSERT THE DECISION, NOT A MARKDOWN MODEL. `scrub` and `render` are injected, so each
 // case states outright which source renders to what and the assertion is purely about which
 // branch fires and which answer comes back. That is the whole reason the function was extracted:
-// while it lived inline in `lattice.js`, step 3 was reachable only through a deck
+// while it lived inline in `feybon.js`, step 3 was reachable only through a deck
 // fixture whose two documents happen to want the SAME cut, so backing the entire guard out left
 // every test green.
 //
@@ -1718,12 +1718,12 @@ describe('notes-core: stripNotesFromSource leaves no line where a note was (#198
     // neither, so both of these were read by the producer AND shipped as the slide's speaker
     // note — the #1350 shape in a form an author plausibly writes.
     for (const v of ['brand # our brand mark', 'BRAND # x', "'brand'", 'bottom-center accent # corner']) {
-      assert.equal(core.isLatticePragma(`logo: ${v}`), true, `logo: ${v}`);
+      assert.equal(core.isFeybonPragma(`logo: ${v}`), true, `logo: ${v}`);
     }
     // And what the producer does NOT read stays a note. `#` needs whitespace before it to open
     // a comment, so `brand#nospace` is the whole value; unquoted trailing words likewise.
     for (const v of ['brand extra words', 'brand#nospace', 'neon']) {
-      assert.equal(core.isLatticePragma(`logo: ${v}`), false, `logo: ${v} must stay a note`);
+      assert.equal(core.isFeybonPragma(`logo: ${v}`), false, `logo: ${v} must stay a note`);
     }
   });
 
@@ -1806,7 +1806,7 @@ describe('notes-core: a directive is never a note', () => {
   });
 
   test('a directive surviving into rendered HTML is not lifted as a note, and the scrub cannot eat it', () => {
-    const html = '<section data-lattice-slide><!-- _class: title --><h1>Q3</h1><!-- @note{A real note.} --></section>';
+    const html = '<section data-feybon-slide><!-- _class: title --><h1>Q3</h1><!-- @note{A real note.} --></section>';
     assert.equal(core.notesFromHtml(html), 'A real note.', 'only the note is lifted');
     assert.equal(core.isPrivateComment(' _class: title '), false, 'and the scrub classifies the directive out itself');
 
@@ -1883,7 +1883,7 @@ describe('notes-core: auditStrippedSource', () => {
   // would report every one of them as a note that leaked. That is a false privacy alarm,
   // which this function's own contract calls the worst kind. Pinned because removing the
   // call at that site left the whole suite green.
-  test('a Lattice pragma that survives the scrub is not reported as a leak', () => {
+  test('a Feybon pragma that survives the scrub is not reported as a leak', () => {
     const src = [
       '<!-- tier: short -->',
       '<!-- galleryAuthored: curated tour; the build reads this verbatim -->',
@@ -1992,7 +1992,7 @@ describe('notes-core: the comment matcher reads `--!>` as a terminator', () => {
     // `-->`, swallowing the following comment — and that merged body then entered the
     // --strip-notes scrub set, so the whole span was deleted from the envelope source,
     // taking the directive with it.
-    const html = '<section data-lattice-slide><!-- @note{First note.} --!><!-- @note{Second note.} --></section>';
+    const html = '<section data-feybon-slide><!-- @note{First note.} --!><!-- @note{Second note.} --></section>';
     assert.equal(core.notesFromHtml(html), 'First note.\n\nSecond note.');
   });
 
@@ -2018,7 +2018,7 @@ describe('notes-core: SCRUB_BOUNDARIES', () => {
   const path = require('node:path');
   const ROOT = path.join(__dirname, '..', '..', '..');
   const CALLERS = [
-    'lattice.js',
+    'feybon.js',
     'docs/src/components/studio/strip-notes-guard.ts',
   ];
 
@@ -2072,12 +2072,12 @@ describe('notes-core: SCRUB_BOUNDARIES', () => {
   }
 });
 
-test('isLatticePragma: lat-meta comments are tooling, a hyphenated word that begins with them is a note', () => {
-  assert.equal(core.isLatticePragma('lat-meta: {"class":"x"}'), true);
-  assert.equal(core.isLatticePragma('lat-pane: {}'), true);
-  assert.equal(core.isLatticePragma('lat-meta-analysis says churn is up'), false);
-  assert.equal(core.isLatticePragma('stress-slide'), true);
-  assert.equal(core.isLatticePragma('stress-slide is the next topic'), false);
+test('isFeybonPragma: fey-meta comments are tooling, a hyphenated word that begins with them is a note', () => {
+  assert.equal(core.isFeybonPragma('fey-meta: {"class":"x"}'), true);
+  assert.equal(core.isFeybonPragma('fey-pane: {}'), true);
+  assert.equal(core.isFeybonPragma('fey-meta-analysis says churn is up'), false);
+  assert.equal(core.isFeybonPragma('stress-slide'), true);
+  assert.equal(core.isFeybonPragma('stress-slide is the next topic'), false);
 });
 
 // ── What `--strip-notes` takes: the private comments (engineering/decisions/2026-11-20-four-notes.md N5) ─────────
@@ -2096,9 +2096,9 @@ describe('notes-core: isPrivateComment', () => {
       'a pane layout marker': ' panes: 60/40 ',
       'a record': ' {layout=cards} ',
       'a long-form record': ' @meta{layout=cards} ',
-      'an internal record': ' lat-meta: {} ',
+      'an internal record': ' fey-meta: {} ',
       'a tooling pragma': ' markdownlint-disable ',
-      'a Lattice pragma': ' tier: short ',
+      'a Feybon pragma': ' tier: short ',
       'a marker': ' stress-slide ',
       'the voice': ' @say{Spoken.} ',
       'alt text': ' @alt{A chart.} ',

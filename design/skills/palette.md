@@ -20,7 +20,7 @@ new palette. **You'll produce** two files: `palettes/<name>/<name>.css` (the pal
 
 ## The 10/10 bar
 
-`lattice.css` is **palette-blind** — every layout references `var(--token)` and
+`feybon.css` is **palette-blind** — every layout references `var(--token)` and
 never hardcodes a color. A palette is therefore *purely a token-declaration job*.
 A 10/10 theme:
 
@@ -55,7 +55,7 @@ alike, generated categoricals that vanish on white.
 ## Mental model
 
 A palette is one CSS file that declares **CSS custom properties (tokens) only** and
-`@import 's lattice`. Two ideas do the heavy lifting:
+`@import 's feybon`. Two ideas do the heavy lifting:
 
 1. **`light-dark()` pairs.** Every surface/ink/accent token is written as
    `light-dark(<light>, <dark>)`, both values inside the pair. The browser resolves the function
@@ -88,10 +88,10 @@ A palette is one CSS file that declares **CSS custom properties (tokens) only** 
   - `npm run new:theme <name>` — copies `indaco.css` (a correct three-layer block),
     rewrites `@theme`, stamps a `TODO(palette):` checklist (see the warning above about
     its stale prose), and stamps the `<name>-dark.css` wrapper.
-  - `npx @laticent/lattice test/integration/baseline-decks/gallery.md /tmp/x.pdf
+  - `npx @laticent/feybon test/integration/baseline-decks/gallery.md /tmp/x.pdf
     -p <name>` — render a broad layout gallery in your palette (`-p`/`--palette`
     overrides the deck's `palette:`).
-  - `npx @laticent/lattice examples/diagram-narration.md /tmp/x.pdf -p <name>` —
+  - `npx @laticent/feybon examples/diagram-narration.md /tmp/x.pdf -p <name>` —
     verify Mermaid diagram colors.
   - `node tools/contrast-audit.js`, `node tools/cvd-audit.js` — contrast tooling.
 
@@ -126,8 +126,8 @@ A palette is one CSS file that declares **CSS custom properties (tokens) only** 
       mode, where the fill is a jewel tone and dark-on-dark drops below AA.)*
       **Optional — texture adoption.** A monochrome (onyx) or CVD-safe palette that
       can't separate categories by hue declares **12** `--cat-N-texture:
-      url(#latt-<set>-N)` tokens (onyx → `latt-onyx-tex`, concrete →
-      `latt-concrete-tex`); every categorical diagram then fills with a repeating
+      url(#fey-<set>-N)` tokens (onyx → `fey-onyx-tex`, concrete →
+      `fey-concrete-tex`); every categorical diagram then fills with a repeating
       pattern instead of flat color. Undeclared = flat color, byte-identical for a
       hue-based palette. This is the universal channel from
       `engineering/textures.md` — declare the 12 tokens, nothing else.
@@ -161,7 +161,7 @@ A base palette's spine (from `palettes/indaco/indaco.css`):
                                    `@size`: the page box is the engine's
                                    (lib/core/sizes.js), and the build stamps
                                    the Marp directives into dist/. */
-@import 'lattice';              /* pulls in layouts + universal semantic palette */
+@import 'feybon';              /* pulls in layouts + universal semantic palette */
 
 :where(:root) { color-scheme: light; }   /* zero-specificity default so overrides win */
 
@@ -198,7 +198,7 @@ A base palette's spine (from `palettes/indaco/indaco.css`):
    * clears AA, then writes the block into this file. Most slots come out identical
    * to their mark. Gated on --bg, --bg-alt and the print band by checkCatContrast. */
   --cat-1-text:  light-dark(#2E608A, #D4DFE8);  /* … 12 slots, generated … */
-  /* Optional (monochrome/CVD themes): 12 --cat-N-texture: url(#latt-onyx-tex-1) … tokens */
+  /* Optional (monochrome/CVD themes): 12 --cat-N-texture: url(#fey-onyx-tex-1) … tokens */
 
   /* Semantic signals — declared ONCE, at plain `:root`. */
   --pass: light-dark(#2D6A3F, #4ADE80);
@@ -300,7 +300,7 @@ The **dark variant in full** — this is the whole file:
   (HARD RULE #4).
 - A retired token name (`--c1-light`, `--c-stroke`, `--bg-dark`, `--dark-*`,
   `--scale-*`) or any name ending in `-light`/`-dark` (HARD RULE #11).
-- Per-diagram CSS in the palette — Mermaid styling lives in `lattice.css`'s DIAGRAM
+- Per-diagram CSS in the palette — Mermaid styling lives in `feybon.css`'s DIAGRAM
   OVERRIDES; a palette only declares the tokens.
 
 ---

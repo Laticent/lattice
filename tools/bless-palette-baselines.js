@@ -273,7 +273,7 @@ function main() {
   const contrast = bless(readEntries(CONTRAST_FILE, 'KNOWN_SUB_THRESHOLD'), contrastMeasured);
   const cvd = bless(readEntries(CVD_FILE, 'CVD_FROZEN'), measureCvd());
 
-  console.log('\n  Lattice · palette baselines (ratchet-only)');
+  console.log('\n  Feybon · palette baselines (ratchet-only)');
   console.log('  ══════════════════════════════════════════════════════════════');
   report('KNOWN_SUB_THRESHOLD  (tools/composed-contrast.js)', contrast);
   report('CVD_FROZEN           (test/unit/palette/cvd-trio-floor.test.js)', cvd);

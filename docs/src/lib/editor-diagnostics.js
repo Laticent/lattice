@@ -15,7 +15,7 @@
 // (through the deck outline): slide starts come from the same cut as the lint's.
 import { chunkBoundaryLines, fmChunks } from '../../../lib/core/slide-boundaries.mjs';
 
-// THE PLUGINS A DECK LEAVES OFF, from a host's admission (`LatticePlayground.pluginAdmission`, the
+// THE PLUGINS A DECK LEAVES OFF, from a host's admission (`FeybonPlayground.pluginAdmission`, the
 // plugins a whole deck loads under the host's defaults; null on the shipped default set) and every
 // installed plugin's name. Sorted, so a caller can key a cache on it. The one copy: the Studio's
 // readers (docs/src/lib/plugin-admission.ts) and the Playground editor's lint both call it.

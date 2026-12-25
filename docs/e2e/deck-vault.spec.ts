@@ -26,9 +26,9 @@ async function seedLegacyDeck(page: Page): Promise<void> {
 	await gotoStudio(page);
 	await page.evaluate(
 		({ id, deck }) => {
-			const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]');
-			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id, title: 'Vault deck', builtin: false }, ...idx.filter((e: { id: string }) => e.id !== id)]));
-			localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(deck));
+			const idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || '[]');
+			localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id, title: 'Vault deck', builtin: false }, ...idx.filter((e: { id: string }) => e.id !== id)]));
+			localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(deck));
 		},
 		{ id: ID, deck: DECK },
 	);
@@ -41,7 +41,7 @@ function watchMove(page: Page): void {
 	const lines: string[] = [];
 	moveLogs.set(page, lines);
 	page.on('console', (m) => {
-		if (m.text().startsWith('lattice: the deck move')) lines.push(m.text());
+		if (m.text().startsWith('feybon: the deck move')) lines.push(m.text());
 	});
 }
 /** The move has taken the deck in: its key is gone and the index marks it. */
@@ -53,17 +53,17 @@ async function moved(page: Page): Promise<void> {
 	// the storage lock, or still running). A throw names itself ("stopped: threw").
 	const logged = () => moveLogs.get(page)?.join(' | ') || 'no move warning: the move found nothing to move, or never finished (still waiting on the storage lock, or still running)';
 	await expect
-		.poll(() => ls(page, `lattice-studio-src-${ID}`), { timeout: 60_000 })
+		.poll(() => ls(page, `feybon-studio-src-${ID}`), { timeout: 60_000 })
 		.toBeNull()
 		.catch((err: Error) => {
 			throw new Error(`the deck is still in localStorage; the page logged: ${logged()}\n${err.message}`);
 		});
-	const idx = JSON.parse((await ls(page, 'lattice-studio-deck-index')) ?? '[]');
+	const idx = JSON.parse((await ls(page, 'feybon-studio-deck-index')) ?? '[]');
 	expect(idx.find((e: { id: string }) => e.id === ID)?.vault).toBe(true);
 }
 /** Reload with the boot cache removed, so the text can only come from the vault. */
 async function reloadFromVault(page: Page): Promise<void> {
-	await page.evaluate(() => localStorage.removeItem('lattice-studio-boot-src'));
+	await page.evaluate(() => localStorage.removeItem('feybon-studio-boot-src'));
 	await page.reload();
 	await waitForStudioPaint(page);
 }
@@ -73,7 +73,7 @@ const vaultHoldsCache = async (page: Page) => {
 	if (typeof text !== 'string') return false;
 	return (await liveVaultRecord(page, `Decks/${ID}.md`))?.sha256 === createHash('sha256').update(text).digest('hex');
 };
-const bootCacheText = async (page: Page) => JSON.parse((await ls(page, 'lattice-studio-boot-src')) ?? 'null')?.text ?? null;
+const bootCacheText = async (page: Page) => JSON.parse((await ls(page, 'feybon-studio-boot-src')) ?? 'null')?.text ?? null;
 
 test.describe('decks in the storage vault @crosswidth @webkit-phone @gecko', () => {
 	test('the move takes a deck in, and an edit survives a reload from the vault alone', async ({ profile }) => {
@@ -112,7 +112,7 @@ test.describe('decks in the storage vault @crosswidth @webkit-phone @gecko', () 
 		await moved(page);
 		// A tab still on the old code saves into the key it knows: main's last-save-wins, carried on the card.
 		await page.evaluate(
-			({ id, deck }) => localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(`${deck}- from an old tab\n`)),
+			({ id, deck }) => localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(`${deck}- from an old tab\n`)),
 			{ id: ID, deck: DECK },
 		);
 		await page.reload();
@@ -127,11 +127,11 @@ test.describe('decks in the storage vault @crosswidth @webkit-phone @gecko', () 
 		const page = await profile.newPage();
 		await seedLegacyDeck(page);
 		await moved(page);
-		await page.evaluate(() => localStorage.setItem('lattice-deck-storage', 'local'));
+		await page.evaluate(() => localStorage.setItem('feybon-deck-storage', 'local'));
 		await page.reload();
 		await waitForStudioPaint(page);
-		await expect.poll(() => ls(page, `lattice-studio-src-${ID}`), { timeout: 60_000 }).toBe(JSON.stringify(DECK));
-		const idx = JSON.parse((await ls(page, 'lattice-studio-deck-index')) ?? '[]');
+		await expect.poll(() => ls(page, `feybon-studio-src-${ID}`), { timeout: 60_000 }).toBe(JSON.stringify(DECK));
+		const idx = JSON.parse((await ls(page, 'feybon-studio-deck-index')) ?? '[]');
 		expect(idx.find((e: { id: string }) => e.id === ID)?.vault).toBeUndefined();
 		await page.reload();
 		await waitForStudioPaint(page);
@@ -152,7 +152,7 @@ test.describe('decks in the storage vault @crosswidth @webkit-phone @gecko', () 
 			await page.evaluate(() => {
 				const put = IDBObjectStore.prototype.put;
 				IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
-					if (this.transaction.db.name === 'lattice-vault') throw new DOMException('injected full disk', 'QuotaExceededError');
+					if (this.transaction.db.name === 'feybon-vault') throw new DOMException('injected full disk', 'QuotaExceededError');
 					return put.apply(this, args);
 				};
 			});

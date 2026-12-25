@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  The charter for who owns color in Lattice. The boundary was decided across seven
+  The charter for who owns color in Feybon. The boundary was decided across seven
   records and stated in none, so a reader had to reconstruct it. Four owners, one
   sentence each: the ENGINE owns the vocabulary (role-named `var(--token)` names, no
   literals — HARD RULE #3 + #11, both gated); a THEME owns only the values behind
@@ -34,7 +34,7 @@ note exists to close. Keep it, and edit it when an owner moves.
 
 | Layer | Owns | Does not own |
 |---|---|---|
-| **Engine** | The token *vocabulary* — which role names exist, what each means, and the layouts that consume them | Any concrete color. `lattice.css` carries no literal (HARD RULE #3) |
+| **Engine** | The token *vocabulary* — which role names exist, what each means, and the layouts that consume them | Any concrete color. `feybon.css` carries no literal (HARD RULE #3) |
 | **Palette** (`palettes/*.css`) | The *values* behind those names, per mode | The names. A palette cannot invent a role or rename one (HARD RULE #11) |
 | **Deck** | *Which* palette and *which* mode — `theme:` and `color-mode:` in front matter | Anything below that. A deck picks a palette; it does not author one |
 | **Consumer** (docs site · Studio · export) | Its own chrome, and the choice it offers a user | The deck's declared palette or mode, and the vocabulary |
@@ -86,9 +86,9 @@ nothing if it reads as an all-clear. Open at the time of writing:
 - **#414** — the per-surface theme/palette dropdowns on the docs site are not yet
   one shared control, so the boundary above is stated in one resolver but offered
   through several UIs.
-- **#757** — the self-contained `.lattice` player and its full theme/asset envelope.
+- **#757** — the self-contained `.feybon` player and its full theme/asset envelope.
   Until it lands, "the artifact carries its palette with it" is the intent, not a
-  finished claim; `2026-07-07-html-lattice-player.md` is still `proposed`.
+  finished claim; `2026-07-07-html-feybon-player.md` is still `proposed`.
 - **#1377** — a theme-pinned diagram gets no engine config on the export path, the
   last hole in Mermaid config parity.
 

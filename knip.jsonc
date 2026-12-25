@@ -6,7 +6,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "lattice.js",
+    "feybon.js",
     "lib/runtime/index.js",
     "lib/playground/index.js",
     "lib/engine/index.js",
@@ -22,7 +22,7 @@
 
     // Loaded by listing a directory, not by an import.
     "lib/conformance/kinds/*.contract.js",            // lib/conformance/index.js lists kinds/
-    "lib/packages/_demo-host-slots/status-card/status-card.render.js", // a demo code package, loaded through its manifest (lattice packages add)
+    "lib/packages/_demo-host-slots/status-card/status-card.render.js", // a demo code package, loaded through its manifest (feybon packages add)
 
     // Loaded by path at build time, or swapped in for another file.
     "lib/plugins/*/*.draw-frame.js",                   // tools/build-plugin-registry.js, `${name}.draw-frame.js`

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { classFields, metaClass, metaComment, metaRecord } = require('../../../lib/core/meta-comment.mjs');
 const { createEngine } = require('../../../lib/engine');
 
-test('a class is typed the way `lattice migrate meta` types it', () => {
+test('a class is typed the way `feybon migrate meta` types it', () => {
   assert.equal(metaClass('cards-grid'), '<!-- @meta{cards-grid} -->');
   assert.equal(metaClass('cards-grid dark compact'), '<!-- @meta{cards-grid, class=dark compact} -->');
   // The short form renders what the long form does (LFM §2.3).
@@ -33,7 +33,7 @@ test('fields, flags, carry, quoting and the comment end', () => {
   assert.equal(metaRecord([['pane', 'bar']]), '{pane=bar}');
 });
 
-test('the record renders what `lattice migrate meta` makes of the old comment', () => {
+test('the record renders what `feybon migrate meta` makes of the old comment', () => {
   const { migrateMetaSource } = require('../../../lib/authoring/meta-migrate.mjs');
   const { META_MIGRATE_KIT } = require('../../../lib/core/meta-scan.mjs');
   const engine = createEngine();

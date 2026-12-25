@@ -18,7 +18,7 @@ summary: >
 
 ## The defect
 
-`tools/build-landing-tokens.js` writes `docs/src/styles/lattice-tokens.generated.css` from
+`tools/build-landing-tokens.js` writes `docs/src/styles/feybon-tokens.generated.css` from
 `paletteCss()` in `tools/build-docs-portal.js`. It resolved every palette in full and then emitted
 only `PORTAL_TOKENS`, a hand-kept list of 22 names (plus `--spectrum` and two derived tiers). It now
 holds 79, built by family. The palettes grew
@@ -49,7 +49,7 @@ list last grew, and none of it reached the site. Three consequences, all measure
 2. **Generated, not typed.** The sheet also emits, on bare `:root`: the site default palette
    (`DEFAULT_PALETTE` in `docs/src/lib/site-chrome.ts`) as the first-paint fallback in both faces;
    the engine's `--on-dark-*` ramp; and the engine's font stacks with the site's metric fallback
-   face after each lead face. `landing.css`, `lattice.css` and `tailwind.css` declare none of them.
+   face after each lead face. `landing.css`, `feybon.css` and `tailwind.css` declare none of them.
 3. **Each surface consumes the tier the contract names.** Destructive is `--fail` (ink),
    `--fail-mark` under `--fail-on-mark` (pill). The derived `-fill` tier is retired: its five
    readers (the Architect stop button, two verdict-chip overlays, the chrome badge) now draw the
@@ -99,7 +99,7 @@ the size is recorded here as its cost, and the post-build route budget
 
 ## Not changed
 
-- The Studio keeps its own palette picker (`lattice-studio-palette`), by the owner's decision. It
+- The Studio keeps its own palette picker (`feybon-studio-palette`), by the owner's decision. It
   already stamps `<html data-palette>`, so the Studio chrome picks up every family from the same sheet.
 - `--chart-catN` stays: it is the chart family's own 8-hue contract, and the shadcn chart colors
   map onto it correctly.

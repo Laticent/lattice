@@ -78,7 +78,7 @@ const panelOf = () => within(screen.getByRole('complementary', { name: 'Notes an
  */
 async function openStage(user: ReturnType<typeof import('@testing-library/user-event').default.setup>) {
 	const doc = document.implementation.createHTMLDocument('Stage');
-	doc.body.innerHTML = '<div id="latt-chrome"><div id="latt-cc"></div><div id="latt-rail"></div></div><div id="latt-stage"></div>';
+	doc.body.innerHTML = '<div id="fey-chrome"><div id="fey-cc"></div><div id="fey-rail"></div></div><div id="fey-stage"></div>';
 	const fake = {
 		document: Object.assign(doc, { open: () => doc, write: () => {}, close: () => {} }),
 		closed: false,
@@ -154,7 +154,7 @@ describe('Present — with no Stage, Present is exactly Present', () => {
 		expect(screen.getByRole('group', { name: /Deck progress/ })).toBeInTheDocument();
 		const doc = document.implementation.createHTMLDocument('Stage');
 		// The holding page the press writes ("Preparing the stage…"), which is how the controller knows the window is ours.
-		doc.body.innerHTML = '<p id="latt-holding"></p>';
+		doc.body.innerHTML = '<p id="fey-holding"></p>';
 		let closed = false;
 		const fake = {
 			document: Object.assign(doc, { open: () => doc, write: () => {}, close: () => {} }),
@@ -186,7 +186,7 @@ describe('Present — with no Stage, Present is exactly Present', () => {
 		const user = userEvent.setup();
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} startIndex={0} />);
 		const doc = document.implementation.createHTMLDocument('Stage');
-		doc.body.innerHTML = '<p id="latt-holding"></p>';
+		doc.body.innerHTML = '<p id="fey-holding"></p>';
 		let closed = false;
 		let writes = 0;
 		const fake = {
@@ -238,7 +238,7 @@ describe('Present — with no Stage, Present is exactly Present', () => {
 	};
 	const holdingWindow = (onWrite: (html: string) => void = () => {}) => {
 		const doc = document.implementation.createHTMLDocument('Stage');
-		doc.body.innerHTML = '<p id="latt-holding"></p>';
+		doc.body.innerHTML = '<p id="fey-holding"></p>';
 		const state = { closed: false };
 		const win = {
 			document: Object.assign(doc, { open: () => doc, write: onWrite, close: () => {} }),
@@ -280,7 +280,7 @@ describe('Present — with no Stage, Present is exactly Present', () => {
 		laptopMedia();
 		vi.mocked(buildStageDocument)
 			.mockRejectedValueOnce(new Error('render failed'))
-			.mockResolvedValueOnce({ doc: '<p id="latt-stage">deck</p>', total: 2, bg: '#15110d' } as Awaited<ReturnType<typeof buildStageDocument>>);
+			.mockResolvedValueOnce({ doc: '<p id="fey-stage">deck</p>', total: 2, bg: '#15110d' } as Awaited<ReturnType<typeof buildStageDocument>>);
 		const { default: userEvent } = await import('@testing-library/user-event');
 		const user = userEvent.setup();
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} startIndex={0} />);
@@ -318,7 +318,7 @@ describe('Present — with no Stage, Present is exactly Present', () => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		try {
 			await act2(async () => {
-				resolveBuild({ doc: '<div id="latt-stage">deck</div>', total: 2, bg: '#15110d' } as Awaited<ReturnType<typeof buildStageDocument>>);
+				resolveBuild({ doc: '<div id="fey-stage">deck</div>', total: 2, bg: '#15110d' } as Awaited<ReturnType<typeof buildStageDocument>>);
 			});
 			expect(written.some((h) => h.includes('deck'))).toBe(true);
 			// No `ready` comes. Short of the deadline the console still holds back; past it, it takes the rail back.
@@ -339,25 +339,25 @@ describe('Present — with no Stage, Present is exactly Present', () => {
 		expect(noticeTexts()).toContain('The Stage has not started this deck, so its captions and progress rail are back here. Press S twice to try again.');
 
 		// The deck says `ready` after all: the rail moves to the Stage, and the console lets go of it again.
-		stageDoc.body.innerHTML = '<div id="latt-chrome"><div id="latt-cc"></div><div id="latt-rail"></div></div><div id="latt-stage"></div>';
+		stageDoc.body.innerHTML = '<div id="fey-chrome"><div id="fey-cc"></div><div id="fey-rail"></div></div><div id="fey-stage"></div>';
 		await act2(async () => {
 			window.dispatchEvent(new MessageEvent('message', { data: { stage: 'ready' }, source: win as unknown as MessageEventSource, origin: location.origin }));
 		});
 		expect(screen.queryByRole('group', { name: /Deck progress/ })).toBeNull();
-		expect(stageDoc.querySelector('#latt-rail [role="group"]')).not.toBeNull();
+		expect(stageDoc.querySelector('#fey-rail [role="group"]')).not.toBeNull();
 	});
 
 	// #3307's player watch: a deck that loaded WITHOUT its agents file cannot fit or follow, so the Stage reports it
 	// (`onLost` 'unloaded') and keeps its window. The console takes the captions and the rail back for that, too.
 	it('gives the rail back to the console when the Stage loads without its player', async () => {
-		vi.mocked(buildStageDocument).mockResolvedValueOnce({ doc: '<div id="latt-stage">deck</div>', total: 2, bg: '#15110d' } as Awaited<ReturnType<typeof buildStageDocument>>);
+		vi.mocked(buildStageDocument).mockResolvedValueOnce({ doc: '<div id="fey-stage">deck</div>', total: 2, bg: '#15110d' } as Awaited<ReturnType<typeof buildStageDocument>>);
 		const { default: userEvent } = await import('@testing-library/user-event');
 		const user = userEvent.setup();
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} startIndex={0} />);
 		let stageDoc: Document | null = null;
 		// The deck goes in (no agents mark on <html>): the document is complete, so the watch looks at once.
 		const { win, state } = holdingWindow((html) => {
-			if (stageDoc && html.includes('deck')) stageDoc.body.innerHTML = '<div id="latt-stage"></div>';
+			if (stageDoc && html.includes('deck')) stageDoc.body.innerHTML = '<div id="fey-stage"></div>';
 		});
 		stageDoc = win.document;
 		// jsdom's document stays `loading`, so the watch waits for the window's `load`: the fake fires it on the next turn.

@@ -179,7 +179,7 @@ Marks own no slot — they paint via `::before` (or `::before` + box-shadow stac
 <!-- _class: content tint-horizon mark-seeds -->                          ✓ linear-tint + mark
 ```
 
-**Gradient slot conflict (two radials or two linears):** the class defined later in `lattice.css` wins; the first gradient is silently dropped. Examples:
+**Gradient slot conflict (two radials or two linears):** the class defined later in `feybon.css` wins; the first gradient is silently dropped. Examples:
 
 ```markdown
 <!-- _class: content tint-corner at-tl tint-corner at-tr -->  ✗ both radial — at-tr wins

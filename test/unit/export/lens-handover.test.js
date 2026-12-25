@@ -74,23 +74,23 @@ test('the page posts its views after its own load, swaps on a pick from its fram
   const s = shell([{ id: 'a', label: 'A', html: '<p>a</p>' }, { id: 'b', label: 'B', html: '<p>b</p>' }]);
   assert.equal(s.frame.srcdoc, '<p>a</p>');
   s.load();
-  assert.deepEqual(s.posted, [{ data: { type: 'lattice:lens-views', views: ['A', 'B'], ids: ['a', 'b'], current: 0, scheme: null, focus: false }, origin: '*' }]);
-  s.message(s.frame.contentWindow, { type: 'lattice:lens-pick', index: 1, scheme: 'dark' });
+  assert.deepEqual(s.posted, [{ data: { type: 'feybon:lens-views', views: ['A', 'B'], ids: ['a', 'b'], current: 0, scheme: null, focus: false }, origin: '*' }]);
+  s.message(s.frame.contentWindow, { type: 'feybon:lens-pick', index: 1, scheme: 'dark' });
   assert.equal(s.frame.srcdoc, '<p>b</p>');
   assert.equal(s.frame.title, 'B');
   s.load();
-  assert.deepEqual(s.posted[1].data, { type: 'lattice:lens-views', views: ['A', 'B'], ids: ['a', 'b'], current: 1, scheme: 'dark', focus: true });
+  assert.deepEqual(s.posted[1].data, { type: 'feybon:lens-views', views: ['A', 'B'], ids: ['a', 'b'], current: 1, scheme: 'dark', focus: true });
 });
 
 test('the page ignores a pick from any other window, out of range, or of the wrong shape', () => {
   const s = shell([{ id: 'a', label: 'A', html: '<p>a</p>' }, { id: 'b', label: 'B', html: '<p>b</p>' }]);
   s.load();
   for (const [source, data] of [
-    [{}, { type: 'lattice:lens-pick', index: 1 }],
-    [s.frame.contentWindow, { type: 'lattice:lens-pick', index: 2 }],
-    [s.frame.contentWindow, { type: 'lattice:lens-pick', index: -1 }],
-    [s.frame.contentWindow, { type: 'lattice:lens-pick', index: 0.5 }],
-    [s.frame.contentWindow, { type: 'lattice:lens-pick', index: '1' }],
+    [{}, { type: 'feybon:lens-pick', index: 1 }],
+    [s.frame.contentWindow, { type: 'feybon:lens-pick', index: 2 }],
+    [s.frame.contentWindow, { type: 'feybon:lens-pick', index: -1 }],
+    [s.frame.contentWindow, { type: 'feybon:lens-pick', index: 0.5 }],
+    [s.frame.contentWindow, { type: 'feybon:lens-pick', index: '1' }],
     [s.frame.contentWindow, { type: 'other', index: 1 }],
     [s.frame.contentWindow, null],
   ]) s.message(source, data);
@@ -104,6 +104,6 @@ test('once the frame leaves for another page, the page sends it nothing and take
   // A link in the player navigates the frame itself: a load the page did not start.
   s.load();
   assert.equal(s.posted.length, 1, 'the view list never reaches a page the reader followed a link to');
-  s.message(s.frame.contentWindow, { type: 'lattice:lens-pick', index: 1 });
+  s.message(s.frame.contentWindow, { type: 'feybon:lens-pick', index: 1 });
   assert.equal(s.frame.srcdoc, '<p>a</p>', 'that page cannot switch the view');
 });

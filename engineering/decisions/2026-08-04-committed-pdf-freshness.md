@@ -91,7 +91,7 @@ why re-rendering that file is wrong:
 ### Two details that would have made it false-fail
 
 **The render invocation must match the producer's exactly.** The gallery path renders
-with `[EMULATOR, md, dist/lattice.css, out, 'indaco']`. The producers for these decks —
+with `[EMULATOR, md, dist/feybon.css, out, 'indaco']`. The producers for these decks —
 `build-staged-pdfs.js` (the hook) and `build-exemplar-pdfs.js` — render with
 `[EMULATOR, md, out]`, no CSS path and no palette, so the deck's own `theme:` front
 matter decides. Passing the gallery form would override the palette and false-fail every

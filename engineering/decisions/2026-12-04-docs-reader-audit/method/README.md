@@ -11,7 +11,7 @@ number in the note can be re-derived. They are not product code and no gate runs
 - The docs package's own Playwright, with Chromium and WebKit installed.
 - Python 3 with Pillow, for `sheet.py` only.
 
-**Two paths are written into the scripts.** `/workspace/lattice` is the checkout and `/workspace/audit` is where
+**Two paths are written into the scripts.** `/workspace/feybon` is the checkout and `/workspace/audit` is where
 data and screenshots are written (`data/`, `shots/`, `out/`). Change both at the top of each script, or link
 them, before a run.
 
@@ -53,7 +53,7 @@ The raw crawl data is not kept here (about 5.5 MB of JSON). `crawl.mjs` writes i
 | `diagrams/fig-*.html`, `diagrams/base.css` | The sources of the eight drawn figures (1, 3, 7, 14 and 16 to 19), named as the figures are. Edit the HTML, then run `node diagrams/render.mjs <absolute path to the .html>` to write the PNG beside it. |
 | `reading-copy.mjs`, `reading-copy.css` | Builds the self-contained HTML copy of the note, with fonts and figures embedded: `node reading-copy.mjs <note.md> <out.html>`. It needs `marked`. |
 
-The drawn figures and the reading copy load Lattice's own fonts from `docs/src/playground/fonts/`.
+The drawn figures and the reading copy load Feybon's own fonts from `docs/src/playground/fonts/`.
 
 ## What to know before trusting a number
 

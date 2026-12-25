@@ -185,7 +185,7 @@ export function CommandMenu({
 		{
 			key: 'github',
 			label: 'GitHub repository source code',
-			description: "Opens Lattice's source code on GitHub.",
+			description: "Opens Feybon's source code on GitHub.",
 			node: (
 				<>
 					<GithubIcon className="size-4" />

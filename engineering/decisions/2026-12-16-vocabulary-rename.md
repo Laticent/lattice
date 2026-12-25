@@ -12,7 +12,7 @@ summary: >
 
 ## 1. Why
 
-Lattice uses two words for one thing (component and layout; theme and palette; finish and
+Feybon uses two words for one thing (component and layout; theme and palette; finish and
 backdrop) and one word for two things ("axis" for the four top-level decisions and for a word-slot
 in a key; "preset" for the combined look and for a built-in finish; "layout" for the per-slide pick,
 the Form axis and a component bucket). A designer or a regular author should understand each word
@@ -24,7 +24,7 @@ meaning matches ours exactly. Where the concept is ours, use a word that reads a
 **The model, in shoe terms.** A shoemaker keeps two decisions apart: which shoe it is, and how it is
 made up. The same Oxford comes in black calf with a mirror shine or tan suede with a burnished toe.
 
-| A high-end shoe | Lattice |
+| A high-end shoe | Feybon |
 |---|---|
 | The occasion | **Purpose**: what the slide is for |
 | The model on its last (Oxford, Derby, loafer) | **Layout**: how the slide is built |
@@ -71,7 +71,7 @@ so every file in the tree uses the new words.
 
 - Front matter `theme: <palette>` → `palette: <palette>` (849 lines in 817 files today).
 - `themes/` → `palettes/`; `themes/<name>/<name>.css` → `palettes/<name>/<name>.css`; package export
-  `@laticent/lattice/themes/<name>.theme.css` → `@laticent/lattice/palettes/<name>.palette.css`
+  `@laticent/feybon/themes/<name>.theme.css` → `@laticent/feybon/palettes/<name>.palette.css`
   (`dist/palettes/` already uses the word).
 - `lib/core/deck-settings.js` (`key: 'theme'`, label "Theme", `paletteNames`, rule `unknown-palette`),
   `lib/core/resolve-palette.js`, `lib/core/front-matter-key.js`, the runtime, the Studio pickers,
@@ -116,8 +116,8 @@ Order matters: free the word first.
    `componentStore` …), lint rule ids and messages, CLI output.
 3. Docs site routes `/components/…` → `/layouts/…`, with redirects from the old routes. The site's
    UI components in `docs/src/components/` are real UI components and keep their name.
-4. Skills and agent docs: `lattice-component` → `lattice-layout`, `lattice-component-showcase` →
-   `lattice-layout-showcase`, `lattice-chart-component` → `lattice-chart-kind`, `design/skills/*.md`,
+4. Skills and agent docs: `feybon-component` → `feybon-layout`, `feybon-component-showcase` →
+   `feybon-layout-showcase`, `feybon-chart-component` → `feybon-chart-kind`, `design/skills/*.md`,
    `.claude/skills/`, `AGENTS.md`, `CLAUDE.md`.
 5. `cover-layout:` stays (owner, 2026-12-20, §6 item 4). It picks how the cover slide is built,
    which is what "layout" now means, and it keeps the 2026-11-27 rename of `cover:` to
@@ -270,7 +270,7 @@ Recorded verbatim on #4273 with their event ids.
   locked for good (`lib/core/deck-facts.lock.json`): renaming it retires the row at a new catalog
   version and leaves a tombstone. Once R6 lands, "theme" means the whole look, so the name misleads.
   Owner decision: retire it for `deck.palette` at catalog version 2, or keep it.
-- **The package kind and the Studio asset kind stay `theme`** in R4 (`lattice packages list --type
+- **The package kind and the Studio asset kind stay `theme`** in R4 (`feybon packages list --type
   theme`, the package store's `theme/` folder, a saved Studio asset's `kind: 'theme'`). They are
   stored on users' disks and in browser storage, and R6 makes `theme` the whole look, so R6 decides
   them with the preset rename.
@@ -301,7 +301,7 @@ Recorded verbatim on #4273 with their event ids.
   author who undoes it keeps `theme:` until the deck is opened again. A live session's text comes from its peers, so
   only the participant who opened the deck fixes it. Rewriting at each storage read instead would have made the
   vault's sync document see an edit nobody made.
-- **A plain Marp deck opened in the Studio becomes a Lattice deck.** Its `theme:` is rewritten to `palette:`, the
+- **A plain Marp deck opened in the Studio becomes a Feybon deck.** Its `theme:` is rewritten to `palette:`, the
   bridge's import rule (§3.1); exporting it to Marp writes `theme:` again. The kit's `kit/Sample-Deck.md` is a Marp
   deck, so `lint:deck` reports it when it is linted by hand; no gate lints `kit/`.
 - **Until R6 the row rewrites any `theme:` value**, not only palette names: `theme:` means nothing yet, and
@@ -313,15 +313,15 @@ Recorded verbatim on #4273 with their event ids.
 
 ### 6.3 Owner decisions for R6 (2026-12-21, via the command center)
 
-- **The package kind and the Studio asset kind become `palette`.** `lattice packages list --type palette`, the package
+- **The package kind and the Studio asset kind become `palette`.** `feybon packages list --type palette`, the package
   store's `palette/` folder, a saved asset's `kind: 'palette'`. Stored data is converted once, the first time it is
   read: the folder `theme/` moves to `palette/`, a saved asset is saved back as `palette`.
 - **The deck fact `deck.theme` takes the new meaning.** `deck.palette` returns the colors; `deck.theme` returns the
   whole look. The facts contract said a name is never reused (`2026-12-12-lente-deck-facts.md` §3 rule 1); the owner
-  ruled that it binds from the first published catalog, since Lattice is not GA ("theme has a new meaning. Pallet
+  ruled that it binds from the first published catalog, since Feybon is not GA ("theme has a new meaning. Pallet
   replaces what theme used to be."), so the rule is amended with a dated note and the lock re-baselined, not weakened.
-- **The `.lattice` file and package zips follow the package kind.** A zip or `.lattice` file that says `theme` is
-  converted to `palette` once, on read; the `.lattice` spec and its conformance fixture are edited in the 1.0 text.
+- **The `.feybon` file and package zips follow the package kind.** A zip or `.feybon` file that says `theme` is
+  converted to `palette` once, on read; the `.feybon` spec and its conformance fixture are edited in the 1.0 text.
 - **The word for the whole look stays `theme` (owner, 2026-12-21).** The owner reconsidered `look` and keeping
   `preset`, and kept `theme`: it matches PowerPoint, Keynote, Google Slides and Marp, and the stale-key lint already
   moves the old colors meaning to `palette:` (command center event e8d63337).
@@ -340,7 +340,7 @@ Recorded verbatim on #4273 with their event ids.
   so a theme deck exports the same bytes as before (pixel check: 11 decks, only edited wording moved).
 - **`deck.palette` reads `null` when nothing names a palette**, not `cuoio`: a fact reports what the deck says.
 - **The four theme names are reserved for palettes** (`lib/core/theme-names.js`), so a palette and a theme never
-  share a name. `lattice packages add` installs a palette called `brand` as `brand-custom` and says why (the reserved
+  share a name. `feybon packages add` installs a palette called `brand` as `brand-custom` and says why (the reserved
   names rule, portable-packages §3.7); a folder placed by hand under a theme name is refused; the Studio reserves them
   too. The Marp bridge decides which line is the look by the key the deck wrote, not by the name, so a palette saved
   as `brand` before the reservation still round-trips.
@@ -350,11 +350,11 @@ Recorded verbatim on #4273 with their event ids.
   wins over the site's.
 - **Not migrated:** a Studio palette saved before the reservation under a theme name keeps its name.
 - **Kept as `theme`:** the in-memory shelf kinds (`ShelfKind`, `RenamableKind`, kept in localStorage), the frozen
-  `lattice-asset/1` format, and tab completion's raw folder read.
+  `feybon-asset/1` format, and tab completion's raw folder read.
 - **Kept as `preset`:** the Studio tour's recorded voice line (a new recording needs the paid speech service;
   `followups.d/4403-p3-tour-voice-preset-word.md`), `tools/preset-gate.js` and its corpus, decision-doc slugs, the
   example file names `deck-presets.md` and `preset-hooks.md` (their text is converted), CSS comments (they would change
-  `dist/lattice.css` bytes), and unrelated presets (size, motion, pace, ELK, Lighthouse).
+  `dist/feybon.css` bytes), and unrelated presets (size, motion, pace, ELK, Lighthouse).
 - **The lint gate's code did not change.** The deck-facts lock was re-baselined (52 names, catalog 1).
 
 ### 6.5 Calls made while doing R7 (open to the owner on the card)
@@ -381,7 +381,7 @@ Recorded verbatim on #4273 with their event ids.
 - **Not migrated, and it breaks:** a Studio finish saved before R7 under an axis word (`clear`, `full`, `layer`, a
   number) now collides with that axis. On one slide it stops painting; deck-wide in the Studio it also gets the
   axis's own effect (the `clear` mask); a package `finish/clear` installs as `clear-custom`. New saves get `-custom`.
-  Rename the saved finish to fix it. Lattice is not GA, so the break is left as is.
+  Rename the saved finish to fix it. Feybon is not GA, so the break is left as is.
 - **Kept as `backdrop` at R7, renamed in R11:** the nested `finish-override:` recipe key and Foundry's `recipe.backdrop`
   (now `restraint`, read once under the old name), pdf-compose's report reasons and count (now `finish-layer-*` and
   `finishLayers`). Still kept: the retired alias rows and platform words (`backdrop-filter`, `::backdrop`).
@@ -392,7 +392,7 @@ Recorded verbatim on #4273 with their event ids.
 - **The old prose `purpose` is now the first `whenToUse` entry, with no title.** The schema requires `body` on every
   entry; `layoutLead(m)` reads it. A made-up title would add words nobody wrote.
 - **Kept as `component`, because renaming them changes a file format or a model contract:** the package type
-  token `component`, `.lattice-component.zip` and the `components/` folder inside asset bundles, the Studio asset
+  token `component`, `.feybon-component.zip` and the `components/` folder inside asset bundles, the Studio asset
   kind `'component'` and its type names, and the chat tool `read_component`. The owner may rename them in a later
   change.
 - **Kept for other reasons:** the CSS cascade layer `@layer components` (renaming it changes exported bytes), the
@@ -404,7 +404,7 @@ Recorded verbatim on #4273 with their event ids.
   `/components.md` return 404. HTML pages redirect; the static host cannot redirect a `.md` or `.json` file.
 - **The published manifest schema moves to `layout.manifest.schema.json` with no stub** at the old URL.
 - **No conversion on read:** Studio layouts saved before R8 lose their purpose, frame and content; older
-  `.lattice-component.zip` packages fail validation; the lint rule `deck-wide-component` is now `deck-wide-layout`.
+  `.feybon-component.zip` packages fail validation; the lint rule `deck-wide-component` is now `deck-wide-layout`.
 - **Path-only gate edits, listed for the card:** the owner merge gate's visual-surface folder list (both sources and
   the generated hook), `tools/quality-areas.js`, `.dependency-cruiser.cjs`, `tools/affected-tests.js`,
   `tools/work-kinds.js`, `lefthook.yml` (a glob, plus a keep marker on a history comment), and the watched paths in
@@ -423,9 +423,9 @@ Recorded verbatim on #4273 with their event ids.
   gallery), the React UI kit's `component` and `theme` (`docs/src/components/ui/`, `test/unit/ui-kit/`), general English
   in `engineering/kit/**` and `.github/instructions/**`, and old key names where a dated record quotes the keys of its
   time.
-- **CSS comments that ship in `dist/lattice.css` kept their words through R10; R11 edits them.** The owner's 26B retired
+- **CSS comments that ship in `dist/feybon.css` kept their words through R10; R11 edits them.** The owner's 26B retired
   "backdrop" everywhere outside dated records, CSS comments included. Only comments change: every minified bundle
-  (what an export embeds) is byte-identical, and the unminified `dist/lattice.css` that the Marp kit and the package
+  (what an export embeds) is byte-identical, and the unminified `dist/feybon.css` that the Marp kit and the package
   ship differs in comments alone.
 - **The recorded tour and lesson lines keep the old words** ("component", "theme" for the colors, "preset"). Each
   has a voice clip that must match its text, and new clips need the paid speech service; the lines are listed in
@@ -445,8 +445,8 @@ Recorded verbatim on #4273 with their event ids.
 - **The deck fact `components` keeps its name.** It is in the published facts catalog (`lib/core/deck-facts.lock.json`),
   like the other contract names in §6.6.
 - **Breaks that ship with no conversion** (each listed in §6.5 or §6.6): a Studio layout saved before R8 keeps its old
-  manifest keys, a `.lattice-component.zip` keeps its name, a Studio finish saved under an axis word collides with that
-  axis, and the agent `.md`/`.json` URLs and the old manifest schema URL have no forward. Lattice is not GA.
+  manifest keys, a `.feybon-component.zip` keeps its name, a Studio finish saved under an axis word collides with that
+  axis, and the agent `.md`/`.json` URLs and the old manifest schema URL have no forward. Feybon is not GA.
 - **The word "backdrop" is retired too (R11, the owner's call, 2026-12-22: "26B").** The key, the classes and the paint
   layer were renamed in R7; R11 renames the rest of the word, by what it meant, and the census rule `backdrop-word`
   keeps it out:

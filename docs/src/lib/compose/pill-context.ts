@@ -1,13 +1,13 @@
 // THE PILL'S CONTEXT PAINT — the colors a slide gives a pill from where it sits, carried into Compose.
 //
-// The pill sheet (pill-sheet.ts) copies every rule that names `.lat-pill`, so a pill whose color is its own
+// The pill sheet (pill-sheet.ts) copies every rule that names `.fey-pill`, so a pill whose color is its own
 // (`{SHIPPED, c2}`) draws in Compose as on the slide. Some layouts color a pill from its CONTEXT instead: a kpi row
-// sets its status pill's fill, edge and ink on the row (`section.kpi … > li { --lat-pill-bg: … }`, kpi.styles.css),
+// sets its status pill's fill, edge and ink on the row (`section.kpi … > li { --fey-pill-bg: … }`, kpi.styles.css),
 // so the color depends on the row's position, which only the engine's slide DOM has. Compose draws the pill without
 // that DOM, and every kpi status pill came out as an outline on `--bg` while the slide filled it (owner, 2026-12-19).
 //
 // So Compose reads those three properties off the rendered slide, pill for pill, and sets them on its own pills. It
-// names no layout: whatever context sets `--lat-pill-bg`, `-edge` or `-ink` on a pill's ancestors is read the same way.
+// names no layout: whatever context sets `--fey-pill-bg`, `-edge` or `-ink` on a pill's ancestors is read the same way.
 //
 //   · THE SOURCE IS THE LIVE PREVIEW, which renders the slide the Studio is on, and it is read only when the frame
 //     itself changes: a hidden preview keeps an old render, and reading it on an edit stored that render's colors
@@ -24,7 +24,7 @@
 //     carried: in Compose the label says the status in words.
 
 /** The pill properties a context may set (lib/plugins/pills/pills.styles.css reads each with a fallback). */
-export const CONTEXT_PROPS = ['--lat-pill-bg', '--lat-pill-edge', '--lat-pill-ink'] as const;
+export const CONTEXT_PROPS = ['--fey-pill-bg', '--fey-pill-edge', '--fey-pill-ink'] as const;
 
 /** What a slide paints on one pill: its label, and each context property it set (absent: the context left it). */
 export interface PillPaint {
@@ -32,8 +32,8 @@ export interface PillPaint {
 	vars: Partial<Record<(typeof CONTEXT_PROPS)[number], string>>;
 }
 
-/** The pills Compose and the slide both draw: the decoder's `span.lat-pill[data-shape]`, never a metadata `code` chip. */
-export const PILL_SELECTOR = '.lat-pill[data-shape]';
+/** The pills Compose and the slide both draw: the decoder's `span.fey-pill[data-shape]`, never a metadata `code` chip. */
+export const PILL_SELECTOR = '.fey-pill[data-shape]';
 
 /** A color value and nothing else may cross into the Studio page: no `url()`, `image-set()` or escape (HARD RULE #22). */
 const SAFE_VALUE = /^(?!.*(?:url|image|src|element)\s*\()(?!.*\\)[\w\s#%.,()/+-]+$/i;
@@ -100,7 +100,7 @@ export function rowTexts(root: Element, pills: readonly Element[]): string {
 
 /**
  * What one row says, as both DOMs can agree on it: its text with whitespace dropped, without the text of an inline
- * object (`[data-lattice-inline]`: the engine's KaTeX and Compose's math chip spell `x^2` differently), and without
+ * object (`[data-feybon-inline]`: the engine's KaTeX and Compose's math chip spell `x^2` differently), and without
  * anything shaped like a tag (Compose shows a row's inline HTML as text, the slide renders it). Without this a row
  * holding `$x^2$` or `<br>` never matched, and every pill on its slide stayed the gray chip (the checker, 2026-12-20).
  */
@@ -110,7 +110,7 @@ function rowSays(n: Element | null): string {
 	const walk = (el: Element) => {
 		for (const c of Array.from(el.childNodes)) {
 			if (c.nodeType === 3) out += c.textContent ?? '';
-			else if (c.nodeType === 1 && !(c as Element).hasAttribute('data-lattice-inline')) walk(c as Element);
+			else if (c.nodeType === 1 && !(c as Element).hasAttribute('data-feybon-inline')) walk(c as Element);
 		}
 	};
 	walk(n);

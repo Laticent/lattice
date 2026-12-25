@@ -37,9 +37,9 @@ The Drawing Board is unusually ready for this:
 |---|---|---|
 | **CodeMirror 6** editor holding the deck markdown | `docs/src/playground/editor.js`, mounted in `docs/src/pages/drawing-board.astro:435` | Yjs has a first-class CM6 binding (`y-codemirror.next` / `yCollab`). The editor *is* the collaboration surface. |
 | **Single source of truth = the markdown** | `getSource()` → `render()` (`drawing-board.astro:1323`) | We only need to sync **one `Y.Text`** (the source). The preview/HTML is *derived* — never synced. This is the simplest possible CRDT shape. |
-| **IndexedDB persistence already present** | `docs/src/playground/drawing-board-store.js` (`lattice-drawing-board` DB) | `y-indexeddb` slots in as the local persistence provider; offline-first is already the house style. |
+| **IndexedDB persistence already present** | `docs/src/playground/drawing-board-store.js` (`feybon-drawing-board` DB) | `y-indexeddb` slots in as the local persistence provider; offline-first is already the house style. |
 | **Zero-backend, BYO-resource culture** | OpenRouter OAuth PKCE → key in `localStorage` (`architect-model.js`), direct CORS, **no proxy** | The precedent is set: heavy/metered work runs on the *user's* resources, not ours. Collaboration should inherit this. |
-| **Static deploy, two targets** | Astro SSG, `base:'/lattice'` for GitHub Pages + Cloudflare Pages auto-detect (`docs/astro.config.mjs:26`) | Confirms the constraint: **no server can live on GitHub Pages.** Any sync relay is external. |
+| **Static deploy, two targets** | Astro SSG, `base:'/feybon'` for GitHub Pages + Cloudflare Pages auto-detect (`docs/astro.config.mjs:26`) | Confirms the constraint: **no server can live on GitHub Pages.** Any sync relay is external. |
 
 What's missing: no `yjs`, no provider, no WebSocket/WebRTC code anywhere. Greenfield
 on top of friendly primitives.
@@ -91,7 +91,7 @@ multiplayer never turns on. Reconcile with the existing `revisions` store:
 periodic source copies).
 
 ### Phase 1 — P2P sharing (`y-webrtc`), zero-cost, BYO ethos
-Add `y-webrtc`. A "Share" button mints a room URL (`/lattice/drawing-board?room=<id>`);
+Add `y-webrtc`. A "Share" button mints a room URL (`/feybon/drawing-board?room=<id>`);
 opening it joins the room. Edits flow **browser-to-browser** — your infra never
 sees the deck, exactly like OpenRouter calls never touch your server. The only
 piece you host is a **stateless signaling endpoint**, which is trivial and free
@@ -187,7 +187,7 @@ and on mobile/CGNAT**. Only "less setup" on paper.
    (`drawing-board.astro:483`) keeps working — the Y.Text becomes the backing store.
 3. **Persistence reconciliation** (`drawing-board-store.js`): layer `y-indexeddb`
    for the live doc; keep the existing `revisions`/checkpoint UX but source
-   snapshots from the Y.Doc. Decide migration for existing `lattice-drawing-board`
+   snapshots from the Y.Doc. Decide migration for existing `feybon-drawing-board`
    decks (bump `DB_VERSION`, import legacy source into a fresh Y.Doc on first open).
 4. **Room + identity**: URL `?room=` param; "Share" button; random name+color, or
    reuse OpenRouter identity. Wire `awareness` for presence + cursors.
@@ -241,7 +241,7 @@ plain textareas with separate vanilla state — a later, separate effort.
 
 ---
 
-## Why this fits Lattice specifically
+## Why this fits Feybon specifically
 
 The OpenRouter integration already proved the thesis: **you can ship a "cloud"
 feature with zero cost and zero backend by letting each user bring their own

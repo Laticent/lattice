@@ -3,7 +3,7 @@ marp: true
 theme: cuoio
 pagination: true
 size: hd
-header: "Lattice · Sample Deck"
+header: "Feybon · Sample Deck"
 footer: "Copy this folder. Edit this file."
 ---
 
@@ -13,7 +13,7 @@ footer: "Copy this folder. Edit this file."
 
 # Markdown in. Boardroom out.
 
-`Lattice · the copy-and-go kit`
+`Feybon · the copy-and-go kit`
 
 Everything on the next twelve slides is written in plain Markdown, in this file.
 Read it in your editor and in the render side by side — they are the same thing.
@@ -67,23 +67,23 @@ Everything else stays Markdown.
 
 <!-- _class: code -->
 
-## Front matter for Marp, a settings block for Lattice.
+## Front matter for Marp, a settings block for Feybon.
 
 ```markdown
 ---
 marp: true
 theme: cuoio
 pagination: true
-header: "Lattice · Sample Deck"
+header: "Feybon · Sample Deck"
 ---
-<script type="application/lattice-settings">
+<script type="application/feybon-settings">
 color-mode: dark
 claim: quiet
 </script>
 ```
 
 Marp drops keys it does not know, and a slide's own `_class:` replaces a `class:`
-at the top. Lattice's deck-wide settings go in the block, which reaches every slide.
+at the top. Feybon's deck-wide settings go in the block, which reaches every slide.
 Then each slide opens with one comment naming its layout: `_class: kpi`.
 
 ---
@@ -114,8 +114,8 @@ Then each slide opens with one comment naming its layout: `_class: kpi`.
 ```mermaid
 flowchart LR
   A["Sample-Deck.md"] --> B["Marp parses<br/>slides + directives"]
-  B --> C["lattice-min.css<br/>paints the layout"]
-  B --> D["lattice-runtime-min.js<br/>builds charts + diagrams"]
+  B --> C["feybon-min.css<br/>paints the layout"]
+  B --> D["feybon-runtime-min.js<br/>builds charts + diagrams"]
   C --> E["Rendered deck"]
   D --> E
   E -.->|"marp --pdf"| F["PDF"]
@@ -175,11 +175,11 @@ $$ \sigma(z)_i = \frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}} $$
 
 1. This deck `Sample-Deck.md`
    - Your starting point. Edit it in place.
-2. The engine `lattice-min.css`
+2. The engine `feybon-min.css`
    - Every layout and token lives here.
 3. The palette `cuoio-min.css`
    - Swap it to restyle. A dark one ships beside it.
-4. The runtime `lattice-runtime-min.js`
+4. The runtime `feybon-runtime-min.js`
    - Builds charts and diagrams in the browser.
 5. Mermaid `mermaid-v11-min.js`
    - Third party. Required for diagram slides.
@@ -194,7 +194,7 @@ $$ \sigma(z)_i = \frac{e^{z_i}}{\sum_{j=1}^{K} e^{z_j}} $$
 
 > Write the deck in Markdown, render it through a real browser.
 
-*The one idea Lattice keeps from Marp*
+*The one idea Feybon keeps from Marp*
 
 ---
 
@@ -210,7 +210,7 @@ Swap `theme: cuoio` for another palette. Delete a slide. Add your own.
 Nothing here needs a build step to try.
 
 <!-- markdownlint-disable MD033 -->
-<link rel="stylesheet" href="lattice-vscode-min.css">
+<link rel="stylesheet" href="feybon-vscode-min.css">
 <script src="mermaid-v11-min.js"></script>
-<script src="lattice-dagre-min.js"></script>
-<script src="lattice-runtime-min.js"></script>
+<script src="feybon-dagre-min.js"></script>
+<script src="feybon-runtime-min.js"></script>

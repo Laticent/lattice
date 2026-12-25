@@ -12,7 +12,7 @@
  * it, so a Mermaid upgrade that changed either would turn a comment into a lie silently.
  *
  * These are CHARACTERIZATION tests: they assert what the installed Mermaid does, not
- * what we want it to do. A failure here is not a bug in Lattice — it means Mermaid
+ * what we want it to do. A failure here is not a bug in Feybon — it means Mermaid
  * changed and `engineering/mermaid.md` §5.3 needs rewriting.
  */
 

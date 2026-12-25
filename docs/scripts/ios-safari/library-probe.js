@@ -16,11 +16,11 @@
  *
  * docs/e2e/library-sections.spec.ts checks the same on Chromium, Linux WebKit and Gecko. The picks are page-side
  * clicks: setup, not a test of touch delivery (the deck-band tap in run.mjs is the Library's touch test).
- * The file defines one global, `latticeLibraryProbe()`, which resolves to a plain JSON result. Plain browser JS on
+ * The file defines one global, `feybonLibraryProbe()`, which resolves to a plain JSON result. Plain browser JS on
  * purpose: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeLibraryProbe() {
+async function feybonLibraryProbe() {
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], ok: false };
 	const step = (name, pass, detail) => {
 		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
@@ -72,7 +72,7 @@ async function latticeLibraryProbe() {
 		});
 	};
 	try {
-		await until("the Studio's first render", () => window.__latticeRenderMetrics, 150000);
+		await until("the Studio's first render", () => window.__feybonRenderMetrics, 150000);
 		// 1. Open the Library the way this layout does.
 		const how = await until('a way into the Library', () => {
 			if (button('Open Library')) return 'toolbar';

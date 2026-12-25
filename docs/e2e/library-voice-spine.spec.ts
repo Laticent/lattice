@@ -65,12 +65,12 @@ async function mockProviders(page: Page) {
 	return spoke;
 }
 
-const stored = (page: Page) => page.evaluate(() => localStorage.getItem('lattice-studio-voice-selection'));
+const stored = (page: Page) => page.evaluate(() => localStorage.getItem('feybon-studio-voice-selection'));
 
 test.describe('@crosswidth @webkit-phone @webkit-tablet @gecko library pages read the stored voice selection', () => {
 	test('/cadenza speaks in a stored Gemini voice, not the OpenRouter voice its key could reach', async ({ page }) => {
 		const sel = SEL({ source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'kore' });
-		await seed(page, { 'lattice-db-or-key': OR_FAKE, 'lattice-db-gemini-key': GEM, 'lattice-studio-voice-selection': sel });
+		await seed(page, { 'feybon-db-or-key': OR_FAKE, 'feybon-db-gemini-key': GEM, 'feybon-studio-voice-selection': sel });
 		const spoke = await mockProviders(page);
 		await page.goto('/libraries/cadenza/');
 		await expect(page.locator('#voiceLabel')).toHaveText('Gemini voice', { timeout: 30_000 });
@@ -85,7 +85,7 @@ test.describe('@crosswidth @webkit-phone @webkit-tablet @gecko library pages rea
 
 	test('/cadenza speaks a stored OpenRouter voice, and its picker changes the voice for the page only', async ({ page }) => {
 		const sel = SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' });
-		await seed(page, { 'lattice-db-or-key': OR_FAKE, 'lattice-studio-voice-selection': sel });
+		await seed(page, { 'feybon-db-or-key': OR_FAKE, 'feybon-studio-voice-selection': sel });
 		const spoke = await mockProviders(page);
 		await page.goto('/libraries/cadenza/');
 		await expect(page.locator('#voiceLabel')).toHaveText('cloud voice', { timeout: 30_000 });
@@ -113,7 +113,7 @@ test.describe('@crosswidth @webkit-phone @webkit-tablet @gecko library pages rea
 
 	test('/cadenza with a stored on-device Kokoro voice downloads nothing until Play, and says so', async ({ page }) => {
 		const sel = SEL({ source: 'device', provider: 'kokoro', model: '', voice: 'af_bella' });
-		await seed(page, { 'lattice-studio-voice-selection': sel });
+		await seed(page, { 'feybon-studio-voice-selection': sel });
 		await mockProviders(page);
 		const kokoro: string[] = [];
 		page.on('request', (r) => {
@@ -128,7 +128,7 @@ test.describe('@crosswidth @webkit-phone @webkit-tablet @gecko library pages rea
 
 	test('/cadenza with a stored Gemini voice and no Gemini key says which key it needs, and speaks nothing else', async ({ page }) => {
 		const sel = SEL({ source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'kore' });
-		await seed(page, { 'lattice-db-or-key': OR_FAKE, 'lattice-studio-voice-selection': sel });
+		await seed(page, { 'feybon-db-or-key': OR_FAKE, 'feybon-studio-voice-selection': sel });
 		const spoke = await mockProviders(page);
 		await page.goto('/libraries/cadenza/');
 		await expect(page.locator('#voiceLabel')).toHaveText('silent · needs a Gemini key', { timeout: 30_000 });
@@ -140,7 +140,7 @@ test.describe('@crosswidth @webkit-phone @webkit-tablet @gecko library pages rea
 
 	test('/suono speaks a stored Gemini voice on a Gemini key alone, with no OpenRouter key', async ({ page }) => {
 		const sel = SEL({ source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'kore' });
-		await seed(page, { 'lattice-db-gemini-key': GEM, 'lattice-studio-voice-selection': sel });
+		await seed(page, { 'feybon-db-gemini-key': GEM, 'feybon-studio-voice-selection': sel });
 		const spoke = await mockProviders(page);
 		await page.goto('/libraries/suono/');
 		await expect(page.locator('#keyDotLabel')).toHaveText('voice ready', { timeout: 30_000 });
@@ -151,7 +151,7 @@ test.describe('@crosswidth @webkit-phone @webkit-tablet @gecko library pages rea
 
 	test('/suono speaks the stored Gemini voice when Play is pressed before the voice model has loaded', async ({ page }) => {
 		const sel = SEL({ source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'kore' });
-		await seed(page, { 'lattice-db-gemini-key': GEM, 'lattice-studio-voice-selection': sel });
+		await seed(page, { 'feybon-db-gemini-key': GEM, 'feybon-studio-voice-selection': sel });
 		const spoke = await mockProviders(page);
 		// Hold the lazily loaded voice model until Play has been pressed: the order a slow device or a loaded runner produces.
 		let release = () => {};
@@ -176,7 +176,7 @@ test.describe('@crosswidth @webkit-phone @webkit-tablet @gecko library pages rea
 
 	test('/suono speaks in a stored Gemini voice when its voice mode is on', async ({ page }) => {
 		const sel = SEL({ source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'kore' });
-		await seed(page, { 'lattice-db-or-key': OR_FAKE, 'lattice-db-gemini-key': GEM, 'lattice-studio-voice-selection': sel });
+		await seed(page, { 'feybon-db-or-key': OR_FAKE, 'feybon-db-gemini-key': GEM, 'feybon-studio-voice-selection': sel });
 		const spoke = await mockProviders(page);
 		await page.goto('/libraries/suono/');
 		// Voice mode turns on once the stored voice's key opens.

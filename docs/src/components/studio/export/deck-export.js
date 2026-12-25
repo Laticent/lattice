@@ -83,7 +83,7 @@ const { resolveOverflowMarker, stripMarkerForLevel } = overflowMarkerCore;
 const { runExportLayoutPasses } = exportLayoutCore;
 
 /** The type lib/core/export-settings.js writes and the runtime reads (`EXPORT_SETTINGS_TYPE`). */
-const EXPORT_SETTINGS_BLOCK = dataBlockCore.dataBlock('application/lattice-export-settings');
+const EXPORT_SETTINGS_BLOCK = dataBlockCore.dataBlock('application/feybon-export-settings');
 
 /**
  * A frame document carrying the EXPORT's decisions (lib/core/export-settings.js). The runtime reads
@@ -108,10 +108,10 @@ function safeName(name) {
 }
 
 // ── Provenance metadata ───────────────────────────────────────────────────────
-// Historical: this used to distinguish marp-core vs. lattice-engine exports,
+// Historical: this used to distinguish marp-core vs. feybon-engine exports,
 // back when the Drawing Board offered a marp-core comparison mode (retired in
-// P4 — `meta.engine`/`window.LatticePlayground.engine` is never set to
-// anything but 'lattice' today, so `engineLabel`'s 'marp-core' branch is dead).
+// P4 — `meta.engine`/`window.FeybonPlayground.engine` is never set to
+// anything but 'feybon' today, so `engineLabel`'s 'marp-core' branch is dead).
 // Stamping each export with which engine + build produced it is still the only
 // way to tie a PDF back to a specific markdown after the fact. FNV-1a over the
 // deck source gives a short, dependency-free provenance hash for that.
@@ -125,7 +125,7 @@ function shortHash(str) {
 }
 
 function engineLabel(engine) {
-	return engine === 'lattice' ? 'lattice-engine' : 'marp-core';
+	return engine === 'feybon' ? 'feybon-engine' : 'marp-core';
 }
 
 // Derive the human-readable summary + machine-parseable keyword string the
@@ -135,7 +135,7 @@ function engineLabel(engine) {
 function provenance(meta, slides) {
 	const m = meta || {};
 	const eng = engineLabel(m.engine);
-	const ver = m.version ? `Lattice ${m.version}` : 'Lattice';
+	const ver = m.version ? `Feybon ${m.version}` : 'Feybon';
 	const build = m.build ? ` (build ${m.build})` : '';
 	const theme = m.palette ? `${m.palette}/${m.mode || 'light'}` : '';
 	const src = m.source ? shortHash(m.source) : '';
@@ -145,7 +145,7 @@ function provenance(meta, slides) {
 		(slides ? ` · ${slides} slide${slides === 1 ? '' : 's'}` : '');
 	const keywords = [
 		`engine=${eng}`,
-		m.version && `lattice=${m.version}`,
+		m.version && `feybon=${m.version}`,
 		m.build && `build=${m.build}`,
 		m.palette && `theme=${m.palette}`,
 		m.mode && `mode=${m.mode}`,
@@ -169,7 +169,7 @@ function download(blob, filename) {
 // author did not write. It used to splice the whole theme stylesheet in as a Marp global `<style>`
 // (the 2026-06-11 Workbench export bridge), even for a built-in theme: a two-slide deck exported as
 // 10,269 bytes for a 116-byte deck. Saved themes, finishes and components travel in the
-// `.lattice` project file, as packages; the Marp bundle is the Marp-shaped export.
+// `.feybon` project file, as packages; the Marp bundle is the Marp-shaped export.
 //
 // `files` maps a path inside the archive (`photos/team.jpg`) to bytes: the Library photos the deck
 // names, which the caller has already pointed the source's references at. With none, the download
@@ -216,7 +216,7 @@ async function sha256Hex(text) {
  * (lib/export/marp-bundle.js `MARP_SHEET`, staged under export/ by sync-playground-assets.mjs) when its fingerprints
  * match `source`, else worked out here. The CLI does the same (tools/export-marp.js `marpSheet`), so the two bundles
  * match whichever way each got its sheet.
- * @param {string} source  the served dist/lattice-min.css
+ * @param {string} source  the served dist/feybon-min.css
  */
 async function marpSheetFor(source, { marp, exportBase, baseName }) {
 	const { MARP_SHEET, prepareMarpSheet, marpScopableCss, withoutEmojiFont, fontAssetsFor } = marp;
@@ -279,7 +279,7 @@ function bleedInkHost(dir, source) {
 // staged static assets (minified stylesheet / runtime / mermaid) + the
 // palette CSS, then zip + download. The bundle spec (templates + the asset
 // manifest) and the split baker come from the playground engine
-// (window.LatticePlayground.loadMarp()), shared with the CLI so the two can't drift.
+// (window.FeybonPlayground.loadMarp()), shared with the CLI so the two can't drift.
 // `themeBase` is the hashed `…/playground/v/<hash>/palettes/` URL the Drawing Board
 // already fetches palettes from; the static assets sit beside it under export/.
 /** A pass a cached engine bundle may predate, or the identity when it does: that export still runs, as it did then. */
@@ -305,7 +305,7 @@ const orSame = (fn) => (typeof fn === 'function' ? fn : (src) => src);
  *   uses, embedded as `<style>` blocks exactly as the Markdown export embeds them.
  */
 export async function exportMarp(source, name, palette, themeBase, { includeAgent = true, version, overflowMarker, extraTheme, components = [], pluginsOff = [], files = {} } = {}) {
-	const PG = typeof window !== 'undefined' ? window.LatticePlayground : undefined;
+	const PG = typeof window !== 'undefined' ? window.FeybonPlayground : undefined;
 	// `marp` is the eager door a test stubs; the engine itself loads the bundle builder on demand.
 	const marp = PG?.marp ?? (await PG?.loadMarp?.());
 	if (!marp) throw new Error('engine not ready — try again in a moment');
@@ -326,7 +326,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	const zip = new JSZip();
 	const dir = zip.folder(slug);
 
-	// assets/ — Lattice's own sample art. This producer has no filesystem, so it cannot copy
+	// assets/ — Feybon's own sample art. This producer has no filesystem, so it cannot copy
 	// a deck's own pictures the way tools/export-marp.js does, but every `sample:<name>` file
 	// is staged on this site (docs/src/lib/samples-base.ts). Each one is fetched into
 	// `assets/` and its reference rewritten, front-matter `logo:` included, because Marp
@@ -341,7 +341,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// value holding `-->`) is left out, never truncated, and said in the export's report (`recordWarnings`).
 	const { recordsToComments } = await import('../../../../../lib/core/meta-door.mjs');
 	const recordReport = [];
-	// An old setting comment sets nothing in Lattice since the cut, so it reaches Marp as nothing either.
+	// An old setting comment sets nothing in Feybon since the cut, so it reaches Marp as nothing either.
 	const { withoutLegacySettings } = await import('../../../../../lib/core/without-legacy-settings.mjs');
 	source = recordsToComments(withoutLegacySettings(source), recordReport);
 	// The four notes as Marp reads them (engineering/decisions/2026-11-20-four-notes.md): `@note` becomes Marp's plain
@@ -382,7 +382,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// where the register previously just never fired — so those keys are dropped
 	// here. A remote or `data:` logo resolves anywhere and is kept, and so is a
 	// sample logo fetched above (`bundledAssets`).
-	// The imagery bucket's `![bg]` → `.lattice-bg` panel, baked like the splits and
+	// The imagery bucket's `![bg]` → `.feybon-bg` panel, baked like the splits and
 	// the glossary. No baseDir, so the author's own URL survives verbatim — this
 	// producer cannot copy local files (hence `localAssets: false` below), so a
 	// remote, `data:` or sample image works and a relative one was already unresolvable.
@@ -398,7 +398,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// of `![bg]`; no render of ours reads `![bg]` since 2026-11-13.
 	// Imported here, not at the top: Node's unit tests import this module, and the loader names `@/` paths.
 	const { liftImageBgImages } = await (await import('../../../playground/bg-image-lift-source.js')).loadBgImageLift();
-	// Lattice scopes a plain `<!-- header: H -->` (and `footer:`) to its own slide; Marp carries it onto
+	// Feybon scopes a plain `<!-- header: H -->` (and `footer:`) to its own slide; Marp carries it onto
 	// every later slide, so it is written as `_header:` first. Imported here, on demand, and not from the engine: the
 	// engine ships on every route and the rewrite put one over its ceiling (lib/core/marp-slide-only.mjs).
 	const { withSlideOnlySpotted } = await import('../../../../../lib/core/marp-slide-only.mjs');
@@ -422,7 +422,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	const unpaned = stripPaneMarkers(split);
 	const unhidden = bakeHiddenOrSame(unpaned);
 	const shown = bakePositionalOrSame(unhidden);
-	// Marp shows a comment of Lattice-only directives (`_focusSteps`, `_build`, `_track`) as a speaker note, so those go.
+	// Marp shows a comment of Feybon-only directives (`_focusSteps`, `_build`, `_track`) as a speaker note, so those go.
 	const marpOnlyReport = withMarpDirectivesOnly(shown);
 	const marpOnly = marpOnlyReport.markdown;
 	const bundled = withRuntimeScriptsReport(
@@ -450,7 +450,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	{
 		// Bundle the palette, its -dark companion, AND the transitive theme-name
 		// @import closure (a11y-* → a11y-base → onyx), so the recipient's marp-cli
-		// can resolve every link. `lattice` ships via STATIC_ASSETS, so its
+		// can resolve every link. `feybon` ships via STATIC_ASSETS, so its
 		// imports need nothing extra.
 		const seen = new Set();
 		const queue = [];
@@ -462,7 +462,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 			bundledThemes.push(`palettes/${chosen}.css`);
 			seen.add(`${chosen}.css`);
 			// A saved theme may extend a shipped one by name; its parents are served files.
-			for (const dep of await importedThemeNames(css)) if (dep !== 'lattice') queue.push(`${dep}.css`);
+			for (const dep of await importedThemeNames(css)) if (dep !== 'feybon') queue.push(`${dep}.css`);
 		} else {
 			queue.push(`${chosen}.css`, `${chosen}-dark.css`);
 		}
@@ -482,7 +482,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 			// resolves `@import 'parent'` against its own theme set, so every ancestor
 			// has to be in the bundle or the palette renders stripped on their machine.
 			for (const dep of themeChain(tf.replace(/\.css$/, ''), THEME_EDGES)) {
-				if (dep !== 'lattice' && `${dep}.css` !== tf) queue.push(`${dep}.css`);
+				if (dep !== 'feybon' && `${dep}.css` !== tf) queue.push(`${dep}.css`);
 			}
 		}
 	}
@@ -490,8 +490,8 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 		throw new Error(`Theme “${chosen}” couldn't be bundled — it isn't a shipped theme or one in your library.`);
 	}
 
-	// static assets — minified stylesheet (→ lattice.css), runtime, mermaid.
-	// lattice.css is kept as TEXT as well: the font supply is derived from the
+	// static assets — minified stylesheet (→ feybon.css), runtime, mermaid.
+	// feybon.css is kept as TEXT as well: the font supply is derived from the
 	// `url(fonts/…)` refs inside it (see below), so the two producers ship the
 	// same faces without a second list to keep in sync.
 	let bundledFonts = [];
@@ -499,7 +499,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 		if (saved && VSCODE_ONLY_ASSETS.includes(to)) return; // this bundle registers the full themes (above)
 		const r = await fetch(exportBase + baseName(from)).catch(() => null);
 		if (!r?.ok) return;
-		if (to === 'lattice.css') {
+		if (to === 'feybon.css') {
 			const sheet = await marpSheetFor(await r.text(), { marp, exportBase, baseName });
 			bundledFonts = sheet.fonts;
 			dir.file(to, sheet.css);
@@ -508,7 +508,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 		dir.file(to, await r.blob());
 	}));
 
-	// fonts/ — the woff2 faces lattice.css's @font-face srcs point at, staged
+	// fonts/ — the woff2 faces feybon.css's @font-face srcs point at, staged
 	// flat under export/fonts/ by sync-playground-assets.mjs. Without them the
 	// stylesheet-relative `url(fonts/…)` 404s in the recipient's bundle and every
 	// slide falls back to system serif/sans (#1256).
@@ -519,7 +519,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 
 	// the agent kit (default on): the layout catalog under agent/ + a
 	// bundle-tailored AGENTS.md, so a recipient's AI agent can extend the deck
-	// with full Lattice knowledge (capacity included). Fetched from the SAME
+	// with full Feybon knowledge (capacity included). Fetched from the SAME
 	// staged export/ dir as the static assets (sync-playground-assets.mjs stages
 	// layouts.json there too). If the catalog can't be fetched, the bundle is
 	// still emitted without the kit rather than failing the whole export.
@@ -540,11 +540,11 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	}
 
 	// generated text files (the shared bundle spec).
-	const themesList = ['lattice.css', ...bundledThemes];
+	const themesList = ['feybon.css', ...bundledThemes];
 	// Marp's own math typesetter is always off: the deck's math is already typeset (marp-bundle-math.js).
 	dir.file('marp.config.cjs', marpConfigCjs());
 	dir.file('package.json', `${JSON.stringify(packageJson(slug), null, 2)}\n`);
-	// VS Code registers directive-only stubs (.vscode/themes/) and takes its styling from the linked lattice-vscode.css, which is
+	// VS Code registers directive-only stubs (.vscode/themes/) and takes its styling from the linked feybon-vscode.css, which is
 	// built from the SHIPPED palettes. A saved theme is not one of them, so a bundle carrying one registers the full files, as
 	// before: correct, without the faster preview.
 	let vscodeThemes = themesList;
@@ -568,7 +568,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 // ── Dedicated capture host ─────────────────────────────────────────────────────
 // Export does NOT rasterize the live preview iframe. That iframe is tuned for
 // on-screen performance: it virtualizes off-screen slides (`content-visibility`),
-// gates the deck behind `.lattice{visibility:hidden}` until the in-iframe FIT agent
+// gates the deck behind `.feybon{visibility:hidden}` until the in-iframe FIT agent
 // reveals it, and on a phone its pane is `display:none` in the Edit tab. A slide
 // read straight out of it rasterizes blank (hidden → transparent) or collapsed
 // (no layout box → container-query `cqi/cqh` typography resolves to 0). So the
@@ -592,15 +592,15 @@ function withTimeout(p, ms) {
  *  phone on a cold link took 26 s end to end for a whole PDF (run 49453303551), so a minute is room, not a hang. */
 const CAPTURE_OPEN_BUDGET_MS = 60000;
 
-/* global __LATTICE_E2E_HOOKS__ */
+/* global __FEYBON_E2E_HOOKS__ */
 /** True only in the e2e build (astro.config.mjs `define`); `false` in production, so the hook below is dropped there. */
-const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
+const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
 
-/** The open budget in force. TEST-ONLY (e2e builds): a page may set `window.__latticeCaptureBudgetMs` to a shorter budget,
+/** The open budget in force. TEST-ONLY (e2e builds): a page may set `window.__feybonCaptureBudgetMs` to a shorter budget,
  *  above the 10 s first wait, so the spec whose capture shell never loads (studio-export-slow-capture.spec.ts) waits that
  *  long instead of the full minute on every engine. Production always reads `CAPTURE_OPEN_BUDGET_MS`. */
 function captureOpenBudget() {
-	const ms = E2E_HOOKS ? Number(window.__latticeCaptureBudgetMs) : NaN;
+	const ms = E2E_HOOKS ? Number(window.__feybonCaptureBudgetMs) : NaN;
 	return ms > 10000 ? ms : CAPTURE_OPEN_BUDGET_MS;
 }
 
@@ -608,7 +608,7 @@ function captureOpenBudget() {
  *  frame's initial blank page, or the capture shell before the deck is written into it. */
 function captureWritten(frame) {
 	try {
-		return !!frame.contentDocument?.querySelector('.lattice');
+		return !!frame.contentDocument?.querySelector('.feybon');
 	} catch {
 		return false;
 	}
@@ -665,7 +665,7 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 	let stepCounts = null;
 	const host = document.createElement('div');
 	host.setAttribute('aria-hidden', 'true');
-	host.dataset.latticeExport = 'capture';
+	host.dataset.feybonExport = 'capture';
 	host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none;z-index:-1;';
 	const frame = document.createElement('iframe');
 	frame.title = 'Export render';
@@ -697,7 +697,7 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 			// the FIT agent scaled every slide by (frame - padding) / slide, and anything that measures its
 			// box at mount — a function-plot sizes its SVG from it — baked 6% small (§11.9).
 			...(framePadding != null ? { padding: framePadding } : {}),
-			// `diagrams: false` — do NOT stamp `data-lattice-diagrams` here. Rule A hides an
+			// `diagrams: false` — do NOT stamp `data-feybon-diagrams` here. Rule A hides an
 			// un-tagged mermaid fence, which is right for a frame a human watches and wrong for
 			// this one: nobody sees it, and rasterizeSection photographs it with the shared camera,
 			// which draws the hidden fence as hidden. If Mermaid 404s or is CSP-blocked
@@ -735,7 +735,7 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// already loads it (buildSrcdoc). The artifact carries PIXELS, never the URL, so nothing
 		// in the exported file can call back to the site (remote-ref.js withOwnOrigin).
 		allowCaptureWebOrigins(doc, remoteRef.withOwnOrigin(webOrigins || []));
-		if (win?.__latticeFit) win.__latticeFit();
+		if (win?.__feybonFit) win.__feybonFit();
 		// Let fonts, layout, and any async diagrams (Mermaid) settle before capture.
 		try { if (doc.fonts?.ready) await withTimeout(doc.fonts.ready, 8000); } catch (_e) {}
 		// Settle one more paint — but rAF is PAUSED in a backgrounded tab, and the print
@@ -761,16 +761,16 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// A graph chart waits for its fonts before its first draw (Trama's pipeline). A face
 		// requested after `fonts.ready` settled can hold that wait past this point, so draw
 		// every chart now, as the CLI export does, rather than capture its measuring tiles.
-		for (const draw of Object.values(doc.__latticeGraphFlush || {})) {
+		for (const draw of Object.values(doc.__feybonGraphFlush || {})) {
 			try { draw(); } catch (_e) { /* the harness tiles stay up */ }
 		}
-		if (win?.__latticeFit) win.__latticeFit();
+		if (win?.__feybonFit) win.__feybonFit();
 		// "One page per step" (the CLI's `--steps`): every `_build` / `_focusSteps` slide becomes one page per step,
 		// each painted at its step and keeping its slide's page number. Expanded HERE, after the deck settled, with the
 		// same kernel the CLI runs (lib/core/step-pages.mjs, HARD RULE #1), so every lane below photographs the pages. The
 		// runtime in this frame stops re-running once the copies exist (lib/runtime/index.js `stepPagesExpanded`).
 		// The counts let a lane stretch what it keys per slide (comments, alt text, notes) across a slide's pages.
-		if (steps) stepCounts = expandStepPages(doc.querySelector('.lattice') || doc, applyStepAt);
+		if (steps) stepCounts = expandStepPages(doc.querySelector('.feybon') || doc, applyStepAt);
 	} catch (e) {
 		dispose();
 		throw e;
@@ -806,8 +806,8 @@ export function stretchByStepPages(list, counts, { firstOnly = false, blank = nu
 //
 // WAITS ON THE PLUGIN HOST'S ONE BARRIER, and names no plugin. Every figure a browser draws
 // carries the host's markup (lib/plugins/host-browser.mjs): a plot's placeholder gets
-// `data-lattice-settle="pending"` from the ENGINE, and a Mermaid fence's <pre> gets
-// `data-lattice-hydrate="mermaid"` + `data-lattice-settle` from the runtime's diagram pass,
+// `data-feybon-settle="pending"` from the ENGINE, and a Mermaid fence's <pre> gets
+// `data-feybon-hydrate="mermaid"` + `data-feybon-settle` from the runtime's diagram pass,
 // which tags every fence at boot (`wrapFences`) — before this frame's `load`, which the wait
 // below follows. So `PENDING_FIGURES` (pending or hydrating, not closed) is the whole question.
 // This used to read Mermaid's private `data-mermaid-state` plus an UNTAGGED-fence probe keyed
@@ -867,7 +867,7 @@ export async function waitForDiagrams(doc, budgetMs = 4000, { release = true } =
 	// interval stale and may name a figure that has since drawn.
 	const stranded = [...doc.querySelectorAll(PENDING_FIGURES)];
 	// A CALLER THAT WAITS AGAIN MUST NOT RELEASE HERE. The release is terminal — `unavailable`
-	// plus `data-lattice-final` closes every route the runtime has back to this figure — so
+	// plus `data-feybon-final` closes every route the runtime has back to this figure — so
 	// releasing at anything but the LAST wait before the capture silently shortens the budget to
 	// that wait's. `bakeDeckSections` is exactly that case: it builds a capture frame (which
 	// waits) and then waits 12000 more on the same document, so a release in the frame would cap
@@ -890,14 +890,14 @@ export async function waitForDiagrams(doc, budgetMs = 4000, { release = true } =
 // the source in the diagram's place, so its fit is unknown. On a slow link, a session's first
 // diagram can miss the 4 s wait while Mermaid downloads (decision note §11). `error` is not
 // here: a parse error draws its error box, which is what the author sees.
-const UNDRAWN_FIGURES = '[data-lattice-hydrate]:is([data-lattice-settle="pending"], [data-lattice-settle="hydrating"], [data-lattice-settle="unavailable"])';
+const UNDRAWN_FIGURES = '[data-feybon-hydrate]:is([data-feybon-settle="pending"], [data-feybon-settle="hydrating"], [data-feybon-settle="unavailable"])';
 
 /**
  * Measure whether each slide of a rendered deck FITS — the verdict the Studio chat agent's
  * checker returns for its draft (2026-10-05-studio-chat-agent.md). The engine runtime in
  * the frame already decides this: its overflow watcher stamps `.overflow` (the content is
  * taller or wider than the slide), `.clip-marked` (text is cut) and `.illegible` (type fell
- * under the legibility floor) on each `section[data-lattice-slide]`. This reads those
+ * under the legibility floor) on each `section[data-feybon-slide]`. This reads those
  * classes back after a full sweep — no second measurement to drift from the one the author
  * sees in the preview. A paginated slide's continuation pages are stamped `N.k` and fold
  * into slide N; a page that misfits marks its slide. The numbers are RENDERED sections: a
@@ -927,13 +927,13 @@ export async function measureDeckFit(render, scope) {
 		if (!doc) return null;
 		// A FULL sweep: the runtime measures only a band around the viewport until its idle
 		// backstop runs, and a slide nobody measured carries no class — which would read as fits.
-		try { win?.latticeSweep?.sweep?.({ all: true }); } catch (_e) { /* an older runtime: the backstop ran during the settle */ }
-		const sections = [...doc.querySelectorAll('section[data-lattice-slide]')];
+		try { win?.feybonSweep?.sweep?.({ all: true }); } catch (_e) { /* an older runtime: the backstop ran during the settle */ }
+		const sections = [...doc.querySelectorAll('section[data-feybon-slide]')];
 		if (!sections.length) return null;
 		const bySlide = new Map();
 		sections.forEach((sec, i) => {
 			// A continuation page is stamped `N.k` (auto-split.js); it belongs to slide N.
-			const n = Math.floor(Number.parseFloat(sec.getAttribute('data-lattice-slide') ?? '')) || i + 1;
+			const n = Math.floor(Number.parseFloat(sec.getAttribute('data-feybon-slide') ?? '')) || i + 1;
 			const row = bySlide.get(n) || { slide: n, overflows: false, clipped: false, illegible: false, undrawn: false };
 			row.overflows ||= sec.classList.contains('overflow');
 			row.clipped ||= sec.classList.contains('clip-marked');
@@ -994,9 +994,9 @@ async function slideChannelRecord(html) {
 
 // EVERY DRAWN FIGURE OF A PLUGIN THAT BAKES (`figure-baked`) LEAVES IN THE CLI'S SHAPE, built by the plugin's own
 // `figure` role (lib/plugins/figures.generated.mjs; spec/LPM.md §4.9): one wrapper holding the baked svg (the
-// diagram plugin's `div.mermaid-svg[data-lattice-figure][data-mmd-idx]`), in place of the live pair the browser pass
-// draws into (the source `<pre>`, tagged with the host's `data-lattice-hydrate`, and its sibling
-// `[data-lattice-figure]`). The pair shipped here until 2026-10-17, and it was the only difference left between the two
+// diagram plugin's `div.mermaid-svg[data-feybon-figure][data-mmd-idx]`), in place of the live pair the browser pass
+// draws into (the source `<pre>`, tagged with the host's `data-feybon-hydrate`, and its sibling
+// `[data-feybon-figure]`). The pair shipped here until 2026-10-17, and it was the only difference left between the two
 // hosts' files for a deck with diagrams (decisions/2026-10-16-player-as-library-audit.md §11.9). The plugin's styles
 // style both shapes, so the figure keeps its look. This names no plugin: the table does.
 //
@@ -1007,11 +1007,11 @@ async function slideChannelRecord(html) {
 // byte-identical across hosts in any case.
 function bakedPluginFigures(doc) {
 	for (const plugin of STUDIO_FIGURES) {
-		const fences = [...doc.querySelectorAll('pre[data-lattice-hydrate]')].filter((pre) => pre.getAttribute('data-lattice-hydrate') === plugin.plugin);
+		const fences = [...doc.querySelectorAll('pre[data-feybon-hydrate]')].filter((pre) => pre.getAttribute('data-feybon-hydrate') === plugin.plugin);
 		fences.forEach((pre, idx) => {
-			if (pre.getAttribute('data-lattice-settle') !== 'rendered') return;
+			if (pre.getAttribute('data-feybon-settle') !== 'rendered') return;
 			const fig = pre.nextElementSibling;
-			if (fig?.getAttribute('data-lattice-figure') !== plugin.plugin) return;
+			if (fig?.getAttribute('data-feybon-figure') !== plugin.plugin) return;
 			const svg = fig.querySelector(':scope > svg');
 			if (!svg) return;
 			const holder = doc.createElement('div');
@@ -1057,7 +1057,7 @@ const FIT_INLINE_PROPS = ['transform', 'transform-origin', 'margin-bottom', 'vis
  * @returns {Promise<boolean>}
  */
 export async function waitForMeasuring(doc, ms = 4000) {
-	const reg = doc?.__latticeMeasure;
+	const reg = doc?.__feybonMeasure;
 	if (!reg) return true;
 	const packed = await reg.idle(ms);
 	if (!packed) reg.settle();
@@ -1086,7 +1086,7 @@ export function unhideMeasuringLists(doc) {
  * (state-chart, function-plot) come out as inert scripts. On the CLI both are
  * resolved before the player is assembled — `mmdc` substitutes an inline SVG for the
  * fence, and the emulator serializes the DOM after the browser has run the inflaters
- * ("Bake the player's DOM", lattice.js). The Studio had no equivalent step,
+ * ("Bake the player's DOM", feybon.js). The Studio had no equivalent step,
  * so its webpage export shipped the raw fence: the player strips every script, so the
  * diagram could never render afterwards, and Read·Article projected the fence as a
  * code block — a wall of Mermaid source where the diagram belonged.
@@ -1162,15 +1162,15 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 	// The level's strip, the same function the CLI runs before it takes its player DOM.
 	if (overflowMarker) stripMarkerForLevel(resolveOverflowMarker(overflowMarker), doc);
 	unhideMeasuringLists(doc);
-	const sections = [...doc.querySelectorAll('.lattice > section')];
+	const sections = [...doc.querySelectorAll('.feybon > section')];
 	if (!sections.length) return null;
 	// Counted BEFORE `bakedPluginFigures` swaps each drawn pair for the baked figure,
 	// while the source `<pre>` still carries the settle state. Every runtime-drawn figure, whichever
 	// plugin drew it, is `rendered` or it ships as source.
 	let diagrams = 0;
 	let failed = 0;
-	for (const fig of doc.querySelectorAll('.lattice > section [data-lattice-hydrate][data-lattice-settle]')) {
-		if (fig.getAttribute('data-lattice-settle') === 'rendered') diagrams++;
+	for (const fig of doc.querySelectorAll('.feybon > section [data-feybon-hydrate][data-feybon-settle]')) {
+		if (fig.getAttribute('data-feybon-settle') === 'rendered') diagrams++;
 		else failed++;
 	}
 	// The baked shape BEFORE the bake measures, for the player: the bake turns each HTML label into
@@ -1182,7 +1182,7 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 	//
 	// `style` ONLY, not the whole opening tag, and that was measured: restoring every attribute
 	// broke all 10 decks of a parity run, because the CLI's export page runs an overflow watcher
-	// of its own (lattice.js `check`) that stamps `data-lattice-overflow-marker` and the overflow
+	// of its own (feybon.js `check`) that stamps `data-feybon-overflow-marker` and the overflow
 	// classes on each slide, exactly as the runtime's does here. Those stamps are content both files
 	// carry. A runtime stamp only the Studio writes is still possible; the two-host spec
 	// (docs/e2e/player-host-parity.spec.ts) is what catches one. Restored BEFORE measuring because the bake
@@ -1210,7 +1210,7 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 		});
 	}
 	// …and the layout passes the CLI bakes into its page put back, by the same ordered list it injects
-	// (lib/core/export-layout-passes.js; lattice.js `equalizeCardTagsInPage`): the card-tag equalizer, the split cover's
+	// (lib/core/export-layout-passes.js; feybon.js `equalizeCardTagsInPage`): the card-tag equalizer, the split cover's
 	// lift and the split run's shared placement. Each writes a measured LAYOUT input onto a section (`--card-tag-block`,
 	// `--run-offset`, `--run-pad`), not frame chrome, and the restore above dropped them with the rest. Run after the
 	// restore, so they write the properties the way the CLI's page does. Running only the equalizer left every split
@@ -1229,12 +1229,12 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 	//
 	// The host's figure marker (plugin-system phase D), written by every drawn plugin's runtime pass
 	// and bake alike — never a plugin's own output class.
-	const svgs = doc.querySelectorAll('[data-lattice-figure] > svg');
+	const svgs = doc.querySelectorAll('[data-feybon-figure] > svg');
 	// A BAKING PLUGIN'S ROOT IS FINISHED THE WAY THE CLI'S BAKE FINISHES IT, for the player: its `figure.finishRoot`
 	// (the diagram plugin's worker sets the root's background, which re-writes the root's whole `style`, and declares
 	// the xlink namespace; both ride into the CLI's file).
 	if (playerBake) {
-		for (const svg of svgs) FIGURE_OF.get(svg.parentElement?.getAttribute('data-lattice-figure') ?? '')?.finishRoot?.(svg);
+		for (const svg of svgs) FIGURE_OF.get(svg.parentElement?.getAttribute('data-feybon-figure') ?? '')?.finishRoot?.(svg);
 	}
 	// COUNTED, not swallowed. An un-flattenable diagram keeps its `<foreignObject>`, the player's
 	// sanitizer strips it, and the diagram ships as shapes with no words — exactly the defect this
@@ -1249,10 +1249,10 @@ function finishBake(doc, { authoredAttrs, bakeSvg, win, freezeTokens, playerBake
 	}
 	if (unbaked) console.warn(`[deck-export] ${unbaked}/${svgs.length} diagram(s) could not be baked; they will ship without labels.`);
 	if (!playerBake) sections.forEach(dropFitProps);
-	// Runtime BOOKKEEPING is not deck content: `data-lattice-image-text` is the image-text fold's
+	// Runtime BOOKKEEPING is not deck content: `data-feybon-image-text` is the image-text fold's
 	// "decided already" mark (lib/core/bg-image.js), written by a DOM pass the CLI's page does not
 	// run, so it shipped in the Studio's file alone (§11.9).
-	for (const sec of sections) sec.removeAttribute('data-lattice-image-text');
+	for (const sec of sections) sec.removeAttribute('data-feybon-image-text');
 	return { sections: sections.map((sec) => sec.outerHTML), diagrams, failed };
 }
 
@@ -1263,7 +1263,7 @@ export const loadFontEmbed = () => import('../../../playground/font-embed.js');
 // Everything the export will draw, for the emoji slice picker: the text, and what pseudo-elements draw through `content:`,
 // which `textContent` never holds (an emoji set only there lost its slice and drew in a fallback face).
 // The icon glyphs too: each is a `::before` drawn from `data-glyph` (lib/plugins/icons/icons.inline.js), so it is in no text node,
-// and the font supply needs to see it to carry the Lattice Icons faces (playground/font-embed.js).
+// and the font supply needs to see it to carry the Feybon Icons faces (playground/font-embed.js).
 // The glyphs the camera will draw: an `icon-svg` slide draws its icons' <svg> instead (icons.styles.css).
 const glyphTextOf = (doc) =>
 	[...(doc?.body?.querySelectorAll('[data-glyph]') || [])]
@@ -1278,21 +1278,21 @@ async function sectionsOf(frame, fonts, { iconShapes = false, only } = {}) {
 	clearDataUriMemo();
 	// The PNG workers load while the fonts and the first slide are prepared.
 	sharedPictureEncoder().warm();
-	const sections = doc.querySelectorAll('.lattice>section');
+	const sections = doc.querySelectorAll('.feybon>section');
 	if (!sections.length) throw new Error('Nothing to export yet.');
 	// First, so the font sheet below counts only the glyphs a slide still draws (glyphTextOf skips an icon-svg slide).
 	// `font-embedding: system-emoji`: the camera leaves the emoji font out of every picture it draws (lib/core/slide-camera.mjs), as the command line does.
 	// Icons too: no machine has our icon font, so under `system` the page shows each icon's <svg> instead (lib/plugins/icons/icons.styles.css;
 	// engineering/decisions/2026-11-01-icon-font.md § 3.4), as the command line does.
-	// The Studio scopes the engine's CSS to each slide (`:root` becomes `article.lattice > :where(section)`), so the switch
+	// The Studio scopes the engine's CSS to each slide (`:root` becomes `article.feybon > :where(section)`), so the switch
 	// is the slide's own `icon-svg` class, the one `icon: svg` stamps, rather than the command line's attribute on <html>.
 	// An editable PowerPoint or LibreOffice always draws its icons as native shapes:
 	// the slides show each icon's <svg>, which Calco lifts as one outline shape (lib/core/office-icons.js), as the command line does.
 	if (fontPolicyCore.resolveFontPolicy(fonts).emoji === 'system') {
-		doc.documentElement.setAttribute('data-lattice-omit-fonts', emojiFacesCore.EMOJI_FAMILY);
+		doc.documentElement.setAttribute('data-feybon-omit-fonts', emojiFacesCore.EMOJI_FAMILY);
 		for (const s of sections) s.classList.add('icon-svg');
 	} else {
-		doc.documentElement.removeAttribute('data-lattice-omit-fonts');
+		doc.documentElement.removeAttribute('data-feybon-omit-fonts');
 		if (iconShapes) for (const s of sections) s.classList.add('icon-svg');
 	}
 	// Build the data-URI font sheet once, inject it into the preview doc, and wait
@@ -1345,7 +1345,7 @@ function slideGeom(section) {
 // returning a thunk that restores the prior inline values.
 //
 // The filmstrip preview is deliberately lazy: off-screen slides get
-// `content-visibility:auto` (subtree rendering skipped) and the whole `.lattice`
+// `content-visibility:auto` (subtree rendering skipped) and the whole `.feybon`
 // starts `visibility:hidden`, revealed by the in-iframe FIT agent only once the
 // preview has a non-zero width — i.e. once it has actually been SHOWN. Neither
 // NOTE (2026-10-25): every comment from here to `shootSection` that names html-to-image describes the camera this module
@@ -1472,10 +1472,10 @@ export function sweepWebRefsForCapture(section) {
 			}
 			if (!decls.length) continue;
 			const key = `w${n++}`;
-			const prevKey = el.getAttribute('data-lattice-web-sweep');
-			el.setAttribute('data-lattice-web-sweep', key);
-			pseudoRules.push(`[data-lattice-web-sweep="${key}"]${pseudo}{${decls.join(';')}}`);
-			undo.push(() => (prevKey === null ? el.removeAttribute('data-lattice-web-sweep') : el.setAttribute('data-lattice-web-sweep', prevKey)));
+			const prevKey = el.getAttribute('data-feybon-web-sweep');
+			el.setAttribute('data-feybon-web-sweep', key);
+			pseudoRules.push(`[data-feybon-web-sweep="${key}"]${pseudo}{${decls.join(';')}}`);
+			undo.push(() => (prevKey === null ? el.removeAttribute('data-feybon-web-sweep') : el.setAttribute('data-feybon-web-sweep', prevKey)));
 		}
 		// The media elements and the attributes on them that fetch, from the spine's policy table (lib/core/content-policy.js).
 		// `href` fetches only on SVG `<image>`.
@@ -1511,12 +1511,12 @@ export async function withCaptureFixups(section, capture, pixelRatioOverride, co
 	// Force the finish OPAQUE (export-safe) face for the raster. A finish shows its
 	// RICH screen face by default — directional alpha fades the browser composites
 	// fine, but html-to-image can mis-serialize (color-mix / fade-to-transparent), and
-	// the rich face isn't PDF/PPTX-clean anyway. `.lattice-exporting` flips every
+	// the rich face isn't PDF/PPTX-clean anyway. `.feybon-exporting` flips every
 	// finish slot to its opaque mirror (base.finish.css). It must sit ON the section:
 	// html-to-image clones the section + its descendants only (NOT its ancestors), so
 	// a root-only class would be dropped in the clone. Removed in the finally.
-	const hadExporting = section.classList.contains('lattice-exporting');
-	if (!hadExporting && face === 'export') section.classList.add('lattice-exporting');
+	const hadExporting = section.classList.contains('feybon-exporting');
+	if (!hadExporting && face === 'export') section.classList.add('feybon-exporting');
 	// SQUARE THE CORNER when this target cannot hold it. A rounded corner is a HOLE —
 	// the slide stops painting and whatever is behind shows through — so it only reads
 	// as a corner in an artifact that can carry "nothing". A `.pdf` page is paper; a
@@ -1540,7 +1540,7 @@ export async function withCaptureFixups(section, capture, pixelRatioOverride, co
 	//                    and `section.slide-corners-rounded` sets it alongside the clip. The
 	//                    capture frame's own chrome once added a 6px of its own on every
 	//                    section (deck-preview.js); it no longer does — the preview frames
-	//                    slides with the shared slide frame on `.lattice`, which a capture
+	//                    slides with the shared slide frame on `.feybon`, which a capture
 	//                    of one section never paints (lib/core/slide-frame.mjs). The zero
 	//                    below is now a guard, not a fix. A bare `borderRadius:'0'` in
 	//                    captureOptions could never clear the real clip, which is how the
@@ -1577,7 +1577,7 @@ export async function withCaptureFixups(section, capture, pixelRatioOverride, co
 		// exported artifact never carries it, whatever the capture frame's host scale said.
 		section.style.setProperty('--slide-edge-k', '0');
 		// Defeat the preview's lazy-render gates (content-visibility virtualization +
-		// the `.lattice` visibility reveal) so html-to-image rasterizes a laid-out,
+		// the `.feybon` visibility reveal) so html-to-image rasterizes a laid-out,
 		// painted slide even when the preview was never shown (phone Edit-tab export).
 		restoreVisibility = forceSectionVisibleForCapture(section);
 		// Last, so it sees the section's final computed style (the ribbon repaint above included).
@@ -1588,7 +1588,7 @@ export async function withCaptureFixups(section, capture, pixelRatioOverride, co
 	} finally {
 		restoreWeb();
 		restoreVisibility();
-		if (!hadExporting) section.classList.remove('lattice-exporting');
+		if (!hadExporting) section.classList.remove('feybon-exporting');
 		if (hadRounded) section.classList.add('slide-corners-rounded');
 		if (!keepRound) section.style.borderRadius = prevRadius;
 		section.style.removeProperty('--slide-edge-k');
@@ -1944,8 +1944,8 @@ function pdfPageGeom(boxW, boxH) {
 function pdfProps(name, meta, slideCount) {
 	const { eng, summary, keywords } = provenance(meta, slideCount);
 	// The author is the deck's `author:` or nobody, as in the CLI's PDF: the program is the file's Creator, not its author.
-	// (It wrote "Lattice Studio" here before the deck could name one.)
-	return { title: (name || 'deck').trim(), subject: summary, author: meta?.author || '', keywords, creator: `Lattice · ${eng}` };
+	// (It wrote "Feybon Studio" here before the deck could name one.)
+	return { title: (name || 'deck').trim(), subject: summary, author: meta?.author || '', keywords, creator: `Feybon · ${eng}` };
 }
 
 function canUsePdfWorker() {
@@ -2359,7 +2359,7 @@ export async function buildHandoutPdf(render, name, onStatus, meta, opts) {
 			const roleText = role === 'label' ? text.toUpperCase() : text;
 			const chain = [];
 			for (const [k, fam] of fams.entries()) {
-				// The first family at the role's weight; a fallback family (Lattice Symbols ships in several files, each for its
+				// The first family at the role's weight; a fallback family (Feybon Symbols ships in several files, each for its
 				// own characters) in every file it has, so each symbol finds the file that draws it.
 				const files = k === 0 ? [pickFace(faces, fam, wt, false)].filter(Boolean) : faces.filter((f) => f.fam.toLowerCase() === fam.toLowerCase() && f.st === 'normal');
 				for (const face of files) {
@@ -2437,7 +2437,7 @@ async function buildPdfBlob(render, name, onStatus, meta, opts, log) {
 			try {
 				return await buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, annotations, log, opts?.images, opts?.fonts);
 			} catch (e) {
-				console.warn('[lattice-export] shared PDF writer failed (' + (e?.message || e) + ') — falling back to one photo per page.');
+				console.warn('[feybon-export] shared PDF writer failed (' + (e?.message || e) + ') — falling back to one photo per page.');
 			}
 		}
 		if (canUsePdfWorker()) {
@@ -2445,7 +2445,7 @@ async function buildPdfBlob(render, name, onStatus, meta, opts, log) {
 				return await buildPdfBlobViaWorker(sections, fontEmbedCSS, name, onStatus, meta, pageFormat, annotations, log);
 			} catch (e) {
 				// The deck must never be lost to the fast lane — rebuild on-thread.
-				console.warn('[lattice-export] PDF worker failed (' + (e?.message || e) + ') — falling back to the main-thread build.');
+				console.warn('[feybon-export] PDF worker failed (' + (e?.message || e) + ') — falling back to the main-thread build.');
 			}
 		}
 		return await buildPdfBlobOnMainThread(sections, fontEmbedCSS, name, onStatus, meta, pageFormat, annotations, log);
@@ -2559,8 +2559,8 @@ async function buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, 
 	);
 	const withSlide = (section, fn) => {
 		const restore = forceSectionVisibleForCapture(section);
-		const had = section.classList.contains('lattice-exporting');
-		if (!had) section.classList.add('lattice-exporting');
+		const had = section.classList.contains('feybon-exporting');
+		if (!had) section.classList.add('feybon-exporting');
 		// The FIT agent scales each section to its pane with an inline transform. The camera
 		// undoes it (captureOptions: transform:none); the reader measures the live layout, so
 		// it must see the slide at its own size too, or every word and the page itself come out
@@ -2569,7 +2569,7 @@ async function buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, 
 		section.style.transform = 'none';
 		section.style.transformOrigin = '';
 		section.style.marginBottom = '0';
-		// The FIT agent also clamps `.lattice` to the SCALED filmstrip's height and clips it.
+		// The FIT agent also clamps `.feybon` to the SCALED filmstrip's height and clips it.
 		// Unscaled, the slide reaches past that clip, where every paint-over hit-test either
 		// finds nothing (outside the viewport) or finds the page beneath (clipped): lift it.
 		const strip = section.parentElement;
@@ -2593,7 +2593,7 @@ async function buildPdfBlobShared(sections, fontEmbedCSS, name, onStatus, meta, 
 			section.style.transform = fit.transform;
 			section.style.transformOrigin = fit.origin;
 			section.style.marginBottom = fit.mb;
-			if (!had) section.classList.remove('lattice-exporting');
+			if (!had) section.classList.remove('feybon-exporting');
 			restore();
 		}
 	};
@@ -2652,12 +2652,12 @@ export async function renderPdfBlob(render, name, onStatus, meta, opts) {
 	// instead. Silent would be worse either way: it would ship a deck with a hole in it
 	// and nothing anywhere would have mentioned it.
 	const reason = missingImageReason(log);
-	if (reason) console.warn(`[lattice-export] ${reason}`);
+	if (reason) console.warn(`[feybon-export] ${reason}`);
 	return blob;
 }
 
 /**
- * "Re-openable in Lattice": put the deck's `.lattice` inside the finished file
+ * "Re-openable in Feybon": put the deck's `.feybon` inside the finished file
  * (embedded-source.ts). ONE step after the build, not one per lane — the PDF has three
  * writers (shared, worker, main thread) and the PowerPoint two, and a payload threaded
  * through each would be five places for one to be forgotten. Runs only when the author
@@ -2672,7 +2672,7 @@ async function withEmbeddedSource(blob, kind, payload, onStatus) {
 
 /** `opts.pageFormat`: 'png' (default, lossless) or 'jpeg' (faster, smaller —
  *  the Studio Workspace › General preference rides in here). `opts.embedSource`: the
- *  `.lattice` bytes to carry when the author chose "Re-openable in Lattice". */
+ *  `.feybon` bytes to carry when the author chose "Re-openable in Feybon". */
 export async function exportPdf(render, name, onStatus, meta, opts) {
 	if (onStatus) onStatus('Preparing PDF…');
 	const log = createImageFailureLog();
@@ -2759,7 +2759,7 @@ async function buildPptxViaWorker(sections, fontEmbedCSS, { size, props }, altTe
 	}
 }
 
-/** `opts.embedSource`: the `.lattice` bytes to carry, as for `exportPdf`. */
+/** `opts.embedSource`: the `.feybon` bytes to carry, as for `exportPdf`. */
 export async function exportPptx(render, name, onStatus, meta, opts) {
 	const images = opts?.images || null;
 	if (onStatus) onStatus('Preparing PowerPoint…');
@@ -2788,7 +2788,7 @@ export async function exportPptx(render, name, onStatus, meta, opts) {
 	const { eng, summary } = provenance(meta, sections.length);
 	// The author is the deck's own `author:` line, or none: the program is the file's Application, not its author.
 	const author = meta?.author || '';
-	const props = { title: (name || 'deck').trim(), subject: summary, ...(author ? { author } : {}), company: `Lattice · ${eng}` };
+	const props = { title: (name || 'deck').trim(), subject: summary, ...(author ? { author } : {}), company: `Feybon · ${eng}` };
 	// The deck's @size geometry, in px. Calco's writer sets the slide aspect from it (`pptxPageSize`): 16:9 is
 	// PowerPoint's wide slide, and a portrait or square deck keeps its aspect, so the picture full-bleeds.
 	const { w: width, h: height } = slideGeom(sections[0]);
@@ -2803,7 +2803,7 @@ export async function exportPptx(render, name, onStatus, meta, opts) {
 			return missingImageReason(log);
 		} catch (e) {
 			// The deck must never be lost to the fast lane — rebuild on this thread.
-			console.warn('[lattice-export] PPTX worker failed (' + (e?.message || e) + ') — falling back to the main-thread build.');
+			console.warn('[feybon-export] PPTX worker failed (' + (e?.message || e) + ') — falling back to the main-thread build.');
 		}
 	}
 	const [{ writePptx }, { readLinks }, { default: JSZip }] = await Promise.all([import('@/lib/calco/pptx'), import('@/lib/calco/reader'), import('jszip')]);
@@ -2855,7 +2855,7 @@ const OFFICE = {
 
 /**
  * Export through Calco. `format` is 'odp' or 'pptx'; `opts.editable` turns every paragraph
- * into a text box; `opts.embedSource` (PowerPoint only) carries the `.lattice`.
+ * into a text box; `opts.embedSource` (PowerPoint only) carries the `.feybon`.
  */
 export async function exportOffice(format, render, name, onStatus, meta, opts) {
 	const images = opts?.images || null;
@@ -2978,7 +2978,7 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 		}
 		const { eng, summary } = provenance(meta, sections.length);
 		const { w, h } = slideGeom(sections[0]);
-		const deck = { width: w, height: h, slides, ...(backgrounds?.length ? { backgrounds } : {}), ...(theme ? { theme } : {}), title: (name || 'deck').trim(), subject: summary, ...(meta?.author ? { author: meta.author } : {}), company: `Lattice · ${eng}` };
+		const deck = { width: w, height: h, slides, ...(backgrounds?.length ? { backgrounds } : {}), ...(theme ? { theme } : {}), title: (name || 'deck').trim(), subject: summary, ...(meta?.author ? { author: meta.author } : {}), company: `Feybon · ${eng}` };
 		if (editable) {
 			if (onStatus) onStatus('Embedding fonts…', { current: sections.length, total: sections.length });
 			const { calcoFontHost } = await import('./calco-font-host.js');
@@ -3089,7 +3089,7 @@ const CLEAN_SVG_LAYOUTS = SVG_CHART_LAYOUTS;
 // chart" entry. See the note above `CLEAN_SVG_LAYOUTS` and
 // engineering/decisions/2026-09-13-projected-rosters.md.
 export function activeChartSection(frame) {
-	const sec = frame?.contentDocument?.querySelector('.lattice > section.db-active');
+	const sec = frame?.contentDocument?.querySelector('.feybon > section.db-active');
 	return sec?.classList.contains('chart-frame') ? sec : null;
 }
 
@@ -3156,7 +3156,7 @@ export async function exportChart(render, activeIndex, name, onStatus) {
 	try {
 		const doc = frame.contentDocument;
 		const win = frame.contentWindow;
-		const sec = doc.querySelectorAll('.lattice>section')[activeIndex];
+		const sec = doc.querySelectorAll('.feybon>section')[activeIndex];
 		if (!sec?.classList.contains('chart-frame')) throw new Error('Put the cursor in a slide that has a chart.');
 		const svg = CLEAN_SVG_LAYOUTS.some((c) => sec.classList.contains(c)) ? sec.querySelector('svg[viewBox]') : null;
 		if (svg) {
@@ -3293,7 +3293,7 @@ export async function exportImageSet(render, name, opts, onStatus, svgRender, me
 					// bake's wrapper and the browser pass's container alike
 					// (lib/plugins/mermaid/mermaid.bake.js, mermaid.hydrate.js) — so the Studio
 					// extracts the same diagrams the CLI does. (An error box has no marker.)
-					sec.querySelectorAll('[data-lattice-figure] svg').forEach((s) => { targets.push([s, 'diagram', null]); });
+					sec.querySelectorAll('[data-feybon-figure] svg').forEach((s) => { targets.push([s, 'diagram', null]); });
 					// Single-sourced with the CLI via the kernel (core.KEYED_CHART_LAYOUTS) so the two
 					// surfaces can't drift on which sections yield a standalone chart / its chartType.
 					if (sec.classList.contains('chart-frame') && core.KEYED_CHART_LAYOUTS.some((c) => sec.classList.contains(c))) {

@@ -487,7 +487,7 @@ export async function runWithCodePackages<R extends { html: string }>(door: Door
 		const key = fenceKey(c, p.sha256);
 		const html = sections.get(key);
 		if (!onPage.has(key) || !html) continue;
-		sections.set(key, html.replace('<div data-lattice-plugin="', `<div data-lattice-wait-key="${waits.waitKey(p.sha256.slice(0, 16), c.body)}" data-lattice-plugin="`));
+		sections.set(key, html.replace('<div data-feybon-plugin="', `<div data-feybon-wait-key="${waits.waitKey(p.sha256.slice(0, 16), c.body)}" data-feybon-plugin="`));
 	}
 	if (handed !== null) {
 		const hidden = new Set<string>();

@@ -21,7 +21,7 @@ type Check = (body: string, ctx: { draw: ((job: Record<string, unknown>) => Prom
 function drawFor(kind: string): ((job: Record<string, unknown>) => Promise<string>) | null {
 	if (typeof window === 'undefined') return null;
 	installPreviewDrawHost(window);
-	const h = (window as { __latticeDrawHost?: DrawHost }).__latticeDrawHost;
+	const h = (window as { __feybonDrawHost?: DrawHost }).__feybonDrawHost;
 	// Before a page has recorded the engine's address the frame cannot open, and that failure would switch the kind off for the whole session.
 	if (!engineBase()) return null;
 	if (!h || !Array.isArray(h.kinds) || !h.kinds.includes(kind)) return null;

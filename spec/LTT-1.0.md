@@ -1,4 +1,4 @@
-# The Lattice Timing Track (LTT) — spec 1.0
+# The Feybon Timing Track (LTT) — spec 1.0
 
 <!-- spec-parts
 schema: docs/src/lib/battuta/ltt.schema.json
@@ -9,15 +9,15 @@ tests: docs/src/lib/battuta/conformance/ test/unit/export/ltt-validate-conforman
 **Version:** 1.0 · **Status:** Ratified · **Date:** 2026-10-08 · **Owner:** @saden1 ·
 **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (this document and its
 conformance fixtures; the reference implementation `@laticent/battuta` is Apache-2.0) ·
-**Follows:** [How the Lattice specs version and extend](./EXTENDING-1.0.md)
+**Follows:** [How the Feybon specs version and extend](./EXTENDING-1.0.md)
 
 Every change to this spec's meaning (a new field, a new layer, a new version) MUST have the
 owner's sign-off. The reasoning behind the format is in
-[`2026-09-24-lattice-timing-track.md`](../engineering/decisions/2026-09-24-lattice-timing-track.md).
+[`2026-09-24-feybon-timing-track.md`](../engineering/decisions/2026-09-24-feybon-timing-track.md).
 This page is the contract.
 
 An LTT file says **when each word of a narration is spoken**, for a deck or a
-tour, in one JSON shape that every Lattice surface reads the same way. A file is
+tour, in one JSON shape that every Feybon surface reads the same way. A file is
 named `*.ltt.json`.
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
@@ -80,7 +80,7 @@ MUST NOT carry the tour inputs, and a tour MUST NOT carry `deckPace`.
 
 A producer MUST change `engine` whenever its timing engine could time some text
 differently, so a file timed by an older engine reads as stale (§9).
-*Informative:* Lattice's value is a hash of its timing engine's source code,
+*Informative:* Feybon's value is a hash of its timing engine's source code,
 published as `ENGINE_HASH` in `@laticent/cadenza`.
 
 **Emphasis goes with the text, not in `inputs`.** Emphasis spans change a
@@ -121,7 +121,7 @@ Each segment MUST have a unique `id`, a `kind` and an `at`.
 - **`tail`** is the breath the player holds after a slide's last cue, before
   it advances. The track ends at the end of its last cue, so this is the one part
   of a slide's length the track cannot carry. *Informative:* how long a tail is
-  is the producer's choice. Lattice's deck producer writes the larger of the last
+  is the producer's choice. Feybon's deck producer writes the larger of the last
   sentence's own breath and the deck pace's leave beat (400, 700 or 1,100 ms for
   `brisk`, `natural` and `deliberate`), so a closing line lands before the next
   slide appears; a weighted closing line keeps its emphasis hold on top of that.
@@ -259,7 +259,7 @@ So a reader of any 1.x MUST read every 1.y file, ignoring the fields it does not
 know outside the core, and MUST refuse a file whose major version it does not
 know. A writer MUST write the version it implements.
 
-These are the rules every Lattice spec follows ([EXTENDING §5–§7](./EXTENDING-1.0.md)). A field a producer adds
+These are the rules every Feybon spec follows ([EXTENDING §5–§7](./EXTENDING-1.0.md)). A field a producer adds
 outside the core MUST carry its producer's prefix (`acme.note`), so it cannot collide with a later minor's field. The
 shared cases are in `docs/src/lib/battuta/conformance/validate/`: each holds a file,
 whether a 1.x reader accepts it, and the problem it reports.
@@ -292,9 +292,9 @@ below, or a `data:` URI carried in place. A player MUST play nothing for any oth
 the export is self-contained and offline.
 
 The packed LTT MUST ride in one inert block,
-`<script type="application/lattice+ltt" data-lp-ltt>`, with every `<` written as
+`<script type="application/feybon+ltt" data-lp-ltt>`, with every `<` written as
 `\u003c`. The clip bytes MUST NOT ride in it: each slide with audio MUST get its own
-`<script type="application/lattice+audio" data-lp-audio="<n>">`, a JSON array of
+`<script type="application/feybon+audio" data-lp-audio="<n>">`, a JSON array of
 `data:` URIs, where `n` is the slide's 0-based index. A clip's `src` in the LTT
 MUST name its place there as the fragment `#lp-audio/<n>/<k>`: entry `k` of block
 `n`. The split exists because a viewer pays for what is parsed. The LTT is a few
@@ -482,7 +482,7 @@ first frame at or after its timeline start, or when narration has not finished.
 A deck or a tour can export to video, as the user chooses, as either can export to a player. The same guarantees
 hold for each; a tour's video MUST show its actions as the tour's player plays them.
 
-*Informative:* Lattice's `lattice video` is the reference capture; how it works
+*Informative:* Feybon's `feybon video` is the reference capture; how it works
 is in `engineering/pipeline.md` §6, and its encoder, muxer and frame rate are
 recorded in
 [`2026-09-25-video-export.md`](../engineering/decisions/2026-09-25-video-export.md).
@@ -504,4 +504,4 @@ section adds none.
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 | 2026-11-27 | First published version. Records: `engineering/decisions/2026-09-24-lattice-timing-track.md`, `engineering/decisions/2026-10-08-library-trio-before-publish.md`, `engineering/decisions/2026-11-27-specs-1-0.md`. |
+| 1.0 | 2026-11-27 | First published version. Records: `engineering/decisions/2026-09-24-feybon-timing-track.md`, `engineering/decisions/2026-10-08-library-trio-before-publish.md`, `engineering/decisions/2026-11-27-specs-1-0.md`. |

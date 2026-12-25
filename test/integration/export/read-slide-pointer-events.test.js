@@ -33,9 +33,9 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 let browser;
 let page;
 let bundle;
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-pe-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-pe-'));
 before(async () => {
-  bundle = require('esbuild').buildSync({ entryPoints: [READER], bundle: true, format: 'iife', globalName: 'LatticeReadSlide', platform: 'browser', write: false, logLevel: 'silent' }).outputFiles[0].text;
+  bundle = require('esbuild').buildSync({ entryPoints: [READER], bundle: true, format: 'iife', globalName: 'FeybonReadSlide', platform: 'browser', write: false, logLevel: 'silent' }).outputFiles[0].text;
   browser = await puppeteer.launch({ executablePath: resolveChrome?.() || process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--allow-file-access-from-files'] });
   page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 720 });
@@ -58,7 +58,7 @@ async function read(inner) {
   await page.addScriptTag({ content: bundle });
   return page.evaluate(() => {
     const s = document.querySelector('section');
-    const r = window.LatticeReadSlide.readSlide(s);
+    const r = window.FeybonReadSlide.readSlide(s);
     const img = s.querySelector('img');
     return {
       images: r.images.length,

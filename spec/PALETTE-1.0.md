@@ -1,4 +1,4 @@
-# The Lattice palette contract — spec 1.0
+# The Feybon palette contract — spec 1.0
 
 <!-- spec-parts
 schema: palettes/theme.schema.json
@@ -6,14 +6,14 @@ reference: lib/palette/gate.js lib/palette/derive.js lib/tokens/contracts.js
 tests: spec/conformance/palette/ tools/palette-conformance.js
 -->
 
-**Version:** 1.0 · **Status:** Draft, for the owner's ratification at Lattice 1.0 · **Date:** 2026-12-05 · **Owner:** @saden1 ·
+**Version:** 1.0 · **Status:** Draft, for the owner's ratification at Feybon 1.0 · **Date:** 2026-12-05 · **Owner:** @saden1 ·
 **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (this document and its shared test cases)
 
-A **palette** is the set of colors a deck renders in. Lattice's layouts never name a color: every color
+A **palette** is the set of colors a deck renders in. Feybon's layouts never name a color: every color
 they paint is a CSS custom property, a **token**, such as `--accent` or `--cat-3-pale`. A palette
 supplies the tokens, so one deck can be restyled by changing one line. This spec says what a
 palette file holds, which tokens it declares, and what a reader refuses, so another tool
-can write a palette Lattice renders, or render a deck in a Lattice palette.
+can write a palette Feybon renders, or render a deck in a Feybon palette.
 
 The token names below change only with a version of this spec.
 

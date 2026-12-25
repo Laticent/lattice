@@ -344,10 +344,10 @@ describe('chunkTraits', () => {
 		expect(chunkTraits('player-core.generated.Ab12.js', 'export const x = 1;')).toMatchObject({ frame: false, shellFramed: false });
 	});
 	it('marks a chunk that names either shell file, so its page may frame its own origin', () => {
-		expect(chunkTraits('a.js', 'u("lattice-sandbox.html")').shell).toBe(true);
-		expect(chunkTraits('a.js', 'u("lattice-player-frame.html")').shell).toBe(true);
-		expect(chunkTraits('a.js', 'u("lattice-image-fetch.html")').shell).toBe(true);
-		expect(chunkTraits('a.js', 'u("lattice-runtime.js")').shell).toBe(false);
+		expect(chunkTraits('a.js', 'u("feybon-sandbox.html")').shell).toBe(true);
+		expect(chunkTraits('a.js', 'u("feybon-player-frame.html")').shell).toBe(true);
+		expect(chunkTraits('a.js', 'u("feybon-image-fetch.html")').shell).toBe(true);
+		expect(chunkTraits('a.js', 'u("feybon-runtime.js")').shell).toBe(false);
 	});
 	it('reads evaluation, by text and by chunk name, and outside origins', () => {
 		expect(chunkTraits('a.js', 'new Function("x")').evals).toBe(true);

@@ -453,7 +453,7 @@ component-shape knowledge sits just outside it. `CLIP_CELL_SELECTOR =
 imported by `collections.js:309` and baked into the item selector
 (`collections.js:310-314`, `ITEM_SELECTOR`), and the driver keys overflow
 eligibility off strategy-name lists (`STRUCTURAL_CAROUSEL_NAMES` /
-`PAGINATOR_CAROUSEL_NAMES` in the generated `lattice-emulator.js` — line numbers
+`PAGINATOR_CAROUSEL_NAMES` in the generated `feybon-emulator.js` — line numbers
 omitted as it is a generated file). "The kernel
 is generic" is true of `partitionAxis`/`countAxis`/`SPLITTABLE`; it is not true of
 the whole split pipeline.
@@ -462,7 +462,7 @@ the whole split pipeline.
 
 **(a) The DATA is hand-declared.** A layout participates by authoring
 `capacity.axis` and/or `split` in its manifest; the driver enrolls it only if
-`axis || m.split` (the `SPLIT_CAP` map build in the generated `lattice-emulator.js`). A layout that declares neither
+`axis || m.split` (the `SPLIT_CAP` map build in the generated `feybon-emulator.js`). A layout that declares neither
 falls to the ring. This *opt-in* is the owner's target ("why declare?"), and §3–§4
 answer it honestly.
 
@@ -488,10 +488,10 @@ not carry. The trio enumerated them from shipping code. Each is a dimension
 | # | Dimension | The declaration that carries it | Why structure can't supply it |
 |---|---|---|---|
 | a | **Pagination axis** (`item` vs `row`) | `capacity.axis` / `split.axis` | `glossary` slot is `ul > li` but it splits on `row` — a runtime transform turns the list into a table; its manifest states *"the row axis is not measurable at authoring time"* (`auto-split.js:230` handles exactly this). Render-shape ≠ authoring-shape. |
-| b | **Is this collection a split seam?** | declaring `capacity.axis` and/or `split` at all (the `axis \|\| m.split` opt-in that enrolls a layout into the derived `SPLIT_CAP` registry in the generated `lattice-emulator.js`) | ≈20 layouts carry a `ul`/`table` slot that must NOT paginate — `big-number`, `funnel`, `piechart`, `citation-card`, `radar`, `map`, … Their list is incidental (a caption, a data legend). The opt-in declaration *is* the discriminator. |
+| b | **Is this collection a split seam?** | declaring `capacity.axis` and/or `split` at all (the `axis \|\| m.split` opt-in that enrolls a layout into the derived `SPLIT_CAP` registry in the generated `feybon-emulator.js`) | ≈20 layouts carry a `ul`/`table` slot that must NOT paginate — `big-number`, `funnel`, `piechart`, `citation-card`, `radar`, `map`, … Their list is incidental (a caption, a data legend). The opt-in declaration *is* the discriminator. |
 | c | **Read-across vs stackable** | `split.strategy` presence | The genuine irreducible bit. Real collision: `split-panel` (`panel`/`structure`, read-across, `feature-cover`) vs `policy-recommendation` (`panel`/`structure`, stackable, `capacity.axis:item`) — identical `form` AND `substance`, opposite split treatment. |
 | d | **~~Accent cover vs bare partition~~ — RESOLVED (§0a)** | ~~`cover-paginate` vs none~~ → now a **universal rule: cover always** | **No longer a per-layout dimension.** The owner ruled every split gets a cover (§0a), so this constant leaves the vector — which shrinks from six to five. (Historically: stackable split two ways — bare `partitionAxis` vs accent `cover-paginate`; that difference is now unified to always-cover.) |
-| e | **Overflow-reshape move** | `WIDTH_REDUCING_STRATEGIES` membership | `{cover-code, cover-sides, cover-cards}` are width-reducers (actionable on *any* overflow); the rest paginate vertically (actionable on vertical overflow only). This cuts *across* read-across and, per the `WIDTH_REDUCING_STRATEGIES` set + its rationale comment in the generated `lattice-emulator.js`, is what stopped a wide `compare-table`/`obligation-matrix` row-splitting futilely and ballooning the deck (**bugs #499/#500**). |
+| e | **Overflow-reshape move** | `WIDTH_REDUCING_STRATEGIES` membership | `{cover-code, cover-sides, cover-cards}` are width-reducers (actionable on *any* overflow); the rest paginate vertically (actionable on vertical overflow only). This cuts *across* read-across and, per the `WIDTH_REDUCING_STRATEGIES` set + its rationale comment in the generated `feybon-emulator.js`, is what stopped a wide `compare-table`/`obligation-matrix` row-splitting futilely and ballooning the deck (**bugs #499/#500**). |
 | f | **Per-page pacing** | `split.perPage` | Authored intent: `decision.perPage:1` (one justification per slide — editorial), `glossary:8` (dense), `statute-stack:2`. The measured pass only *densifies* toward a cap (`per = min(manifestPer, ratioBased)`, `carousel.js:353`); it cannot recover the seed. |
 
 **Consequence for "why declare?":** the declarations are not hand-crafted *layout*
@@ -650,7 +650,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
    `build:check`, so a later DOM refactor that drifts a *default* fails CI —
    parity-at-migration is necessary but not sufficient.
    **☑ BUILT (P-envelope, ahead of its P2 slot).** `lib/core/split-facts.js` resolves the
-   facts (mirroring `lattice-emulator.js`'s SPLIT_CAP, so the oracle describes what the
+   facts (mirroring `feybon-emulator.js`'s SPLIT_CAP, so the oracle describes what the
    engine really does — including that an axis has THREE declaration sites and that an
    `adapt.capacity` axis is a live opt-in, not an estimate); `test/oracle/split-oracle.json`
    is the blessed record; `checkSplitOracle` gates it in `build:check`; `npm run
@@ -724,7 +724,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
    23.7px at `4K`** — a 4.5× spread on one design, with an 8px floor silently passing it at one
    preset. As a fraction, `hd` and `4K` agree exactly. 1% is a legibility judgment (~2mm on a
    laptop-sized slide, ~2cm projected), not a number fitted to the catalog.
-   (Measure the same way if you re-calibrate: through `node lattice-emulator.js`, not by loading
+   (Measure the same way if you re-calibrate: through `node feybon-emulator.js`, not by loading
    the exported HTML in a bare browser — a figure's box, and so its scaled text, depends on the
    viewport, so a bare page load reports different numbers for the same slide.)
    **It fires on shipped output, and that is the finding, not a false positive** — eight gallery
@@ -744,7 +744,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
    common diagram type there is. They now come back `unmeasured` and get their own
    `ⓘ TYPE FLOOR NOT MEASURED` line. The figures above are therefore a measurement of the part of
    the catalog this probe can see, which is stated rather than implied (HARD RULE #23).
-   **Re-measure the same way** if you re-calibrate: render through `node lattice-emulator.js` AND
+   **Re-measure the same way** if you re-calibrate: render through `node feybon-emulator.js` AND
    read the result at the deck's own slide canvas, which is the viewport the emulator sets. A bare
    page load at another size reports different numbers for the same slide — that mistake is how the
    first published version of this table shipped values that did not reproduce.
@@ -762,7 +762,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
    duplicates today). A gate asserts every split run **with a masthead** begins with
    exactly one cover and carries ≤1 closing. (FM-2.)
    **☑ GATE MADE REAL (P-envelope).** The mechanism shipped, but the gate this rule
-   demands was HOLLOW: it keyed on the CLASS `lat-split-cover`, which only the plain path
+   demands was HOLLOW: it keyed on the CLASS `fey-split-cover`, which only the plain path
    and `cover-paginate`/`cover-cards` emit. The per-layout strategies emit their own
    (`split-panel-cover`, `list-tabular-cover`, `decision-cover`, `compare-code-cover`), so
    `covers.length` was 0, the `<= 1` assertion passed trivially, and the ordering checks
@@ -809,7 +809,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     because the measured loop runs in the same invocation, right after a real render.
     **What "defer" did and did not mean — and how the question was settled.** It moved WHERE
     the cut was made, not whether one happened. The deferred ordinals entered the FIRST measured
-    pass as candidates (`lattice-emulator.js`, `DEFERRED_BY_COUNT`), so a slide over
+    pass as candidates (`feybon-emulator.js`, `DEFERRED_BY_COUNT`), so a slide over
     `capacity.hard` that nevertheless FIT was still cut. That was deliberate at the time:
     `lint:deck`'s `capacity-autosplit` advisory promised the author "auto-split will divide this
     into 2 pages of 4", and a deferral that dropped the count signal would have made the advisory
@@ -912,9 +912,9 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     render — a 5-tier `authority-chain` cut 3/2 on pass 1 and re-cut 2/1 on pass 2 carried
     "governs ↓ Case law" on two pages, one naming a tier that was no longer its neighbor.
     Two silent-no-op traps found by LOOKING at the render, not by a test: `SPLIT_CAP`
-    (lattice-emulator.js) projects a hand-listed whitelist of capacity fields, so
+    (feybon-emulator.js) projects a hand-listed whitelist of capacity fields, so
     `capacity.relationship` never reached the kernel; and resolving a run's contract from its
-    FIRST member reads the accent COVER, whose class is swapped to `content lat-split-cover form`
+    FIRST member reads the accent COVER, whose class is swapped to `content fey-split-cover form`
     — and `content` carries a capacity contract of its own, so the lookup found the wrong
     layout and every signal vanished. It resolves from a BODY page now.
     Atomizing also exposed what §0b predicted about the members themselves: the generic
@@ -1016,7 +1016,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   3. **A member renders identically on every page of the run.** The real ugliness was not
      the uneven count — it was that collections DISTRIBUTE their members to fill the stage
      (`checklist.styles.css` spreads rows; `cards-grid` uses `align-content:stretch`), so a
-     page holding fewer members rendered each one visibly larger. On a `lat-split-native`
+     page holding fewer members rendered each one visibly larger. On a `fey-split-native`
      page members now keep their natural height and pack from the top; the last page simply
      carries trailing air. Pacing evens the COUNT, this evens the SIZE — and without it a
      balanced 5/5/4 would still have shown one page of taller rows.
@@ -1075,7 +1075,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     one) → insight page, never sharing.
   - **A second-order defect this created and fixed in the same pass:** re-splitting an
     already-noted body page (the measured loop's later passes) fed `partitionAxis` a page
-    whose injected `.lat-split-note` div was now baked into its trailing HTML,
+    whose injected `.fey-split-note` div was now baked into its trailing HTML,
     which `partitionAxis` then repeated onto every new piece — reopening the exact FM-2
     duplication this whole feature exists to kill, one level down. Fixed with
     `partitionKeepingNote` (split-envelope.js): strip an existing note before a re-split,
@@ -1092,11 +1092,11 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   **A second independent checker pass on the insight/note split (HARD RULE #25) confirmed
   five defects, all fixed before this landed:**
   - **The insight page's size rule lost the cascade on 13 of the 15 enrolled layouts.**
-    `section.form.lat-split-insight > .cell-stage > blockquote p` measured (0,4,3); the base
+    `section.form.fey-split-insight > .cell-stage > blockquote p` measured (0,4,3); the base
     KEY INSIGHT rule two hundred lines above carries seven `:not()` clauses + `.cell-stage` —
     (0,9,3) — so the blockquote rendered at `--fs-body`, never reaching `--fs-emphasis`, on
     every layout except `inventory`/`policy-recommendation` (which that rule already
-    excludes). Fixed by repeating `.lat-split-insight` five times and `.cell-stage`/`.form`
+    excludes). Fixed by repeating `.fey-split-insight` five times and `.cell-stage`/`.form`
     twice on the size rule — nine class-level units, a full unit of headroom, not a bare tie
     a future `:not()` there could flip back (`CSS.getMatchedStylesForNode` on a real render).
   - **The ANNOTATION guard on the em-only note left a gap.** Excluding ANNOTATION's 16
@@ -1106,7 +1106,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     plain note beside it: 43.5px vs 37px on a real render. Fixed with a third rule scoped to
     exactly the layouts ANNOTATION does not cover.
   - **A wrapper div broke layout-owned styling (HARD RULE #18, self-inflicted).**
-    Marking the note by wrapping it in a fresh `<div class="lat-split-note">` broke any
+    Marking the note by wrapping it in a fresh `<div class="fey-split-note">` broke any
     direct-child selector keyed on the note's own element — `section.stats > .cell-stage >
     p { text-align: center }` no longer matched `.cell-stage > wrapper > p`. Fixed by having
     `markNote` add the class to the note's OWN top-level element instead of wrapping it.
@@ -1118,13 +1118,13 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   All five were CSS/structural — none had a test asserting the real cascade OUTCOME (only
   the generated HTML string), so a sixth was found writing the test that closed that gap:
   - **The raw-note rule's fallback selector also matched the wrapped, combined case.**
-    `.cell-stage > .lat-split-note > p` (Rule 1, meant for the rare multi-element wrapper)
-    also matches a single `<div class="below-note lat-split-note">`'s own child `<p>` —
+    `.cell-stage > .fey-split-note > p` (Rule 1, meant for the rare multi-element wrapper)
+    also matches a single `<div class="below-note fey-split-note">`'s own child `<p>` —
     the common case, since `markNote` marks that div directly rather than wrapping it. At
     (0,5,2) it out-specifies ANNOTATION's (0,3,3), so every wrapped note — including an
     em-only one on an ANNOTATION layout — got forced to `--fs-body-compact` regardless of
     layout (16.8px vs ANNOTATION's 14.04px on `cards-grid`, real render). Fixed by scoping
-    Rule 1's fallback to `.lat-split-note:not(.below-note) > p`, restoring the mutual
+    Rule 1's fallback to `.fey-split-note:not(.below-note) > p`, restoring the mutual
     exclusion the ANNOTATION guard depends on.
   - **The re-split "(cont.)" marker could double up** (found alongside it, same root cause
     — a case the new integration test's fixture surfaced by exercising a second measured
@@ -1135,7 +1135,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   A new render-surface test closes the gap that let the first five ship invisibly:
   `test/integration/invariants/split-envelope-css.test.js` drives the real emulator +
   Chromium against a hand-authored fixture carrying the split kernel's own output shape
-  (`_class: <layout> lat-split-insight` / `lat-split-native`, a literal `.lat-split-note`),
+  (`_class: <layout> fey-split-insight` / `fey-split-native`, a literal `.fey-split-note`),
   and asserts the actual computed `font-size`/`text-align` — not the generated HTML string
   (`split-envelope.test.js` already covers that) and not a claim from reading the CSS.
 
@@ -1185,9 +1185,9 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
 
   **The lone-card FILL rule needed its own implementation for this DOM too.** With 1 card per
   page the card must claim the stage (the owner's IMG_3222 ruling), but the universal rule for
-  that is scoped `.lat-split-native > .cell-stage > :is(ul,ol) > li:only-child` and cannot see
+  that is scoped `.fey-split-native > .cell-stage > :is(ul,ol) > li:only-child` and cannot see
   `<div class="ct-cards"> > <article class="ct-card">` — no `.cell-stage`, no list, `article`
-  not `li`. Added as `section.compare-table.lat-split-cards .ct-card:only-child { flex:1 1 auto;
+  not `li`. Added as `section.compare-table.fey-split-cards .ct-card:only-child { flex:1 1 auto;
   justify-content:center }` in **compare-table.styles.css**, not base.modifiers.css, because
   `.ct-card` is a layout-owned class the base layer must not reach into (`justify-content`
   rather than the plain path's `align-content` — same intent, but this card is a column flex
@@ -1227,11 +1227,11 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   extraction `splitEnvelope` uses (HARD RULE #15) — and attaches the results the same way:
   the note is marked (`markNote`) and spliced onto the LAST card page (`injectTrailing`,
   reused as-is — its no-`.cell-stage` fallback already covers this DOM shape, since a
-  `lat-split-cards` page's body is a bare `<div class="ct-cards">`, not a Form `.cell-stage`
+  `fey-split-cards` page's body is a bare `<div class="ct-cards">`, not a Form `.cell-stage`
   cell); a trailing insight blockquote gets its own final page via the newly-factored-out
   `insightPage()` helper (the same construction `splitEnvelope` used inline, extracted so
   BOTH callers share one builder rather than `cover-cards` growing a second one). Needed a
-  parallel `.lat-split-cards` CSS block (base.modifiers.css) mirroring the `.lat-split-native`
+  parallel `.fey-split-cards` CSS block (base.modifiers.css) mirroring the `.fey-split-native`
   note rules exactly — same three-rule split, same `:not(.below-note)` fallback guard the
   native Rule 1 needed (an F11-shaped gap would otherwise reopen here too), since a cards
   page has no `.cell-stage` for the native selectors to match. Demonstrated in
@@ -1239,24 +1239,24 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   Two defects fixed on the way, both on-path (HARD #18): the shared cover read the
   first `<code>` anywhere in the head, so a SUBTITLE (a code-only `<p>` after the title)
   rendered as the mono-caps eyebrow — and `cover-cards` dropped the lede outright; and a
-  split slide's page number was never re-stamped on the real `<span class="lat-pagination">`
+  split slide's page number was never re-stamped on the real `<span class="fey-pagination">`
   (nor at all by the static pass), so every body page of a run showed the first page's
   number.
 
   **Maker-checker (HARD RULE #25) — what the checker changed.** An independent checker
   pass on the diff confirmed four defects and one pre-existing gap; all are folded in:
   - **The re-paginate diverged from the engine's numbering contract.** It advanced its
-    counter only on slides carrying `data-lattice-pagination` and totalled only those,
+    counter only on slides carrying `data-feybon-pagination` and totalled only those,
     where `lib/engine/slides.js` §3 deliberately counts EVERY slide (absolute position,
     whole-deck total) precisely because "incrementing only on paginated slides renumbered
     after a hidden slide and undercounted the total". Since this slice also re-stamps the
-    VISIBLE `.lat-pagination` span, that would have put a wrong number on slides the split
+    VISIBLE `.fey-pagination` span, that would have put a wrong number on slides the split
     never touched, in a deck with any `_paginate: false` slide. `resplitDoc`'s pre-existing
     regex had the same flaw and a unit test pinned it (`[1, 2]`); both are corrected, and
     a real render now reproduces the engine's numbering exactly (hidden ×2 → cover 3,
     bodies 4–6, untouched trailing slide 7, total 7).
   - **The closing page's placement rule lost the cascade where it mattered most.**
-    `section.lat-split-closing > .cell-stage` is (0,2,1), but layouts own their stage
+    `section.fey-split-closing > .cell-stage` is (0,2,1), but layouts own their stage
     placement at (0,3,1) — `section.inventory.cards`, `section.list-steps.timeline`,
     `section.stats > .cell-stage > p` — so an `inventory cards` closing centred its note at
     ~52% of the page (the orphan the rule exists to prevent) and a `stats` closing rendered
@@ -1279,7 +1279,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     carries the run's rail, footer and numbering — and the alternative, an unmarked repeat of
     the title, reads as a new slide, which is worse than a marker that is a shade imprecise.
   - **Logged, not fixed (pre-existing, off-path):** `cover-cards` body pages carry
-    `lat-split-cards` and so sit outside the "already emitted" guard. They re-enter the
+    `fey-split-cards` and so sit outside the "already emitted" guard. They re-enter the
     carousel branch and bail harmlessly (no `<table>` on a transposed cards page), so no
     output differs; widening the guard belongs with P1's carousel work.
 - **P-floor — the viewBox legibility floor + honest ring** (rule 8): measure
@@ -1410,7 +1410,7 @@ cannot: eleven defects, six of them in output a reader would actually see. Every
 was fixed in the same change (HARD RULE #18); none was filed and shipped.
 
 - **Red team** — three that reached the page. (1) In `--print`, five of the six cover
-  classes rendered a **blank sheet**: the de-flood was keyed on the `lat-split-cover`
+  classes rendered a **blank sheet**: the de-flood was keyed on the `fey-split-cover`
   class rather than the role, so the per-layout covers got neither the light panel nor
   their own accent field — `--on-accent` white on white, **1.00:1**, measured. (2) The
   conservation hoist compared stripped TEXT against RAW emitted HTML, so italicising one
@@ -1489,7 +1489,7 @@ not a derived measurement of them.
 
 **The docs-site preview alarms: a check, not a behavior change.** The docs site's live layout
 previews all come from one builder (`docs/src/lib/single-slide-render.ts`), which injects
-`lattice-runtime.js` into each srcdoc frame where the watcher self-boots in AUTHOR mode. So both
+`feybon-runtime.js` into each srcdoc frame where the watcher self-boots in AUTHOR mode. So both
 engine alarms — the red `.overflow` ring and the amber `.illegible` type floor — can paint on a
 page someone is merely browsing. That default is correct for the surfaces where the reader can
 act (the Specimen has an Edit face; the Studio is an editor) and it is the SAME builder, so

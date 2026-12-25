@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · finishes in the PDF"
+header: "Feybon · finishes in the PDF"
 ---
 
 <style>
@@ -25,7 +25,7 @@ A finish's glow and texture reach the PDF as drawing, not as a low-resolution pi
 
 ## The weave stays sharp, and the glow stays smooth.
 
-Zoom in: the lattice is lines, and the glow under it has no blocks or color patches.
+Zoom in: the feybon is lines, and the glow under it has no blocks or color patches.
 
 ---
 

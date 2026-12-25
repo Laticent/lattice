@@ -22,23 +22,23 @@ where     — the gates between load and the first `iframe.live` (mapped 2026-11
             Every one is a same-origin request through docs/public/sw.js `cacheFirst`, which has no timeout either. An inactive
             host (docs/src/components/DeckPreview.tsx:607) fits the state too, and is less likely at 1032 px.
 done when — a failure's message names the gate (panes-probe.js `previewState`, studio-probe.js's first wait: engine loaded, bake, engine.js and
-            lattice.css finished, worker state), the stall is fixed at that gate, and the iPad Studio suite runs 10 times
+            feybon.css finished, worker state), the stall is fixed at that gate, and the iPad Studio suite runs 10 times
             without it.
 evidence  — the two runs above, and a third, earlier stall on the iPhone (dispatch 44880480869, studio-probe.js): 150 s
-            without `window.__latticeRenderMetrics`, which its module sets when it loads, so the page's own scripts had not
+            without `window.__feybonRenderMetrics`, which its module sets when it loads, so the page's own scripts had not
             got that far. Its timeout now reports the same state (page readyState, preview, engine, finished resources,
             worker). The engine-import rejection that shows no failure card (frame-scheduler.ts:111 swallows it
             before DeckPreview's setFailed) is a separate product defect, fixed on its own branch after #3368.
 verify    — the iPad and iPhone ios-safari-studio suites, dispatched ten times; the timeout message on any failure.
 update    — 2026-11-28 (🧪 fix session for #3588's reds). The fourth stall, iPad run 46081960658 (claude/library-slice-4),
-            stopped AFTER the engine loaded: engine loaded, bake none, engine.js and lattice.css finished, controlled, no
+            stopped AFTER the engine loaded: engine loaded, bake none, engine.js and feybon.css finished, controlled, no
             iframe, no alert, no sample. So the engine's import is not this one's gate. The same job was starved: loopback
             fetches of 12.6–18 s in its engine-retry trace, 1–3 s taps. It passed in 4 iPad runs since, the main control
             46085213157 and dispatch 46099447530 included. No product cause shown; no app change made for it.
-            Now covered (#3615, claude/panes-probe-post-load-gates): the preview host carries `data-lattice-gate`, the
+            Now covered (#3615, claude/panes-probe-post-load-gates): the preview host carries `data-feybon-gate`, the
             step the newest render waits on (palette, engine render, split, image chunks, frame load, sheet load, then done,
             stood down or failed; single-slide-render.ts `markGate`), and panes-probe.js `previewState` names it, with the
-            post-load chunks' resource timing. Desktop WebKit with a held image-size-memo chunk, and with lattice.css held,
+            post-load chunks' resource timing. Desktop WebKit with a held image-size-memo chunk, and with feybon.css held,
             FAILS naming "image chunks" and "theme". Not covered: the frame scheduler's own state (cut to keep the Studio's
             eager bundle under its ceiling; a gate short of done after the 4 s watchdog says the same), and which await
             inside a merged step stalled.
@@ -58,7 +58,7 @@ update    — 2026-12-12 (🧪 fix session for the iOS notes). Two notes named t
             46108750060). None
             ran after #3615, so no failure has named its gate yet. No iOS suite has run since 11-28 (the nightly is
             paused), and main has changed since (#4009 moves the layout catalog fetch after the first slide).
-            Next: dispatch the iPad and iPhone Studio suites on main until one stalls with `data-lattice-gate` in its
+            Next: dispatch the iPad and iPhone Studio suites on main until one stalls with `data-feybon-gate` in its
             message, or 10 pass per device.
             A lead to test first, from a code read the same day (not yet shown on a run): with `active` false,
             `DeckPreview.tsx:717` returns before any gate, so no frame, no sample, no gate attribute and no 30 s

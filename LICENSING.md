@@ -50,23 +50,23 @@ under AGPL-3.0-only.
 Everything in this repository that is not listed above or under "CC-BY-4.0" below is licensed
 under the [GNU Affero General Public License, version 3 only](LICENSE). That includes:
 
-- the engine: `lib/`, `palettes/`, the CLI (`lattice.js`), and the npm package `@laticent/lattice`
-  (`packages/lattice/`);
+- the engine: `lib/`, `palettes/`, the CLI (`feybon.js`), and the npm package `@laticent/feybon`
+  (`packages/feybon/`);
 - the plugins in `lib/plugins/`;
-- Lattice Studio, the docs site and the Playground (`docs/`, outside the library folders above);
+- Feybon Studio, the docs site and the Playground (`docs/`, outside the library folders above);
 - `@laticent/calco` (`docs/src/lib/calco/`) and `@laticent/trama` (`docs/src/lib/trama/`): editable
   PowerPoint and OpenDocument export, and graph-chart layout and routing, are product features the
   owner keeps under the AGPL (2026-11-28);
 - `@laticent/fluido` (`docs/src/lib/fluido/`). Its pagination defaults (a wide slide never paginates,
-  one item per page, the 64-page cap) come from Lattice's own layout decisions (2026-11-28);
+  one item per page, the 64-page cap) come from Feybon's own layout decisions (2026-11-28);
 - `@laticent/lente` (`docs/src/lib/lente/`). Its suggestion rules (`suggest.ts`) encode which
-  Lattice layouts belong in which reader lens, which is Lattice's own design policy;
+  Feybon layouts belong in which reader lens, which is Feybon's own design policy;
 - `@laticent/cenno` (`docs/src/lib/cenno/`), which is private and not published.
 - `@laticent/anima` (`docs/src/lib/anima/`), which is private and not published. It was packaged as a
   library in #3666 S7 with its license unchanged.
 
-The [Lattice Output Exception](LICENSE-EXCEPTIONS) is an additional permission on top of the AGPL
-for the engine assets Lattice embeds in a deck it renders. Read its §Limits for what it covers.
+The [Feybon Output Exception](LICENSE-EXCEPTIONS) is an additional permission on top of the AGPL
+for the engine assets Feybon embeds in a deck it renders. Read its §Limits for what it covers.
 
 ## CC-BY-4.0: the specifications
 
@@ -80,9 +80,9 @@ line says. A library that implements a specification (for example `@laticent/bat
 
 The engine ships third-party code under its own licenses. The full texts are in
 `assets/licenses/`, beside each vendored copy in `lib/plugins/<name>/vendor/`, and in the
-generated `dist/THIRD-PARTY-LICENSES.txt` that ships in `@laticent/lattice`.
+generated `dist/THIRD-PARTY-LICENSES.txt` that ships in `@laticent/feybon`.
 
 ## Names and logos
 
-No license here grants a right to use the names "Lattice" or "Laticent" or their logos. See
+No license here grants a right to use the names "Feybon" or "Laticent" or their logos. See
 [TRADEMARKS.md](TRADEMARKS.md).

@@ -279,7 +279,7 @@ and emphasized in the HTML export". That was asserted from reading the code and 
 is false on the artifact it named.** Driven in a real browser (puppeteer over the
 `file://` export, computed `font-weight` read off the first body cell), the CLI's
 `.html` export leaves the raw table at weight 400: the runtime does not boot there
-at all — `window.Lattice` is undefined and no berths or backdrops are injected — so
+at all — `window.Feybon` is undefined and no berths or backdrops are injected — so
 the DOM pass never runs. `applyToDom` WOULD stamp such a table, since a raw table
 and a pipe table are the same element by then; the surfaces where it runs are the
 VS Code Marp preview and a Marp render of an exported bundle, which is what the
@@ -342,7 +342,7 @@ the playground's exact esbuild options. That is why `withDom` has no production
 callers.
 
 **A jsdom pass at the CLI seam — barred by a lesson already paid for.**
-`lattice-emulator.js` is Node-only (`platform: 'node'`, `packages: 'external'`)
+`feybon-emulator.js` is Node-only (`platform: 'node'`, `packages: 'external'`)
 and `engineSlides()` is a single call site, so a post-pass there is reachable. But
 it would `require('jsdom')`, and **jsdom is a devDependency**: the emulator's own
 `speechProjection` block records that jsdom there was "BROKEN for anyone but us —
@@ -361,10 +361,10 @@ The fix needs no HTML parsing, no DOM library, no export change, and no bundler
 work. Three small pieces:
 
 1. **Both verdicts are stamped.** The walker already decided ON or OFF per table;
-   it now writes the negative one down too, as `lat-row-label-off`. "Judged and
+   it now writes the negative one down too, as `fey-row-label-off`. "Judged and
    declined" and "never judged" were indistinguishable to CSS without it, and that
    distinction is what makes the fallback safe.
-2. **A slide holding a raw table is marked**, `lat-raw-tables`, from a SUBSTRING
+2. **A slide holding a raw table is marked**, `fey-raw-tables`, from a SUBSTRING
    TEST on the `html_block` token — `/<table[\s>]/i`, not a parse. This is the
    crucial difference from the reader removed earlier: the consequence is a CSS
    fallback scoped to a slide, not a verdict about any one table, so a false
@@ -375,7 +375,7 @@ work. Three small pieces:
 
 **Why the ownership gate stays quiet, stated because it looks like a loophole and
 is not.** `universalTableClaims` registers a claim for a table-subject rule only
-when the selector chains a class that IS a layout name. `lat-raw-tables` is not
+when the selector chains a class that IS a layout name. `fey-raw-tables` is not
 a layout, and the rule genuinely claims no layout's table — it says "a table
 nothing judged, on a slide that holds raw HTML". Chaining `.table` would trip the
 gate correctly. A unit test pins that the selector names no layout, so the
@@ -419,11 +419,11 @@ is a better position than the unverified note this paragraph used to carry.
 - raw-HTML probe, computed `font-weight` in real Chromium: **600**, matching
   `origin/main`. The regression is closed on the surface it was measured on.
 - `examples/universal-table.md`, every table read out of a real browser: the
-  year-column demo carries `lat-row-label-off` at **400** — the fallback does not
+  year-column demo carries `fey-row-label-off` at **400** — the fallback does not
   reach it — `row-label` forces **600**, and plain content-slide tables stay 400.
 - `examples/sketch.md`: all 16 pages pixel-identical to the pre-fix branch. No
   committed PDF changed.
 - Both halves of the fallback's safety are mutation-tested: dropping the
-  `:not(.lat-row-label-off)` guard turns one arm red, and so does dropping the OFF
+  `:not(.fey-row-label-off)` guard turns one arm red, and so does dropping the OFF
   stamp.
 - `npm test` 9968/9968, lint, `build:check`, `check-ownership` all green.

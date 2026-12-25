@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: lattice-runtime.js becomes an esbuild bundle output that inlines the shared transformer registry, preserving the public path
+summary: feybon-runtime.js becomes an esbuild bundle output that inlines the shared transformer registry, preserving the public path
 ---
 
 # Runtime bundler — esbuild
@@ -10,27 +10,27 @@ Branch: `claude/shared-transformer-library-Qv38u`
 
 ## What changed
 
-`lattice-runtime.js` is now an **esbuild bundle output**, not a
+`feybon-runtime.js` is now an **esbuild bundle output**, not a
 hand-edited file. Source moved to `src/runtime/index.js`; the build
 produces the runtime by inlining the shared transformer registry
 (`lib/transformers/`) and its engine dependencies.
 
 The public path is preserved: every committed example deck embeds
-`<script src="../lattice-runtime.js">`, the README documents the same
+`<script src="../feybon-runtime.js">`, the README documents the same
 URL for external consumers, and the npm package still ships
-`lattice-runtime.js` at the package root. Nothing downstream notices
+`feybon-runtime.js` at the package root. Nothing downstream notices
 the move — only the contents are different.
 
 ## File layout
 
 ```
-src/runtime/index.js              # esbuild ENTRY (was lattice-runtime.js)
+src/runtime/index.js              # esbuild ENTRY (was feybon-runtime.js)
 lib/transformers/registry.js      # central plugin list
 lib/transformers/split-panels.js  # adapter: applyToHtml + applyToSectionInner + applyToDom
 lib/core/split-panels.js        # HTML-string kernel
 tools/build-runtime.js            # esbuild driver (CLI)
 
-lattice-runtime.js                # BUILD OUTPUT — committed, served as-is
+feybon-runtime.js                # BUILD OUTPUT — committed, served as-is
 ```
 
 ## Build commands
@@ -59,7 +59,7 @@ hooks are present:
 | Hook                  | Used by                                          |
 |-----------------------|--------------------------------------------------|
 | `applyToHtml`         | `marp.config.js` render hook                     |
-| `applyToSectionInner` | `lattice-emulator.js` `parseSlide` per-section   |
+| `applyToSectionInner` | `feybon-emulator.js` `parseSlide` per-section   |
 | `applyToDom`          | `src/runtime/index.js` content-transform loop    |
 
 The `applyToDom` migration also **closes a drift**: the legacy
@@ -107,22 +107,22 @@ preview-time script, so this is documented but not urgent.
 ```
 
 Same pattern as `pdf-freshness`: any staged source under a glob the
-bundle depends on must produce a bundle that matches `lattice-runtime.js`.
+bundle depends on must produce a bundle that matches `feybon-runtime.js`.
 Bypassable via `--no-verify` only as a last resort.
 
 A subtle gotcha worth noting in `engineering/gotchas.md`: the
 inline source map encodes source paths **relative to the outfile
 location**. Building to `/tmp/check.js` produces different sourcemap
-strings than building to `lattice-runtime.js`, even when the JS is
+strings than building to `feybon-runtime.js`, even when the JS is
 byte-identical. `tools/build-runtime.js`'s `--check` mode writes the
-tempfile next to the real output (`lattice-runtime.js.check.tmp`) so
+tempfile next to the real output (`feybon-runtime.js.check.tmp`) so
 relative paths line up and `diff -q` only fails on real drift.
 
 ## Affected-tests rewiring
 
 `tools/affected-tests.js` now:
 
-- Removes `lattice-runtime.js` from the `FULL_SUITE_TRIGGER` set (it's
+- Removes `feybon-runtime.js` from the `FULL_SUITE_TRIGGER` set (it's
   a build artifact, not a source) and adds it to `isSkippable` —
   changes to the bundle alone don't fire tests.
 - Maps `src/runtime/**/*.js` and `lib/transformers/**/*.js` to the
@@ -140,7 +140,7 @@ relative paths line up and `diff -q` only fails on real drift.
   is still imported directly in `marp.config.js`. The pattern from
   `split-panels.js` applies mechanically; chart-family is the next
   pilot because it has the most duplicated code (~300 lines in
-  `lattice-emulator.js` L1849–2150 will go away when chart-family
+  `feybon-emulator.js` L1849–2150 will go away when chart-family
   joins the registry).
 - **ESM migration.** Held until `@marp-team/marp-cli` ships its
   ESM-only major; see the prior design note for the rationale.

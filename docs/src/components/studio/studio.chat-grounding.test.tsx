@@ -70,7 +70,7 @@ const LAYOUTS = [{ name: 'headline', bucket: 'anchor', description: 'A cover sta
 
 beforeEach(() => {
 	localStorage.clear();
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true }));
 });
 afterEach(() => {
 	vi.clearAllMocks();

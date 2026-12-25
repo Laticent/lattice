@@ -94,8 +94,8 @@ that the kernel exists at the conventional path, and that it exports
 
 ## Why generated and not scanned
 
-`chart-family.js` is bundled by esbuild into `dist/lattice-runtime.js`,
-`dist/lattice-emulator.js` and five docs-site bundles. A bundler cannot follow
+`chart-family.js` is bundled by esbuild into `dist/feybon-runtime.js`,
+`dist/feybon-emulator.js` and five docs-site bundles. A bundler cannot follow
 `require(templateLiteral)`, so a directory scan at require time would leave every
 kernel out of every bundle. The ADR already settled this — discovery is
 build-time-frozen (§ Performance) — and `lib/runtime/axis-dom-catalog.generated.js`

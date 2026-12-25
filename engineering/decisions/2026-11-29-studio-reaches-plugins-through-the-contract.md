@@ -59,7 +59,7 @@ pattern of plugins we want to make sure has a contract and is secure."
 
 ## 1. The answer
 
-**The spine already exists, and the engine, the CLI and the runtime use it.** One registry is built from the manifests (`registry.generated.js` and the `*.generated.*` tables), one host serves each side: `host.js` for markup, `host-browser.mjs` for the browser, `host-bake.js` for the CLI. One settle barrier covers every capture (`data-lattice-settle`). The 2026-09-27 note promised "the engine, the runtime, the CLI export and the Studio all read it. None of them names a plugin in its own code." **For the Studio and the site, that promise is not kept.** They name plugins in **64 places**. Three problems carry most of that:
+**The spine already exists, and the engine, the CLI and the runtime use it.** One registry is built from the manifests (`registry.generated.js` and the `*.generated.*` tables), one host serves each side: `host.js` for markup, `host-browser.mjs` for the browser, `host-bake.js` for the CLI. One settle barrier covers every capture (`data-feybon-settle`). The 2026-09-27 note promised "the engine, the runtime, the CLI export and the Studio all read it. None of them names a plugin in its own code." **For the Studio and the site, that promise is not kept.** They name plugins in **64 places**. Three problems carry most of that:
 
 1. The anima plugin's whole browser half lives in the site (`docs/src/lib/anima/*`). Its manifest declares only a fence.
 2. KaTeX's stylesheet and font URL is handed through 33 files as its own `katexUrl` value.
@@ -68,7 +68,7 @@ pattern of plugins we want to make sure has a contract and is secure."
 **The second gap is the design voice.** No plugin reads type and color through a shared port. The host offers every hydrator a token reader, `ctx.token` (`host-browser.mjs:254`), and **no plugin calls it**. The adapters each work it out alone:
 
 - **Mermaid** keeps a hand-written table, `MERMAID_VAR_MAP` (`mermaid/shared/mermaid-theme-map.js:70`), filled by two readers that can disagree:
-  - the CLI bake reads it with a regex over `:root` blocks only, and a missing token comes out as `#000000` (`lattice.js:1747-1802`);
+  - the CLI bake reads it with a regex over `:root` blocks only, and a missing token comes out as `#000000` (`feybon.js:1747-1802`);
   - the live preview reads it with `getComputedStyle`, and a missing token comes out as `''` (`mermaid.hydrate.js:185-216`);
   - the font size is a literal `14px` (`:87`), and the pie chart's text is 18, 20 and 22px (`:290-294`).
 - **function-plot** measures `--fs-meta` with a probe element. On `main`, d3 sets the axis font to `sans-serif`; open PR #3664 fixes that.
@@ -93,22 +93,22 @@ The totals: SPECIAL 64, LEGIT about 22, and about 924 lines that name a plugin o
 |---|---|---|---|
 | mermaid | `studio/mermaid-check.ts:78`, `mermaid-parse.ts:6-7,28,101`, `StudioShell.tsx:142,4385,6713` | Pulls the mermaid fences out with a regex, imports Mermaid's own files to parse them, and feeds the errors to the Studio's model as grounding | **new `check` role** (§3.3) |
 | mermaid | `architect-agent.ts:367,986-987`, `architect.ts:1502,1513` | A model prompt channel named "Mermaid parse errors" | the same `check` role, with diagnostics labeled by the plugin's `title` |
-| mermaid | `export/deck-export.js:61-62,901-910,1124` | Selects `pre[data-lattice-hydrate="mermaid"]` and imports `bakedFigureOpenTag` | the Studio export walks `[data-lattice-figure]` and calls each plugin's existing `bake` contract (§3.4) |
+| mermaid | `export/deck-export.js:61-62,901-910,1124` | Selects `pre[data-feybon-hydrate="mermaid"]` and imports `bakedFigureOpenTag` | the Studio export walks `[data-feybon-figure]` and calls each plugin's existing `bake` contract (§3.4) |
 | mermaid | `library/gallery-gate.ts:59`; `lib/core/remote-ref.js:109,130,340,535-568`; `web-ref-readers.js:76-127`; `door-attr.mjs:72,96,175` | Mermaid's remote-reference and forbidden-directive scan; a hand copy of the drawn-fence name; a `data-mermaid-` attribute allowlist | a declared **`remoteRefs`**, as manifest data, run for every fence a plugin owns (first planned as `services.remoteRefs`; §3.3, §8.7); attribute prefixes declared in the manifest |
 | mermaid | `playground/editor.js:32-170`, `grammar-vocab.js:107`, `mermaid-arrows.js`, `context-sources.js:81-97` | A hand-built CodeMirror language and completions | the existing `highlight` role, plus `editor.grammar` (§3.1) |
 | mermaid | `lib/core/chart-narration.js` (34 lines), `style-markdown-scan.mjs:65`, `content-policy.js:98-110` | Read-aloud text, scan hints, and a hand list of vendor files | a `narrate` role (later); the existing `payload` field, through a generated list |
-| math | `lib/ensure-katex.ts`; `render-engine.ts:159`; `lib/engine/katex-browser-stub.js:28-36` | A loader written for KaTeX alone, polling `window.__latticeKatexReady` | the generic payload loader (`ensure-plugin-data.ts` already exists) |
+| math | `lib/ensure-katex.ts`; `render-engine.ts:159`; `lib/engine/katex-browser-stub.js:28-36` | A loader written for KaTeX alone, polling `window.__feybonKatexReady` | the generic payload loader (`ensure-plugin-data.ts` already exists) |
 | math | **`katexUrl` in 33 files**: studio.astro, playground.astro, PlaygroundApp, preview-pool.tsx:220, studio-stage, present/stage-window, deck-preview, deck-render, single-slide-render, playground-engine, studio-warm, `lib/core/subresource-csp.mjs:193-201` | KaTeX's stylesheet URL passed as its own value; a check for the string `'katex'` in the HTML | **new `assets` field** (§3.2): one `pluginAssets(uses)` list |
 | math | `theme-fetch.ts:111-177`; `share-export.ts:181,886-1055,1344`; `player-caps-browser.ts:14-52` | KaTeX font faces filtered out; KaTeX fonts inlined into the shared file; a `katexCss` capability for the player | the same `assets` field: the export inlines any plugin's fonts, through one call site |
 | math | `lib/compose/raw-block.ts:10-12,92-110` | Finds math in `PLUGIN_GRAMMAR` by name and installs its rules at anchors it writes itself (`escape`, before `fence`), bypassing the host's install order | the `host-grammar.mjs` install with each rule's declared anchor (§4) |
 | math | `ComposeView.tsx:3437` (`inline_math` node view), `RawPanel.tsx:89-171`; `lib/deck-find.ts:143-209,301` | A math-only editor node; a hand-written `$…$` scanner so find and replace skips math | **`inline.editor` + `opaque`** (§4) |
 | math | `detect.generated.mjs` `{ math }` imported by name in 5 files (StudioShell:69, share-export:29, render-engine:27, single-slide-render:48, deck-source:7) | A generated registry, but picked by plugin name | iterate the registry; a `needs: ['assets']` query |
-| math | KaTeX classes known to `lib/core` (relationship.js, slide-facts.mjs, split-envelope.js, guards-trim.js, fit-measure.js, overflow-probe.js); `calco/reader.ts:1000`; `ReadArticle.tsx:180,235` | `.katex` and `.katex-mathml` selectors in fit, trim, read-aloud and relationships | **a host marker `data-lattice-inline="<name>"`** plus a declared `plainText` service (§4) |
+| math | KaTeX classes known to `lib/core` (relationship.js, slide-facts.mjs, split-envelope.js, guards-trim.js, fit-measure.js, overflow-probe.js); `calco/reader.ts:1000`; `ReadArticle.tsx:180,235` | `.katex` and `.katex-mathml` selectors in fit, trim, read-aloud and relationships | **a host marker `data-feybon-inline="<name>"`** plus a declared `plainText` service (§4) |
 | math | `lib/engine/index.js:251-285` | `math: false` and `mathOutput` handled as one-off engine options | keep as a documented shim over `plugins.disabled` and per-plugin options (already decided 2026-09-27 §4.5) |
 | anima | `docs/src/lib/anima/*` (compile, hydrate, backends, schema); `playground/anima-scenes.ts`, `anima-host-sel.ts:50-190`; `DeckPreview.tsx:732-1198`, `PlaygroundApp.tsx:58-1444`; `single-slide-render.ts:1364`; `lib/core/overflow-probe.js:1559` | The plugin's browser half lives in the site, and each surface mounts it by name | **move into `lib/plugins/anima`** as a `hydrate` pass, `styles` and `draw` (§3.5) |
 | anima | `studio/motion/skeleton.ts:126`, `slide-provenance.ts:320-366`, `motion-sheet.ts:174-183` | Writes the `anima` fence tag; handles the `chart-anima` class | `fences.<n>.insert`; `registers` data |
 | several | `InsertControls.tsx:125-127` (`'mermaid'`, `'math'`, `'functionplot'`) and `:154-158` (one entry per inline kind) | The Insert menu names each plugin | **`fences.<n>.insert` / `inline.<n>.insert`** (§3.1) |
-| several | `ComposeView.tsx:4106` (a CSS list of `data-lang=mermaid\|anima\|functionplot\|latticeplot\|math`), `chat-figures.ts:9-63` `FIGURE_LANGS`, `compose/fence-catalog.ts:79-82`, `compose/code-commands.ts:330`, `lib/core/code-shape.mjs:541`, `door-attr.mjs:74` | Hand lists of fence and class names | `fences.<n>.{label, layout}` + existing `render.figureClasses` → `studio.generated.mjs` |
+| several | `ComposeView.tsx:4106` (a CSS list of `data-lang=mermaid\|anima\|functionplot\|feybonplot\|math`), `chat-figures.ts:9-63` `FIGURE_LANGS`, `compose/fence-catalog.ts:79-82`, `compose/code-commands.ts:330`, `lib/core/code-shape.mjs:541`, `door-attr.mjs:74` | Hand lists of fence and class names | `fences.<n>.{label, layout}` + existing `render.figureClasses` → `studio.generated.mjs` |
 | inline kinds | `compose/inline-objects.ts:125-185, 278, 336, 763-772`; PillEditor / AvatarPanel / IconGrid | Each kind typed by hand, and a fake `{plugin:'checks'}` entry | the generic `inline.<kind>.slot` record path, which `installedPluginKinds()` already uses at InsertControls.tsx:172 |
 | chart-family | `playground/map-complete.js:22-23` (imports `kinds/map/*.basemap.json`, not in `hostApi`); `lib/lastmod.mjs:72-76` | Reaches into the plugin folder | the existing `data` role (`ctx.data()`); `extension-points.generated.json` |
 
@@ -135,13 +135,13 @@ These are checked against `engineering/typography.md` (the 12 `--fs-*` roles) an
 | sparks | CSS only: `--fs-meta` × 0.85, `--chart-catN` | uses the older `--chart-catN` names rather than `--cat-N-mark`; a named color `black` inside `light-dark()` |
 | math | `--warn` for errors (`math.render.js:142`), `--text-heading` from the layout, display sizes in em (1.5, 1.75, 2.4) | KaTeX's own fonts, which no palette controls; sizes outside the `--fs-*` roles |
 | function-plot | CSS `var()`s, plus a probe of `--fs-meta` with a magic 45 | d3's `sans-serif` on the axes (#3664 open) |
-| mermaid | a JS table of about 96 colors and `--font-body`, with two readers | px literals 14, 18, 20 and 22, plus `14px !important` in its stylesheet. typography.md:325-330 keeps Mermaid "independent of the scale" on purpose; §5 proposes reversing that, which is the owner's call. The two readers treat a missing token differently: `#000000` on the CLI bake (`lattice.js:1795-1800`) and `''` in the preview, where the empty string is load-bearing because it makes a slow webview retry (`mermaid.hydrate.js:225-229`). The parity test feeds both one fake reader by design (`diagram-theme-parity.test.js:63,168`), so drift between the two real readers goes unchecked |
+| mermaid | a JS table of about 96 colors and `--font-body`, with two readers | px literals 14, 18, 20 and 22, plus `14px !important` in its stylesheet. typography.md:325-330 keeps Mermaid "independent of the scale" on purpose; §5 proposes reversing that, which is the owner's call. The two readers treat a missing token differently: `#000000` on the CLI bake (`feybon.js:1795-1800`) and `''` in the preview, where the empty string is load-bearing because it makes a slow webview retry (`mermaid.hydrate.js:225-229`). The parity test feeds both one fake reader by design (`diagram-theme-parity.test.js:63,168`), so drift between the two real readers goes unchecked |
 | chart-family | role fonts in CSS; 29 px sizes in SVG units, scaled by `ctx.textScale` (`lib/transformers/chart-text-venue.js`, typography.md §"Chart text follows the venue"); a Node text-width table | the width table is keyed to the shipped fonts, not the palette's `--font-*` |
 | anima | `var()` strings resolved in `docs/src/lib/anima/backends/paint.ts:16` | a third color probe; a `#888888` fallback in site code |
 
 ## 3. Design: the Studio reaches plugins through the contract
 
-**The rule:** no code under `docs/src` names a plugin, and neither does `lib/core`, except the generic host modules. A surface reads generated tables and the host's markup (`data-lattice-hydrate`, `data-lattice-figure`, and the new `data-lattice-inline`). Every new field below is manifest DATA or a role module. The resolver checks each one, and `tools/build-plugin-registry.js` projects them into `studio.generated.mjs`, one table, so the Studio imports one thing.
+**The rule:** no code under `docs/src` names a plugin, and neither does `lib/core`, except the generic host modules. A surface reads generated tables and the host's markup (`data-feybon-hydrate`, `data-feybon-figure`, and the new `data-feybon-inline`). Every new field below is manifest DATA or a role module. The resolver checks each one, and `tools/build-plugin-registry.js` projects them into `studio.generated.mjs`, one table, so the Studio imports one thing.
 
 **The gate:** a new `checkPluginMigration` arm, `studioNamesPlugin`, run by the existing ownership gate in `npm test`. It is not a new CI job. It counts plugin names (taken from the manifests, never a hand list) in code lines under `docs/src/{layouts,lib,playground}` and `lib/core`, skipping comments and the catalog files it lists. It starts as a ratchet. Its baseline is whatever the gate counts on its first run, per name occurrence; the audit's 64 is a hand count per mechanism, so the gate's number will differ. The baseline must reach 0 by the last PR. An added name fails it, and so does a count the baseline still holds but the code no longer reaches.
 
@@ -227,7 +227,7 @@ for a plugin switched off (§8.7).
 
 ### 3.4 The Studio export uses the bake contract
 
-`deck-export.js` already waits on `[data-lattice-hydrate]`. Its figure bake selects `[data-lattice-figure]`, never `pre[data-lattice-hydrate="mermaid"]`. It cannot read `bake.generated.js`: that table is Node-only and lazily requires a subprocess bake. So the build writes a **browser-safe projection**, `figures` in `studio.generated.mjs`, built from each plugin's `hostApi` (Mermaid's `shared/baked-figure-tag` is already listed there). The export imports that table, not the plugin folder. **Exported bytes must not move.** A byte-identical Studio PDF of the diagram gallery is that PR's evidence; if a single byte moves, the PR stops for the owner's sign-off.
+`deck-export.js` already waits on `[data-feybon-hydrate]`. Its figure bake selects `[data-feybon-figure]`, never `pre[data-feybon-hydrate="mermaid"]`. It cannot read `bake.generated.js`: that table is Node-only and lazily requires a subprocess bake. So the build writes a **browser-safe projection**, `figures` in `studio.generated.mjs`, built from each plugin's `hostApi` (Mermaid's `shared/baked-figure-tag` is already listed there). The export imports that table, not the plugin folder. **Exported bytes must not move.** A byte-identical Studio PDF of the diagram gallery is that PR's evidence; if a single byte moves, the PR stops for the owner's sign-off.
 
 ### 3.5 Anima moves into its plugin
 
@@ -272,7 +272,7 @@ Both are in-tree only (§4.10 of the 2026-09-27 note). What is missing is what a
 "syntax": { "math_inline": { "kind": "inline", "triggers": ["$"], "anchor": { "after": "escape" },   // shipped today
   "atomic": true,                         // NEW: the editor, find/replace, spellcheck and the model's edits treat the span as one unit
   "editor": { "node": "atom", "preview": "render" },   // NEW: or "record" + slot, as pills already use
-  "marker": "inline" } }                  // NEW: the host wraps the output in data-lattice-inline="math"
+  "marker": "inline" } }                  // NEW: the host wraps the output in data-feybon-inline="math"
 ```
 
 The name is `atomic`, not `opaque`: `opaque` already exists with another meaning (block rules only: "lint-core skips it", `plugin.schema.json:528-530`).
@@ -281,7 +281,7 @@ The name is `atomic`, not `opaque`: `opaque` already exists with another meaning
 
 - **One install.** Compose's raw-block, the boundary parser and the engine all install inline rules through `host-grammar.mjs`, in the host's order, with each rule's declared anchor. `raw-block.ts`'s by-name lookup goes away.
 - **One scanner.** `deck-find.ts` asks the host which source ranges are opaque (`opaqueRanges(source)`, built from `detect` and the parser). It writes no `$` scanner of its own.
-- **One marker.** Rendered output is wrapped by the host in `<span data-lattice-inline="<name>">`. Fit, trim, read-aloud and relationships select the marker and call the plugin's declared `plainText` service. `lib/core` stops knowing `.katex`.
+- **One marker.** Rendered output is wrapped by the host in `<span data-feybon-inline="<name>">`. Fit, trim, read-aloud and relationships select the marker and call the plugin's declared `plainText` service. `lib/core` stops knowing `.katex`.
 
 ### 4.1 Security, under HARD RULE #22
 
@@ -439,7 +439,7 @@ envelope, as built:
   refuses to raise any count.
 
 **The first count:** 474 names in 77 files at `683489f` (katex 214, mermaid 143, anima 100, function-plot 14,
-latticeplot 3). The audit's 64 is a hand count per mechanism; this is per occurrence, so the two differ, as §3 said they
+feybonplot 3). The audit's 64 is a hand count per mechanism; this is per occurrence, so the two differ, as §3 said they
 would.
 
 ### 8.2 S2: `label`, `editor`, `insert`
@@ -478,7 +478,7 @@ carries one.
 ### 8.3 What S2 replaced
 
 The Insert menu's fence and inline entries (`InsertControls.tsx`, their icons through `insert-icons.ts`, keyed by icon
-name), `LATTICE_FENCES` (`fence-catalog.ts`), the ComposeView CSS list of engine fences (now `pre.cs-code[data-figure]`,
+name), `FEYBON_FENCES` (`fence-catalog.ts`), the ComposeView CSS list of engine fences (now `pre.cs-code[data-figure]`,
 set from `isEngineFence`), `FIGURE_LANGS` (`chat-figures.ts`), `ENGINE_FENCE_CLASS` (`code-commands.ts`), and the plugin
 half of `RUNTIME_CLASS_STEMS` (`code-shape.mjs`). The ratchet's baseline moved down in the same commit: 474 → 441 names,
 77 → 73 files.
@@ -489,7 +489,7 @@ As designed in §3.2, with these as-built details:
 
 1. **The field.** `assets: { styles, fonts, when, marks }` on the math plugin, naming its `vendor` keys `katex-css` and
    `katex-fonts`. `marks` is new: the output classes (`katex`) that say a document holds the plugin, so a surface can
-   ask "does this markup need the sheet" without naming KaTeX. S6's `data-lattice-inline` marker replaces it.
+   ask "does this markup need the sheet" without naming KaTeX. S6's `data-feybon-inline` marker replaces it.
 2. **The reader.** `lib/plugins/plugin-assets.mjs` derives each asset beside the runtime (`pluginAssets(runtimeUrl,
    need)`, where `need` is the markup or the plugin names a deck uses), as `drawn-library.mjs` does for Mermaid's
    library. The staged path is the vendor path less `vendor/` (`katex/katex.min.css`), the address the site has
@@ -502,7 +502,7 @@ As designed in §3.2, with these as-built details:
    The preview, the Stage, the single-slide frame, the Read pane and the Share export read the reader. The CSP's
    `katexUrl` option became `assetUrls` (a list); the CLI never passed it, so its policy is unchanged. The name
    `katexUrl` survives in the warm-up, `render-engine.ts` and `shareMarp`, where it is a DIFFERENT file: KaTeX's JS
-   bundle (`lattice-katex.js`), loaded by `ensure-katex.ts`, which the audit routes to the generic payload loader, not
+   bundle (`feybon-katex.js`), loaded by `ensure-katex.ts`, which the audit routes to the generic payload loader, not
    to `assets`. Those names stay, and the ratchet keeps counting them.
 4. **Only the live previews link the sheet.** `buildSrcdoc` takes `pluginStyles`, an opt-in that the preview
    (`deck-render.js`) and the Playground's measuring frame set: the callers that passed `katexUrl` before. The Studio's
@@ -610,7 +610,7 @@ was built:
    function-plot, math), excluding `vendor/`. One file is sanctioned at its exact count: `mermaid.draw-shim.mjs`, whose
    reads are @font-face descriptors and a hidden tooltip's base style. Measured: 20 on `main`, 0 after.
 8. **The second parity test.** `test/integration/voice/voice-reader-parity.test.js` runs the CLI's reader (lifted from
-   lattice.js by source) and the browser's (in Chromium, on the preview's `composeCss` cascade) on every palette's chain,
+   feybon.js by source) and the browser's (in Chromium, on the preview's `composeCss` cascade) on every palette's chain,
    on a light and a `_class: dark` slide, and compares the whole Mermaid theme and the voice's colors and faces: 33
    palettes, both modes, no difference. Breaking `writtenSide` turns it red.
 9. **Not done here.** KaTeX's surrounding text and error box, and the `assets.fonts` `role: "notation"` declaration
@@ -684,9 +684,9 @@ As §4 and §4.1 say, with one design point changed and these as-built details. 
    TeX before and are baked now (`\smallint` carries `largeop`, `\newline` carries `linebreak`, which the wall already
    admitted and the bake's narrower list did not).
 5. **The marker.** `syntax.<rule>.marker` and `fences.<name>.marker`: the host (`host.js` `markOutput`) wraps an inline
-   rule's drawn output in `<span data-lattice-inline="<plugin>">` and stamps a block's root element, so `p:has(> …)`
+   rule's drawn output in `<span data-feybon-inline="<plugin>">` and stamps a block's root element, so `p:has(> …)`
    and every selector on the display block hold. A degraded render is not marked: it is the author's source.
-   `data-lattice-inline` joins `HOST_MARKERS`, so an author cannot forge it. `math.services.js` `plainText` carries the
+   `data-feybon-inline` joins `HOST_MARKERS`, so an author cannot forge it. `math.services.js` `plainText` carries the
    MathML-mirror reading relationship.js wrote (and its reasons); relationship.js, slide-facts, guards-trim, fit-measure,
    the calco reader and the bake-off proto select the marker. This is the slice's one change to rendered bytes.
 6. **One install, one set of ranges, queries by name.** `installGrammar` gains `only` and `wrap`, and Compose's
@@ -712,7 +712,7 @@ As §4 and §4.1 say, with one design point changed and these as-built details. 
    entity-encoded scheme, `srcdoc`, an HTML `data:` link, a covering or fetching style), with its own failing arm; the
    bake refuses a position the profile does not admit. The checker: `overflow-probe.js` and `split-envelope.js` still
    read KaTeX's `katex-mathml` and `katex-display` classes, which the ratchet does not count (a hyphenated spelling);
-   they now read the marker (`[data-lattice-inline] span:has(> math)`; a display `<p>`'s own marker). The build now runs
+   they now read the marker (`[data-feybon-inline] span:has(> math)`; a display `<p>`'s own marker). The build now runs
    `outputProfileErrors` and checks the schema's kinds against the host's (it was the tests only). Nine guards had no
    failing arm; each has one now, measured. `renderTyped` honors `editor.preview: "source"`. The inversion: a `$$` that
    cannot open a block is drawn as inline math across lines, and find and replace wrote into it; `opaqueBlockLines` now

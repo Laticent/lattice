@@ -21,11 +21,11 @@ test('the reader article carries no tint svg and names no logo word as a slide l
   const md = path.join(dir, 'deck.md');
   const out = path.join(dir, 'deck.html');
   fs.writeFileSync(md, [
-    '---', 'marp: true', 'palette: indaco', 'logo: lattice top-left accent', '---', '',
+    '---', 'marp: true', 'palette: indaco', 'logo: feybon top-left accent', '---', '',
     '<!-- @meta{layout=title} -->', '', '# Cover', '', '---', '', '## A plain slide', '',
     'Some words.', '', '---', '', '<!-- @meta{class=no-logo} -->', '', '## No mark here', '', 'More words.', '',
   ].join('\n'));
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, out, '--player'], { encoding: 'utf8', timeout: 300000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, out, '--player'], { encoding: 'utf8', timeout: 300000 });
   assert.equal(r.status, 0, r.stderr);
   const html = fs.readFileSync(out, 'utf8');
   const article = html.slice(html.indexOf('id="lp-article"'));

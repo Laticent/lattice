@@ -45,8 +45,8 @@ test.describe('Present — greeting and closing', () => {
 		await page.clock.setSystemTime(new Date('2026-03-02T00:30:00Z'));
 		await page.addInitScript(() => {
 			try {
-				localStorage.setItem('lattice-present-slide-beat', '0');
-				localStorage.setItem('lattice-present-section-beat', '0');
+				localStorage.setItem('feybon-present-slide-beat', '0');
+				localStorage.setItem('feybon-present-section-beat', '0');
 			} catch {
 				/* storage unavailable — the app falls back to its defaults */
 			}

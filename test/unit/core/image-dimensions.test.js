@@ -18,7 +18,7 @@ test('dimensionsOf fails safe (no throw) on malformed/truncated input', () => {
 const COMP = path.join(__dirname, '../../../lib/samples');
 const asset = (name) => pathToFileURL(path.join(COMP, name)).href;
 const section = (cls, url, attrs = '') =>
-  `<section class="${cls}"${attrs}><div class="lattice-bg lattice-bg-full" style="background-image:url('${url}')"></div><div class="image-text"><h2>T</h2><p>B</p></div></section>`;
+  `<section class="${cls}"${attrs}><div class="feybon-bg feybon-bg-full" style="background-image:url('${url}')"></div><div class="image-text"><h2>T</h2><p>B</p></div></section>`;
 
 test('readDimensions parses the packaged SVG sample photos', () => {
   assert.deepEqual(readDimensions(path.join(COMP, 'photo-wide.svg')), { w: 1600, h: 1000 });

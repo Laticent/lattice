@@ -10,7 +10,7 @@ fan a large sweep out across agents.
 npm run look -- examples/a11y.md               # a deck: every slide, light and dark, as PDF pages
 npm run look -- out/deck.pdf --pages 1-3       # a PDF you already have
 npm run look -- http://127.0.0.1:4321/studio/  # a page: 1440, 820, 390px × light, dark
-npm run look -- http://127.0.0.1:4321/ --zoom 1,2 --storage lattice-docs-palette=onyx
+npm run look -- http://127.0.0.1:4321/ --zoom 1,2 --storage feybon-docs-palette=onyx
 ```
 
 `npm run look` (`tools/look.mjs`) writes PNGs to `.scratch/look/<name>/`, each at most 1920px on its
@@ -20,7 +20,7 @@ needs a server already running (`engineering/development/docs-site.md` § Previe
 
 `look` is a thin layer over **the design kit's capture script**,
 `design/kit/src/review-screen/scripts/capture.mjs` (and its Python twin, `capture.py`). It is the
-script the published `review-screen` skill ships to everyone outside Lattice, so what we run and
+script the published `review-screen` skill ships to everyone outside Feybon, so what we run and
 what we publish are one tool. Its flags (`--pages`, `--max-edge`, `--engine`, `--widths`, `--modes`,
 `--zoom`, `--full`, `--wait`, `--delay`, `--storage`, `--chrome`) pass straight through; run it with
 `--help` for the list. Pin `--engine` when you diff two runs of a PDF.
@@ -29,10 +29,10 @@ what we publish are one tool. Its flags (`--pages`, `--max-edge`, `--engine`, `-
 
 | Surface | Skill | What it adds |
 |---|---|---|
-| A deck | `lattice-review-slides` (`design/skills/review-slides.md`) | the six-axis slide score, light and dark, the review table |
-| What a change moved | `lattice-before-after` (`design/skills/before-after.md`) | old and new renders, only the slides that changed |
+| A deck | `feybon-review-slides` (`design/skills/review-slides.md`) | the six-axis slide score, light and dark, the review table |
+| What a change moved | `feybon-before-after` (`design/skills/before-after.md`) | old and new renders, only the slides that changed |
 | Any screen, page or PDF | `review-screen` (`design/kit/src/review-screen.md`) | the seven-axis rubric, capture recipes, what to do when an agent cannot run code |
-| Accessibility | `lattice-accessibility-review`, `review-a11y` | contrast, alt text, reading order |
+| Accessibility | `feybon-accessibility-review`, `review-a11y` | contrast, alt text, reading order |
 
 The rubric behind all of them is `engineering/decisions/2026-06-06-layout-audit/`.
 
@@ -143,7 +143,7 @@ diverges in its own ways: html-to-image inlines computed styles onto
 HTMLElements only, so anything styled from the document stylesheet inside an
 `<svg>` needs explicit baking (see `engineering/gotchas.md` § "Charts export
 black/unstyled"). A change that renders perfectly in the live preview and
-through lattice can still export corrupted — the black-chart jargon
+through feybon can still export corrupted — the black-chart jargon
 export shipped exactly that way.
 
 So for ANY export-pipeline change (the capture frame, the rasterizers, the

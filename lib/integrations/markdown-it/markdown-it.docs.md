@@ -1,19 +1,19 @@
 # marp
 
-Lattice's compatibility layer for [Marp](https://marp.app/). **Marp is not the
+Feybon's compatibility layer for [Marp](https://marp.app/). **Marp is not the
 engine and not a dependency** — `lib/engine/` natively re-implements the Marpit
 pipeline and is the only first-party render path
 (`engineering/marp-independence.md`).
 
-What this folder holds is the seam where Lattice's own render meets *Marpit's
+What this folder holds is the seam where Feybon's own render meets *Marpit's
 file format*, which LFM is deliberately compatible with (`---` separators, YAML
 front matter; Marpit's own `<!-- _class: -->` directives are the old form, which
-Lattice no longer reads and the Export-to-Marp bundle still writes), plus the override layer a deck
+Feybon no longer reads and the Export-to-Marp bundle still writes), plus the override layer a deck
 needs when it is rendered by REAL marp-core — the Export-to-Marp bundle
 (`lib/export/marp-bundle.js`).
 
 > **Corrected 2026-08-02.** This page used to open "Marp is the framework
-> Lattice is built on … **Marp is the foundation**. Every layout, every
+> Feybon is built on … **Marp is the foundation**. Every layout, every
 > render path, every slide assumes Marp," and described the deleted
 > `marp.config.js` as a live config — while contradicting itself thirty lines
 > later. It was the most misleading Marp doc in the tree and sat in a KEEP
@@ -21,7 +21,7 @@ needs when it is rendered by REAL marp-core — the Export-to-Marp bundle
 
 **External dep:** `@marp-team/marp-cli` — **BYO** (no longer bundled; P4 retired
 it). The owned engine
-(`lib/engine` / the `lattice` CLI) needs no marp.
+(`lib/engine` / the `feybon` CLI) needs no marp.
 
 **Files in this folder:**
 
@@ -31,8 +31,8 @@ it). The owned engine
 
 Two related files live elsewhere (intentionally, with reason):
 
-- **`lib/_theme.css`** — declares `@theme lattice` + `@size` directives
-  at the top of the bundle, registering `lattice.css` as a Marp theme.
+- **`lib/_theme.css`** — declares `@theme feybon` + `@size` directives
+  at the top of the bundle, registering `feybon.css` as a Marp theme.
   Stays at `lib/` root because it's about the bundle's identity rather
   than Marp integration plumbing.
 
@@ -43,14 +43,14 @@ Two related files live elsewhere (intentionally, with reason):
 Two CSS rules, both using `!important`:
 
 1. **Header/footer paragraph reset.** Marp Core's default `p { margin }`
-   stomps Lattice's chrome alignment. We re-assert font/size/margins
-   so the header and footer render with Lattice's mono label
+   stomps Feybon's chrome alignment. We re-assert font/size/margins
+   so the header and footer render with Feybon's mono label
    typography.
 
 2. **`section::after` positioning.** Marp's scaffold sets
    `padding: inherit` on the pagination pseudo-element, which inherits
    the section's bottom padding (~88px) and pushes the page number
-   above where Lattice wants it. We re-position with absolute
+   above where Feybon wants it. We re-position with absolute
    coordinates.
 
 Both rules use `!important` because Marp Core's scaffold CSS loads
@@ -58,17 +58,17 @@ AFTER the palette in the cascade, so equal-specificity rules lose to
 Marp. (An earlier version of this page claimed the rules live in `@layer scaffold`; they do not, and HARD RULE #26 bars a partial layer.) Cascade order would be flipped by layers when
 `!important` is present.
 
-This is the only file in Lattice that uses `!important` for
+This is the only file in Feybon that uses `!important` for
 non-pedagogical reasons. Every other override works via specificity or
 cascade order. The Marp Core scaffold is the exception that forces
 the exception.
 
 ---
 
-## Lattice as a Marp theme
+## Feybon as a Marp theme
 
-The bundled `lattice.css` IS a Marp theme — specifically a palette-less
-palette named "lattice". Authors *could* set `theme: lattice` in deck
+The bundled `feybon.css` IS a Marp theme — specifically a palette-less
+palette named "feybon". Authors *could* set `theme: feybon` in deck
 front matter and render structurally-correct slides with no colors.
 Useful for verifying palette `var()` fallback behavior; not used in
 production.
@@ -78,16 +78,16 @@ more) each:
 1. Declare their own `@theme <name>` directive at the top.
 2. Declare their own `@size` directives (Marp doesn't propagate these
    through `@import`).
-3. Do `@import 'lattice';` to pull in the structural layer.
-4. Define palette tokens that override or supplement Lattice's
+3. Do `@import 'feybon';` to pull in the structural layer.
+4. Define palette tokens that override or supplement Feybon's
    structural tokens.
 
 The chain:
 
 ```
-palettes/indaco/indaco.css   declares @theme indaco; imports 'lattice' (which is registered as lattice.css)
+palettes/indaco/indaco.css   declares @theme indaco; imports 'feybon' (which is registered as feybon.css)
                                                   ↓
-lattice.css         (bundled output) declares @theme lattice via lib/_theme.css
+feybon.css         (bundled output) declares @theme feybon via lib/_theme.css
                                                   ↓
                     contains all of: lib/base/, lib/shared/,
                                      lib/integrations/{mermaid,highlight-js,marp}/,
@@ -95,7 +95,7 @@ lattice.css         (bundled output) declares @theme lattice via lib/_theme.css
                                      and every lib/layouts/<bucket>/<name>/<name>.styles.css
 ```
 
-Marp registers `lattice.css` and all the palettes via
+Marp registers `feybon.css` and all the palettes via
 the engine's palette set. Authors pick a palette via
 front-matter `palette:` directive.
 
@@ -109,8 +109,8 @@ and no marp-cli render path. What follows describes the config
 own marp-cli to read:
 
 - **`themeSet`**: list of `.css` files Marp registers as palettes
-  (lattice.css + every palette).
-- **`html: true`**: allow raw HTML in markdown (Lattice uses it
+  (feybon.css + every palette).
+- **`html: true`**: allow raw HTML in markdown (Feybon uses it
   sparingly for slot-label lifts).
 - **`allowLocalFiles: true`**: allow images / scripts from local paths.
 - **`imageScale: 1`**: default PNG rasterization scale (3× via CLI
@@ -133,11 +133,11 @@ integration docs.
 
 ## See also
 
-- `lib/_theme.css` — the `@theme lattice` declaration that turns the
+- `lib/_theme.css` — the `@theme feybon` declaration that turns the
   bundle into a registered Marp theme.
 - `palettes/README.md` — palette authoring contract.
-- `design/theming.md` — how palettes map their tokens onto Lattice's
+- `design/theming.md` — how palettes map their tokens onto Feybon's
   structural surface.
 - (the BYO marp-cli config has been retired — the owned engine is the only render path)
 - Marp upstream: <https://marpit.marp.app/> for the Marpit core spec
-  Lattice extends.
+  Feybon extends.

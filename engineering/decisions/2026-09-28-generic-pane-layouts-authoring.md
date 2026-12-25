@@ -9,7 +9,7 @@ summary: >-
   replaces the experimental `<!-- panes: -->` / `<!-- pane: -->` comments (kept as an alias), and
   defers `bleed`, `inset` and a third column until a real deck needs them. Built in the same PR:
   the engine rewrites the syntax into the carve's internal form in one token pass, sets each
-  pane's head in a cell beside its `<lat-pane>`, and lines the heads up on a shared subgrid (§12).
+  pane's head in a cell beside its `<fey-pane>`, and lines the heads up on a shared subgrid (§12).
 ---
 
 # Generic pane layouts: the authoring design
@@ -66,11 +66,11 @@ pane-capable layout into part of a slide, sized and budgeted for that part. What
 is the authoring surface around it:
 
 1. **The layout has no name.** Panes are declared with HTML comments (`<!-- panes: 55/45 -->`),
-   and the carve strips layout classes off the slide (`lat-pane-host`). Nothing lets a slide
+   and the carve strips layout classes off the slide (`fey-pane-host`). Nothing lets a slide
    say "I am a two-column slide" in the place authors already look, `_class`.
 2. **A pane has no title.** A `###` inside a pane renders today, but only as body text. Nothing
    styles it as a title, counts it against the pane's budget, or lines up two panes' titles.
-   (Measured on a render: `<lat-pane …><div class="cell-stage"><h3>…</h3><ul>…`.)
+   (Measured on a render: `<fey-pane …><div class="cell-stage"><h3>…</h3><ul>…`.)
 3. **A `##` inside a pane breaks the slide.** The default `split: headings` starts a new slide at
    every `##` after a slide's first (`lib/core/heading-split-core.js`), so a pane `##` on a slide
    that already has its title cuts the slide in two. (On a slide with no title, the carve lifts
@@ -323,7 +323,7 @@ stays hidden on its page.
 ## 7. Names
 
 **The layouts are `columns` and `rows`, and the marker is `_pane`.** The test for a name is
-whether the people Lattice is built for already know it. There is no single industry standard,
+whether the people Feybon is built for already know it. There is no single industry standard,
 but there is one pair every one of them knows: "columns" and "rows".
 
 ### 7.1 Who the names are for: the audiences
@@ -508,7 +508,7 @@ These are for the next note, not for authors:
 2. **Parsing the ratio.** `60/40` is not a valid class name. The carve reads it off `_class` and
    stamps it as a data attribute, so it never reaches the class list.
 3. **The pane masthead.** Where the pane's eyebrow, title and subtitle live in the DOM (a
-   `.cell-masthead` inside the `<lat-pane>`, which `dropMasthead` removes today), and how the
+   `.cell-masthead` inside the `<fey-pane>`, which `dropMasthead` removes today), and how the
    shared title row lines up across two panes.
 4. **The budget model one level down.** Extending `stageBox`'s line counting to the pane's own
    chrome, and pinning it in `test/unit/core/panes.test.js`.
@@ -521,7 +521,7 @@ These are for the next note, not for authors:
 
 - The Key Insight and note belong to the slide: panes are portals that bring only stage content.
 - The `_pane` marker is optional.
-- Names should be ones Lattice's audiences already know, preferring an industry word over a house
+- Names should be ones Feybon's audiences already know, preferring an industry word over a house
   one: hence `columns` and `rows`. The audiences are the home page's and the exemplars' (lawyers,
   scientists, project leads, architects, …), not only the early-adopter personas, and the note
   weighs the name for each role that meets it: author, Studio user, AI, reviewer (§7).
@@ -550,9 +550,9 @@ The §10 questions, answered.
    list, so `design/forms.md` §0 ("the layout picks the Frame") still holds.
 2. **The ratio never reaches the class list.** `normalizePaneSyntax` (lib/core/panes.js) runs on
    the block tokens after the heading split and before any pane rule. It compiles every authored
-   marker, `_pane:` or the `pane:` alias, into an internal `<!-- lat-pane: {…} -->` comment
+   marker, `_pane:` or the `pane:` alias, into an internal `<!-- fey-pane: {…} -->` comment
    (layout, pane modifiers, layout modifiers), and the layout into
-   `<!-- lat-panes: … -->`; keeps the `_class`'s other words; and applies the start rule of §2.2
+   `<!-- fey-panes: … -->`; keeps the `_class`'s other words; and applies the start rule of §2.2
    to the tokens (`startPanesAtHeadings`), inserting a `content` marker before each `###` that
    starts a pane. No rule after it reads an author's text, so retiring the alias is a change to
    `parseMarker` alone. The layout
@@ -566,14 +566,14 @@ The §10 questions, answered.
    without the flag an alias pane opening with a `###` (a `team-profile sides` pane) changed
    markup, which is why the flag exists.
 3. **The head sits beside the pane, not in it.** The carve cuts the eyebrow, `###` and subtitle
-   out of the pane's source (`paneHeadOf`), and `embed` writes a `.lat-pane-cell` holding a
-   `.lat-pane-head` and the `<lat-pane>`. Inside the pane, a layout's `h3` rules would reach
+   out of the pane's source (`paneHeadOf`), and `embed` writes a `.fey-pane-cell` holding a
+   `.fey-pane-head` and the `<fey-pane>`. Inside the pane, a layout's `h3` rules would reach
    the title through its twin. Only a slide with a head gets the cell, so every other panes slide
    keeps its markup. Side by side, the cells subgrid into five shared rows (eyebrow, title,
    subtitle, gap, pane), so both titles sit on one line whatever else each head carries.
    Aligning whole heads was tried first: with an eyebrow on one pane and a subtitle on the other,
    the titles landed a line apart. On a narrow deck's split page, the head is wrapped in the same
-   `.lat-pane-head` block (`headBlock`), because a chart's wrap otherwise lifted the pane's
+   `.fey-pane-head` block (`headBlock`), because a chart's wrap otherwise lifted the pane's
    subtitle into the page masthead. `no-title` hides the head with the screen-reader clip, and
    the overflow probe ignores that clip (`IGNORED_CLIP_SELECTOR`), as it does a chart's hidden
    data table.

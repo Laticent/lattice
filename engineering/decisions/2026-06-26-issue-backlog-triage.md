@@ -37,7 +37,7 @@ audit cross-checked every counts/status claim against ground truth.
 
 | # | Title | Why close | Evidence |
 |---|---|---|---|
-| **#284** | activate `@layer` | **Superseded / vetoed.** `2026-06-18-layer-activation-scope.md` is `blocked`: Stage 1 shipped (#435); Stage 2 vetoed because export-to-Marp styles decks with marp-core's *unlayered* scaffold Lattice can't wrap. The inert `@layer` stays inert *by design*. | decision doc + "UNLAYERED" comments in layout CSS |
+| **#284** | activate `@layer` | **Superseded / vetoed.** `2026-06-18-layer-activation-scope.md` is `blocked`: Stage 1 shipped (#435); Stage 2 vetoed because export-to-Marp styles decks with marp-core's *unlayered* scaffold Feybon can't wrap. The inert `@layer` stays inert *by design*. | decision doc + "UNLAYERED" comments in layout CSS |
 | **#356** | Frame/Cell/Tile self-contained folders | **DONE.** This *is* the cell-tree epic (#522–535). `lib/forms/{tile,cell,frame}/<name>/` now carry co-located `.css`+`.transform.js`+`.manifest.json`, kernel+adapter dedup met. | `lib/forms/tile/meta/meta.transform.js` (applyToHtml+applyToDom) |
 | **#295** | Layout Studio (CSS-only layout asset) | **DONE.** `lib/layout/{gate,scaffold,starters}.js` + `component-studio.js initLayoutStudio`, wired into `WorkbenchApp.tsx` as Faculty 2. | shipped ~#484 |
 | **#296** | graduation bridge (export as PR scaffold) | **DONE.** `lib/layout/scaffold.js scaffoldFiles()` emits the `lib/layouts/<bucket>/<name>/…` file set; `bridge.js` runs it on export. | — |
@@ -111,7 +111,7 @@ audit cross-checked every counts/status claim against ground truth.
 - Infra: **#290** (3-renderer parity test), **#291** (per-layout pixel CI
   tier), **#292** (deck archive policy + `examples/MANIFEST.md`), **#293**
   (graduation-commit automation), **#294** (document `pixel-check`), **#298**
-  (`.latticepack` zip interchange).
+  (`.feybonpack` zip interchange).
 - Charts/components: **#477 + #478** (state-chart polish — *bundle into one PR*,
   same file), **#501** (glossary range-pill stale on split — already `ready`),
   **#527** (alignment-as-universal-modifier — *explore*; needs a design-model

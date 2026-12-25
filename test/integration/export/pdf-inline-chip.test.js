@@ -26,7 +26,7 @@ const os = require('os');
 const { spawnSync, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 const DECK = [
   '---', 'palette: cuoio', '---', '',
@@ -57,7 +57,7 @@ function inked(img, x0, y0, x1, y1) {
 }
 
 describe('pdf-inline-chip', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-chip-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-chip-'));
   fs.writeFileSync(path.join(dir, 'deck.md'), DECK);
   const pdf = path.join(dir, 'deck.pdf');
   const r = spawnSync(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), pdf], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
@@ -100,7 +100,7 @@ describe('pdf-inline-chip', () => {
 // before emoji were drawn as text: pdf-emoji-text.test.js). A CJK character the deck's fonts lack is the case now.
 // FALSIFIABLE: without compose.mjs dropping the chip with its words, the pill's middle is blank.
 describe('pdf-inline-chip: a chip whose words stay in the photo', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-chip-emoji-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-chip-emoji-'));
 	fs.writeFileSync(path.join(dir, 'deck.md'), ['---', 'palette: indaco', '---', '', '## Emoji', '', 'Before `{Launchpad 漢字}` after', ''].join('\n'));
 	const pdf = path.join(dir, 'deck.pdf');
 	const r = spawnSync(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), pdf], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });

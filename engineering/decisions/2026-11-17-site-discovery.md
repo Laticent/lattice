@@ -149,8 +149,8 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
   - **The preview agents are one file.** The font gate, the geometry, the fit, the link guard,
     the Drawing-Board sync and the Stage's reveal and fit used to be written inline into each frame,
     some with per-deck values. They now live in `lib/core/frame-agents.mjs`, which the asset sync
-    writes as `lattice-frame-agents.js` beside `lattice-runtime.js`. A builder writes
-    `<script src="…/lattice-frame-agents.js" data-agent="fit" data-gap="16">`; the file runs the
+    writes as `feybon-frame-agents.js` beside `feybon-runtime.js`. A builder writes
+    `<script src="…/feybon-frame-agents.js" data-agent="fit" data-gap="16">`; the file runs the
     agent its tag names and reads the per-deck values from the tag's data. Classic `src` scripts run
     in document order, so every ordering rule (the gate in `<head>`, dagre before the runtime) holds.
     The three builders (`deck-preview.js`, `single-slide-render.ts`, the Stage) write no inline
@@ -162,7 +162,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
     which inherits this policy. The measure first reached that frame as source text run with
     `contentWindow.eval`, and the verdict built its two probes with `Function(…)`: under the policy
     both throw, and the CSP check left every page that can load the measuring chunk without a policy
-    (78 of 199). `docs/src/lib/fit-probes.mjs` now gives the asset sync `lattice-fit-probes.js`, written
+    (78 of 199). `docs/src/lib/fit-probes.mjs` now gives the asset sync `feybon-fit-probes.js`, written
     beside the runtime; the measuring document names it with a `src` tag, it sets one frozen global in
     the frame's realm, and the host calls those functions directly. `fitVerdict` takes the probes as
     functions, so no live surface evaluates a string; the CLI builds them inside its own
@@ -170,7 +170,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
   - **The two sandboxes load through a shell.** The code-package runner and the draw host build a
     whole document with its own strict policy and the hash of its one script, and function-plot's
     frame needs `'unsafe-eval'`, which no page policy grants. As `srcdoc` both were refused. The frame
-    now loads `lattice-sandbox.html` (`lib/packages/sandbox-shell.mjs`) from beside the runtime; the
+    now loads `feybon-sandbox.html` (`lib/packages/sandbox-shell.mjs`) from beside the runtime; the
     shell writes the host's document into itself with `document.open`/`write`, and that document's
     own policy then applies on top of the shell's. Measured in all three engines: the hashed script
     runs, an unhashed one is refused, a `fetch` is refused, a module from the named directory loads.
@@ -198,8 +198,8 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
     refuses any `&`: the browser decodes `&#42;` to `*` before it applies the policy (the card grader).
   - **A missing agents file shows the slides; it does not blank them** (added 2026-11-19, from the
     inversion lens). Inline, the fit and reveal ran whatever else failed to load; in a fetched file, a
-    404 after a deploy or a refused load left `.lattice` and `#latt-stage` hidden for good. The file
-    now marks `<html data-latt-agents>` when it runs. The filmstrip hides its slides only under that
+    404 after a deploy or a refused load left `.feybon` and `#fey-stage` hidden for good. The file
+    now marks `<html data-fey-agents>` when it runs. The filmstrip hides its slides only under that
     mark (its first agent tag is in `<head>` and blocks the parser, so nothing paints first), so a
     missing file shows them unscaled. The Stage's opener checks the mark once the document loads, and
     at a 10 s deadline because Chromium stops parsing a written document at a failed script and never
@@ -208,7 +208,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
     stylesheet before them), so a `ready` from that deck afterwards takes the report back
     (`onRecovered`); a window closed or taken over before the liveness poll notices is left to the loss
     paths (both from the second checker on 32ab992). `e2e/frame-agents-missing.spec.ts` serves the file as a 404 in Chromium,
-    WebKit and Gecko. The Stage's font gate also sits after `#latt-stage`, not in `<head>`: a `<script
+    WebKit and Gecko. The Stage's font gate also sits after `#fey-stage`, not in `<head>`: a `<script
     src>` there stopped the written document before the marker, so `isOpen()` read false on every open.
     **Only a page with a policy uses it**: a page without one (the Studio today)
     writes `srcdoc` as before, because the shell is a navigation the service worker never sees (it
@@ -277,7 +277,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
     left in prose. The same fix went into `sync-portal.mjs`: the long-served `/layouts.md` had
     about 160 dead links of the same kind.
 
-- **A social card** (`docs/public/og/lattice.png`, 1200×630 PNG, 93 KB), drawn by
+- **A social card** (`docs/public/og/feybon.png`, 1200×630 PNG, 93 KB), drawn by
   `tools/make-og-card.js` from the brand lockup, the landing page's promise and three slides
   the engine rendered (the committed showcase rasters), so a shared link shows the product.
   One card for the site: a per-page card is 181 images to keep current, for a preview that
@@ -288,7 +288,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
   ceiling. The gate reads the PNG's own header, so a re-draw at another size fails.
 
 - **The agent entry, from the homepage and every page** (#3522 E2-S01, PR #3556, 2026-11-27). The
-  landing page's "Point your copilot at Lattice" band links "Instructions for your agent" straight to
+  landing page's "Point your copilot at Feybon" band links "Instructions for your agent" straight to
   `/agents/start.md` (`AGENT_ENTRY`) in server-rendered HTML, and its `<head>` carries
   `<link rel="help" type="text/markdown">` to the same file. Every built page, 404 included, carries
   one `<link rel="describedby" type="text/plain" href="/llms.txt">` (59 bytes), the relation the

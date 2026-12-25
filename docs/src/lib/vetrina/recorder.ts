@@ -1,5 +1,5 @@
 // Vetrina — the TOUR RECORDER: one run of a storyboard, written down as a seekable LTT
-// (engineering/decisions/2026-09-24-lattice-timing-track.md §4.3–4.7, LTT step 4).
+// (engineering/decisions/2026-09-24-feybon-timing-track.md §4.3–4.7, LTT step 4).
 //
 // A tour is not seekable before it runs: how long an `until` hold or an awaited `act` takes is
 // unknown until it happens, and a wait of unknown length has no place on a timeline. A recording

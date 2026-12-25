@@ -9,7 +9,7 @@ pagination: true
 
 # Adaptive by box, not by size.
 
-`Lattice · layout adaptive sizing — sweep`
+`Feybon · layout adaptive sizing — sweep`
 
 Twelve more layouts, each rendered on a 9:16 frame. Every one reflows to the box it occupies — no size-specific variant was authored into the deck. Compare any slide against its landscape gallery: the structure changes, the type stays anchored.
 
@@ -31,7 +31,7 @@ Twelve more layouts, each rendered on a 9:16 frame. Every one reflows to the box
 
 `Trusted by`
 
-## 400+ teams run board prep on Lattice.
+## 400+ teams run board prep on Feybon.
 
 - ![Acme](sample:logo-acme.svg)
 - ![Globex](sample:logo-globex.svg)

@@ -5,7 +5,7 @@
  * palette tokens. Two acts share one sticky stage, driven by a single scroll
  * progress:
  *
- *   Act 1 — the concept lattice as a 3D constellation; scrolling drills INTO the
+ *   Act 1 — the concept feybon as a 3D constellation; scrolling drills INTO the
  *           Layout node (the other decisions fall away, Frame · Cell · Tile fan into depth).
  *   handoff — a crossfade: the drilled structural fan becomes the slide's
  *           exploded z-planes (the layered-depth rhyme makes it continuous).
@@ -17,7 +17,7 @@
  * GPU: animated nodes are their own compositing layers (will-change +
  * translate3d/rotate3d); only transforms/opacity animate; scroll progress is
  * written once per rAF. prefers-reduced-motion → static slide, graph skipped.
- * The 2D ConceptLattice below remains the no-JS fallback.
+ * The 2D ConceptFeybon below remains the no-JS fallback.
  *
  * First paint is Act 1: the server draws the graph's opening pose (nodes, edges, caption) and the CSS keeps the slide
  * hidden, so nothing waits on the script. Before, the markup showed the slide and the script swapped it out, which
@@ -26,11 +26,11 @@
 import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './concept-walkthrough-graph';
 ---
 
-<section class="cw" aria-label="The concept lattice as a 3D graph that, on scroll, drills into the Layout node and becomes a slide exploding into its Frame, Cell, and Tile composition across five depth planes." data-cw>
+<section class="cw" aria-label="The concept feybon as a 3D graph that, on scroll, drills into the Layout node and becomes a slide exploding into its Frame, Cell, and Tile composition across five depth planes." data-cw>
   <div class="cw-sticky">
     <div class="cw-stage" data-stage>
 
-      <!-- Act 1: the concept-lattice constellation (opening pose drawn here; the script animates it) -->
+      <!-- Act 1: the concept-feybon constellation (opening pose drawn here; the script animates it) -->
       <div class="cw-gscene not-content" data-gscene>
         <!-- not-content keeps Starlight's prose rule (`* + *` gets a top margin) off the layers, nodes and edges: it
              shifted every one but the first 12px off its graph point (as in ConceptGraph.astro). -->

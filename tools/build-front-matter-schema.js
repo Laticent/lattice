@@ -36,7 +36,7 @@ const OPEN_VALUES = new Set(['palette', 'finish']);
 const KINDS = new Set(['register', 'axis', 'flag', 'text', 'number', 'path', 'css', 'list', 'map', 'directive', 'marp']);
 
 /**
- * The LFM 1.0 part (spec/LFM-1.0.md §1) each key belongs to, published as `x-lattice-profile` so a reader that
+ * The LFM 1.0 part (spec/LFM-1.0.md §1) each key belongs to, published as `x-feybon-profile` so a reader that
  * implements only some parts knows which keys are its business. Core keys change how a deck is read; Lens and Timing
  * keys belong to those profiles; `application` keys are a host's own (the Studio, the Coach, Marp metadata), which a
  * conforming renderer ignores. Every other key is Presentation.
@@ -59,7 +59,7 @@ const { PREFIXED_KEY } = require('../lib/core/deck-settings');
 function propertyFor(row, lists) {
   if (!KINDS.has(row.kind)) throw new Error(`${row.key}: unknown kind '${row.kind}'`);
   // EXTENDING §3: every entry says the registry version that added it (`since`, 1.0 for every key 1.0 ships).
-  const base = { description: row.info, 'x-lattice-profile': profileOf(row), 'x-lattice-since': row.since || REGISTRY_VERSION, ...(row.default && row.default !== 'none' ? { $comment: `default: ${row.default}` } : {}) };
+  const base = { description: row.info, 'x-feybon-profile': profileOf(row), 'x-feybon-since': row.since || REGISTRY_VERSION, ...(row.default && row.default !== 'none' ? { $comment: `default: ${row.default}` } : {}) };
   const names = settingValues(row, lists);
   switch (row.kind) {
     case 'register':
@@ -157,15 +157,15 @@ function buildSchema() {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: 'https://lattice.style/schemas/front-matter.schema.json',
-    title: 'Lattice deck front matter',
-    'x-lattice-version': REGISTRY_VERSION,
-    description: 'The keys a Lattice deck\'s leading YAML block may carry. Generated from lib/core/deck-settings.js by tools/build-front-matter-schema.js; do not edit.',
+    title: 'Feybon deck front matter',
+    'x-feybon-version': REGISTRY_VERSION,
+    description: 'The keys a Feybon deck\'s leading YAML block may carry. Generated from lib/core/deck-settings.js by tools/build-front-matter-schema.js; do not edit.',
     type: 'object',
     properties,
     patternProperties: { [PREFIXED_KEY]: {} },
     // An authoring tool validates with this; a reader never refuses to render over an unknown key (EXTENDING §5).
     additionalProperties: false,
-    'x-lattice-record-fields': Object.fromEntries(Object.entries(RECORD_ONLY_FIELDS).map(([k, d]) => [k, { description: d, 'x-lattice-since': REGISTRY_VERSION }])),
+    'x-feybon-record-fields': Object.fromEntries(Object.entries(RECORD_ONLY_FIELDS).map(([k, d]) => [k, { description: d, 'x-feybon-since': REGISTRY_VERSION }])),
   };
 }
 

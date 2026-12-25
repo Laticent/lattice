@@ -2,7 +2,7 @@ import * as React from 'react';
 import { noticesRecorded } from '@/lib/notify';
 
 /** The seen flag: written only when the reader dismisses the tip or navigates. */
-export const PRESENT_HINT_KEY = 'lattice-present-hint';
+export const PRESENT_HINT_KEY = 'feybon-present-hint';
 /**
  * How long the tip stays once it is on screen: 5 s. Reading time, not a toast's dwell (owner, 2026-12-18: "5 seconds
  * or whatever the science says"). Adults read about 238 words a minute (Brysbaert 2019, a meta-analysis of 190 studies);

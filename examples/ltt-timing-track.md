@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 pace: natural
-header: "Lattice · the timing track, step 2"
+header: "Feybon · the timing track, step 2"
 ---
 
 <!-- @meta{layout=title, header="", footer=""} -->

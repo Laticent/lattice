@@ -1,8 +1,8 @@
 {
   "include": [
     "lib/**/*.js",
-    "lattice.js",
-    "dist/lattice-runtime.js"
+    "feybon.js",
+    "dist/feybon-runtime.js"
   ],
   "exclude": [
     "test/**",

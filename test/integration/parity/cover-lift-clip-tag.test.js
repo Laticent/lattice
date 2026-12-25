@@ -1,6 +1,6 @@
 /**
  * Integration: a split cover whose lede moves to the next page loses its "Content clipped" tag in the PDF
- * (lattice.js `equalizeCardTagsInPage`; lib/core/cover-lift.js; fit-everywhere-model.md §25).
+ * (feybon.js `equalizeCardTagsInPage`; lib/core/cover-lift.js; fit-everywhere-model.md §25).
  *
  * The in-page overflow watcher stamps the tag, and re-checks only on `resize`. The cover lift runs after it, so a
  * cover that ran into its footer, moved its lede to page one of the run and then fit, still printed "Content
@@ -44,7 +44,7 @@ before(() => {
   const md = path.join(dir, 'deck.md');
   fs.writeFileSync(md, DECK);
   const pdf = path.join(dir, 'deck.pdf');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '-q'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '-q'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   const text = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' });
   pages.push(...text.split('\f').map((t) => t.replace(/\s+/g, ' ').trim()));

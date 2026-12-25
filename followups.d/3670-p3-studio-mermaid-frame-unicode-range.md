@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/3670
 # The Studio's Mermaid draw frame drops `unicode-range` and `size-adjust`
 
 why now   — `fontAsks` copies faces into the draw frame without their `unicode-range` or `size-adjust`, so the
-            sliced families (Noto Color Emoji, Lattice Symbols) shadow each other and only the last slice declared
+            sliced families (Noto Color Emoji, Feybon Symbols) shadow each other and only the last slice declared
             draws there; a label can measure differently from the slide. Code read, not reproduced.
 where     — `lib/plugins/mermaid/mermaid.draw-shim.mjs` (`fontAsks`, about lines 36-57).
 done when — the frame declares each slice with its range and adjust, and a Studio test measures a label holding

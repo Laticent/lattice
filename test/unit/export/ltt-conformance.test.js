@@ -13,7 +13,7 @@ const path = require('node:path');
 // which is minified — the docs bundle has broken an inlined kernel through minifier renames before
 // (player-core.mjs `playerJs`). So this file minifies the battuta package the way a production bundle
 // does, inlines each kernel exactly as `playerJs` does, and runs every fixture through the result
-// (2026-09-24-lattice-timing-track.md §5, "Inlining").
+// (2026-09-24-feybon-timing-track.md §5, "Inlining").
 
 const ROOT = path.join(__dirname, '../../..');
 const FIXTURES = path.join(ROOT, 'docs/src/lib/battuta/conformance');

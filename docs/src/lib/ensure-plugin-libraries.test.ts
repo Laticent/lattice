@@ -9,20 +9,20 @@ const LIB = ROW.library;
 
 afterEach(() => {
 	document.head.innerHTML = '';
-	window.__latticeLibraryReady = undefined;
+	window.__feybonLibraryReady = undefined;
 	vi.restoreAllMocks();
 });
 
 const engineAt = (src: string) => {
 	const s = document.createElement('script');
 	s.src = src;
-	s.setAttribute('data-lattice-engine', '');
+	s.setAttribute('data-feybon-engine', '');
 	document.head.appendChild(s);
 };
 
 describe('pluginLibraryUrl', () => {
 	it('is the declared script beside the engine this page loaded', () => {
-		engineAt('https://example.test/playground/v/abc123/lattice-playground.js');
+		engineAt('https://example.test/playground/v/abc123/feybon-playground.js');
 		expect(pluginLibraryUrl(LIB)).toBe(`https://example.test/playground/v/abc123/${ROW.script}`);
 	});
 	it('is null with no engine script, an engine of another name, or a library no plugin declares', () => {
@@ -50,17 +50,17 @@ describe('pluginLibrariesFor', () => {
 
 describe('ensurePluginLibrary', () => {
 	it('resolves at once when the library is already ready', async () => {
-		window.__latticeLibraryReady = { [LIB]: true };
+		window.__feybonLibraryReady = { [LIB]: true };
 		await expect(ensurePluginLibrary(LIB, `https://example.test/${ROW.script}`)).resolves.toBeUndefined();
-		expect(document.querySelectorAll('script[data-lattice-plugin-library]').length).toBe(0);
+		expect(document.querySelectorAll('script[data-feybon-plugin-library]').length).toBe(0);
 	});
 
 	it('injects a script tag and resolves once the library says it is ready', async () => {
 		const url = `https://example.test/${ROW.script}`;
 		const p = ensurePluginLibrary(LIB, url);
-		const injected = document.querySelector<HTMLScriptElement>('script[data-lattice-plugin-library]');
+		const injected = document.querySelector<HTMLScriptElement>('script[data-feybon-plugin-library]');
 		expect(injected?.src).toBe(url);
-		window.__latticeLibraryReady = { [LIB]: true };
+		window.__feybonLibraryReady = { [LIB]: true };
 		injected?.dispatchEvent(new Event('load'));
 		await expect(p).resolves.toBeUndefined();
 	});
@@ -75,7 +75,7 @@ describe('ensurePluginLibrary', () => {
 		vi.useFakeTimers();
 		try {
 			const p = ensurePluginLibrary(LIB, 'https://example.test/broken.js');
-			document.querySelector<HTMLScriptElement>('script[data-lattice-plugin-library]')?.dispatchEvent(new Event('error'));
+			document.querySelector<HTMLScriptElement>('script[data-feybon-plugin-library]')?.dispatchEvent(new Event('error'));
 			await expect(p).rejects.toThrow(/failed to load/);
 			expect(vi.getTimerCount()).toBe(0);
 		} finally {
@@ -87,8 +87,8 @@ describe('ensurePluginLibrary', () => {
 		vi.useFakeTimers();
 		try {
 			const p = ensurePluginLibrary(LIB, 'https://example.test/loaded.js');
-			window.__latticeLibraryReady = { [LIB]: true };
-			document.querySelector<HTMLScriptElement>('script[data-lattice-plugin-library]')?.dispatchEvent(new Event('load'));
+			window.__feybonLibraryReady = { [LIB]: true };
+			document.querySelector<HTMLScriptElement>('script[data-feybon-plugin-library]')?.dispatchEvent(new Event('load'));
 			await expect(p).resolves.toBeUndefined();
 			expect(vi.getTimerCount()).toBe(0);
 		} finally {

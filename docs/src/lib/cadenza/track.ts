@@ -12,9 +12,9 @@ import { splitParagraphs, splitWords } from './segment.js';
 import type { TermMap } from './terms.js';
 import { wordMatches } from './terms.js';
 
-// The data model — `Word`, `Cue`, `CaptionTrack` — is the core of the Lattice Timing Track and
+// The data model — `Word`, `Cue`, `CaptionTrack` — is the core of the Feybon Timing Track and
 // lives in `@laticent/battuta`, the one place a type in that format is defined
-// (engineering/decisions/2026-09-24-lattice-timing-track.md §6). Re-exported here so every
+// (engineering/decisions/2026-09-24-feybon-timing-track.md §6). Re-exported here so every
 // importer of `./track` and of Cadenza's index keeps compiling unchanged.
 export type { CaptionTrack, Cue, Word };
 

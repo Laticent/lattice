@@ -1051,29 +1051,29 @@
    }
   },
   {
-   "name": "logo: lattice bottom-center accent-ink lg",
-   "source": "---\nlogo: lattice bottom-center accent-ink lg\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: feybon bottom-center accent-ink lg",
+   "source": "---\nlogo: feybon bottom-center accent-ink lg\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "logo: lattice title",
-   "source": "---\nlogo: lattice title\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: feybon title",
+   "source": "---\nlogo: feybon title\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "logo: lattice top-left brand",
-   "source": "---\nlogo: lattice top-left brand\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "logo: feybon top-left brand",
+   "source": "---\nlogo: feybon top-left brand\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
    "name": "logo: (unknown)",
-   "source": "---\nlogo: lattice not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "source": "---\nlogo: feybon not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {

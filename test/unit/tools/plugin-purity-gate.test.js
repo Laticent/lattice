@@ -21,7 +21,7 @@ const path = require('node:path');
 
 const { checkPluginPurity, SANCTIONED_PURITY_HITS, PURITY_NAMES } = require('../../../tools/check-ownership.js');
 
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-purity-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-purity-'));
 const dirs = ['lib/plugins/probe', 'lib/layouts/probe', 'lib/runtime'];
 for (const d of dirs) fs.mkdirSync(path.join(TMP, d), { recursive: true });
 const written = [];
@@ -74,7 +74,7 @@ describe('checkPluginPurity: code that MUST fire', () => {
   });
   test('our OpenRouter key names fire as strings', () => {
     assert.equal(gate({ [P]: 'export const k = "OPEN_ROUTER' + '_KEY";\n' }).length, 1);
-    assert.equal(gate({ [P]: 'export const k = localKey("lattice-db-or-key");\nfunction localKey(x){return x}\n' }).length, 1);
+    assert.equal(gate({ [P]: 'export const k = localKey("feybon-db-or-key");\nfunction localKey(x){return x}\n' }).length, 1);
   });
   test('a layout is covered too', () => {
     assert.equal(gate({ 'lib/layouts/probe/y.js': 'fetch("x");\n' }).length, 1);

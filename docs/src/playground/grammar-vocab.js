@@ -52,7 +52,7 @@ export const FOCUS_AXIS_VALUES = ['item', 'row', 'col', 'cell', 'line', 'mark', 
 // `no-pagination` / `with-pagination` classes set one slide, so `_paginate:` is not offered.
 // The other directives take free strings or colors — not completable.
 
-// Value vocabulary for the Lattice `split:` front-matter directive, which picks
+// Value vocabulary for the Feybon `split:` front-matter directive, which picks
 // how the body divides into slides: `rule` (split on `---`, the default) or
 // `headings` (split on each h1/h2). Mirrors lib/core/resolve-split.js SPLIT_NAMES.
 export const SPLIT_VALUES = ['rule', 'headings'];

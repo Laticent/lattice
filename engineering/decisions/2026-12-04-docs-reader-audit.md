@@ -21,8 +21,8 @@ scripts are in `2026-12-04-docs-reader-audit/`*
 
 ## 1. The answer first
 
-The home page now tells one story: you tell it, Lattice designs it, and you pick the room you present to. Click
-**Docs** and the story stops. The 204 pages behind the home page are sorted by what Lattice is made of (guides,
+The home page now tells one story: you tell it, Feybon designs it, and you pick the room you present to. Click
+**Docs** and the story stops. The 204 pages behind the home page are sorted by what Feybon is made of (guides,
 layouts, libraries, plugins, specifications), drawn in five different page shells, and written for a reader
 nobody named. The person the home page invites in, an author with a deck due and no wish to learn Markdown, finds a
 hub that talks about Markdown, PDF and `git diff`, a "Getting started" that opens with `git clone`, and no page
@@ -42,8 +42,8 @@ order). The plan makes those two the rule everywhere, and puts every page on a p
 | Are we serving them? | The AI assistant fully. The developer well. The designer and the Markdown writer partly. The non-technical author and the evaluator least. | Figure 3 |
 | Is there discipline in how we present information? | Inside one shell, yes: the 29 Learn pages share one order, held by a test. Across shells, no: five H1 sizes, five reading sizes, eight names for "where next", three footers, two phone menus. | §5.3, §5.7 |
 | Do we show real slides the same way, with the same actions? | No. Three frames, three sets of buttons, three slide sizes on one laptop. The best frame, the home page's, is on no docs page. | §5.4 |
-| The flip animation? | It is on 91 pages and should go. Lattice's own introduction says it has "no spinning transitions". Two more animations, on the concept page, fail the same tests. | §5.5 |
-| Desktop, laptop and mobile? | The page frame is sound: one page of 206 scrolls sideways between 390 and 1920 px, by 3 px. What sits inside the frame is not: slide text is 5 px on a phone and 7.7 px on a tablet in the docs labs, with no way to enlarge it, and lines run 81 to 108 characters on a laptop against Lattice's own rule of 45 to 75. | §5.6 |
+| The flip animation? | It is on 91 pages and should go. Feybon's own introduction says it has "no spinning transitions". Two more animations, on the concept page, fail the same tests. | §5.5 |
+| Desktop, laptop and mobile? | The page frame is sound: one page of 206 scrolls sideways between 390 and 1920 px, by 3 px. What sits inside the frame is not: slide text is 5 px on a phone and 7.7 px on a tablet in the docs labs, with no way to enlarge it, and lines run 81 to 108 characters on a laptop against Feybon's own rule of 45 to 75. | §5.6 |
 | Should every concept have a page? | A concept earns a page when you can name its reader, the moment they meet it, and what they can do after reading. Today some concepts have six pages in two shells and the Studio's have none. | §5.10, §6.8 |
 
 **What to protect** (§5.11): Principles and The story; the libraries' demo-and-Learn pair and its fixed order; the
@@ -53,7 +53,7 @@ sheets; the voice of the FAQ; the agent pack; the page frame that already holds 
 **The plan, in five moves** (§6).
 
 1. **Name the reader on every page.** Four paths (Make a deck, Write in Markdown, Make it yours, Build with code)
-   and two shelves (Look it up, Why Lattice). The Docs front door asks one question: what did you come to do?
+   and two shelves (Look it up, Why Feybon). The Docs front door asks one question: what did you come to do?
 2. **One page contract.** Every page opens the same way (who it is for, the promise, what you leave with), shows
    before it tells, gives one thing to try, and closes on one next step. Six page kinds, each with a fixed spine and
    a free middle. A test holds it, the way `catalog.test.ts` holds the Learn pages today.
@@ -112,7 +112,7 @@ instrument, used here only to compare groups of pages.
 - Font rendering in Safari and Firefox beyond a width comparison (§5.9).
 - Dark mode and the 17 other palettes. Every screenshot is the default palette, light.
 - Accessibility beyond page structure. The axe gate and the accessibility desk own that.
-- Whether `@laticent/lattice` is on the public npm registry. The sandbox's registry answered 404, which does not
+- Whether `@laticent/feybon` is on the public npm registry. The sandbox's registry answered 404, which does not
   settle it.
 - What any reader does. See §4.4.
 
@@ -149,7 +149,7 @@ answers agree more than they differ.
 | The Studio's dial (`2026-07-17-studio-persona-dial.md`) | Three people, one Studio: a newcomer who is not technical (Read), a familiar author who wants "to write Markdown and see slides" (Write), an expert (Craft). The stops are "named for what you do, not who you are, so no stop reads as a rank". |
 | The home page (`2026-12-02-home-redesign.md` §4) | Six rooms a deck is presented to, plus "I build with code". Every room's button opens the Studio. |
 | The concept map (`/model/concepts/`) | Each of the four decisions has an owner: deck authors, layout designers, engine maintainers, theme designers. |
-| "What is Lattice?" (`/introduction/`, "What changes for…") | Authors, brand and design, architects, and "InfoSec, risk, and procurement". |
+| "What is Feybon?" (`/introduction/`, "What changes for…") | Authors, brand and design, architects, and "InfoSec, risk, and procurement". |
 | The agent pack (`/llms.txt`, `/agents/`) | AI agents: "Start here, under 1,500 tokens." |
 
 Two things follow. First, the readers differ by **what they came to do**, not by the room they present to: a
@@ -164,7 +164,7 @@ verbs. The docs should use the same kind of word.
 | **Write in Markdown.** The technical author: an engineer, an analyst, an academic, someone coming from Marp, Slidev or Beamer. *You named this reader.* | Learn the few rules, pick the right layout, check the deck, render it in a build, keep it in version control. | Slides that drift, in a binary file nobody can review. | "How much is there to learn? Am I locked in?" | Getting started, Authoring decks, the layout pages, the inline guides and cheat sheets, the command-line guide. |
 | **Make it yours.** The designer or brand owner. *You named this reader.* | Put the brand's colors and type in once. Build a palette, a finish or a layout. | Policing every deck for the wrong blue. | "Will it stay accessible? Do I have to write code?" | Palettes and palettes, Typography, the three Craft tracks, the glossary. |
 | **Build with code.** The developer: lifting one library, writing a plugin, implementing the format, wiring an agent. *You named this reader.* | Get one part running in their own app. | Rebuilding audio, captions, undo or lint from scratch. | "What does it depend on? What is the license? Is the format stable?" | Library demos and Learn pages, the specifications, the README on GitHub. |
-| **Decide if it fits.** The evaluator: a team lead, a brand gatekeeper, IT and security. *Added: "What is Lattice?" already writes to them.* | Decide whether a team should adopt it. | Reading three pages to find one answer about privacy or licenses. | "What can't it do? Who can see our decks?" | What is Lattice?, Comparison, Features, Privacy, the FAQ. |
+| **Decide if it fits.** The evaluator: a team lead, a brand gatekeeper, IT and security. *Added: "What is Feybon?" already writes to them.* | Decide whether a team should adopt it. | Reading three pages to find one answer about privacy or licenses. | "What can't it do? Who can see our decks?" | What is Feybon?, Comparison, Features, Privacy, the FAQ. |
 | **Read it for someone.** The AI assistant asked to write or check a deck. *Added: the site already ships a pack for it.* | The rules in few tokens, one file per layout, a checker it can run. | Loading 95,000 tokens to pick one layout. | Whether what it read matches the engine. | `llms.txt`, the agent pack, the Markdown copy of every page. |
 
 The last row is there for a reason beyond completeness. **The agent pack is the best documentation on the site,
@@ -188,8 +188,8 @@ same care for people.
   "all three tracks assume a checkout and a terminal" while the no-code route is the last section of the page.
 - **Build with code: served.** Every library has a live demo and a Learn page. The reference then leaves the site
   for GitHub (107 links from Learn pages), and none of these pages is in site search.
-- **Decide if it fits: partly.** Comparison is candid, down to "When Lattice is the wrong tool". "What is
-  Lattice?" still describes two ways to use it, a terminal and a desktop app "under active development", and
+- **Decide if it fits: partly.** Comparison is candid, down to "When Feybon is the wrong tool". "What is
+  Feybon?" still describes two ways to use it, a terminal and a desktop app "under active development", and
   Features still says "No GUI". Trust facts sit on four pages.
 - **The AI assistant: served.**
 
@@ -209,18 +209,18 @@ Each finding says what is wrong, the evidence, who it hurts and its priority in 
 ### 5.1 No page says who it is for, and the front door predates the Studio *(high)*
 
 - The home page's main button is "Start a deck, free", and 11 of the 27 links in its main content open the Studio.
-- **Docs** in the top bar opens `/overview/`. Its first sentence: "Lattice turns a plain Markdown file into a
+- **Docs** in the top bar opens `/overview/`. Its first sentence: "Feybon turns a plain Markdown file into a
   boardroom-ready slide deck". Its six cards: Text in, PDF out · One palette, every deck · Themed diagrams ·
   Version control · Accessible by default · No service, no account. Its "Where to go next" cards reach four of the
   nine sidebar groups. It does not mention the Studio, the FAQ, Typography, the libraries or the plugins.
-- The Studio is named **0 times** on Overview, What is Lattice?, Principles and The story. "What is Lattice?" ends
+- The Studio is named **0 times** on Overview, What is Feybon?, Principles and The story. "What is Feybon?" ends
   with "Two ways to use it": a terminal, and a desktop app "under active development".
 - "Getting started" opens with `git clone` and Node 22.17. The command-line guide two pages later installs with
-  `npm install @laticent/lattice` "or clone the repository". Two pages, two install stories.
+  `npm install @laticent/feybon` "or clone the repository". Two pages, two install stories.
 - The pages a newcomer meets first are the hardest to read. Of the 61 docs pages only the LFM specification
   scores harder than "Getting started" (grade 8.4, level with the concept map). The FAQ, added with the home
   redesign (#3765) for the same newcomer, scores 4.9.
-- The pager runs one line through all 61 pages for every reader: Overview → What is Lattice? → Principles → The
+- The pager runs one line through all 61 pages for every reader: Overview → What is Feybon? → Principles → The
   story → Getting started → Authoring decks → Deck settings → Themes → the command line → Writing a code package.
 - On a 1440 × 900 laptop the sidebar shows 22 of its 61 links before it scrolls. Reference, Craft, The model and
   Specification start below that line.
@@ -285,7 +285,7 @@ site:
 | `verdict-grid` | Upgrading an older deck · Marks in layouts · The six answers | The verdict-grid layout page |
 | `waterfall` | LTT 1.0, the timing-track specification | The waterfall layout page |
 | `karaoke captions` | LFM 1.0, the specification | Cadenza, whose hub card says "karaoke-style captions" |
-| `KaTeX` | What is Lattice? · LFM 1.0 | The Math plugin's pages |
+| `KaTeX` | What is Feybon? · LFM 1.0 | The Math plugin's pages |
 | `present` | A lesson: "How do I present?", then five docs pages | A page about presenting (none exists) |
 
 ![Figure 4. Three searches on the built site. None returns the page the reader wants.](2026-12-04-docs-reader-audit/fig-04-search.jpg)
@@ -338,12 +338,12 @@ jumps down (Appendix B4). And once the source is open the slide is gone: the rea
 back to look. The Craft labs show the right loop, slide above and source below.
 
 **62 pages show nothing.** No slide, no demo, no picture: text, code and tables only. Among them are all six
-pages a newcomer meets first: Overview, What is Lattice?, Principles, The story, Getting started and Authoring
+pages a newcomer meets first: Overview, What is Feybon?, Principles, The story, Getting started and Authoring
 decks. The home positioning audit's third claim was "Show, don't tell". The docs' front rooms tell.
 
 ### 5.5 Motion: the flip, and two more *(medium; the flip is your call and already made)*
 
-"What is Lattice?" says of the product: "It has no fly-ins, no spinning transitions and no per-object animation
+"What is Feybon?" says of the product: "It has no fly-ins, no spinning transitions and no per-object animation
 timeline. What moves is there to carry meaning." The docs do not hold themselves to it.
 
 **The flip.** On all 91 Specimen pages, Preview ⇄ Edit rotates the whole stage in 3D: `rotateY(0 → 90° → 0)` over
@@ -409,7 +409,7 @@ checks five named cases at four widths; this sweep is the first over every route
 |---|---|---|
 | Slides too small to read | About 5 px text at 390; 7.7 px in docs labs at 820; no Expand | All 121 pages with a live slide (§5.4) |
 | The tablet squeeze | At 820 the docs shell keeps its sidebar and leaves a 488 px column; the layouts shell folds its tree away and gives the slide 750 px | 61 docs pages |
-| Lines too long on a laptop | 81 to 108 characters at 1440, against 45 to 75 in Lattice's own "Typography anywhere" checklist | Every shell |
+| Lines too long on a laptop | 81 to 108 characters at 1440, against 45 to 75 in Feybon's own "Typography anywhere" checklist | Every shell |
 | Tables that hide their right edge | 54 pages have a table that scrolls sideways inside the page at 390 px, with no cue | Already logged: `followups.d/3593-p3-docs-tables-clip-narrow.md` |
 | Text under 12 px | 143 of 204 pages: every page outside the docs shell. 11 px labels and facts, 9 to 10.5 px tags, and 5 to 7 px labels on the concept map at 390 | Layouts, catalog, demos, the model pages |
 | Long pages | Median 6.9 phone screens. The Diagnostics specification is 84, the front-matter reference 35, Authoring decks 24 | Docs |
@@ -423,7 +423,7 @@ checks five named cases at four widths; this sweep is the first over every route
 
 **Openings.** A Learn page opens with a kicker, a name, a promise, two sentences and a row of facts. A docs page
 opens with a noun: "Overview", "Getting started", "Authoring decks", "Deck settings", "Switches", "Privacy". The
-hubs open with a claim: "18 small libraries, each for one job." Lattice's own Typography page teaches the rule
+hubs open with a claim: "18 small libraries, each for one job." Feybon's own Typography page teaches the rule
 the docs break: "Let the title make the point."
 
 **Closings.** The site has eight names for the last section of a page, and 43 pages have none.
@@ -445,7 +445,7 @@ the docs break: "Let the title make the point."
 in a line".
 
 **The model is already here.** The 29 Learn pages share one order (the problem, the idea, how to use it, where
-else it fits, how Lattice uses it, what it does not do, go deeper), and `catalog.test.ts` fails the build when a
+else it fits, how Feybon uses it, what it does not do, go deeper), and `catalog.test.ts` fails the build when a
 page breaks it. The 80 layout pages share another, generated from their manifests. Inside those two families,
 moving from page to page already feels familiar.
 
@@ -456,7 +456,7 @@ moving from page to page already feels familiar.
   colors. Also called a palette." The home page chose "layouts" for visitors. The top bar says "Components".
 - **Four words with three meanings each.** The Craft glossary lists them itself: canvas, layer, axis, mark.
 - **Counts are typed by hand in prose and derived on generated pages.** The layout catalog is "sixty-one" on four
-  Craft pages, "more than seventy" on What is Lattice?, and 80 on the layouts index, Features and the home page,
+  Craft pages, "more than seventy" on What is Feybon?, and 80 on the layouts index, Features and the home page,
   which count the manifests at build time. Buckets are "fourteen" on two pages and "thirteen" in the glossary.
 - **Facts that aged** sit on pages with no named reader: "Two ways to use it" (§5.1); "No GUI, no proprietary
   file" on Features, which the Studio's Compose editor has since made untrue.
@@ -560,7 +560,7 @@ That order is not new. It is the Principles page's voice on the library pages' s
   moment of least information". A door that says what you will do does not ask that.
 - **A path is read in order.** Its sidebar shows that path's pages, in order, and the two shelves. The pager
   follows the path, not the whole site.
-- **A shelf is dipped into.** Look it up holds everything a reader returns to for an exact spelling. Why Lattice
+- **A shelf is dipped into.** Look it up holds everything a reader returns to for an exact spelling. Why Feybon
   holds what an evaluator reads once.
 - **The catalogs stay where they are.** The layouts, the libraries and the plugins keep their own pages and
   shells. They become steps on a path and entries in site search.
@@ -575,10 +575,10 @@ That order is not new. It is the Principles page's voice on the library pages' s
 |---|---|
 | Make a deck: start, pick the right slide, check, present, share | The 17 lessons (each page links its lessons with "Show me in the Studio"); `design/skills/studio.md`; the "Naming", "Sharing" and "Deck setup" sections of Authoring decks; items 3 to 6 of `followups.d/2348-p1`; the home page's slide-jobs picker (`landing/SlideJobs.tsx`) |
 | Where your decks live | The FAQ's storage and privacy answers; the Privacy page |
-| Write it with an AI assistant · Give Lattice to your AI agent | `/llms.txt` and the agent pack's own README |
+| Write it with an AI assistant · Give Feybon to your AI agent | `/llms.txt` and the agent pack's own README |
 | Pick a look | The home page's restyle showcase (`landing/RestyleShowcase.tsx`); the Typography page's two labs |
 | Embed the engine | The README's entry-point table and "Embed in a browser" |
-| Trust | Privacy; the FAQ's license answer; the InfoSec paragraph of What is Lattice?; the accessibility rows of Features |
+| Trust | Privacy; the FAQ's license answer; the InfoSec paragraph of What is Feybon?; the accessibility rows of Features |
 
 ### 6.3 The page contract
 
@@ -609,7 +609,7 @@ fits 80 characters, as the catalog's does; `next` points at a page that exists; 
 slide, a demo or a picture in its first screen, or says why not. The six kinds do not all get a fixed list of
 headings. Learn pages and layout pages keep the orders they have. A guide's headings are its own.
 
-**How pages stay different.** The contract fixes the first screen and the last. Lattice's editorial rule for
+**How pages stay different.** The contract fixes the first screen and the last. Feybon's editorial rule for
 slides says the rest: "claim and deliver", and vary the cadence, because "a deck where every slide opens the same
 way reads as monotone" (`design/editorial.md`). A page's title stays a short name for the sidebar and search. Its
 promise makes the claim, as "18 small libraries, each for one job." does today.
@@ -697,7 +697,7 @@ Kept: the slide skeleton, the consent strip's two flashes, the Filo demo's chang
 - **The rules a page must meet:**
   - no page wider than its window;
   - a slide's words at 12 px or more, or one tap from it;
-  - reading lines of 45 to 75 characters at 1280 px and up, the numbers on Lattice's own Typography page;
+  - reading lines of 45 to 75 characters at 1280 px and up, the numbers on Feybon's own Typography page;
   - no text under 12 px on a phone;
   - a table that scrolls sideways shows that it does (`followups.d/3593-p3` picks the pattern);
   - navigation targets 44 px tall on a phone.
@@ -726,7 +726,7 @@ Kept: the slide skeleton, the consent strip's two flashes, the Filo demo's chang
   it does on Features and the home page. No typed counts.
 - **One bar for the words.** The home redesign set it: "a communications manager who trains partners to
   present, and a former Pulitzer-winning journalist."
-- **A term is defined where it is first used.** The two hubs do this well: "the Studio, Lattice's editor in the
+- **A term is defined where it is first used.** The two hubs do this well: "the Studio, Feybon's editor in the
   browser".
 - **A page that outgrows its job splits**, the way a slide past its capacity does. A report, not a gate.
 
@@ -752,9 +752,9 @@ more than three pull requests, so it passes the plan gate first (`workflow/fleet
 | 1 | **The reader contract.** The front-matter fields; the opening and the close as shared parts; the contract test; the six lines filled in on all 61 docs pages. | Every docs page declares a path and a kind, shows the opening and one "Next", and the test fails a page that does not. Screenshots at 1440, 820 and 390. | Decisions 1 and 2 | The eight closing names |
 | 2 | **One live-slide frame.** | One layout draws every live slide on layout pages, plugin demos and labs. The numbers in §6.5 are met and reported. | Slice 0d; decision 4 | |
 | 3 | **The front door and the map.** The Docs page asks "What did you come to do?"; the sidebar shows a path; the pager follows it; one footer and one phone menu. | Each path's first page is one click from the door and says who it is for; the pager on a path page never leaves the path; every old address still answers, by itself or by a redirect. | Slice 1; decisions 1 and 8 | |
-| 4 | **Path: Make a deck.** About six pages. | Each page passes the contract, links its lessons, and a person who has never seen Lattice reaches a shared PDF without leaving the path (slice 8 proves it). | Slices 1 and 3; decision 3 | `followups.d/2348-p1-author-reference-docs.md` items 3 to 6, the Studio half; the picture view of the layouts that #297 asked for (closed as obsolete on 2026-10-25; the layouts index still shows 80 cards and no picture); the docs half of `followups.d/2371-p2-vetrina-demo-and-docs-section.md` (sending a deck) |
+| 4 | **Path: Make a deck.** About six pages. | Each page passes the contract, links its lessons, and a person who has never seen Feybon reaches a shared PDF without leaving the path (slice 8 proves it). | Slices 1 and 3; decision 3 | `followups.d/2348-p1-author-reference-docs.md` items 3 to 6, the Studio half; the picture view of the layouts that #297 asked for (closed as obsolete on 2026-10-25; the layouts index still shows 80 cards and no picture); the docs half of `followups.d/2371-p2-vetrina-demo-and-docs-section.md` (sending a deck) |
 | 5 | **Path: Write in Markdown.** Split Getting started and Authoring decks; one install story; the assistant page. | The two pages are split as Appendix A says; the first page shows a rendered slide; every page that installs tells the same install story; the path's "Next" never leaves it. | Slices 1 and 3 | `2348-p1` items 1, 2 and 6, and the command-line half of 3 and 4; `followups.d/2798-p3-website-page-for-the-legend-plugin.md` |
-| 6 | **Paths: Make it yours, Build with code; the shelf Why Lattice.** Pick a look; the concept tab bar; Embed the engine; Trust; What is Lattice? and Features brought up to date. | Each path passes the contract; "What is Lattice?" names the Studio; no typed count remains in prose. | Slices 1 and 3 | `2348-p1` items 7 and 8 |
+| 6 | **Paths: Make it yours, Build with code; the shelf Why Feybon.** Pick a look; the concept tab bar; Embed the engine; Trust; What is Feybon? and Features brought up to date. | Each path passes the contract; "What is Feybon?" names the Studio; no typed count remains in prose. | Slices 1 and 3 | `2348-p1` items 7 and 8 |
 | 7 | **Motion and devices.** The concept page; the hover lifts; the palette; the motion and device rules written into the house docs; the all-route sweep; tables on phones; the tablet fold; line length. | The verdict table in §6.6 is applied; the sweep passes at five widths on every route; reading lines are 45 to 75 characters at 1280 and 1440. | Decisions 5 and 6 | `followups.d/3593-p3`, `3765-p2-landing-heading-margin-reset` |
 | 8 | **Proof.** Five cold reads: one person per path and one evaluator, each given a job and the Docs door. | Each read is recorded in the reader's own words, as the home page's was; what they hit is fixed or logged. | Slices 3 to 6; decision 7 | Related: `followups.d/2956-p2-home-page-next-round.md`, which waits on a real reader's words |
 
@@ -831,7 +831,7 @@ holds it, and the proposed path, kind and change.
 | Keep the words; add the opening and the close from front matter | 102 | Most docs pages; the hubs; the Learn pages; the library demos |
 | Keep the words; the shared frame changes under the page | 91 | The 80 layout pages and 11 plugin demos |
 | Adapt | 6 | Themes and palettes, Privacy, the Craft hub, the two model pages, the layouts index |
-| Refresh | 2 | What is Lattice?, Features |
+| Refresh | 2 | What is Feybon?, Features |
 | Split | 2 | Getting started, Authoring decks |
 | Rewrite | 1 | The Docs front door (Overview) |
 | New | About 12 | §6.2 |
@@ -865,7 +865,7 @@ holds it, and the proposed path, kind and change.
 | `/craft/themes/rest/` | 784 | live lab | (none) | Make it yours | concept | Keep |
 | `/craft/themes/tokens/` | 764 | live lab | (none) | Make it yours | concept | Keep |
 | `/craft/troubleshooting/` | 1,033 | text only | (none) | Make it yours | guide | Keep |
-| `/faq/` | 753 | text only | (none) | Why Lattice | reference | Keep; linked from every Make a deck page |
+| `/faq/` | 753 | text only | (none) | Why Feybon | reference | Keep; linked from every Make a deck page |
 | `/getting-started/` | 659 | text only | Docs | Write in Markdown | start | Split: the browser start moves to Make a deck; one install story; show the first slide |
 | `/guides/authoring/` | 4,121 | text only | Docs | Write in Markdown | guide | Split: Studio how-tos move to Make a deck; the rest becomes "How a deck is written" |
 | `/guides/cli/` | 4,549 | text only | Docs | Write in Markdown | guide | Keep |
@@ -884,12 +884,12 @@ holds it, and the proposed path, kind and change.
 | `/guides/status/pills/` | 1,209 | live lab | Docs | Write in Markdown | guide | Keep; shares one tab bar with its plugin demo and Learn page |
 | `/guides/status/upgrading/` | 480 | text only | Docs | Write in Markdown | guide | Keep |
 | `/guides/themes/` | 838 | text only | Docs | Make it yours | guide | Adapt: show the palettes side by side |
-| `/introduction/` | 908 | text only | Docs | Why Lattice | story | Refresh: add the Studio; derive the layout count |
+| `/introduction/` | 908 | text only | Docs | Why Feybon | story | Refresh: add the Studio; derive the layout count |
 | `/model/concepts/` | 962 | diagram | Docs | Build with code | concept | Adapt: picture first, motion started by the reader, name the reader |
 | `/model/form-model/` | 1,159 | diagram | Docs | Build with code | concept | Adapt: name the reader; the diagrams come before the tables |
 | `/overview/` | 306 | text only | Docs | Front door | hub | Rewrite: ask what the reader came to do; name the Studio |
-| `/principles/` | 2,881 | text only | Docs | Why Lattice | story | Keep; add the opening and the close |
-| `/privacy/` | 446 | text only | (none) | Why Lattice | reference | Adapt: one Trust page (privacy, storage, licenses, accessibility) |
+| `/principles/` | 2,881 | text only | Docs | Why Feybon | story | Keep; add the opening and the close |
+| `/privacy/` | 446 | text only | (none) | Why Feybon | reference | Adapt: one Trust page (privacy, storage, licenses, accessibility) |
 | `/reference/cli/` | 3,809 | text only | (none) | Look it up | reference | Keep |
 | `/reference/front-matter/` | 3,621 | text only | (none) | Look it up | reference | Keep |
 | `/reference/switches/` | 744 | text only | (none) | Look it up | reference | Keep |
@@ -897,7 +897,7 @@ holds it, and the proposed path, kind and change.
 | `/spec/lfm/` | 7,891 | text only | Docs | Build with code | reference | Keep |
 | `/spec/ltt/` | 4,998 | text only | Docs | Build with code | reference | Keep |
 | `/spec/understanding-lfm/` | 841 | text only | Docs | Build with code | concept | Keep; linked from Write in Markdown |
-| `/story/` | 561 | text only | Docs | Why Lattice | story | Keep; add the opening and the close |
+| `/story/` | 561 | text only | Docs | Why Feybon | story | Keep; add the opening and the close |
 | `/typography/` | 599 | live lab | (none) | Make it yours | guide | Keep; also a step on Make a deck |
 | `/typography/anywhere/` | 443 | text only | (none) | Make it yours | concept | Keep |
 | `/typography/concepts/` | 1,511 | live lab | (none) | Make it yours | concept | Keep |
@@ -914,8 +914,8 @@ holds it, and the proposed path, kind and change.
 | Plugins hub | 1 | Write in Markdown | hub | Keep |
 | Plugin demos | 11 | Write in Markdown | show and tell | The live-slide frame |
 | Plugin Learn pages | 11 | Write in Markdown | show and tell | Keep; preload fonts; enter site search |
-| Features | 1 | Why Lattice | reference | Refresh: it still says "No GUI" |
-| Comparison | 1 | Why Lattice | story | Keep; its buttons open the Playground, not the Studio |
+| Features | 1 | Why Feybon | reference | Refresh: it still says "No GUI" |
+| Comparison | 1 | Why Feybon | story | Keep; its buttons open the Playground, not the Studio |
 
 ## Appendix B. Measurements
 

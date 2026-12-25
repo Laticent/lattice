@@ -1,6 +1,6 @@
 # chart-family
 
-Lattice's chart engine. A shared rendering subsystem used by twenty-one
+Feybon's chart engine. A shared rendering subsystem used by twenty-one
 chart-class components: `progress`, `timeline-list`, `piechart`,
 `gantt`, `kanban`, `radar`, `quadrant`, `state-chart`, `funnel`, `map`,
 `journey`, `word-cloud`, `roadmap`, `matrix-grid`, and the seven CARTESIAN
@@ -27,7 +27,7 @@ was retired in favor of the real skeleton.
 The dispatcher runs in both render paths:
 - **The owned engine** (`lib/engine`) — wraps the
   `render()` output and post-processes the HTML string.
-- **Emulator build path** (`lattice.js`) — calls the same
+- **Emulator build path** (`feybon.js`) — calls the same
   dispatch inline during per-slide HTML construction.
 
 ---
@@ -254,7 +254,7 @@ stylesheet renders **black, unstyled, serif**. The export resolves this:
   true })`; the bake resolves every token the clone still names — through the
   computed-style pass, an element's own inline style, and a presentation attribute
   like `fill="color-mix(in oklab, var(--chart-cat-1-hue) 88%, …)"` — and hands them
-  to its consumer on a `data-lattice-tokens` attribute, which strips it and turns it
+  to its consumer on a `data-feybon-tokens` attribute, which strips it and turns it
   into definitions the output can carry. A caller whose clone stays INLINE in a
   themed host omits the flag and gets the previous bytes exactly.
 
@@ -274,7 +274,7 @@ stylesheet renders **black, unstyled, serif**. The export resolves this:
   the first time the emit changes.
 - **CLI — `tools/export-chart-svg.js`** (headless): `node tools/export-chart-svg.js
   <deck.md> [--slide N] [--chart I] [--theme NAME] [--mode light|dark]
-  [-o out.svg] [--all]`. Renders through `window.LatticePlayground.render` in a
+  [-o out.svg] [--all]`. Renders through `window.FeybonPlayground.render` in a
   puppeteer page, embeds the engine fonts from disk
   (`tools/lib/chart-font-embed.js`), writes the file.
 - **In the browser** — the kernel ships in the Studio's export module
@@ -926,8 +926,8 @@ The dispatcher runs identically in three places:
 | Render path | Where the dispatch is called |
 |---|---|
 | Engine (HTML) | `lib/engine` → `applyChartFamilyToHtml(html)` |
-| Lattice emulator | `lattice.js` → inline `transformChartSection()` calls per slide |
-| VS Code preview | `lattice-runtime.js` → DOM mirror that recreates the same wrappers at runtime |
+| Feybon emulator | `feybon.js` → inline `transformChartSection()` calls per slide |
+| VS Code preview | `feybon-runtime.js` → DOM mirror that recreates the same wrappers at runtime |
 
 Editorial guarantee: every chart slide renders identically across the
 three paths. Drift between them is a bug; the per-layout

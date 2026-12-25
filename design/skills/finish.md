@@ -32,7 +32,7 @@ finish:
   lines) — with **identical layer counts**.
 - Is **palette-blind**: every color is `color-mix()` of `var(--accent)` /
   `var(--fin-canvas)` / `var(--text-heading)`. A palette swap or `dark` recolors it automatically.
-- Has a **point of view** — a signature layer type (a mesh, a lattice, a pinstripe,
+- Has a **point of view** — a signature layer type (a mesh, a feybon, a pinstripe,
   a frame) — not just "a gradient wash of the accent the palette already paints."
 
 Bad looks like: a loud accent cloud that fights the text; a full-bleed fade that
@@ -51,7 +51,7 @@ beneath the content, bottom to top:
 | z | Layer | Slot | Examples |
 |---|---|---|---|
 | z1 | **wash** — ambient color field | `--fin-wash` | corner-glow, duotone, spotlight, mesh |
-| z2 | **texture** — a pattern | `--fin-texture` | grid, dots, hatch, contour, pinstripe, lattice |
+| z2 | **texture** — a pattern | `--fin-texture` | grid, dots, hatch, contour, pinstripe, feybon |
 | z3 | **mark** — a placed emblem (`.finish-layer::before`) | `--fin-mark` | monogram, rings, tick, ghost numeral |
 | z4 | **edge** — vignette / frame | `--fin-edge` / `--fin-frame` | vignette, fold, margin rule, keyline |
 | z5 | content | — | painted above every layer, untouched |
@@ -95,7 +95,7 @@ token is the whole of the fix, and it costs nothing anywhere else.
 So every full-bleed fade needs an OPAQUE mirror (accent mixed *into* the canvas, never
 into transparent); patterns become uniform 1px opaque lines with transparent gaps. A
 shared "opaque flip" re-points every slot to its `-opaque` mirror under `@media print`
-and `.lattice-exporting` — you only supply the mirror values, and both faces must keep
+and `.feybon-exporting` — you only supply the mirror values, and both faces must keep
 the **same layer count**.
 
 **Only the BOTTOM layer may end on the solid canvas.** The bottom full-bleed wash ends on
@@ -135,7 +135,7 @@ interpolates color and opacity separately.
   `halo`, `ledger`, `nimbus`, `loom`, `savile`, `gallery`.
 - **The closed layer vocabulary** (what the generator/AI may speak): WASH = none /
   corner-glow / duotone / spotlight / bands / mesh; TEXTURE = none / grid / dots /
-  hatch / contour / rings / ruled / pinstripe / lattice; MARK = none / monogram /
+  hatch / contour / rings / ruled / pinstripe / feybon; MARK = none / monogram /
   tick / bar / rule / numeral; EDGE = none / vignette / margin-rule / fold / frame.
   Four details a finish may add: `wash.hairline` (a solid accent strip across the
   top edge, strata's), mark `rule` (the thin 0.47cqi margin rule; `bar` is the bold
@@ -219,7 +219,7 @@ with `<!-- @meta{class=no-finish} -->`.
 
 - `atrium`: a faint corner glow + a fine dissolving grid + a left margin rule — you
   barely notice it, which is the point.
-- A finish with a **signature layer** — `loom`'s woven ±45° lattice, `savile`'s
+- A finish with a **signature layer** — `loom`'s woven ±45° feybon, `savile`'s
   tailored pinstripe, `gallery`'s museum keyline frame — so it has identity beyond
   "accent wash."
 - Every full-bleed layer opaque-mirrored; the PDF looks identical to the screen,

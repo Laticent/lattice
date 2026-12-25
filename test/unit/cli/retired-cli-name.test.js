@@ -1,7 +1,7 @@
 /**
  * The CLI's old name stays retired.
  *
- * `lattice-emulator` was renamed `lattice` for 1.0.0 (#2601): lattice.js, dist/lattice.js,
+ * `feybon-emulator` was renamed `feybon` for 1.0.0 (#2601): feybon.js, dist/feybon.js,
  * tools/build-cli.js, the `cli:*` scripts. The CLI stopped emulating Marp long before the
  * name caught up. Branches that were open across the rename still say the old name, and a
  * path to a file that no longer exists fails loudly, but PROSE with the old name merges
@@ -35,26 +35,26 @@ const SANCTIONED = Object.freeze({
   'test/unit/cli/retired-cli-name.test.js': 'this test names what it keeps out',
   'test/unit/cli/cli.test.js': 'asserts the help never shows the old name',
   'test/unit/core/marp-bundle.test.js': 'asserts the Marp bundle README never names the old file',
-  'engineering/gotchas/lattice-internals.md': 'the gotcha that maps an old citation to the new file',
+  'engineering/gotchas/feybon-internals.md': 'the gotcha that maps an old citation to the new file',
 });
 
 function filesNamingOldCli() {
   let out = '';
   try {
-    out = execFileSync('git', ['grep', '-l', '-I', '-e', 'lattice-emulator', '-e', 'build-emulator'], { cwd: ROOT, encoding: 'utf8' });
+    out = execFileSync('git', ['grep', '-l', '-I', '-e', 'feybon-emulator', '-e', 'build-emulator'], { cwd: ROOT, encoding: 'utf8' });
   } catch (e) {
     if (e.status !== 1) throw e; // 1 = no match
   }
   return out.split('\n').filter(Boolean);
 }
 
-test('no live file names the retired CLI (lattice-emulator / build-emulator)', () => {
+test('no live file names the retired CLI (feybon-emulator / build-emulator)', () => {
   const live = filesNamingOldCli().filter((f) => !HISTORY.some((re) => re.test(f)) && !(f in SANCTIONED));
   assert.deepEqual(
     live,
     [],
-    'these files name the retired CLI. Use lattice.js / dist/lattice.js / tools/build-cli.js / ' +
-      '`npx lattice` (see engineering/gotchas/lattice-internals.md), or sanction the file here with its reason.',
+    'these files name the retired CLI. Use feybon.js / dist/feybon.js / tools/build-cli.js / ' +
+      '`npx @laticent/feybon` (see engineering/gotchas/feybon-internals.md), or sanction the file here with its reason.',
   );
 });
 

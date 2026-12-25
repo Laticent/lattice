@@ -24,22 +24,22 @@ import { neededModules, scanDocument } from '../lib/core/style-needs-scan.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { JSDOM } = require('jsdom');
-const latticeEngine = require('../lib/engine');
-const { buildLatticeIndex, impliesFor, runtimeTokensFor } = require('./style-needs-lattice.js');
+const feybonEngine = require('../lib/engine');
+const { buildFeybonIndex, impliesFor, runtimeTokensFor } = require('./style-needs-feybon.js');
 
 const argv = process.argv.slice(2);
 const list = argv.includes('--list');
 let decks = argv.filter((a) => !a.startsWith('--'));
 if (!decks.length) decks = fs.readdirSync(path.join(ROOT, 'examples')).filter((f) => f.endsWith('.md')).sort().map((f) => path.join('examples', f));
 
-const built = buildLatticeIndex({ verified: false });
+const built = buildFeybonIndex({ verified: false });
 const idx = built.index;
 const runtime = runtimeTokensFor(idx);
 const bytes = built.modules.map((m) => m.bytes);
 const implies = argv.includes('--no-implies') ? {} : await impliesFor(built);
-const engine = latticeEngine.createEngine({});
+const engine = feybonEngine.createEngine({});
 engine.addThemes([
-  { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice-min.css'), 'utf8') },
+  { name: 'feybon', css: fs.readFileSync(path.join(ROOT, 'dist/feybon-min.css'), 'utf8') },
   { name: 'indaco', css: fs.readFileSync(path.join(ROOT, 'dist/palettes-min/indaco-min.css'), 'utf8') },
 ]);
 

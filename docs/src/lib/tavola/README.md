@@ -3,7 +3,7 @@
 **Share a link; the other person clicks it, knocks, you let them in, and you are editing the same
 document together — browser to browser, with no server of yours in the middle.**
 
-Tavola (Italian for the table people gather around) is the collaboration engine behind the Lattice
+Tavola (Italian for the table people gather around) is the collaboration engine behind the Feybon
 Studio's Live panel. It knows **peers and bytes**; the app knows **screens**. It owns:
 
 - **the link** — `#live=<room>.<secret>.<host>` in the URL *fragment*, which browsers never send
@@ -174,4 +174,4 @@ found.
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

@@ -1,9 +1,9 @@
 ---
 status: proposed
 summary: >
-  How the Cadenza read-along rides into an exported deck — a `readAlong` section on the Lattice
-  document manifest (2026-06-16-lattice-export-format.md §3b), the one JSON envelope both the .html
-  player and the .lattice zip carry. The narration TEXT is NOT duplicated (it already lives in the
+  How the Cadenza read-along rides into an exported deck — a `readAlong` section on the Feybon
+  document manifest (2026-06-16-feybon-export-format.md §3b), the one JSON envelope both the .html
+  player and the .feybon zip carry. The narration TEXT is NOT duplicated (it already lives in the
   manifest's `source` LFM and is re-derivable via Cadenza); the section carries only the voice CONFIG
   (model, voice, speed, pace), an optional pre-rendered measured CaptionTrack per narrated slide (so
   caption sync is exact + offline), and — only under an opt-in `audioMode:"embedded"` flag — the audio
@@ -11,10 +11,10 @@ summary: >
   (bake captions, synthesize audio on play — lean, needs a key only to HEAR it); `"embedded"` is the
   self-contained/key-free/offline artifact for when someone needs it. The universal `.vtt` is a DERIVED
   sidecar (toVtt(track)), not duplicated in the manifest. Round-trip must stay byte-exact. Design only —
-  nothing built; `lattice-doc.js` has no readAlong section yet. Companion to the export-format,
+  nothing built; `feybon-doc.js` has no readAlong section yet. Companion to the export-format,
   cadenza-caption-timeline, and word-level-sync docs.
 companion:
-  - ./2026-06-16-lattice-export-format.md
+  - ./2026-06-16-feybon-export-format.md
   - ./2026-07-07-cadenza-caption-timeline.md
   - ./2026-07-08-word-level-sync.md
 ---
@@ -22,8 +22,8 @@ companion:
 # Read-along in the export manifest — the `readAlong` contract (2026-07-08)
 
 > **What this is.** The spec for how a deck's read-along (Cadenza captions + narration + optional
-> audio) travels inside an exported deck. It extends the **Lattice document manifest**
-> (`lib/core/lattice-doc.js`, `2026-06-16-lattice-export-format.md` §3b) with one new section.
+> audio) travels inside an exported deck. It extends the **Feybon document manifest**
+> (`lib/core/feybon-doc.js`, `2026-06-16-feybon-export-format.md` §3b) with one new section.
 > **Design only — nothing built.** The manifest has no `readAlong` today.
 
 ## Context
@@ -93,10 +93,10 @@ pre-rendered, so word/sentence sync is exact and offline.
 
 ## Consumption
 
-- **Lattice player (Present / Read views):** reads `readAlong`, uses `track` for the word-level
+- **Feybon player (Present / Read views):** reads `readAlong`, uses `track` for the word-level
   highlight and, per `audioMode`, either plays the embedded `audio` or drives the voice ladder to
   synthesize (viewer's key) using `voice`.
-- **Any player / assistive tech:** consumes the derived `.vtt` sidecar — zero Lattice code.
+- **Any player / assistive tech:** consumes the derived `.vtt` sidecar — zero Feybon code.
 - **Re-import / round-trip:** `readAlong` rides the envelope through `hydrate()` unchanged.
 
 ## Invariants
@@ -121,7 +121,7 @@ pre-rendered, so word/sentence sync is exact and offline.
 ## Build order (when we implement)
 
 1. This spec + a golden round-trip fixture (a deck with narration → manifest → back, byte-exact).
-2. `lib/core/lattice-doc.js` — write/read the `readAlong` section (exporter + importer), `regenerate`
+2. `lib/core/feybon-doc.js` — write/read the `readAlong` section (exporter + importer), `regenerate`
    path first (config + measured `track`, no audio).
 3. The `.vtt` sidecar emission (`toVtt(track)`) in the export pipeline.
 4. The player consumption (highlight from `track`; voice-ladder synth).

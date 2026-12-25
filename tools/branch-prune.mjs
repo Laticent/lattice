@@ -361,7 +361,7 @@ export function urlForms(repo, name) {
 /**
  * True when `text` holds a real link into branch `name` of a repo named `short` (any owner): a raw file, a
  * blob, tree, raw or commits link, or a compare. GitHub's phrase search is loose (a Cloudflare preview host
- * `chore-x.lattice-docs…` matched "lattice/chore/x", #3667), so every hit is confirmed against this. PURE.
+ * `chore-x.lattice-docs…` matched "feybon/chore/x", #3667), so every hit is confirmed against this. PURE.
  */
 export function linksTo(text, short, name) {
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -29,7 +29,7 @@
  *
  * WHY THE FAST PATH CAN BE TRUSTED, WHICH IS A SEPARATE QUESTION FROM WHETHER IT IS FAST.
  * The sweep's first version APPENDED its stylesheet to `<head>` instead of replacing the
- * palette in place. The export shell puts the palette FIRST and `dist/lattice.css` after,
+ * palette in place. The export shell puts the palette FIRST and `dist/feybon.css` after,
  * so appending inverted the cascade for 30 of 126 tokens and produced confident numbers
  * that were wrong in BOTH directions — `onyx` 3 where the truth is 5 (two real `redline`
  * runs missed), `atelier` 19 where the truth is 16 (three invented). No gate could tell; a
@@ -124,7 +124,7 @@ const DECKS = [
  *
  * WHAT CLEARED IT, because "re-tune the trios" is only half and the other half is the reason
  * the first attempt would have moved nothing: the trios were declared at plain `:root`, and
- * the export path concatenates `dist/lattice.css` AFTER the palette, so the engine default won
+ * the export path concatenates `dist/feybon.css` AFTER the palette, so the engine default won
  * on source order and every palette's curated value was inert in a rendered PDF. This gate
  * renders through the emulator, so it was measuring base's trio on 32 canvases while
  * `composed-contrast.js` measured the palettes' own. The trios are now declared at BOTH
@@ -382,7 +382,7 @@ function defineSweep(deckId) {
      * precise, not less. `SET_FOREIGN_SHEETS` disables every stylesheet whose owner node
      * sits inside an `<svg>` — which always swept up our OWN two scheme-aware texture
      * `<style>` blocks (onyx and concrete) along with Mermaid's. Those two carry nothing
-     * but `.latt-onyx-tex-rN{fill:…}` rules: they paint `<pattern>` internals and can
+     * but `.fey-onyx-tex-rN{fill:…}` rules: they paint `<pattern>` internals and can
      * never move a text run's color, so they were passengers inflating the count. Now that
      * a page emits only the sets it references, a hue-carried render carries neither, and
      * the count is exactly the one genuinely third-party sheet.

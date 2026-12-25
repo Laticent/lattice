@@ -72,7 +72,7 @@ describe('asset-bundle — pack/unpack roundtrip', () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
 		zip.file('mybrand.finish.css', finish.css);
-		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'finish', items: [{ kind: 'finish', name: 'mybrand', label: 'My Brand', css: 'mybrand.finish.css', recipe: 'mybrand.recipe.json' }] }));
+		zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'finish', items: [{ kind: 'finish', name: 'mybrand', label: 'My Brand', css: 'mybrand.finish.css', recipe: 'mybrand.recipe.json' }] }));
 		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
 		expect(round.finishes).toHaveLength(1);
 		expect(round.finishes[0].recipe).toBeDefined(); // coerceRecipe gives a renderable default
@@ -106,7 +106,7 @@ describe('asset-bundle — pack/unpack roundtrip', () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
 		zip.file('broken.scene.json', JSON.stringify({ source: 'built', duration: -1, hero: 2, elements: [] })); // invalid
-		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'scene', items: [{ kind: 'scene', name: 'broken', label: 'Broken', engine: 'zdog', spec: 'broken.scene.json' }] }));
+		zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'scene', items: [{ kind: 'scene', name: 'broken', label: 'Broken', engine: 'zdog', spec: 'broken.scene.json' }] }));
 		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
 		expect(round.scenes).toHaveLength(0);
 	});
@@ -134,10 +134,10 @@ describe('asset-bundle — pack/unpack roundtrip', () => {
 		expect(round.scenes[0].art).toBeUndefined();
 	});
 
-	it('rejects a zip without a Lattice manifest', async () => {
+	it('rejects a zip without a Feybon manifest', async () => {
 		const { default: JSZip } = await import('jszip');
 		const z = new JSZip();
-		z.file('hello.txt', 'not a lattice asset');
+		z.file('hello.txt', 'not a feybon asset');
 		await expect(unpackBundle(await z.generateAsync({ type: 'blob' }))).rejects.toThrow(/manifest/i);
 	});
 
@@ -155,7 +155,7 @@ describe('asset-bundle — pack/unpack roundtrip', () => {
 		z.file('callout.skeleton.md', skeletonCRLF);
 		z.file('callout.css', cssCRLF);
 		z.file('manifest.json', JSON.stringify({
-			format: 'lattice-asset/1',
+			format: 'feybon-asset/1',
 			kind: 'component',
 			items: [{ kind: 'component', name: 'callout', bucket: 'statement', css: 'callout.css', skeleton: 'callout.skeleton.md' }],
 		}));
@@ -174,7 +174,7 @@ describe('asset-bundle — pack/unpack roundtrip', () => {
 		z.file('callout.skeleton.md', '<!-- @meta{class=callout} -->\r\r# Heads up\r');
 		z.file('callout.css', 'section.callout { color: var(--text); }');
 		z.file('manifest.json', JSON.stringify({
-			format: 'lattice-asset/1',
+			format: 'feybon-asset/1',
 			kind: 'component',
 			items: [{ kind: 'component', name: 'callout', bucket: 'statement', css: 'callout.css', skeleton: 'callout.skeleton.md' }],
 		}));
@@ -191,7 +191,7 @@ describe('asset-bundle — pack/unpack roundtrip', () => {
 });
 
 // An asset zip is a file from anyone, and until 2026-09 this import had no size caps
-// (`.lattice` import always had them). The same caps now apply to both (`zip-limits.ts`).
+// (`.feybon` import always had them). The same caps now apply to both (`zip-limits.ts`).
 describe('asset-bundle — refuses an oversized zip', () => {
 	it('refuses an archive larger than the on-disk cap before opening it', async () => {
 		const big = new Blob([new Uint8Array(MAX_ZIP_BYTES + 1)]);
@@ -201,7 +201,7 @@ describe('asset-bundle — refuses an oversized zip', () => {
 	it('refuses an archive whose entries declare more than the inflated cap (a deflate bomb)', async () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
-		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'bundle', items: [{ kind: 'component', name: 'x', css: 'bomb.css', skeleton: 'x.md' }] }));
+		zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'bundle', items: [{ kind: 'component', name: 'x', css: 'bomb.css', skeleton: 'x.md' }] }));
 		// Compresses to a few KB, inflates past the cap.
 		zip.file('bomb.css', 'a'.repeat(MAX_INFLATED_BYTES + 1));
 		const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
@@ -212,7 +212,7 @@ describe('asset-bundle — refuses an oversized zip', () => {
 	it('refuses an archive with more entries than the cap', async () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
-		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'bundle', items: [] }));
+		zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'bundle', items: [] }));
 		for (let i = 0; i < MAX_ZIP_ENTRIES; i++) zip.file(`f${i}.txt`, '');
 		await expect(unpackBundle(await zip.generateAsync({ type: 'blob' }))).rejects.toThrow(/too large/);
 	});
@@ -223,7 +223,7 @@ describe('asset-bundle — refuses an oversized zip', () => {
 		// nobody inflates.
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
-		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'bundle', items: [{ kind: 'theme', name: 'harbor', label: 'Harbor', css: 'harbor.css', showcase: 'harbor-showcase.pdf' }] }));
+		zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'bundle', items: [{ kind: 'theme', name: 'harbor', label: 'Harbor', css: 'harbor.css', showcase: 'harbor-showcase.pdf' }] }));
 		zip.file('harbor.css', theme.css);
 		zip.file('harbor-showcase.pdf', 'a'.repeat(MAX_INFLATED_BYTES + 1));
 		const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
@@ -258,7 +258,7 @@ describe('asset-bundle — refuses an oversized zip', () => {
 	it('refuses a manifest with no item list rather than throwing a TypeError', async () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
-		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'bundle' }));
+		zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'bundle' }));
 		await expect(unpackBundle(await zip.generateAsync({ type: 'blob' }))).rejects.toThrow(/lists no items/);
 	});
 
@@ -268,16 +268,16 @@ describe('asset-bundle — refuses an oversized zip', () => {
 	});
 });
 
-// OLD ZIPS STILL IMPORT (portable-packages §8, phase 3): a `lattice-asset/1` zip exported
+// OLD ZIPS STILL IMPORT (portable-packages §8, phase 3): a `feybon-asset/1` zip exported
 // before the package format is read one way by the legacy reader.
-describe('asset-bundle — a lattice-asset/1 zip still imports', () => {
+describe('asset-bundle — a feybon-asset/1 zip still imports', () => {
 	it('reads a legacy theme + component bundle', async () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
 		zip.file('palettes/harbor/harbor.css', theme.css);
 		zip.file('components/callout/callout.css', comp.css);
 		zip.file('components/callout/callout.skeleton.md', comp.skeleton);
-		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'bundle', items: [
+		zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'bundle', items: [
 			{ kind: 'theme', name: 'harbor', label: 'Harbor', essentials: theme.essentials, css: 'palettes/harbor/harbor.css' },
 			{ kind: 'component', name: 'callout', bucket: 'statement', css: 'components/callout/callout.css', skeleton: 'components/callout/callout.skeleton.md' },
 		] }));
@@ -287,12 +287,12 @@ describe('asset-bundle — a lattice-asset/1 zip still imports', () => {
 	});
 });
 
-describe('asset-bundle — a lattice-asset/1 zip gets no looser a door', () => {
+describe('asset-bundle — a feybon-asset/1 zip gets no looser a door', () => {
 	it('keeps only hex colors in a legacy theme\'s essentials (they reach inline styles on the Studio page)', async () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
 		zip.file('palettes/harbor/harbor.css', theme.css);
-		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'theme', items: [
+		zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'theme', items: [
 			{ kind: 'theme', name: 'harbor', label: 'Harbor', essentials: { accent: 'url(https://evil.example/b.png)', bg: '#ffffff' }, css: 'palettes/harbor/harbor.css' },
 		] }));
 		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
@@ -318,11 +318,11 @@ describe('asset-bundle — package zips from elsewhere', () => {
 		const bad = await unpackBundle(await pkg('export default () => "<svg/>"'));
 		expect(bad.components).toHaveLength(0);
 		expect(bad.refused).toEqual([{ name: 'bars', why: expect.stringMatching(/does not end in `export \{ name as default \}`/) }]);
-		// A code package declares the slide-facts version it reads, as `lattice packages add` requires.
+		// A code package declares the slide-facts version it reads, as `feybon packages add` requires.
 		const undeclared = await unpackBundle(await pkg('function t(s){return s.html}export{t as default};', {}));
 		expect(undeclared.components).toHaveLength(0);
 		expect(undeclared.refused).toEqual([{ name: 'bars', why: expect.stringMatching(/does not say which slide facts it reads: add "facts": 1/) }]);
-		// A dynamic import(), parsed (lib/core/code-syntax.mjs): refused as `lattice packages add` refuses it.
+		// A dynamic import(), parsed (lib/core/code-syntax.mjs): refused as `feybon packages add` refuses it.
 		const importing = await unpackBundle(await pkg('function t(s){import("https://example.com/x");return s.html}export{t as default};'));
 		expect(importing.components).toHaveLength(0);
 		expect(importing.refused).toEqual([{ name: 'bars', why: expect.stringMatching(/holds a dynamic `import\(\)` at 1:15/) }]);
@@ -337,7 +337,7 @@ describe('asset-bundle — package zips from elsewhere', () => {
 			const { default: JSZip } = await import('jszip');
 			const zip = new JSZip();
 			zip.file('glow/glow.manifest.json', JSON.stringify({ name: 'glow', type: 'plugin', format: 1, api: 1, contributes: { fences: { glow: { body: 'text' } }, styles: true }, ...over.manifest }));
-			const files: Record<string, string | null> = { 'glow.docs.md': '# glow', 'glow.fixtures.md': '# glow', 'glow.styles.css': '[data-lattice-plugin="glow"]{color:var(--text-body)}', 'glow.render.js': RENDER, ...over.files };
+			const files: Record<string, string | null> = { 'glow.docs.md': '# glow', 'glow.fixtures.md': '# glow', 'glow.styles.css': '[data-feybon-plugin="glow"]{color:var(--text-body)}', 'glow.render.js': RENDER, ...over.files };
 			for (const [f, text] of Object.entries(files)) if (text !== null) zip.file(`glow/${f}`, text);
 			return zip.generateAsync({ type: 'blob' });
 		};
@@ -345,7 +345,7 @@ describe('asset-bundle — package zips from elsewhere', () => {
 		it('is installed only by the Library’s own import, and read as its fence, renderer and CSS', async () => {
 			const round = await unpackBundle(await zipOf(), { plugins: true });
 			expect(round.refused).toEqual([]);
-			expect(round.plugins).toEqual([expect.objectContaining({ name: 'glow', fence: 'glow', code: RENDER, css: expect.stringContaining('data-lattice-plugin') })]);
+			expect(round.plugins).toEqual([expect.objectContaining({ name: 'glow', fence: 'glow', code: RENDER, css: expect.stringContaining('data-feybon-plugin') })]);
 			expect([...round.themes, ...round.components, ...round.finishes, ...round.scenes]).toHaveLength(0);
 		});
 
@@ -365,8 +365,8 @@ describe('asset-bundle — package zips from elsewhere', () => {
 			expect(round.plugins).toBeUndefined();
 		});
 
-		it('is refused when its styles.css reaches off the device, as `lattice packages add` refuses it (an address in a custom property too)', async () => {
-			for (const css of ['[data-lattice-plugin="glow"]{background:url(https://evil.example/b.png)}', '[data-lattice-plugin="glow"]{--q:"https://evil.example/y";background-image:image-set(var(--q) 1x)}']) {
+		it('is refused when its styles.css reaches off the device, as `feybon packages add` refuses it (an address in a custom property too)', async () => {
+			for (const css of ['[data-feybon-plugin="glow"]{background:url(https://evil.example/b.png)}', '[data-feybon-plugin="glow"]{--q:"https://evil.example/y";background-image:image-set(var(--q) 1x)}']) {
 				const round = await unpackBundle(await zipOf({ files: { 'glow.styles.css': css } }), { plugins: true });
 				expect(round.plugins).toEqual([]);
 				expect(round.refused[0].why).toMatch(/^its styles\.css: /);
@@ -517,11 +517,11 @@ describe('asset-bundle — package import edge cases', () => {
 		}
 	});
 
-	it('refuses a legacy (lattice-asset/1) zip whose manifest.json is a flood', async () => {
+	it('refuses a legacy (feybon-asset/1) zip whose manifest.json is a flood', async () => {
 		const { default: JSZip } = await import('jszip');
 		const { default: guard } = await import('../../../../lib/packages/json-guard.js');
 		const zip = new JSZip();
-		zip.file('manifest.json', `{"format":"lattice-asset/1","items":[],"pad":[${'1,'.repeat(guard.MAX_JSON_VALUES)}1]}`);
+		zip.file('manifest.json', `{"format":"feybon-asset/1","items":[],"pad":[${'1,'.repeat(guard.MAX_JSON_VALUES)}1]}`);
 		await expect(unpackBundle(await zip.generateAsync({ type: 'blob' }))).rejects.toThrow(/too large to import/);
 	});
 

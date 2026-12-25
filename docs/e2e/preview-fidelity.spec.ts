@@ -100,7 +100,7 @@ async function openWithDeck(page: Page, deck: string, reads: Describes): Promise
 	// with the fixture's instead of forking it.
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-fidelity-overlay', 'on');
+			localStorage.setItem('feybon-fidelity-overlay', 'on');
 		} catch {
 			/* storage unavailable — the overlay stays off and the spec fails loudly below */
 		}

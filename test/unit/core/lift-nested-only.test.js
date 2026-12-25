@@ -34,22 +34,22 @@ function items(html) {
 
 test('the engine lifts an inventory row with a body and leaves a one-line row as written', () => {
   const [titled, plain] = items(render(DECK).html);
-  assert.match(titled, /^<span class="lat-label">Titled row<\/span>/);
-  assert.doesNotMatch(plain, /lat-label/, plain);
+  assert.match(titled, /^<span class="fey-label">Titled row<\/span>/);
+  assert.doesNotMatch(plain, /fey-label/, plain);
   assert.match(plain, /A plain row with a <strong>key<\/strong> word/);
 });
 
 test('a list inside a blockquote in the item is not its body, as the runtime reads it', () => {
   const html = render(['<!-- @meta{layout=inventory} -->', '', '## Parts', '', '- Quoted row', '  > - x', ''].join('\n')).html;
-  assert.doesNotMatch(html, /lat-label">Quoted row/);
+  assert.doesNotMatch(html, /fey-label">Quoted row/);
 });
 
 test('a layout outside NESTED_ONLY still lifts a one-line item', () => {
   const html = render(['<!-- @meta{layout=kpi} -->', '', '## KPIs', '', '- Revenue', ''].join('\n')).html;
-  assert.match(html, /<li><span class="lat-label">Revenue<\/span>/);
+  assert.match(html, /<li><span class="fey-label">Revenue<\/span>/);
 });
 
-const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js');
+const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js');
 const skip = !fs.existsSync(RUNTIME) && 'dist/ not built';
 
 test('the runtime (Marp path) lifts the row with a body and leaves the one-line and quoted rows', { skip }, async () => {
@@ -64,8 +64,8 @@ test('the runtime (Marp path) lifts the row with a body and leaves the one-line 
   await Promise.resolve();
   const lis = [...w.document.querySelectorAll('section.inventory .cell-stage > ul > li')].map((li) => li.innerHTML);
   closeQuietly(w);
-  assert.match(lis[0], /^<span class="lat-label">Titled row<\/span>/);
+  assert.match(lis[0], /^<span class="fey-label">Titled row<\/span>/);
   assert.equal(lis[1], 'A plain row.');
   // A list inside a blockquote is not the row's body: the runtime agrees with the engine (HARD RULE #1).
-  assert.doesNotMatch(lis[2], /lat-label/, lis[2]);
+  assert.doesNotMatch(lis[2], /fey-label/, lis[2]);
 });

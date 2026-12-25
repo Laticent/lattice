@@ -58,7 +58,7 @@
   {"deck": "examples/cycle.md", "palette": "indaco", "elements": 103, "AvsC": 0, "AvsL": 9},
   {"deck": "examples/dark-canvas-ownership.md", "palette": "indaco", "elements": 65, "AvsC": 0, "AvsL": 9},
   {"deck": "examples/dark-diagram-fills.md", "palette": "laguna-dark", "elements": 54, "AvsC": 0, "AvsL": 7, "bundleMissingPalettes": ["laguna"]},
-  {"deck": "examples/data-viz-gallery.md", "skipped": "no front matter: Marp renders it with its own default theme, not a Lattice palette"},
+  {"deck": "examples/data-viz-gallery.md", "skipped": "no front matter: Marp renders it with its own default theme, not a Feybon palette"},
   {"deck": "examples/debug.md", "palette": "indaco", "elements": 96, "AvsC": 0, "AvsL": 7},
   {"deck": "examples/deck-class-register.md", "palette": "indaco", "elements": 121, "AvsC": 0, "AvsL": 9},
   {"deck": "examples/deck-class-tokens.md", "palette": "indaco", "elements": 139, "AvsC": 0, "AvsL": 9},

@@ -19,7 +19,7 @@ cost a full engine render (~38ms) **plus** a full `srcdoc` write that re-parsed 
 render was the only way to keep the main thread free.
 
 **Two later wins invalidated the premise** (both in `2026-07-11-preview-performance-diagnosis.md`):
-- the **patch path** (#913): a warm edit swaps only the `.lattice` body, skipping the
+- the **patch path** (#913): a warm edit swaps only the `.feybon` body, skipping the
   stylesheet reparse — FRAME ~485ms → **~2ms**;
 - the **memoized theme→CSS composition** (#924): RENDER ~141ms → **~9ms** at 4× CPU.
 
@@ -104,7 +104,7 @@ widen the blast radius past one feature (#17).
 
 **One behavior nuance:** eager (`coalesce=false`) hosts previously let concurrent
 one-shot renders overlap; the in-flight guard now serializes them and coalesces any
-intermediates during a slow render (so such a host can stamp `__latticeCoalesce > 1`).
+intermediates during a slow render (so such a host can stamp `__feybonCoalesce > 1`).
 The final state always paints (the dirty reschedule), so this is a strict improvement,
 not a regression — but it is a change from strict one-shot-per-change.
 
@@ -150,7 +150,7 @@ and four nits were folded back before commit:
 - **should-fix — the palette-observer and active-edge renders bypassed the new
   no-overlap contract.** Both called the render closure directly, so a palette flip or a
   tab re-show *during* an in-flight content render started a second `renderInto` on the
-  same host — racing its `__latticePendingLoad` / `__latticeFrameSig` / `onload` state.
+  same host — racing its `__feybonPendingLoad` / `__feybonFrameSig` / `onload` state.
   Both now route through `scheduleFrameRef` (independent of the `coalesce` prop, so
   static hosts keep working and gain backpressure for free). This also closes the
   cosmetic COALESCE-attribution race the checker noted.
@@ -163,7 +163,7 @@ and four nits were folded back before commit:
 
 Measured on the **real built Studio** (`docs/dist`, `astro build`), headless Chrome, a
 keydown→paint probe that stamps `t0` at the real capture-phase `keydown` and records the
-wall to the next render sample on `window.__latticeRenderMetrics` (StudioShell patch
+wall to the next render sample on `window.__feybonRenderMetrics` (StudioShell patch
 path, median of 15 keystrokes).
 
 **Latency by device — keydown→paint (median):**

@@ -25,7 +25,7 @@ const SITES = [
 	// carry because it ends at that cue's end (spec/LTT-1.0.md §Segments).
 	'lib/core/ltt-deck.mjs',
 	// The Battuta library page's demo (docs/src/pages/libraries/battuta/), which builds the same tail as
-	// ltt-deck.mjs so the file it shows is the file Lattice's export would write.
+	// ltt-deck.mjs so the file it shows is the file Feybon's export would write.
 	'docs/src/lib/battuta-demo.ts',
 ];
 

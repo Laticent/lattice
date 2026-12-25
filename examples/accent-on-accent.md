@@ -3,7 +3,7 @@ marp: true
 size: 4K
 palette: atelier-dark
 pagination: true
-header: "Lattice · Accent foreground contrast"
+header: "Feybon · Accent foreground contrast"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

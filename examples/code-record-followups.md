@@ -54,7 +54,7 @@ func (s *Server) Handle(w http.ResponseWriter, r *http.Request) {
 
 ## `indent=4, quotes=single` is how this block was formatted.
 
-`lattice fmt` read the record and asked Prettier for four-space indents and single quotes. JSON, Java and SQL keep their own quotes, because in those languages the quote changes what the code means.
+`feybon fmt` read the record and asked Prettier for four-space indents and single quotes. JSON, Java and SQL keep their own quotes, because in those languages the quote changes what the code means.
 
 `@code{indent=4, quotes=single, numbers}`
 ```ts
@@ -88,7 +88,7 @@ A line wider than its panel is cut off at the edge. The `code-line-clipped` chec
 
 `@code{wrap}`
 ```sh
-docker run --rm -v "$PWD:/work" -w /work ghcr.io/laticent/lattice:latest lattice fmt slides/quarterly-review.md slides/board-update.md --check
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/laticent/lattice:latest feybon fmt slides/quarterly-review.md slides/board-update.md --check
 ```
 
 ---

@@ -22,16 +22,16 @@ vi.mock('./theme-fetch', () => ({
 
 import { createEngineBridge } from './playground-engine';
 
-const SPLIT = '<article class="lattice"><section data-lattice-slide="1" class="split-cover"></section></article>';
-const MEASURED = '<article class="lattice"><section data-lattice-slide="1" class="split-compare"><div class="verdict"></div></section></article>';
+const SPLIT = '<article class="feybon"><section data-feybon-slide="1" class="split-cover"></section></article>';
+const MEASURED = '<article class="feybon"><section data-feybon-slide="1" class="split-compare"><div class="verdict"></div></section></article>';
 
 function setup() {
 	const splitForPreview = vi.fn(() => ({ html: SPLIT, changed: 1, applies: true }));
 	const renderDeck = vi.fn((a: { html: string; css: string }) => ({ count: 1, state: {}, patched: false, anchor: null, html: a.html }));
-	(window as unknown as Record<string, unknown>).LatticePlayground = { hasTheme: () => true, splitForPreview };
-	(window as unknown as Record<string, unknown>).LatticeDeckPreview = { renderDeck, measureDoc: () => document.createElement('iframe') };
+	(window as unknown as Record<string, unknown>).FeybonPlayground = { hasTheme: () => true, splitForPreview };
+	(window as unknown as Record<string, unknown>).FeybonDeckPreview = { renderDeck, measureDoc: () => document.createElement('iframe') };
 	let n = 0;
-	render.mockImplementation(async () => ({ html: '<article class="lattice"><section></section></article>', css: `sheet-${++n}`, width: 720, height: 1280 }));
+	render.mockImplementation(async () => ({ html: '<article class="feybon"><section></section></article>', css: `sheet-${++n}`, width: 720, height: 1280 }));
 	return { renderDeck };
 }
 
@@ -64,7 +64,7 @@ describe('the bridge scans what the measured split mounts', () => {
 		// The engine's hook is non-enumerable, as lib/engine/index.js defines it: a spread drops it.
 		let sheets = 0;
 		const restyle = vi.fn(() => `restyled-${++sheets}`);
-		render.mockImplementation(async () => Object.defineProperty({ html: '<article class="lattice"><section></section></article>', css: 'sheet-1', width: 720, height: 1280 }, 'restyle', { value: restyle, enumerable: false }));
+		render.mockImplementation(async () => Object.defineProperty({ html: '<article class="feybon"><section></section></article>', css: 'sheet-1', width: 720, height: 1280 }, 'restyle', { value: restyle, enumerable: false }));
 		// Both scans grow the base: the structural split's, then the measured split's.
 		growBase.mockImplementation(async () => {
 			version++;

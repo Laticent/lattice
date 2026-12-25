@@ -172,13 +172,13 @@ describe('copy and paste', () => {
 		expect(names(forgedSpan)).not.toContain('inline_math');
 	});
 	it('a copy with the origin token is read, and one that would forge structure is not', () => {
-		const ok = parse(`<div class="cs-raw" data-raw-kind="html" data-raw="&lt;div&gt;x&lt;/div&gt;" data-lattice-origin="${CLIP_ORIGIN}"></div>`);
+		const ok = parse(`<div class="cs-raw" data-raw-kind="html" data-raw="&lt;div&gt;x&lt;/div&gt;" data-feybon-origin="${CLIP_ORIGIN}"></div>`);
 		expect(names(ok)).toContain('raw_block');
-		const forged = parse(`<div class="cs-raw" data-raw-kind="html" data-raw="&lt;div&gt;&#10;&#10;---&#10;&#10;&lt;b&gt;x" data-lattice-origin="${CLIP_ORIGIN}"></div>`);
+		const forged = parse(`<div class="cs-raw" data-raw-kind="html" data-raw="&lt;div&gt;&#10;&#10;---&#10;&#10;&lt;b&gt;x" data-feybon-origin="${CLIP_ORIGIN}"></div>`);
 		expect(names(forged)).not.toContain('raw_block');
-		const span = parse(`<p><span class="cs-math" data-math="x^2" data-lattice-origin="${CLIP_ORIGIN}"></span></p>`);
+		const span = parse(`<p><span class="cs-math" data-math="x^2" data-feybon-origin="${CLIP_ORIGIN}"></span></p>`);
 		expect(names(span)).toContain('inline_math');
-		const bad = parse(`<p><span class="cs-math" data-math="a$b" data-lattice-origin="${CLIP_ORIGIN}"></span></p>`);
+		const bad = parse(`<p><span class="cs-math" data-math="a$b" data-feybon-origin="${CLIP_ORIGIN}"></span></p>`);
 		expect(names(bad)).not.toContain('inline_math');
 	});
 });

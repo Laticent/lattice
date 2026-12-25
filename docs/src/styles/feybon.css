@@ -1,0 +1,382 @@
+/* Feybon skin for Starlight — makes the docs zone present as part of the
+ * same website, not a bolted-on subsite.
+ *
+ * The whole site (landing, playground, components) themes from ONE generated
+ * token file (feybon-tokens.generated.css): per-palette / per-mode values for
+ * --bg / --accent / --text-* / --border keyed on html[data-palette][data-mode].
+ * Here we (1) pull that file in, (2) remap Starlight's --sl-color-* surface
+ * onto those site tokens, and (3) re-skin the header into the site topbar.
+ * Net effect: picking any of the shipped palettes re-themes the docs exactly like
+ * the rest of the site, and a palette/mode chosen on another page carries
+ * across the jump (shared localStorage keys: feybon-docs-palette / -mode,
+ * wired in Header.astro; data-palette/-mode set pre-paint in ThemeProvider).
+ *
+ * Mirrors feybon.css / palettes/indaco/indaco.css and the landing's type pairing
+ * (Playfair Display headings, Outfit body, JetBrains Mono code). */
+
+/* Self-hosted webfonts (was a render-blocking Google-Fonts @import — see fonts.css). */
+@import './fonts.css';
+@import './feybon-tokens.generated.css';
+/* Native browser widgets (scrollbars, form controls, selection) tinted to the
+ * palette + tracking color-scheme — shared with landing.css so both skins own
+ * them identically. Loads right after the tokens it reads. See native-widgets.css. */
+@import './native-widgets.css';
+/* Topbar chrome glyphs (menu / moon / sun) — shared with the standalone pages
+ * (landing.css) so the docs topbar can't drift from the rest of the site. */
+@import './chrome-icons.css';
+/* Tailwind v4 + the shadcn ↔ Feybon token bridge (Preflight OFF, scoped to
+ * `.lx-ui` island roots). Loaded here so Starlight docs pages can host shadcn
+ * islands too; the bridge maps shadcn tokens onto the same palette tokens this
+ * file already remaps for Starlight (--sl-color-*). See tailwind.css. */
+@import './tailwind.css';
+
+:root {
+	--sl-font: var(--font-body);
+	--sl-font-mono: var(--font-mono);
+
+	/* The faces (--font-display/-body/-mono/-label) and the first-paint fallback palette (the
+	 * site default, both faces) are GENERATED into feybon-tokens.generated.css from the engine
+	 * base and the themes; nothing here repeats them. */
+}
+
+/* ── Remap Starlight's color surface onto the site palette tokens ──────────
+ * These rules are intentionally UNLAYERED, so they win over Starlight's
+ * @layer starlight.base props.css regardless of its [data-theme] specificity.
+ * The site tokens are themselves mode-aware (resolved per data-mode), so a
+ * single block covers both light and dark — no data-theme branching needed.
+ * The categorical hues Starlight's asides use are remapped onto the status
+ * family further down (§ Asides). */
+:root {
+	/* Surfaces */
+	--sl-color-bg: var(--bg);
+	--sl-color-bg-nav: var(--bg);
+	--sl-color-bg-sidebar: var(--bg);
+	--sl-color-bg-inline-code: var(--bg-alt);
+	--sl-color-black: var(--bg);
+	--sl-color-gray-6: var(--bg-alt);
+	--sl-color-gray-7: var(--bg-alt);
+
+	/* Hairlines / borders */
+	--sl-color-hairline: var(--border);
+	--sl-color-hairline-light: var(--border);
+	--sl-color-hairline-shade: var(--border);
+	--sl-color-gray-5: var(--border);
+
+	/* Text ramp (most → least contrast) */
+	--sl-color-white: var(--text-heading);
+	--sl-color-gray-1: var(--text-heading);
+	--sl-color-text: var(--text-body);
+	--sl-color-gray-2: var(--text-body);
+	--sl-color-gray-3: var(--text-muted);
+	--sl-color-gray-4: var(--text-muted);
+
+	/* Accent */
+	--sl-color-accent: var(--accent);
+	--sl-color-accent-high: var(--accent);
+	--sl-color-accent-low: var(--accent-soft);
+	--sl-color-text-accent: var(--accent);
+	--sl-color-bg-accent: var(--accent);
+	--sl-color-text-invert: var(--on-accent);
+}
+
+/* Display face on the big headings, matching deck titles + the landing hero. */
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.hero h1,
+h1#_top {
+	font-family: var(--font-display);
+	letter-spacing: -0.015em;
+}
+.hero h1 {
+	font-weight: 700;
+}
+
+/* ── Card icon tiles — distinct, but from each theme's curated palette ──────
+ * Starlight's <Card> cycles the icon tile through FIXED categorical hues
+ * (--sl-color-purple/orange/green/red/blue) by card position — palette-blind
+ * and not contrast-curated per mode, so they clash on the ink-only (onyx,
+ * concrete) and warm themes. Each tile is instead the theme's own category
+ * chip, from the 12-slot categorical contract
+ * (2026-07-15-categorical-token-contract.md): the slot's FILL as the ground, the
+ * contract's `--on-cat-pale` as the glyph (AA on every fill, worst 4.88, gated), and the
+ * slot's MARK as the rim, which holds 3:1 against the canvas where a pale light
+ * fill alone would not (a fill can sit at 1.06:1 to --bg). On a dark face the
+ * hue lives in the fill and the mark is pale, so a mark-colored glyph went
+ * white on every tile; the chip keeps each card's hue in both faces. Gated in
+ * tools/check-shadcn-bridge-contrast.js. Unlayered → beats Starlight's
+ * @layer starlight.components nth-child rules. */
+.sl-markdown-content .card .icon {
+	color: var(--on-cat-pale, var(--text-heading));
+	border-color: var(--lx-cat-mark, var(--accent));
+	background-color: var(--lx-cat-fill, var(--accent-soft));
+}
+.sl-markdown-content .card:nth-child(12n + 1) .icon { --lx-cat-fill: var(--cat-1-pale); --lx-cat-mark: var(--cat-1-edge); }
+.sl-markdown-content .card:nth-child(12n + 2) .icon { --lx-cat-fill: var(--cat-2-pale); --lx-cat-mark: var(--cat-2-edge); }
+.sl-markdown-content .card:nth-child(12n + 3) .icon { --lx-cat-fill: var(--cat-3-pale); --lx-cat-mark: var(--cat-3-edge); }
+.sl-markdown-content .card:nth-child(12n + 4) .icon { --lx-cat-fill: var(--cat-4-pale); --lx-cat-mark: var(--cat-4-edge); }
+.sl-markdown-content .card:nth-child(12n + 5) .icon { --lx-cat-fill: var(--cat-5-pale); --lx-cat-mark: var(--cat-5-edge); }
+.sl-markdown-content .card:nth-child(12n + 6) .icon { --lx-cat-fill: var(--cat-6-pale); --lx-cat-mark: var(--cat-6-edge); }
+.sl-markdown-content .card:nth-child(12n + 7) .icon { --lx-cat-fill: var(--cat-7-pale); --lx-cat-mark: var(--cat-7-edge); }
+.sl-markdown-content .card:nth-child(12n + 8) .icon { --lx-cat-fill: var(--cat-8-pale); --lx-cat-mark: var(--cat-8-edge); }
+.sl-markdown-content .card:nth-child(12n + 9) .icon { --lx-cat-fill: var(--cat-9-pale); --lx-cat-mark: var(--cat-9-edge); }
+.sl-markdown-content .card:nth-child(12n + 10) .icon { --lx-cat-fill: var(--cat-10-pale); --lx-cat-mark: var(--cat-10-edge); }
+.sl-markdown-content .card:nth-child(12n + 11) .icon { --lx-cat-fill: var(--cat-11-pale); --lx-cat-mark: var(--cat-11-edge); }
+.sl-markdown-content .card:nth-child(12n + 12) .icon { --lx-cat-fill: var(--cat-12-pale); --lx-cat-mark: var(--cat-12-edge); }
+
+/* ── Asides — the theme's status colors, not Starlight's fixed hues ────────
+ * Starlight paints its asides (note / caution / danger, and diff marks) from its
+ * own fixed blue, orange, red and green. Each is a status the theme already
+ * curates per palette and per mode (2026-10-24-status-is-one-system.md). Both the
+ * `-high` step (the title and its icon, which is `currentColor`) and the base step
+ * (the aside's left rule) are the status INK; the `-low` step, the aside's ground,
+ * is the palette's own card surface, `--bg-alt`. Every status ink is gated AA on
+ * `--bg-alt` (tools/check-shadcn-bridge-contrast.js), so the title and the rule
+ * both read on it; the status MARK would not (below 3:1 on --bg-alt in 27 dark
+ * palette-mode-kinds). `--bg-alt` stands the aside off the page in every palette,
+ * which a faint status wash could not do and still hold AA for the title (12% fell
+ * below 4.5:1 on 12 palette-modes; 4% held it but barely showed). Purple (tip) has
+ * no status meaning, so it takes the accent, on the same ground: `--accent-soft`
+ * equals `--bg` on eight dark palettes, which left the tip with no ground at all. */
+:root {
+	--sl-color-blue-high: var(--info);
+	--sl-color-blue: var(--info);
+	--sl-color-blue-low: var(--bg-alt);
+	--sl-color-orange-high: var(--warn);
+	--sl-color-orange: var(--warn);
+	--sl-color-orange-low: var(--bg-alt);
+	--sl-color-red-high: var(--fail);
+	--sl-color-red: var(--fail);
+	--sl-color-red-low: var(--bg-alt);
+	--sl-color-green-high: var(--pass);
+	--sl-color-green: var(--pass);
+	--sl-color-green-low: var(--bg-alt);
+	--sl-color-purple-high: var(--accent);
+	--sl-color-purple: var(--accent);
+	--sl-color-purple-low: var(--bg-alt);
+}
+
+/* ── Header → the shared SiteHeader ─────────────────────────────────────────
+ * Starlight's PageFrame supplies the fixed bar (.header) with the border +
+ * background (themed via the remapped tokens) and reserves space for the mobile
+ * sidebar toggle. The docs zone now renders the ONE shared <SiteHeader> inside
+ * it (Header.astro, standalone={false}) — the exact same bar the standalone
+ * routes carry. SiteHeader brings its own co-located styles; here we only HOST
+ * it: match the standalone bar height (so both zones read identically) and let
+ * the inner fill Starlight's .header (which already supplies the side padding). */
+:root {
+	--sl-nav-height: 3.75rem;
+}
+/* Both the wrapper and the row fill the bar's content box, so the row centers on the same line as
+ * Starlight's fixed menu button (half the nav height). A 32px wrapper left the row 2px high. */
+.header .site-header {
+	height: 100%;
+}
+.header .site-header-inner {
+	height: 100%;
+	max-width: none;
+	padding: 0;
+}
+
+/* The header's GitHub link is a bare <a> (a ghost Button rendered asChild), and the docs zone
+ * gives a bare link no color, so its glyph fell to the browser's default link blue here only.
+ * Inherit the header ink, as the sibling icon buttons do. In CSS rather than a utility class
+ * on the island, so the fix adds no eager JS to every route that ships the header. */
+.header a[aria-label='GitHub repository'] {
+	color: inherit;
+}
+
+/* Mobile sidebar toggle (Starlight's MobileMenuToggle: a popover button,
+ * `button.sl-menu-button`, since Starlight 0.43). Restyle the default floating
+ * white circle into the same bordered square <SiteHeader>'s own controls use,
+ * palette-bound, so the docs hamburger matches the rest of the site instead of
+ * reading as Starlight chrome. Keeps Starlight's fixed positioning + its
+ * bars/close glyphs; only the chip appearance changes. The open state is the
+ * sidebar popover being open (`:has(~ :popover-open)`).
+ * Unlayered → beats Starlight's @layer starlight.core. */
+.sl-menu-button {
+	width: 2rem;
+	height: 2rem;
+	border-radius: 8px;
+	border: 1px solid var(--border);
+	background: var(--bg);
+	color: var(--text-body);
+	box-shadow: none;
+}
+.sl-menu-button:hover,
+.sl-menu-button:has(~ :popover-open) {
+	border-color: var(--accent);
+	color: var(--accent);
+	background: var(--bg);
+}
+
+/* ── Code blocks (Expressive Code) — accent-bound chrome ────────────────────
+ * The frame (bg/border/shadow) already tracks the palette via Starlight's UI
+ * theme colors (→ our --sl-color-* remap); the syntax hues come from the
+ * quiet Vitesse pair (astro.config). Here we tie the *interactive* accents to
+ * the palette so the whole block reads as the current theme: the focus ring,
+ * the copy button's border, the active editor-tab indicator, the text
+ * selection, and the scrollbar thumb. Unlayered, so it beats EC's own
+ * `@layer starlight.components` defaults regardless of [data-theme] scope. */
+.expressive-code {
+	--ec-focusBrd: var(--accent);
+	--ec-codeSelBg: color-mix(in srgb, var(--accent) 22%, transparent);
+	--ec-uiSelBg: color-mix(in srgb, var(--accent) 22%, transparent);
+	--ec-sbThumbCol: color-mix(in srgb, var(--muted-mark) 38%, transparent);
+	--ec-sbThumbHoverCol: color-mix(in srgb, var(--accent) 55%, transparent);
+	/* Frame chrome accents */
+	--ec-frm-edActTabIndTopCol: var(--accent);
+	--ec-frm-inlBtnBrd: var(--accent);
+	--ec-frm-inlBtnFg: var(--accent);
+	/* The site's copy glyph (Lucide `copy`, the icon set every other control uses), not
+	 * Expressive Code's own, whose cut corner read as a different icon. */
+	--ec-frm-copyIcon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E");
+}
+
+/* The copy button's glyph is 16px at every size, like every other icon on the site.
+ * Expressive Code insets the glyph by a fixed 0.475rem, so it grows with the button:
+ * on a touch screen the button is 2.5rem and the glyph was 25px, a gold block over the
+ * code (owner, from a real iPhone). Here the inset is a percentage of the button, so
+ * the glyph stays 16px whether the button is 32px (hover) or 40px (touch). On touch
+ * the visible box also draws at 32px; the 40px tap target is unchanged. */
+.expressive-code .copy button::after {
+	margin: 0;
+	inset: calc(50% - 0.5rem);
+	-webkit-mask-size: contain;
+	mask-size: contain;
+}
+@media (hover: none) {
+	.expressive-code .copy button::before,
+	.expressive-code .copy button div {
+		inset: 0.25rem;
+	}
+}
+
+/* ── Site nav group inside the mobile sidebar menu ──────────────────────────
+ * Injected at the top of Sidebar.astro so the hamburger menu starts with the
+ * full set of site destinations (incl. Home). Hidden on desktop,
+ * where the header nav carries them. */
+.lx-sitenav {
+	display: block;
+	margin-bottom: 0.5rem;
+	padding-bottom: 0.75rem;
+	border-bottom: 1px solid var(--sl-color-hairline-light);
+}
+.lx-sitenav ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+.lx-sitenav a {
+	display: block;
+	padding: 0.4rem 0;
+	font-size: var(--sl-text-base);
+	font-weight: 600;
+	color: var(--sl-color-white);
+	text-decoration: none;
+}
+.lx-sitenav a:hover,
+.lx-sitenav a[aria-current='page'] {
+	color: var(--sl-color-text-accent);
+}
+/* Hidden once the shared header's inline nav appears (64rem / 1024px, the same
+ * breakpoint SiteHeader uses). Below that it carries the site destinations in
+ * Starlight's mobile menu + left sidebar so navigation never dead-ends at the
+ * logo; at/above it the header nav takes over and this would duplicate it. */
+@media (min-width: 64rem) {
+	.lx-sitenav {
+		display: none;
+	}
+}
+
+/* GitHub-flavored task lists (`- [ ] …`) — used by the Craft checklists and the
+ * LFM spec pages. Starlight styles the <li> as an ordinary list item, so every
+ * row rendered with BOTH a disc marker and a checkbox: `• ☐ The file declares
+ * no @size`. GFM's own styling drops the marker, because the checkbox IS the
+ * marker; without that the artifact a reader is meant to work down reads as a
+ * double-bulleted list. Scoped to the task-list class markdown-it stamps, so an
+ * ordinary bulleted list beside it is untouched.
+ *
+ * The boxes stay `disabled` — that is markdown-it's output and the honest state:
+ * nothing persists a tick, so an interactive box would promise progress it
+ * cannot keep. They are decorative here, which is why the row's text carries the
+ * meaning and the box is not a control. */
+.sl-markdown-content .contains-task-list {
+	padding-left: 0;
+}
+.sl-markdown-content .task-list-item {
+	list-style: none;
+}
+.sl-markdown-content .task-list-item > input[type='checkbox'] {
+	margin-inline-end: 0.4em;
+	/* The box is not a control, so it must not read as a disabled one. */
+	opacity: 1;
+	accent-color: var(--sl-color-text-accent);
+}
+
+/* The Craft lab's editor pane clips its CSS — measured 422px hidden of 773px on a
+ * tall lab — and reserved NO scrollbar track, so `offsetWidth - clientWidth` was 0
+ * and nothing on screen said more existed. On the contrast page the token the
+ * exercise names sat 25px past the fold. A reader who has never written CSS reads
+ * "the thing the instruction names is not here" as being in the wrong place, not
+ * as needing to scroll. Paint a permanent, quiet track instead of an overlay one.
+ *
+ * Firefox takes the standard properties; WebKit/Blink need the pseudo-elements,
+ * and `::-webkit-scrollbar` only reserves space when a width is set. */
+.craft-lab-editor {
+	scrollbar-width: thin;
+	scrollbar-color: var(--sl-color-gray-4, #888) transparent;
+}
+.craft-lab-editor::-webkit-scrollbar {
+	width: 10px;
+}
+.craft-lab-editor::-webkit-scrollbar-track {
+	background: transparent;
+}
+.craft-lab-editor::-webkit-scrollbar-thumb {
+	background: var(--sl-color-gray-4, #888);
+	border: 3px solid var(--sl-color-bg, #fff);
+	border-radius: 999px;
+}
+
+/* The Craft lab escapes the prose column on wide screens.
+ *
+ * The slide is the point of the lab and renders at whatever width the lab gets:
+ * measured 692px at 1440 (0.54x scale, ~11.6px body text on the slide).
+ * Starlight caps prose at 720px however wide the window is, so on a large
+ * display the lab sat in a 720px column inside a 1020px panel.
+ *
+ * THE SLACK IS ALL ON THE LEFT, and that is the whole design of this rule. The
+ * prose column is NOT centered in its panel — Starlight pushes it toward the
+ * table of contents. Measured (viewport -> left slack / right slack inside the
+ * panel): 1440 -> 36/24, 1512 -> 72/24, 1600 -> 116/24, 1728 -> 180/24,
+ * 1920 -> 276/24, 2560 -> 596/24. A symmetric bleed therefore overflows the
+ * panel on the right and lands on the table of contents: measured at -14px of
+ * overlap at 1728, -50px at 1920, -99px at 2560. This grows the lab LEFTWARD
+ * only, into slack that is actually there.
+ *
+ * The coefficient stays under the measured left slack at every width
+ * (25 of 72 at 1512, 168 of 276 at 1920, capped 280 of 596 at 2560), so the
+ * lab cannot reach the panel's left edge either. Below 1440 there is nothing
+ * to win: the lab already fills its panel, the 48px difference being the
+ * panel's own padding.
+ *
+ * Capped at 280px (lab ~1000px): past that the slide outgrows the prose that
+ * explains it. */
+@media (min-width: 90rem) {
+	.craft-lab {
+		--craft-bleed: clamp(0px, (100vw - 90rem) * 0.35, 280px);
+		margin-inline-start: calc(-1 * var(--craft-bleed));
+	}
+}
+
+/* Starlight's table-of-contents column hides its scrollbar (`.right-sidebar { scrollbar-width: none }` in
+ * TwoColumnContent.astro), but from inside `@layer starlight.core`. native-widgets.css's unlayered
+ * `* { scrollbar-width: thin }` beats any layered rule at any specificity (engineering/cascade.md), so it
+ * turned that bar back on: measured `thin` on /getting-started/ at 1440px, where Starlight intended `none`.
+ * Restated here, unlayered, so Starlight's choice stands. */
+.right-sidebar {
+	scrollbar-width: none;
+}

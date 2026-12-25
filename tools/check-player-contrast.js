@@ -139,13 +139,13 @@ process.on('exit', cleanupTempDirs);
  */
 async function playerFor(input) {
 	if (input.endsWith('.html')) return path.resolve(input);
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-player-contrast-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-player-contrast-'));
 	TEMP_DIRS.push(dir);
 	const out = path.join(dir, `${path.basename(input, '.md')}.html`);
 	// ASYNC, not `spawnSync`, because the export is 16 of the ~24 seconds a deck costs and it is
 	// a child process: a pool can only overlap exports if the parent's event loop stays free.
 	const r = await new Promise((resolve) => {
-		const child = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), input, out, '--quiet', '--player'], { cwd: ROOT, env: { ...process.env } });
+		const child = spawn(process.execPath, [path.join(ROOT, 'feybon.js'), input, out, '--quiet', '--player'], { cwd: ROOT, env: { ...process.env } });
 		let text = '';
 		child.stdout.on('data', (d) => { text += d; });
 		child.stderr.on('data', (d) => { text += d; });

@@ -55,16 +55,16 @@ function declaredMarks() {
  */
 function renderDeck(deck = CHART_GALLERY, { theme = null, label = 'chart-probe' } = {}) {
   if (!fs.existsSync(deck)) throw new Error(`no such deck — ${deck}`);
-  const emulator = path.join(REPO, 'dist/lattice.js');
+  const emulator = path.join(REPO, 'dist/feybon.js');
   if (!fs.existsSync(emulator)) {
-    throw new Error('dist/lattice.js is missing — run `npm run build` first');
+    throw new Error('dist/feybon.js is missing — run `npm run build` first');
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `${label}-`));
   const html = path.join(dir, 'deck.html');
   const args = [emulator, deck, html];
   if (theme) args.push(theme);
-  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
-  execFileSync(process.execPath, args, { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+  // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+  execFileSync(process.execPath, args, { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
   return html;
 }
 

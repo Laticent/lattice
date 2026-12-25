@@ -64,7 +64,7 @@ const SPECS = [
     out: 'lfm.md',
     title: 'LFM 1.0 — the specification',
     description:
-      'The normative specification for Lattice-Flavored Markdown: the extension set over CommonMark + GFM, how each construct degrades, and what makes a document conformant.',
+      'The normative specification for Feybon-Flavored Markdown: the extension set over CommonMark + GFM, how each construct degrades, and what makes a document conformant.',
     intro:
       'New to LFM? Start with [Understanding LFM](/spec/understanding-lfm/). A slide\'s settings are one ' +
       '`@meta{…}` record written inside an HTML comment (`<!-- @meta{…} -->`, §2.3).',
@@ -79,9 +79,9 @@ const SPECS = [
   {
     source: 'spec/LTT-1.0.md',
     out: 'ltt.md',
-    title: 'LTT 1.0 — the Lattice Timing Track',
+    title: 'LTT 1.0 — the Feybon Timing Track',
     description:
-      'The normative specification for the Lattice Timing Track: one JSON file that says when each word of a narration is spoken, for a deck or a tour, with its encodings, staleness hash, timing functions and transport rules.',
+      'The normative specification for the Feybon Timing Track: one JSON file that says when each word of a narration is spoken, for a deck or a tour, with its encodings, staleness hash, timing functions and transport rules.',
     intro: 'The reference implementation is the `@laticent/battuta` package.',
   },
   {
@@ -89,20 +89,20 @@ const SPECS = [
     out: 'palette.md',
     title: 'PALETTE 1.0 — the palette contract',
     description:
-      'The normative specification for a Lattice palette: what a palette file holds, the tokens it must declare, the ramps and contrast rules it must meet, and what a reader must refuse.',
+      'The normative specification for a Feybon palette: what a palette file holds, the tokens it must declare, the ramps and contrast rules it must meet, and what a reader must refuse.',
     intro:
       'New to palettes? The [token tour](/craft/themes/tokens/) teaches the same tokens in plain words. The reference ' +
-      'implementation is `lib/palette/` in the Lattice repository.',
+      'implementation is `lib/palette/` in the Feybon repository.',
   },
   {
     source: 'spec/LPM-1.0.md',
     out: 'plugins.md',
     title: 'LPM 1.0 — the plugin contract',
     description:
-      'The normative specification for a Lattice plugin from outside the host: its package and manifest, how a host loads it, the sandbox its renderer runs in, the consent that pins it, and the zip and npm doors.',
+      'The normative specification for a Feybon plugin from outside the host: its package and manifest, how a host loads it, the sandbox its renderer runs in, the consent that pins it, and the zip and npm doors.',
     intro:
       'Writing a plugin? Start with [Writing a code package](/guides/code-packages/). The reference implementation is ' +
-      'the zip and npm doors in the Lattice repository.',
+      'the zip and npm doors in the Feybon repository.',
   },
 ];
 

@@ -14,7 +14,7 @@ iframe touch, and re-resolves `cqi` under `zoom`; real iOS does none of these). 
 "CI green" is NOT verification of preview behavior on a device (HARD RULE #23). This
 is the index; each row names its detailed entry as `§ "…"`. Those entries are spread
 across several topic files (this one, `browser-engine.md`, `docs-site.md`,
-`lattice-internals.md`, `overflow.md`, `fonts.md`), so find one by grepping its
+`feybon-internals.md`, `overflow.md`, `fonts.md`), so find one by grepping its
 title: `grep -rn '<phrase>' engineering/gotchas/`. Every fragment of a `§` phrase is
 a literal substring of the heading it names (`…` marks an elision between fragments),
 so the grep hits — if you add a row, keep it that way rather than paraphrasing. A `§`
@@ -38,7 +38,7 @@ own traps, flagged where relevant.
 | **A transform-scaled section makes `getBoundingClientRect()` disagree with `scrollHeight`** → measured overflow shrinks with the pane's scale | any scaled | the probe normalizes to layout px (rect ÷ offsetHeight); never compare a rect delta to a scroll dim raw (§ same entry) |
 | Scaled `foreignObject` breaks CSS counters / cqi / mask (WebKit) → "00", overlaps, dropped marks | any `inlineSVG` path | render `inlineSVG:false` plain sections (§ "renders broken in mobile Safari/WebKit") |
 | 4K decks render oversized / cropped | docs-site, VS Code | `GEOM` globals + fixed-box FIT scale (§ "4K decks oversized"; "HD size inside 4K slides") |
-| **Pane-splitter drag over the preview** — the iframe swallows `pointermove` mid-drag, and every drag frame that resizes the iframe re-runs the FIT agent per section (a 60Hz reflow storm on large decks); a pane expanded from a 0-width collapse hits the FIT bail like the mobile-tab reveal | Playground + Studio (`ui/split.tsx`) | `setPointerCapture` on the handle (`lostpointercapture` = authoritative end-of-drag) + `[data-split-dragging] iframe { pointer-events: none }` belt; the parent calls `__latticeFitSuspend()` during drag and `__latticeFitResume()` (one fit) on release; expands re-fit via the proven reveal path + `onFrameLoad`; renders DEFER while the preview is collapsed (decision `2026-07-02-resizable-editor-preview-panes.md`) |
+| **Pane-splitter drag over the preview** — the iframe swallows `pointermove` mid-drag, and every drag frame that resizes the iframe re-runs the FIT agent per section (a 60Hz reflow storm on large decks); a pane expanded from a 0-width collapse hits the FIT bail like the mobile-tab reveal | Playground + Studio (`ui/split.tsx`) | `setPointerCapture` on the handle (`lostpointercapture` = authoritative end-of-drag) + `[data-split-dragging] iframe { pointer-events: none }` belt; the parent calls `__feybonFitSuspend()` during drag and `__feybonFitResume()` (one fit) on release; expands re-fit via the proven reveal path + `onFrameLoad`; renders DEFER while the preview is collapsed (decision `2026-07-02-resizable-editor-preview-panes.md`) |
 
 **B. Interaction — touch / tap / scroll (iOS Safari)**
 
@@ -72,9 +72,9 @@ never turn "passed in headless" into "works on iOS."
 
 - **Symptom:** On the *deployed* docs site (laticent.github.io/lattice),
   every live preview — the Playground page and every component-page
-  specimen — fails with a red status like `theme lattice (404)`. The
-  rendered page references `…/playground/themes/lattice.css` and
-  `…/playground/lattice-runtime.js` (UNVERSIONED), and both 404. Yet the
+  specimen — fails with a red status like `theme feybon (404)`. The
+  rendered page references `…/playground/themes/feybon.css` and
+  `…/playground/feybon-runtime.js` (UNVERSIONED), and both 404. Yet the
   deploy succeeded and the build artifact *does* contain the assets, under
   `playground/v/<hash>/themes/…`. Works fine in `astro dev` locally.
 - **Cause:** `docs/src/playground/asset-version.mjs` discovers the staged
@@ -109,12 +109,12 @@ never turn "passed in headless" into "works on iOS."
 - **Symptom:** In `astro dev`, after you rebuild the engine (`npm run build`
   at the repo root, or any edit under `lib/`), the Playground/Studio preview
   renders with the **old** engine: front matter shows up as visible text,
-  `finishes:` / deck-class directives don't apply, and `window.LatticePlayground`
+  `finishes:` / deck-class directives don't apply, and `window.FeybonPlayground`
   is missing newer API. Nothing 404s — the network tab is all 200s — so it
   looks like *your* code is broken, and you can burn an hour bisecting source
   that's actually correct.
 - **Cause:** The preview loads the engine from a **content-hashed** copy at
-  `docs/public/playground/v/<hash>/lattice-playground.js`, staged by
+  `docs/public/playground/v/<hash>/feybon-playground.js`, staged by
   `sync-playground-assets.mjs` (`npm run sync:playground`, which `npm run dev`
   runs as a `predev` step). When you start the server via the **bin directly**
   (`./node_modules/.bin/astro dev` — the documented workaround for
@@ -130,7 +130,7 @@ never turn "passed in headless" into "works on iOS."
   sync:playground`). **Confirm stale-bundle vs real code-bug** without
   bisecting source: re-stage, hard-reload, and see if the symptom clears — if
   it does, it was the served copy, not your code. In-browser, the preview's
-  `window.LatticePlayground.render(md, 'indaco')` reflects the *loaded* bundle,
+  `window.FeybonPlayground.render(md, 'indaco')` reflects the *loaded* bundle,
   so its output changing only after a re-stage is the tell. (Don't reach for
   `lib/engine/index.js` as a Node oracle — it's the EXPERIMENTAL P1 core, not a
   shipping render path; see HARD RULE 1's three paths.)
@@ -201,7 +201,7 @@ never turn "passed in headless" into "works on iOS."
   engine finishes loading, then a slide appears. The Studio never does this.
 - **Why:** the Playground DOES have a pre-paint snapshot replay (`.pg-ssr-shell`,
   gated on `data-pg-shell="on"`), and it was dead. Its gate compared the cached
-  snapshot's `srcHash` against `fp(lattice-docs-pg-source)` — the visitor's DRAFT,
+  snapshot's `srcHash` against `fp(feybon-docs-pg-source)` — the visitor's DRAFT,
   which is only written once they type in the editor. Anyone who just picks
   layouts has no draft, so the comparison was the snapshot's real hash against the
   hash of the empty string. Measured: every other clause (`v`, palette, mode, html,
@@ -213,7 +213,7 @@ never turn "passed in headless" into "works on iOS."
   arrives either way. A silent pre-paint mechanism needs a test that asserts the
   MECHANISM ran, not that the content eventually appeared.
 - **Fix (shipped):** with no draft, the identity of what will render is
-  `lattice-docs-pg-inserted-hash` — which the same seed already uses for its `pristine`
+  `feybon-docs-pg-inserted-hash` — which the same seed already uses for its `pristine`
   test. Pinned by "a reload replays the cached slide before the engine renders".
 - **Triggered by:** #1553.
 
@@ -517,14 +517,14 @@ never turn "passed in headless" into "works on iOS."
   "1". Navigating slides doesn't change it. The exported PDF/HTML numbers correctly, and the
   Playground's filmstrip numbers correctly, so it looks like a Studio-only rendering bug.
 - **Cause: the engine numbers the DOCUMENT IT IS GIVEN, and the caller gave it one slide.**
-  `lattice_directives_apply` (`lib/engine/slides.js`) walks the parsed token stream and does
-  `pageNumber += 1` per section, stamping `data-lattice-pagination` with that ordinal and,
-  after the walk, the final count as `data-lattice-pagination-total`. It is a position within
+  `feybon_directives_apply` (`lib/engine/slides.js`) walks the parsed token stream and does
+  `pageNumber += 1` per section, stamping `data-feybon-pagination` with that ordinal and,
+  after the walk, the final count as `data-feybon-pagination-total`. It is a position within
   one parse — there is no deck-level state and **no offset parameter** (`render(markdown,
   palette, opts)` takes only `baseUrl` / `stats` / `preview`). So a caller that slices one slide
   out and renders it alone gets a truthful "1 of 1". Nothing downstream is wrong: the
-  `section[data-lattice-pagination]::after` pseudo (`lib/engine/css.js`) and the visible
-  `<span class="lat-pagination">` both just read what the engine stamped.
+  `section[data-feybon-pagination]::after` pseudo (`lib/engine/css.js`) and the visible
+  `<span class="fey-pagination">` both just read what the engine stamped.
 - **Fix:** hand the engine the whole deck and DISPLAY one section — `DeckPreview`'s
   `slideIndex` / `renderInto`'s `opts.slideIndex`, which narrows a whole-deck render to the
   one shown slide (`keepOnlySection` in `docs/src/playground/single-slide-render.ts`). The kept
@@ -560,13 +560,13 @@ never turn "passed in headless" into "works on iOS."
   rendering. If a host knows a slide's place in a deck, it must pass `slideIndex` **with**
   `slideCount` and `slideMarkdown`; omit all three only for a genuinely standalone slide (a
   landing island, a layout specimen), where 1-of-1 is the truth. Note the preview number can still differ from the exported PDF's for a
-  portrait/square/story deck: auto-split runs only in `lattice.js` (the export path,
+  portrait/square/story deck: auto-split runs only in `feybon.js` (the export path,
   `splitDoc`; it was `resplitDoc` until 2026-09-01), never in the browser render, so an export may legitimately have more pages
   than the deck has slides.
 
 ## Playground renders broken in mobile Safari/WebKit (counters "00", chart text overlaps, marks drop)
 
-- **Symptom:** On the live docs playground (`/lattice/playground/`) in mobile
+- **Symptom:** On the live docs playground (`/feybon/playground/`) in mobile
   Safari / iOS / any WebKit browser: numbered layouts (`list principles`,
   `list takeaway numbered`) show `00` for every counter instead of `01 02 03…`; charts
   (`state-chart` etc.) render with giant labels overlapping each other; SVG
@@ -583,15 +583,15 @@ never turn "passed in headless" into "works on iOS."
   container-query units (`container-type` / `cqi` / `cqh` can't resolve a
   container size inside the foreignObject → fall back to the ICB → labels
   balloon and overlap), and CSS `mask` (the `var(--state-mark)` masks on the
-  state discs drop). Crucially, **every Lattice regression gate renders via
+  state discs drop). Crucially, **every Feybon regression gate renders via
   headless Chromium** (puppeteer), which handles foreignObject natively, so the
   whole WebKit failure class is invisible to `npm test` / the integration tier.
   The deployed assets being byte-identical to `main` (verify with `md5sum`
-  against the live `playground/themes/lattice.css`, `lattice-runtime.js`,
-  `lattice-playground.js`) is the tell that it's a render-context bug, not
+  against the live `playground/themes/feybon.css`, `feybon-runtime.js`,
+  `feybon-playground.js`) is the tell that it's a render-context bug, not
   staleness.
 - **Mitigation:** The playground engine (`lib/playground/index.js`) renders
-  with `inlineSVG: false`, so slides are plain `<article class="lattice"><section>`
+  with `inlineSVG: false`, so slides are plain `<article class="feybon"><section>`
   HTML with no foreignObject; `writeFrame` in `docs/src/pages/playground.astro`
   scales each fixed-size `<section>` to the iframe width with a CSS `transform`
   (a negative `margin-bottom` collapses the gap the un-scaled box would leave),
@@ -615,7 +615,7 @@ never turn "passed in headless" into "works on iOS."
 - **Cause:** The playground engine renders `inlineSVG:false` (no
   `<svg><foreignObject>` wrapper — see the WebKit entry above), so the
   bare `<section>` must get its box from the host page. But
-  `dist/lattice.css` sets `section{container-type:size}`, and **size
+  `dist/feybon.css` sets `section{container-type:size}`, and **size
   containment refuses to size the box from its contents** — without an
   explicit width/height the section collapses (height→0) and every
   `cqi`/`cqh` the layouts rely on resolves against a broken box. KaTeX-heavy
@@ -626,7 +626,7 @@ never turn "passed in headless" into "works on iOS."
   survives because it's content-light and mostly `em`-driven. This is NOT a
   math-layout bug; the CSS contract and the PDFs are correct.
 - **Mitigation:** `docs/src/playground/frame-css.js` is the SINGLE SOURCE OF
-  TRUTH for the `.lattice>section{width:1280px;height:720px}` pin (`SLIDE_BOX`)
+  TRUTH for the `.feybon>section{width:1280px;height:720px}` pin (`SLIDE_BOX`)
   and the single-slide wrapper (`SINGLE_SLIDE_FRAME` / `singleSlideFrame(geom)`).
   All `inlineSVG:false` hosts import it — `single-slide-render.ts` (the shared
   hero / restyle / field-card / specimen renderer) calls `singleSlideFrame(geom)`
@@ -736,7 +736,7 @@ never turn "passed in headless" into "works on iOS."
 ## The Studio says a feature "hit an unexpected error" on a tab that has been open a while
 
 - **Symptom:** a tab left open across a deploy — or any tab with a flaky connection — opens a
-  feature it has not used this session (Foundry, an export, a `.lattice` import) and gets an
+  feature it has not used this session (Foundry, an export, a `.feybon` import) and gets an
   error card or a toast blaming the deck, the file, or "an unexpected error". Reproducible on
   demand: 404 a not-yet-loaded `/_astro/*.js` chunk and click the feature.
 - **Cause:** the site serves only the CURRENT deployment (lattice.style is GitHub Pages;
@@ -1320,7 +1320,7 @@ never turn "passed in headless" into "works on iOS."
   BROWSER'S CLOTHES.** The 18% wash was chosen from arithmetic over the token files;
   the browser only ever confirmed cuoio, so 17 of 18 palettes were never rendered for
   the claim. The parity spec now loops all 18 in both modes on both editors, and
-  switching palette is one `data-palette` write plus the `lattice-chrome-change`
+  switching palette is one `data-palette` write plus the `feybon-chrome-change`
   announcement — exactly what `setPalette()` does, with `site-chrome-first-paint.spec.ts`
   already pinning that the real control lands there. Mutation-proved: moving ONE
   palette's `--text-body` in the served stylesheet (onyx/light `#3a3a3a` → `#9a9a9a`)
@@ -1425,9 +1425,9 @@ never turn "passed in headless" into "works on iOS."
 
 ## A 4K deck renders oversized and cropped in docs-site preview and export
 
-- **Filed under Lattice internals, on purpose.** The full entry is
+- **Filed under Feybon internals, on purpose.** The full entry is
   [Docs-site preview/export rendered 4K decks oversized +
-  cropped](lattice-internals.md#docs-site-previewexport-rendered-4k-decks-oversized--cropped).
+  cropped](feybon-internals.md#docs-site-previewexport-rendered-4k-decks-oversized--cropped).
 - **Why it is not here:** it is one finding with one cause shared with the VS Code 4K
   entry — `GEOM` globals plus a fixed-box FIT scale — and the trap catalog cites the
   two as a pair. Splitting them across the surface files where each was *observed*
@@ -1519,7 +1519,7 @@ never turn "passed in headless" into "works on iOS."
   no longer names this tab's engine directory or island bundle, swaps onto it with the deck
   and slide kept (`recoverStaleDeploy` in `src/lib/chunk-load.ts`, the hook in
   `src/lib/stale-deploy-recovery.js`). The owner's report: an iPhone on a deck of heatmaps,
-  "This preview couldn't render — Lattice couldn't load part of the app." Everywhere else,
+  "This preview couldn't render — Feybon couldn't load part of the app." Everywhere else,
   reload the tab: a palette switch, a Studio panel or an export still shows its card, since a
   reload there can drop input held in the page. Whether a deploy should retain the previous N
   hash directories, or the fetcher should recognize a stale base and re-resolve it, is costed
@@ -1583,7 +1583,7 @@ never turn "passed in headless" into "works on iOS."
   motion carries the pointer into the wrapper a few pixels later. The preview iframe
   gets `pointerleave`, and `chart-interact.js` reads that as a deliberate dismiss.
 - **Fix** — `docs/src/styles/chart-interact.css` takes the pointer off the wrapper,
-  scoped with `:has(> .lat-chart-detail-pop)` so only our card is affected, and with
+  scoped with `:has(> .fey-chart-detail-pop)` so only our card is affected, and with
   `@media (pointer: fine)` so it applies only where there is a hover to protect. The
   second half matters: on a coarse pointer the card would otherwise become
   tap-through, and a tap meant to dismiss it could reach Present's capture layer and
@@ -1713,7 +1713,7 @@ never turn "passed in headless" into "works on iOS."
 
 ## The preview frame runs a frame loop for ten seconds after it loads, though the deck has no diagram
 
-- **Symptom** — a Studio left alone still wakes up 60 times a second. A trace of an idle Studio shows a frame callback from `lattice-runtime.js` on every frame and a compositor commit with it, and nothing painted.
+- **Symptom** — a Studio left alone still wakes up 60 times a second. A trace of an idle Studio shows a frame callback from `feybon-runtime.js` on every frame and a compositor commit with it, and nothing painted.
 - **Cause** — the Mermaid pass's boot wait (`tick` in `mermaid.hydrate.js`) is a `requestAnimationFrame` loop with a cap of 600 frames. It ran in every document the runtime booted in, diagram or not, and the Studio rewrites its preview frame often.
 - **Mitigation** — `boot()` returns before `tick()` when the document has no Mermaid fence and no host-written Mermaid tag. A fence that arrives later takes the path `runPass` → `requestMermaidLibrary` documents, which needs no loop. `mermaid-unavailable.test.js` counts the runtime's own frame callbacks in a prose deck and draws a fence added after boot.
 - **Triggered by** — every srcdoc write of the live preview, the capture frames, the Playground.
@@ -2282,7 +2282,7 @@ never turn "passed in headless" into "works on iOS."
   word can come out differently by position. The on-device voice (Kokoro) works from phonemes and says it the same
   every time. Whether Gemini 3.1 Flash TTS (through OpenRouter) is steadier is not settled: an early judge scored it
   right 24 of 24, but that judge read Gemini's WAV header and trailing C2PA chunk as audio (see the next point).
-- **Fix** — none in Lattice yet: pick a voice that reads the term the same way (Workspace settings says so under the Voice
+- **Fix** — none in Feybon yet: pick a voice that reads the term the same way (Workspace settings says so under the Voice
   model card, for each voice in `docs/src/lib/voice-caveats.ts`). A `terms:` respelling is the only lever on the voice itself, and
   it must be heard on THAT voice: on Kokoro, `yurn` and `yern` produce the same phonemes as `yearn`, so they change
   nothing. **Machine listening does not settle it on Gemini:** Whisper writes "yarn" for clips a person hears as
@@ -2379,7 +2379,7 @@ never turn "passed in headless" into "works on iOS."
   without telling the Studio, and a stray write in the gap kept it waiting for good: a second reader's finding.)
   A writer that keeps writing through the wait (a tour still typing into the deck when the guest is admitted) has
   each write put back to the session's text until it stops: visible, never pushed, and a deck switch still leaves.
-- **Forced** — the e2e build's feed hold (`use-live-session.ts` `holdFeed`, behind `__LATTICE_E2E_HOOKS__`, which only
+- **Forced** — the e2e build's feed hold (`use-live-session.ts` `holdFeed`, behind `__FEYBON_E2E_HOOKS__`, which only
   `npm run build:e2e` sets) keeps each render's feed pending until the next, as React keeps a commit's effects until
   its next commit, so the feed pending at the bind reaches the controller after it. `filo-live.spec.ts`, "a render from
   before a guest's bind, reaching the session after it", forces the join and the rejoin.
@@ -2406,7 +2406,7 @@ never turn "passed in headless" into "works on iOS."
 
 ## The Playground editor shows a gutter mark with no underline, on the next slide, when the host leaves math off
 
-- **Symptom** — with `LatticePlayground.setPluginDefaults([])`, a finding on the slide after a `---` inside `$$` shows only a
+- **Symptom** — with `FeybonPlayground.setPluginDefaults([])`, a finding on the slide after a `---` inside `$$` shows only a
   gutter dot on the first line of the slide after it. `.cm-lintRange` counts 0, because CodeMirror draws a zero-width range as a
   widget (plugin-admission.spec.ts went red on main from #4071).
 - **Cause** — the lint core (`/playground/esm/lint.js`, its own boundary parser) numbered the slide with math off, but
@@ -2422,15 +2422,15 @@ never turn "passed in headless" into "works on iOS."
 ## The runtime says nothing in the console, and you need its diagnostic lines
 
 - **Symptom** — the Studio's console is clean on a normal session, and you are debugging the runtime: you want the
-  `[lattice-runtime] bootstrap {…}` line (which passes booted, the host URL), the Mermaid `init OK after N theme-wait
+  `[feybon-runtime] bootstrap {…}` line (which passes booted, the host URL), the Mermaid `init OK after N theme-wait
   frame(s)` line, or the give-up line on a document whose fences were all drawn or that had none.
 - **Cause** — the runtime boots on every preview render, so a line that reports no problem used to print dozens of
   times a session (owner report, 2026-12-14). Those lines are now quiet unless asked. A line about a real problem
   (a diagram handed back to its source, a palette that never resolved) still prints with no flag.
-- **Fix** — run `localStorage.setItem('lattice-runtime-debug', '1')` in the Studio's console and reload. The preview
+- **Fix** — run `localStorage.setItem('feybon-runtime-debug', '1')` in the Studio's console and reload. The preview
   frames are same-origin `srcdoc` documents, so they read the page's storage and every frame turns it on. Elsewhere,
-  put `data-lattice-runtime-debug` on the document's `<html>`, or set `window.LATTICE_RUNTIME_DEBUG = true` before the
-  runtime's `<script>`. `localStorage.removeItem('lattice-runtime-debug')` turns it off. The switch is
+  put `data-feybon-runtime-debug` on the document's `<html>`, or set `window.FEYBON_RUNTIME_DEBUG = true` before the
+  runtime's `<script>`. `localStorage.removeItem('feybon-runtime-debug')` turns it off. The switch is
   `lib/runtime/runtime-debug.js`; `docs/e2e/console-quiet.spec.ts` fails if a prose deck's session logs anything.
 - **Triggered by** — any new `console.log` in code that runs on every boot or render (`lib/runtime`, `lib/plugins`):
   gate it on `runtimeDebug()`, or make it a `console.warn` that names a real problem.

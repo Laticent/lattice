@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSlideProse, roundTripSlideProse } from './deck-markdown';
 
-// The lossless round-trip proof — on REAL Lattice slide prose, the exact grammar
+// The lossless round-trip proof — on REAL Feybon slide prose, the exact grammar
 // Lexical flattened. Each case asserts the round-trip preserves structure (and
 // serializes bullets as `-`). This is the durable version of the spike that
 // settled the ProseMirror decision.

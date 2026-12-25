@@ -31,11 +31,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const LATTICE_CSS_FILE = path.join(ROOT, 'dist', 'lattice.css');
+const FEYBON_CSS_FILE = path.join(ROOT, 'dist', 'feybon.css');
 
 /** Best-effort Chromium path — mirrors tools/lib/resolve-chrome.js. */
 function resolveChrome() {
@@ -63,12 +63,12 @@ function rawRootVars(css) {
   return vars;
 }
 
-// One engine with every palette registered (lattice base + all palettes/), so a
+// One engine with every palette registered (feybon base + all palettes/), so a
 // `palette:` directive resolves to real token values — the same emitter the
 // emulator ships.
 const engine = (() => {
-  const eng = latticeEngine.createEngine();
-  eng.addThemes([LATTICE_CSS_FILE,
+  const eng = feybonEngine.createEngine();
+  eng.addThemes([FEYBON_CSS_FILE,
     ...themeEntries(path.join(ROOT, 'palettes')).filter((f) => f.endsWith('.css')).map((f) => themePath(path.join(ROOT, 'palettes'), f)),
   ].map((f) => fs.readFileSync(f, 'utf8')));
   return eng;
@@ -108,7 +108,7 @@ describe('color-parity (offline resolver ↔ real engine-rendered DOM getCompute
   before(async () => {
     for (const theme of THEMES) {
       html[theme] = renderProbeHtml(theme);
-      raw[theme] = rawRootVars(`${fs.readFileSync(LATTICE_CSS_FILE, 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8')}`);
+      raw[theme] = rawRootVars(`${fs.readFileSync(FEYBON_CSS_FILE, 'utf8')}\n${fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8')}`);
     }
     browser = await puppeteer.launch({
       executablePath: resolveChrome(),

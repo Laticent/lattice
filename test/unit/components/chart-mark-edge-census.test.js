@@ -61,7 +61,7 @@ const KNOCKOUTS = {
   'ep-dot': 'ep-curve',
   'quadrant-trail-after': 'quadrant',
   // The heatmap grid: at a 1.2-unit gap the canvas shows between cells and reads
-  // as a black lattice over the data on a dark slide, so each cell strokes the
+  // as a black feybon over the data on a dark slide, so each cell strokes the
   // canvas instead. A separator, not an outline — its weight follows what it has
   // to separate, which is why it is here rather than on var(--chart-edge).
   'heatmap-cell': 'heatmap',

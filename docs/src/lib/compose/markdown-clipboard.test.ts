@@ -44,7 +44,7 @@ describe('pasteAsMarkdown', () => {
 		expect(pasteAsMarkdown({ text: md, html: '<h1>Title</h1><ul><li>a</li></ul>', plain: false, inCode: false })).toBe(false);
 	});
 	it("leaves this editor's own copy to the lossless HTML path", () => {
-		expect(pasteAsMarkdown({ text: md, html: `<section data-lattice-origin="${CLIP_ORIGIN}"></section>`, plain: false, inCode: false })).toBe(false);
+		expect(pasteAsMarkdown({ text: md, html: `<section data-feybon-origin="${CLIP_ORIGIN}"></section>`, plain: false, inCode: false })).toBe(false);
 	});
 	it('takes the HTML when a page put different words on text/plain than it showed', () => {
 		const shown = '<meta charset="utf-8"><span>Quarterly results</span>';

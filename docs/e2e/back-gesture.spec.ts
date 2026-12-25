@@ -298,12 +298,12 @@ test.describe('@webkit-phone back closes off-Studio sheets too', () => {
 		// The reader's scroll moves the walk; the URL write follows once it rests.
 		await page.evaluate(() => {
 			const f = document.querySelector('#preview') as HTMLIFrameElement;
-			const secs = f.contentDocument?.querySelectorAll('.lattice > section');
+			const secs = f.contentDocument?.querySelectorAll('.feybon > section');
 			(secs?.[1] as HTMLElement | undefined)?.scrollIntoView({ block: 'start' });
 		});
 		await expect.poll(() => page.url(), { message: 'the Playground never wrote the new walk position' }).not.toBe(before);
 		expect(
-			await page.evaluate(() => (history.state as { __latticeOverlayBack?: boolean } | null)?.__latticeOverlayBack === true),
+			await page.evaluate(() => (history.state as { __feybonOverlayBack?: boolean } | null)?.__feybonOverlayBack === true),
 			"the address-bar write wiped the back controller's marker",
 		).toBe(true);
 	});

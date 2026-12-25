@@ -71,7 +71,7 @@ describe('core: prose-code — the DOM mirror agrees with the engine', () => {
 
 describe('css: the guard changes what matches, never how strongly', () => {
   // Comments stripped: prose ABOUT the selector is not a rule carrying it.
-  const css = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
   test('every `:has(> code:only-child)` in the bundle carries the zero-specificity guard', () => {
     const bare = (css.match(/:has\(\s*>\s*code:only-child\s*\)(?!:not\(:where\(\[data-prose\]\)\))/g) || []);

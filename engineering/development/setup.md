@@ -10,8 +10,8 @@
 | Lint | `npm run lint` (`lint:fix` to auto-fix) |
 | Full check | `npm test && npm run test:integration` |
 | Coverage | `npm run test:coverage` → `.scratch/coverage/index.html` |
-| Force integration rebuild | `LATTICE_TEST_NO_CACHE=1 npm run test:integration` |
-| Run the integration tier at push | `LATTICE_FULL_PUSH=1 git push` (else pre-push skips it; CI always runs it) |
+| Force integration rebuild | `FEYBON_TEST_NO_CACHE=1 npm run test:integration` |
+| Run the integration tier at push | `FEYBON_FULL_PUSH=1 git push` (else pre-push skips it; CI always runs it) |
 
 Test scopes: `palette`, `mermaid`, `parsing`, `layouts`, `cli`. Integration
 scopes: `galleries`, `parity`, `mermaid`, `screenshot`. Run via
@@ -35,7 +35,7 @@ iff you drop a version from the matrix. The original cause of the
 matrix=Node-18 while devs ran Node 22 — keep the three numbers aligned.
 
 `engines` is **`>=22.17.0`**, not `>=22`. Three requirements set it, and the highest wins.
-Since 2026-11-30 (owner's answer, command center) it is the package's entry: `@laticent/lattice`
+Since 2026-11-30 (owner's answer, command center) it is the package's entry: `@laticent/feybon`
 resolves to the ES module `lib/engine/index.mjs`, which `require()` also loads, and Node 22.13 to
 22.16 mishandle an ES module that imports both the package and a CommonJS file requiring it.
 22.13 and 22.14 throw `ERR_REQUIRE_CYCLE_MODULE`; 22.15 and 22.16 hand the CommonJS file
@@ -60,7 +60,7 @@ April 2025; Node 20 entered maintenance in April 2026. `node:test` moved
 fast across 18 → 22 (the glob syntax in `package.json` scripts requires
 Node 21+; describe-level `concurrency: true` requires Node 20.10+).
 Supporting them would mean freezing into a pre-Node-21 API forever. If
-a consumer needs Node 18 or 20, they pin to Lattice 1.x.
+a consumer needs Node 18 or 20, they pin to Feybon 1.x.
 
 ## npm scripts
 
@@ -76,7 +76,7 @@ scaffolders, …). This section calls out only the daily inner-loop:
 | `test` | Full unit suite (the inner loop) |
 | `test:watch` | Re-run the unit suite on file change |
 | `test:<scope>` | Scoped unit subset (`palette`/`mermaid`/`parsing`/`components`/`cli`/`engine`/`layout`/…) |
-| `test:integration` | The FULL integration tier (every suite) — what pre-push runs under `LATTICE_FULL_PUSH=1` |
+| `test:integration` | The FULL integration tier (every suite) — what pre-push runs under `FEYBON_FULL_PUSH=1` |
 | `test:integration:pr` | The render slice the merge queue gates on (PR CI stopped running it on 2026-11-21; a `code` PR runs it locally before the merge ask, `workflow/merging.md` §Merge queue — the facts): cross-path wiring (`parity/`) + export pipeline (`export/`) + per-layout semantic invariants (`invariants/`). CI runs the same globs as four time-balanced shards via `test:integration:shard` (see *CI* below) |
 | `test:integration:nightly` | The render-regression slice that runs nightly on `main` (`integration-nightly.yml`): gallery/component/exemplar page-counts + mermaid + screenshot + the lint/engine equivalence checks (`lint-engine/`) + the type-set gate (`type-voices/`) |
 | `bench` | tinybench render benchmark — the owned engine over time (`-- --export` adds the rasterize tier, `-- --json` dumps machine-readable) |
@@ -143,7 +143,7 @@ and `npm run build:check:all` is what asks the question directly.
 
 `jsconfig.json` gives VS Code / JetBrains / Neovim project-wide
 IntelliSense and JSDoc resolution. `checkJs` is intentionally OFF —
-enabling it surfaces ~33 DOM-narrowing errors in `lattice-runtime.js`
+enabling it surfaces ~33 DOM-narrowing errors in `feybon-runtime.js`
 that would require `/** @type {HTMLElement} */` casts throughout; the
 cast noise costs more readability than the type signal returns.
 

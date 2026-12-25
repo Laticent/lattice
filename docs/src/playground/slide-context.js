@@ -484,7 +484,7 @@ export function finishValuePosition(before) {
 // The cursor sits on an INDENTED axis line inside a `restraint:` front-matter map
 // (e.g. `  stren|`). Returns the axis-name completion spot + this line's indent;
 // the caller confirms the enclosing block header is `restraint:` via the document
-// (this line-local check can't see prior lines). Lattice's one nested key.
+// (this line-local check can't see prior lines). Feybon's one nested key.
 export function restraintAxisPosition(before) {
 	const m = before.match(/^(\s+)([A-Za-z][\w-]*)?$/);
 	if (!m) return null;

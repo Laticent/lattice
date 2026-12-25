@@ -20,7 +20,7 @@
  * `read` and `raw` by construction.
  *
  * WHAT THIS IS AND IS NOT. It drives `engine.render(preview)` + `composeCss` + the
- * shipped `dist/lattice-runtime.js` + real mermaid in a real Chromium. That is the
+ * shipped `dist/feybon-runtime.js` + real mermaid in a real Chromium. That is the
  * PREVIEW CASCADE — the same CSS the Studio frame gets (`docs/src/lib/playground-engine.ts`
  * hands `out.css` straight through) — and the cascade is the whole question here, because
  * the preview's scoping is what differs from the export's. It is NOT the Studio frame
@@ -36,7 +36,7 @@
  *   2. `drawing: sketch-headings` — every label in the CLEAN face. This is not symmetry for its
  *      own sake: `--font-body` resolved to the EMPTY STRING here, because the export
  *      restored the clean face from a `--font-body-clean` alias snapshotted at `:root`
- *      while the preview rescopes `:lattice-root` onto the section — putting the alias
+ *      while the preview rescopes `:feybon-root` onto the section — putting the alias
  *      and the override on ONE element, a custom-property cycle. Every sketch-headings slide
  *      previewed its prose AND its diagrams in Times New Roman.
  *   3. per-diagram font blocks — c4 / journey / sequence / timeline take their type from
@@ -77,13 +77,13 @@ async function previewFaces(deckSource, theme) {
   const out = engine.render(deckSource, theme, { preview: true });
   const css = composeCss({
     themeCss: fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8'),
-    baseLatticeCss: fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'),
+    baseFeybonCss: fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8'),
     sizeName: out.sizeName,
   });
   const doc = '<!doctype html><html><head><style>'
-    + fontFaceCss(ROOT) + css + '\n.lattice>section{width:1280px;height:720px}'
+    + fontFaceCss(ROOT) + css + '\n.feybon>section{width:1280px;height:720px}'
     + '</style></head><body>'
-    + `<article class="lattice">${out.html}</article>`
+    + `<article class="feybon">${out.html}</article>`
     + '</body></html>';
 
   const browser = await puppeteer.launch({
@@ -98,14 +98,14 @@ async function previewFaces(deckSource, theme) {
     // inlining mermaid's ~3 MB IIFE into `setContent` made a document large enough to
     // kill the tab ("Target closed") before the first evaluate.
     await page.addScriptTag({ path: path.join(ROOT, 'node_modules', 'mermaid', 'dist', 'mermaid.js') });
-    await page.addScriptTag({ path: path.join(ROOT, 'dist', 'lattice-runtime.js') });
+    await page.addScriptTag({ path: path.join(ROOT, 'dist', 'feybon-runtime.js') });
     // The runtime renders diagrams asynchronously, off its own queue. Wait until EVERY fence has settled (drawn, or
     // handed back), a signal and not a duration (HARD RULE #32): the first drawn diagram plus a 3 s sleep read the
     // rest mid-queue on a loaded runner. A queue that never drains falls through at the deadline to the assertions,
     // which count the fences still pending.
     await page.waitForFunction(
-      (n) => document.querySelectorAll('pre[data-lattice-hydrate="mermaid"]:not([data-lattice-settle="pending"]), marp-pre[data-lattice-hydrate="mermaid"]:not([data-lattice-settle="pending"])').length >= n
-        && !document.querySelector('pre[data-lattice-hydrate="mermaid"]:not([data-lattice-settle]), marp-pre[data-lattice-hydrate="mermaid"]:not([data-lattice-settle])'),
+      (n) => document.querySelectorAll('pre[data-feybon-hydrate="mermaid"]:not([data-feybon-settle="pending"]), marp-pre[data-feybon-hydrate="mermaid"]:not([data-feybon-settle="pending"])').length >= n
+        && !document.querySelector('pre[data-feybon-hydrate="mermaid"]:not([data-feybon-settle]), marp-pre[data-feybon-hydrate="mermaid"]:not([data-feybon-settle])'),
       { timeout: 60000 },
       fenceCount(deckSource),
     ).catch(() => {});
@@ -140,9 +140,9 @@ async function previewFaces(deckSource, theme) {
         byBucket,
         // A fence the runtime could not render leaves its <pre> in the error state and
         // grows a themed sibling. Either alone is a degraded diagram.
-        errors: document.querySelectorAll('[data-lattice-hydrate="mermaid"][data-lattice-settle="error"], .mermaid-error').length,
+        errors: document.querySelectorAll('[data-feybon-hydrate="mermaid"][data-feybon-settle="error"], .mermaid-error').length,
         // Fences the runtime never got to at all — still queued, or never claimed.
-        unrendered: document.querySelectorAll('pre[data-lattice-hydrate="mermaid"][data-lattice-settle="pending"], marp-pre[data-lattice-hydrate="mermaid"][data-lattice-settle="pending"]').length,
+        unrendered: document.querySelectorAll('pre[data-feybon-hydrate="mermaid"][data-feybon-settle="pending"], marp-pre[data-feybon-hydrate="mermaid"][data-feybon-settle="pending"]').length,
       };
     });
   } finally {

@@ -24,9 +24,9 @@ export function tapCodeCopyAt(frame, clientX, clientY) {
 		const win = frame.contentWindow;
 		const g = frameGeom(frame);
 		if (!doc || !win || !g || !g.S) return false;
-		const button = doc.elementFromPoint((clientX - g.fr.left) / g.S, (clientY - g.fr.top) / g.S)?.closest?.('.lat-code-copy-btn');
-		if (!button || typeof win.__latticeCodeCopy !== 'function') return false;
-		void win.__latticeCodeCopy(button, window.navigator);
+		const button = doc.elementFromPoint((clientX - g.fr.left) / g.S, (clientY - g.fr.top) / g.S)?.closest?.('.fey-code-copy-btn');
+		if (!button || typeof win.__feybonCodeCopy !== 'function') return false;
+		void win.__feybonCodeCopy(button, window.navigator);
 		return true;
 	} catch (_e) {
 		return false; // a torn-down or cross-origin frame has no button to tap
@@ -57,10 +57,10 @@ export function hoverCodeCopyAt(frame, clientX, clientY) {
 			if (g?.S) {
 				const el = doc.elementFromPoint((clientX - g.fr.left) / g.S, (clientY - g.fr.top) / g.S);
 				pre = el?.closest?.('pre[data-copy-ready]') ?? null;
-				button = el?.closest?.('.lat-code-copy-btn') ?? null;
+				button = el?.closest?.('.fey-code-copy-btn') ?? null;
 			}
 		}
-		for (const was of doc.querySelectorAll('pre[data-host-hover], .lat-code-copy-btn[data-host-hover]')) if (was !== pre && was !== button) was.removeAttribute('data-host-hover');
+		for (const was of doc.querySelectorAll('pre[data-host-hover], .fey-code-copy-btn[data-host-hover]')) if (was !== pre && was !== button) was.removeAttribute('data-host-hover');
 		// Only on a change: `setAttribute` with the value already there still queues a mutation record, and the
 		// frame's observers (the runtime's geometry and overflow passes) run on every record.
 		if (pre && !pre.hasAttribute('data-host-hover')) pre.setAttribute('data-host-hover', '');

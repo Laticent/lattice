@@ -1,13 +1,13 @@
-# AGENTS.md — authoring Lattice decks with an AI agent
+# AGENTS.md — authoring Feybon decks with an AI agent
 
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
-Lattice renders boardroom-quality PDFs from Markdown. A deck is a Lattice
-Flavored Markdown (LFM) file, rendered by Lattice's own engine, and each
+Feybon renders boardroom-quality PDFs from Markdown. A deck is a Feybon
+Flavored Markdown (LFM) file, rendered by Feybon's own engine, and each
 slide opts into a **layout** with a `<!-- @meta{<name>} -->` record
 and fills its slots with ordinary Markdown. The engine reads only `@meta`
 records: an old `<!-- _class: <name> -->` comment is a lint error, and
-`lattice migrate meta` rewrites a whole deck. This file orients any AI agent (Claude Code, Copilot, Cursor, an
+`feybon migrate meta` rewrites a whole deck. This file orients any AI agent (Claude Code, Copilot, Cursor, an
 SDK agent) toward authoring decks correctly. For engine/contributor work,
 read `CLAUDE.md` and the `engineering/` docs instead. To find **where code lives**,
 grep `dist/engineering/codemap.md` first: one line per folder, code part, plugin and
@@ -142,11 +142,11 @@ edit deck.md  →  npm run lint:deck -- deck.md  →  fix  →  render
 
   ```bash
   CHROME_PATH=$(ls /root/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome | sort -V | tail -1) \
-    npx lattice deck.md deck.pdf
+    npx @laticent/feybon deck.md deck.pdf
   ```
 
-  `npx lattice` finds the clone's own install. Outside a clone or a project with
-  `@laticent/lattice` installed, write `npx @laticent/lattice`: the unscoped `lattice`
+  `npx @laticent/feybon` finds the clone's own install. Outside a clone or a project with
+  `@laticent/feybon` installed, write `npx @laticent/feybon`: the unscoped `feybon`
   package on npm is unrelated.
 
 ## The rules agents most often break

@@ -12,7 +12,7 @@
 // mobileMenu={false}: Starlight owns the mobile menu here because it also
 // carries the page TOC; the global nav still lives at the top of that menu
 // (Sidebar.astro) so narrow viewports never dead-end at the logo.
-// Styling: SiteHeader's co-located styles + docs/src/styles/lattice.css.
+// Styling: SiteHeader's co-located styles + docs/src/styles/feybon.css.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import SiteHeader from './site/SiteHeader.astro';
@@ -22,7 +22,7 @@ import StorageOverlay from './site/StorageOverlay.astro';
 
 // Same derivation the component portal uses: the palette names ARE the
 // data-palette keys in the generated token file (indaco first → default).
-const tokensCss = readFileSync(join(process.cwd(), 'src/styles/lattice-tokens.generated.css'), 'utf8');
+const tokensCss = readFileSync(join(process.cwd(), 'src/styles/feybon-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((x) => x[1]))];
 ---
 

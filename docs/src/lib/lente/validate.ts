@@ -27,7 +27,7 @@ export function unknownLensTokens(src: string, reg: LensRegistry): string[] {
 /** Deck-wide lens health for the review panel: an unavailable default, orphan tags, and the ladder
  *  invariant (`validateLadder`, below — the one `error` among otherwise warnings). Pure; never throws.
  *  A slide tagged one lens both ways (`brief -brief`) is not reported here: `memberOf` hides it, and
- *  Lattice's linter warns (`tag-contradiction`, lib/authoring/lint-core.js), so the rule has one home
+ *  Feybon's linter warns (`tag-contradiction`, lib/authoring/lint-core.js), so the rule has one home
  *  (HARD RULE #7). */
 export function validateRegistry(slides: string[], reg: LensRegistry): Diagnostic[] {
 	const out: Diagnostic[] = [];

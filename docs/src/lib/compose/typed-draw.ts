@@ -30,7 +30,7 @@ export function typedRule(kind: TypedKind, plugin?: string): TypedRule | null {
 }
 
 const libraryOf = (plugin: string): string[] => STUDIO_ASSETS.filter((a) => a.plugin === plugin && a.library).map((a) => a.library as string);
-const engine = () => (typeof window === 'undefined' ? undefined : window.LatticePlayground);
+const engine = () => (typeof window === 'undefined' ? undefined : window.FeybonPlayground);
 
 /** Can a node of `kind` be drawn now: the engine is here and the plugin's library, if it has one, has loaded? */
 export function typedReady(kind: TypedKind, plugin?: string): boolean {

@@ -52,7 +52,7 @@ A \`---\` under text underlines a heading.
 2. Close the audit
 `;
 
-// commonmark + html + table: the package's defaults, which are the options Lattice gives markdown-it.
+// commonmark + html + table: the package's defaults, which are the options Feybon gives markdown-it.
 const parser = new BlockParser();
 
 /** The deck model of `text`, read from nothing. */

@@ -1,18 +1,18 @@
 ---
 title: The story
-description: Why Laticent exists, and what Lattice and lattice.style mean — structure with taste, born from a refusal to keep fighting the slide tools we all use.
+description: Why Laticent exists, and what Feybon and lattice.style mean — structure with taste, born from a refusal to keep fighting the slide tools we all use.
 ---
 
-**Laticent** is structure with taste — the project behind **Lattice**,
+**Laticent** is structure with taste — the project behind **Feybon**,
 which turns what you write into boardroom-quality decks, starting in the
-Studio, right in your browser. Here is where it came from, and what *Lattice*
+Studio, right in your browser. Here is where it came from, and what *Feybon*
 means.
 
-*— Sharmarke Aden, who builds Lattice*
+*— Sharmarke Aden, who builds Feybon*
 
 ## Why Laticent exists
 
-I built Lattice because I can't stand what the slide tools we all use do to
+I built Feybon because I can't stand what the slide tools we all use do to
 the people who use them.
 
 PowerPoint was revolutionary when it arrived — and then three decades of
@@ -29,7 +29,7 @@ because the tool fought them the entire way.
 No amount of AI bolted on top can mask flaws that deep. The foundation is
 wrong for today's work.
 
-**Lattice is the answer I wanted to exist:** a deck as a text file, with
+**Feybon is the answer I wanted to exist:** a deck as a text file, with
 the discipline of a design system and taste built into the engine instead
 of left to chance. You write the words. The structure holds. The finish is
 consistent by default — and swapping it is one line, not a thousand
@@ -39,17 +39,17 @@ building around it.
 
 ## The name
 
-A *lattice* is a frame of crossed members that holds everything it carries
+A *feybon* is a frame of crossed members that holds everything it carries
 in alignment — rigid where it must be, open everywhere else. That's the
 engine: a structural frame for an argument, where every slide sits on the
 same grid, the same palette, the same deliberate layouts. You bring the
-meaning; the lattice keeps it straight.
+meaning; the feybon keeps it straight.
 
 *Style* is the other half of the address this project lives at,
 [lattice.style](https://lattice.style), and it means two things at once. The literal
 one: this is a styling engine — palettes, palettes, one stylesheet contract,
 a whole deck restyled in a single line. The deeper one: **style as craft.**
-Lattice is built on four decisions — **Purpose · Layout · Content · Theme** —
+Feybon is built on four decisions — **Purpose · Layout · Content · Theme** —
 and that isn't engineering jargon, it's the vocabulary of anyone who makes
 things well. A tailor talks about *form*. A shoemaker talks about *finish*.
 Take style seriously — the way you'd take a well-made shoe seriously — and
@@ -62,10 +62,10 @@ lives.
 
 ## The names
 
-- **Lattice Style** — the product. Its home is
+- **Feybon** — the product. Its home is
   [lattice.style](https://lattice.style).
-- **Lattice Studio** — the app you write, design and present in. It runs
+- **Feybon Studio** — the app you write, design and present in. It runs
   in your browser today, with nothing to install.
-- **Lattice Studio Desktop** — the same Studio in a native window, on its
+- **Feybon Studio Desktop** — the same Studio in a native window, on its
   way for people who'd rather work outside the browser.
 - **Laticent** — the company that makes them.

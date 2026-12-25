@@ -1,10 +1,10 @@
 /**
  * The runtime draws a code block's copy buttons only on a surface a person reads, at reading size.
  *
- * `data-lattice-live-media` says a person reads the frame (the Studio preview, the Playground,
+ * `data-feybon-live-media` says a person reads the frame (the Studio preview, the Playground,
  * Present); a capture frame and a print document are built without it. A chromeless frame
- * (`data-lattice-chromeless`: every tile in the Studio's preview pool, and Present's slide, next-slide
- * tile and audience window) and a catalog specimen (`data-lattice-specimen`) are watched, not read:
+ * (`data-feybon-chromeless`: every tile in the Studio's preview pool, and Present's slide, next-slide
+ * tile and audience window) and a catalog specimen (`data-feybon-specimen`) are watched, not read:
  * nobody acts on a copy button there. lib/core/code-copy.mjs; engineering/decisions/2026-10-15-code-plugin.md.
  *
  * Loads the BUILT bundle (`npm run build` regenerates dist/), the same file a frame loads.
@@ -18,7 +18,7 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const { virtualClock } = require('../../helpers/runtime-boot');
 const { skipUnlessCI } = require('../../helpers/chrome');
 
-const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js');
+const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js');
 const skip = skipUnlessCI(!fs.existsSync(RUNTIME), 'dist/ not built');
 
 // The runtime boots on DOMContentLoaded and draws the buttons inside that boot. The window's timers and animation
@@ -49,7 +49,7 @@ async function buttonsOn(htmlAttrs) {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (e) => escaped.push(`jsdomError on <html ${htmlAttrs}>: ${e?.stack || e}`));
   const dom = new JSDOM(
-    `<!doctype html><html ${htmlAttrs}><body><article class="lattice"><section><pre data-copy class="lat-code"><code class="language-ts">const a = 1;</code></pre></section></article></body></html>`,
+    `<!doctype html><html ${htmlAttrs}><body><article class="feybon"><section><pre data-copy class="fey-code"><code class="language-ts">const a = 1;</code></pre></section></article></body></html>`,
     { runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole },
   );
   const w = dom.window;
@@ -58,8 +58,8 @@ async function buttonsOn(htmlAttrs) {
   const clock = virtualClock(w);
   w.eval(fs.readFileSync(RUNTIME, 'utf8'));
   await clock.settle();
-  const count = () => w.document.querySelectorAll('pre[data-copy] .lat-code-copy-btn').length;
-  const booted = () => w.document.documentElement.getAttribute('data-lattice-runtime') === 'loaded';
+  const count = () => w.document.querySelectorAll('pre[data-copy] .fey-code-copy-btn').length;
+  const booted = () => w.document.documentElement.getAttribute('data-feybon-runtime') === 'loaded';
   const state = { buttons: count(), booted: booted(), readyState: w.document.readyState, ranTo: clock.now() };
   w.close();
   return state;
@@ -73,7 +73,7 @@ async function assertButtons(htmlAttrs, expected) {
 }
 
 test('a frame a person reads gets the two buttons', { skip }, async () => {
-  await assertButtons('data-lattice-live-media', 2);
+  await assertButtons('data-feybon-live-media', 2);
 });
 
 test('a capture or print document gets none', { skip }, async () => {
@@ -81,16 +81,16 @@ test('a capture or print document gets none', { skip }, async () => {
 });
 
 test('a chromeless frame (a tile, or Present) gets none', { skip }, async () => {
-  await assertButtons('data-lattice-live-media data-lattice-chromeless', 0);
+  await assertButtons('data-feybon-live-media data-feybon-chromeless', 0);
 });
 
 test('a catalog specimen gets none', { skip }, async () => {
-  await assertButtons('data-lattice-live-media data-lattice-specimen', 0);
+  await assertButtons('data-feybon-live-media data-feybon-specimen', 0);
 });
 
 test('a window closed after the runtime starts observing closes cleanly', { skip }, async () => {
   // Run past the runtime's 150 ms and 800 ms timers, so its observer is live when the window closes.
-  const s = await assertButtons('data-lattice-live-media', 2);
+  const s = await assertButtons('data-feybon-live-media', 2);
   assert.ok(s.ranTo >= 800, `the runtime's timers ran to ${s.ranTo} ms of window time before the close`);
 });
 

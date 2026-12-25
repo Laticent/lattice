@@ -2,7 +2,7 @@
 //
 // The first pass (run.sh) renders through the engine in jsdom, so it cannot see what the CLI stamps from files (image
 // compositions), what the runtime adds after load (auto-split, legends, callouts), other palettes or host modes. This
-// pass exports each deck with `node lattice.js`, loads it in Chrome, waits for it to settle, and tests every
+// pass exports each deck with `node feybon.js`, loads it in Chrome, waits for it to settle, and tests every
 // still-unmatched arm with querySelector in the live page. The gallery is also exported in every palette, in print
 // mode and as the HTML player.
 //
@@ -46,8 +46,8 @@ async function one(job, n) {
   const label = [job.deck, ...job.args].join(' ');
   const out = path.join(tmp, `${n}.html`);
   try {
-    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
-    await run('node', ['lattice.js', job.deck, out, ...job.args], { cwd: ROOT, timeout: 300_000, maxBuffer: 1 << 26, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+    // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
+    await run('node', ['feybon.js', job.deck, out, ...job.args], { cwd: ROOT, timeout: 300_000, maxBuffer: 1 << 26, env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     try {
       await page.goto(`file://${out}`, { waitUntil: 'load', timeout: 120_000 });

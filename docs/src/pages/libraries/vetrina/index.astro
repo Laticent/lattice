@@ -297,9 +297,9 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			const setDiag = (m) => { $('#diag').textContent = m || ''; };
 
 			// Theme toggle (shared docs key).
-			const THEME_LS = 'lattice-docs-mode';
+			const THEME_LS = 'feybon-docs-mode';
 			const applyTheme = (t) => { if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); };
-			// `lattice-docs-mode` holds the user's PREFERENCE, which since #1285 has a third
+			// `feybon-docs-mode` holds the user's PREFERENCE, which since #1285 has a third
 			// value: `system` follows the OS. Resolve it here rather than testing for
 			// light/dark only — that test treats a stored `system` as "nothing stored" and
 			// drops the page to its CSS default, so a visitor following the OS in dark lands

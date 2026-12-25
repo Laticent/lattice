@@ -1,7 +1,7 @@
 /**
  * Unit: the CLI docs stay true to the CLI.
  *
- * Three surfaces restate the `lattice` command's options by hand: the docs-site
+ * Three surfaces restate the `feybon` command's options by hand: the docs-site
  * guide (`guides/cli.md`), the docs-site reference (`reference/cli.md`) and the
  * kit skill (`design/skills/cli.md`). Nothing generates them, so this test ties
  * them to the parsers that define the options:
@@ -42,11 +42,11 @@ function flagsBetween(src, start, end, file) {
   return new Set([...src.slice(from, to).matchAll(FLAG_LITERAL)].map((m) => m[1]));
 }
 
-/** The options the `lattice` render command, `lattice packages`, `lattice video`, `lattice fmt`, `lattice migrate notes`, `lattice lint` and `lattice layouts` accept. */
-function latticeCliFlags() {
+/** The options the `feybon` render command, `feybon packages`, `feybon video`, `feybon fmt`, `feybon migrate notes`, `feybon lint` and `feybon layouts` accept. */
+function feybonCliFlags() {
   // parseArgs reads its options from one table (lib/cli/options.js); the literals left in its
   // body are the special cases, such as the retired --strip-captions.
-  const render = flagsBetween(read('lattice.js'), 'function parseArgs(argv)', 'return { flags, positional };', 'lattice.js');
+  const render = flagsBetween(read('feybon.js'), 'function parseArgs(argv)', 'return { flags, positional };', 'feybon.js');
   const { VALUE_OPTIONS, SWITCHES, EARLY_FLAGS } = require('../../../lib/cli/options.js');
   // --help / --version are handled before parseArgs runs.
   for (const row of [...VALUE_OPTIONS, ...SWITCHES, ...EARLY_FLAGS]) for (const f of row.flags) render.add(f);
@@ -54,20 +54,20 @@ function latticeCliFlags() {
   const videoSrc = read('lib/export/video-cli.mjs');
   const video = new Set([...videoSrc.matchAll(/a === '(--?[A-Za-z][\w-]*)'/g)].map((m) => m[1]));
   video.add('--help');
-  // `lattice fmt` lists its switches in one array; --help is handled before it.
+  // `feybon fmt` lists its switches in one array; --help is handled before it.
   const fmtSrc = read('lib/authoring/code-format/fmt-cli.mjs');
   const fmtList = /\[('--[a-z-]+'(?:,\s*'--[a-z-]+')*)\]\.includes\(f\)/.exec(fmtSrc);
   assert.ok(fmtList, 'lib/authoring/code-format/fmt-cli.mjs keeps its switches in one `[…].includes(f)` list');
   const fmt = new Set([...fmtList[1].matchAll(/'(--[a-z-]+)'/g)].map((m) => m[1]));
-  // `lattice migrate notes` lists its switches in one array too.
+  // `feybon migrate notes` lists its switches in one array too.
   const migrateList = /\[('--[a-z-]+'(?:,\s*'--[a-z-]+')*)\]\.includes\(a\)/.exec(read('lib/cli/migrate-notes.mjs'));
   assert.ok(migrateList, 'lib/cli/migrate-notes.mjs keeps its switches in one `[…].includes(a)` list');
   const migrate = new Set([...migrateList[1].matchAll(/'(--[a-z-]+)'/g)].map((m) => m[1]));
-  // `lattice lint` reads its switches as `flags.has('--x')` (lib/cli/lint-deck.js). `--all` is left out: it lints a
-  // Lattice checkout's own decks, and the published command refuses it (the repo's `npm run lint:deck` owns it).
+  // `feybon lint` reads its switches as `flags.has('--x')` (lib/cli/lint-deck.js). `--all` is left out: it lints a
+  // Feybon checkout's own decks, and the published command refuses it (the repo's `npm run lint:deck` owns it).
   const lint = new Set([...read('lib/cli/lint-deck.js').matchAll(/flags\.has\('(--[a-z-]+)'\)/g)].map((m) => m[1]).filter((f) => f !== '--all'));
   assert.ok(lint.has('--fix') && lint.has('--strict'), 'lib/cli/lint-deck.js reads --fix and --strict as flags.has(...)');
-  // `lattice layouts` reads each option as `a === '--x'` (lib/cli/layouts.js).
+  // `feybon layouts` reads each option as `a === '--x'` (lib/cli/layouts.js).
   const layouts = new Set([...read('lib/cli/layouts.js').matchAll(/a === '(--[a-z-]+)'/g)].map((m) => m[1]));
   assert.ok(layouts.has('--charts') && layouts.has('--purpose'), 'lib/cli/layouts.js reads --charts and --purpose as a === ...');
   return { render, packages, video: new Set([...video, ...fmt, ...migrate, ...lint, ...layouts]) };
@@ -89,7 +89,7 @@ function mentions(doc, flag) {
 }
 
 test('the parsers were found and read (the arms below look at something)', () => {
-  const { render, packages, video } = latticeCliFlags();
+  const { render, packages, video } = feybonCliFlags();
   assert.ok(render.size >= 30, `found only ${render.size} render flags`);
   assert.ok(render.has('--player') && render.has('--image-format'));
   assert.ok(packages.has('--replace') && packages.has('--trust'));
@@ -98,7 +98,7 @@ test('the parsers were found and read (the arms below look at something)', () =>
 
 test('COMPLETE: every option the CLI accepts is in the CLI reference', () => {
   const doc = read(DOCS.reference);
-  const { render, packages, video } = latticeCliFlags();
+  const { render, packages, video } = feybonCliFlags();
   const missing = [...render, ...packages, ...video].filter((f) => !mentions(doc, f));
   assert.deepEqual(
     [...new Set(missing)].sort(),
@@ -109,12 +109,12 @@ test('COMPLETE: every option the CLI accepts is in the CLI reference', () => {
 });
 
 test('NO PHANTOMS: every --option the CLI docs mention is one a parser accepts', () => {
-  const { render, packages, video } = latticeCliFlags();
+  const { render, packages, video } = feybonCliFlags();
   const real = new Set([...render, ...packages, ...video, ...helperFlags()]);
   // The reference spells the value-syntax rule with a placeholder name.
   real.add('--flag');
   // Another tool's flag the docs quote verbatim: npm's, in the optional voice install
-  // (`npm i --no-save kokoro-js …`) that `lattice video` and `--narrate` print in their help.
+  // (`npm i --no-save kokoro-js …`) that `feybon video` and `--narrate` print in their help.
   real.add('--no-save');
   for (const [name, file] of Object.entries(DOCS)) {
     const doc = read(file);

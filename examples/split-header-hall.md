@@ -4,7 +4,7 @@ palette: indaco
 pagination: true
 size: story
 venue: hall
-header: "Lattice · split headers at hall"
+header: "Feybon · split headers at hall"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

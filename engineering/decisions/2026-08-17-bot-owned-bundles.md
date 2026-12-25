@@ -10,7 +10,7 @@ summary: >
   config, which GitHub's server-side queue merge does not have. Uncommitting the bundles
   was the first recommendation and was WRONG: the grab-and-go surface IS this file set
   (marp-kit is a copy-and-go folder, jsdelivr's /gh/ route serves any public repo path
-  without anyone declaring it), and dist/marp-kit/lattice.min.css and dist/lattice.min.css
+  without anyone declaring it), and dist/marp-kit/feybon.min.css and dist/feybon.min.css
   are the 6th and 7th most-churning files in the repo, so there is no carve-out that keeps
   one and fixes the other. The design instead keeps the bundles committed on main but
   takes them OUT OF PULL REQUESTS, written on main by a rebuild workflow that reaches it
@@ -82,8 +82,8 @@ Over the 50 commits a shallow clone carries:
 | | |
 |---|---:|
 | Commits touching `dist/` | **43 / 50 (86%)** |
-| Commits touching `dist/lattice-emulator{,.min}.js` | **28 / 50 (56%)** |
-| `dist/lattice.min.css` | 61 lines / 586 KB — **~9.6 KB per line** |
+| Commits touching `dist/feybon-emulator{,.min}.js` | **28 / 50 (56%)** |
+| `dist/feybon.min.css` | 61 lines / 586 KB — **~9.6 KB per line** |
 | Tracked `dist/` | 135 files |
 | Bot-owned tracked files, of 3,958 | **194** |
 | **`npm run build`** | **~16 s, no browser, byte-deterministic** |
@@ -243,7 +243,7 @@ session works from this list.
 
 **B1 — `playground:check` deadlocks ~22% of PRs, with no workaround.**
 `ci.yml:204` runs `npm run playground:check` in the merge-blocking `unit` job. It
-byte-diffs `docs/public/playground/lattice-playground.js` — which this change
+byte-diffs `docs/public/playground/feybon-playground.js` — which this change
 declares bot-owned, so the PR is *forbidden* to carry the fix. That bundle's
 esbuild input graph is 426 source files including 53 under `lib/core/` and 10
 under `lib/engine/` — the shared kernel HARD RULE #1 sends all engine work to.
@@ -334,7 +334,7 @@ the run and strands the lib PR's bundles until the cron.
 | Claimed | Actual |
 |---|---|
 | 194 + 3,693 = 3,887 tracked (§7) | **195 + 3,701 = 3,896** |
-| marp-kit + `lattice.min.css` are 6th/7th most-churning, 17 of 50 | **8th/9th, 15 of 50** — and #1 is `decisions/README.md` at 24/50, the file B3 breaks |
+| marp-kit + `feybon.min.css` are 6th/7th most-churning, 17 of 50 | **8th/9th, 15 of 50** — and #1 is `decisions/README.md` at 24/50, the file B3 breaks |
 | 21/50 commits touch the emulator bundles | 22/50 |
 | `dist/` is 134 files, 23.7 MB | 135 files, 22.6 MB |
 | 254.3 MB distinct `dist/` blob content | 280.8 MB over the current window (the window moved) |
@@ -460,7 +460,7 @@ The release flow is unblocked at both ends: the pre-commit gate skips on
 
 A branch name is author-controlled, including from a fork, so exempting
 `chore/rebuild-generated` by name alone would let anyone ship arbitrary bytes
-into `dist/lattice-emulator.js` — the published `bin`. The exempted branches do
+into `dist/feybon-emulator.js` — the published `bin`. The exempted branches do
 not skip verification; they get a **stricter** one: `build:check:all`, which
 requires the bundles they carry to be byte-identical to a fresh build. A faithful
 rebuild passes; injected bytes do not.

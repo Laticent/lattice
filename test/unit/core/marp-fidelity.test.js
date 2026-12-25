@@ -114,7 +114,7 @@ describe('marp fidelity ledger — the classification is complete', () => {
   //     the plugin carries its own `package` row saying what;
   //   · a `syntax` rule or a `codeRenderer` runs inside the engine's markdown-it, which Marp never runs: its own row.
   // Registers and styles are not slide syntax (a register is front matter, which `deckClassPropagate` covers as a class; a
-  // stylesheet ships in lattice.css on every route), so they are outside this rule, and so is a zip plugin's fence, whose row
+  // stylesheet ships in feybon.css on every route), so they are outside this rule, and so is a zip plugin's fence, whose row
   // is `code-fences`.
   test('every plugin that adds slide syntax (a fence, an inline kind, a syntax rule) says what a Marp render does with it', () => {
     const dir = path.join(ROOT, 'lib', 'plugins');
@@ -173,7 +173,7 @@ describe('marp fidelity ledger — the classification is complete', () => {
 // `transformVerdictGridBadges` was present and called, and dropped the last
 // nested item of every card while the engine badged it. THE REAL ATTESTATION
 // IS `test/unit/core/marp-fidelity-render.test.js`, which renders each claim
-// through `lib/engine` and through the real `dist/lattice-runtime.js` and
+// through `lib/engine` and through the real `dist/feybon-runtime.js` and
 // compares the output. If you are here to check whether a mirror works, that
 // is the file; this one only checks that a name resolves.
 //
@@ -230,7 +230,7 @@ describe('marp fidelity ledger — the registry keeps its DOM adapters', () => {
 
 describe('marp fidelity ledger — the recipient is told', () => {
   test('the generated README carries every unmirrored gap, and no gap it invented', () => {
-    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css'], agent: false });
+    const r = readme({ name: 'demo', palette: 'indaco', themes: ['feybon.css'], agent: false });
     assert.match(r, /### What Marp renders differently/);
     for (const e of unmirroredEntries()) {
       assert.ok(r.includes(e.what), `the README omits the ${e.plugin || e.topic || e.package} gap`);
@@ -241,7 +241,7 @@ describe('marp fidelity ledger — the recipient is told', () => {
   });
 
   test('the README no longer calls the marp-cli route unqualified "full fidelity"', () => {
-    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css'], agent: false });
+    const r = readme({ name: 'demo', palette: 'indaco', themes: ['feybon.css'], agent: false });
     assert.doesNotMatch(r, /full-fidelity route/,
       'there are known gaps; the heading should not promise otherwise');
   });

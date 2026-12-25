@@ -17,11 +17,11 @@ function rail(deck: string): number {
 
 const DECK = '# One\n\n$$\nx\n\n---\n\ny\n$$\n\n---\n\n# Two\n';
 
-type Win = { LatticePlayground?: { pluginAdmission?: (deck: string) => string[] | null } };
+type Win = { FeybonPlayground?: { pluginAdmission?: (deck: string) => string[] | null } };
 const win = globalThis as unknown as { window?: Win };
 function narrowTo(defaults: string[] | null) {
 	win.window = {
-		LatticePlayground: {
+		FeybonPlayground: {
 			pluginAdmission: (deck) => (defaults === null ? null : (admitPlugins(deck, { defaults }).active as Array<{ name: string }>).map((g) => g.name)),
 		},
 	};

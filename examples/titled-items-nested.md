@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-footer: "Lattice · titled items, nested"
+footer: "Feybon · titled items, nested"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

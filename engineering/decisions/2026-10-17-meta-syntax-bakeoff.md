@@ -14,7 +14,7 @@ builds-on:
 
 Status: proposed. Written and committed **before** the harness exists or has run. Parent: `2026-10-17-meta-record.md`,
 whose §13 review ended with the owner redirecting the surface syntax: typed fields that reuse front-matter register
-names, never rendered on a Lattice surface, no inline code, and "we don't want to settle."
+names, never rendered on a Feybon surface, no inline code, and "we don't want to settle."
 
 ## 1. The question
 
@@ -44,7 +44,7 @@ All candidates carry the **same canonical record** (§4), so the comparison is o
 | # | Criterion | Measure | Points |
 |---|---|---|---|
 | 1 | Parser pains | Round-trip pass rate of an adversarial suite (§5) through the candidate's reader | 20 |
-| 2 | Rendering pains outside Lattice | Visible junk and breakage when the same slides go through `markdown-it`, `marked`, `commonmark` and `micromark`: mean visible characters per slide, and a count of parsers whose slide structure changes | 15 |
+| 2 | Rendering pains outside Feybon | Visible junk and breakage when the same slides go through `markdown-it`, `marked`, `commonmark` and `micromark`: mean visible characters per slide, and a count of parsers whose slide structure changes | 15 |
 | 3 | Jank | Line numbers preserved by the source door; adjacency (two records on adjacent lines, a record directly above a paragraph or an image) reads correctly; reads inside lists and blockquotes fail loudly, not silently | 15 |
 | 4 | Authoring size | Median lines and characters per real slide, over the 12-slide set | 10 |
 | 5 | Authoring correctness | Three writer agents each write the 12 slides in every syntax from a one-page spec; the harness counts records that parse and match the canonical record | 15 |

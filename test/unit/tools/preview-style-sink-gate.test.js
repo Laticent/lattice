@@ -37,7 +37,7 @@ const {
 // crash between write and cleanup leaves a file that fails `build:check`. It did exactly
 // that once, as a 1-in-6589 flake during a push.
 const REAL_ROOT = path.join(__dirname, '..', '..', '..');
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-style-gate-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-style-gate-'));
 fs.mkdirSync(path.join(TMP, 'docs', 'src'), { recursive: true });
 const NAME = 'probe.js';
 const PROBE_ABS = path.join(TMP, 'docs', 'src', NAME);
@@ -80,7 +80,7 @@ describe('the stylesheet arm fires when it must', () => {
     'it sanitizes the HTML but not the stylesheet — the exact shape that passed before':
       `export function b(css, html, rt){ let s=''; ${DOC} ${SANITIZE_HTML} ${RAW_STYLE} ${MARKER} return s; }`,
     'a <style> with attributes (the resident theme element carries an id)':
-      `export function b(css, html, rt){ let s=''; ${DOC} ${SANITIZE_HTML} s += '<style id="lattice-theme">' + css + '</style>'; ${MARKER} return s; }`,
+      `export function b(css, html, rt){ let s=''; ${DOC} ${SANITIZE_HTML} s += '<style id="feybon-theme">' + css + '</style>'; ${MARKER} return s; }`,
     'uppercase <STYLE>':
       `export function b(css, html, rt){ let s=''; ${DOC} ${SANITIZE_HTML} s += '<STYLE>' + css + '</STYLE>'; ${MARKER} return s; }`,
     'a template-literal assembly':
@@ -225,18 +225,18 @@ describe('the export roots — the CLI half the docs/src walk never saw', () => 
   test('the roots are exactly the three shipped document assemblers', () => {
     assert.deepEqual(
       [...DOC_STYLE_SINK_ROOTS].sort(),
-      ['docs/src', 'lattice.js', 'lib/export'].sort(),
+      ['docs/src', 'feybon.js', 'lib/export'].sort(),
       'changing this set changes what HARD RULE #22 covers — update the note with it',
     );
   });
 
   test('fires on the emulator scaffold (a ROOT FILE, not a directory)', () => {
-    const errs = gateAt('lattice.js', RAW_DOC);
+    const errs = gateAt('feybon.js', RAW_DOC);
     assert.ok(errs.some((e) => /sanitizeStyleText/.test(e)), `the CLI scaffold must owe the stylesheet channel; got: ${errs.join(' | ')}`);
   });
 
   test('quiet once the emulator scaffold sanitizes', () => {
-    assert.deepEqual(gateAt('lattice.js', SAFE_DOC), []);
+    assert.deepEqual(gateAt('feybon.js', SAFE_DOC), []);
   });
 
   test('fires on an unguarded assembler under lib/export', () => {
@@ -249,9 +249,9 @@ describe('the export roots — the CLI half the docs/src walk never saw', () => 
   });
 
   test('the GENERATED dist/ copy is NOT scanned — HARD RULE #2 forbids editing it', () => {
-    // dist/lattice.js is a build product of the very file above. Scanning it would
+    // dist/feybon.js is a build product of the very file above. Scanning it would
     // demand a hand-edit to a generated artifact, which is the one fix that is never allowed.
-    assert.deepEqual(gateAt(path.join('dist', 'lattice.js'), RAW_DOC), []);
+    assert.deepEqual(gateAt(path.join('dist', 'feybon.js'), RAW_DOC), []);
   });
 
   test('an exemption excuses a file under a new root, and a stale one still fires', () => {
@@ -297,7 +297,7 @@ describe('the css-tree re-wrap arm', () => {
   });
 
   test('fires on an unguarded re-wrap at a file root (the CLI\'s shape)', () => {
-    const errs = gateAt('lattice.js', REWRAP_RAW);
+    const errs = gateAt('feybon.js', REWRAP_RAW);
     assert.ok(errs.some((e) => /sanitizeStyleText/.test(e)), `the CLI re-wrap must owe the guard; got: ${errs.join(' | ')}`);
   });
 
@@ -321,7 +321,7 @@ describe('the css-tree re-wrap arm', () => {
     assert.deepEqual(errs, []);
   });
 
-  // ONE known site since 2026-10-16: the two hand-written twins (lattice.js and the Studio's
+  // ONE known site since 2026-10-16: the two hand-written twins (feybon.js and the Studio's
   // player-prune-browser.ts) became page capabilities around the shared `prunePlayerHtml`, which
   // owns the re-wrap (decisions/2026-10-16-player-as-library-audit.md §11).
   test('the live tree passes, and the known re-wrap site is discovered', () => {
@@ -385,7 +385,7 @@ describe('the live tree', () => {
     }
     // The CLI scaffold, the export player, and its generated browser bundle are the three
     // this change added; the docs-site assemblers #1718 already covered are the rest.
-    for (const must of ['lattice.js', 'lib/export/player-core.mjs', 'docs/src/playground/player-core.generated.js']) {
+    for (const must of ['feybon.js', 'lib/export/player-core.mjs', 'docs/src/playground/player-core.generated.js']) {
       assert.ok(seen.includes(must), `${must} is no longer discovered as a document style sink — did a root move?`);
     }
   });

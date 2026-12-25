@@ -1,4 +1,4 @@
-# LFM 1.0 — Lattice-Flavored Markdown
+# LFM 1.0 — Feybon-Flavored Markdown
 
 <!-- spec-parts
 schema: tools/build-docs-portal.js lib/layouts/index.js tools/build-front-matter-schema.js
@@ -6,20 +6,20 @@ reference: lib/engine/index.js lib/authoring/lint-core.js lib/core/meta-door.mjs
 tests: spec/conformance/lfm/ tools/lfm-conformance.js
 -->
 
-**Version:** 1.0 · **Status:** Release candidate; Stable at Lattice 1.0.0 · **Date:** 2026-11-27 · **Owner:** @saden1
-**Follows:** [How the Lattice specs version and extend](./EXTENDING-1.0.md) (core, profiles, registries, prefixed
+**Version:** 1.0 · **Status:** Release candidate; Stable at Feybon 1.0.0 · **Date:** 2026-11-27 · **Owner:** @saden1
+**Follows:** [How the Feybon specs version and extend](./EXTENDING-1.0.md) (core, profiles, registries, prefixed
 names, unknown things, the version line).
 **License:** [CC-BY-4.0](#13-governance-and-license)
 
-LFM (Lattice-Flavored Markdown) is the authoring dialect of the
-[Lattice](../README.md) slide engine. Its name follows *GitHub-Flavored
+LFM (Feybon-Flavored Markdown) is the authoring dialect of the
+[Feybon](../README.md) slide engine. Its name follows *GitHub-Flavored
 Markdown*: LFM is **a profile of Markdown, not a new language.**
 
-> **LFM = CommonMark + GFM task lists + the Lattice extension set.**
+> **LFM = CommonMark + GFM task lists + the Feybon extension set.**
 
 A document written in LFM is a valid Markdown document. Every LFM extension
 MUST render readably in a CommonMark viewer that has **no knowledge of
-Lattice** — GitHub, GitLab, Bitbucket, and Confluence included. That property is
+Feybon** — GitHub, GitLab, Bitbucket, and Confluence included. That property is
 **graceful degradation**, the governing rule of the standard and the criterion
 for adopting any future extension (§7).
 
@@ -50,7 +50,7 @@ LFM has a **core** every reader implements, and **profiles** a reader opts into
 | **Diagnostics** | findings with stable rule IDs and fixes; specified by the [Diagnostic Protocol](./diagnostics.md) | — | a linter, an editor |
 
 A **conformant LFM document** is valid CommonMark + GFM (it degrades, §7) and follows this document's grammar for every
-Lattice construct it uses. A **conformant LFM reader** implements the core, and SHOULD state the profiles it implements, each
+Feybon construct it uses. A **conformant LFM reader** implements the core, and SHOULD state the profiles it implements, each
 with its version: "LFM 1.0 Core + Presentation, Diagnostics 1.0". A **conformant LFM writer** (an editor, an
 export, an upgrade) keeps every key, field, aside and fence it does not know, as
 [EXTENDING §5](./EXTENDING-1.0.md) requires. A search indexer that implements the core alone reads
@@ -66,10 +66,10 @@ profile.
 A leading YAML front-matter block carries deck-wide settings. The settings a reader can meet are listed in the
 **settings registry**, published as `dist/schemas/front-matter.schema.json`
 (`https://lattice.style/schemas/front-matter.schema.json`); each entry names its key, its values, the part of LFM it belongs to
-(`x-lattice-profile`: `core`, `presentation`, `notation`, `lens`, `timing`, or `application` for a host's own key)
-and the registry version that added it (`x-lattice-since`); a retired key also names the version that retired it
-(`x-lattice-deprecated`) and its replacement (`x-lattice-replacement`). The record fields that are not front-matter keys
-(`layout`, `class`, `carry`, `lens`, `pane`, `focus-steps`, …) are listed under `x-lattice-record-fields`. A prefixed
+(`x-feybon-profile`: `core`, `presentation`, `notation`, `lens`, `timing`, or `application` for a host's own key)
+and the registry version that added it (`x-feybon-since`); a retired key also names the version that retired it
+(`x-feybon-deprecated`) and its replacement (`x-feybon-replacement`). The record fields that are not front-matter keys
+(`layout`, `class`, `carry`, `lens`, `pane`, `focus-steps`, …) are listed under `x-feybon-record-fields`. A prefixed
 key matches the registry's `patternProperties` and is otherwise unlisted. The registry refuses an unknown key so an
 authoring tool can validate against it; a renderer MUST still ignore one (below). This document states the rules every key follows; the registry lists the keys (§4.2).
 
@@ -84,7 +84,7 @@ authoring tool can validate against it; a renderer MUST still ignore one (below)
 - **A prefixed key** (`acme.tally: 3`) belongs to the plugin of that name and is reserved for it
   ([EXTENDING §4](./EXTENDING-1.0.md)); an L2 tool SHOULD NOT report it. In LFM 1.0 a reader MAY ignore every prefixed
   key: reading one is a 1.x addition.
-- **A host application** MAY read its own keys (the Lattice Studio reads `title:` to name a deck); they are
+- **A host application** MAY read its own keys (the Feybon Studio reads `title:` to name a deck); they are
   application metadata, listed in the registry so they do not warn.
 - **A retired key**, one a later 1.x retires (§9), MUST stay in the registry with the version that retired it and its
   replacement, where one exists. A renderer MUST ignore it. An L2 tool SHOULD report it and name the replacement.
@@ -128,7 +128,7 @@ item, a blockquote or another HTML block), whose body starts `@meta{`:
 
 - `layout` names one layout (§4.1) and `class` the modifier tokens after it; the slide's class is the two joined.
   The other fields are the slide's other settings: a front-matter key written in kebab case (`footer`, `header`,
-  `background-image` for `backgroundImage`), or a record-only field the registry lists under `x-lattice-record-fields`
+  `background-image` for `backgroundImage`), or a record-only field the registry lists under `x-feybon-record-fields`
   (`focus-steps`, `pane`, `lens`, …).
 - **The layout's short form.** A bare word that names a registered layout (a slide layout, a chart kind or a frame in
   the layout registry, §4.1) is the record's `layout`: `@meta{title}` reads as `@meta{layout=title}`, and
@@ -223,7 +223,7 @@ A comment inside a code fence, an indented code block or an inline code span is 
 never an aside.
 
 **Degradation.** Every aside is an HTML comment, so a CommonMark viewer that has no knowledge of
-Lattice shows nothing (§7's governing rule holds unchanged).
+Feybon shows nothing (§7's governing rule holds unchanged).
 
 An L2 tool SHOULD report a comment that almost is an aside: a capitalized name, braces that never
 balance, or text after the closing brace.
@@ -298,7 +298,7 @@ is its own mini-spec; it MUST degrade to a code block, and LFM requires nothing 
 | `anima` | An Anima motion-scene spec (JSON body), used by the `scene` layout to animate its poster still on the HTML and present surfaces. The PDF keeps the poster. | A code block showing the JSON spec. **L0-clean.** |
 
 Each fence is **named after the library that renders it**: `functionplot` for
-function-plot, `mermaid` for Mermaid, `anima` for Anima, Lattice's own motion
+function-plot, `mermaid` for Mermaid, `anima` for Anima, Feybon's own motion
 host. This matches how the equation half of the
 `math` layout uses standard `$$…$$` to pass through to KaTeX. LFM does
 **not** rebrand these libraries or claim to own their config languages.
@@ -314,7 +314,7 @@ each fence's library and layout; the config schema stays
 with that library, so this prose spec stays stable as those options evolve.
 
 Anything after a fence's name on its opening line is reserved for a later version: a `{…}` value there
-(```` ```mermaid {title="Q3 flow"} ````) will carry the fence's options, with meanings Lattice defines. A 1.0 reader MUST ignore
+(```` ```mermaid {title="Q3 flow"} ````) will carry the fence's options, with meanings Feybon defines. A 1.0 reader MUST ignore
 it.
 
 A fence whose language this spec and its registries do not name MUST stay a code block: an unknown fence MUST NOT be
@@ -561,7 +561,7 @@ documented exception, not a conformance failure.
 ## 8. Relationship to other standards
 
 - **CommonMark** — LFM is a strict superset. Every CommonMark document is a
-  valid (if Lattice-inert) LFM document.
+  valid (if Feybon-inert) LFM document.
 - **GFM** — LFM adopts GFM task lists and tables. The only divergence is §7.1.
 - **Marpit / Marp** — LFM's slide model (`---` separators, front matter) comes from Marpit. LFM is
   not a Marp dialect: its records, asides and settings are its own, and an LFM reader needs no Marp.
@@ -592,7 +592,7 @@ listed.
 The shared test cases live in [`spec/conformance/lfm/`](./conformance/lfm/README.md): small decks, each with its expected
 result, in JSON a second implementation can read. Each case names the part it tests (Core, Presentation,
 Notation, Lens) so a reader can run the cases for the parts it claims. A degradation case pairs a fragment with the
-readable Markdown a Lattice-unaware renderer shows; a structure case pairs a deck with the layouts, slots, records
+readable Markdown a Feybon-unaware renderer shows; a structure case pairs a deck with the layouts, slots, records
 and asides a reader MUST resolve. Which findings a linter emits belong to that linter, so no case pins one. Where
 a case and this prose disagree, the disagreement is a defect in one of them, and the owner decides which.
 
@@ -637,7 +637,7 @@ LFM 1.0 deliberately does **not**:
 - **License.** This specification — the prose under `spec/` — is published under
   **[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)**. Anyone can
   implement LFM (a renderer, a linter, a `remark` plugin) and redistribute the
-  spec, with attribution. The Lattice engine's *code* is AGPL-3.0; the spec carries
+  spec, with attribution. The Feybon engine's *code* is AGPL-3.0; the spec carries
   its own license because a normative document is a different artifact from the
   reference implementation.
 - **Owner.** @saden1 owns this spec and signs off every change to its meaning.
@@ -699,7 +699,7 @@ How we get to plan by year-end.
   - Private beta with six design partners.
 ````
 
-**In a Lattice-unaware viewer (GitHub, plain CommonMark):**
+**In a Feybon-unaware viewer (GitHub, plain CommonMark):**
 
 - The front matter is hidden or shown as a metadata table.
 - The `@meta` records and the `@note` are HTML comments, so they are invisible.
@@ -710,9 +710,9 @@ How we get to plan by year-end.
   code and a nested bullet list.
 
 A reviewer on GitHub sees a titled, sectioned checklist and a list of bets — the
-document is **completely readable** with no Lattice support.
+document is **completely readable** with no Feybon support.
 
-**In Lattice (Core and Presentation):**
+**In Feybon (Core and Presentation):**
 
 - Slide 1 renders the `title` layout: display headline, eyebrow, standfirst. Its
   `@note` reaches the presenter view and nowhere else.
@@ -721,7 +721,7 @@ document is **completely readable** with no Lattice support.
 - Slide 3 renders `cards-grid`, lifting each card's first line to a bold title
   above its body.
 
-Nothing in the source is lost on the way down, and nothing Lattice-specific
+Nothing in the source is lost on the way down, and nothing Feybon-specific
 leaks up into the degraded view.
 
 ---

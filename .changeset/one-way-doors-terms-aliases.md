@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": major
+"@laticent/feybon": major
 "@laticent/cadenza": minor
 "@laticent/battuta": minor
 ---

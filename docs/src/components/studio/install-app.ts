@@ -1,7 +1,7 @@
 // Install-state plumbing for the Studio's "Install app" entry (Workspace →
 // General). The page-level capture lives in PwaHead.astro: Chromium fires
 // `beforeinstallprompt` before any island hydrates, so the inline script parks
-// the event on `window.__latticeInstallPrompt` and re-announces it via the
+// the event on `window.__feybonInstallPrompt` and re-announces it via the
 // CAN_INSTALL_EVENT; this module is the typed reader the React side consumes.
 //
 // Install is a four-state world, and honesty about each beats a dead button:
@@ -12,7 +12,7 @@
 //   unsupported  everything else (desktop Safari/Firefox) — point at the
 //                browser's own menu, promise nothing.
 
-export const CAN_INSTALL_EVENT = 'lattice:can-install';
+export const CAN_INSTALL_EVENT = 'feybon:can-install';
 
 export type InstallState = 'installed' | 'promptable' | 'ios-manual' | 'unsupported';
 
@@ -23,7 +23,7 @@ type BeforeInstallPromptEvent = Event & {
 
 function parkedPrompt(): BeforeInstallPromptEvent | null {
 	if (typeof window === 'undefined') return null;
-	return (window as unknown as { __latticeInstallPrompt?: BeforeInstallPromptEvent | null }).__latticeInstallPrompt ?? null;
+	return (window as unknown as { __feybonInstallPrompt?: BeforeInstallPromptEvent | null }).__feybonInstallPrompt ?? null;
 }
 
 /** Is this page already running as the installed app? */
@@ -63,6 +63,6 @@ export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unava
 	const choice = await p.userChoice;
 	// A consumed prompt can't be re-shown; drop it either way (Chromium re-parks
 	// a fresh one on a later visit if the user dismissed).
-	(window as unknown as { __latticeInstallPrompt?: BeforeInstallPromptEvent | null }).__latticeInstallPrompt = null;
+	(window as unknown as { __feybonInstallPrompt?: BeforeInstallPromptEvent | null }).__feybonInstallPrompt = null;
 	return choice.outcome;
 }

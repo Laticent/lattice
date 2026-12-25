@@ -117,7 +117,7 @@ describe('guarantee 1: the host enforces, whatever a manifest says', () => {
 
   test('the slide sanitizer adds only the profiles\' accessible tags, and the pane', async () => {
     const { ADD_TAGS } = await import('../../../lib/core/sanitize-slide-html.mjs');
-    assert.deepEqual([...ADD_TAGS].sort(), [...PROFILE_SLIDE_TAGS, 'lat-pane'].sort());
+    assert.deepEqual([...ADD_TAGS].sort(), [...PROFILE_SLIDE_TAGS, 'fey-pane'].sort());
     assert.ok(!ADD_TAGS.includes('annotation-xml'));
   });
 

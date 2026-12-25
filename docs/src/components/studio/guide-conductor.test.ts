@@ -22,7 +22,7 @@ const delivery = (over: Partial<GuideDelivery> = {}): GuideDelivery => ({
 });
 
 function setup() {
-	document.body.innerHTML = '<section data-lattice-slide="1"><ul><li id="a">Revenue grew.</li><li id="b">Churn fell.</li><li id="c">Hiring held.</li></ul></section>';
+	document.body.innerHTML = '<section data-feybon-slide="1"><ul><li id="a">Revenue grew.</li><li id="b">Churn fell.</li><li id="c">Hiring held.</li></ul></section>';
 	const el = (id: string) => document.getElementById(id) as Element;
 	const table: Record<string, Element> = { 'Revenue grew.': el('a'), 'Revenue grew a lot.': el('a'), 'Churn fell.': el('b'), 'Hiring held.': el('c') };
 	const gestures: string[] = [];
@@ -42,7 +42,7 @@ function setup() {
 		return { el: e, kind: 'underline', strength: 'quiet', target: box, rest: null, unit: 1 };
 	};
 	const g = createGuideConductor({ stage: () => stage, aim: (t) => table[t] ?? null, cue });
-	const focused = () => [...document.querySelectorAll('li')].filter((li) => !li.classList.contains('lat-guide-dim')).map((li) => li.id);
+	const focused = () => [...document.querySelectorAll('li')].filter((li) => !li.classList.contains('fey-guide-dim')).map((li) => li.id);
 	return { g, gestures, focused, isVisible: () => visible };
 }
 
@@ -119,7 +119,7 @@ describe('guide-conductor — a line chart walked point by point', () => {
 	// A line category's detail note resolves to the category's hit band (`.line-hit`), which the focus
 	// cannot isolate. When the band holds the point just read, the note is about that point.
 	function line(bandX: number) {
-		document.body.innerHTML = `<div class="lattice"><section><div class="chart-body"><svg>
+		document.body.innerHTML = `<div class="feybon"><section><div class="chart-body"><svg>
 			<path class="line-path" data-series="0" data-label="EMEA"></path>
 			<circle id="jan" data-series="0" data-label="Jan 2026" data-value="4.1" cx="100" cy="50"></circle>
 			<circle id="feb" data-series="0" data-label="Feb 2026" data-value="3.2" cx="300" cy="60"></circle>
@@ -137,7 +137,7 @@ describe('guide-conductor — a line chart walked point by point', () => {
 		const one = delivery({ budget: 1 });
 		const play = (k: number) => g.beat({ slide: 0, cue: k, texts: walked, track: walked, delivering: true, delivery: one });
 		// The point in focus carries `-undim`; the line's other points recede as `-dim-inner`.
-		const undimmed = () => [...document.querySelectorAll('circle.lat-guide-undim')].map((c) => c.id);
+		const undimmed = () => [...document.querySelectorAll('circle.fey-guide-undim')].map((c) => c.id);
 		return { play, undimmed, g };
 	}
 
@@ -157,14 +157,14 @@ describe('guide-conductor — a line chart walked point by point', () => {
 		expect(undimmed()).toEqual(['feb']); // the walk reached Feb before the note
 		play(2);
 		// Lifted: nothing recedes any more (the `-undim` fade-up clears itself after its transition).
-		expect(document.querySelectorAll('.lat-guide-dim, .lat-guide-dim-inner').length).toBe(0);
+		expect(document.querySelectorAll('.fey-guide-dim, .fey-guide-dim-inner').length).toBe(0);
 	});
 });
 
 describe('restrained audit fixes (owner, 2026-09-27)', () => {
 	it('walks a planned chart from its FIRST named mark, not from the planned one', () => {
 		// A dumbbell's first row came before the plan's moment and stayed dark.
-		document.body.innerHTML = `<div class="lattice"><section><div class="chart-body"><svg>
+		document.body.innerHTML = `<div class="feybon"><section><div class="chart-body"><svg>
 			<line data-mark="0" data-series="0" data-label="Platform" data-value=""></line>
 			<line data-mark="1" data-series="1" data-label="Payments" data-value=""></line>
 			<line data-mark="2" data-series="2" data-label="Growth" data-value="$19M"></line></svg></div></section></div>`;
@@ -182,13 +182,13 @@ describe('restrained audit fixes (owner, 2026-09-27)', () => {
 		const g = createGuideConductor({ stage: () => stage, aim, cue });
 		const on = walked.map((_, k) => {
 			g.beat({ slide: 1, cue: k, texts: walked, track: walked, delivering: true, delivery: delivery({ budget: 1, floor: 1 }) });
-			return document.querySelector('.lat-guide-undim')?.getAttribute('data-label') ?? null;
+			return document.querySelector('.fey-guide-undim')?.getAttribute('data-label') ?? null;
 		});
 		expect(on).toEqual(['Platform', 'Payments', 'Growth']);
 	});
 
 	it('resolves a table row read as "Row — Col: value; …" to the row', () => {
-		document.body.innerHTML = `<div class="lattice"><section><table><thead><tr><th>Segment</th><th>Q3</th><th>Q4</th><th>EMEA</th></tr></thead>
+		document.body.innerHTML = `<div class="feybon"><section><table><thead><tr><th>Segment</th><th>Q3</th><th>Q4</th><th>EMEA</th></tr></thead>
 			<tbody><tr><td>Enterprise</td><td>1.2%</td><td>1.1%</td><td>0.9%</td></tr><tr><td>SMB</td><td>7.8%</td><td>9.4%</td><td>6.1%</td></tr></tbody></table></section></div>`;
 		const section = document.querySelector('section') as Element;
 		expect(findCueTarget(section, 'SMB — Q3: 7.8%; Q4: 9.4%; EMEA: 6.1%.')?.textContent).toBe('SMB');
@@ -197,21 +197,21 @@ describe('restrained audit fixes (owner, 2026-09-27)', () => {
 	});
 
 	it('never finds a row in a chart’s hidden screen-reader table', () => {
-		document.body.innerHTML = `<div class="lattice"><section><div class="chart-body"><svg><path class="line-path" data-series="0" data-label="EMEA"></path></svg>
+		document.body.innerHTML = `<div class="feybon"><section><div class="chart-body"><svg><path class="line-path" data-series="0" data-label="EMEA"></path></svg>
 			<table class="chart-sr-only"><tbody><tr><th scope="row">EMEA</th><td>4.1</td></tr></tbody></table></div></section></div>`;
 		expect(findTableRowTarget(document.querySelector('section') as Element, 'EMEA — Jan 2026: 4.1.')).toBeNull();
 	});
 
 	it('keeps a line point’s category label full and recedes the other categories', () => {
-		document.body.innerHTML = `<div class="lattice"><section><div class="chart-body"><svg>
+		document.body.innerHTML = `<div class="feybon"><section><div class="chart-body"><svg>
 			<path class="line-path" data-series="0" data-label="EMEA"></path>
 			<circle data-series="0" data-label="Jan 2026" data-value="4.1" cx="100"></circle>
 			<circle data-series="0" data-label="Feb 2026" data-value="3.2" cx="300"></circle>
 			<text class="cart-cat" data-label="Jan 2026">Jan 2026</text><text class="cart-cat" data-label="Feb 2026">Feb 2026</text></svg></div></section></div>`;
 		const undo = focusContent(document.querySelectorAll('circle')[1], { dim: 0.45, dimInner: 0.3, fade: 0 });
 		const [jan, feb] = [...document.querySelectorAll('text.cart-cat')];
-		expect(feb.classList.contains('lat-guide-undim')).toBe(true);
-		expect(jan.classList.contains('lat-guide-dim')).toBe(true);
+		expect(feb.classList.contains('fey-guide-undim')).toBe(true);
+		expect(jan.classList.contains('fey-guide-dim')).toBe(true);
 		undo?.();
 	});
 });
@@ -220,7 +220,7 @@ describe('restrained audit fixes (owner, 2026-09-27)', () => {
 // narrator binds each sentence to an act and a unit; the line manifest's gesture finds the unit;
 // the style file decides what the act does. These pin the three characters on one line chart.
 describe('guide-conductor — a bound sentence in its delivery style', () => {
-	const LINE = `<div class="lattice"><section class="line"><div class="chart-body"><svg>
+	const LINE = `<div class="feybon"><section class="line"><div class="chart-body"><svg>
 		<path class="line-path" data-series="0" data-label="EMEA"></path>
 		<circle class="line-dot" data-series="0" data-label="Jan 2026"></circle><circle class="line-dot" data-series="0" data-label="Feb 2026"></circle>
 		<path class="line-path" data-series="1" data-label="APAC"></path>
@@ -237,8 +237,8 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 		{ start: 50, end: 60, act: 'enter', unit: 'series', id: { series: 1 }, value: 0.3 },
 	];
 	const TEXTS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-	const up = () => [...document.querySelectorAll('.lat-guide-undim')].map((e) => `${e.tagName.toLowerCase()}:${e.getAttribute('data-label') ?? e.textContent}`);
-	const inner = () => [...document.querySelectorAll('.lat-guide-dim-inner')].map((e) => e.getAttribute('data-label'));
+	const up = () => [...document.querySelectorAll('.fey-guide-undim')].map((e) => `${e.tagName.toLowerCase()}:${e.getAttribute('data-label') ?? e.textContent}`);
+	const inner = () => [...document.querySelectorAll('.fey-guide-dim-inner')].map((e) => e.getAttribute('data-label'));
 	function rig(fallbackSel: string | null = null) {
 		document.body.innerHTML = LINE;
 		const fallbackAim = fallbackSel ? document.querySelector(fallbackSel) : null;
@@ -264,7 +264,7 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 		const { play, inks } = rig();
 		play('restrained', 10);
 		expect(up()).toEqual(expect.arrayContaining(['path:EMEA', 'text:EMEA']));
-		expect(document.querySelector('path[data-label="APAC"]')?.classList.contains('lat-guide-dim')).toBe(true);
+		expect(document.querySelector('path[data-label="APAC"]')?.classList.contains('fey-guide-dim')).toBe(true);
 		play('restrained', 30);
 		// The Feb point, its own line and the Feb category label stay; EMEA's other point drops
 		// deeper than the rest, because the line being walked is the open group.
@@ -275,7 +275,7 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 		play('restrained', 40);
 		expect(up()).toEqual(before);
 		play('restrained', 0);
-		expect(document.querySelectorAll('.lat-guide-dim').length).toBe(0);
+		expect(document.querySelectorAll('.fey-guide-dim').length).toBe(0);
 		expect(inks).toEqual([]); // restrained draws nothing
 	});
 
@@ -283,7 +283,7 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 		const { play, inks } = rig();
 		play('somber', 0);
 		play('somber', 20);
-		expect(document.querySelectorAll('.lat-guide-dim').length).toBe(0);
+		expect(document.querySelectorAll('.fey-guide-dim').length).toBe(0);
 		// `line`'s key is `largest`: EMEA's enter (0.8) beats APAC's (0.3), so it is the one gesture.
 		const again = rig();
 		again.play('somber', 10);
@@ -291,7 +291,7 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 		again.play('somber', 30);
 		// Held: the whole EMEA line stays up and APAC stays down; the point sentence moved nothing.
 		expect(up()).toContain('path:EMEA');
-		expect(document.querySelector('path[data-label="APAC"]')?.classList.contains('lat-guide-dim')).toBe(true);
+		expect(document.querySelector('path[data-label="APAC"]')?.classList.contains('fey-guide-dim')).toBe(true);
 		expect(inner()).toEqual([]);
 		expect([...inks, ...again.inks]).toEqual([]);
 	});
@@ -308,7 +308,7 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 		const { play } = rig();
 		play('restrained', 30);
 		play('restrained', 30, { delivering: false });
-		expect(document.querySelectorAll('.lat-guide-dim, .lat-guide-dim-inner').length).toBe(0);
+		expect(document.querySelectorAll('.fey-guide-dim, .fey-guide-dim-inner').length).toBe(0);
 		play('restrained', 40);
 		expect(up()).toContain('circle:Feb 2026');
 	});
@@ -317,7 +317,7 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 		const { play } = rig();
 		play('restrained', 30, { slide: 0 });
 		play('restrained', 0, { slide: 1 });
-		expect(document.querySelectorAll('.lat-guide-dim, .lat-guide-dim-inner').length).toBe(0);
+		expect(document.querySelectorAll('.fey-guide-dim, .fey-guide-dim-inner').length).toBe(0);
 	});
 
 	it('a binding this render does not draw falls back to the words, rather than going dark', () => {
@@ -332,7 +332,7 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 		// EMEA's enter (10–20) is the key; 60+ is an unbound closing aside.
 		play('somber', 10);
 		play('somber', 10, { delivering: false });
-		expect(document.querySelectorAll('.lat-guide-dim').length).toBe(0);
+		expect(document.querySelectorAll('.fey-guide-dim').length).toBe(0);
 		play('somber', 65);
 		expect(up()).toContain('path:EMEA');
 	});
@@ -341,7 +341,7 @@ describe('guide-conductor — a bound sentence in its delivery style', () => {
 describe('guide-conductor — a binding that is not the slide’s', () => {
 	it('a slide whose binding names none of its units reads its words instead', () => {
 		// A chart narrator that reads a prose slide as a board names `column`, which `content` lacks.
-		document.body.innerHTML = '<div class="lattice"><section class="content"><ul><li id="a">Hello there.</li><li id="b">Goodbye.</li></ul></section></div>';
+		document.body.innerHTML = '<div class="feybon"><section class="content"><ul><li id="a">Hello there.</li><li id="b">Goodbye.</li></ul></section></div>';
 		const a = document.getElementById('a') as Element;
 		const stage: GuideStage = { gesture: async () => {}, setCursorVisible: () => {} };
 		const cue = (): GuideCue => ({ el: a, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => a.getBoundingClientRect(), getClientRects: () => [] }, rest: null, unit: 1 });
@@ -350,8 +350,8 @@ describe('guide-conductor — a binding that is not the slide’s', () => {
 		const refs: SceneRef[] = [{ start: 0, end: 12, act: 'enter', unit: 'column', id: { column: 'Hello there' } }];
 		g.beat({ slide: 0, cue: 0, texts: ['Hello there.'], track: 't', delivering: true, delivery: delivery(), scene: { refs, at: 0, style } });
 		// The text path found the item from its words.
-		expect(a.classList.contains('lat-guide-undim')).toBe(true);
-		expect(document.getElementById('b')?.classList.contains('lat-guide-dim')).toBe(true);
+		expect(a.classList.contains('fey-guide-undim')).toBe(true);
+		expect(document.getElementById('b')?.classList.contains('fey-guide-dim')).toBe(true);
 	});
 });
 
@@ -359,14 +359,14 @@ describe('guide-conductor — prose, bullets and rows bound by the narration bui
 	// The refs `bindingRefsFor` writes: ordinal ids over the slide's structure units. The focus they
 	// play recedes what the text path would (`focusUnit`), so a bound sentence and a matched one match.
 	function rig(html: string, cls = 'content') {
-		document.body.innerHTML = `<div class="lattice"><section class="${cls}">${html}</section></div>`;
+		document.body.innerHTML = `<div class="feybon"><section class="${cls}">${html}</section></div>`;
 		const stage: GuideStage = { gesture: async () => {}, setCursorVisible: () => {} };
 		const g = createGuideConductor({ stage: () => stage, aim: () => null, cue: () => null, section: () => document.querySelector('section') });
 		const play = (refs: SceneRef[], at: number, name = 'restrained') => {
 			const style = (DELIVERY_STYLES as Record<string, { express: SceneStyle }>)[name].express;
 			g.beat({ slide: 0, cue: 0, texts: ['x'], track: refs, delivering: true, delivery: delivery({ name }), scene: { refs, at, style } });
 		};
-		const dim = (id: string) => document.getElementById(id)?.classList.contains('lat-guide-dim') ?? false;
+		const dim = (id: string) => document.getElementById(id)?.classList.contains('fey-guide-dim') ?? false;
 		return { g, play, dim };
 	}
 
@@ -411,12 +411,12 @@ describe('guide-conductor — prose, bullets and rows bound by the narration bui
 		const { play, dim } = rig('<p id="p">One thought, said once.</p>');
 		play([{ start: 0, end: 22, act: 'visit', unit: 'paragraph', id: { i: 1 } }], 0);
 		expect(dim('p')).toBe(false);
-		expect(document.querySelector('.lat-guide-undim')).toBeNull();
+		expect(document.querySelector('.fey-guide-undim')).toBeNull();
 	});
 
 	it('a sentence the builder left unbound reads its words, as it did before prose was bound', () => {
 		// Only the heading binds (say the two lines were said twice elsewhere); the text path matches them.
-		document.body.innerHTML = '<div class="lattice"><section class="content"><h2>Terms.</h2><ul><li id="a">Alpha.</li><li id="b">Beta.</li></ul></section></div>';
+		document.body.innerHTML = '<div class="feybon"><section class="content"><h2>Terms.</h2><ul><li id="a">Alpha.</li><li id="b">Beta.</li></ul></section></div>';
 		const b = document.getElementById('b') as Element;
 		const stage: GuideStage = { gesture: async () => {}, setCursorVisible: () => {} };
 		const cue = (): GuideCue => ({ el: b, kind: 'underline', strength: 'quiet', target: { getBoundingClientRect: () => b.getBoundingClientRect(), getClientRects: () => [] }, rest: null, unit: 1 });
@@ -424,8 +424,8 @@ describe('guide-conductor — prose, bullets and rows bound by the narration bui
 		const style = (DELIVERY_STYLES as Record<string, { express: SceneStyle }>).restrained.express;
 		const refs: SceneRef[] = [{ start: 0, end: 6, act: 'frame', unit: 'heading', id: { i: 1 } }];
 		g.beat({ slide: 0, cue: 1, texts: ['Terms.', 'Beta.'], track: refs, delivering: true, delivery: delivery(), scene: { refs, at: 7, style } });
-		expect(document.getElementById('a')?.classList.contains('lat-guide-dim')).toBe(true);
-		expect(b.classList.contains('lat-guide-dim')).toBe(false);
+		expect(document.getElementById('a')?.classList.contains('fey-guide-dim')).toBe(true);
+		expect(b.classList.contains('fey-guide-dim')).toBe(false);
 	});
 
 	it('a diagram\'s runtime labels are not the slide\'s paragraphs', () => {
@@ -440,7 +440,7 @@ describe('guide-conductor — prose, bullets and rows bound by the narration bui
 		// A paragraph is ONE ref over all of its sentences. Each sentence is a beat, and replaying the
 		// act on every beat redrew the same underline once a sentence (present-guide.spec.ts "one
 		// gesture per BLOCK" saw four strokes on one paragraph).
-		document.body.innerHTML = '<div class="lattice"><section class="content"><h2 id="h">The quarter.</h2><p id="p">Growth held. Spend stayed disciplined. The quarter landed.</p></section></div>';
+		document.body.innerHTML = '<div class="feybon"><section class="content"><h2 id="h">The quarter.</h2><p id="p">Growth held. Spend stayed disciplined. The quarter landed.</p></section></div>';
 		const inks: string[] = [];
 		const stage: GuideStage = { gesture: async (kind) => void inks.push(kind), setCursorVisible: () => {} };
 		const p = document.getElementById('p') as Element;

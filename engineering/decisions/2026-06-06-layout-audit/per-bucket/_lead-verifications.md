@@ -1,7 +1,7 @@
 # Lead first-hand verifications (Opus, viewed renders directly)
 
 - **kpi header/eyebrow collision — CONFIRMED P0.** kpi.gallery.light p2: top-left
-  shows "LATTEFINANCPAL · Q4 2026" — running header `LATTICE` overprinted with
+  shows "LATTEFINANCPAL · Q4 2026" — running header `FEYBON` overprinted with
   eyebrow `FINANCIAL` on the same baseline. Root cause (per evidence checker):
   `section.kpi padding-top:1.875cqi` == absolute `header top:1.875cqi`; absolute
   header doesn't displace flow content, so the first h3 lands in the header band.

@@ -145,15 +145,15 @@ describe('compileMetaSource: the door', () => {
     assert.deepEqual((r2.diagnostics ?? []).map((d) => d.id), ['meta/legacy']);
     assert.deepEqual(r.diagnostics.map((d) => [d.code, d.line]), [['meta-legacy', 3]]);
     assert.match(r.diagnostics[0].message, /^the old comment form sets nothing \(6 found\)/);
-    assert.match(r.diagnostics[0].message, /lattice migrate meta/);
+    assert.match(r.diagnostics[0].message, /feybon migrate meta/);
   });
 
   test('records compile in place on the same lines; wrapped records keep their line count', () => {
     const s = '# A\n\n<!-- @meta{layout=cards,\n   footer="Q3"} -->\n\n- x\n\n<!-- @meta{class=dark} -->\n';
     const out = door.compileMetaSource(s).source;
     assert.equal(lines(out), lines(s));
-    assert.match(out, /<!-- lat-meta: \{"carry":false,"d":\{"class":"cards","footer":"Q3"\}\}\n -->/);
-    assert.match(out, /<!-- lat-meta: \{"carry":false,"d":\{"class":"dark"\}\} -->/);
+    assert.match(out, /<!-- fey-meta: \{"carry":false,"d":\{"class":"cards","footer":"Q3"\}\}\n -->/);
+    assert.match(out, /<!-- fey-meta: \{"carry":false,"d":\{"class":"dark"\}\} -->/);
   });
 
   test('`<` and `>` in a value never reach the comment raw', () => {
@@ -179,26 +179,26 @@ describe('compileMetaSource: the door', () => {
 
   test('a record that does not read becomes an EMPTY internal comment and a diagnostic, never a speaker note', () => {
     const { source, diagnostics } = door.compileMetaSource('# A\n\n<!-- @meta{footer="x} -->\n');
-    assert.match(source, /<!-- lat-meta: \{"carry":false,"d":\{\}\} -->/);
+    assert.match(source, /<!-- fey-meta: \{"carry":false,"d":\{\}\} -->/);
     assert.deepEqual(diagnostics.map((d) => [d.code, d.line]), [['unterminated-record', 3]]);
   });
 
   test('the forgery guard blanks internal spellings in any case, and leaves fences and code spans alone', () => {
     const s = [
-      '<!-- lat-meta: {"d":{"class":"x"}} -->',
-      '<!--\n LAT-Pane: {"cls":"bar"} -->',
-      'text <!-- lat-panes: 50/50 --> text',
-      '`<!-- lat-meta: shown as code -->`',
+      '<!-- fey-meta: {"d":{"class":"x"}} -->',
+      '<!--\n FEY-Pane: {"cls":"bar"} -->',
+      'text <!-- fey-panes: 50/50 --> text',
+      '`<!-- fey-meta: shown as code -->`',
       '```',
-      '<!-- lat-meta: in a fence -->',
+      '<!-- fey-meta: in a fence -->',
       '```',
       '',
     ].join('\n');
     const { source, diagnostics } = door.compileMetaSource(s);
     assert.equal(lines(source), lines(s));
-    assert.equal((source.match(/lat-(?:meta|pane)/gi) || []).length, 2);
-    assert.match(source, /`<!-- lat-meta: shown as code -->`/);
-    assert.match(source, /```\n<!-- lat-meta: in a fence -->\n```/);
+    assert.equal((source.match(/fey-(?:meta|pane)/gi) || []).length, 2);
+    assert.match(source, /`<!-- fey-meta: shown as code -->`/);
+    assert.match(source, /```\n<!-- fey-meta: in a fence -->\n```/);
     assert.equal(diagnostics.filter((d) => d.code === 'meta-forged').length, 3);
   });
 
@@ -209,7 +209,7 @@ describe('compileMetaSource: the door', () => {
   });
 
   test('the internal reader validates by type whatever wrote it: deck-only keys and non-strings are refused', () => {
-    const forged = '<!-- lat-meta: {"carry":false,"d":{"theme":"x","class":["a"],"footer":"ok","size":"4:3"}} -->';
+    const forged = '<!-- fey-meta: {"carry":false,"d":{"theme":"x","class":["a"],"footer":"ok","size":"4:3"}} -->';
     assert.deepEqual(door.readInternal(forged).d, { footer: 'ok' });
   });
 });
@@ -271,7 +271,7 @@ describe('the render: a record writes the same <section> as the migrated comment
   const blank = (s) => s.replace(/<!--([\s\S]*?)-->/g, (_, b) => '\n'.repeat(b.split('\n').length - 1));
   const pair = (name, comments, record, deck = (x) => `# One\n\n${x}\n\n- a\n- b\n\n---\n\n# Two\n\nBody.\n`) => {
     test(name, () => {
-      // The fix keeps the slide: `lattice migrate meta` over the old comments renders what the record renders.
+      // The fix keeps the slide: `feybon migrate meta` over the old comments renders what the record renders.
       assert.equal(html(migrate(deck(comments))), html(deck(record)));
       // The cut: the old comments apply nothing, so the slide is the one a deck without them renders.
       assert.equal(html(deck(comments)), html(blank(deck(comments))));
@@ -314,7 +314,7 @@ describe('the render: a record writes the same <section> as the migrated comment
 });
 
 describe('the rule order: the expansion runs before every rule that reads a directive', () => {
-  test('lattice_meta_expand sits right after the block parse', () => {
+  test('feybon_meta_expand sits right after the block parse', () => {
     const md = createEngine()._md ? createEngine()._md() : null;
     const names = (md || require('markdown-it')()).core.ruler.__rules__.map((r) => r.name);
     if (!md) {
@@ -323,12 +323,12 @@ describe('the rule order: the expansion runs before every rule that reads a dire
       const m = new MarkdownIt({ html: true });
       require('../../../lib/engine/slides.js').installSlidePipeline(m);
       const order = m.core.ruler.__rules__.map((r) => r.name);
-      assert.equal(order[order.indexOf('block') + 1], 'lattice_meta_expand');
-      assert.ok(order.indexOf('lattice_meta_expand') < order.indexOf('lattice_slide'));
-      assert.ok(order.indexOf('lattice_meta_expand') < order.indexOf('lattice_directives'));
+      assert.equal(order[order.indexOf('block') + 1], 'feybon_meta_expand');
+      assert.ok(order.indexOf('feybon_meta_expand') < order.indexOf('feybon_slide'));
+      assert.ok(order.indexOf('feybon_meta_expand') < order.indexOf('feybon_directives'));
       return;
     }
-    assert.equal(names[names.indexOf('block') + 1], 'lattice_meta_expand');
+    assert.equal(names[names.indexOf('block') + 1], 'feybon_meta_expand');
   });
 });
 
@@ -381,7 +381,7 @@ describe('the first adversarial pass on step 2 (inversion, 2026-11-10)', () => {
     assert.doesNotMatch(r.html, /<b>pwn<\/b>/);
     assert.ok(r.diagnostics.some((d) => /meta-comment-unsafe/.test(d.message)));
     // A forged internal comment cannot carry one either.
-    assert.deepEqual(door.readInternal('<!-- lat-meta: {"carry":false,"d":{"hide":"x --\\u003e y"}} -->').d, {});
+    assert.deepEqual(door.readInternal('<!-- fey-meta: {"carry":false,"d":{"hide":"x --\\u003e y"}} -->').d, {});
   });
 
   test('a record the engine does not apply is reported at render time, by its source line', () => {
@@ -389,10 +389,10 @@ describe('the first adversarial pass on step 2 (inversion, 2026-11-10)', () => {
     assert.ok(r.diagnostics.some((d) => d.id === 'meta/record' && /^line 8: /.test(d.message)), JSON.stringify(r.diagnostics));
   });
 
-  test('every block the expansion writes carries its provenance (`latticeRecord`), so the cut can tell it from an authored comment', () => {
+  test('every block the expansion writes carries its provenance (`feybonRecord`), so the cut can tell it from an authored comment', () => {
     const tokens = engineTokens(engine, '# A\n\n<!-- @meta{layout=cards, footer="r"} -->\n\n<!-- _footer: authored -->\n');
-    // A directive block is consumed (emptied) by `lattice_directives`; the mark and the line survive.
-    const marked = tokens.filter((t) => t.meta?.latticeRecord);
+    // A directive block is consumed (emptied) by `feybon_directives`; the mark and the line survive.
+    const marked = tokens.filter((t) => t.meta?.feybonRecord);
     assert.deepEqual(marked.map((t) => t.map?.[0]), [2, 2], 'the class and the footer, both on the record\'s line');
     // Since the cut the door drops the authored directive on line 4: no token of it reaches the rules at all.
     assert.ok(!tokens.some((t) => t.map?.[0] === 4 && t.type === 'html_block'), 'the authored directive on line 4 is gone');
@@ -467,7 +467,7 @@ describe('the red team on step 2 (2026-11-10)', () => {
       assert.deepEqual([plain.note, plain.say, plain.description, plain.handout], [null, null, null, null], words);
     }
     const panes = engine.render('<!-- @meta{panes="60/40"} -->\n\n# T\n\n<!-- @meta{pane=list} -->\n<!-- @note{_pane: bar} -->\n- a\n\n<!-- @meta{pane=list} -->\n- b\n').html;
-    assert.equal((panes.match(/<lat-pane class="list/g) || []).length, 2);
+    assert.equal((panes.match(/<fey-pane class="list/g) || []).length, 2);
   });
 
   test('a privacy strip that removes every inline field leaves a record that still reads, block lines and all', () => {
@@ -494,14 +494,14 @@ describe('the red team on step 2 (2026-11-10)', () => {
       assert.match(out, /data-footer="Q3"/, JSON.stringify(before));
     }
     // And a forged internal comment after such a line is still blanked.
-    const forged = engine.render('# A\n\n- item\n  ```\n<!-- lat-meta: {"carry":false,"d":{"footer":"FORGED"}} -->\n');
+    const forged = engine.render('# A\n\n- item\n  ```\n<!-- fey-meta: {"carry":false,"d":{"footer":"FORGED"}} -->\n');
     assert.doesNotMatch(forged.html, /FORGED/);
   });
 
   test('the comment walk stays linear on one long line of comments (work counted, not timed)', () => {
     const work = (n) => {
       const w = { steps: 0 };
-      const src = '<!--lat-meta--> '.repeat(n);
+      const src = '<!--fey-meta--> '.repeat(n);
       for (const _ of door.commentSites(src, [], w)) void _;
       return { steps: w.steps, size: src.length };
     };
@@ -580,7 +580,7 @@ describe('the cut: what the door blanks, and what it leaves as text (the red tea
 
   test('an old setting on its own line is blanked: default layout, one meta/legacy, no trace in the HTML', () => {
     const r = out('<!-- _class: statement -->\n\n## T\n');
-    assert.doesNotMatch(r.html, /statement|lat-meta|_class/);
+    assert.doesNotMatch(r.html, /statement|fey-meta|_class/);
     assert.deepEqual(ids(r), ['meta/legacy']);
   });
 
@@ -596,7 +596,7 @@ describe('the cut: what the door blanks, and what it leaves as text (the red tea
 
   test('an old setting folded into an HTML block leaves no internal comment and no meta/record finding', () => {
     const r = out('<div>\n<!-- _class: statement -->\n</div>\n\n## T\n');
-    assert.doesNotMatch(r.html, /lat-meta|statement/);
+    assert.doesNotMatch(r.html, /fey-meta|statement/);
     assert.deepEqual(ids(r), ['meta/legacy']);
   });
 

@@ -21,8 +21,8 @@ describe('pageToMarkdown', () => {
 	});
 
 	it('keeps a code block’s language from Expressive Code', () => {
-		const md = pageToMarkdown(article('<h1>T</h1><pre data-language="sh"><code><div class="ec-line">npm i</div><div class="ec-line">npx lattice a.md a.pdf</div></code></pre>'));
-		expect(md).toContain('```sh\nnpm i\nnpx lattice a.md a.pdf\n```');
+		const md = pageToMarkdown(article('<h1>T</h1><pre data-language="sh"><code><div class="ec-line">npm i</div><div class="ec-line">npx @laticent/feybon a.md a.pdf</div></code></pre>'));
+		expect(md).toContain('```sh\nnpm i\nnpx @laticent/feybon a.md a.pdf\n```');
 	});
 
 	it('leaves code exactly as written: highlight tokens unspaced, blank lines single', () => {

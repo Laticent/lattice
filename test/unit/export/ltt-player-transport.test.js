@@ -64,9 +64,9 @@ test('the exported player arrives on every slide when timeline() says, and stops
 	const { timeline, unpack } = await import('@laticent/battuta');
 	// A three-slide deck narrated with the fixture's own tracks: slide 2 is silent (a hold segment).
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
-<section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section>
-<section data-lattice-slide="2" id="2" class="divider"><h2>Two</h2></section>
-<section data-lattice-slide="3" id="3" class="content"><h2>Three</h2></section>
+<section data-feybon-slide="1" id="1" class="content"><h1>One</h1></section>
+<section data-feybon-slide="2" id="2" class="divider"><h2>Two</h2></section>
+<section data-feybon-slide="3" id="3" class="content"><h2>Three</h2></section>
 </body></html>`;
 	const slides = FIXTURE.ltt.segments.map((s) => (s.track ? { text: s.track.cues.map((c) => c.display).join(' '), track: s.track, clips: [] } : null));
 	const { html } = await buildPlayerHtml({ docHtml, source: '---\npace: natural\n---\n\n# One\n', title: 'T', now: 0, narration: { slides } });
@@ -117,14 +117,14 @@ test('the exported player arrives on every slide when timeline() says, and stops
 // that one's clip ran past its estimate (gap = max(0, next start - end) = 0), and a track may end
 // with no tail. The transport used to arm those as setTimeout(fn, 0), and the chain of timers is
 // long, so every one past the fifth was held to 4 ms: each later slide arrived 4 ms late per zero
-// wait. `lattice video` refused the spike's tone-voiced Q3 export for exactly that — the last two
+// wait. `feybon video` refused the spike's tone-voiced Q3 export for exactly that — the last two
 // slides 35 ms late against a 33.8 ms bound, cue drift 0 until one zero gap and 4 ms after it.
 test('a zero breath does not cost a timer: slides stay on timeline() through contiguous cues', async () => {
 	const { timeline, unpack } = await import('@laticent/battuta');
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
-<section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section>
-<section data-lattice-slide="2" id="2" class="content"><h2>Two</h2></section>
-<section data-lattice-slide="3" id="3" class="content"><h2>Three</h2></section>
+<section data-feybon-slide="1" id="1" class="content"><h1>One</h1></section>
+<section data-feybon-slide="2" id="2" class="content"><h2>Two</h2></section>
+<section data-feybon-slide="3" id="3" class="content"><h2>Three</h2></section>
 </body></html>`;
 	// Eight contiguous sentences: seven zero gaps, most of them deeper than five timers.
 	const contiguous = {
@@ -160,7 +160,7 @@ test('a zero breath does not cost a timer: slides stay on timeline() through con
 test('the lead-trim seek waits for a known duration, so a late-length clip is not skipped', async () => {
 	const { buildTrack } = await import('@laticent/cadenza');
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
-<section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section></body></html>`;
+<section data-feybon-slide="1" id="1" class="content"><h1>One</h1></section></body></html>`;
 	const track = buildTrack('A sentence with a clip. A second one.');
 	const clip = { audio: 'data:audio/mpeg;base64,AAAA', clip: `sha256:${'ab'.repeat(32)}`, leadMs: 46 };
 	const { html } = await buildPlayerHtml({ docHtml, source: '# x', title: 'T', now: 0, narration: { voice: { model: 'm', voice: 'v', speed: 1 }, slides: [{ text: 'x', track, clips: [clip, clip] }] } });
@@ -202,9 +202,9 @@ test('the lead-trim seek waits for a known duration, so a late-length clip is no
 // leave ~20 ms after the viewer arrived — Previous from slide 3 bounced straight back to 3.
 test('manual navigation onto a silent slide stays there, and the next narrated slide speaks', async () => {
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
-<section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section>
-<section data-lattice-slide="2" id="2" class="content"><h2>Two</h2></section>
-<section data-lattice-slide="3" id="3" class="content"><h2>Three</h2></section>
+<section data-feybon-slide="1" id="1" class="content"><h1>One</h1></section>
+<section data-feybon-slide="2" id="2" class="content"><h2>Two</h2></section>
+<section data-feybon-slide="3" id="3" class="content"><h2>Three</h2></section>
 </body></html>`;
 	const slides = FIXTURE.ltt.segments.map((s) => (s.track ? { text: s.track.cues.map((c) => c.display).join(' '), track: s.track, clips: [] } : null));
 	const { html } = await buildPlayerHtml({ docHtml, source: '---\npace: natural\n---\n\n# One\n', title: 'T', now: 0, narration: { slides } });
@@ -238,8 +238,8 @@ test('manual navigation onto a silent slide stays there, and the next narrated s
 
 test('a silent LAST slide the viewer moves to ends narration, as reaching the end does', async () => {
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
-<section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section>
-<section data-lattice-slide="2" id="2" class="content"><h2>Two</h2></section>
+<section data-feybon-slide="1" id="1" class="content"><h1>One</h1></section>
+<section data-feybon-slide="2" id="2" class="content"><h2>Two</h2></section>
 </body></html>`;
 	const s0 = FIXTURE.ltt.segments[0];
 	const slides = [{ text: s0.track.cues.map((c) => c.display).join(' '), track: s0.track, clips: [] }, null];
@@ -265,9 +265,9 @@ test('render mode times every voiced cue by its measured clip, on timeline(), wi
 	const { timeline, unpack, pack, positionAt } = await import('@laticent/battuta');
 	const { buildTrack } = await import('@laticent/cadenza');
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
-<section data-lattice-slide="1" id="1" class="content"><h1>One</h1></section>
-<section data-lattice-slide="2" id="2" class="divider"><h2>Two</h2></section>
-<section data-lattice-slide="3" id="3" class="content"><h2>Three</h2></section>
+<section data-feybon-slide="1" id="1" class="content"><h1>One</h1></section>
+<section data-feybon-slide="2" id="2" class="divider"><h2>Two</h2></section>
+<section data-feybon-slide="3" id="3" class="content"><h2>Three</h2></section>
 </body></html>`;
 	const clip = (n) => ({ audio: 'data:audio/mpeg;base64,AAAA', clip: `sha256:${String(n).repeat(64)}`, leadMs: 370 });
 	const t1 = buildTrack('The first slide has two sentences. This is the second one.');
@@ -328,7 +328,7 @@ test('render mode times every voiced cue by its measured clip, on timeline(), wi
 test('elements named __lpRender in a deck do not switch a viewer into render mode', async () => {
 	const { buildTrack } = await import('@laticent/cadenza');
 	const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>T</title></head><body>
-<section data-lattice-slide="1" id="1" class="content"><h1>One</h1><a id="__lpRender"></a><a id="__lpRender" name="log"></a></section></body></html>`;
+<section data-feybon-slide="1" id="1" class="content"><h1>One</h1><a id="__lpRender"></a><a id="__lpRender" name="log"></a></section></body></html>`;
 	const track = buildTrack('A sentence with a clip.');
 	const clip = { audio: 'data:audio/mpeg;base64,AAAA', clip: `sha256:${'ab'.repeat(32)}`, leadMs: 46 };
 	const { html } = await buildPlayerHtml({ docHtml, source: '# x', title: 'T', now: 0, narration: { voice: { model: 'm', voice: 'v', speed: 1 }, slides: [{ text: 'x', track, clips: [clip] }] } });

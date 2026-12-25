@@ -12,7 +12,7 @@ const { PNG } = require('pngjs');
 const { after, describe, test } = require('node:test');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 // Slide 2 is hidden. The front matter's rule picks the third slide as written ("Three", page 2 of the export); the
 // in-slide rule picks the last ("Four", page 3). Red and blue headings, so a page says which rule reached it.
@@ -62,7 +62,7 @@ const pngMarker = (buf) => {
 };
 
 describe('positional CSS in every export', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-positional-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-positional-'));
   const deck = path.join(dir, 'deck.md');
   fs.writeFileSync(deck, DECK);
   after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -101,10 +101,10 @@ describe('positional CSS in every export', () => {
     const r = run('deck.html');
     assert.equal(r.status, 0, r.stderr);
     const html = fs.readFileSync(path.join(dir, 'deck.html'), 'utf8');
-    const sections = html.match(/<section\b[^>]*>/g).map((t) => (/\sclass="([^"]*)"/.exec(t)?.[1] ?? '').split(/\s+/).filter((c) => c.startsWith('lattice-pos-')).join(' '));
-    assert.deepEqual(sections, ['', 'lattice-pos-n0p3', 'lattice-pos-l0p1']);
-    assert.match(html, /section\.lattice-pos-n0p3 h2/);
-    assert.match(html, /section\.lattice-pos-l0p1 h2/);
+    const sections = html.match(/<section\b[^>]*>/g).map((t) => (/\sclass="([^"]*)"/.exec(t)?.[1] ?? '').split(/\s+/).filter((c) => c.startsWith('feybon-pos-')).join(' '));
+    assert.deepEqual(sections, ['', 'feybon-pos-n0p3', 'feybon-pos-l0p1']);
+    assert.match(html, /section\.feybon-pos-n0p3 h2/);
+    assert.match(html, /section\.feybon-pos-l0p1 h2/);
     assert.doesNotMatch(html, /nth-of-type\(3\)|last-of-type h2/);
   });
 });

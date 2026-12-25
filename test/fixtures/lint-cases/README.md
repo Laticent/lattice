@@ -1,6 +1,6 @@
-# Lattice's lint cases
+# Feybon's lint cases
 
-The exact findings Lattice's linter emits for a deck: rule, severity and slide. Same format as the
+The exact findings Feybon's linter emits for a deck: rule, severity and slide. Same format as the
 spec's cases (`spec/conformance/lfm/README.md`), with one more level, `L2`: `findings` is the exact
 set of findings, in any order, and an empty list means the deck must lint clean.
 

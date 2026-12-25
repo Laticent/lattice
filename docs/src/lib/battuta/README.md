@@ -1,6 +1,6 @@
 # Battuta
 
-**The reference implementation of LTT, the Lattice Timing Track: one JSON shape for when each word of a narration is spoken, in a deck or a tour.**
+**The reference implementation of LTT, the Feybon Timing Track: one JSON shape for when each word of a narration is spoken, in a deck or a tour.**
 
 `@laticent/battuta` is the format and the functions that read it: the types, a JSON Schema generated
 from them, a validator, the two encodings (canonical for tools, packed for the HTML export), the
@@ -10,7 +10,7 @@ nothing outside this folder, not even a `node:` built-in. A boundary gate enforc
 
 - **Spec:** [LTT 1.0](https://lattice.style/spec/ltt/) (source: `spec/LTT-1.0.md` in the repo), including its owner, the
   transport rules and what video export guarantees.
-- **Why:** [`engineering/decisions/2026-09-24-lattice-timing-track.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-lattice-timing-track.md).
+- **Why:** [`engineering/decisions/2026-09-24-feybon-timing-track.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-feybon-timing-track.md).
 
 ```ts
 import { buildTrack } from '@laticent/cadenza';
@@ -85,7 +85,7 @@ A real-browser run (`tools/verify-narrated-player.mjs`, on demand) plays exports
 including clips 1.3x and 0.7x their estimate, and checks arrivals against `timeline()` with the real
 lengths filled in.
 
-## How Lattice produces and plays LTT
+## How Feybon produces and plays LTT
 
 - **The engine hash.** `inputs.engine` is `ENGINE_HASH` in `docs/src/lib/cadenza/engine-hash.ts`,
   written by `tools/lib/timing-engine-hash.js` (`npm run engine-hash:build`; a unit test fails when it
@@ -121,7 +121,7 @@ lengths filled in.
   every sentence; a lead that counted only the encoder lit each caption about 0.3 s early.
   **Present** plays the store's uncompressed clips, which carry no `lead`, so it measures the same
   onset on each decoded clip as it starts (`read-aloud.ts`, `onItemStart`).
-- **Video export** (G5) is `lib/export/video.mjs`, run by `lattice video`
+- **Video export** (G5) is `lib/export/video.mjs`, run by `feybon video`
   ([`engineering/pipeline.md`](https://github.com/Laticent/lattice/blob/main/engineering/pipeline.md)
   §6). Render mode (`window.__lpRender`, set only by the capture) is the player's one hook for it.
 
@@ -135,4 +135,4 @@ npm i @laticent/battuta
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`. The LTT
 specification this package implements, `spec/LTT-1.0.md`, is licensed separately under CC-BY-4.0. Which part of
-Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

@@ -15,7 +15,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 type Row = { palette: string; mode: string; vars: Record<string, string> };
 
 function paletteRows(): Row[] {
-	const css = readFileSync(join(HERE, '../styles/lattice-tokens.generated.css'), 'utf8');
+	const css = readFileSync(join(HERE, '../styles/feybon-tokens.generated.css'), 'utf8');
 	const rows: Row[] = [];
 	for (const m of css.matchAll(/\[data-palette="([^"]+)"\]\[data-mode="(light|dark)"\]\{([^}]*)\}/g)) {
 		const vars: Record<string, string> = {};

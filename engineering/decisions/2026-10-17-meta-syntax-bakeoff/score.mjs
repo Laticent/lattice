@@ -29,7 +29,7 @@ const speedBase = R.C0.c9_speed.medianMs;
 
 const pts = {
   '1 parser pains (20)': prop((i) => R[i].c1_parser.passed / R[i].c1_parser.of, true, 20),
-  '2 rendering outside Lattice (15)': Object.fromEntries(ids.map((i) => [i, 15 * (0.6 * (1 - Math.min(R[i].c2_rendering.meanExtraVisibleChars / 200, 1)) + 0.4 * R[i].c2_rendering.structureIntactRate)])),
+  '2 rendering outside Feybon (15)': Object.fromEntries(ids.map((i) => [i, 15 * (0.6 * (1 - Math.min(R[i].c2_rendering.meanExtraVisibleChars / 200, 1)) + 0.4 * R[i].c2_rendering.structureIntactRate)])),
   '3 jank (15)': prop((i) => R[i].c3_jank.passed / R[i].c3_jank.of, true, 15),
   '4 authoring size (10)': sizeScore(),
   '5 authoring correctness (15)': W?.writers.length ? prop((i) => W.candidates[i].exact / W.candidates[i].of, true, 15) : Object.fromEntries(ids.map((i) => [i, null])),

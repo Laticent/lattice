@@ -35,9 +35,9 @@ test('a prefixed plugin key validates; a dotless or uppercase one does not', () 
 test('every key names its LFM part, and no pre-1.0 key is published', () => {
   const schema = buildSchema();
   const parts = new Set(['core', 'presentation', 'notation', 'lens', 'timing', 'application']);
-  for (const [key, prop] of Object.entries(schema.properties)) assert.ok(parts.has(prop['x-lattice-profile']), `${key}: ${prop['x-lattice-profile']}`);
-  assert.equal(schema.properties.lfm['x-lattice-profile'], 'core');
-  assert.equal(schema.properties.pace['x-lattice-profile'], 'timing');
+  for (const [key, prop] of Object.entries(schema.properties)) assert.ok(parts.has(prop['x-feybon-profile']), `${key}: ${prop['x-feybon-profile']}`);
+  assert.equal(schema.properties.lfm['x-feybon-profile'], 'core');
+  assert.equal(schema.properties.pace['x-feybon-profile'], 'timing');
   const { RETIRED_DECK_KEYS } = require('../../../lib/authoring/retired-deck-keys.js');
   for (const { key } of RETIRED_DECK_KEYS) assert.equal(schema.properties[key], undefined, `${key} is pre-1.0`);
   for (const prop of Object.values(schema.properties)) assert.equal(prop.deprecated, undefined);

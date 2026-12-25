@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: portrait
 pagination: true
-header: "Lattice · A split run's coda"
+header: "Feybon · A split run's coda"
 ---
 
 <!-- @meta{layout=title} -->

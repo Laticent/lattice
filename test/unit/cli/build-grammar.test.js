@@ -3,7 +3,7 @@
  * tools/build-docs-portal.js `renderGrammarJson` from the layout manifests.
  *
  * grammar.json is the machine-readable per-layout grammar for LFM
- * (Lattice-Flavored Markdown) — see spec/LFM-1.0.md and spec/diagnostics.md.
+ * (Feybon-Flavored Markdown) — see spec/LFM-1.0.md and spec/diagnostics.md.
  * It is a third projection of the same manifest source as layouts.json, so
  * these tests lock the projection's contract and its agreement with the
  * manifests it is generated from.

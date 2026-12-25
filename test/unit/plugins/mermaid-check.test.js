@@ -17,7 +17,7 @@ describe('mermaid check', () => {
     assert.equal(jobs.length, 1);
     assert.equal(jobs[0].definition, 'graph TD\n A');
     assert.equal(jobs[0].kind, undefined);
-    assert.match(jobs[0].svgId, /^lattice-mmd-check-/);
+    assert.match(jobs[0].svgId, /^feybon-mmd-check-/);
     assert.equal(typeof jobs[0].config, 'object');
   });
 

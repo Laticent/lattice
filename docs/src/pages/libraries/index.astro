@@ -19,9 +19,9 @@ const count = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'E
 ---
 
 <CatalogLayout
-	title="Libraries — the parts Lattice is built from"
+	title="Libraries — the parts Feybon is built from"
 	description={`${count} small, framework-free libraries for audio, captions, product tours, diagrams, parsing, office export and live editing. Each has a live demo and a plain-language guide.`}
-	license="Libraries: Apache-2.0, except Calco, Fluido, Lente and Trama (AGPL-3.0) · Lattice: AGPL-3.0"
+	license="Libraries: Apache-2.0, except Calco, Fluido, Lente and Trama (AGPL-3.0) · Feybon: AGPL-3.0"
 >
 	<section class="cat-hero">
 		<div class="wrap">
@@ -29,16 +29,16 @@ const count = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'E
 				<p class="cat-eyebrow">Libraries</p>
 				<h1 class="cat-h1">{count} small libraries, each for one job.</h1>
 				<p class="cat-lede">
-					Lattice is built from parts you can lift into your own app. None of them imports anything from Lattice
+					Feybon is built from parts you can lift into your own app. None of them imports anything from Feybon
 					or needs a framework, and each one has a live demo you can try in under a minute. You'll see two names
-					throughout: the Studio, Lattice's editor in the browser, and the Playground, the try-it page on this site.
+					throughout: the Studio, Feybon's editor in the browser, and the Playground, the try-it page on this site.
 				</p>
 				<ul class="cat-traits" aria-label="What they have in common">
 					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> No framework required</li>
 					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> At most one required dependency</li>
 					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> TypeScript types included</li>
 					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> Mostly Apache-2.0; four are AGPL</li>
-					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> Coming to npm with Lattice 1.0</li>
+					<li class="cat-trait"><span class="ico ico-check" aria-hidden="true"></span> Coming to npm with Feybon 1.0</li>
 				</ul>
 			</div>
 		</div>
@@ -57,18 +57,18 @@ const count = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'E
 		</div>
 	</section>
 
-	<section class="cat-section" aria-labelledby="in-lattice">
+	<section class="cat-section" aria-labelledby="in-feybon">
 		<div class="wrap">
 			<div class="cat-section-head">
-				<h2 class="cat-h2" id="in-lattice">Where you'll meet them in Lattice</h2>
-				<p>Each library started as a part of Lattice and was cut free once it could stand alone. This is where each one still works today.</p>
+				<h2 class="cat-h2" id="in-feybon">Where you'll meet them in Feybon</h2>
+				<p>Each library started as a part of Feybon and was cut free once it could stand alone. This is where each one still works today.</p>
 			</div>
 			<div class="cat-table-wrap" tabindex="0">
 				<table class="cat-table">
-					<thead><tr><th scope="col">Library</th><th scope="col">What it does in Lattice</th></tr></thead>
+					<thead><tr><th scope="col">Library</th><th scope="col">What it does in Feybon</th></tr></thead>
 					<tbody>
 						{libs.map((l) => (
-							<tr><th scope="row"><a href={url(`libraries/${l.id.split('/').pop()}/learn/`)}>{l.data.name}</a></th><td>{l.data.inLattice}</td></tr>
+							<tr><th scope="row"><a href={url(`libraries/${l.id.split('/').pop()}/learn/`)}>{l.data.name}</a></th><td>{l.data.inFeybon}</td></tr>
 						))}
 					</tbody>
 				</table>

@@ -202,7 +202,7 @@ describe('code-format — the splice', () => {
   });
 });
 
-describe('lattice fmt — formatDeck', () => {
+describe('feybon fmt — formatDeck', () => {
   test('formats the deck, and leaves the rest of it alone', async () => {
     const { formatDeck } = await loadCli();
     const r = await formatDeck('# A\n\n`@code{numbers}`\n```ts\nconst a={b:1}\n```\n\nText.\n');
@@ -232,7 +232,7 @@ describe('lattice fmt — formatDeck', () => {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fmt-')), 'deck.md');
     const md = '# A\n\n```ts\nconst a={b:1}\n```\n';
     fs.writeFileSync(file, md);
-    const cli = path.join(__dirname, '..', '..', '..', 'lattice.js');
+    const cli = path.join(__dirname, '..', '..', '..', 'feybon.js');
     const check = spawnSync(process.execPath, [cli, 'fmt', file, '--check'], { encoding: 'utf8' });
     assert.equal(check.status, 1, check.stderr);
     assert.equal(fs.readFileSync(file, 'utf8'), md);

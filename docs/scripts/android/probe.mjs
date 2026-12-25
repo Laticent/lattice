@@ -1,7 +1,7 @@
 /**
  * THE ANDROID FILE-CHOOSER PROBE. What Chrome on Android offers when the Studio's Library Import is tapped: the camera and
  * a way to choose photos, videos and files, whatever `accept` list Library.tsx gives that input (#3356 drops it so iOS
- * stops graying out a `.lattice`; on an iPhone the owner's screenshot showed Photo Library, Take Photo or Video and Choose
+ * stops graying out a `.feybon`; on an iPhone the owner's screenshot showed Photo Library, Take Photo or Video and Choose
  * Files still offered). This is that question on Android, in Chrome on an Android emulator, driven through adb: no
  * WebDriver, no Chrome DevTools, only what a person sees and taps.
  *
@@ -13,7 +13,7 @@
  *     failing arm of the Studio's listing step. A probe that passes its control can fail. (With the permission, this image's Chrome 113 offers Camera on
  *     every file input, a PDF-only one included, so the control cannot run with it.)
  *   - THE STUDIO: Library, Import. It must offer the camera (set by the permission this probe grants, so it guards the
- *     chooser, not Library.tsx), and a .lattice pushed to Downloads must be LISTED where its files row leads: the probe
+ *     chooser, not Library.tsx), and a .feybon pushed to Downloads must be LISTED where its files row leads: the probe
  *     follows that row (one named for files, else the last non-camera row) and waits for the deck on screen. LISTED, not
  *     PICKABLE: Files lists the deck for the PDF-only control too, with the same enabled and clickable flags, so the dump
  *     cannot say whether picking it would hand the file to the page. That stays unverified here. A row's name proves nothing:
@@ -218,14 +218,14 @@ const camera = (labels) => labels.some((l) => /camera|take (a )?photo|camcorder/
 // differ, so the name is never the proof.
 // Whether a deck can be reached at all is the tap-through step below, which judges what opens, not what a row is called.
 const files = (labels) => labels.some((l) => /\bfiles?\b|browse|documents|choose files|\[the Files app is open\]/i.test(l));
-const DECK = 'chooser-probe.lattice';
+const DECK = 'chooser-probe.feybon';
 
 let error = '';
 try {
-	// A deck in Downloads, for the tap-through: the question is whether a person can reach a .lattice from Import, and a
+	// A deck in Downloads, for the tap-through: the question is whether a person can reach a .feybon from Import, and a
 	// row's name cannot answer it. The media scan puts it in Files' Recent list.
 	const local = path.join(OUT, DECK);
-	fs.writeFileSync(local, 'PK\u0005\u0006' + '\u0000'.repeat(18)); // an empty zip, which is what a .lattice is
+	fs.writeFileSync(local, 'PK\u0005\u0006' + '\u0000'.repeat(18)); // an empty zip, which is what a .feybon is
 	adb('push', local, `/sdcard/Download/${DECK}`);
 	adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', `file:///sdcard/Download/${DECK}`);
 
@@ -241,7 +241,7 @@ try {
 	step('control: a PDF-only (application/pdf) input offers no camera (so this probe can see one missing)', !camera(control.options), control.options.join(' · '));
 	// The failing arm of the Studio's listing step, on every run: the same reachDeck, in the same Files window, asked for a
 	// deck that was never pushed. It must come back "not listed", or the listing step could never fail.
-	const absent = await reachDeck(control, 'never-pushed.lattice', 15_000);
+	const absent = await reachDeck(control, 'never-pushed.feybon', 15_000);
 	step('control: a deck that is not in Downloads is reported missing (so the listing step can fail)', !absent.ok, absent.detail);
 
 	// The camera back, as on a phone in use, so Android's chooser, not its permission prompt, is what the Studio arm reads.
@@ -267,7 +267,7 @@ try {
 	// THE TAP-THROUGH: open the row that should lead to files (one named for files, else the chooser's last non-camera row)
 	// and look for the deck pushed above. This is the half that depends on the input Library.tsx renders.
 	const reached = await reachDeck(studio);
-	step(`Library Import: the files route lists a .lattice from Downloads (${DECK})`, reached.ok, reached.detail);
+	step(`Library Import: the files route lists a .feybon from Downloads (${DECK})`, reached.ok, reached.detail);
 } catch (e) {
 	error = String(e.message || e).slice(0, 300);
 	step('the probe ran to the end', false, error);

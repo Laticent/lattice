@@ -10,7 +10,7 @@ properties a hand-written scanner only has by careful review are, here, a condit
 at all.
 
 It is **general-purpose**, **framework-free**, **zero-dependency** and has **no DOM**: it runs in
-the browser, Node, a worker or an edge function. [Lattice](#first-user-lattice) is its first user.
+the browser, Node, a worker or an edge function. [Feybon](#first-user-feybon) is its first user.
 
 Two layers, usable apart:
 
@@ -46,7 +46,7 @@ npm i @laticent/segno
 This is 0.x: a minor version may break the API. Within that, two halves move at different speeds.
 
 - **Stable for 0.x:** declaring a slot (`record`, the types, `read`, `values`), `parse` for the
-  inline notation, `readNumber` / `readTime`, and `SchemaError`. Lattice reads every deck through
+  inline notation, `readNumber` / `readTime`, and `SchemaError`. Feybon reads every deck through
   these.
 - **Experimental:** the grammar engine (`compile`, the combinators, `lint`, `generate`,
   `restrict`, `kindsOf`), a record slot's `tryRead`, and the notation's own grammar
@@ -129,7 +129,7 @@ it would remove the start rule, or leave a choice with a branch that matches not
 Note that pruning does not by itself make the generated code faster. Measured on the notation, the
 generated parser of its plain-record subset ran at about the speed of the full one, 135 ns against
 139 ns. The subset earns its keep when the caller can skip work on what the subset refuses, as
-Lattice's pill check does below (§ How a record binds fast).
+Feybon's pill check does below (§ How a record binds fast).
 
 ### Longest match, skip-to, and deeper nesting
 
@@ -169,9 +169,9 @@ flowchart row. Three never let a parse go back over what it read; `attempt()` go
   Elsewhere than an `alt` branch, a failed attempt is an ordinary parse error, and it reports why
   the attempt failed: what its body expected, a `next` character, or its end within `max`. Flowchart rows need
   it: at a word start `-x->` is an arrow and `-x` a word, and the two part only at the closing
-  shaft. Lattice reads every flowchart and state-chart row this way: its grammar is
+  shaft. Feybon reads every flowchart and state-chart row this way: its grammar is
   `lib/core/flowchart-row-grammar.js`, generated into `lib/core/flowchart-row.generated.js`.
-  So a change to the code generator (`codegen.ts`) regenerates a Lattice render kernel:
+  So a change to the code generator (`codegen.ts`) regenerates a Feybon render kernel:
   `npm run segno-lib:build` rewrites that file, and the change owes its tests
   (`test/unit/tools/flow-row-grammar.test.js`) and a checker, as any render-path change does.
 - **`maxDepth`** on the spec raises the nesting cap for one grammar, up to `MAX_DEPTH_LIMIT`
@@ -246,7 +246,7 @@ const r = compile(spec).parse(input);
 facts(spec, input, r).anomalies.spans; // [{ kind: 'bidi-control', from: 12, to: 13 }]
 ```
 
-Lattice's own CSS, HTML and Markdown grammars, written with these pieces, read every tracked file
+Feybon's own CSS, HTML and Markdown grammars, written with these pieces, read every tracked file
 of each type (160, 31 and 2,332 on 2026-10-04; `npm run parser:bakeoff:languages`). They are a
 tokenizer layer: there is no element tree, no rule-versus-declaration split, and no CommonMark
 block pass. Those take code on top.
@@ -322,12 +322,12 @@ item cannot start with `>` (`DESCRIBE` in `notation-grammar.ts`). Later items ke
 | `range(of)` | `a..b` over another type |
 
 A slot can also be written as plain data and compiled: `compileSlot({ positional: [{ name: 'url', type: 'text' }], params: { poster: { type: 'text', named: true } } })`
-builds the same record as the constructors, and throws, naming where, on a spec Segno refuses. Lattice's plugins declare
+builds the same record as the constructors, and throws, naming where, on a spec Segno refuses. Feybon's plugins declare
 their records this way, so a manifest or a test can hold the spec as JSON.
 
 `readIndexList('3-5 9')` reads an index list (space-separated 1-based indices and `a-b` ranges) into the set of
 indices it names, `{3, 4, 5, 9}`. A token it cannot read, or a range wider than `MAX_INDEX_SPAN` (10,000), is skipped
-and, when you pass an array, collected in it. Lattice's `_focus: line 3-5`, `@code{focus=3-5}` and its linter read
+and, when you pass an array, collected in it. Feybon's `_focus: line 3-5`, `@code{focus=3-5}` and its linter read
 ranges with it, so the three agree.
 
 ### Aliases, shortcuts, sigils — and one spelling per document
@@ -350,9 +350,9 @@ same **frozen** result: treat bound values as read-only. Every successful bind r
 `consistency(uses)` reports each occurrence written differently from the most common spelling in
 the same document (whatever you group by: a file, a config, a slide deck), with a fix.
 
-## First user: Lattice
+## First user: Feybon
 
-[Lattice](https://github.com/Laticent/lattice/blob/main/README.md) renders slide decks from Markdown, and its inline code spans carry
+[Feybon](https://github.com/Laticent/lattice/blob/main/README.md) renders slide decks from Markdown, and its inline code spans carry
 directives: `` `{BETA, tag, c4}` `` is a pill, `` `[x]` `` a state mark, `` `[{Effort, 0..10}, Reach]` ``
 a chart's axes. Before Segno it had 27 hand-written grammars for them with 21 sigils between them;
 it is moving all of them onto the one notation, with one schema per place a span can sit. Why it
@@ -364,12 +364,12 @@ The design: [`2026-09-28-segno-unified-inline-notation.md`](https://github.com/L
 
 **Against parser libraries.** Segno beside six popular JavaScript parser libraries and the
 hand-written parsers it replaces, each in its own process on identical inputs (the 64 bracket
-lists and 4,645 inline spans in Lattice's decks); run 2026-09-29, Node 22:
+lists and 4,645 inline spans in Feybon's decks); run 2026-09-29, Node 22:
 
 | parser | style | bracket list | inline span | worst hostile input, 32k chars |
 |---|---|---|---|---|
 | **Segno** | LL(1), proven at compile time | 734 ns | 45 ns | 7 ms |
-| hand-written (Lattice) | recursive descent | 942 ns | 33 ns | 7 ms |
+| hand-written (Feybon) | recursive descent | 942 ns | 33 ns | 7 ms |
 | Peggy | PEG | 6,577 ns | 882 ns | 7.3 s |
 | Chevrotain | LL(k), tokens | 4,723 ns | 24,605 ns | 776 ms |
 | Parsimmon | PEG combinators | 54,267 ns | 1,073 ns | did not finish |
@@ -382,8 +382,8 @@ Absolute times move with the machine; the ratios carry.
 
 **Against the parsers it replaces, in detail:**
 
-Measured against the hand-written parsers it replaces in Lattice, on the inline-code spans and
-bracket lists in Lattice's shipped decks (`npm run parser:bakeoff:segno` in phase 1, when it took the
+Measured against the hand-written parsers it replaces in Feybon, on the inline-code spans and
+bracket lists in Feybon's shipped decks (`npm run parser:bakeoff:segno` in phase 1, when it took the
 fastest of seven long rounds per column; one machine):
 
 | job | kernel | Segno | ratio |
@@ -398,8 +398,8 @@ fastest of seven long rounds per column; one machine):
 On 2026-10-14, after the `isDirective` fix below, the arm reads 1.41x to 1.54x every span and 1.36x
 to 1.45x on ordinary code (three runs, the slice-paired method), in line with this table.
 
-**Against the dispatcher Lattice ships.** The table above times the arm's own copy of the
-dispatcher. Lattice renders with `lib/core/inline-code-directives.js`, so the arm times that too:
+**Against the dispatcher Feybon ships.** The table above times the arm's own copy of the
+dispatcher. Feybon renders with `lib/core/inline-code-directives.js`, so the arm times that too:
 the escape, then `dispatches` ("does any kind render this?"). That is the decision, not the render;
 the markdown-it path then calls `renderHtml`, which builds the result. Run 2026-10-14 on Node 22 in
 a cloud sandbox, so the absolute figures are about half what a laptop gives:
@@ -495,7 +495,7 @@ And the grammar's own time depends on what V8 has already seen: a pill parses in
 fresh process and about 280 ns in one that has also parsed lists and failed spans. The table is
 the mixed, realistic figure.
 
-**Whole files, against real tokenizers.** Lattice's CSS, HTML and Markdown grammars
+**Whole files, against real tokenizers.** Feybon's CSS, HTML and Markdown grammars
 (`tools/parser-bakeoff/languages-grammars.mjs`) beside the tokenizer layer of each real parser,
 over every tracked file of each type. This is the like-for-like race: both sides tokenize and
 neither builds a tree. Run 2026-10-07 on Node 22 in a cloud sandbox, so the absolute figures are
@@ -564,7 +564,7 @@ refuses, a repeat, a missing positional), or the span does not parse at all, the
 fail: the full bind never recovers from one bad item. `read` still takes the full path then, to word
 the error. `slot.tryRead(text)` is `read` for a caller that needs only the value: the same success,
 or null, and on a refusal the walk is certain of it stops there and words nothing. One call, no
-state kept between calls. Lattice's pill check uses it on every brace span in inline code: most of
+state kept between calls. Feybon's pill check uses it on every brace span in inline code: most of
 those are someone else's braces (`{2, 82}`, a chart point), and wording each refusal cost 1.8 µs.
 `schema.test.ts` holds `tryRead` equal to `read`'s success, or null exactly where `read` fails, on
 every span of its pool. `tryRead` is experimental, like the grammar engine.
@@ -602,15 +602,15 @@ other takes the full bind: the results are the same and the saving is lost.
 `@laticent/segno/values` — `readNumber`, `malformedNumber` and `readTime` alone, a few KB against the full library's
 80, for a consumer that only reads values and cannot tree-shake a CommonJS `require`; and
 `@laticent/segno/read` — `parse`, the schema builders and the types without the grammar compiler
-(10KB gzipped against 23KB), which Lattice's `lib/` takes so its live lint does not carry the
+(10KB gzipped against 23KB), which Feybon's `lib/` takes so its live lint does not carry the
 whole engine onto the Studio's startup path. `npm run check:segno` (in `docs/`)
 typechecks the library alone with no DOM and no Node types, which is the mechanical proof it stands
 alone. Tests: `cd docs && npx vitest run src/lib/segno` (fuzzing against a brute-force recognizer and
-against Lattice's number and time readers, and metamorphic tests of the notation's promises).
+against Feybon's number and time readers, and metamorphic tests of the notation's promises).
 `npm run mutate:segno` injects 77 defects one at a time and fails if the suite misses any; it takes
 about fifteen minutes and is not a CI gate.
 
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

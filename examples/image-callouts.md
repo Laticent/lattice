@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · callouts on a picture"
+header: "Feybon · callouts on a picture"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -21,7 +21,7 @@ A screenshot, a view or a face carries more than one thing worth naming. `@callo
 
 ## Three controls run the whole Studio.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
 `@callout{[{Compose or Source, x=10.3, y=8.4}, {Present, x=82.9, y=3}, {The live preview, x=49.4-98.6, y=29-73, detail="Every keystroke redraws the slide."}]}`
 
@@ -31,7 +31,7 @@ A screenshot, a view or a face carries more than one thing worth naming. `@callo
 
 ## The preview redraws on every keystroke.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
 `@callout{[{The live preview, x=49.4-98.6, y=29-73, spotlight}, {Slide strip, x=48.8-98.6, y=92-96, spotlight}], style=chip}`
 

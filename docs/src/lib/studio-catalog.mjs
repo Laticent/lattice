@@ -1,7 +1,7 @@
 // The Studio's layout catalog payload — ONE builder, two consumers.
 //
 // Built at BUILD TIME from the committed machine manifest (`dist/docs/layouts.json`)
-// and trimmed to what the Studio actually needs: the insert palette, the Lattice primer,
+// and trimmed to what the Studio actually needs: the insert palette, the Feybon primer,
 // the reader-lens suggester, and the per-slide drawer's validity data.
 //
 // WHY IT IS A MODULE AND NOT INLINE IN studio.astro (2026-08-17 loading audit §5, §9.3):
@@ -84,7 +84,7 @@ export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 				...(Array.isArray(c.related) && c.related.length
 					? { related: c.related.filter((r) => r?.name).map((r) => ({ name: String(r.name), when: String(r.when || '') })) }
 					: {}),
-				// The Lattice primer (mastro-knowledge.js `layoutBlock`) reads `summary`,
+				// The Feybon primer (mastro-knowledge.js `layoutBlock`) reads `summary`,
 				// `slots`, `capacity` and `variantSkeletons`. `slots` needs reshaping:
 				// layouts.json keys it by slot name, the primer walks an array.
 				summary: c.description || '',

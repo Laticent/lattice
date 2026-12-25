@@ -114,7 +114,7 @@ code restructuring on top would inflate review surface unnecessarily.
    bundler.
 4. Move `chart-family.js` → `lib/core/chart-family.js`. Shrink to
    dispatch + shared helpers. Require per-layout transforms.
-5. Update `marp.config.js` + `lattice-emulator.js` require paths.
+5. Update `marp.config.js` + `feybon-emulator.js` require paths.
 6. Run `npm test` + per-layout integration tests.
 7. Render all 7 chart layout galleries. Pixel-diff against
    pre-refactor — must be byte-equivalent (or pixel-clean with metadata

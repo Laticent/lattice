@@ -49,7 +49,7 @@ export function bindPresentMedia(
 			}
 		}
 		try {
-			if (Metadata) ms.metadata = new Metadata({ title: title || 'Presentation', artist: 'Lattice' });
+			if (Metadata) ms.metadata = new Metadata({ title: title || 'Presentation', artist: 'Feybon' });
 		} catch {
 			/* best-effort */
 		}

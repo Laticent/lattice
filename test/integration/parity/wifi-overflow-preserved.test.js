@@ -46,7 +46,7 @@ const FITTING = `<!-- @meta{layout=wifi} -->
 
 ## Join the room.
 
-- Lattice-Demo \`ssid\`
+- Feybon-Demo \`ssid\`
 - specimen2026 \`password\`
 - WPA2 \`security\`
 `;

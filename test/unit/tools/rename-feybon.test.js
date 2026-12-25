@@ -222,6 +222,7 @@ test('the double-t prefix, the camelCase globals and npx with the bare command t
       `#${LAT}t-rail, .${LAT}t-cc-line, url(#${LAT}t-a11y-tex-1), /\\b${LAT}t-idle\\b/; window.__${LAT}LinkOpen = __${LAT}CopyTimer;`,
       `run \`npx ${OLD} deck.md\` or \`npx ${LAT} deck.md\`; \`npx @laticent/${OLD}\` is the same; npx ${OLD}`,
       `flatt-x, battle-1, a __later call, __${LAT}e, latte-art`,
+      `'npm i\\nnpx ${OLD} a.md'`,
     ].join('\n'),
   );
   assert.equal(
@@ -230,6 +231,7 @@ test('the double-t prefix, the camelCase globals and npx with the bare command t
       '#fey-rail, .fey-cc-line, url(#fey-a11y-tex-1), /\\bfey-idle\\b/; window.__feyLinkOpen = __feyCopyTimer;',
       'run `npx @laticent/feybon deck.md` or `npx @laticent/feybon deck.md`; `npx @laticent/feybon` is the same; npx @laticent/feybon',
       `flatt-x, battle-1, a __later call, __${LAT}e, latte-art`,
+      "'npm i\\nnpx @laticent/feybon a.md'",
     ].join('\n'),
   );
 });
@@ -238,6 +240,7 @@ test('the repository family stays: retired Pages URLs, the earlier owner, and th
   const kept = [
     `https://laticent.github.io/${OLD}/guide/ and https://github.com/SlideWright/${OLD}`,
     `git clone https://github.com/Laticent/${OLD}.git\ncd ${OLD}`,
+    `'HTTP-Referer': 'https://${OLD}.dev', and docs.${OLD}.dev`,
   ].join('\n');
   assert.equal(await renamed(kept), kept);
   assert.equal(await renamed(`cd ${OLD}/docs; cd ${OLD}-docs-x`), 'cd feybon/docs; cd feybon-docs-x');
@@ -250,6 +253,7 @@ test('the repository name stays in its regex-escaped and API-field forms, and th
     `assert.match(s, /not Laticent\\/${OLD}/); /\\(https:\\/\\/${OLD}\\.style\\/x\\)/; /laticent\\.github\\.io\\/${OLD}/`,
     `{ owner: 'Laticent', repo: '${OLD}', pullNumber: 1 }; { "repo": "${OLD}" }`,
     `linksTo('https://github.com/Laticent/${OLD}/tree/fix/x', '${OLD}', 'fix/x')`,
+    `new RegExp(\`\${d} https://${OLD}\\\\.style(?: |;|$)\`)`,
   ].join('\n');
   assert.equal(await renamed(kept, 'x.js'), kept);
   assert.equal(

@@ -18,7 +18,7 @@ const {
 	prunePlayerFontFaces,
 	normalizeFamily,
 } = require('../../../lib/export/html-player.js');
-const { READ_ALONG_VERSION, parseEnvelope } = require('../../../lib/core/lattice-doc.js');
+const { READ_ALONG_VERSION, parseEnvelope } = require('../../../lib/core/feybon-doc.js');
 
 // `minifyCss` moved to the pure player-core (ESM) when the assembler was extracted
 // (2026-07-08-studio-html-player-export.md, P1). Loaded via dynamic import before the
@@ -41,7 +41,7 @@ test.before(async () => {
 test('minifyCss never collapses a descendant combinator into a compound', () => {
 	// Whitespace to the LEFT of a `:` is a descendant combinator wherever the colon opens a
 	// pseudo, and tightening it re-means the selector into a compound that can never match —
-	// silently, because the output is still valid CSS. 59 rules in dist/lattice.css were
+	// silently, because the output is still valid CSS. 59 rules in dist/feybon.css were
 	// re-meant this way, so they did not apply in ANY exported player: the code/pre chip
 	// inside a section, list styling on cards-grid / cards-stack / closing, and the
 	// split-panel chrome ink, which is how a `watermark` slide's running header ended up
@@ -105,12 +105,12 @@ test('themeDualMode splits a light base + a dark override, FLATTENING var() indi
 	assert.match(attrRule, /--code:var\(--accent\)/, 'a var() pointing at a same-block dark token is KEPT (resolves within the dark block)');
 	// The tokens are set on :root AND directly on the slide sections (belt-and-suspenders
 	// for an engine that repaints :root but doesn't re-propagate to deep section subtrees).
-	assert.match(attrRule, /:root\[data-lp-scheme=dark\],:root\[data-lp-scheme=dark\] section\[data-lattice-slide\]:not\(\.dark\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\):not\(\.print\)\{/, 'the dark tokens are set on :root AND directly on every UNPINNED slide section');
+	assert.match(attrRule, /:root\[data-lp-scheme=dark\],:root\[data-lp-scheme=dark\] section\[data-feybon-slide\]:not\(\.dark\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\):not\(\.print\)\{/, 'the dark tokens are set on :root AND directly on every UNPINNED slide section');
 	// The @media block is the SYSTEM-scheme rule (a deck exported with the author's
 	// 'system' choice follows the receiver's OS). It keys on =system — NOT :not([=light]) —
 	// so a pinned light/dark export is never touched by the receiver's OS. Note the space
 	// after @media for old parsers.
-	assert.match(darkBlock, /@media \(prefers-color-scheme:dark\)\{:root\[data-lp-scheme=system\],:root\[data-lp-scheme=system\] section\[data-lattice-slide\]:not\(\.dark\)[^{]*\{--bg:#001D33/);
+	assert.match(darkBlock, /@media \(prefers-color-scheme:dark\)\{:root\[data-lp-scheme=system\],:root\[data-lp-scheme=system\] section\[data-feybon-slide\]:not\(\.dark\)[^{]*\{--bg:#001D33/);
 });
 
 test('themeDualMode flattens a MULTI-HOP var chain to a literal (no residual cross-block indirection)', () => {
@@ -181,11 +181,11 @@ test('themeDualMode flattens against `:root` ONLY — a layout-scoped decl never
 // `lint:deck` warns about that spelling, which is a fair reason to call the case rare and no
 // reason at all to describe it wrongly — twice.
 const restoreSel = (pin) => {
-	if (pin === '.print') return `section[data-lattice-slide]${pin}`;
+	if (pin === '.print') return `section[data-feybon-slide]${pin}`;
 	const carve = pin === '.light'
 		? ':not(.title):not(.closing)'
 		: ':not(.title):not(.closing):not(.divider)';
-	return `section[data-lattice-slide]${pin}${carve}`;
+	return `section[data-feybon-slide]${pin}${carve}`;
 };
 
 test('hoistInlineLightDark collapses an inline style to its light arm and re-applies the dark one', () => {
@@ -203,7 +203,7 @@ test('hoistInlineLightDark collapses an inline style to its light arm and re-app
 	assert.match(css, /:root\[data-lp-scheme=dark\] \.lp-sd-0\{stop-color:color-mix\(in oklab, var\(--h\) var\(--top-d\), black\)!important\}/);
 	// Every scope the token block carries: the viewer's choice, a pinned-dark slide in ANY
 	// scheme, the no-JS system fallback, and the restore for a slide pinned light or to print.
-	assert.match(css, /section\[data-lattice-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\) \.lp-sd-0\{/);
+	assert.match(css, /section\[data-feybon-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\) \.lp-sd-0\{/);
 	assert.match(css, /@media \(prefers-color-scheme:dark\)\{:root\[data-lp-scheme=system\] \.lp-sd-0\{/);
 	for (const pin of ['.light', '.color-light', '.print']) {
 		assert.ok(
@@ -239,7 +239,7 @@ test('hoistInlineLightDark dedupes identical pairs onto one class', () => {
 // `background-image` kept light and lost dark with nothing to restore it.
 
 // The chart-finish rules repaint through light-dark(), so every one the deck cannot use would
-// be copied into #lattice-dual-mode once per scheme scope. They go first, and nothing else moves.
+// be copied into #feybon-dual-mode once per scheme scope. They go first, and nothing else moves.
 test('dropUnusedMarksRules cuts the finish rules the deck cannot use, byte for byte', () => {
 	const css = [
 		'/* c */ .a{x:1}',
@@ -420,9 +420,9 @@ test('hoistRuleLightDark splices a slide pin INTO a section-subject selector, no
 		darkBlock,
 		new RegExp(
 			[
-				String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\)\.title\.spectrum::before`,
-				String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\)\.title:not\(\.cover-light\)\.title\.spectrum::before`,
-				String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\)\.closing:not\(\.cover-light\)\.title\.spectrum::before\{`,
+				String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\)\.title\.spectrum::before`,
+				String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\)\.title:not\(\.cover-light\)\.title\.spectrum::before`,
+				String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\)\.closing:not\(\.cover-light\)\.title\.spectrum::before\{`,
 			].join(','),
 		),
 		'the pin is spliced into EVERY arm, not just the last — a comma list carries no suffix',
@@ -435,9 +435,9 @@ test('hoistRuleLightDark splices a slide pin INTO a section-subject selector, no
 		descendant,
 		new RegExp(
 			[
-				String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\) \.card`,
-				String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\)\.title:not\(\.cover-light\) \.card`,
-				String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\)\.closing:not\(\.cover-light\) \.card\{`,
+				String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\) \.card`,
+				String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\)\.title:not\(\.cover-light\) \.card`,
+				String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\)\.closing:not\(\.cover-light\) \.card\{`,
 			].join(','),
 		),
 		'the descendant form reaches every arm',
@@ -537,8 +537,8 @@ test('the color-system logo rules reach ONLY slides whose ground follows the OS'
 	// no bookend, swept across all six OS-by-toggle cells. A matrix is only as wide as the deck
 	// under it, which is why this arm asks the matcher about the classes that deck lacked.
 	const { darkBlock } = themeDualMode(':root{--bg:light-dark(#FFFFFF,#001D33)}');
-	const sel = darkBlock.match(/:root\[data-lp-scheme=dark\] (section\[data-lattice-slide\]\.color-system[^{]*)\{/)[1];
-	const { document } = new JSDOM('<section data-lattice-slide="1"></section>').window;
+	const sel = darkBlock.match(/:root\[data-lp-scheme=dark\] (section\[data-feybon-slide\]\.color-system[^{]*)\{/)[1];
+	const { document } = new JSDOM('<section data-feybon-slide="1"></section>').window;
 	const el = document.querySelector('section');
 	const reaches = (classes) => { el.className = classes.join(' '); return el.matches(sel); };
 
@@ -585,14 +585,14 @@ test('every ALWAYS_DARK `unless` is single-class and space-free', () => {
 	// The recovery regex assumes `.title` leads the block. Reordering ALWAYS_DARK is harmless
 	// and would make this return null, so it says so rather than dying on a bare null deref —
 	// a test whose failure names nothing costs the next reader the same hour twice.
-	const found = darkBlock.match(/\}(section\[data-lattice-slide\]\.title[^{]*)\{/);
+	const found = darkBlock.match(/\}(section\[data-feybon-slide\]\.title[^{]*)\{/);
 	assert.ok(found,
 		'could not find the unconditional always-dark block by its leading `.title` arm — if '
 		+ 'ALWAYS_DARK was reordered this regex needs updating, not the source');
 	const arms = found[1].split(',');
 	assert.ok(arms.length >= 2, `expected several always-dark arms, got ${arms.length}`);
 	for (const arm of arms) {
-		const unless = arm.replace(/^section\[data-lattice-slide\]\.[a-z-]+/, '').replace(':not(.print)', '');
+		const unless = arm.replace(/^section\[data-feybon-slide\]\.[a-z-]+/, '').replace(':not(.print)', '');
 		assert.match(unless, /^(:not\(\.[a-zA-Z0-9_-]+\))*$/,
 			`an ALWAYS_DARK \`unless\` must be a chain of single-class, space-free :not() — got '${unless}' in '${arm}'`);
 	}
@@ -608,14 +608,14 @@ test('the color-system rules carry a light-scheme RESET, not just a dark arm', (
 	// is #2149's shape.
 	const { darkBlock } = themeDualMode(':root{--bg:light-dark(#FFFFFF,#001D33)}');
 	assert.match(darkBlock,
-		/:root\[data-lp-scheme=light\] section\[data-lattice-slide\]\.color-system[^{]*\{--deck-logo-filter:initial;--deck-logo-opacity:initial\}/,
+		/:root\[data-lp-scheme=light\] section\[data-feybon-slide\]\.color-system[^{]*\{--deck-logo-filter:initial;--deck-logo-opacity:initial\}/,
 		'a viewer who picks light must get the light mark even on a dark OS');
 	// And the dark arms, so the pair is pinned together rather than one side at a time.
 	assert.match(darkBlock,
-		/:root\[data-lp-scheme=dark\] section\[data-lattice-slide\]\.color-system[^{]*\{--deck-logo-filter:var\(--deck-logo-filter-inverse\)/,
+		/:root\[data-lp-scheme=dark\] section\[data-feybon-slide\]\.color-system[^{]*\{--deck-logo-filter:var\(--deck-logo-filter-inverse\)/,
 		'a viewer who picks dark must get the inverse mark even on a light OS');
 	assert.match(darkBlock,
-		/@media \(prefers-color-scheme:dark\)\{:root\[data-lp-scheme=system\] section\[data-lattice-slide\]\.color-system[^{]*\{--deck-logo-filter:var\(--deck-logo-filter-inverse\)/,
+		/@media \(prefers-color-scheme:dark\)\{:root\[data-lp-scheme=system\] section\[data-feybon-slide\]\.color-system[^{]*\{--deck-logo-filter:var\(--deck-logo-filter-inverse\)/,
 		'a viewer who defers follows the OS');
 });
 
@@ -625,8 +625,8 @@ test('the unconditional dark block mirrors the engine force-dark set WHOLE', () 
 	// copied the two bookends and dropped the divider, so a divider kept the 1.61:1 ink the
 	// block exists to fix — measured on a real --player export, default scheme.
 	const { darkBlock } = themeDualMode(':root{--bg:light-dark(#FFFFFF,#001D33)}');
-	const sel = darkBlock.match(/\}(section\[data-lattice-slide\]\.title[^{]*)\{/)[1];
-	const { document } = new JSDOM('<section data-lattice-slide="1"></section>').window;
+	const sel = darkBlock.match(/\}(section\[data-feybon-slide\]\.title[^{]*)\{/)[1];
+	const { document } = new JSDOM('<section data-feybon-slide="1"></section>').window;
 	const el = document.querySelector('section');
 	const reaches = (classes) => { el.className = classes.join(' '); return el.matches(sel); };
 
@@ -651,8 +651,8 @@ test('a BOOKEND keeps the dark canvas even when it is also pinned light', () => 
 	// already asserted above and still shipped the defect; what matters is which slides the
 	// rule reaches, and the browser's own matcher is the only honest judge of that.
 	const { darkBlock } = themeDualMode(':root{--bg:light-dark(#FFFFFF,#001D33)}');
-	const sel = darkBlock.match(/^(section\[data-lattice-slide\][^{]*)\{/)[1];
-	const { document } = new JSDOM('<section data-lattice-slide="1"></section>').window;
+	const sel = darkBlock.match(/^(section\[data-feybon-slide\][^{]*)\{/)[1];
+	const { document } = new JSDOM('<section data-feybon-slide="1"></section>').window;
 	const el = document.querySelector('section');
 	const reaches = (classes) => { el.className = classes.join(' '); return el.matches(sel); };
 
@@ -671,22 +671,22 @@ test('a LIGHT COVER (`cover-light`) is never forced dark, and is restored to lig
 	// bookend rule; the player must too, or a light cover takes the dark token block (dark ground,
 	// on-light ink). Asserted with the browser's matcher, as the bookend test above is.
 	const { darkBlock } = themeDualMode(':root{--bg:light-dark(#FFFFFF,#001D33)}');
-	const { document } = new JSDOM('<section data-lattice-slide="1"></section>').window;
+	const { document } = new JSDOM('<section data-feybon-slide="1"></section>').window;
 	const el = document.querySelector('section');
 	const ruleSel = (re) => darkBlock.match(re)[1];
 	const reaches = (sel, classes) => { el.className = classes.join(' '); return el.matches(sel); };
 	// The unconditional always-dark block (light scheme too).
-	const alwaysDark = ruleSel(/\}(section\[data-lattice-slide\]\.title[^{]*)\{/);
+	const alwaysDark = ruleSel(/\}(section\[data-feybon-slide\]\.title[^{]*)\{/);
 	assert.ok(reaches(alwaysDark, ['title']), 'a plain title is still a dark panel');
 	assert.ok(!reaches(alwaysDark, ['title', 'cover-light']), 'a light title cover is not forced dark');
 	assert.ok(!reaches(alwaysDark, ['closing', 'cover-light']), 'a light closing cover is not forced dark');
 	assert.ok(reaches(alwaysDark, ['title', 'light']), '`title light` keeps its meaning: still a dark panel');
 	// The pinned-dark block (a `.dark` slide, or every slide of a deck-wide dark deck).
-	const darkSlide = ruleSel(/^(section\[data-lattice-slide\][^{]*)\{/);
+	const darkSlide = ruleSel(/^(section\[data-feybon-slide\][^{]*)\{/);
 	assert.ok(reaches(darkSlide, ['dark', 'title']), 'a dark title stays dark');
 	assert.ok(!reaches(darkSlide, ['dark', 'title', 'cover-light']), 'a dark-deck light cover is not dark');
 	// The dark scheme: the blanket rule skips it and the restore gives it the light values.
-	const restore = darkBlock.match(/(:root\[data-lp-scheme=dark\] section\[data-lattice-slide\]\.light[^{]*)\{--bg:#FFFFFF;\}/)[1];
+	const restore = darkBlock.match(/(:root\[data-lp-scheme=dark\] section\[data-feybon-slide\]\.light[^{]*)\{--bg:#FFFFFF;\}/)[1];
 	const inScheme = (sel, classes) => sel.split(',').some((arm) => reaches(arm.replace(/^:root\[data-lp-scheme=dark\] /, ''), classes));
 	assert.ok(inScheme(restore, ['title', 'cover-light']), 'a light cover is restored to light when the viewer picks dark');
 	assert.ok(inScheme(restore, ['closing', 'cover-light']), 'and so is the closing');
@@ -695,7 +695,7 @@ test('a LIGHT COVER (`cover-light`) is never forced dark, and is restored to lig
 });
 
 test('themeDualMode honors a slide-level color-scheme PIN in both player schemes', () => {
-	// `light-dark()` resolves against the ELEMENT's color-scheme, and Lattice pins that per
+	// `light-dark()` resolves against the ELEMENT's color-scheme, and Feybon pins that per
 	// slide: `section.dark` (a `_class: dark` slide — and EVERY slide of a `color-mode: dark`
 	// deck) is dark, `.light`/`.color-light` are light, `.print` carries its own band.
 	// Collapsing light-dark() away erased those pins, so a viewer toggling a dark-authored
@@ -710,9 +710,9 @@ test('themeDualMode honors a slide-level color-scheme PIN in both player schemes
 		new RegExp(
 			'^' +
 				[
-					String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\)`,
-					String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\)\.title:not\(\.cover-light\)`,
-					String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\)\.closing:not\(\.cover-light\)\{--bg:#001D33;`,
+					String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\)`,
+					String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\)\.title:not\(\.cover-light\)`,
+					String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\)\.closing:not\(\.cover-light\)\{--bg:#001D33;`,
 				].join(','),
 		),
 		'a .dark slide carries the dark values in EVERY player scheme, on all three arms',
@@ -745,7 +745,7 @@ test('themeDualMode honors a slide-level color-scheme PIN in both player schemes
 	// checks the text, and the text was already right once while the behavior was wrong.
 
 	// The blanket dark rule skips every pinned section, so a pin is never overridden…
-	assert.match(darkBlock, /section\[data-lattice-slide\]:not\(\.dark\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\):not\(\.print\)/, 'the blanket dark rule applies only to UNPINNED sections');
+	assert.match(darkBlock, /section\[data-feybon-slide\]:not\(\.dark\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\):not\(\.print\)/, 'the blanket dark rule applies only to UNPINNED sections');
 	// …and a light-pinned section is restored to the LIGHT literals when the player is dark.
 	// These carry `:not(.print)` for the same reason the `.dark` rule above does: a slide can
 	// hold BOTH classes (a `color-mode: print` deck with a `_class: … light` slide renders
@@ -754,7 +754,7 @@ test('themeDualMode honors a slide-level color-scheme PIN in both player schemes
 	// dark silently replaced the B&W-safe print band with the theme's light colors.
 	assert.match(
 		darkBlock,
-		/:root\[data-lp-scheme=dark\] section\[data-lattice-slide\]\.light:not\(\.title\):not\(\.closing\):not\(\.print\),:root\[data-lp-scheme=dark\] section\[data-lattice-slide\]\.color-light:not\(\.title\):not\(\.closing\):not\(\.divider\):not\(\.print\),:root\[data-lp-scheme=dark\] section\[data-lattice-slide\]\.cover-light:not\(\.divider\):not\(\.print\)\{--bg:#FFFFFF;\}/,
+		/:root\[data-lp-scheme=dark\] section\[data-feybon-slide\]\.light:not\(\.title\):not\(\.closing\):not\(\.print\),:root\[data-lp-scheme=dark\] section\[data-feybon-slide\]\.color-light:not\(\.title\):not\(\.closing\):not\(\.divider\):not\(\.print\),:root\[data-lp-scheme=dark\] section\[data-feybon-slide\]\.cover-light:not\(\.divider\):not\(\.print\)\{--bg:#FFFFFF;\}/,
 		'a light-pinned slide keeps light values while the player is dark, without overriding the print band',
 	);
 	// `.print` gets no restore rule of its own: `section.print` already remaps the whole band
@@ -824,11 +824,11 @@ test('themeDualMode reads DERIVED tokens from :root only — a layout-local one 
 	// `--fs-*` scale on size classes. Scanning the WHOLE sheet lifted those onto every slide
 	// at (0,7,1), outranking the rules they were read from: `_class: card-lift-off` got the card-lift-on
 	// card's shadow back, and a pill border recolored to a categorical mark. Measured on
-	// dist/lattice.css + palettes/indaco/indaco.css, 281 of 435 candidate tokens were affected.
+	// dist/feybon.css + palettes/indaco/indaco.css, 281 of 435 candidate tokens were affected.
 	const css = [
 		':root{--text-heading:light-dark(#0A1628,#FFFFFF);--on-cat-pale:var(--text-heading)}',
 		'section.card-lift-on{--elevation-card:var(--text-heading)}',
-		':root[data-lattice-view="fluid"] .lattice-bg{--bg-local:var(--text-heading)}',
+		':root[data-feybon-view="fluid"] .feybon-bg{--bg-local:var(--text-heading)}',
 	].join('');
 	const { darkBlock } = themeDualMode(css);
 	assert.match(darkBlock, /--on-cat-pale:var\(--text-heading\)/, 'the :root-declared derived token still comes along');
@@ -858,7 +858,7 @@ test('themeDualMode takes the LAST declaration of a derived token, as the cascad
 });
 
 // The self-contained .html PLAYER assembler (lib/export/html-player.js) — P2 slice 3
-// of 2026-07-07-html-lattice-player.md. These pin the §Security v1 gate: the shipped
+// of 2026-07-07-html-feybon-player.md. These pin the §Security v1 gate: the shipped
 // file is offline (no file://), the slide DOM is sanitized, the ONE player script is
 // covered by a sha256 CSP, and the verbatim source round-trips.
 
@@ -874,13 +874,13 @@ const source = '---\npalette: indaco\n---\n\n# Deck\n\nA `code` span and a <!-- 
 // a file:// image), and an authoring inline <script> (should be stripped).
 const docHtml = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Deck</title>
-<style id="lattice-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
+<style id="feybon-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
 <link rel="stylesheet" href="file:///nonexistent/katex.min.css">
-<style>section[data-lattice-slide]{color:red}@font-face{font-family:Playfair;src:url('fonts/playfair-400.woff2')}</style>
+<style>section[data-feybon-slide]{color:red}@font-face{font-family:Playfair;src:url('fonts/playfair-400.woff2')}</style>
 </head><body>
-<section data-lattice-slide="1" id="1" class="title"><h1>Deck</h1><p>Intro paragraph.</p>
+<section data-feybon-slide="1" id="1" class="title"><h1>Deck</h1><p>Intro paragraph.</p>
 <img src="${imgUrl}"><img src="x" onerror="steal(localStorage.k)"></section>
-<section data-lattice-slide="2" id="2" class="content"><h2>Second</h2><ul><li>a<ul><li>nested</li></ul></li></ul></section>
+<section data-feybon-slide="2" id="2" class="content"><h2>Second</h2><ul><li>a<ul><li>nested</li></ul></li></ul></section>
 <script>/* overflow watcher */ document.title='watched';</script>
 </body></html>`;
 
@@ -929,7 +929,7 @@ test('a deck-wide color-mode ships no no-JS moon; other decks do', async () => {
 	];
 	for (const { where, outcome, css } of cases) {
 		test(`no live </style survives assembly from inside ${where} (HARD RULE #22)`, async () => {
-			const doc = docHtml.replace('<style>section[data-lattice-slide]{color:red}', `<style>${css}`);
+			const doc = docHtml.replace('<style>section[data-feybon-slide]{color:red}', `<style>${css}`);
 			const { html } = await buildPlayerHtml({ docHtml: doc, source, now: 0 });
 			// THE invariant: every `</style` in the output is an element closer and nothing
 			// more. An unescaped terminator inside a block adds one closer with no opener.
@@ -963,10 +963,10 @@ test('sanitizes the slide DOM — hostile onerror is stripped (the #616 gate)', 
 
 test('ships exactly ONE executable script + the non-exec envelope; watcher stripped', async () => {
 	const { html } = await buildPlayerHtml({ docHtml, source, now: 0 });
-	const execScripts = html.match(/<script(?![^>]*type="application\/lattice\+json")[^>]*>/gi) || [];
+	const execScripts = html.match(/<script(?![^>]*type="application\/feybon\+json")[^>]*>/gi) || [];
 	assert.equal(execScripts.length, 1, 'only the single hashed player script may execute');
 	assert.doesNotMatch(html, /overflow watcher|watched/, 'the authoring watcher must be stripped');
-	assert.match(html, /<script type="application\/lattice\+json"/, 'the envelope node is present');
+	assert.match(html, /<script type="application\/feybon\+json"/, 'the envelope node is present');
 });
 
 test('the CSP sha256 actually covers the shipped player script (freeze-surviving)', async () => {
@@ -991,11 +991,11 @@ test('a scene deck injects the Anima bundle under the SAME sha256 CSP; a scene-l
 		JSON.stringify({ source: 'built', duration: 1000, hero: 0.5, elements: [{ id: 'a', shape: 'cone', motion: [{ verb: 'spin', axis: 'y', period: 1000 }] }] }),
 	).toString('base64');
 	const sceneDoc = docHtml.replace(
-		'<section data-lattice-slide="1" id="1" class="title"><h1>Deck</h1><p>Intro paragraph.</p>',
-		`<section data-lattice-slide="1" id="1" class="scene" data-scene-spec="${spec}"><div class="scene-figure"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="3"/></svg></div><p>Intro paragraph.</p>`,
+		'<section data-feybon-slide="1" id="1" class="title"><h1>Deck</h1><p>Intro paragraph.</p>',
+		`<section data-feybon-slide="1" id="1" class="scene" data-scene-spec="${spec}"><div class="scene-figure"><svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="3"/></svg></div><p>Intro paragraph.</p>`,
 	);
 	const { html } = await buildPlayerHtml({ docHtml: sceneDoc, source, now: 0 });
-	assert.match(html, /__latticeAnima/, 'the Anima bundle must be injected for a scene deck');
+	assert.match(html, /__feybonAnima/, 'the Anima bundle must be injected for a scene deck');
 	assert.match(html, /hydrateScenes\(document\)/, 'the hydrate call must be present');
 	const cspHash = (html.match(/script-src 'sha256-([^']+)'/) || [])[1];
 	const body = html.match(/<script>([\s\S]*?)<\/script>/i);
@@ -1004,7 +1004,7 @@ test('a scene deck injects the Anima bundle under the SAME sha256 CSP; a scene-l
 	assert.equal(actual, cspHash, 'CSP hash must cover the script WITH the Anima bundle appended');
 	// Byte-identity gate: a scene-LESS deck must NOT carry the backends.
 	const { html: plain } = await buildPlayerHtml({ docHtml, source, now: 0 });
-	assert.doesNotMatch(plain, /__latticeAnima/, 'a scene-less export must not ship the ~58 KB backends');
+	assert.doesNotMatch(plain, /__feybonAnima/, 'a scene-less export must not ship the ~58 KB backends');
 });
 
 test('a collage deck inlines the lightbox under the SAME sha256 CSP, stays ASCII; a deck without one is untouched', async () => {
@@ -1056,9 +1056,9 @@ test('a math-less deck drops the KaTeX file:// link entirely', async () => {
 
 test('a math deck whose KaTeX sheet is ALREADY inline keeps it, and gets the article overflow guard', async () => {
 	// The CLI document carries KaTeX inline since the moved-export fix (followups.d/2439): rules in
-	// `#lattice-katex`, faces as data: URIs in the font block — no link for the assembler to swap.
+	// `#feybon-katex`, faces as data: URIs in the font block — no link for the assembler to swap.
 	const mathDoc = docHtml
-		.replace(/<link rel="stylesheet" href="file:\/\/\/nonexistent\/katex\.min\.css">\n/, '<style id="lattice-katex">.katex{font:normal 1.21em KaTeX_Main}</style>\n')
+		.replace(/<link rel="stylesheet" href="file:\/\/\/nonexistent\/katex\.min\.css">\n/, '<style id="feybon-katex">.katex{font:normal 1.21em KaTeX_Main}</style>\n')
 		.replace('<p>Intro paragraph.</p>', '<p>Intro <span class="katex">x</span></p>');
 	const { html, report } = await buildPlayerHtml({ docHtml: mathDoc, source, now: 0 });
 	assert.equal(report.math, true);
@@ -1103,7 +1103,7 @@ test('the view-switcher tabs carry an icon + text label at tablet/desktop, icon-
 	// height — "fixed" by hiding the text below 560px and showing icon-only. (2) That
 	// regressed the OTHER way — the user wanted the label legible at every width, so
 	// the bar compacted (smaller font/icon/padding) instead of dropping the text, both
-	// surviving together. (3) On the real "Welcome to Lattice" seed deck at real phone
+	// surviving together. (3) On the real "Welcome to Feybon" seed deck at real phone
 	// width, that compacted icon+text bar crowded the notes/fullscreen/mode controls
 	// to within single-digit pixels of the viewport edge — visibly cramped, read as
 	// "cut off." Icon-only on phone (<560px) is the durable fix: the text is NEVER
@@ -1198,15 +1198,15 @@ test('the export carries NO light-dark() and ships an explicit dark-mode block (
 	// SHIPPED file must contain no light-dark() in its styles, and must carry the dark block.
 	// A fixture whose deck CSS carries light-dark() tokens the way a real theme does.
 	const themed = docHtml.replace(
-		'<style>section[data-lattice-slide]{color:red}@font-face{font-family:Playfair;src:url(\'fonts/playfair-400.woff2\')}</style>',
-		'<style>:root{--bg:light-dark(#FFFFFF, #001D33);--accent:light-dark(var(--brand,#4338ca), #82C8E5)}section[data-lattice-slide]{background:var(--bg)}</style>',
+		'<style>section[data-feybon-slide]{color:red}@font-face{font-family:Playfair;src:url(\'fonts/playfair-400.woff2\')}</style>',
+		'<style>:root{--bg:light-dark(#FFFFFF, #001D33);--accent:light-dark(var(--brand,#4338ca), #82C8E5)}section[data-feybon-slide]{background:var(--bg)}</style>',
 	);
 	const { html } = await buildPlayerHtml({ docHtml: themed, source, now: 0 });
 	// Strip the inlined <script> (its comments legitimately mention the function name).
 	const styleOnly = html.replace(/<script>[\s\S]*?<\/script>/gi, '');
 	assert.doesNotMatch(styleOnly, /light-dark\(/, 'no shipped CSS depends on the light-dark() function');
-	assert.match(html, /:root\[data-lp-scheme=dark\],:root\[data-lp-scheme=dark\] section\[data-lattice-slide\]:not\(\.dark\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\):not\(\.print\)\{--bg:#001D33;--accent:#82C8E5\}/, 'the manual-dark override carries the DARK arm on :root AND every UNPINNED slide section');
-	assert.match(html, /@media \(prefers-color-scheme:dark\)\{:root\[data-lp-scheme=system\],:root\[data-lp-scheme=system\] section\[data-lattice-slide\]:not\(\.dark\)[^{]*\{--bg:#001D33/, 'the system-scheme rule follows the OS (keyed on =system, so a pinned export is never touched), with a space after @media for old parsers');
+	assert.match(html, /:root\[data-lp-scheme=dark\],:root\[data-lp-scheme=dark\] section\[data-feybon-slide\]:not\(\.dark\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\):not\(\.print\)\{--bg:#001D33;--accent:#82C8E5\}/, 'the manual-dark override carries the DARK arm on :root AND every UNPINNED slide section');
+	assert.match(html, /@media \(prefers-color-scheme:dark\)\{:root\[data-lp-scheme=system\],:root\[data-lp-scheme=system\] section\[data-feybon-slide\]:not\(\.dark\)[^{]*\{--bg:#001D33/, 'the system-scheme rule follows the OS (keyed on =system, so a pinned export is never touched), with a space after @media for old parsers');
 	// The light base kept the LIGHT arm (nested var() fallback comma respected).
 	assert.match(html, /:root\{--bg:#FFFFFF;--accent:var\(--brand,#4338ca\)\}/, 'the base resolves each pair to its light arm, splitting on the TOP-LEVEL comma only');
 });
@@ -1299,7 +1299,7 @@ test('every player view frames the slide with the shared lift and hands the engi
 	// frame would flex-shrink to fit the stage — squishing the frame while the scaled section
 	// stays full height and overflows (clipped). flex:none keeps the height; the stage scrolls.
 	assert.match(views['read-slides frame'], /\.lp-frame\{flex:none;/, 'the frame does not shrink (the stage scrolls instead of squishing the slides)');
-	for (const re of [/\[data-lp-view=read-slides\] section\[data-lattice-slide\]\{[^}]*\}/, /html:not\(\.lp-js\) section\[data-lattice-slide\]\{[^}]*\}/, /\[data-lp-view=present\] \.lp-frame\.lp-active section\[data-lattice-slide\]\{[^}]*\}/]) {
+	for (const re of [/\[data-lp-view=read-slides\] section\[data-feybon-slide\]\{[^}]*\}/, /html:not\(\.lp-js\) section\[data-feybon-slide\]\{[^}]*\}/, /\[data-lp-view=present\] \.lp-frame\.lp-active section\[data-feybon-slide\]\{[^}]*\}/]) {
 		assert.doesNotMatch(rule(re), /border-radius|box-shadow|border:/, 'the scaled section keeps the engine\'s own corner and carries no frame chrome');
 	}
 });
@@ -1310,32 +1310,32 @@ test('the embedded faces are font-display:fallback, so a cold player never shows
 	// render" report, on an iPhone). The player's faces are data URIs already in the file.
 	const withFaces = docHtml.replace(
 		'<head>',
-		'<head><style id="lattice-embedded-fonts">@font-face{font-family:X;font-display:swap;src:url(data:font/woff2;base64,AA)}</style>',
+		'<head><style id="feybon-embedded-fonts">@font-face{font-family:X;font-display:swap;src:url(data:font/woff2;base64,AA)}</style>',
 	);
 	const { html } = await buildPlayerHtml({ docHtml: withFaces, source, now: 0 });
-	const block = html.match(/<style id="lattice-embedded-fonts">[\s\S]*?<\/style>/)?.[0] ?? '';
+	const block = html.match(/<style id="feybon-embedded-fonts">[\s\S]*?<\/style>/)?.[0] ?? '';
 	assert.match(block, /font-display:fallback/, 'the embedded faces use a short block period');
 	assert.doesNotMatch(block, /font-display:\s*swap/, 'no embedded face still swaps');
 });
 
 test('present mode ships a speaker-notes sheet reading the baked asides (P3d)', async () => {
-	// The player's docHtml carries a hidden aside.lattice-notes per slide (materialized
+	// The player's docHtml carries a hidden aside.feybon-notes per slide (materialized
 	// by the emulator). The sheet reads THAT — it creates no new note copy.
 	const withNote = docHtml.replace(
 		'<h1>Deck</h1>',
-		'<h1>Deck</h1><aside class="lattice-notes" hidden data-slide="1">Pause and breathe.</aside>',
+		'<h1>Deck</h1><aside class="feybon-notes" hidden data-slide="1">Pause and breathe.</aside>',
 	);
 	const { html } = await buildPlayerHtml({ docHtml: withNote, source, now: 0 });
 	assert.match(html, /id="lp-notes-btn"/, 'the notes toggle control is present');
 	assert.match(html, /id="lp-notes"/, 'the notes sheet shell is present');
-	assert.match(html, /aside\.lattice-notes/, 'the sheet reads the existing note aside (no new copy)');
+	assert.match(html, /aside\.feybon-notes/, 'the sheet reads the existing note aside (no new copy)');
 	assert.match(html, /toggleNotes/, 'the sheet has toggle wiring');
 	assert.match(html, /Pause and breathe\./, 'the note aside rides in the baked DOM');
 });
 
 test('the player ships the Marp-equivalent chrome CSS (pagination + notes hide + sr-only description), not just the CLI docHtml', async () => {
 	// Regression: the CLI's own docHtml bakes in a marpSystemCss block (pagination
-	// content:attr(), aside.lattice-notes{display:none}, .lattice-description sr-only) —
+	// content:attr(), aside.feybon-notes{display:none}, .feybon-description sr-only) —
 	// but the Studio's browser-built docHtml (share-export.ts's buildSelfContainedDoc)
 	// never included it. A Studio-exported deck carrying a `describe:` comment shipped
 	// its accessible-description <p> fully VISIBLE — an extra, unstyled paragraph
@@ -1344,9 +1344,9 @@ test('the player ships the Marp-equivalent chrome CSS (pagination + notes hide +
 	// this CSS in the ONE shared assembler (player-core.mjs's playerCss) closes the gap
 	// for every host, CLI included, instead of leaving the CLI's copy as the only one.
 	const { html } = await buildPlayerHtml({ docHtml, source, now: 0 });
-	assert.match(html, /section\[data-lattice-pagination\]::after\{content:attr\(data-lattice-pagination\)\}/, 'page numbers render even when the host docHtml carries no pagination CSS of its own');
-	assert.match(html, /aside\.lattice-notes,aside\.lattice-handout\{display:none!important\}/, 'speaker-note and handout asides stay hidden regardless of host docHtml');
-	assert.match(html, /\.lattice-description\{position:absolute!important/, 'the accessible description is sr-only, never a visible extra paragraph on the slide');
+	assert.match(html, /section\[data-feybon-pagination\]::after\{content:attr\(data-feybon-pagination\)\}/, 'page numbers render even when the host docHtml carries no pagination CSS of its own');
+	assert.match(html, /aside\.feybon-notes,aside\.feybon-handout\{display:none!important\}/, 'speaker-note and handout asides stay hidden regardless of host docHtml');
+	assert.match(html, /\.feybon-description\{position:absolute!important/, 'the accessible description is sr-only, never a visible extra paragraph on the slide');
 });
 
 test('present mode ships swipe, fullscreen, and flex-child viewport fill (P3c)', async () => {
@@ -1392,8 +1392,8 @@ test('slides keep display:flex in every view so vertical centering survives (no 
 	// on a real iPhone. Present must re-show the active slide as flex; read-slides + the
 	// no-JS floor must NOT re-assert block (they inherit base flex).
 	const { html } = await buildPlayerHtml({ docHtml, source, now: 0 });
-	assert.doesNotMatch(html, /\[data-lp-view=read-slides\] section\[data-lattice-slide\]\{[^}]*display:block/, 'read-slides never forces block (keeps base flex)');
-	assert.doesNotMatch(html, /html:not\(\.lp-js\) section\[data-lattice-slide\]\{[^}]*display:block/, 'the no-JS floor never forces block (keeps base flex)');
+	assert.doesNotMatch(html, /\[data-lp-view=read-slides\] section\[data-feybon-slide\]\{[^}]*display:block/, 'read-slides never forces block (keeps base flex)');
+	assert.doesNotMatch(html, /html:not\(\.lp-js\) section\[data-feybon-slide\]\{[^}]*display:block/, 'the no-JS floor never forces block (keeps base flex)');
 });
 
 test('read-slides + the no-JS floor scale each slide with a wrapped transform, never CSS zoom', async () => {
@@ -1412,9 +1412,9 @@ test('read-slides + the no-JS floor scale each slide with a wrapped transform, n
 	assert.doesNotMatch(html, /zoom:/, 'no view scales with CSS zoom (WebKit cqi/cqh collapse)');
 	assert.match(html, /class="lp-frame"/, 'every slide is wrapped in a sizeable .lp-frame');
 	assert.match(html, /\[data-lp-view=read-slides\] \.lp-frame\{flex:none;width:calc\(var\(--lp-cw,1280px\) \* var\(--lp-fit,\.28\)\)/, 'the frame carries the scaled footprint so the flex gap packs tight');
-	assert.match(html, /\[data-lp-view=read-slides\] section\[data-lattice-slide\]\{width:var\(--lp-cw,1280px\)!important;height:var\(--lp-ch,720px\)!important;transform:scale\(var\(--lp-fit,\.28\)\);transform-origin:0 0/, 'read-slides scales the native canvas with transform, not zoom');
+	assert.match(html, /\[data-lp-view=read-slides\] section\[data-feybon-slide\]\{width:var\(--lp-cw,1280px\)!important;height:var\(--lp-ch,720px\)!important;transform:scale\(var\(--lp-fit,\.28\)\);transform-origin:0 0/, 'read-slides scales the native canvas with transform, not zoom');
 	assert.match(html, /html:not\(\.lp-js\) \.lp-frame\{width:calc\(1280px \* var\(--lp-fit\)\)/, 'the no-JS floor frame also carries the scaled footprint');
-	assert.match(html, /html:not\(\.lp-js\) section\[data-lattice-slide\]\{width:1280px!important;height:720px!important;transform:scale\(var\(--lp-fit\)\)/, 'the no-JS floor scales with transform, not zoom');
+	assert.match(html, /html:not\(\.lp-js\) section\[data-feybon-slide\]\{width:1280px!important;height:720px!important;transform:scale\(var\(--lp-fit\)\)/, 'the no-JS floor scales with transform, not zoom');
 	assert.match(html, /function fitRead\(\)/, 'the script fits the read-slides miniatures fluidly to the column');
 	assert.match(html, /var frames=lpStage\?\[\]\.slice\.call\(lpStage\.querySelectorAll\(':scope > \.lp-frame'\)\)/, 'present toggles visibility on the frame wrapper, not the section');
 });
@@ -1436,10 +1436,10 @@ test('a non-default canvas reaches every sizing site in the player CSS (#1577)',
 	// Present frame + slide, read-slides frame + slide, and the no-JS floor: five sites, and a
 	// miss in any one of them is a differently-broken deck rather than a smaller bug.
 	assert.match(css, /\.lp-frame\.lp-active\{[^}]*width:calc\(var\(--lp-cw,3840px\) \* var\(--lp-fit-present/, 'present frame');
-	assert.match(css, /\.lp-frame\.lp-active section\[data-lattice-slide\]\{width:var\(--lp-cw,3840px\)!important;height:var\(--lp-ch,2160px\)!important/, 'present slide');
+	assert.match(css, /\.lp-frame\.lp-active section\[data-feybon-slide\]\{width:var\(--lp-cw,3840px\)!important;height:var\(--lp-ch,2160px\)!important/, 'present slide');
 	assert.match(css, /\[data-lp-view=read-slides\] \.lp-frame\{flex:none;width:calc\(var\(--lp-cw,3840px\) \*/, 'read-slides frame');
-	assert.match(css, /\[data-lp-view=read-slides\] section\[data-lattice-slide\]\{width:var\(--lp-cw,3840px\)!important;height:var\(--lp-ch,2160px\)!important/, 'read-slides slide');
-	assert.match(css, /html:not\(\.lp-js\) section\[data-lattice-slide\]\{width:3840px!important;height:2160px!important/, 'no-JS floor slide');
+	assert.match(css, /\[data-lp-view=read-slides\] section\[data-feybon-slide\]\{width:var\(--lp-cw,3840px\)!important;height:var\(--lp-ch,2160px\)!important/, 'read-slides slide');
+	assert.match(css, /html:not\(\.lp-js\) section\[data-feybon-slide\]\{width:3840px!important;height:2160px!important/, 'no-JS floor slide');
 	assert.doesNotMatch(css, /1280px!important/, 'no HD literal survives for a 4K deck');
 });
 
@@ -1574,8 +1574,8 @@ test('sanitizing at the section level also cleans the section element attributes
 	// Finding 2: an on* handler on the <section> itself must be stripped (outerHTML
 	// sanitize), not survive because only innerHTML was cleaned.
 	const evilSection = docHtml.replace(
-		'<section data-lattice-slide="1" id="1" class="title">',
-		'<section data-lattice-slide="1" id="1" class="title" onmouseover="steal()">',
+		'<section data-feybon-slide="1" id="1" class="title">',
+		'<section data-feybon-slide="1" id="1" class="title" onmouseover="steal()">',
 	);
 	const { html } = await buildPlayerHtml({ docHtml: evilSection, source, now: 0 });
 	assert.doesNotMatch(html, /onmouseover/i, 'a handler on the section element is stripped');
@@ -1591,11 +1591,11 @@ test('sanitizing at the section level also cleans the section element attributes
 test('the assembled player is byte-for-byte stable (frozen-artifact golden)', async () => {
 	const goldenDoc = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Golden</title>
-<style id="lattice-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
-<style>section[data-lattice-slide]{color:red}.unused-x{color:blue}</style>
+<style id="feybon-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
+<style>section[data-feybon-slide]{color:red}.unused-x{color:blue}</style>
 </head><body>
-<section data-lattice-slide="1" id="1" class="title"><h1>Golden deck</h1><aside class="lattice-notes" hidden data-slide="1">A note.</aside><p>Body.</p></section>
-<section data-lattice-slide="2" id="2" class="content"><h2>Two</h2><ul><li>a</li></ul></section>
+<section data-feybon-slide="1" id="1" class="title"><h1>Golden deck</h1><aside class="feybon-notes" hidden data-slide="1">A note.</aside><p>Body.</p></section>
+<section data-feybon-slide="2" id="2" class="content"><h2>Two</h2><ul><li>a</li></ul></section>
 </body></html>`;
 	const goldenSource = '---\npalette: indaco\n---\n\n# Golden deck\n\nBody.\n';
 	const { html } = await buildPlayerHtml({ docHtml: goldenDoc, source: goldenSource, title: 'Golden', now: 0, build: 'GOLDEN', playerVersion: 'GOLDEN' });
@@ -1711,7 +1711,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// prevent. `hasNotes` now gates the panel and the key as well as the button. Diffed
 	// before/after: THREE script lines move, plus the CSP `script-src` sha256, which is derived
 	// from the script text and so is forced by them. No markup, attribute or block order moved —
-	// this fixture's `aside.lattice-notes` means `hasNotes` is true here, so the gated branches
+	// this fixture's `aside.feybon-notes` means `hasNotes` is true here, so the gated branches
 	// contribute bytes, not behavior, to the golden.
 	// RE-BLESSED 2026-09-06: `playerCss` gained three `#lp-article .lp-roster` rules so a
 	// team-profile roster's portraits render at 1.9em in Read·Article instead of natural
@@ -1778,7 +1778,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// disabled — 16 of 16 slides still visible, #lp-stage display:flex. Visually a no-op:
 	// screenshots of all three views are pixel-identical to the pre-change build, and the
 	// default view is present, where the CSS already set #lp-doc to display:none.
-	// RE-BLESSED — the Read·Article's diagram sizing moved out of `lattice.css` and into this
+	// RE-BLESSED — the Read·Article's diagram sizing moved out of `feybon.css` and into this
 	// file. IN THIS GOLDEN exactly ONE thing moves: the string
 	// `#lp-article .lp-figure svg[aria-roledescription]{width:auto;max-width:100%}` enters the
 	// stylesheet. Nothing else — removing just that string from the assembled artifact
@@ -1794,7 +1794,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// binds follows from the aspect with no per-family rule. Keyed on `aria-roledescription`
 	// so it cannot reach a chart, which is token-driven and must keep filling its band.
 	// The rule sits HERE rather than in `mermaid.css` because the Studio's article pane ships
-	// no `lattice.css` at all, and because a kernel rule at (0,1,2) loses to the generic
+	// no `feybon.css` at all, and because a kernel rule at (0,1,2) loses to the generic
 	// `#lp-article .lp-figure svg` (1,1,1) above — which is what the reverted arm's
 	// `!important` was paying for. `mermaid.css` § THE RE-HOSTED FIGURE has the long form.
 	// Re-blessed for the DIAGRAM FLOOR (2026-09-24): a long Mermaid diagram (2:1 or more
@@ -1859,7 +1859,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// same way whatever wrote them. Diffed: exactly three lines move, two <section> tags and one
 	// <aside>, each the same attributes reordered; nothing else.
 	// Re-blessed for #1501: the slide and frame lists are rooted at the player's own #lp-stage
-	// (`:scope > .lp-frame`, `:scope > section[data-lattice-slide]`) instead of the document.
+	// (`:scope > .lp-frame`, `:scope > section[data-feybon-slide]`) instead of the document.
 	// Diffed before/after: the runtime script's two list declarations (and their comment) move,
 	// and the CSP `script-src` sha256 moves with them. No markup, CSS or block order moved.
 	// Re-blessed 2026-10-26 (#2904) on top of that: the Read view's font stacks (Outfit and Playfair) end in
@@ -1878,7 +1878,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// one rule per type set (`articleTypographyCss`), so the article follows the deck's set. CSS only. Rebased on
 	// the step cursor above, so the sha covers both.
 	// Re-blessed 2026-11-11 (the meta record, step 2, rebased on both above): the notes-hide rule also hides the new
-	// reader-note channel, `aside.lattice-notes,aside.lattice-reader{display:none!important}`. One CSS rule moved.
+	// reader-note channel, `aside.feybon-notes,aside.feybon-reader{display:none!important}`. One CSS rule moved.
 	// Re-blessed 2026-11-17 (#3259): the present stage measures a swipe from the press to the LAST pointermove,
 	// not to the pointerup's own point. Mobile Safari reported (0, 0) on every touch pointerup (iOS 26.5 simulator,
 	// platform suite run 44013499171), so a tap read as a drag to the page corner and could turn the slide. Script
@@ -1894,7 +1894,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// every other slide matches exactly the rules it matched before (pinned by the matcher tests
 	// in this file, which assert by `el.matches()`, not by text).
 	// Re-blessed 2026-11-20 (four notes, engineering/decisions/2026-11-20-four-notes.md): the reader note became the
-	// handout, so the notes-hide rule reads `aside.lattice-notes,aside.lattice-handout{display:none!important}`, and the
+	// handout, so the notes-hide rule reads `aside.feybon-notes,aside.feybon-handout{display:none!important}`, and the
 	// Read article gains one `.lp-handout` rule set, where each slide's handout now prints. CSS only.
 	// Re-blessed 2026-11-20 (#3304, the screen canvas): the JS-path frame and slide rules read the canvas from
 	// --lp-cw/--lp-ch/--lp-cwn with the export's canvas as the fallback, and fit()/fitRead() pick it with lpCanvas,
@@ -1902,7 +1902,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// For this HD golden the values are unchanged (1280x720); the no-JS floor's CSS is unchanged byte for byte.
 	// Merged again 2026-11-21 with the four notes (main): the screen canvas (#3304) on top, measured on the merged tree.
 	// Re-blessed 2026-11-29 (the symbols fallback, engineering/typography.md § The symbols fallback): the player chrome's and the
-	// Read article's font stacks name 'Lattice Symbols', 'Lattice Symbols Mono' and 'Noto Color Emoji' before the system fonts, and the
+	// Read article's font stacks name 'Feybon Symbols', 'Feybon Symbols Mono' and 'Noto Color Emoji' before the system fonts, and the
 	// article's code style names the mono twin. CSS text only; no markup or block order moves.
 	// Re-blessed 2026-12-02 (the value-word renames, plain-english-key-renames.md §5): the inlined engine CSS names the
 	// new classes (`typography-editorial`, `spectrum-thick`, `kpi.lead`, `data-img-composition="full-bleed"`, …). Selector
@@ -1933,7 +1933,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// shares (lib/core/link-open.mjs). A web link opens in a new tab with no opener or referrer for a middle, Ctrl, Cmd,
 	// Shift or Alt click too (a modified click was left to the browser), any other address opens nothing, and a slide
 	// link (#id) moves the deck to its slide. A click inside an address-less `<a>` nested in a link is the outer link's
-	// (`__latLinkOf`), and an https address must parse as a URL. Script text only, and the CSP hash with it; the
+	// (`__feyLinkOf`), and an https address must parse as a URL. Script text only, and the CSP hash with it; the
 	// golden fixture holds no link, so no markup or CSS moves. Recomputed when `linkHrefKind` was split into two
 	// nested helpers (the quality gate's complexity bound): the same answers, new script text. Recomputed 2026-12-20
 	// (checker review): a slide link's id is read as `linkHrefKind` reads the address (a tab, LF or CR deleted, the
@@ -1950,7 +1950,11 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// own source says `palette: indaco` where it used the retired key, and the player embeds the source. Neither moved
 	// the packer. The house curves (engineering/motion.md §3, 2026-12-23): the controls' fade runs on --ease-out's value and
 	// the progress line on --ease-in-out's (--ctl-ease-move). Recomputed 2026-12-23 for the merge with the deck-link script (#4352).
-	assert.equal(sha, '9665363141d9786a1e8843951b109aaeaa61f863aff7bb179986d7d25538c69b', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed for the product's new name (#4223, S0). Built from the pre-rename tree (3895f381) and from this one,
+	// then diffed with the old names mapped to the new: two lines differ. The base64 document envelope says
+	// `"format":"feybon","engine":"feybon"` (identical once decoded and mapped), and the CSP `script-src` sha256 follows the
+	// script text, which carries the renamed class and id prefixes. No markup, attribute, block order or behavior moved.
+	assert.equal(sha, '1aa164ba4f2373734ad7601de3dad67d42453fe881fd76e235eb1f6e6908412d', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {
@@ -1986,18 +1990,18 @@ test('minifyCss strips comments + whitespace but preserves strings, url(), calc,
 	assert.doesNotMatch(minifyCss('a{x:1}'), //, 'no U+E000 survives into the output');
 	assert.ok(!minifyCss('/* x */a{b:1}').includes(String.fromCodePoint(0xe000)), 'no sentinel leftover');
 	// Regression: an apostrophe INSIDE a comment must not be read as a string delimiter
-	// and swallow the following rule. (Protect-before-strip deleted half of lattice.css.)
+	// and swallow the following rule. (Protect-before-strip deleted half of feybon.css.)
 	assert.equal(minifyCss("/* it's */ .a{x:1} /* don't */ .b{y:2}"), '.a{x:1}.b{y:2}', 'comment apostrophes do not eat rules');
 	// And a `/*` inside a real string must NOT be stripped as a comment.
 	assert.equal(minifyCss('a::before{content:"/* not a comment */"}'), 'a::before{content:"/* not a comment */"}', 'comment-like string literal survives');
 });
 
-test('minifyCss on the REAL lattice.css matches the build minifier (no rules dropped)', () => {
+test('minifyCss on the REAL feybon.css matches the build minifier (no rules dropped)', () => {
 	// The blocker the checker caught: minifyCss must not silently delete rules from the
-	// actual ~955 KB lattice.css the player inlines. Pin token/brace parity vs the build's
-	// own dist/lattice-min.css so a protect-before-strip regression can never ship again.
-	const cssPath = path.join(__dirname, '..', '..', '..', 'dist', 'lattice.css');
-	const refPath = path.join(__dirname, '..', '..', '..', 'dist', 'lattice-min.css');
+	// actual ~955 KB feybon.css the player inlines. Pin token/brace parity vs the build's
+	// own dist/feybon-min.css so a protect-before-strip regression can never ship again.
+	const cssPath = path.join(__dirname, '..', '..', '..', 'dist', 'feybon.css');
+	const refPath = path.join(__dirname, '..', '..', '..', 'dist', 'feybon-min.css');
 	if (!fs.existsSync(cssPath) || !fs.existsSync(refPath)) return; // dist not built in this env
 	const min = minifyCss(fs.readFileSync(cssPath, 'utf8'));
 	const ref = fs.readFileSync(refPath, 'utf8');
@@ -2013,7 +2017,7 @@ test('minifyCss on the REAL lattice.css matches the build minifier (no rules dro
 
 test('the player inlines MINIFIED css — no block comments survive (the biggest size lever)', async () => {
 	const { html } = await buildPlayerHtml({ docHtml, source, now: 0 });
-	// The engine inlines unminified lattice.css (1600+ comments); the player must strip them.
+	// The engine inlines unminified feybon.css (1600+ comments); the player must strip them.
 	assert.equal((html.match(/\/\*/g) || []).length, 0, 'no CSS block comments in the shipped player');
 });
 
@@ -2021,7 +2025,7 @@ test('subsetEmbeddedFonts shrinks each embedded face to valid, smaller woff2 (op
 	// Build a tiny doc with one real embedded face (base64), then subset it.
 	const face = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'dist', 'fonts', 'outfit-400.woff2'));
 	const b64 = face.toString('base64');
-	const doc = `<html><head><style id="lattice-embedded-fonts">@font-face{font-family:'Outfit';src:url(data:font/woff2;base64,${b64}) format('woff2')}</style></head><body><p>Hello 123 — the quick fox.</p></body></html>`;
+	const doc = `<html><head><style id="feybon-embedded-fonts">@font-face{font-family:'Outfit';src:url(data:font/woff2;base64,${b64}) format('woff2')}</style></head><body><p>Hello 123 — the quick fox.</p></body></html>`;
 	const { html, applied, saved } = await subsetEmbeddedFonts(doc);
 	assert.equal(applied, true, 'subset-font is installed → subsetting applies');
 	assert.ok(saved > 0, 'the face got smaller');
@@ -2204,10 +2208,10 @@ test('prunePlayerCss returns the css unchanged (applied:false) on a parse throw'
 
 const NARRATION_DOC = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Spoken</title>
-<style>section[data-lattice-slide]{color:red}</style>
+<style>section[data-feybon-slide]{color:red}</style>
 </head><body>
-<section data-lattice-slide="1" id="1" class="title"><h1>One</h1></section>
-<section data-lattice-slide="2" id="2" class="divider"><h2>Two</h2></section>
+<section data-feybon-slide="1" id="1" class="title"><h1>One</h1></section>
+<section data-feybon-slide="2" id="2" class="divider"><h2>Two</h2></section>
 </body></html>`;
 
 /** One narrated slide as the Studio's bake hands it over: the narration text, the Cadenza track
@@ -2236,8 +2240,8 @@ async function narratedPlayer(extra = {}) {
 function carriers(html) {
 	const { JSDOM } = require('jsdom');
 	const doc = new JSDOM(html).window.document;
-	const lttBlock = doc.querySelector('script[type="application/lattice+ltt"]');
-	const audio = Object.fromEntries([...doc.querySelectorAll('script[type="application/lattice+audio"]')].map((b) => [b.getAttribute('data-lp-audio'), JSON.parse(b.textContent)]));
+	const lttBlock = doc.querySelector('script[type="application/feybon+ltt"]');
+	const audio = Object.fromEntries([...doc.querySelectorAll('script[type="application/feybon+audio"]')].map((b) => [b.getAttribute('data-lp-audio'), JSON.parse(b.textContent)]));
 	return { doc, lttBlock, packed: lttBlock && JSON.parse(lttBlock.textContent), ltt: lttBlock && unpack(JSON.parse(lttBlock.textContent)), audio };
 }
 
@@ -2285,7 +2289,7 @@ test('narration: a slide with no narration is a hold segment and gets no clip bl
 });
 
 test('narration: hostile caption text cannot break out of its block', async () => {
-	// The manifest envelope buys this property with whole-payload base64 (lattice-doc.js
+	// The manifest envelope buys this property with whole-payload base64 (feybon-doc.js
 	// §Security). The LTT carries deck TEXT, so it buys the same property by emitting every `<`
 	// as the JSON escape — the HTML parser never sees one, and JSON.parse gives the original
 	// characters back.
@@ -2408,7 +2412,7 @@ test('narration: captions with audio OFF ship a read-along that costs kilobytes'
 	assert.match(html, /var positionAt=/, 'and positionAt, which reads it');
 	assert.doesNotMatch(html, /media-src/, 'but nothing is granted for audio the file does not have');
 	assert.doesNotMatch(html, /data:audio\//, 'and not one clip rides along');
-	assert.doesNotMatch(html, /application\/lattice\+audio/, 'nor an empty clip block');
+	assert.doesNotMatch(html, /application\/feybon\+audio/, 'nor an empty clip block');
 });
 
 test('narration: the player binds to its OWN chrome, not to a deck element wearing the same id', async () => {
@@ -2429,7 +2433,7 @@ test('narration: the player binds to its OWN chrome, not to a deck element weari
 	const { JSDOM } = require('jsdom');
 	const doc = new JSDOM(html).window.document;
 	assert.equal(doc.querySelectorAll('#lp-app > #lp-caption').length, 0, 'an audio-only export has no band of its own');
-	assert.ok(doc.querySelector('section[data-lattice-slide] #lp-caption'), "the author's element is still in their slide");
+	assert.ok(doc.querySelector('section[data-feybon-slide] #lp-caption'), "the author's element is still in their slide");
 });
 
 test('the transport chrome is unforgeable too, not just the caption band and play control', async () => {
@@ -2464,7 +2468,7 @@ test('the transport chrome is unforgeable too, not just the caption band and pla
 	const doc = new JSDOM(html).window.document;
 	// The forged elements still SHIP — they are the author's markup, sanitized. What must not
 	// happen is the player resolving to them.
-	assert.ok(doc.querySelector('section[data-lattice-slide] #lp-next'), "the author's element is still in their slide");
+	assert.ok(doc.querySelector('section[data-feybon-slide] #lp-next'), "the author's element is still in their slide");
 	// EXECUTE THE PLAYER, do not re-implement it. The previous version of this test built its own
 	// map of the anchored selectors and asserted that ITS OWN copy resolved correctly — so
 	// reverting `lpEl` to the broken unrooted form left this green, and only the byte-golden hash
@@ -2479,7 +2483,7 @@ test('the transport chrome is unforgeable too, not just the caption band and pla
 	const realNext = d.querySelector('body > #lp-app > #lp-nav > #lp-next');
 	const counter = d.querySelector('body > #lp-bar > #lp-count');
 	assert.ok(realNext && counter, "the player's own controls exist");
-	assert.ok(d.querySelector('section[data-lattice-slide] #lp-next'), "the author's forged element also shipped");
+	assert.ok(d.querySelector('section[data-feybon-slide] #lp-next'), "the author's forged element also shipped");
 
 	const before = counter.textContent.trim();
 	realNext.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
@@ -2488,25 +2492,25 @@ test('the transport chrome is unforgeable too, not just the caption band and pla
 
 	// The forged nodes still ship — they are the author's markup — they just cannot be found.
 	for (const id of ['lp-next', 'lp-notes-body', 'lp-toc']) {
-		const forgedNode = d.querySelector(`section[data-lattice-slide] #${id}`);
+		const forgedNode = d.querySelector(`section[data-feybon-slide] #${id}`);
 		if (forgedNode) assert.ok(forgedNode.closest('#lp-stage'), `the forged ${id} stays inside the deck content`);
 	}
 });
 
 test('a slide cannot add frames or slides to the transport with a fake frame or a nested slide (#1501)', async () => {
 	// The last two document-wide lookups in the player, and the assembler's own: `class` and
-	// `data-lattice-slide` survive sanitizing, so one slide carrying <div class="lp-frame"> and a
-	// nested <section data-lattice-slide> made a real Chromium export of a two-slide deck read
+	// `data-feybon-slide` survive sanitizing, so one slide carrying <div class="lp-frame"> and a
+	// nested <section data-feybon-slide> made a real Chromium export of a two-slide deck read
 	// "1 / 4", show a div from slide 1 on Next, and play slide 2's audio over it.
-	const forged = '<div class="lp-frame"><p>forged frame</p></div><section data-lattice-slide="99"><h2>forged slide</h2></section>';
+	const forged = '<div class="lp-frame"><p>forged frame</p></div><section data-feybon-slide="99"><h2>forged slide</h2></section>';
 	const hostile = docHtml.replace('<p>Intro paragraph.</p>', `<p>Intro paragraph.</p>${forged}`);
 	const { html } = await buildPlayerHtml({ docHtml: hostile, source, now: 0 });
 	const { JSDOM } = require('jsdom');
 	const real = new JSDOM(html).window.document;
-	const slidesIn = new JSDOM(docHtml).window.document.querySelectorAll('section[data-lattice-slide]').length;
+	const slidesIn = new JSDOM(docHtml).window.document.querySelectorAll('section[data-feybon-slide]').length;
 	const stage = real.querySelector('body > #lp-app > #lp-stage');
 	assert.equal(stage.querySelectorAll(':scope > .lp-frame').length, slidesIn, 'one frame per REAL slide: the nested one is not promoted');
-	assert.ok(real.querySelector('section[data-lattice-slide] section[data-lattice-slide="99"]'), "the author's nested section still ships inside their slide");
+	assert.ok(real.querySelector('section[data-feybon-slide] section[data-feybon-slide="99"]'), "the author's nested section still ships inside their slide");
 	// The article and its contents count the same slides (the trio found the TOC listing the
 	// nested section as a slide of its own, and the timing track a segment too many).
 	const toc = [...real.querySelectorAll('#lp-toc a')].map((a) => a.textContent);
@@ -2519,9 +2523,9 @@ test('a slide cannot add frames or slides to the transport with a fake frame or 
 	const counter = d.querySelector('body > #lp-bar > #lp-count');
 	assert.equal(counter.textContent.trim(), `1 / ${slidesIn}`, 'the count is the real slide count');
 	d.querySelector('body > #lp-app > #lp-nav > #lp-next').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
-	const active = d.querySelector('body > #lp-app > #lp-stage > .lp-frame.lp-active > section[data-lattice-slide]');
+	const active = d.querySelector('body > #lp-app > #lp-stage > .lp-frame.lp-active > section[data-feybon-slide]');
 	assert.equal(counter.textContent.trim(), `2 / ${slidesIn}`);
-	assert.equal(active?.getAttribute('data-lattice-slide'), '2', 'Next shows the real second slide, not a forged frame');
+	assert.equal(active?.getAttribute('data-feybon-slide'), '2', 'Next shows the real second slide, not a forged frame');
 });
 
 // ── the swipe rule counts the fingers (#1558) ────────────────────────────────
@@ -2547,11 +2551,11 @@ test('a slide cannot add frames or slides to the transport with a fake frame or 
 // slack on both sides, every assertion below distinguishes the two behaviors.
 const GESTURE_DOC = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Deck</title></head><body>
-<section data-lattice-slide="1" id="1" class="title"><h1>One</h1></section>
-<section data-lattice-slide="2" id="2" class="content"><h2>Two</h2></section>
-<section data-lattice-slide="3" id="3" class="content"><h2>Three</h2></section>
-<section data-lattice-slide="4" id="4" class="content"><h2>Four</h2></section>
-<section data-lattice-slide="5" id="5" class="content"><h2>Five</h2></section>
+<section data-feybon-slide="1" id="1" class="title"><h1>One</h1></section>
+<section data-feybon-slide="2" id="2" class="content"><h2>Two</h2></section>
+<section data-feybon-slide="3" id="3" class="content"><h2>Three</h2></section>
+<section data-feybon-slide="4" id="4" class="content"><h2>Four</h2></section>
+<section data-feybon-slide="5" id="5" class="content"><h2>Five</h2></section>
 </body></html>`;
 
 /** Boot the real player in jsdom and park it on slide 3 of 5. */
@@ -2840,7 +2844,7 @@ test('narration: an encoded clip carries its lead, and the player seeks past it'
 
 test('narration: the deck’s own pace is baked into the holds, because the player cannot read front matter', async () => {
 	// The assembler strips every non-envelope <script>, so the baked
-	// `application/lattice-front-matter` block never reaches the player — and a shared file
+	// `application/feybon-front-matter` block never reaches the player — and a shared file
 	// has no workspace preset to fall back on. The number has to be resolved here, and it rides
 	// in the LTT as the arriving slide's `hold` (slide 2 of the fixture is a divider).
 	const holdOf = async (source) => carriers((await narratedPlayer({ source })).html).ltt;
@@ -2870,7 +2874,7 @@ test('narration: the manifest carries the read-along track, and NOT the audio by
 		audioMode: 'embedded',
 		voice: { engine: 'cloud', model: 'hexgrad/kokoro-82m', voice: 'af_heart', speed: 1 },
 		// It points at the deck's timing track, which rides beside the envelope, not in it.
-		timing: { format: 'ltt', version: '1.0', encoding: 'packed', mime: 'application/lattice+ltt' },
+		timing: { format: 'ltt', version: '1.0', encoding: 'packed', mime: 'application/feybon+ltt' },
 	});
 	assert.doesNotMatch(JSON.stringify(manifest), /base64/, 'no audio payload inside the envelope');
 });
@@ -2909,7 +2913,7 @@ test('player: a deck-relative <img src> is resolved against assetBaseUrl and inl
 	const fs = require('fs');
 	const os = require('os');
 	const path = require('path');
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-player-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-player-'));
 	// A real file on disk, because the inliner reads bytes — a fabricated URL would
 	// prove only that the regex matched.
 	fs.writeFileSync(path.join(dir, 'ada.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
@@ -3020,7 +3024,7 @@ test('relative style urls resolve to files that exist, and the inliner embeds pi
 	const fs = require('node:fs');
 	const path = require('node:path');
 	const { pathToFileURL } = require('node:url');
-	const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-inline-'));
+	const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-inline-'));
 	fs.mkdirSync(path.join(root, 'deck'));
 	fs.writeFileSync(path.join(root, 'secret.txt'), 'private');
 	fs.writeFileSync(path.join(root, 'logo.svg'), "<svg xmlns='http://www.w3.org/2000/svg'/>");

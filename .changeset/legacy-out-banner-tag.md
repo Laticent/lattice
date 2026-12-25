@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 `banner-tag`, the pre-1.0 name of the `card-tag-band` placement, no longer draws a band. `lint:deck` reports it as an

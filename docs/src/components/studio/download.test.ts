@@ -197,7 +197,7 @@ describe('saves that land while a Save toast waits', () => {
 	it('onSaved waits for the share sheet, so a backup is recorded only once it is handed over', async () => {
 		const h = await harness();
 		const saved = vi.fn();
-		downloadBlob('lattice-workspace.zip', new Blob(['PK'], { type: 'application/zip' }), { onSaved: saved });
+		downloadBlob('feybon-workspace.zip', new Blob(['PK'], { type: 'application/zip' }), { onSaved: saved });
 		await vi.waitFor(() => expect(h.raises).toHaveLength(1));
 		expect(saved, 'recorded before the author tapped Save').not.toHaveBeenCalled();
 		h.raises[0].opts.onClick();

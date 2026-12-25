@@ -23,7 +23,7 @@ The Compose rich editor (the WYSIWYG mode of the Studio editor pane) can't edit
 tables. A slide whose prose contains a `|…|` row is detected, marked `locked`,
 dimmed, and stamped "◔ edit in Markdown" — you must flip to the plain-markdown
 CodeMirror mode to touch it. The user wants tables to be a first-class,
-editable thing in Compose, and — importantly — **Lattice tables**, not a generic
+editable thing in Compose, and — importantly — **Feybon tables**, not a generic
 grid: the tables carry state markers, layout classes, and caption lines that a
 plain-GFM editor would flatten.
 
@@ -47,15 +47,15 @@ So "support tables" is really: **teach the round-trip to model a table as real
 schema nodes and serialize it back to GFM losslessly** — including the LFM extras
 the render engine reads. Everything below serves that.
 
-## What makes a Lattice table a Lattice table (the inventory we must preserve)
+## What makes a Feybon table a Feybon table (the inventory we must preserve)
 
 From `spec/LFM-1.0.md` §3.2/§5.1/§6, `lib/integrations/markdown-it/plugins.js`
 (lines 634–1078), `lib/layouts/chart/roadmap/roadmap.transform.js`,
 `lib/core/below-note.js`, and the four table-component `.docs.md`/`.styles.css`:
 
 1. **The grid** is plain **GFM pipe tables** — cells, a header row, a `---`
-   delimiter row, and GFM `:---:` column alignment. There is *no* Lattice-specific
-   table parser; every Lattice behavior is a post-parse transform gated on the
+   delimiter row, and GFM `:---:` column alignment. There is *no* Feybon-specific
+   table parser; every Feybon behavior is a post-parse transform gated on the
    slide's `_class`.
 2. **`_class` binds the grid to a layout** — `compare-table`,
    `obligation-matrix`, `roadmap` (`<!-- _class: … -->` plus modifier tokens).
@@ -84,8 +84,8 @@ and `list-tabular` (`1. Name` / `   - value`) *render* as tables but are
 editable in Compose today. They are not `|…|` tables and this work does not touch
 them.
 
-The load-bearing realization from the inventory: **almost all of the "Lattice"
-in a Lattice table lives outside the grid** — in the slide's `directives`
+The load-bearing realization from the inventory: **almost all of the "Feybon"
+in a Feybon table lives outside the grid** — in the slide's `directives`
 (`_class`, `_focus`), in render-time transforms (state spans, below-note, the
 header spectrum rail, first-column emphasis), or in ordinary markdown inline
 (code chips). What Compose actually has to newly model is small: **the grid, its
@@ -141,7 +141,7 @@ The slide is `block+`, so a `table` node followed by a `paragraph` node is
 already legal and the paragraph already round-trips. The below-note is applied by
 *position* at render time — Compose needs to do nothing structural. **→ Captions
 work for free; no dedicated caption affordance.** A table caption is not a
-first-class construct in Lattice (nor in CommonMark/GFM, which have no caption
+first-class construct in Feybon (nor in CommonMark/GFM, which have no caption
 syntax at all): authors reach for the **universal** concepts — a below-note (the
 trailing paragraph), a key-insight, an eyebrow — which already cover the "labeled
 line near the table" need across every layout. Adding a table-only "caption"
@@ -327,7 +327,7 @@ is render-equivalent (matches how the engine itself parses).
 1. **State-marker rendering in v1** — literal `[x]` text only, or literal text
    **plus** the view-only badge decoration? (Recommend: include the decoration —
    it's cheap, reuses the collapse-decoration pattern, and it's the difference
-   between "a grid editor" and "a Lattice table editor.")
+   between "a grid editor" and "a Feybon table editor.")
 2. **Column resize** — confirm we **omit** it (GFM has no column widths, so a
    resize can't be saved). (Recommend: omit; revisit only if we ever add a
    width-carrying table variant.)

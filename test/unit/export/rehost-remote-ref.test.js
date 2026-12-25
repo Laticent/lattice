@@ -106,7 +106,7 @@ describe('on every tracked stylesheet, the reader drops what the regex dropped',
 	test('and differs only by dropping more, where listed', () => {
 		const files = execFileSync('git', ['ls-files', '*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
 		// The built bundle too, when the install built it (it carries the inlined mark tokens).
-		for (const f of ['dist/lattice.css', 'dist/lattice-min.css']) if (fs.existsSync(path.join(ROOT, f))) files.push(f);
+		for (const f of ['dist/feybon.css', 'dist/feybon-min.css']) if (fs.existsSync(path.join(ROOT, f))) files.push(f);
 		let decls = 0;
 		const seen = [];
 		for (const f of files) {

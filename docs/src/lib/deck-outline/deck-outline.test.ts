@@ -3,7 +3,7 @@ import path from 'node:path';
 import { deckModelStats } from '@laticent/segno-languages/markdown';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { makeLatticeDocAdapter } from '../../../../lib/core/lente-host.mjs';
+import { makeFeybonDocAdapter } from '../../../../lib/core/lente-host.mjs';
 import { scanMetaSource } from '../../../../lib/core/meta-scan.mjs';
 import { frontMatterBlockOf, slideBoundaries, splitSlideChunks } from '../../../../lib/core/slide-boundaries.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
@@ -15,12 +15,12 @@ import { createFocusHub } from '../fuoco/hub';
 import { flatPart, partAt, partOfFlat, partText, unitText } from '../fuoco/outline';
 import { buildDeckIndex, type DeckIndex, deckOutliner, indexStats, updateDeckIndex } from './deck-outline';
 
-// The adapter's two test switches (lib/core/lente-host.mjs `makeLatticeDocAdapter`): the failing arm, and the rebuild path.
-const SKIP_CLOSING_CHECK = makeLatticeDocAdapter({ skipClosingCheck: true });
-const REBUILD = makeLatticeDocAdapter({ rebuild: true });
-const SKIP_CARRY_WALK = makeLatticeDocAdapter({ skipCarryWalk: true });
-const PARSE_SLIDES = makeLatticeDocAdapter({ parseSlides: true });
-const TRUST_EVERY_KEY = makeLatticeDocAdapter({ trustEveryKey: true });
+// The adapter's two test switches (lib/core/lente-host.mjs `makeFeybonDocAdapter`): the failing arm, and the rebuild path.
+const SKIP_CLOSING_CHECK = makeFeybonDocAdapter({ skipClosingCheck: true });
+const REBUILD = makeFeybonDocAdapter({ rebuild: true });
+const SKIP_CARRY_WALK = makeFeybonDocAdapter({ skipCarryWalk: true });
+const PARSE_SLIDES = makeFeybonDocAdapter({ parseSlides: true });
+const TRUST_EVERY_KEY = makeFeybonDocAdapter({ trustEveryKey: true });
 
 const { splitSourceToSections } = sectionSplit as { splitSourceToSections: (s: string) => string[] };
 const ROOT = path.resolve(__dirname, '../../../..');
@@ -184,7 +184,7 @@ const PINNED: Record<'closing' | 'trust' | 'carry', [string, Edit[]]> = {
 const ARM_SEED = 4077;
 
 // The property every arm shares: an index updated edit by edit equals a full build of the same text.
-const agreesWithFullBuild = (adapter?: ReturnType<typeof makeLatticeDocAdapter>) =>
+const agreesWithFullBuild = (adapter?: ReturnType<typeof makeFeybonDocAdapter>) =>
 	fc.property(deckArb, fc.array(editArb, { minLength: 1, maxLength: 12 }), (deck, edits) => {
 		let ix = buildDeckIndex(deck, adapter);
 		let src = deck;

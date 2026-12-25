@@ -5,7 +5,7 @@ summary: >
   that turns declared semantics into spoken beats. It reads a figure's semantic tree and its kind's speech declaration
   (phrases with slots, fact functions for computed insights), applies the author's density, register and variant
   choices, and returns beats `{ act, targets, text, anchor, span }`. It knows nothing of slides, charts, timing or the DOM,
-  so any structured content can be narrated by it. Cadenza times the beats and owns pace; the Lattice Timing Track
+  so any structured content can be narrated by it. Cadenza times the beats and owns pace; the Feybon Timing Track
   carries them, its existing `actions` layer gaining each beat's targets so narration and gesture travel together;
   Suono speaks, Vetrina points, the surface reveals. Regia and Vetrina never import each other: they meet at two data
   contracts, the beat and the LTT `actions` layer. Regia replaces the 6,543-line chart-narration.js. Revised after the
@@ -129,7 +129,7 @@ hand-kept duplicate and its parity test become a build product and a freshness c
 
 ## 6. How it is held to its contract
 
-- **Boundary gate**, as Vetrina's: Regia imports nothing from Lattice, Vetrina or Cadenza; Vetrina imports nothing
+- **Boundary gate**, as Vetrina's: Regia imports nothing from Feybon, Vetrina or Cadenza; Vetrina imports nothing
   from Regia.
 - **Conformance per kind**: every declared unit is emitted, every emitted unit is declared, every phrase's slots
   resolve against the kind's tree fixtures.
@@ -148,9 +148,9 @@ A red team, a Munger inversion and an independent checker reviewed this note wit
 
 | # | Finding | Lens | Resolution |
 |---|---|---|---|
-| 1 | **The tree, read back out of markup, is forgeable** (ran): a raw `<span data-label="…">` in a slide passes the engine untouched (`lib/plugins/author-markup.js:43,58,68` protects five host markers; the slide sanitizer allows `data-*`), so author text would become speech, the accessible name and Guide targets. Mermaid already emits author-chosen `data-id`. | red team | **The tree is host data, never markup.** The kind returns it to the host beside its HTML; capabilities read that object. Anything projected onto the output for the Guide is one host-written marker (`data-lattice-semantics`) added to `HOST_MARKERS`, and every query is scoped to the figure root the host marked. |
+| 1 | **The tree, read back out of markup, is forgeable** (ran): a raw `<span data-label="…">` in a slide passes the engine untouched (`lib/plugins/author-markup.js:43,58,68` protects five host markers; the slide sanitizer allows `data-*`), so author text would become speech, the accessible name and Guide targets. Mermaid already emits author-chosen `data-id`. | red team | **The tree is host data, never markup.** The kind returns it to the host beside its HTML; capabilities read that object. Anything projected onto the output for the Guide is one host-written marker (`data-feybon-semantics`) added to `HOST_MARKERS`, and every query is scoped to the figure root the host marked. |
 | 2 | **Narration speaks the slide, not only the figure**: heading (the verdict), eyebrow lines, item details, callouts and leftover prose (`speakLeftover`, `speakItemDetail`, `withCallouts`: 46 uses). | inversion | **The tree is a slide tree.** The engine emits the slide's prose blocks as nodes (heading, eyebrow, paragraphs, item details, callouts) with the figure's subtree inside; Regia narrates the whole tree. No host composer re-reads Markdown. |
-| 3 | **The CLI has no hydrated figure**: state-chart and flowchart layouts, Mermaid SVG and callout placement exist only after a browser pass; every producer passes Markdown today (`lattice.js:6549`, `PresentOverlay.tsx:486`, `narration-bake.ts:497,679`). | red team, checker | **The tree is render-time engine output, produced before hydration, identical on every path** (CLI, Studio, player). A hydration pass may amend it only through a declared amendment schema. Mermaid emits its tree from the parsed diagram, not from the SVG it draws. Deck context (`callout:`, `legend:`, plugins off) is policy, not tree. |
+| 3 | **The CLI has no hydrated figure**: state-chart and flowchart layouts, Mermaid SVG and callout placement exist only after a browser pass; every producer passes Markdown today (`feybon.js:6549`, `PresentOverlay.tsx:486`, `narration-bake.ts:497,679`). | red team, checker | **The tree is render-time engine output, produced before hydration, identical on every path** (CLI, Studio, player). A hydration pass may amend it only through a declared amendment schema. Mermaid emits its tree from the parsed diagram, not from the SVG it draws. Deck context (`callout:`, `legend:`, plugins off) is policy, not tree. |
 | 4 | **Slot-only phrases cannot express real chart English**: rose/fell/held by sign, point/points, clauses present only when a value is non-zero. | inversion | **Fact functions return typed values** (`{ direction: 'up' \| 'down' \| 'flat', delta: Quantity }`), and Regia's grammar owns how a typed value is spoken (verbs, plurals, units, lists, articles). Phrases stay slot-only. Prototype on line, funnel and sequence before writing more manifests; owner decision below. |
 | 5 | **Determinism**: seeding by position, no-repeat across slides and frame-skipping make slide N depend on slide N-1; inserting a slide churns every later caption; a screen reader jumping to a slide would lose its frame. | red team | **Variants are seeded by a hash of the slide's own tree and kind**, never position. The **accessible description always uses phrasing 0** and ignores delivery policy. Frame-skipping is a delivery rule only, applied by the producer when it builds a timeline, never in assistive output. |
 | 6 | **The LTT delivery layer fails the spec's own rule** (G4, `spec/LTT-1.0.md:243-246`: a layer must change what `positionAt` returns) and the cue core is closed (`validate.ts:18-26`); an `actions` layer with word anchors already exists (Vetrina's, `LTT-1.0.md:219`). | red team, checker | **No new layer. Extend `actions`** with `{ unit, id }` targets, anchored by its existing `{ cue, word, match }`, and hash target ids into the segment hash so a changed target reads stale. Still a spec change: owner decision below. |
@@ -198,6 +198,6 @@ Whatever the PR count, the steps are gated separately so no gate is re-blessed f
 
 - `engineering/decisions/2026-11-02-declared-figure-semantics.md`, `2026-11-01-charts-one-plugin.md`.
 - `engineering/decisions/2026-09-27-delivery-styles-and-component-scenes.md`, `2026-09-25-vetrina-delivery-presets.md`,
-  `2026-09-24-lattice-timing-track.md`, `2026-07-05-vetrina-walkthrough-library.md`, `2026-07-11-manifest-speech-contract.md`.
+  `2026-09-24-feybon-timing-track.md`, `2026-07-05-vetrina-walkthrough-library.md`, `2026-07-11-manifest-speech-contract.md`.
 - `lib/core/chart-narration.js`, `lib/core/chart-values-speech.js`, `lib/core/resolve-pace.mjs`, `lib/export/player-core.mjs`,
   `docs/src/lib/cadenza/cadence.ts`, `docs/src/lib/ltt/types.ts`.

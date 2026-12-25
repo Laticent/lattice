@@ -2,12 +2,12 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · the chart form kernel"
+header: "Feybon · the chart form kernel"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
-# A chart is a Lattice
+# A chart is a Feybon
 
 `Chart form kernel · bar, quadrant, risk-matrix, radar`
 

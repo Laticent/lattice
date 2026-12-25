@@ -45,7 +45,7 @@ import { composite, parseColor, ratio, tokenRgb } from './color-contrast';
 //
 // THE PALETTE IS SWITCHED BY ATTRIBUTE, WHICH IS WHAT THE CONTROL DOES.
 // `setPalette()` in `lib/site-chrome.ts` sets `data-palette` on `<html>`, persists it,
-// and announces `lattice-chrome-change`; this drives the same two steps. That the real
+// and announces `feybon-chrome-change`; this drives the same two steps. That the real
 // select lands on that attribute is pinned by `site-chrome-first-paint.spec.ts`, so
 // re-driving the widget 72 times here would re-test that spec's subject, not this
 // one's. Every read asserts the palette it actually got, so a controller that reverted
@@ -203,8 +203,8 @@ async function selectAll(page: import('@playwright/test').Page) {
 async function storeSourceMode(page: import('@playwright/test').Page): Promise<void> {
 	await page.addInitScript(() => {
 		try {
-			const cur = JSON.parse(localStorage.getItem('lattice-studio-settings') || '{}');
-			localStorage.setItem('lattice-studio-settings', JSON.stringify({ ...cur, editMode: 'source' }));
+			const cur = JSON.parse(localStorage.getItem('feybon-studio-settings') || '{}');
+			localStorage.setItem('feybon-studio-settings', JSON.stringify({ ...cur, editMode: 'source' }));
 		} catch {
 			/* storage unavailable */
 		}
@@ -240,7 +240,7 @@ async function sweepPalettes(page: import('@playwright/test').Page): Promise<Rec
 		// event the chrome's own listeners use.
 		await page.evaluate((p) => {
 			document.documentElement.setAttribute('data-palette', p);
-			window.dispatchEvent(new CustomEvent('lattice-chrome-change'));
+			window.dispatchEvent(new CustomEvent('feybon-chrome-change'));
 		}, palette);
 		// Re-select rather than trusting the selection to survive a chrome rewrite: the
 		// active-line stand-down and `::selection` both only mean anything while a range

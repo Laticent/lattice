@@ -2,7 +2,7 @@
 //
 // The four notes replaced `<!-- say: … -->`, `<!-- describe: … -->`, `<!-- reader: … -->`, the Studio's
 // `<!-- note: … -->`, a record's `note=` / `say=` / `describe=` / `reader=` fields and the front-matter `say:` map,
-// with NO alias: an old form reaches nothing. `lint:deck` catches one in a deck, and `lattice migrate notes` rewrites a
+// with NO alias: an old form reaches nothing. `lint:deck` catches one in a deck, and `feybon migrate notes` rewrites a
 // deck, but neither reaches a test fixture typed into a `.ts` file, a writer that still emits the old form, or a PR
 // that merges after the migration ran. This test does: it reads every tracked text file.
 //
@@ -33,7 +33,7 @@ const SANCTIONED = new Map([
   ['lib/authoring/notes-core.js', '`--strip-say` still scrubs a retired `say:` comment and map from shipped source'],
   ['lib/authoring/notes-migrate.mjs', 'the migration reads the old forms to rewrite them'],
   ['lib/cli/migrate-notes.mjs', 'the migration help shows the old forms it rewrites'],
-  ['docs/src/content/docs/reference/cli.md', 'the `lattice migrate notes` reference shows what it rewrites'],
+  ['docs/src/content/docs/reference/cli.md', 'the `feybon migrate notes` reference shows what it rewrites'],
   ['design/skills/', 'skills name the retired keys so an author knows what replaced them'],
   ['test/unit/tools/no-old-note-forms.test.js', 'this test'],
   ['test/unit/authoring/notes-migrate.test.js', 'the migration test feeds it the old forms'],
@@ -88,7 +88,7 @@ test('no tracked file carries an old-form note outside the sanctioned history', 
     if (!text.includes('<!--') && !/^﻿?---/.test(text)) continue;
     for (const hit of oldForms(text)) found.push(`${f}:${hit}`);
   }
-  assert.deepEqual(found, [], `old-form notes reach nothing; write @note/@say/@alt/@handout (\`lattice migrate notes\` rewrites a deck):\n${found.join('\n')}`);
+  assert.deepEqual(found, [], `old-form notes reach nothing; write @note/@say/@alt/@handout (\`feybon migrate notes\` rewrites a deck):\n${found.join('\n')}`);
 });
 
 test('every sanctioned entry still names a file or folder that exists', () => {

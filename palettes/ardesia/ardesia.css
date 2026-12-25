@@ -1,6 +1,6 @@
 /* @theme ardesia
  *
- * Lattice · Ardesia palette — achromatic neutral slate
+ * Feybon · Ardesia palette — achromatic neutral slate
  * ────────────────────────────────────────────────────────────────────────
  * Conservative business, finance, law. Maximum readability, minimum
  * chroma. The deck reads as ink-on-paper without taking a brand stance.
@@ -38,7 +38,7 @@
  *     -bg tints derive from them.
  */
 
-@import 'lattice';
+@import 'feybon';
 
 :where(:root) { color-scheme: light; }
 
@@ -73,7 +73,7 @@
 
   /* ── Semantic signals — derived backgrounds only ───────────────────
    * --pass/--warn/--fail are defined as light-dark() pairs in
-   * lattice.css :root (universal status palette). Each theme self-curates its own trio (above), per the
+   * feybon.css :root (universal status palette). Each theme self-curates its own trio (above), per the
    * variable contract — AA on both canvases. The -bg soft tints stay theme-local so
    * each palette can pick its own alpha. */
   /* Self-curated semantic trio — cool green/amber/red, AA>=4.5 on

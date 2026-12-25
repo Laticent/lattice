@@ -53,9 +53,9 @@ test('command line: refuses an unknown major before rendering, and says why', ()
   try {
     const src = path.join(dir, 'deck.md');
     fs.writeFileSync(src, '---\nlfm: 2.0\n---\n\n# Hi\n');
-    const r = spawnSync(process.execPath, [path.join(__dirname, '../../../lattice.js'), src, path.join(dir, 'deck.html'), '-q'], { encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(__dirname, '../../../feybon.js'), src, path.join(dir, 'deck.html'), '-q'], { encoding: 'utf8' });
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /this Lattice reads LFM 1\.x/);
+    assert.match(r.stderr, /this Feybon reads LFM 1\.x/);
     assert.equal(fs.existsSync(path.join(dir, 'deck.html')), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

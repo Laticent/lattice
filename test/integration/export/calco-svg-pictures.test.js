@@ -24,13 +24,13 @@ const JSZip = require('jszip');
 const puppeteer = require('puppeteer');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
-// `icon: svg`: icons draw as glyphs of the Lattice Icons font by default (engineering/decisions/2026-11-01-icon-font.md). In an
+// `icon: svg`: icons draw as glyphs of the Feybon Icons font by default (engineering/decisions/2026-11-01-icon-font.md). In an
 // editable office file an icon's <svg> becomes a native outline shape (icon-font-exports.test.js); one whose stroke a shape
 // cannot reproduce (here a translucent stroke, set by the deck's CSS on `^{lock, bare}`, drawn in its color) stays the SVG picture this
 // test is about.
-const DECK = ['---', 'palette: indaco', 'icon: svg', 'style: "section .lat-icon-svg path { stroke-opacity: 0.5 }"', '---', '',
+const DECK = ['---', 'palette: indaco', 'icon: svg', 'style: "section .fey-icon-svg path { stroke-opacity: 0.5 }"', '---', '',
 	'## Icons', '', 'Storage `{S3, icon=bucket, c4}` and `{Primary, icon=database, tag}`, locked `^{lock, bare}`.', '',
 	'---', '', '## Avatars', '', 'Our sponsor `!{Ada Okafor}` with `!{Ben Liu, lg}` and `!{Cy Diaz, rounded}`.', '',
 	'---', '', '## Sparks', '', 'Revenue `~{0.8 0.9 1.1 1.2 1.4 1.5 1.7 1.9, end}` against `~{1.9/1.6, bullet}`.', ''].join('\n');
@@ -45,7 +45,7 @@ const EDGES = ['---', 'palette: indaco', '---', '', '## Raw', '',
 	'<svg width="40" height="40" viewBox="0 0 10 10"><path d="M1 1L9 1L9 9&#1;Z" fill="green"/></svg>', ''].join('\n');
 
 describe('calco-svg-pictures', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-calco-svg-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-calco-svg-'));
 	const md = path.join(dir, 'deck.md');
 	fs.writeFileSync(md, DECK);
 	const run = (out) => spawnSync(process.execPath, [EMULATOR, md, path.join(dir, out), '--editable'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });

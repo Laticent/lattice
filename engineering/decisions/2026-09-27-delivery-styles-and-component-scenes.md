@@ -205,7 +205,7 @@ can run.
 | journey | `section` = `li.journey-stage`, `task` = `li.journey-task` | (mood scale) → enter section → visit task ×N → peak low → peak high | the lowest task | — |
 | state-chart | `state` = `.state-node[data-mark]` | shape → visit state ×N ("From X…") | the start state | transitions carry no ids; a transition is spoken as its source state |
 | flowchart | `node` = `.fc-node[data-mark]`, `edge` = `g.fc-edge-group[data-edge]` | **no narrator today** | — | needs a narrator, and edges need `data-from` / `data-to` |
-| diagram (Mermaid) | `node`, `edge`, `message` in Mermaid's own DOM | frame → per the Mermaid reading | — | **Lattice stamps nothing.** Verify Mermaid's ids survive, then stamp `data-mark` from the parsed source |
+| diagram (Mermaid) | `node`, `edge`, `message` in Mermaid's own DOM | frame → per the Mermaid reading | — | **Feybon stamps nothing.** Verify Mermaid's ids survive, then stamp `data-mark` from the parsed source |
 | table | `row` = `tbody > tr`, `column` = header `th`, `cell` | frame (the header) → visit row ×N | — | no narrator binds rows; the slide's text is read. Add a table narrator that emits row refs |
 | kpi / stats | `stat` = list item | visit stat ×N | the first stat | no narrator; bind through `handles` |
 | matrix-2x2, verdict-grid, cycle, list-steps, list-tabular | `item` = list item | visit item ×N | the first item | no narrator; bind through `handles` |
@@ -314,7 +314,7 @@ Each step is one commit and stands on its own.
 - **A miss never goes dark.** A binding that resolves to nothing on the slide (a variant a scene
   does not cover yet) returns the cue to the text path, as before binding (`scene()` returns null).
 - **The export carries the binding** from the Studio: `narration-bake.ts` attaches it and
-  `share-export.ts` passes it on. The CLI export (`lattice-emulator.js`, so `lattice video`) carries the same binding since #2441 step 5 (`refsForResolved`); `share-narrated-player.spec.ts` exports a funnel from the Studio and plays the file offline. The
+  `share-export.ts` passes it on. The CLI export (`feybon-emulator.js`, so `feybon video`) carries the same binding since #2441 step 5 (`refsForResolved`); `share-narrated-player.spec.ts` exports a funnel from the Studio and plays the file offline. The
   checker found the share path dropping it while a player check that injected its own refs
   passed.
 - **Styles.** `lib/core/delivery-styles/{restrained,expressive,somber}.mjs`, each owning its `look`

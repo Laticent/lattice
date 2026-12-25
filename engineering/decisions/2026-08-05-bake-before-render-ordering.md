@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: "DECIDED, NOT YET BUILT (status `proposed` = the code is not written; the decision is). #1385 asked whether the export MUST bake Mermaid before `engine.render`, because the source-side slide reconstruction (`lib/core/slide-class-spans.js`) exists only because it does. Measured rather than argued: of the 9 real `rawMd` reads in lattice-emulator.js, ONE wants the baked form (the render itself), one is actively HARMED by it (the player envelope ships baked SVG as the deck's 'verbatim source', so a recipient re-importing gets frozen diagrams), and seven are indifferent — plus a tenth site that is not a `rawMd` read at all because the chart narrator already pays to route AROUND the ordering. `engine.render` is called EXACTLY ONCE on this path, so the ordering buys no re-render amortization either. Nothing requires it: the ordering is an accident of module-evaluation position, not a constraint. Verdict — SCHEDULE THE INVERSION (render first, bake per `<section>`), which deletes the reconstruction, its 651-deck corpus gate, and the SVG-back-through-markdown-it hazard that already shipped one bug. It is NOT done here: it is a rewrite of the emulator's diagram stage that would swamp a four-fix branch, and it needs the image-set cross-scheme re-bake's index alignment carried deliberately. What lands here is the decision, the evidence, and the plan — so the next person maintaining the reconstruction knows it is on a retirement path rather than a growth one."
+summary: "DECIDED, NOT YET BUILT (status `proposed` = the code is not written; the decision is). #1385 asked whether the export MUST bake Mermaid before `engine.render`, because the source-side slide reconstruction (`lib/core/slide-class-spans.js`) exists only because it does. Measured rather than argued: of the 9 real `rawMd` reads in feybon-emulator.js, ONE wants the baked form (the render itself), one is actively HARMED by it (the player envelope ships baked SVG as the deck's 'verbatim source', so a recipient re-importing gets frozen diagrams), and seven are indifferent — plus a tenth site that is not a `rawMd` read at all because the chart narrator already pays to route AROUND the ordering. `engine.render` is called EXACTLY ONCE on this path, so the ordering buys no re-render amortization either. Nothing requires it: the ordering is an accident of module-evaluation position, not a constraint. Verdict — SCHEDULE THE INVERSION (render first, bake per `<section>`), which deletes the reconstruction, its 651-deck corpus gate, and the SVG-back-through-markdown-it hazard that already shipped one bug. It is NOT done here: it is a rewrite of the emulator's diagram stage that would swamp a four-fix branch, and it needs the image-set cross-scheme re-bake's index alignment carried deliberately. What lands here is the decision, the evidence, and the plan — so the next person maintaining the reconstruction knows it is on a retirement path rather than a growth one."
 builds-on: 2026-06-06-mermaid-dual-render-prune.md
 ---
 
@@ -25,7 +25,7 @@ three closed by #1384. Every fix has been another layer on the reconstruction.
 #1385 asked whether the reconstruction should exist at all.
 
 It exists because of an ORDER. `preprocessMermaid(md)` runs at module-evaluation
-time in `lattice-emulator.js`; `engine.render(...)` does not happen until
+time in `feybon-emulator.js`; `engine.render(...)` does not happen until
 `engineSlides()` is called, well below it. Because the bake runs first, it has no
 `<section>` to read — so it reconstructs one.
 
@@ -37,7 +37,7 @@ directions by the time it was read, which for a record whose whole argument is
 ## What the evidence says
 
 **The ordering is required by nothing.** `rawMd` appears 14 times in
-`lattice-emulator.js`; **nine are real reads** (the rest are comments). Named by
+`feybon-emulator.js`; **nine are real reads** (the rest are comments). Named by
 their call site rather than by line, because these move:
 
 | Read | Wants the baked form? |
@@ -70,7 +70,7 @@ points.
 - `test/unit/core/slide-class-span-parity.test.js` — a 651-deck corpus gate that
   exists only to police the reconstruction.
 - The hazard of **SVG passing back through markdown-it**. Not theoretical, and
-  not merely reproducible — it already shipped. `lattice-emulator.js` carries a
+  not merely reproducible — it already shipped. `feybon-emulator.js` carries a
   live `<text>`-collapsing workaround for Mermaid sankey (gated on the
   `<g class="links"` marker), which emits `<text>Wages\n750</text>`;
   markdown-it reads the blank line inside the inlined SVG as a paragraph break and

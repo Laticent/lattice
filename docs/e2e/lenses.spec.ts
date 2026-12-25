@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 	// lenses-inherited.spec.ts). addInitScript runs before any app script, so the setting is in place on
 	// first render — the shell reads lensDefaults at mount.
 	await page.addInitScript(() => {
-		window.localStorage.setItem('lattice-studio-settings', JSON.stringify({ lensDefaults: false }));
+		window.localStorage.setItem('feybon-studio-settings', JSON.stringify({ lensDefaults: false }));
 	});
 	await gotoStudio(page);
 	// Reader views live in the Lenses panel now — its own first-class launcher peer.

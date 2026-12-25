@@ -29,7 +29,7 @@ S-shaped, with asymptotes at 0 and 1.
 ```
 ````
 
-- The body is **function-plot's own config**, not a Lattice grammar: `data[].fn` in its
+- The body is **function-plot's own config**, not a Feybon grammar: `data[].fn` in its
   calculator notation (`exp(x)`, `sin(x)`, `x^2`), `fnType: "parametric" | "polar" | "implicit"`,
   axis `domain` and `label`, `annotations`. Leave `width`, `height` and `target` out — the host
   sets them from the box the layout gives the plot.
@@ -40,13 +40,13 @@ S-shaped, with asymptotes at 0 and 1.
 
 | Surface | What it shows |
 |---|---|
-| Engine HTML | a placeholder, `data-lattice-settle="pending"` |
+| Engine HTML | a placeholder, `data-feybon-settle="pending"` |
 | Studio preview, Playground | the plot — the runtime loads `function-plot.js` from beside itself, only for a deck that has a plot |
 | CLI PDF / PNG / PPTX | the plot, drawn in the locked page (`lib/export/locked-figures.js`: no network, the OS sandbox where the machine allows it), sanitized and written into the capture page, which loads no copy of the library |
 | HTML player (`--player`) | the plot, drawn the same way and baked to static SVG |
 | `--read` article | **not carried** — the article re-hosts equations, tables and charts, not plots (this predates the plugin) |
 | `--fluid`, plain `--html` | the plot, drawn by the export page's own copy of the host; the library is inlined into the page, so a copy opened elsewhere draws too |
-| Export to Marp | a code block showing the config (no Marp tool runs Lattice's plugins) |
+| Export to Marp | a code block showing the config (no Marp tool runs Feybon's plugins) |
 
 **It draws once the page's fonts have loaded.** The plot takes its size from its box, and the box
 moves by a pixel or more when the slide's text swaps from the fallback font to the deck's own. So the

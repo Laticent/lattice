@@ -17,7 +17,7 @@ const skip = !fs.existsSync(grammarFile) && 'dist/ not built';
 test('every front-matter key and record field 1.0 listed is still in the registry', () => {
   const gone = [
     ...v1.frontMatterKeys.filter((k) => !Object.hasOwn(schema.properties, k)).map((k) => `front-matter key ${k}`),
-    ...v1.recordFields.filter((k) => !Object.hasOwn(schema['x-lattice-record-fields'], k)).map((k) => `record field ${k}`),
+    ...v1.recordFields.filter((k) => !Object.hasOwn(schema['x-feybon-record-fields'], k)).map((k) => `record field ${k}`),
   ];
   assert.deepEqual(gone, [], 'Removing a registry entry is a major version (EXTENDING §3): retire it with `deprecated` instead.');
 });
@@ -34,12 +34,12 @@ test('every layout 1.0 listed is still in grammar.json', { skip }, () => {
 });
 
 test('the settings registry states its version, and each entry its since; a retired one when it was retired', () => {
-  assert.equal(schema['x-lattice-version'], '1.0');
+  assert.equal(schema['x-feybon-version'], '1.0');
   for (const [k, p] of Object.entries(schema.properties)) {
-    assert.match(p['x-lattice-since'] || '', /^\d+\.\d+$/, `${k} has no since`);
-    if (p.deprecated) assert.match(p['x-lattice-deprecated'] || '', /^\d+\.\d+$/, `${k} is retired with no version`);
+    assert.match(p['x-feybon-since'] || '', /^\d+\.\d+$/, `${k} has no since`);
+    if (p.deprecated) assert.match(p['x-feybon-deprecated'] || '', /^\d+\.\d+$/, `${k} is retired with no version`);
   }
-  for (const [k, p] of Object.entries(schema['x-lattice-record-fields'])) assert.match(p['x-lattice-since'], /^\d+\.\d+$/, k);
+  for (const [k, p] of Object.entries(schema['x-feybon-record-fields'])) assert.match(p['x-feybon-since'], /^\d+\.\d+$/, k);
 });
 
 // RECORD_ONLY_FIELDS is a hand list in tools/build-front-matter-schema.js; this keeps it whole. Every field the meta
@@ -48,12 +48,12 @@ test('every record field the engine reads is in the registry', async () => {
   const { META_FIELDS } = await import('../../../lib/plugins/meta.generated.mjs');
   const { CLASS_FIELDS } = await import('../../../lib/core/meta-door.mjs');
   const kebab = (k) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-  const listed = (k) => Object.hasOwn(schema.properties, k) || Object.hasOwn(schema['x-lattice-record-fields'], kebab(k));
+  const listed = (k) => Object.hasOwn(schema.properties, k) || Object.hasOwn(schema['x-feybon-record-fields'], kebab(k));
   assert.deepEqual([...Object.keys(META_FIELDS), ...CLASS_FIELDS, 'carry', 'pane', 'panes'].filter((k) => !listed(k)), []);
 });
 
 // EXTENDING §3: a name a 1.x registry retires is reserved, and a name a major removes is a tombstone. Both lists
-// only grow, and no live key may take a reserved or tombstoned name. Lattice 1.0 has retired nothing yet, so both
+// only grow, and no live key may take a reserved or tombstoned name. Feybon 1.0 has retired nothing yet, so both
 // start empty; pre-1.0 names are the linter's (lib/authoring/retired-deck-keys.js), never a registry's.
 // Failing arm: mark a schema entry deprecated without reserving it, or give a live row a held name.
 test('every key the registry retires is reserved, and no live key takes a reserved, tombstoned or pre-1.0 name', () => {
@@ -70,7 +70,7 @@ test('every key the registry retires is reserved, and no live key takes a reserv
   assert.deepEqual(live.filter((k) => RETIRED_DECK_KEYS.some((r) => r.key === k)), [], 'A live key reuses a pre-1.0 name the linter still migrates.');
 });
 
-// EXTENDING §3: a plugin Lattice ships keeps its name (LPM-1.0 §5 reserves it). Failing arm: rename or remove
+// EXTENDING §3: a plugin Feybon ships keeps its name (LPM-1.0 §5 reserves it). Failing arm: rename or remove
 // a folder under lib/plugins/ and its name is reported as gone.
 test('every plugin 1.0 listed still ships, with its manifest', () => {
   const gone = v1.plugins.filter((n) => !fs.existsSync(path.join(ROOT, 'lib/plugins', n, `${n}.manifest.json`)));

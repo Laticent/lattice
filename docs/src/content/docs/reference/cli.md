@@ -1,52 +1,52 @@
 ---
 title: CLI reference
-description: Every command, flag, environment variable and exit code of the lattice command line.
+description: Every command, flag, environment variable and exit code of the feybon command line.
 ---
 
-Every option the `lattice` command accepts. To learn the command through
+Every option the `feybon` command accepts. To learn the command through
 worked tasks, start with [Using the command line](/guides/cli/). In the
 terminal, `--help` prints one screen (the formats and the common options) and
 `--help all` prints every option, the same list as this page:
 
 ```sh
-npx lattice --help
-npx lattice --help all
+npx @laticent/feybon --help
+npx @laticent/feybon --help all
 ```
 
-The command is `lattice`; the package is `@laticent/lattice`. Every `npx lattice`
+The command is `feybon`; the package is `@laticent/feybon`. Every `npx @laticent/feybon`
 below runs the copy installed in your project. Outside one, write
-`npx @laticent/lattice`, because the unscoped `lattice` package on npm is unrelated.
+`npx @laticent/feybon`, because the unscoped `feybon` package on npm is unrelated.
 
-`lat` is the same command, shorter: `lat deck.md deck.pdf`. It exists once the package is
+`fey` is the same command, shorter: `fey deck.md deck.pdf`. It exists once the package is
 installed (globally, or in your project's scripts). Never run it through `npx` outside a
-project: the unscoped `lat` package on npm is someone else's, just like `lattice`.
+project: the unscoped `fey` package on npm is someone else's, just like `feybon`.
 
 ## Command shapes
 
 ```sh wrap hangingIndent=4
-npx lattice <deck.md> <output> [palette] [options]
-npx lattice <deck.md> <layouts.css> <output> [palette] [options]
-npx lattice -o <output> [-p palette] [-c layouts.css] <deck.md>
-npx lattice packages <command> [options]
-npx lattice video <deck.md | narrated-export.html> [out.mp4] [options]
-npx lattice lint <deck.md> [more.md …] [options]
-npx lattice fmt <deck.md> [more.md …] [options]
-npx lattice migrate meta <deck.md> [more.md …] [options]
-npx lattice migrate notes <deck.md> [more.md …] [options]
-npx lattice layouts [list | skeleton <name> | docs <name>] [options]
-npx lattice facts <deck.md> [--json] [--lens <id>] [--version <N>]
-npx lattice css <deck.md> [-o out.css] [--fonts] [--lens <id>]
-npx lattice completion <bash | zsh | fish | powershell>
-npx lattice mcp
+npx @laticent/feybon <deck.md> <output> [palette] [options]
+npx @laticent/feybon <deck.md> <layouts.css> <output> [palette] [options]
+npx @laticent/feybon -o <output> [-p palette] [-c layouts.css] <deck.md>
+npx @laticent/feybon packages <command> [options]
+npx @laticent/feybon video <deck.md | narrated-export.html> [out.mp4] [options]
+npx @laticent/feybon lint <deck.md> [more.md …] [options]
+npx @laticent/feybon fmt <deck.md> [more.md …] [options]
+npx @laticent/feybon migrate meta <deck.md> [more.md …] [options]
+npx @laticent/feybon migrate notes <deck.md> [more.md …] [options]
+npx @laticent/feybon layouts [list | skeleton <name> | docs <name>] [options]
+npx @laticent/feybon facts <deck.md> [--json] [--lens <id>] [--version <N>]
+npx @laticent/feybon css <deck.md> [-o out.css] [--fonts] [--lens <id>]
+npx @laticent/feybon completion <bash | zsh | fish | powershell>
+npx @laticent/feybon mcp
 ```
 
 Named flags win over positional arguments when you give both. Flags that take
 a value accept `--flag value` and `--flag=value`.
 
-The input is a Markdown deck or a `.lattice` project file from the Studio. The
+The input is a Markdown deck or a `.feybon` project file from the Studio. The
 CLI tells them apart by their bytes, not their names: a zip is read as a
-`.lattice`, with the Studio's own checks, and any other binary file is refused.
-A `.lattice` brings its photos (as the Library stored them) and its packages,
+`.feybon`, with the Studio's own checks, and any other binary file is refused.
+A `.feybon` brings its photos (as the Library stored them) and its packages,
 which are used for that render only and never installed.
 
 ## Output formats
@@ -62,12 +62,12 @@ it.
 | `.png` | One PNG per slide, named `<output>.001.png`, `<output>.002.png`, … |
 | `.zip` | An image set: one image per slide, plus thumbnails and chart SVGs. See [Image set](#image-set) |
 | `.html` | The rendered HTML as the deliverable, with no PDF. See [HTML output](#html-output) |
-| `.lattice` | A project file the Studio opens: the deck, the installed palette and layouts it uses, and its photos. Written without a render. Photos from a `.lattice` input and from an `assets/` folder are carried the way the Studio keeps an original: the location, camera data, text and comments are removed and the pixels are kept, so a photo the Studio made comes out byte for byte. A photo the CLI cannot clean (a HEIC, an AVIF, a damaged file), or an `assets/` link that points outside the deck's folder, is left out and named with the reason |
+| `.feybon` | A project file the Studio opens: the deck, the installed palette and layouts it uses, and its photos. Written without a render. Photos from a `.feybon` input and from an `assets/` folder are carried the way the Studio keeps an original: the location, camera data, text and comments are removed and the pixels are kept, so a photo the Studio made comes out byte for byte. A photo the CLI cannot clean (a HEIC, an AVIF, a damaged file), or an `assets/` link that points outside the deck's folder, is left out and named with the reason |
 | no extension | A PDF, plus the HTML sidecar as the deliverable |
 
 For a `.pdf`, `.pptx`, `.odp`, `.png` or `.zip`, the render captures from an
 HTML file, `<output>.html`, and then deletes it — it keeps the deck's own raw
-HTML and runs it when opened. Pass `--keep-html` (or set `LATTICE_KEEP_HTML=1`)
+HTML and runs it when opened. Pass `--keep-html` (or set `FEYBON_KEEP_HTML=1`)
 to keep it. An extensionless output path is the exception: there the `.html` is
 the deliverable and stays. Any other extension stops with an error. For
 `.webp`, `.jpg` or `.jpeg`, the error also prints the `.zip` command to use
@@ -82,14 +82,14 @@ instead.
 | `-v`, `--version` | Print the version and exit |
 | `-o`, `--output <path>` | The output file, instead of the second positional argument |
 | `-p`, `--palette <name>` | The palette, instead of the positional one |
-| `-c`, `--css <path>` | Replace the bundled `lattice.css` layout sheet. For engine development, not for decks |
+| `-c`, `--css <path>` | Replace the bundled `feybon.css` layout sheet. For engine development, not for decks |
 | `-q`, `--quiet` | Print errors only |
 | `--size <name>` | Render on another canvas, over the deck's `size:` — for example `square`, `portrait`, `story`, `mobile-landscape`, `4K`. With no `--size`, an export keeps the deck's own `size:`; `--size deck` says so explicitly. A 4K deck's PDF, PPTX or ODP is typically 1.6x (PDF) or 2x (PowerPoint) the size of the same deck at HD, so the command says so and `--size hd` makes the smaller file. It prints the finished file's size |
 | `--print` | Render in print mode: black ink on white, with textures on chart series. Any format. Same as `color-mode: print` |
 | `--allow-remote` | Let the render fetch web images, media and fonts, and let the plain `.html` keep remote scripts, frames and stylesheets. Off by default, so web images show as placeholders and a remote `<script src>`, `<iframe>` or `<link rel=stylesheet>` in the `.html` is refused |
-| `--keep-html` | Keep the `<output>.html` sidecar beside a `.pdf`/`.pptx`/`.odp`/`.png`/`.zip` instead of deleting it on success. Also via `LATTICE_KEEP_HTML=1` |
+| `--keep-html` | Keep the `<output>.html` sidecar beside a `.pdf`/`.pptx`/`.odp`/`.png`/`.zip` instead of deleting it on success. Also via `FEYBON_KEEP_HTML=1` |
 | `--packages <dir>` | Use `<dir>` as the package store for this run |
-| `--trust` | With a `.lattice` input, run the code in the layouts and plugins the file carries, for this render only. Nothing is written to the trust store; an installed code package still needs `lattice packages trust` |
+| `--trust` | With a `.feybon` input, run the code in the layouts and plugins the file carries, for this render only. Nothing is written to the trust store; an installed code package still needs `feybon packages trust` |
 | `--disable-plugin <names>` | Switch plugins off for this run, comma-separated (`mermaid,math`) or repeated. The engine and the plugins' bakes both skip them, so the PDF, images and PowerPoint show their source, and a deck's `plugins:` list cannot turn them back on. A `--fluid` or `--player` page shows their source too. An unknown name fails the run |
 | `--default-plugins <names>` | Narrow the default plugin set for this run, comma-separated, or `none` (default: every shipped plugin). A plugin outside it loads only when the deck lists it in `plugins:` or a layout the deck uses requires it; one that does not load exports as source on every output. An unknown name fails the run |
 | `--overflow-marker <level>` | What a clipped slide shows: `reader` (default, a "Content clipped" tag), `author` (red ring and "Overflows" flag) or `off` |
@@ -106,9 +106,9 @@ instead.
 | `--paper <size>` | Fit each slide onto `auto`, `letter`, `legal` or `a4` paper with a 9 mm margin. Text is not selectable |
 | `--orientation <o>` | `auto`, `landscape` or `portrait` for `--paper`. On its own, implies `--paper auto` |
 | `--embed-source` | Attach the deck's Markdown to the PDF. Includes speaker notes unless you add `--strip-notes` |
-| `--reopenable` | Carry the deck inside the `.pdf` or `.pptx` as a `.lattice`, so the Studio's **Import deck…** opens it for editing. The same payload as the Studio's "Re-openable in Lattice" switch. No comments; hidden slides and speaker notes ride along unless you add `--strip-notes`. Photos ride along the way a `.lattice` output carries them, up to 32 MB |
+| `--reopenable` | Carry the deck inside the `.pdf` or `.pptx` as a `.feybon`, so the Studio's **Import deck…** opens it for editing. The same payload as the Studio's "Re-openable in Feybon" switch. No comments; hidden slides and speaker notes ride along unless you add `--strip-notes`. Photos ride along the way a `.feybon` output carries them, up to 32 MB |
 | `--steps` | One page per step of every `_build` or `_focusSteps` slide, each lit or revealed at its step. Every page keeps its slide's page number, and speaker notes and alt text ride on each. Also applies to `.pptx`, `.odp` and images; a `.html` player walks the steps live instead. The Studio's "One page per step" switch |
-| `--chrome-pdf` | Print with Chrome's PDF printer instead of Lattice's writer |
+| `--chrome-pdf` | Print with Chrome's PDF printer instead of Feybon's writer |
 | `--keep-vector-images` | Keep SVG images as vectors. By default they become 2x PNG, because some viewers mishandle clipped SVG |
 | `--font-embedding WORDS` | How much of each typeface the file carries (this is not CSS; it never changes which font a slide asks for). `exact` cuts to the characters the deck shows, `used` (default for text) keeps the whole face as we ship it (the full Latin range) so edited text never hits a missing glyph, `full` keeps the whole face, `system` embeds nothing and lets the viewer's fonts draw the text. A word ending in `-emoji` sets the emoji font instead (default `exact`): `--font-embedding "used exact-emoji"`. Same words as the `font-embedding:` front-matter line. Replaces `--fonts`, which never shipped in a release and now stops with a message naming this flag. In a PDF, `system` embeds no font file, so words in the engine's faces stay in the page picture (not selectable). `system-emoji` applies in every format: a PDF or picture export draws its emoji with the computer that makes it (a machine with no emoji font draws boxes), while `exact-emoji`, `used-emoji` and `full-emoji` draw the same picture because no emoji font file rides in a PDF. In PowerPoint and LibreOffice files every tier but `system` embeds the whole face, and PowerPoint cannot use the emoji font, so emoji added there use that machine's own |
 | `--images WORDS` | Pictures in PDF, `--player`, PPTX and ODP. `optimized` (default) caps a large photo to 2560 px and re-encodes it as JPEG when that saves at least 10-30%; `original` embeds every file as added and keeps PPTX/ODP slides as lossless PNG. A number 1-100 sets the JPEG quality: `--images "optimized 90"`. Same words as the `images:` front-matter line |
@@ -135,7 +135,7 @@ stay the same.
 | `--no-player-motion` | Ship still slides in the player even when the deck sets `motion: on`. Same as `player-motion: off` |
 | `--player-mode <m>` | Open the player in `light`, `dark` or `system` mode, over the deck's `color-mode:` |
 | `--player-consent <origins>` | Let the player load web pictures from these origins (comma-separated, such as `https://images.example.com`), but only after the reader presses **Load pictures** in a banner. Until then each picture is a placeholder, and with JavaScript off it stays one, listed as a link. The site must allow cross-origin reads (CORS); if it does not, the banner says so and lists the links. Off by default |
-| `--narrate` | Voice the player with Kokoro, the Studio's on-device voice. Needs the optional voice install (see [`lattice video`](#lattice-video)) |
+| `--narrate` | Voice the player with Kokoro, the Studio's on-device voice. Needs the optional voice install (see [`feybon video`](#feybon-video)) |
 | `--no-guide` | Leave the Guide (the focus and gestures that follow the narration) out of a narrated player |
 
 `--player-mode`, `--player-consent` and `--narrate` apply to `--player` only; without it, the render
@@ -164,7 +164,7 @@ These apply to `.zip` output only, except `--image-mode`, which also sets the co
 
 | Option | What it does |
 |---|---|
-| `--lens ID` | Export one approved reader view and nothing else: the other slides are left out of the file, not hidden. Refuses, and writes nothing, when the view is unknown, staged, unapproved, empty or changed since approval, or when the deck's CSS would make a kept slide look different once the others are gone (it selects slides by position), or when the output is a `.lattice`, which runs no browser for that check. Speaker notes and say lines are removed, as `--strip-notes` and `--strip-say` remove them |
+| `--lens ID` | Export one approved reader view and nothing else: the other slides are left out of the file, not hidden. Refuses, and writes nothing, when the view is unknown, staged, unapproved, empty or changed since approval, or when the deck's CSS would make a kept slide look different once the others are gone (it selects slides by position), or when the output is a `.feybon`, which runs no browser for that check. Speaker notes and say lines are removed, as `--strip-notes` and `--strip-say` remove them |
 | `--lens-notes` | With `--lens`, keep speaker notes and say lines: the presenter's own copy |
 | `--lenses IDS` | With `--player` and a `.html` output: one file holding every approved reader view (`all`) or the ids named, comma-separated, behind a View menu in the player's bar. The full deck is never approved, so it goes only when named (`full,board`). Each view is exported as `--lens` exports it, so each is its own deck and passes the same checks; a view that is not approved and current is left out and named; one that fails stops the file. The file holds every view in it, so anyone who has it can read them all |
 
@@ -178,20 +178,20 @@ These apply to `.zip` output only, except `--image-mode`, which also sets the co
 | `--strip-notes` | Remove every `@note` and every plain comment from every copy: the HTML, the PDF annotations, the PowerPoint notes pane and any embedded source. `@say`, `@alt` and `@handout` stay. Without it, an export that keeps notes prints a warning saying so |
 | `--captions` | Also write WebVTT captions: `<output>.vtt` for the deck and `<output>.NN.vtt` per slide |
 | `--strip-say` | Remove the spoken lines you wrote (`<!-- @say{…} -->`), keeping the generated narration. Replaces the retired `--strip-captions` |
-| `--no-grace` | Skip the overflow suggestion. When a slide clips, the export normally re-renders it under `claim-quiet` and `claim-hero` and names the smallest that fits; this saves that render. `LATTICE_FIT_GRACE=off` does the same, and the export skips it on its own when `CI` is set to anything but `false` or `0` |
+| `--no-grace` | Skip the overflow suggestion. When a slide clips, the export normally re-renders it under `claim-quiet` and `claim-hero` and names the smallest that fits; this saves that render. `FEYBON_FIT_GRACE=off` does the same, and the export skips it on its own when `CI` is set to anything but `false` or `0` |
 
 ## Palette resolution
 
 The first of these that is set wins:
 
 1. The palette on the command line (`-p`, or the positional argument)
-2. The `LATTICE_PALETTE` environment variable
+2. The `FEYBON_PALETTE` environment variable
 3. The deck's `palette:` front-matter key
 4. The default palette, `cuoio`
 
-List the palettes you can name with `npx lattice packages list --type palette`.
+List the palettes you can name with `npx @laticent/feybon packages list --type palette`.
 
-## `lattice packages`
+## `feybon packages`
 
 Palettes, layouts, finishes and motion made in the Studio are packages.
 
@@ -204,12 +204,12 @@ Palettes, layouts, finishes and motion made in the Studio are packages.
 | `packages remove <type>/<name>` | Remove an installed package |
 | `packages trust component/<name> [--yes]` | Approve the code in an installed layout. `--yes` skips the prompt |
 | `packages untrust component/<name>` | Withdraw that approval |
-| `packages new plugin <name> [--dir <dir>]` | Scaffold a plugin: a manifest, render script, styles, docs and fixtures. In a Lattice checkout it writes `lib/plugins/<name>/`; `--dir <dir>` writes `<dir>/<name>/` instead |
+| `packages new plugin <name> [--dir <dir>]` | Scaffold a plugin: a manifest, render script, styles, docs and fixtures. In a Feybon checkout it writes `lib/plugins/<name>/`; `--dir <dir>` writes `<dir>/<name>/` instead |
 
-The store is `$LATTICE_HOME/packages`, or `~/.lattice/packages` when
-`LATTICE_HOME` is not set. `--packages <dir>` overrides it for one run.
+The store is `$FEYBON_HOME/packages`, or `~/.feybon/packages` when
+`FEYBON_HOME` is not set. `--packages <dir>` overrides it for one run.
 
-## `lattice lint`
+## `feybon lint`
 
 Checks a deck for authoring mistakes without rendering it: a key or class the
 engine no longer reads, a layout's slots in the wrong shape, a value no register
@@ -235,7 +235,7 @@ exist, or an option is unknown. A suggestion never changes the exit code.
 The Studio shows the same findings in its editor, and **Fix all** applies the
 same fixes.
 
-## `lattice fmt`
+## `feybon fmt`
 
 Pretty-prints a deck's code blocks, in place: every top-level fenced block a
 formatter reads, except one whose `@code{…}` record says `format=off`. Prettier
@@ -247,7 +247,7 @@ the string quote (the deck's `code:` default sets them for every block). A block
 reported. Line endings and a byte-order mark stay as the file had them.
 
 The formatters are optional dependencies: an install without them still renders
-every deck, and `lattice fmt` names the package a block needs.
+every deck, and `feybon fmt` names the package a block needs.
 
 | Option | What it does |
 |---|---|
@@ -259,9 +259,9 @@ The Studio formats the same way: **Format code blocks** in the command palette,
 and a block whose record says `format` (or a deck with `code: format`) is
 formatted when you leave the editor.
 
-## `lattice migrate notes`
+## `feybon migrate notes`
 
-Rewrites a deck's notes in the form Lattice reads, in place:
+Rewrites a deck's notes in the form Feybon reads, in place:
 
 | Before | After |
 |---|---|
@@ -276,7 +276,7 @@ Directives, a record's other fields and anything in code stay as written. Line
 endings and a byte-order mark stay as the file had them.
 
 To change only the old keyed comments and the `say:` map, and leave plain comments
-as they are, run the linter's fix instead: `lattice lint --fix --rule note-key-retired`,
+as they are, run the linter's fix instead: `feybon lint --fix --rule note-key-retired`,
 or the Studio lint card's **Fix all N in this deck**. It writes the same text, one
 comment at a time.
 
@@ -284,18 +284,18 @@ comment at a time.
 |---|---|
 | `--check` | Write nothing; exit 1 when a file would change (for CI) |
 | `--stdout` | Print the rewritten deck instead of writing it (one file only) |
-| `--back` | The reverse, back to the old forms, for a Lattice from before the four asides: `@note` becomes a plain comment, a slide's `@say` asides one `say:` line, `@alt` `describe:` and `@handout` `reader:` |
+| `--back` | The reverse, back to the old forms, for a Feybon from before the four asides: `@note` becomes a plain comment, a slide's `@say` asides one `say:` line, `@alt` `describe:` and `@handout` `reader:` |
 
-Run `--back` before you move a deck to a Lattice from before the four asides, with a build that has it. `--back` lists, for review, what that engine reads differently: a plain comment and an `@word{…}` that is no aside (it shows both as speaker notes), and an aside it would read as a directive or a record, which `--back` writes with a `Note:` label.
+Run `--back` before you move a deck to a Feybon from before the four asides, with a build that has it. `--back` lists, for review, what that engine reads differently: a plain comment and an `@word{…}` that is no aside (it shows both as speaker notes), and an aside it would read as a directive or a record, which `--back` writes with a `Note:` label.
 
-## `lattice layouts`
+## `feybon layouts`
 
 The layout catalog, for writing a deck without a clone of the repository.
 
 ```sh wrap hangingIndent=4
-npx lattice layouts [list] [--purpose <p>] [--charts | --no-charts] [--json]
-npx lattice layouts skeleton <name>
-npx lattice layouts docs <name>
+npx @laticent/feybon layouts [list] [--purpose <p>] [--charts | --no-charts] [--json]
+npx @laticent/feybon layouts skeleton <name>
+npx @laticent/feybon layouts docs <name>
 ```
 
 | Command | What it prints |
@@ -314,33 +314,33 @@ npx lattice layouts docs <name>
 Exit codes: 0 on success, 1 for a name no layout, plugin or base doc has (it
 suggests near names), 2 for a usage error.
 
-## `lattice facts`
+## `feybon facts`
 
-Every fact Lattice knows about a deck: its size, color mode, palette, language and lenses; its slide, page and word
+Every fact Feybon knows about a deck: its size, color mode, palette, language and lenses; its slide, page and word
 counts, written and shown; the layouts it uses; each slide's layout, title, words, media and notes.
 
 ```sh wrap hangingIndent=4
-npx lattice facts <deck.md> [--json] [--lens <id>] [--version <N>]
+npx @laticent/feybon facts <deck.md> [--json] [--lens <id>] [--version <N>]
 ```
 
 | Option | What it does |
 |---|---|
 | `--json` | One record: `catalog` and `catalogHash` (which names it can hold), then `deck`, `derived` and `slides` |
 | `--lens <id>` | The counts and layouts of one reader lens's slides; the deck facts stay the deck's |
-| `--version <N>` | Answer as an older catalog version defines each name. A version this Lattice does not have is refused |
+| `--version <N>` | Answer as an older catalog version defines each name. A version this Feybon does not have is refused |
 
 Every answer is one of five states: a value; `absent` (the deck does not set it); `unrecognized` with the raw text (the
 deck sets it in a form this version does not know, such as an unknown size); `unknown` with the catalog version (this
 version has no such name); or `retired` with the name to ask instead. A fact's name never changes meaning, so a script
-that reads `--json` today reads the same answers from a later Lattice. Exit codes: 0 on success, 1 when the deck cannot
-be read, 2 for a usage error or a catalog version this Lattice does not have.
+that reads `--json` today reads the same answers from a later Feybon. Exit codes: 0 on success, 1 when the deck cannot
+be read, 2 for a usage error or a catalog version this Feybon does not have.
 
-## `lattice css`
+## `feybon css`
 
 The exact CSS one deck uses, as a file to ship beside it.
 
 ```sh wrap hangingIndent=4
-npx lattice css <deck.md> [-o out.css] [--fonts] [--lens <id>]
+npx @laticent/feybon css <deck.md> [-o out.css] [--fonts] [--lens <id>]
 ```
 
 It renders the deck the way the `.html` export does and keeps only the rules the deck's own elements match. Before it
@@ -355,7 +355,7 @@ carries the deck's palette. A typical deck keeps about 180 of 6,100 rules, about
 
 Exit codes: 0 on success, 1 when the render fails or a lens is refused, 2 for a usage error.
 
-## `lattice video`
+## `feybon video`
 
 Renders a narrated deck to an MP4 (H.264 video, AAC audio, a caption track) and
 a `.vtt` beside it.
@@ -385,15 +385,15 @@ a `.vtt` beside it.
 It needs a Chromium that encodes H.264 with WebCodecs, such as Chrome or
 Chrome for Testing. Set `CHROME_PATH` to choose one.
 
-## `lattice mcp`
+## `feybon mcp`
 
 The verb is reserved for an MCP server, which is not available in this version.
-`lattice mcp` prints one line saying so, with a link to this section, and exits
+`feybon mcp` prints one line saying so, with a link to this section, and exits
 `1`. It renders nothing.
 
-To render a deck file named `mcp`, write its path: `lattice ./mcp out.pdf`.
+To render a deck file named `mcp`, write its path: `feybon ./mcp out.pdf`.
 
-## `lattice completion`
+## `feybon completion`
 
 Prints a Tab-completion script for one shell to stdout. It completes the
 subcommands, every option above, the closed-set values (palettes, `--size`,
@@ -406,49 +406,49 @@ Install it with the line for your shell:
 - **bash**, in `~/.bashrc` (bash 3.2 or newer):
 
   ```sh wrap hangingIndent=4
-  eval "$(lattice completion bash)"
+  eval "$(feybon completion bash)"
   ```
 
 - **zsh**, in `~/.zshrc`, after `compinit`:
 
   ```sh wrap hangingIndent=4
-  source <(lattice completion zsh)
+  source <(feybon completion zsh)
   ```
 
 - **fish**, once:
 
   ```sh wrap hangingIndent=4
-  mkdir -p ~/.config/fish/completions && lattice completion fish > ~/.config/fish/completions/lattice.fish
+  mkdir -p ~/.config/fish/completions && feybon completion fish > ~/.config/fish/completions/feybon.fish
   ```
 
 - **PowerShell**, in `$PROFILE`:
 
   ```powershell wrap hangingIndent=4
-  lattice completion powershell | Out-String | Invoke-Expression
+  feybon completion powershell | Out-String | Invoke-Expression
   ```
 
 The script calls the installed `lib/cli/complete.js` directly, so a Tab press
 costs one Node start (about 50 ms here), not a load of the CLI bundle. If that file
-has moved, it falls back to `lattice __complete`, the hidden command that
+has moved, it falls back to `feybon __complete`, the hidden command that
 serves the candidates. cmd.exe has no programmable completion.
 
 ## Environment variables
 
-- `LATTICE_PALETTE`: the palette, below the command line and above the deck's `palette:`.
-- `LATTICE_OVERFLOW_MARKER`: the standing `--overflow-marker` level (`reader` or `author`; `off` is per render only).
-- `LATTICE_KEEP_HTML`: `1` keeps the `<output>.html` sidecar beside a non-HTML export, same as `--keep-html`.
-- `LATTICE_CSS_TRIM`: `off` keeps the whole stylesheet in a plain `.html` export, for tools that read or swap the full sheet.
-- `LATTICE_HOME`: the folder that holds the package store, `<dir>/packages`.
+- `FEYBON_PALETTE`: the palette, below the command line and above the deck's `palette:`.
+- `FEYBON_OVERFLOW_MARKER`: the standing `--overflow-marker` level (`reader` or `author`; `off` is per render only).
+- `FEYBON_KEEP_HTML`: `1` keeps the `<output>.html` sidecar beside a non-HTML export, same as `--keep-html`.
+- `FEYBON_CSS_TRIM`: `off` keeps the whole stylesheet in a plain `.html` export, for tools that read or swap the full sheet.
+- `FEYBON_HOME`: the folder that holds the package store, `<dir>/packages`.
 - `CHROME_PATH`: the Chrome or Chromium binary to render with. `PUPPETEER_EXECUTABLE_PATH` wins when both are set.
-- `LATTICE_RENDER_WATCHDOG_MS`: how long one render step may take before it is stopped. Default `90000`.
+- `FEYBON_RENDER_WATCHDOG_MS`: how long one render step may take before it is stopped. Default `90000`.
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | A usage error, a missing file, a palette named by `-p`, the positional argument or `LATTICE_PALETTE` that doesn't exist, a failed render, or `lattice mcp` |
-| `2` | A usage error in `lattice lint`, `fmt`, `migrate` or `layouts`, such as an unknown option or a missing file |
+| `1` | A usage error, a missing file, a palette named by `-p`, the positional argument or `FEYBON_PALETTE` that doesn't exist, a failed render, or `feybon mcp` |
+| `2` | A usage error in `feybon lint`, `fmt`, `migrate` or `layouts`, such as an unknown option or a missing file |
 
 ## Helper scripts in the repository
 
@@ -457,6 +457,6 @@ These run from a clone of the repository, not from the installed package.
 | Command | What it does |
 |---|---|
 | `npm run lint:deck -- <deck.md …>` | Check decks for authoring mistakes, with no browser. `--strict`, `--fix`, `--json`. Exits `1` on an error, `2` on a usage error |
-| `node tools/new-slide.js <layout>` | Print a working skeleton of a layout. `--list` shows them all. The same skeletons and list as `lattice layouts skeleton` and `lattice layouts` |
+| `node tools/new-slide.js <layout>` | Print a working skeleton of a layout. `--list` shows them all. The same skeletons and list as `feybon layouts skeleton` and `feybon layouts` |
 | `npm run export:marp -- <deck.md> <out.zip> [palette]` | Write a self-contained bundle that renders with `marp-cli` |
 | `npm run new:theme -- <name>` | Start a new palette: `palettes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests |

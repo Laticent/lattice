@@ -1,7 +1,7 @@
 // Playground gallery-preview RENDER guard — the real-browser e2e regression test
 // for the "load a gallery → the tab flips to Preview but the deck never shows"
 // bug (the rendered deck sat in a hidden pane; the in-iframe FIT agent can't
-// scale a zero-width iframe, so `.lattice` never flips to visible). The jsdom
+// scale a zero-width iframe, so `.feybon` never flips to visible). The jsdom
 // unit/fuzz tests mock the engine, so they prove the pane STATE stays coherent
 // but can NOT prove the deck actually PAINTS — only a browser can. This does.
 //
@@ -13,7 +13,7 @@
 // exact reported flow — it asserts:
 //   1. body[data-pane] reads "preview" AND the #preview frame is laid out on
 //      screen (a non-zero box, no display:none ancestor) — pane-sync, measured, and
-//   2. the preview iframe's `.lattice` becomes visibility:visible with its slides
+//   2. the preview iframe's `.feybon` becomes visibility:visible with its slides
 //      scaled to the container (the FIT agent ran) — i.e. the deck is on screen.
 //
 // Hermetic: the external Mermaid/KaTeX/font CDNs (which the srcdoc loads via
@@ -134,7 +134,7 @@ async function waitForDeck(page, before) {
 		if (frame) {
 			last = await frame
 				.evaluate(() => {
-					const m = document.querySelector('.lattice');
+					const m = document.querySelector('.feybon');
 					const s = m?.querySelector(':scope>section');
 					const tf = s ? getComputedStyle(s).transform : 'none';
 					return {
@@ -226,7 +226,7 @@ async function main() {
 			await stubExternals(page);
 			const r = { bp, w, h, scenario: sc.key, ok: false, startPane: null, deck: null, pane: null, deck_state: null, error: null, shot: `${bp}-${sc.key}.png` };
 			try {
-				await page.goto(`http://127.0.0.1:${PORT}/lattice/playground/`, { waitUntil: 'networkidle0', timeout: 45000 });
+				await page.goto(`http://127.0.0.1:${PORT}/feybon/playground/`, { waitUntil: 'networkidle0', timeout: 45000 });
 				await new Promise((res) => setTimeout(res, 3500)); // chrome hydrate + engine load
 				r.startPane = await enterEdit(page);
 				const before = await deckSignature(page);

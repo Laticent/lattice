@@ -33,7 +33,7 @@ const path = require('node:path');
 const { defineLibraryBuild } = require('./lib/build-workspace-lib.js');
 
 // Cadenza's one dependency: the LTT format package, which owns the `Word` / `Cue` /
-// `CaptionTrack` types and `validateTrack` (2026-09-24-lattice-timing-track.md §6). It is
+// `CaptionTrack` types and `validateTrack` (2026-09-24-feybon-timing-track.md §6). It is
 // inlined from SOURCE: through the package's `exports` map esbuild
 // would read docs/src/lib/battuta/dist/index.mjs, and tools/build.js runs the library builders in
 // parallel, so this build must never wait for build-battuta-lib.js.

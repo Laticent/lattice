@@ -98,7 +98,7 @@ describe('the shipped allowlist', () => {
   // Scope, stated precisely because the name cannot be: `findNulBytes` filters
   // on NUL_TEXT_EXTENSIONS, so six tracked EXTENSIONLESS files are not read —
   // LICENSE, LICENSE-EXCEPTIONS, docs/public/CNAME, docs/public/flags/LICENSE,
-  // .cell-stage, .vscode/lattice.code-snippets. All six are clean today; the
+  // .cell-stage, .vscode/feybon.code-snippets. All six are clean today; the
   // sibling partition test below documents extensionless files as out of scope
   // by design. This is "no tracked file WITH A SCANNED EXTENSION", and saying so
   // is cheaper than someone later discovering the gap the hard way.

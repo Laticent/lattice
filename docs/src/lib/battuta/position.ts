@@ -1,6 +1,6 @@
 // The timing functions: where in a segment a player is (`positionAt`), and where each segment
 // starts on one timeline (`timeline`). spec/LTT-1.0.md §The timing functions is the contract;
-// 2026-09-24-lattice-timing-track.md §5 is why the work splits this way.
+// 2026-09-24-feybon-timing-track.md §5 is why the work splits this way.
 //
 // `positionAt` is INLINED into the exported HTML player by serializing its source, exactly as
 // `makeCursor` is, because that script is CSP-hashed and cannot import. So every reference inside

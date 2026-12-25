@@ -215,7 +215,7 @@ const MARK_COMPANIONS = Object.freeze([
 const companionFor = (mod) => MARK_COMPANIONS.find((c) => mod.startsWith(c.prefix))?.companion || null;
 
 function sectionMarkModifiers(layoutNames) {
-  const bundle = path.join(ROOT, 'dist', 'lattice.css');
+  const bundle = path.join(ROOT, 'dist', 'feybon.css');
   if (!fs.existsSync(bundle)) {
     die(`--marks needs the built bundle at ${path.relative(ROOT, bundle)} — run \`npm run build\` first. `
       + 'Scanning the source sheets instead would miss whatever the build composes, which is '

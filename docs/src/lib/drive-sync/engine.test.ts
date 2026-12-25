@@ -78,7 +78,7 @@ describe('sync engine: two devices on the fake Drive', () => {
 		await run(clock, a, b);
 		await run(clock, b);
 		expect(await b.decks.readDeck('q3')).toBe(lines('# Q3', 'Revenue up'));
-		expect(drive.files().some((f) => f.path === 'Lattice/Decks/q3.md')).toBe(true);
+		expect(drive.files().some((f) => f.path === 'Feybon/Decks/q3.md')).toBe(true);
 		// b edits; a sees it after b's minute is up.
 		await edit(b, 'q3', (t) => `${t}Costs flat\n`);
 		await clock.advance(61_000);
@@ -114,7 +114,7 @@ describe('sync engine: two devices on the fake Drive', () => {
 		const want = lines('ONE', 'two', 'THREE');
 		expect(await a.decks.readDeck('d')).toBe(want);
 		expect(await b.decks.readDeck('d')).toBe(want);
-		expect(new TextDecoder().decode(drive.files().find((f) => f.path === 'Lattice/Decks/d.md')?.bytes ?? new Uint8Array())).toBe(want);
+		expect(new TextDecoder().decode(drive.files().find((f) => f.path === 'Feybon/Decks/d.md')?.bytes ?? new Uint8Array())).toBe(want);
 	});
 
 	it('adopts an edit made in Drive once, even when both devices adopt it', async () => {
@@ -128,7 +128,7 @@ describe('sync engine: two devices on the fake Drive', () => {
 		await a.decks.promoteAll();
 		await run(clock, a, b);
 		await run(clock, b);
-		const md = drive.files().find((f) => f.path === 'Lattice/Decks/d.md');
+		const md = drive.files().find((f) => f.path === 'Feybon/Decks/d.md');
 		expect(md?.appProperties.ls).toBeTruthy();
 		drive.web().update(md?.id as string, 'alpha\r\nbeta\r\ngamma (typed in Drive)\r\n');
 		// Both devices poll before either's adoption reaches the other.
@@ -156,7 +156,7 @@ describe('sync engine: two devices on the fake Drive', () => {
 		await run(clock, a);
 		await run(clock, b);
 		expect(await b.decks.readDeck('gone')).toBeNull();
-		expect(drive.files().find((f) => f.path === 'Lattice/Decks/gone.md')?.trashed).toBe(true);
+		expect(drive.files().find((f) => f.path === 'Feybon/Decks/gone.md')?.trashed).toBe(true);
 		// b edits `back` offline while a deletes it: b's edit wins and the deck comes back.
 		drive.device('b').offline = true;
 		await edit(b, 'back', (t) => `${t}kept\n`);
@@ -185,18 +185,18 @@ describe('sync engine: two devices on the fake Drive', () => {
 		await b.decks.promoteAll();
 		await a.decks.remove('back');
 		await run(clock, a);
-		expect(drive.files().some((f) => f.path === 'Lattice/.lattice/deleted/back.json' && !f.trashed)).toBe(true);
+		expect(drive.files().some((f) => f.path === 'Feybon/.feybon/deleted/back.json' && !f.trashed)).toBe(true);
 		// B comes back online and sends its update file first (a write's cycle, no poll due), then pulls the tombstone:
 		// nothing is unsent here by then, so only the tombstone's list of what A had seen can tell the edit is newer.
 		drive.device('b').offline = false;
 		(b.engine as unknown as { lastPollAt: number }).lastPollAt = clock.now();
 		await b.engine.flush();
 		await b.engine.idle();
-		expect(drive.files().some((f) => /^Lattice\/\.lattice\/decks\/back\/updates\/b-/.test(f.path) && !f.trashed)).toBe(true);
+		expect(drive.files().some((f) => /^Feybon\/\.feybon\/decks\/back\/updates\/b-/.test(f.path) && !f.trashed)).toBe(true);
 		for (let i = 0; i < 3; i++) await run(clock, b, a);
 		expect(await b.decks.readDeck('back')).toBe('y\nkept\n');
 		expect(await a.decks.readDeck('back')).toBe('y\nkept\n');
-		expect(drive.files().some((f) => f.path === 'Lattice/.lattice/deleted/back.json' && !f.trashed)).toBe(false);
+		expect(drive.files().some((f) => f.path === 'Feybon/.feybon/deleted/back.json' && !f.trashed)).toBe(false);
 	});
 
 	it('copies Library files both ways and leaves big ones in Drive until opened', async () => {
@@ -259,21 +259,21 @@ describe('sync engine: two devices on the fake Drive', () => {
 		expect(a.engine.status().phase).toBe('synced');
 	});
 
-	it('shows a trashed Lattice folder as a state, and recreates it on request', async () => {
+	it('shows a trashed Feybon folder as a state, and recreates it on request', async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
 		const a = await device(drive, clock, 'a');
 		a.engine.start();
 		await a.vault.write('Library/Images/p.png', new Uint8Array([1]));
 		await run(clock, a);
-		const root = drive.files().find((f) => f.path === 'Lattice');
+		const root = drive.files().find((f) => f.path === 'Feybon');
 		drive.web().trash(root?.id as string);
 		await run(clock, a);
 		expect(a.engine.status().phase).toBe('folder-missing');
 		await a.engine.recreateFolder();
 		await a.engine.idle();
 		expect(a.engine.status().phase).toBe('synced');
-		expect(drive.files().some((f) => f.path === 'Lattice/Library/Images/p.png' && !f.trashed)).toBe(true);
+		expect(drive.files().some((f) => f.path === 'Feybon/Library/Images/p.png' && !f.trashed)).toBe(true);
 	});
 
 	it('refuses Drive work for a different account (ruling 10)', async () => {
@@ -304,7 +304,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		await run(clock, b);
 		return { drive, clock, a, b };
 	}
-	const mdOf = (drive: FakeDrive) => drive.files().find((f) => f.path === 'Lattice/Decks/d.md' && !f.trashed);
+	const mdOf = (drive: FakeDrive) => drive.files().find((f) => f.path === 'Feybon/Decks/d.md' && !f.trashed);
 
 	// The red team on S6c: a delete must stick. A device keeps a deleted deck only for an edit of its own that reached
 	// Drive at or after the tombstone (Drive's clock on both), never for old files a compaction renamed, or a delete
@@ -379,7 +379,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		await run(clock, a);
 		expect(raced, 'the save landed inside the push').toBe(true);
 		const md = mdOf(drive);
-		// Whatever bytes went up, the stamp they carry names those bytes: a device that pulls them never takes Lattice's own
+		// Whatever bytes went up, the stamp they carry names those bytes: a device that pulls them never takes Feybon's own
 		// write for an edit made outside it.
 		expect(md?.appProperties.ls).toBe(await sha(new TextDecoder().decode(md?.bytes ?? new Uint8Array())));
 		// And the new text waits: its edit is still only in a pending file, so deck.md goes up once the update file can.
@@ -392,7 +392,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		expect(new TextDecoder().decode(mdOf(drive)?.bytes ?? new Uint8Array())).toBe(want);
 	});
 
-	it('a deck.md trashed or moved out of Lattice/ in Drive deletes nothing; it comes back from the doc', async () => {
+	it('a deck.md trashed or moved out of Feybon/ in Drive deletes nothing; it comes back from the doc', async () => {
 		const { drive, clock, a, b } = await pair(lines('keep me'));
 		drive.web().trash(mdOf(drive)?.id as string);
 		await run(clock, a, b);
@@ -402,15 +402,15 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		expect(new TextDecoder().decode(mdOf(drive)?.bytes ?? new Uint8Array())).toBe(lines('keep me'));
 	});
 
-	it('a .lattice/ folder trashed in Drive deletes nothing here, and goes up again', async () => {
+	it('a .feybon/ folder trashed in Drive deletes nothing here, and goes up again', async () => {
 		const { drive, clock, a, b } = await pair(lines('doc files'));
-		const meta = drive.files().find((f) => f.path === 'Lattice/.lattice');
+		const meta = drive.files().find((f) => f.path === 'Feybon/.feybon');
 		drive.web().trash(meta?.id as string);
 		await run(clock, a, b);
 		await run(clock, a, b);
 		expect(await a.decks.fullText('d')).toBe(lines('doc files'));
 		expect(await b.decks.fullText('d')).toBe(lines('doc files'));
-		expect(drive.files().some((f) => /^Lattice\/\.lattice\/decks\/d\/base-/.test(f.path) && !f.trashed)).toBe(true);
+		expect(drive.files().some((f) => /^Feybon\/\.feybon\/decks\/d\/base-/.test(f.path) && !f.trashed)).toBe(true);
 	});
 
 	it('a deck.md renamed in Drive stays the same deck: no copy, no endless re-check', async () => {
@@ -431,7 +431,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 
 	it('a Decks folder trashed in Drive keeps decks made afterwards', async () => {
 		const { drive, clock, a, b } = await pair(lines('old'));
-		drive.web().trash(drive.files().find((f) => f.path === 'Lattice/Decks')?.id as string);
+		drive.web().trash(drive.files().find((f) => f.path === 'Feybon/Decks')?.id as string);
 		await run(clock, a, b);
 		await a.decks.save('fresh', '', 'new deck\n');
 		await a.decks.promoteAll();
@@ -439,21 +439,21 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		expect(await a.decks.readDeck('fresh')).toBe('new deck\n');
 		expect(await b.decks.readDeck('fresh')).toBe('new deck\n');
 		expect(await a.decks.readDeck('d')).toBe(lines('old'));
-		expect(drive.files().some((f) => f.path === 'Lattice/Decks/fresh.md' && !f.trashed)).toBe(true);
+		expect(drive.files().some((f) => f.path === 'Feybon/Decks/fresh.md' && !f.trashed)).toBe(true);
 	});
 
-	it('a deck deleted in Lattice is deleted on the other device through its tombstone', async () => {
+	it('a deck deleted in Feybon is deleted on the other device through its tombstone', async () => {
 		const { drive, clock, a, b } = await pair(lines('bye'));
 		await a.decks.remove('d');
 		await run(clock, a);
-		expect(drive.files().some((f) => f.path === 'Lattice/.lattice/deleted/d.json' && !f.trashed)).toBe(true);
+		expect(drive.files().some((f) => f.path === 'Feybon/.feybon/deleted/d.json' && !f.trashed)).toBe(true);
 		await run(clock, b);
 		expect(await b.decks.readDeck('d')).toBeNull();
 		// A deck made again with that id clears its tombstone.
 		await a.decks.save('d', '', 'again\n');
 		await a.decks.promoteAll();
 		await run(clock, a);
-		expect(drive.files().some((f) => f.path === 'Lattice/.lattice/deleted/d.json' && !f.trashed)).toBe(false);
+		expect(drive.files().some((f) => f.path === 'Feybon/.feybon/deleted/d.json' && !f.trashed)).toBe(false);
 		await run(clock, b);
 		expect(await b.decks.readDeck('d')).toBe('again\n');
 	});
@@ -463,7 +463,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 	 *  put in the Trash (bookkeeping removes erase, so nothing else there has a `purgeAt`). */
 	async function restoreDeck(d: Dev, id: string) {
 		await d.vault.restore(`Decks/${id}.md`);
-		const all = await d.vault.list(`.lattice/decks/${id}`, { recursive: true, tombstones: true });
+		const all = await d.vault.list(`.feybon/decks/${id}`, { recursive: true, tombstones: true });
 		const docs = all.filter((e) => e.purgeAt !== undefined);
 		for (const e of docs) await d.vault.restore(e.path);
 		return 1 + docs.length;
@@ -480,7 +480,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		expect(await restoreDeck(a, 'd')).toBeGreaterThan(1);
 		expect(await a.decks.readDeck('d')).toBe('keep me\n');
 		await run(clock, a);
-		expect(drive.files().some((f) => f.path === 'Lattice/.lattice/deleted/d.json' && !f.trashed)).toBe(false);
+		expect(drive.files().some((f) => f.path === 'Feybon/.feybon/deleted/d.json' && !f.trashed)).toBe(false);
 		expect(mdOf(drive)).toBeDefined();
 		await run(clock, b);
 		expect(await b.decks.fullText('d')).toBe('keep me\n');
@@ -503,7 +503,7 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		await run(clock, b);
 		await run(clock, a);
 		expect(await a.decks.fullText('d')).toBe('second\n');
-		const inTrash = async () => (await a.vault.list('.lattice/decks/d', { recursive: true, tombstones: true })).filter((e) => e.purgeAt !== undefined).map((e) => e.path);
+		const inTrash = async () => (await a.vault.list('.feybon/decks/d', { recursive: true, tombstones: true })).filter((e) => e.purgeAt !== undefined).map((e) => e.path);
 		const before = await inTrash();
 		expect(before.length).toBeGreaterThan(0);
 		await expect(restoreDeck(a, 'd')).rejects.toMatchObject({ code: 'exists' });
@@ -524,11 +524,11 @@ describe('sync engine: what the trio found (deletes, chained adoption, honest st
 		expect(a.engine.status().phase).toBe('synced');
 	});
 
-	it('stops at a Drive folder a newer Lattice marked, touching nothing', async () => {
+	it('stops at a Drive folder a newer Feybon marked, touching nothing', async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
-		drive.web().create({ name: 'Lattice', mimeType: 'application/vnd.google-apps.folder', appProperties: { latticeRoot: '1', latticeFormat: String(FORMAT + 1) } });
-		const root = drive.files().find((f) => f.path === 'Lattice');
+		drive.web().create({ name: 'Feybon', mimeType: 'application/vnd.google-apps.folder', appProperties: { feybonRoot: '1', feybonFormat: String(FORMAT + 1) } });
+		const root = drive.files().find((f) => f.path === 'Feybon');
 		drive.web().grant(root?.id as string);
 		const a = await device(drive, clock, 'a');
 		a.engine.start();
@@ -581,14 +581,14 @@ describe('sync engine: cadence and cost (§6.3, Quotas and cost)', () => {
 		await clock.advance(WRITE_DEBOUNCE_MS + 10);
 		await a.engine.idle();
 		expect(polls()).toBe(c0 + 1);
-		expect(['1', '2', '3'].every((n) => drive.files().some((f) => f.path === `Lattice/Library/Images/${n}.png`))).toBe(true);
+		expect(['1', '2', '3'].every((n) => drive.files().some((f) => f.path === `Feybon/Library/Images/${n}.png`))).toBe(true);
 		// A write right after a poll goes up without one (§6.3, quota).
 		const c1 = polls();
 		await a.vault.write('Library/Images/4.png', new Uint8Array([4]));
 		await clock.advance(WRITE_DEBOUNCE_MS + 10);
 		await a.engine.idle();
 		expect(polls()).toBe(c1);
-		expect(drive.files().some((f) => f.path === 'Lattice/Library/Images/4.png')).toBe(true);
+		expect(drive.files().some((f) => f.path === 'Feybon/Library/Images/4.png')).toBe(true);
 		// A write every 2 s for a minute: still a poll every 10 s, so a device that types keeps hearing the others (S6c).
 		// Before S6c each write's cycle pushed the timed poll back, and a device that typed polled only every 30 s.
 		const c2 = polls();
@@ -617,7 +617,7 @@ describe('sync engine: cadence and cost (§6.3, Quotas and cost)', () => {
 		await run(clock, a);
 		expect(a.engine.waits[0]).toBeGreaterThanOrEqual(7_000);
 		expect(a.engine.waits.length).toBe(2);
-		expect(drive.files().some((f) => f.path === 'Lattice/Library/Images/x.png')).toBe(true);
+		expect(drive.files().some((f) => f.path === 'Feybon/Library/Images/x.png')).toBe(true);
 		// The same seed replays the same waits.
 		const again = seeded(7);
 		expect([backoffMs(1, again, 7), backoffMs(2, again, null)]).toEqual(a.engine.waits);
@@ -633,7 +633,7 @@ describe('sync engine: cadence and cost (§6.3, Quotas and cost)', () => {
 		drive.fault({ path: '/upload/', network: 'after' });
 		await run(clock, a);
 		await run(clock, a);
-		const copies = drive.files().filter((f) => f.path === 'Lattice/Library/Images/x.png' && !f.trashed);
+		const copies = drive.files().filter((f) => f.path === 'Feybon/Library/Images/x.png' && !f.trashed);
 		expect(copies.length).toBe(1);
 	});
 
@@ -664,12 +664,12 @@ describe('sync engine: cadence and cost (§6.3, Quotas and cost)', () => {
 });
 
 describe('sync engine: the recovery point (S6c)', () => {
-	const ups = (drive: FakeDrive, id = 'd') => drive.files().filter((f) => f.path.startsWith(`Lattice/.lattice/decks/${id}/updates/`) && !f.trashed);
+	const ups = (drive: FakeDrive, id = 'd') => drive.files().filter((f) => f.path.startsWith(`Feybon/.feybon/decks/${id}/updates/`) && !f.trashed);
 	/** Every update file of `id` in Drive, merged: what a device that pulls now would hold. */
 	const inDrive = async (drive: FakeDrive, id = 'd') => {
 		const { deckDoc, applyUpdate, docText } = await import('../vault/deck-doc');
 		const doc = deckDoc(1);
-		for (const f of drive.files().filter((x) => x.path.startsWith(`Lattice/.lattice/decks/${id}/`) && /\.yjsu?$/.test(x.path) && !x.trashed)) if (f.bytes) applyUpdate(doc, f.bytes);
+		for (const f of drive.files().filter((x) => x.path.startsWith(`Feybon/.feybon/decks/${id}/`) && /\.yjsu?$/.test(x.path) && !x.trashed)) if (f.bytes) applyUpdate(doc, f.bytes);
 		return docText(doc);
 	};
 
@@ -849,11 +849,11 @@ describe('sync engine: the recovery point (S6c)', () => {
 		const t1 = a.engine.status().savedAt as number;
 		expect(t1).toBeGreaterThanOrEqual(clock.now() - POLL_ACTIVE_MS);
 		// Another tab of this browser holds an edit in its own pending file: its age is unknown here, so the point stays.
-		await a.vault.write('.lattice/decks/d/pending/other-7.yjsu', new Uint8Array([0]));
+		await a.vault.write('.feybon/decks/d/pending/other-7.yjsu', new Uint8Array([0]));
 		await clock.advance(30_000);
 		await run(clock, a);
 		expect(a.engine.status().savedAt).toBe(t1);
-		await a.vault.remove('.lattice/decks/d/pending/other-7.yjsu');
+		await a.vault.remove('.feybon/decks/d/pending/other-7.yjsu');
 		await run(clock, a);
 		const t2 = a.engine.status().savedAt as number;
 		expect(t2).toBeGreaterThan(t1);
@@ -888,7 +888,7 @@ describe('sync engine: the recovery point (S6c)', () => {
 			const recs = await journal(seq);
 			if (once) {
 				once = false;
-				await a.vault.write('.lattice/decks/d/updates/other-0000000099.yjsu', new Uint8Array([0]));
+				await a.vault.write('.feybon/decks/d/updates/other-0000000099.yjsu', new Uint8Array([0]));
 			}
 			return recs;
 		};
@@ -1038,7 +1038,7 @@ describe('sync engine: the cost of real typing (§6.3)', () => {
 		// Once typing stops, deck.md reaches Drive with the last update file.
 		await clock.advance(POLL_ACTIVE_MS * 2 + 1_000);
 		await run(clock, a);
-		const md = drive.files().find((f) => f.path === 'Lattice/Decks/d.md');
+		const md = drive.files().find((f) => f.path === 'Feybon/Decks/d.md');
 		expect(new TextDecoder().decode(md?.bytes ?? new Uint8Array()).endsWith(`w${n - 1}\n`)).toBe(true);
 		expect(a.engine.status().phase).toBe('synced');
 	}, 120_000);
@@ -1119,8 +1119,8 @@ describe('sync engine: seeded merge property test', () => {
 });
 
 describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
-	const docFiles = (drive: FakeDrive, id: string) => drive.files().filter((f) => !f.trashed && f.path.startsWith(`Lattice/.lattice/decks/${id}/`) && /\.yjsu?$/.test(f.path));
-	const localDocFiles = async (d: Dev, id: string) => (await d.vault.list(`.lattice/decks/${id}`, { recursive: true })).filter((e) => !e.deleted && /\/(base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/.test(e.path)).map((e) => e.path);
+	const docFiles = (drive: FakeDrive, id: string) => drive.files().filter((f) => !f.trashed && f.path.startsWith(`Feybon/.feybon/decks/${id}/`) && /\.yjsu?$/.test(f.path));
+	const localDocFiles = async (d: Dev, id: string) => (await d.vault.list(`.feybon/decks/${id}`, { recursive: true })).filter((e) => !e.deleted && /\/(base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/.test(e.path)).map((e) => e.path);
 
 	/** `n` edits on `d`, each its own update file (a minute apart), synced as it goes. */
 	async function editMany(clock: ReturnType<typeof manualClock>, d: Dev, id: string, n: number, tag: string, ...others: Dev[]) {
@@ -1151,7 +1151,7 @@ describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
 		expect(inDrive.length, inDrive.map((f) => f.path).join('\n')).toBeLessThan(COMPACT_AT / 2);
 		expect(inDrive.filter((f) => /\/base-/.test(f.path)).length).toBe(1);
 		// The other device holds the same few files: it dropped what the base holds, and sent none of it back up.
-		expect((await localDocFiles(b, 'd')).sort()).toEqual(inDrive.map((f) => f.path.replace(/^Lattice\//, '')).sort());
+		expect((await localDocFiles(b, 'd')).sort()).toEqual(inDrive.map((f) => f.path.replace(/^Feybon\//, '')).sort());
 		// A device that connects now downloads the base and the few update files left, not every edit ever made.
 		const c = await device(drive, clock, 'c');
 		c.engine.start();
@@ -1200,7 +1200,7 @@ describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
 		a.engine.start();
 		await a.decks.save('d', '', lines('# Deck'));
 		await run(clock, a);
-		const folder = drive.files().find((f) => f.path === 'Lattice/.lattice/decks/d');
+		const folder = drive.files().find((f) => f.path === 'Feybon/.feybon/decks/d');
 		const until = clock.now() + 2 * 3600_000;
 		const res = await x.core.drive(`/drive/v3/files/${folder?.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appProperties: { [LEASE_PROP]: `x-device:${until}` } }) });
 		expect(res.ok).toBe(true);
@@ -1225,13 +1225,13 @@ describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
 		await run(clock, a);
 		await clock.advance(ROOT_SETTLE_MS + 1);
 		await run(clock, a);
-		const root = drive.files().find((f) => f.path === 'Lattice');
+		const root = drive.files().find((f) => f.path === 'Feybon');
 		// The folder as a v1 device left it.
-		await x.core.drive(`/drive/v3/files/${root?.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appProperties: { latticeFormat: '1' } }) });
+		await x.core.drive(`/drive/v3/files/${root?.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appProperties: { feybonFormat: '1' } }) });
 		await editMany(clock, a, 'd', COMPACT_AT + 2, 'a');
 		await run(clock, a);
 		expect(docFiles(drive, 'd').length).toBeLessThan(COMPACT_AT / 2);
-		expect(drive.files().find((f) => f.path === 'Lattice')?.appProperties.latticeFormat).toBe(String(FORMAT));
+		expect(drive.files().find((f) => f.path === 'Feybon')?.appProperties.feybonFormat).toBe(String(FORMAT));
 	});
 
 	for (const tag of ['x', 'y']) {
@@ -1257,14 +1257,14 @@ describe('sync engine: compaction (§6.4, the follow-on slice)', () => {
 	it('marks a v1 Drive folder with the new format before it compacts anything', async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
-		drive.web().create({ name: 'Lattice', mimeType: 'application/vnd.google-apps.folder', appProperties: { latticeRoot: '1', latticeFormat: '1' } });
-		const root = drive.files().find((f) => f.path === 'Lattice');
+		drive.web().create({ name: 'Feybon', mimeType: 'application/vnd.google-apps.folder', appProperties: { feybonRoot: '1', feybonFormat: '1' } });
+		const root = drive.files().find((f) => f.path === 'Feybon');
 		drive.web().grant(root?.id as string);
 		const a = await device(drive, clock, 'a');
 		a.engine.start();
 		await run(clock, a);
 		expect(a.engine.status().phase).toBe('synced');
-		expect(drive.files().find((f) => f.path === 'Lattice')?.appProperties.latticeFormat).toBe(String(FORMAT));
+		expect(drive.files().find((f) => f.path === 'Feybon')?.appProperties.feybonFormat).toBe(String(FORMAT));
 	});
 });
 
@@ -1280,17 +1280,17 @@ describe('sync engine: Library records (photos on other devices, the follow-on s
 		const b = await device(drive, clock, 'b', { library: libB, bigBytes: 1000 });
 		const pull = drive.calls.length;
 		a.engine.start();
-		await a.vault.write('.lattice/media/p1.json', JSON.stringify({ v: 1, id: 'p1' }));
+		await a.vault.write('.feybon/media/p1.json', JSON.stringify({ v: 1, id: 'p1' }));
 		await a.vault.write('Library/Images/p1.png', new Uint8Array(10));
-		await a.vault.write('.lattice/media/p2.json', JSON.stringify({ v: 1, id: 'p2' }));
+		await a.vault.write('.feybon/media/p2.json', JSON.stringify({ v: 1, id: 'p2' }));
 		await a.vault.write('Library/Images/p2.png', new Uint8Array(5000));
 		await run(clock, a);
 		expect(order[0]).toBe('publish');
 		expect(drive.calls.slice(pull).findIndex((c) => c.device === 'a'), 'publish ran before any Drive call of the cycle').toBeGreaterThanOrEqual(0);
 		b.engine.start();
 		await run(clock, b);
-		expect(heard.flat().sort()).toEqual(['.lattice/media/p1.json', '.lattice/media/p2.json', 'Library/Images/p1.png', 'Library/Images/p2.png']);
-		expect(await (await b.vault.read('.lattice/media/p2.json')).text()).toContain('"p2"');
+		expect(heard.flat().sort()).toEqual(['.feybon/media/p1.json', '.feybon/media/p2.json', 'Library/Images/p1.png', 'Library/Images/p2.png']);
+		expect(await (await b.vault.read('.feybon/media/p2.json')).text()).toContain('"p2"');
 		// The big one stayed in Drive, counted as remote-only, until something fetches it.
 		await expect(b.vault.read('Library/Images/p2.png')).rejects.toThrow();
 		expect(b.engine.status().remoteOnly).toBe(1);
@@ -1311,7 +1311,7 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		await a.decks.promoteAll();
 		await run(clock, a, b);
 		await run(clock, b);
-		const md = drive.files().find((f) => f.path === 'Lattice/Decks/d.md');
+		const md = drive.files().find((f) => f.path === 'Feybon/Decks/d.md');
 		drive.web().update(md?.id as string, lines('# A', '', '---', '', '# B (typed in Drive)'));
 		// A polls and adopts first; B pulls A's adoption, its own copy of the edit and A's review record.
 		await run(clock, a);
@@ -1328,7 +1328,7 @@ describe('sync engine: the review of an outside edit (§6.4, §7; the follow-on 
 		for (let i = 0; i < 3; i++) await run(clock, a, b);
 		expect(await a.decks.review('d')).toBeNull();
 		expect(await b.decks.review('d')).toBeNull();
-		expect(drive.files().filter((f) => f.path.startsWith('Lattice/.lattice/reviews/') && !f.trashed)).toEqual([]);
+		expect(drive.files().filter((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed)).toEqual([]);
 	});
 });
 
@@ -1337,20 +1337,20 @@ describe('sync engine: a Library file a photo record still names (the checker on
 		it(`a photo deleted on another device ${keeps ? 'that this one still lists comes back to Drive as record and file together' : 'that no record here names stays in the trash'}`, async () => {
 			const drive = fakeDrive();
 			const clock = manualClock();
-			const lib: LibraryHooks = { publish: async () => {}, arrived: async () => {}, keeps: async (p) => (keeps ? [p, '.lattice/media/p.json'] : []) };
+			const lib: LibraryHooks = { publish: async () => {}, arrived: async () => {}, keeps: async (p) => (keeps ? [p, '.feybon/media/p.json'] : []) };
 			const a = await device(drive, clock, 'a', { library: lib });
 			a.engine.start();
-			await a.vault.write('.lattice/media/p.json', '{"v":1,"id":"p"}');
+			await a.vault.write('.feybon/media/p.json', '{"v":1,"id":"p"}');
 			await a.vault.write('Library/Images/p.png', new Uint8Array([1, 2, 3]));
 			await run(clock, a);
 			// Another device deleted the photo: its record and its file went to Drive's trash.
-			for (const path of ['Lattice/.lattice/media/p.json', 'Lattice/Library/Images/p.png']) drive.web().trash(drive.files().find((x) => x.path === path && !x.trashed)?.id as string);
+			for (const path of ['Feybon/.feybon/media/p.json', 'Feybon/Library/Images/p.png']) drive.web().trash(drive.files().find((x) => x.path === path && !x.trashed)?.id as string);
 			await run(clock, a);
 			await run(clock, a);
 			const live = (path: string) => drive.files().filter((x) => x.path === path && !x.trashed).length;
 			// Record and file come back as a pair, or neither does.
-			expect(live('Lattice/Library/Images/p.png')).toBe(keeps ? 1 : 0);
-			expect(live('Lattice/.lattice/media/p.json')).toBe(keeps ? 1 : 0);
+			expect(live('Feybon/Library/Images/p.png')).toBe(keeps ? 1 : 0);
+			expect(live('Feybon/.feybon/media/p.json')).toBe(keeps ? 1 : 0);
 		});
 	}
 });

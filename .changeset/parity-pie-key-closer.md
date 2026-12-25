@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A Mermaid pie with a large key exports with the same key spacing from the Studio's Share menu as from the CLI's `--player`.

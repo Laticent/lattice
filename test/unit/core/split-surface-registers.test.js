@@ -77,7 +77,7 @@ describe('core: which registers ride a split page', () => {
 });
 
 describe('core: roleOpenTag keeps the surface registers across the class swap', () => {
-  const tag = '<section id="s1" class="split-panel cat-3 finish finish-atrium stamp-shape-seal slide-corners-rounded claim-hero align-top dark form" data-lattice-slide="4">';
+  const tag = '<section id="s1" class="split-panel cat-3 finish finish-atrium stamp-shape-seal slide-corners-rounded claim-hero align-top dark form" data-feybon-slide="4">';
   const out = roleOpenTag(tag, 'content split-panel-split split-panel-cover form', true, 'cover', 'split-panel');
 
   test('the finish and the other surface registers ride as CLASSES', () => {
@@ -132,7 +132,7 @@ describe('core: the finish layer wrapper', () => {
 describe('core: a split run of a finish deck is finished on EVERY page', () => {
   const cap = { cards: { axis: 'item', hard: 4 } };
   const list = (n) => `<ul>${Array.from({ length: n }, (_, i) => `<li>item ${i + 1}</li>`).join('')}</ul>`;
-  const doc = `<section data-lattice-slide="1" class="cards finish finish-atrium form">${FINISH_LAYER}<h2>T</h2>${list(3)}</section>`;
+  const doc = `<section data-feybon-slide="1" class="cards finish finish-atrium form">${FINISH_LAYER}<h2>T</h2>${list(3)}</section>`;
   const { html, changed } = splitDoc(doc, cap);
   const pages = html.split(/(?=<section\b)/).filter((p) => p.startsWith('<section'));
 
@@ -149,7 +149,7 @@ describe('core: a split run of a finish deck is finished on EVERY page', () => {
   });
 
   test('a deck with no finish gets no wrapper — the re-application is not a stamp', () => {
-    const plain = splitDoc(`<section data-lattice-slide="1" class="cards form"><h2>T</h2>${list(3)}</section>`, cap).html;
+    const plain = splitDoc(`<section data-feybon-slide="1" class="cards form"><h2>T</h2>${list(3)}</section>`, cap).html;
     assert.ok(!/class="finish-layer"/.test(plain));
   });
 });

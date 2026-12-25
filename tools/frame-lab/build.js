@@ -52,7 +52,7 @@ const FRAME_SCRIPT = `
   var REF = 1280;
   var root = document.documentElement;
   // The lab is a continuous host: the slide grows, so a narrow layout never has to be held.
-  root.setAttribute('data-lattice-flow', 'continuous');
+  root.setAttribute('data-feybon-flow', 'continuous');
   var secs = Array.prototype.slice.call(document.querySelectorAll('#deck > section'));
   function measure(){
     var hold = root.getAttribute('data-lab-type') !== 'follow';
@@ -68,12 +68,12 @@ const FRAME_SCRIPT = `
       while ((n = tw.nextNode())) {
         if (!n.nodeValue.trim()) continue;
         var el = n.parentElement;
-        if (!el || el.closest('[aria-hidden="true"],[data-lattice-berth]')) continue;
+        if (!el || el.closest('[aria-hidden="true"],[data-feybon-berth]')) continue;
         var cs = getComputedStyle(el);
         if (cs.visibility === 'hidden' || cs.display === 'none') continue;
         range.selectNodeContents(n);
         var rs = range.getClientRects();
-        var isChrome = !!el.closest('header,footer,.lat-pagination');
+        var isChrome = !!el.closest('header,footer,.fey-pagination');
         // Chrome: measure what a reader SEES. Text an ancestor clips (the footer band's designed ellipsis,
         // a clipping cell) is not past the slide's edge, so the visible box is the nearest
         // horizontally clipping ancestor's, not the text's own. (Without this the chrome column
@@ -91,7 +91,7 @@ const FRAME_SCRIPT = `
         }
       }
       s.querySelectorAll('img,svg,video,canvas,table,pre').forEach(function(m){
-        if (m.closest('[aria-hidden="true"],[data-lattice-berth],header,footer') || (m.tagName === 'svg' && m.parentElement.closest('svg'))) return;
+        if (m.closest('[aria-hidden="true"],[data-feybon-berth],header,footer') || (m.tagName === 'svg' && m.parentElement.closest('svg'))) return;
         var q = m.getBoundingClientRect(); if (q.width > 4 && q.height > 4) over = Math.max(over, q.right - r.right, r.left - q.left);
       });
       out.push({ top: s.offsetTop, h: s.offsetHeight, over: Math.round(over), chrome: Math.round(chromeOver), cls: s.getAttribute('data-class') || '' });
@@ -116,15 +116,15 @@ const FRAME_CSS = `
 html { container-type: size; height: 720px; }
 html, body { margin: 0 !important; padding: 0 !important; background: transparent !important; overflow: hidden !important; }
 body { width: 100vw; height: auto; }
-.lat-skip-link { display: none !important; }
+.fey-skip-link { display: none !important; }
 #deck { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 48px !important; padding: 0 !important; margin: 0 !important; width: 100vw; }
 html[data-lab-type="hold"] #deck, html:not([data-lab-type]) #deck { container-type: inline-size; width: 1280px; }
-html body #deck > section[data-lattice-slide] {
+html body #deck > section[data-feybon-slide] {
   width: 100vw !important; height: auto !important; min-height: calc(100vw * 9 / 16) !important; max-height: none !important;
   flex: 0 0 auto !important; transform: none !important; translate: none !important; scale: none !important;
 }
-html[data-lab-type="follow"] body #deck > section[data-lattice-slide] { container-type: inline-size !important; }
-html[data-lab-type="hold"] body #deck > section[data-lattice-slide], html:not([data-lab-type]) body #deck > section[data-lattice-slide] { container-type: normal !important; }`;
+html[data-lab-type="follow"] body #deck > section[data-feybon-slide] { container-type: inline-size !important; }
+html[data-lab-type="hold"] body #deck > section[data-feybon-slide], html:not([data-lab-type]) body #deck > section[data-feybon-slide] { container-type: normal !important; }`;
 
 const SAMPLE_RE = /file:\/\/\/[^"')\s]*\/lib\/samples\/([\w.-]+)/g;
 
@@ -155,9 +155,9 @@ function renderAll(list, dir) {
       while (live < width && queue.length) {
         const g = queue.shift();
         live++;
-        // LATTICE_CSS_TRIM=off: the lab narrows each page and measures it at five widths. The trim keeps only the rules the
+        // FEYBON_CSS_TRIM=off: the lab narrows each page and measures it at five widths. The trim keeps only the rules the
         // deck matches at its render size, so a rule that applies only when narrow could be gone.
-        const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), g.rel, path.join(dir, `${g.name}.html`), '-q'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+        const p = spawn(process.execPath, [path.join(ROOT, 'feybon.js'), g.rel, path.join(dir, `${g.name}.html`), '-q'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
         let err = '';
         p.stderr.on('data', (d) => { err += d; });
         p.on('close', (code) => { if (code) { failed++; console.error(`render failed: ${g.name}\n${err.slice(0, 400)}`); } live--; next(); });

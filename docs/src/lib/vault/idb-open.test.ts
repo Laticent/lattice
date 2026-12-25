@@ -43,8 +43,8 @@ function serialLocks(): RepairLocks & { held: string[] } {
 describe('a vault database something opened by name first', () => {
 	it('is made again with its stores, so the index works', async () => {
 		const idb = new IDBFactory();
-		await openByName(idb, 'lattice-vault');
-		const index = idbIndex('lattice-vault', idb);
+		await openByName(idb, 'feybon-vault');
+		const index = idbIndex('feybon-vault', idb);
 		await index.setMeta('probe', 'kept');
 		expect(await index.getMeta('probe')).toBe('kept');
 		index.close();
@@ -52,8 +52,8 @@ describe('a vault database something opened by name first', () => {
 
 	it('is made again for the blob store too', async () => {
 		const idb = new IDBFactory();
-		await openByName(idb, 'lattice-vault-blobs');
-		const blobs = idbBlobs('lattice-vault-blobs', idb);
+		await openByName(idb, 'feybon-vault-blobs');
+		const blobs = idbBlobs('feybon-vault-blobs', idb);
 		await blobs.put('a'.repeat(64), new Uint8Array([1, 2, 3]));
 		expect(await blobs.names()).toEqual(['a'.repeat(64)]);
 		blobs.close?.();
@@ -66,7 +66,7 @@ describe('a vault database something opened by name first', () => {
 		const create = (d: IDBDatabase) => d.createObjectStore('meta');
 		// Two tabs find it empty at once; the lock makes the second check again after the first repaired it.
 		const [a, b] = await Promise.all([openVaultDb(idb, 'v', create, 'index', locks), openVaultDb(idb, 'v', create, 'index', locks)]);
-		expect(locks.held).toEqual(['lattice-vault-idb-repair:v', 'lattice-vault-idb-repair:v']);
+		expect(locks.held).toEqual(['feybon-vault-idb-repair:v', 'feybon-vault-idb-repair:v']);
 		await new Promise<void>((resolve, reject) => {
 			const tx = a.transaction('meta', 'readwrite');
 			tx.objectStore('meta').put('written', 'k');

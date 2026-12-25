@@ -1,10 +1,10 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Every 1.0 spec now uses BCP 14 key words: only a capitalized MUST, SHOULD or MAY states a rule. No rule changes.
 
-- LFM, the Diagnostic Protocol, LTT, THEME, SEGNO, LATTICE-FILE and EXTENDING carry the RFC 2119 and RFC 8174
+- LFM, the Diagnostic Protocol, LTT, THEME, SEGNO, FEYBON-FILE and EXTENDING carry the RFC 2119 and RFC 8174
   boilerplate. Each lowercase must, should or may is now capitalized where it stated a rule, or reworded as plain
   prose ("can", "might") where it did not.
 - LTT's sections are numbered (§1 The file … §14 Change log), and its cross-references point at the numbers.

@@ -68,14 +68,14 @@ absence of a prop.
 
 | Lens | Verdict |
 |---|---|
-| Prior art | **Keep Share solid.** Across 17 tools the accent goes to Share/Publish in 8, to Present in 3, and 6 accent nothing. The predictor is not "presentation vs collaboration" (that hypothesis was tested and refuted) but **where the payoff is consumed**: if the artifact leaves the tool, Share gets the accent. Lattice's PDF leaves the tool. |
+| Prior art | **Keep Share solid.** Across 17 tools the accent goes to Share/Publish in 8, to Present in 3, and 6 accent nothing. The predictor is not "presentation vs collaboration" (that hypothesis was tested and refuted) but **where the payoff is consumed**: if the artifact leaves the tool, Share gets the accent. Feybon's PDF leaves the tool. |
 | Interaction | **Flip it.** Present outranks Share on frequency for every persona (author ≈1.5–3 vs 0.3–1 per session), repeats within a session where Share is once per deck *lifecycle*, and its trigger is time-pressured. Share publishes: the least reversible control should not be the most attractive target. |
 | Visual | **Flip it.** Weight should track how much of the product an action commits. Present takes over the whole screen; Share opens a dialog of reversible choices. |
 
 The dissent was narrower than it looks — prior art conceded the flip is
 legitimate precedent (Prezi, Pitch) provided Present also takes the terminal
 labeled slot. And the convention's *rationale* is a growth loop: Canva, Figma and
-Miro accent the button that puts their product in front of a non-user. Lattice's
+Miro accent the button that puts their product in front of a non-user. Feybon's
 Share hands over a link to a rendered deck, not a seat invite, so the reason
 behind the convention does not transfer even where the convention does.
 
@@ -141,7 +141,7 @@ intended CTA loses most of its advantage.
 
 The strongest derived convention across the comparable set: **the accent CTA is
 the last *labeled* action; only icon-only utilities and the avatar sit outboard
-of it.** Lattice violated it — a three-segment *labeled* mode dial and a feedback
+of it.** Feybon violated it — a three-segment *labeled* mode dial and a feedback
 icon sat to the right of the fill, so the eye's terminal fixation landed on
 **Craft**, not on what the bar exists to do.
 

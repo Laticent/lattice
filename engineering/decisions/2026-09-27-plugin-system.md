@@ -10,7 +10,7 @@ summary: The plugin system, designed whole and hardened by the adversarial trio 
 
 **Continues** three notes and replaces none of their shipped parts:
 [`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md) (**LPM**, the
-Lattice Plugin Model — the render contract: render paths, parity, fail-soft adapters),
+Feybon Plugin Model — the render contract: render paths, parity, fail-soft adapters),
 [`2026-09-13-plugin-architecture.md`](2026-09-13-plugin-architecture.md) (contribution **tiers** —
 T0 provider table, T1 leaf renderer, T2 section transform, T3 deck-wide pass — and trust set by the
 delivery channel) and [`2026-09-23-portable-packages.md`](2026-09-23-portable-packages.md) (the
@@ -22,7 +22,7 @@ and the code-package contract ([`2026-09-24-code-package-contract.md`](2026-09-2
 
 ## 1. The answer
 
-A **plugin** is a folder that teaches Lattice something new: a syntax (`$…$`), a fence
+A **plugin** is a folder that teaches Feybon something new: a syntax (`$…$`), a fence
 (` ```functionplot `), or a figure that a browser draws — a **capability that works on any
 slide**. A layout (a slide class such as `math`) is a layout that may be designed around a
 plugin, and it is the layout that declares the dependency, never the plugin (§4.1). A plugin
@@ -40,9 +40,9 @@ carries
   `lib/plugins/registry.generated.js`: static `require`s, deterministic, committed, checked by
   `--check` — the pattern `chart-registry.generated.js` already proves. The engine, the runtime,
   the CLI export and the Studio all read it. None of them names a plugin in its own code.
-- **The data layer** — plugins a user installs (`~/.lattice`, the Studio Library). They carry data
+- **The data layer** — plugins a user installs (`~/.feybon`, the Studio Library). They carry data
   only (§4.10), so the engine *interprets* them at render time and never `require`s them. This
-  is the layer `lattice-emulator.js:1033` and the Studio's Library already are for palettes and
+  is the layer `feybon-emulator.js:1033` and the Studio's Library already are for palettes and
   layouts; plugins join it.
 
 The package is the same folder in the repo (`lib/plugins/<name>/`), in a zip and in the Studio,
@@ -60,9 +60,9 @@ browser renderer, a library loaded only when used. They share a slide layout, no
 | # | Requirement | How this design meets it | Where |
 |---|---|---|---|
 | R1 | A manifest and a self-contained package | a `type: "plugin"` package; the folder, the zip and the Studio record hold the same files | §4.1–4.2 |
-| R2 | Import and export | the spine's `lattice packages add / check / export` and the Studio Library, with one kind row added; what a zip may carry is §4.10 | §4.11 |
+| R2 | Import and export | the spine's `feybon packages add / check / export` and the Studio Library, with one kind row added; what a zip may carry is §4.10 | §4.11 |
 | R3 | Stand alone or depend on other plugins | `requires` / `optional`, resolved and ordered at build time; cycles and misses fail by name | §4.5 |
-| R4 | Easy to create | `lattice packages new plugin <name>` writes a working plugin that passes the build untouched | §4.13 |
+| R4 | Easy to create | `feybon packages new plugin <name>` writes a working plugin that passes the build untouched | §4.13 |
 | R5 | Easy to use | the author types the fence or syntax; every shipped plugin is loaded by default, and a deck names any other in its `plugins:` list (amended 2026-10-05, §9 decisions 6 and 9 — usage no longer loads a plugin; it decides when a loaded one's payload loads) | §4.8, §9 |
 | R6 | Works today and tomorrow | an `api` field, one conformance harness, a deprecation rule for aliases, and a draft spec frozen only after Mermaid and the charts prove it | §4.12 |
 | R7 | No jank | derived rosters, a deletion ratchet so no phase leaves two systems, host-owned fail-soft, one settle barrier before any capture | §3, §4.6–4.7, §7 |
@@ -76,7 +76,7 @@ Measured at `cb32dbf`. Footprints are `git grep -l` counts over tracked non-Mark
 
 | Piece | State | Role here |
 |---|---|---|
-| Package spine `lib/packages/` | shipped: `kinds.js` (4 kinds), `read.js`, `write.js`, `gate.js`, `import-gate.js`, CLI `list/add/check/export/remove`, `~/.lattice` store, `packages.generated.json` (33 palettes, 71 layouts, 9 finishes) | **the delivery vehicle**; `plugin` is the fifth row |
+| Package spine `lib/packages/` | shipped: `kinds.js` (4 kinds), `read.js`, `write.js`, `gate.js`, `import-gate.js`, CLI `list/add/check/export/remove`, `~/.feybon` store, `packages.generated.json` (33 palettes, 71 layouts, 9 finishes) | **the delivery vehicle**; `plugin` is the fifth row |
 | Manifest-driven code dispatch | charts only: `KERNEL_BUCKETS = ['chart']` (`lib/layouts/index.js:934`), 23 kernels frozen into the committed `chart-registry.generated.js` | **the code-layer pattern** |
 | Projection catalog | shipped: one `projection` block per layout → `projection-catalog.generated.mjs`; `checkProjectionCoverage` fails a chart that forgets it | proof that "declare once, derive the rosters" works here |
 | Code sandbox + bundler | built, test-only: `lib/core/code-sandbox.js` (a locked Chromium page), `lib/packages/code-bundle.js` | the door a *zip* plugin's fence code could use (§9 decision 3) |
@@ -87,7 +87,7 @@ Measured at `cb32dbf`. Footprints are `git grep -l` counts over tracked non-Mark
 
 Seven registries grew separately and none of them knows about the others: the layout walk,
 the chart kernels, `TRANSFORMERS` (20 hand-ordered `require`s, `lib/transformers/registry.js:69`),
-`LATTICE_PLUGINS` (19 markdown-it functions, `lib/engine/index.js:123`), `lib/integrations/` (four
+`FEYBON_PLUGINS` (19 markdown-it functions, `lib/engine/index.js:123`), `lib/integrations/` (four
 folders, each bespoke), the fence **wrapper chain** (`plugins.js:1889` function-plot, `:1917` anima —
 each wraps `md.renderer.rules.fence`, so registration order decides who wins and nothing checks it),
 and `lib/core/boundary-parser.mjs`, which installs `math_block` by hand (`:65`, `:77`) so slide
@@ -105,11 +105,11 @@ would also have to be added by hand, silently:
 | `lib/core/carousel.js:921` | `p > p > div.functionplot` in the canvas scaffold |
 | `lib/authoring/lint-core.js:2140-2149` | `math_block` as an opaque token |
 | `tools/check-ownership.js:1825-1833` | the `functionplot` and `.math-error` monospace sanctions |
-| `docs/scripts/sync-playground-assets.mjs:18-21,70-89` | staging `function-plot.js` and `lattice-katex.js` |
+| `docs/scripts/sync-playground-assets.mjs:18-21,70-89` | staging `function-plot.js` and `feybon-katex.js` |
 
 ### 3.3 The pilots, audited — six defects a plugin contract would have prevented
 
-1. **Function-plot has two browser inflaters, and they have drifted.** `lattice-emulator.js:2958-2992`
+1. **Function-plot has two browser inflaters, and they have drifted.** `feybon-emulator.js:2958-2992`
    and `lib/runtime/index.js:4309-4419` both turn the placeholder into SVG. The runtime copy sets
    `data-fp-state`, marks errors (`fpInflated = 'error'`) and releases the config text when the
    library fails to load; the emulator copy does none of it. (The Studio export, not the runtime,
@@ -119,9 +119,9 @@ would also have to be added by hand, silently:
    (`2026-07-10-landing-perf-katex-defer.md` §4b made the copy on purpose). A parity test
    (`test/unit/engine/math-detect.test.js:56`) checks the two agree **on its fixtures**; between
    fixtures they can drift.
-3. **KaTeX's stylesheet reaches a page from three sources**: vendored into `dist/lattice.css`
+3. **KaTeX's stylesheet reaches a page from three sources**: vendored into `dist/feybon.css`
    (`build-css.js:526`), a `file://` link in the emulator (`:2945`), and inlined by
-   `player-core.mjs:2643`. The docs site then re-registers `dist/lattice.css` with KaTeX's
+   `player-core.mjs:2643`. The docs site then re-registers `dist/feybon.css` with KaTeX's
    `@font-face` rules stripped until math appears (`theme-fetch.ts:108-156`).
 4. **`.math-error` has no emitter**, and **`.katex-error` has no style.** `math.styles.css:114`
    styles a class no code writes; `check-ownership.js:1831` sanctions it. KaTeX writes
@@ -133,7 +133,7 @@ would also have to be added by hand, silently:
    host names its guest.
 6. **Function-plot has no manifest.** Its contract is the grammar row above plus 43 files; both
    libraries are hard `dependencies`, installed whether a deck uses them or not. (The runtime
-   *bundle* is already disciplined: both contribute 0 bytes to `dist/lattice-runtime.js`.)
+   *bundle* is already disciplined: both contribute 0 bytes to `dist/feybon-runtime.js`.)
 
 **Measured use:** function-plot fences appear in 6 Markdown files in the repo (galleries, examples,
 docs); math appears on nearly every math-bearing deck. The pilot order in §7 follows from that.
@@ -143,10 +143,10 @@ Open issues this design absorbs: **#299** (function-plot's home and honest rende
 
 ### 3.4 Doc drift found by the audit
 
-`2026-09-13-plugin-architecture.md` cites `KERNEL_BUCKETS` at `:730` (now `:934`), `LATTICE_PLUGINS`
+`2026-09-13-plugin-architecture.md` cites `KERNEL_BUCKETS` at `:730` (now `:934`), `FEYBON_PLUGINS`
 at `:112` (now `:123`), "18 hand-ordered requires" (now 20), "21 kernels" (now 23), and calls
-`lattice-asset/1` shipped (now read-only legacy; package-folder zips replaced it).
-`lib/engine/index.js:319` and `lib/core/boundary-parser.mjs:34` say "15 LATTICE_PLUGINS" (19).
+`feybon-asset/1` shipped (now read-only legacy; package-folder zips replaced it).
+`lib/engine/index.js:319` and `lib/core/boundary-parser.mjs:34` say "15 FEYBON_PLUGINS" (19).
 The first slice that touches each file corrects it.
 
 ## 4. The model
@@ -230,7 +230,7 @@ Function-plot's manifest as phase B ships it:
 
   "contributes": {
     "fences": {
-      "functionplot": { "aliases": [{ "name": "latticeplot", "deprecated": true }], "body": "json" }
+      "functionplot": { "aliases": [{ "name": "feybonplot", "deprecated": true }], "body": "json" }
     },
     "hydrate": { "selector": ".functionplot" },
     "styles": true,
@@ -309,7 +309,7 @@ about the whole plugin's CSS, not one render path.
   slide classes), built by the host's register factory (`lib/core/register-factory.js`). Built
   2026-10-05 for icons; `spark:` became the sparks plugin's on 2026-10-16; data, so a later data plugin may declare one.
 - `data` — data a plugin's kernels read only through `lib/plugins/plugin-data.js`: a lazy loader
-  on Node, its own on-demand script in a browser (`lattice-plugin-<name>.js`), so a deck that does
+  on Node, its own on-demand script in a browser (`feybon-plugin-<name>.js`), so a deck that does
   not use the plugin never loads it. §4.8's "payload when used" for in-tree data. Built
   2026-10-05 for icons.
 - `extensionPoints` — a plugin offering a slot others fill; the chart family is the consumer.
@@ -349,7 +349,7 @@ dependent's rule outrank the rule it depends on. So:
    one trigger is an error that names both, exactly as for fence names. A trigger that markdown-it's
    `text` rule does not stop at is refused, because `text` would swallow it mid-word and the rule
    would never fire.
-3. **Anchors name host rules only** (`escape`, `fence`, `lattice_slide`), never another plugin's.
+3. **Anchors name host rules only** (`escape`, `fence`, `feybon_slide`), never another plugin's.
 4. **Block rules are installed in the boundary parser too.** `boundary-parser.mjs` hand-installs
    `math_block` today so a `$$` block containing a lone `=` line is not read as a slide break; the
    registry feeds every plugin block rule to it, and the block-rule parity test covers all of them.
@@ -415,8 +415,8 @@ A plugin's code reaches the engine only through `ctx`:
 ### 4.7 One hydrate source, three artifacts, one settle barrier
 
 "One module for every browser surface" needs a build step, because the CLI's export page
-deliberately runs **without** `lattice-runtime.js` (its overflow watcher would paint into the
-print, `lattice-emulator.js:3383-3400`) and today injects its browser code by `fn.toString()`,
+deliberately runs **without** `feybon-runtime.js` (its overflow watcher would paint into the
+print, `feybon-emulator.js:3383-3400`) and today injects its browser code by `fn.toString()`,
 which cannot carry imports.
 
 - **Runtime (Studio preview, Playground, `--fluid`):** the runtime bundle `require`s every
@@ -440,7 +440,7 @@ which cannot carry imports.
   function. Phase D picks one of two ways out, and neither reopens this frame: (a) a manifest flag
   marking a hydrate **runtime-only** — the CLI bakes that plugin instead (`exec.bake`, which phase
   D adds anyway), so the resolver exempts it from the no-import rule; or (b) an esbuild IIFE built
-  into `dist/` beside `dist/lattice-emulator.js` at `prepare`, never committed, which answers this
+  into `dist/` beside `dist/feybon-emulator.js` at `prepare`, never committed, which answers this
   paragraph's staleness objection. (a) is the likelier: Mermaid already bakes on the CLI.
   **As built (phase D): (a).** `render.exec.hydrate: "runtime"` marked a plugin whose browser half
   was the runtime's own pass, with no hydrate module to serialize; the resolver then REQUIRES a
@@ -457,7 +457,7 @@ which cannot carry imports.
 **The settle barrier.** Today's PDF is correct only because the function-plot inflater runs
 synchronously before `load`. An async `hydrate` would be captured half-drawn. So every capture — the
 CLI's PDF/PNG/PPTX and the Studio's export (`deck-export.js`) — waits until no element carries
-`data-lattice-settle="pending"`, bounded by the budget. The wait selector comes from the registry;
+`data-feybon-settle="pending"`, bounded by the budget. The wait selector comes from the registry;
 the hand-named Mermaid and function-plot selectors are deleted.
 
 **What a hydrate may emit.** SVG or HTML inside the slide sanitizer's allowlist. A `<canvas>` loses
@@ -518,7 +518,7 @@ Unchanged from `2026-09-13` §Axis 2, applied per contribution:
 |---|---|---|
 | **In-tree** (`lib/plugins/`) | every contribution | phase A |
 | **Zip / Studio / AI-generated** (the data layer) | `styles`, `diagnostics` (a layout without a transform is already its own data package, and may declare the plugins it needs) | phase E. **Refused:** `payload`, any `exec`, `syntax`, `hydrate`, `bake` — and every script file by extension, which `lib/packages/read.js:35` already does. `fences` code through the code-package door (consent + sandbox) once it ships, §9 decision 3 |
-| **npm** (`lattice-plugin-*`, explicit list) | ~~every code contribution~~ **Superseded** by [`2026-10-16-npm-plugin-threat-model.md`](2026-10-16-npm-plugin-threat-model.md) §6. In v1: a fragment, or data the host sanitizes and attaches, rendered in the locked page only. No `bake`, no `hydrate`, no `payload`, no code sent to a viewer's browser, no Studio or desktop loading | phase G, after the `LICENSE-EXCEPTIONS` plugin grant (contribution model, finding 6), the canary harness and G5. Discovery by an explicit list, not by name prefix, so a transitive dependency named `lattice-plugin-*` gets no code into a deck. The plugin is one bundle, never `npm install`ed |
+| **npm** (`feybon-plugin-*`, explicit list) | ~~every code contribution~~ **Superseded** by [`2026-10-16-npm-plugin-threat-model.md`](2026-10-16-npm-plugin-threat-model.md) §6. In v1: a fragment, or data the host sanitizes and attaches, rendered in the locked page only. No `bake`, no `hydrate`, no `payload`, no code sent to a viewer's browser, no Studio or desktop loading | phase G, after the `LICENSE-EXCEPTIONS` plugin grant (contribution model, finding 6), the canary harness and G5. Discovery by an explicit list, not by name prefix, so a transitive dependency named `feybon-plugin-*` gets no code into a deck. The plugin is one bundle, never `npm install`ed |
 
 **A `bake` (phase D) runs with full Node privileges** — it is required into the CLI's own
 process and may start others — so no sandbox the code-package door has can hold one. Only an
@@ -539,7 +539,7 @@ and a render that names a slide class or fence it cannot find says which plugin 
 required `manifest.json`, `docs.md`, `fixtures.md`; code roles `syntax.mjs`, `render.js`, and
 `hydrate.js` from phase B):
 
-- `lattice packages list --type plugin` · `add <zip|folder>` · `check` · `export plugin/<name>` ·
+- `feybon packages list --type plugin` · `add <zip|folder>` · `check` · `export plugin/<name>` ·
   `remove plugin/<name>` work through the existing CLI.
 - An export carries the plugin's non-shipped dependencies, as portable-packages §4 carries a user
   palette's parent. An import checks the whole graph before it installs anything, so a
@@ -549,7 +549,7 @@ required `manifest.json`, `docs.md`, `fixtures.md`; code roles `syntax.mjs`, `re
 ### 4.12 Stability — how it survives time
 
 - **`api` names the host contract a plugin was written for.** An `api` the host does not know is an
-  error that names the plugin and the Lattice version that supports it. A compatibility promise
+  error that names the plugin and the Feybon version that supports it. A compatibility promise
   across majors waits for the first out-of-tree plugin; before that there is nobody to keep it for.
 - **The contract is a spec**, `spec/LPM.md`, next to `spec/LFM-1.0.md`, and it stays a **draft
   (0.x) until Mermaid and the chart family run on it** (phases D and F). Freezing it after two
@@ -562,18 +562,18 @@ required `manifest.json`, `docs.md`, `fixtures.md`; code roles `syntax.mjs`, `re
 - **No discovery at render time for code.** The code registry is generated and committed under
   `lib/plugins/`, so the runtime pays nothing to find plugins and a bundler can follow every
   `require`.
-- **Aliases carry renames.** `latticeplot → functionplot` becomes the general pattern
+- **Aliases carry renames.** `feybonplot → functionplot` becomes the general pattern
   (`aliases[].deprecated`); a deprecated alias reports its replacement.
 
 ### 4.13 Creating a plugin
 
 ```
-lattice packages new plugin sparkline
+feybon packages new plugin sparkline
 ```
 
 writes a folder with a manifest, a `render.js` exporting one fence renderer, a stylesheet using two
 tokens, a docs page, a one-slide gallery and two fixtures — and the build and the harness pass on it
-untouched. `lattice packages check <folder>` runs the schema, the resolver and the fixtures.
+untouched. `feybon packages check <folder>` runs the schema, the resolver and the fixtures.
 
 ## 5. The future plugins, mapped onto the contract
 
@@ -631,10 +631,10 @@ backspace plus `eta`, and `\alpha` makes `JSON.parse` throw — the red team ran
 
 Each phase ships on its own, leaves the tree green, and **deletes what it replaces in the same
 PR**. A `build:check` ratchet, `checkPluginMigration` in `tools/check-ownership.js`, counts what is
-left of the old mechanisms — entries in `LATTICE_PLUGINS`, fence wrappers in `plugins.js`,
+left of the old mechanisms — entries in `FEYBON_PLUGINS`, fence wrappers in `plugins.js`,
 hand-named plugin selectors in the rosters of §3.2 — against a budget that only falls. (As
 built, it counts fence wrappers and plugin token names from phase A, and the `language-<fence>`
-rosters of a runtime-drawn fence from phase D; `LATTICE_PLUGINS` entries and other selectors are
+rosters of a runtime-drawn fence from phase D; `FEYBON_PLUGINS` entries and other selectors are
 not counted yet.) So a
 stalled phase leaves fewer idioms, never three. **The resting state if phase D never ships**: math
 and function-plot on the host; Mermaid and the charts on their current, working paths; the ratchet
@@ -649,7 +649,7 @@ recording exactly what is left.
   four rosters derived, function-plot CSS moved out of the math layout. **Closes #299.** The
   settle barrier changes when the PDF is captured, so this phase carries **export sign-off**: the
   math gallery rendered in dark and light, sent before merge (QUALITY BAR).
-- **C. `lattice packages new plugin`**, the draft `spec/LPM.md`, and the author docs.
+- **C. `feybon packages new plugin`**, the draft `spec/LPM.md`, and the author docs.
 - **D. Mermaid** — adds `bake` and `exec.bake`. **Done for the engine and the CLI** (§11), and
   **the browser half since** (§11): the library loads through the host's `payload`, the settle
   state is the host's, and no browser code names Mermaid by any of the three hand idioms the
@@ -723,7 +723,7 @@ Put to the owner in one round with #2508's merge ask (the questions are in
    stays as what a payload waits for, not as what admits a plugin.
 7. **A zip plugin's CSS reaches only its declared targets.** The manifest names the plugins it
    styles; the gate scopes every selector under the host's marker for those plugins
-   (`[data-lattice-hydrate="<target>"]`) or under its own `.<name>`, and it passes the same
+   (`[data-feybon-hydrate="<target>"]`) or under its own `.<name>`, and it passes the same
    token-only gates layout CSS does, through HARD RULE #22's style sink.
 8. **The zip channel waits for the code-package door.** No styles-only zip channel ships first:
    phase E's import and export build when a data plugin can own a fence through the door (§9
@@ -768,11 +768,11 @@ Answered by the owner on #2509 after #2508 merged; written here with the E0 chan
    (the runtime's passes, the boundary parser's block rules, the drawn-fence probes) and the CLI
    configuring the engine and the bake apart. The follow-up closed them through the engine's
    markup: a fence `as: "code"` of a plugin the deck did not load renders with
-   `data-lattice-off="<plugin>"` on its `<pre>`, and every pass, probe and the preview's
+   `data-feybon-off="<plugin>"` on its `<pre>`, and every pass, probe and the preview's
    ink-withholding rule skips it — so every surface that shows the engine's render honors
    admission with no knob of its own, and a default-set render is byte-identical. Admission is
    deck-wide, so the Studio's one-slide renders take the whole deck's answer
-   (`LatticePlayground.pluginAdmission` → `render(…, { pluginDefaults })`) and key their caches on
+   (`FeybonPlayground.pluginAdmission` → `render(…, { pluginDefaults })`) and key their caches on
    it (inversion lens). Not yet: the Export-to-Marp bundle and the Studio's own lint and slide
    mapping — `followups.d/2509-p3-admission-marp-and-studio-source-readers.md`. The CLI admits once per run (new
    `--default-plugins`) and hands the same knobs to the engine and `bakeDeck`, and the answer's
@@ -825,7 +825,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
 13. **The Studio keeps a zip plugin in the browser's storage** (the asset store gains a plugin
     kind), never in a deck or a backup.
 14. **Consent is pinned to the renderer AND the fence it owns, and the door hashes the code
-    itself.** The digest is the SHA-256 of `lattice-plugin-fence:<fence length>:<fence>\0<render.js>`
+    itself.** The digest is the SHA-256 of `feybon-plugin-fence:<fence length>:<fence>\0<render.js>`
     (`pluginConsentText`, `trust.js pluginDigest`), with the file's bytes hashed as they are, never
     decoded (decoding drops a leading BOM and maps an invalid byte to U+FFFD, so two files could
     share a digest). The fence's length leads, and the name must match `^[a-z][a-z0-9-]*$`, so no two
@@ -852,7 +852,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
     words in a span, and without the opt-out it denied a plugin's span on 10 components' slides).
     **Superseded 2026-11-09:** the shadow, `rebuilt-classes.js`, `GENERIC` and `readsText` are deleted. Every pass
     that turns slide text into an address now reads through `maskPluginSubtrees` or skips
-    `[data-lattice-plugin]`, the door refuses an `<li>`/`<dd>`/`<dt>` that would leave its root once parsed, and
+    `[data-feybon-plugin]`, the door refuses an `<li>`/`<dd>`/`<dt>` that would leave its root once parsed, and
     `checkSlideTextAddressReaders` holds the readers; so the door draws on every slide (`spec/LPM.md` §10,
     `2026-10-16-media-plugins.md` §4.5). Do not rebuild the shadow.
 
@@ -959,7 +959,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   refused), so the wrapper chain in `plugins.js` is gone and `fenceWrappers` falls 2 → 0.
   `host-browser.mjs` is the browser half: the runtime imports it with `hydrate.generated.js`; the
   CLI page runs it serialized (`hydrate-script.js`, §4.7 as built). The settle state is markup —
-  `pending` (engine) → `hydrating` → `rendered` / `error` / `unavailable`, `data-lattice-final`
+  `pending` (engine) → `hydrating` → `rendered` / `error` / `unavailable`, `data-feybon-final`
   terminal — and every CLI capture (initial, autosplit, rails, player) and the Studio export wait
   on it. Math gained a ` ```math ` fence and a tokenized KaTeX `errorColor` (`var(--warn)`,
   measured: KaTeX writes it verbatim into both failure renderings, and Chromium resolves it in
@@ -967,7 +967,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   The dead `.math-error` became the math plugin's `.katex-error` surface. Rosters now derived from
   the registry: grammar.json's fences, the Marp fidelity ledger's `package` rows, the playground's
   staged libraries, the Studio capture's wait selector, the Read pane's bake gate; the math canvas
-  and the fluid view size `[data-lattice-hydrate]`, never a plugin's class.
+  and the fluid view size `[data-feybon-hydrate]`, never a plugin's class.
   **Evidence.** Engine HTML over every tracked Markdown file (523 × 3 configurations) identical to
   `main` but for the three decks with a plot (the placeholder's attributes) and the files this
   phase edits; the math gallery PDFs byte-identical in light and dark; the real runtime in real
@@ -976,7 +976,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   rendered light and dark, with a before/after of the error ink.
   **Adversarial trio (HARD RULE #25).** No blocker. Folded: the fence probes now see a fence
   inside `>` or a list item (the Studio showed raw TeX there); the pending selector requires
-  `[data-lattice-hydrate]` (an author element with the attribute stalled every capture and was then
+  `[data-feybon-hydrate]` (an author element with the attribute stalled every capture and was then
   blanked) and a placeholder for an unknown plugin settles at once; `ctx.lib` must be a function
   (`<div id="functionPlot">` was called as the library); `hydrating` is a markup state, so
   `--fluid`'s two hosts cannot draw one figure twice; the build refuses code outside `hydrate()`
@@ -1004,7 +1004,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   copied export with every request outside its directory refused.
 
 - **Phase C (partial): the scaffold, the draft spec, and the harness's two known limits.**
-  `lattice packages new plugin <name>` (`lib/packages/new-plugin.js`) writes a package that builds
+  `feybon packages new plugin <name>` (`lib/packages/new-plugin.js`) writes a package that builds
   and passes the harness unedited — proven on a clean tree: scaffold, `npm run build`,
   `build:check`, `test:plugins` (121 of 121, the new plugin's six cases among them). `spec/LPM.md`
   is the contract as a draft (0.1). The harness closes both limits recorded under phase A: the
@@ -1019,21 +1019,21 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   **Checker (tier 1) on the scaffold and the harness** — fix-then-ship, folded: the scaffold passed
   `test:plugins` but failed the full `npm test` (the Marp fidelity ledger demanded a row for every
   fence plugin — now derived from the manifest for any plugin without a hand row); the first
-  `npm run build` after scaffolding shipped `lattice.css` without the new plugin's CSS (the registry
+  `npm run build` after scaffolding shipped `feybon.css` without the new plugin's CSS (the registry
   step ran after `build-css`; it now runs before); LPM promised plugin-reported diagnostics api 1
   cannot emit (the spec now says only the host reports, and only `deprecated-alias`); the trigger
   arm let through a rule opening on `%%`, `##`, `€`, one mutating `parentType`, and one firing only
   mid-text (now seven shapes, two positions, non-ASCII characters and a state check — all five
   mutations fail it); scaffold edges (a name cap of 64, a stray second name refused, the figure's
   default margin reset). Re-proven: a scaffolded plugin, one `npm run build`, then the full
-  `npm test`, with its CSS in `dist/lattice.css`. Left: `createEngine()._tokens` is reachable from
+  `npm test`, with its CSS in `dist/feybon.css`. Left: `createEngine()._tokens` is reachable from
   any page that loads the engine — a test seam, undocumented, read-only.
 
 - **Phase D, Mermaid on the host — engine and CLI: done, on its branch; the browser half is
   recorded.** `lib/plugins/mermaid/` declares the ` ```mermaid ` fence `as: "code"` (the plugin owns
   the name; the engine renders the same highlighted block, so no engine byte moved), a `bake`
   (`render.exec.bake: "subprocess"`) and `render.exec.hydrate: "runtime"` (§4.7 as built).
-  `mermaid.bake.js` is the CLI's diagram bake MOVED out of `lattice-emulator.js` — the fence walk,
+  `mermaid.bake.js` is the CLI's diagram bake MOVED out of `feybon-emulator.js` — the fence walk,
   the worker plumbing and the image-set re-bake record — closed over one export's `ctx`, so two
   exports in a process share no SVG id counter. `lib/plugins/host-bake.js` runs every active,
   used plugin's bake before the engine; the emulator supplies the services and keeps the one
@@ -1077,7 +1077,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
     `mermaid-v11.min.js` the Export-to-Marp kit and the integration tier's browser harness load,
     and `mermaid-library-parity.test.js` holds the two equal, so a Dependabot bump cannot move
     one without the other.
-    `sync-playground-assets.mjs` stages it beside `lattice-runtime.js` from the registry, and the
+    `sync-playground-assets.mjs` stages it beside `feybon-runtime.js` from the registry, and the
     runtime's diagram pass asks the host for it (`ensureLibrary`, the loader a hydrator's library
     uses) when a document holds a fence and no host wrote a Mermaid tag. No page threads a URL; a
     frame builder PRELOADS the library for a document with a drawn fence (`drawnLibraryPreload`),
@@ -1091,8 +1091,8 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
     otherwise paint its error graphic into our empty targets. The Studio's diagram checker (now
     lazy, `mermaid-parse.ts`) and idle warm-up derive the same address (`drawn-library.mjs`).
   - **The settle state is the host's.** The runtime tags each fence's `<pre>` with
-    `data-lattice-hydrate="mermaid"` and `data-lattice-settle` (`hydrating` for the old
-    `rendering`, `data-lattice-final` for `data-mermaid-final`), so the Studio export waits on
+    `data-feybon-hydrate="mermaid"` and `data-feybon-settle` (`hydrating` for the old
+    `rendering`, `data-feybon-final` for `data-mermaid-final`), so the Studio export waits on
     `PENDING_FIGURES` alone — its untagged-fence probe and its private state whitelist are gone —
     and counts every runtime-drawn figure the same way. The runtime's host knows runtime-drawn
     plugins (`runtimeDrawn`), so `run` leaves their fence `<pre>` to the pass — and releases any
@@ -1109,7 +1109,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   - **The rosters read the registry**: `drawn-probe.mjs` answers "does this owe a drawing?" as a
     DOM selector, over rendered markup and over Markdown source; the two HARD RULE #22 scanners
     (`remote-ref.js`, `door-attr.mjs`) carry a copy pinned to the registry by a test.
-  - **The engine did not move**; lattice.css did (the selectors). The engine is unchanged by
+  - **The engine did not move**; feybon.css did (the selectors). The engine is unchanged by
     construction — the fence stays `as: "code"` and the runtime, not the engine, writes the markup.
   **Evidence.** Engine HTML over 482 tracked Markdown files × 4 configurations (1,928 renders)
   identical to `main` but for the two docs this PR edits. The diagram gallery's CLI PDFs are
@@ -1133,7 +1133,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   then 404ed, stayed hidden for good because the give-up is one-shot (checker; the failure now
   releases itself, cell red then green); a debounced pass asked for the payload in a document
   whose host wrote an async Mermaid tag, 404ed and flashed the source (checker; gated, cell red
-  then green); a forged `<div data-lattice-hydrate="mermaid">` held the Studio export for its
+  then green); a forged `<div data-feybon-hydrate="mermaid">` held the Studio export for its
   whole budget (red team; released as an unknown placeholder); the two library copies could drift
   on a Dependabot bump (inversion; parity test); the CLI host's `runtimeDrawn` guarded a pass
   `--fluid` never runs (red team; dropped); two `.astro` source probes narrower than the registry's
@@ -1144,7 +1144,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   the runtime pass moving into the plugin; the plugin's own CSS and highlight grammar; the bake
   `ctx`'s Mermaid-named members; the `mermaid` boolean prop and the `.mermaid` output-class
   selectors in a few consumers, which a second runtime-drawn plugin would need generalized; a
-  deck's author-written `data-lattice-*` attributes surviving the sanitizer (pre-existing: a forged
+  deck's author-written `data-feybon-*` attributes surviving the sanitizer (pre-existing: a forged
   `hydrating` stalled captures before this change too).
 
 - **Phase D, the plugin owns its browser half: done, on its branch (2026-10-04).** The followup's
@@ -1160,10 +1160,10 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
     the host's markup on the `<pre>`, the drawing in the plugin's sibling.
   - **Its stylesheet and grammar are contributions.** `mermaid.css` → `mermaid.styles.css`
     (`styles`, 50 tokens listed), now in the plugin slot after math and function-plot, whose
-    selectors match none of Mermaid's SVG; `dist/lattice.css` holds the same lines in a new order.
+    selectors match none of Mermaid's SVG; `dist/feybon.css` holds the same lines in a new order.
     `mermaid.hljs.js` → `mermaid.highlight.js`, the new `highlight` contribution
     (`installHighlight` in `host.js`), which also took the grammar out of the runtime bundle,
-    where it rode in dead through `plugins.js` (`lattice-runtime-min.js` −2,465 B raw, −899 B gz).
+    where it rode in dead through `plugins.js` (`feybon-runtime-min.js` −2,465 B raw, −899 B gz).
     `pluginAssetsOutside`: 2 → 0.
   - **The bake context is generic.** `BAKE_SERVICES` is a closed list `bakeDeck` enforces;
     `diagramTheme` became the generic `paletteReader`, and Mermaid's theme assembly moved into its
@@ -1221,13 +1221,13 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   the default set.
 
 - **Phase D's last consumers: done (#2509 P2).** The drawn figure carries the host's marker,
-  `data-lattice-figure="<plugin>"`, written by the Mermaid pass (`mermaid.hydrate.js`) and its bake
+  `data-feybon-figure="<plugin>"`, written by the Mermaid pass (`mermaid.hydrate.js`) and its bake
   (`mermaid.bake.js`, after `class` so the index stamp and the re-bake hook still key on it). Every
   consumer outside the plugin selects it: the Studio export's SVG bake and standalone-SVG export
   (`deck-export.js`), Anima's diagram host (`anima-host-sel.ts` `isDrawnFigureSvg`,
   `anima-scenes.ts`), the Guide (`present-guide.ts`), the CLI player capture
-  (`lattice-emulator.js`), `overflow-probe.js`, the diagram layout's CSS and manifest selectors,
-  `base.fluid-view.css`, `highlight-js.css` (which also stopped naming `[data-lattice-hydrate="mermaid"]`),
+  (`feybon-emulator.js`), `overflow-probe.js`, the diagram layout's CSS and manifest selectors,
+  `base.fluid-view.css`, `highlight-js.css` (which also stopped naming `[data-feybon-hydrate="mermaid"]`),
   and the tools (`check-chart-fit`, `check-render-nature`, `check-diagram-labels`, `diagram-oracle`,
   `bench-preview-diagrams`, `diagram-flash-bench`). `render.figureClasses` declares a plugin's own
   output classes, and the new `drawnFigureClasses` arm counts them as selectors outside the plugin:
@@ -1237,12 +1237,12 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   (the kernels needed a package-kind role decision — settled by #2509 P5 below; the library copies are three builds, not two).
 
 - **Admission on the browser half: done (#2509 P3).** The engine marks the `<pre>` of a code fence
-  (`as: "code"`) whose plugin the deck did not load, `data-lattice-off="<plugin>"`, by PREFIX of the
+  (`as: "code"`) whose plugin the deck did not load, `data-feybon-off="<plugin>"`, by PREFIX of the
   fence name (the pass matches `[class*="language-<fence>"]`); only then, so a default-set render is
   byte-identical (511 of 512 tracked decks on `main` and the branch; the 512th is the README this
   change edits). The Mermaid pass, `drawn-probe.mjs` (the count subtracts the whole marked
   serialization, so a quoted attribute cannot zero it), `article-projection.ts`'s bake probe and the
-  `[data-lattice-diagrams]` withholding rule skip it. The CLI gains `--default-plugins` and admits
+  `[data-feybon-diagrams]` withholding rule skip it. The CLI gains `--default-plugins` and admits
   once per run: one `PLUGIN_HOST` for the engine and `bakeDeck`, and `setBoundaryPluginsOff` for the
   boundary parser (whose memo in `slide-boundaries.mjs` resets with it). The playground bundle gains
   `setPluginDefaults`, `pluginAdmission` and `pluginDefaultsKey`; the engine, `render(…, {
@@ -1293,7 +1293,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   filler into `COMPONENT_PLUGINS`, so a chart class loads the family on a narrowed host, and a chart
   slide reports `plugin/component-needs-plugin` when the family is not running. Switched off, the
   family passes each chart section through as authored and marks it — and a pane of it —
-  `data-lattice-off="chart-family"`; the runtime's DOM pass skips a marked section.
+  `data-feybon-off="chart-family"`; the runtime's DOM pass skips a marked section.
   **Design choices** (maker, under the owner's pre-authorization; tier 2 trio):
   the slot NAME is the plugin's own and the BLOCK it reads is a separate optional field (`block`,
   default the slot name), because a block is one global word in every layout manifest and the
@@ -1312,7 +1312,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   depend on it; it now re-anchors on the opener nearest the `-->`, and the engine reports a class
   whose plugin admission left off (`componentPluginDiagnostics` reads the admission's `off`, which
   is the host's `disabled` on the default set). A switched-off PANE chart was silent and unmarked:
-  pane classes now count, and the marker rides onto `<lat-pane>`. The code-package shim gained
+  pane classes now count, and the marker rides onto `<fey-pane>`. The code-package shim gained
   `PLUGIN`; the off stamp no longer stacks on a second pass; `entry` admits no `$`; a missing slot
   throws by name instead of reading as an empty bucket list.
   **Evidence.** Engine byte identity: every tracked Markdown file under `examples/`, `lib/`,
@@ -1349,7 +1349,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   Studio (`docs/e2e/plugin-admission.spec.ts`, desktop): under `setPluginDefaults([])` the rail
   shows 3 slides for a `$$`-with-`---` deck, as the engine renders, and 2 once the deck lists math;
   the Share → Marp ZIP's deck carries `pluginsOff`; and when the host changes its defaults with no
-  edit, the rail follows (`setPluginDefaults` fires `lattice:plugin-defaults`). **Folded from the
+  edit, the rail follows (`setPluginDefaults` fires `feybon:plugin-defaults`). **Folded from the
   checker:** both parser copies are switched directly (authoring-core is in the Studio's eager
   chunk, so the lint copy is imported statically, not adopted when the editor's lint loads, which
   left earlier readers on the default grammar); the rail re-reads on the defaults event;
@@ -1358,7 +1358,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   which no runtime marker reaches): with math off, the bundle's `marp.config.cjs` passes Marp
   `options: { math: false }` (`marpConfigCjs`; a default-set bundle's config is byte-identical), and
   the real-marp-cli test shows the TeX as written. **Not covered, and recorded:** an author's raw-HTML Mermaid block and
-  forged `data-lattice-*` markers; the Playground page's own lint (`2509-p3` followup, narrowed).
+  forged `data-feybon-*` markers; the Playground page's own lint (`2509-p3` followup, narrowed).
 
 - **Phase D's residue, decided (`2509-p5`).** The list #2509 left, item by item; the followup is
   deleted and its two open items moved to where they will be done.
@@ -1370,7 +1370,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
     each pass's fields under its name, so a second pass cannot overwrite the first's. **Kept:** each
     pass's own boot wait, because each waits for its own library; one shared wait would make every
     pass wait for the slowest.
-  - **The double-load guard's rename** (`__llMermaidBootstrapLoaded` → `__llLatticeRuntimeLoaded`):
+  - **The double-load guard's rename** (`__llMermaidBootstrapLoaded` → `__llFeybonRuntimeLoaded`):
     accepted. Only a page carrying a pre-2026-10-04 runtime AND a current one boots both, and no such
     page is produced or known.
   - **`tools/diagram-oracle.mjs` captures before and after #2509 differ** by the figure marker: a
@@ -1381,7 +1381,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   - **Moved, open:** retiring the committed `mermaid-v11-min.js` touches `lefthook.yml`, a hook
     contract, so it is the owner's pick (`followups.d/2509-p5-mermaid-library-copies.md`); an
     importer REPORTING a zip's dropped `shared/` belongs to phase E, while the gate refuses every
-    plugin zip whole (`2417` followup); author-forged `data-lattice-*` markers join the raw-HTML
+    plugin zip whole (`2417` followup); author-forged `data-feybon-*` markers join the raw-HTML
     `language-<fence>` refusal (`2509-p3` followup).
   **Evidence:** engine byte identity, 502 tracked Markdown files × the default and `defaults: []`
   engines, 1,004 renders before and after, 0 differences (the grammar field is read by no render);
@@ -1442,12 +1442,12 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   engine reads every raw-HTML token an author wrote, in a core rule straight after the inline
   parse (before any engine rule synthesizes markup — the checker dumped the rule order and
   censused every token creator), and holds it to the host's channel (`lib/plugins/author-markup.js`):
-  every host figure marker NAME it spells — `data-lattice-hydrate`, `-config`, `-settle`, `-final`,
-  `-off` — becomes `data-author-lattice-…`, always; and when a drawn plugin is not
+  every host figure marker NAME it spells — `data-feybon-hydrate`, `-config`, `-settle`, `-final`,
+  `-off` — becomes `data-author-feybon-…`, always; and when a drawn plugin is not
   admitted, its `language-<fence>` becomes `language-off-<fence>`, so no pass, probe or capture
   reads the author's `<pre><code>` as that fence.
-  **`data-lattice-figure` is NOT refused, and CI is why.** The CLI's Mermaid bake draws each figure
-  INTO the deck's Markdown and stamps it `data-lattice-figure`; the engine then reads that markup as
+  **`data-feybon-figure` is NOT refused, and CI is why.** The CLI's Mermaid bake draws each figure
+  INTO the deck's Markdown and stamps it `data-feybon-figure`; the engine then reads that markup as
   raw HTML like any author's and cannot tell the two apart. Refusing the marker erased it from every
   baked diagram (7 integration arms: `--disable-plugin`, the HTML player's sanitizer and toggle,
   `--read`) — the engine-only byte-identity corpus never ran a bake, so it could not see it.
@@ -1455,11 +1455,11 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   that list lacks. A forged figure marker only makes the author's own markup count as drawn in their
   own export; the forgery that matters, a pending figure hydrated from an author-packed config, needs
   `hydrate`, `config` and `settle`, which stay refused.
-  **Two first cuts, both caught.** (1) Refusing the whole `data-lattice-` prefix, as the
+  **Two first cuts, both caught.** (1) Refusing the whole `data-feybon-` prefix, as the
   code-package door does: the byte-identity run caught it, because `examples/motion-asset.md`
-  authors `data-lattice-motion` — vocabulary, not a host marker. The list is exactly the host's
+  authors `data-feybon-motion` — vocabulary, not a host marker. The list is exactly the host's
   channel, and a unit arm fails if `host.js` or `host-browser.mjs` writes a marker it lacks.
-  (2) A start-tag walker that removed the attributes and stamped `data-lattice-off` on a `<pre>`:
+  (2) A start-tag walker that removed the attributes and stamped `data-feybon-off` on a `<pre>`:
   the tier 1 checker broke it seven ways (a quote or `<!--` inside a value, `--!>`, a `<script>`
   end tag with an attribute — each put the regex and the browser's tokenizer out of step) and
   measured it quadratic (a 160 KB deck of unclosed `<script ` rendered in 48 s); and the `<pre>`
@@ -1469,7 +1469,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   TEXT shows the renamed word (no tracked deck does). **The Playground page**
   (`docs/src/playground/editor.js`, which loads the lint bundle lazily and so was not reached by the
   Studio's `plugin-admission.ts`) points that bundle's parser at the deck's `off` set before each
-  lint, quick fix and Fix-all, and re-lints on `lattice:plugin-defaults` (through the linter's
+  lint, quick fix and Fix-all, and re-lints on `feybon:plugin-defaults` (through the linter's
   `needsRefresh`: `forceLinting` alone flushes only a lint an edit scheduled, which the real page
   showed); `deckPluginsOffFor`
   (`editor-diagnostics.js`) is the one copy both callers use, and the lint bundle exports
@@ -1478,7 +1478,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   checker separately hashed 363 decks × 4 plugin configurations against an engine with the rule
   stubbed out, 0 differences. `test/unit/plugins/author-markup.test.js` judges the engine's output
   with jsdom: every one of the checker's bypass shapes reaches no element with a host marker, no
-  raw-HTML Mermaid shape is selectable by the pass under `defaults: []`, `data-lattice-motion`
+  raw-HTML Mermaid shape is selectable by the pass under `defaults: []`, `data-feybon-motion`
   survives, and the hostile inputs run in milliseconds; with the rule uninstalled, 22 of 31 arms
   fail. `hydrate-host.test.js`'s "author element marked pending" arm now injects the element into
   the page, because the engine no longer lets one through — the browser-side defense it tests still
@@ -1545,8 +1545,8 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   Mermaid's copy from #2557 had shipped without one. `package.json` pins all four new packages
   exactly and Dependabot ignores them. The resolver now keys copies by file, holds `vendor` entries
   to their records, and refuses any file under `vendor/`, at any depth, that no copy covers.
-  **The shipped CLI, caught by the tier 1 checker.** The installed `lattice` runs
-  `dist/lattice-emulator.js`, an esbuild bundle that inlines `payload-path.js`, where `__dirname` is
+  **The shipped CLI, caught by the tier 1 checker.** The installed `feybon` runs
+  `dist/feybon-emulator.js`, an esbuild bundle that inlines `payload-path.js`, where `__dirname` is
   `<pkg>/dist`: the reader's root, counted as `__dirname/../..`, landed above the package, so the
   bundle exported math without KaTeX's 20 faces (17 base64 faces instead of 37) and, since #2557,
   every function plot without its library. The reader now walks to the package root
@@ -1581,7 +1581,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   and documented: a code span on the SAME line as a forged tag is renamed too, because an inline
   token knows its lines, not its offsets. **Directives, from the tier 1 checker:** Marpit reads
   the front matter and every comment directive as YAML and renders `header:`/`footer:` with
-  `html: true`, so `data-lattice\x2dhydrate` in a double-quoted value spelled no marker in the
+  `html: true`, so `data-feybon\x2dhydrate` in a double-quoted value spelled no marker in the
   bytes and one on the page, and an indented block scalar was code to markdown-it and HTML to
   Marp. Those regions are now refused whole, after `decodeYamlEscapes` undoes the escapes and
   escaped line breaks (over-refusing a hostile deck, never under). The checker also caught a lone
@@ -1598,7 +1598,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   each also asserts the unrefused deck WOULD carry a marker; without the decoding, 3 fail. The
   lone-CR arm fails with the old split. The `mark-off` arm fails with the old selector. Real marp-cli 4.x + Chromium
   (`test/integration/export/marp-admission.test.js`, 3 of 3): a bundle whose deck forges a pending
-  function plot, an inline `data-lattice-off` and `-final`, and a raw `language-mermaid-source`
+  function plot, an inline `data-feybon-off` and `-final`, and a raw `language-mermaid-source`
   block with Mermaid off, and a YAML-escaped `footer:` that Marp itself decodes and renders,
   carries no host figure marker on any element, draws nothing into the
   forged element, and leaves the block as code. The evidence screenshots also exposed a latent
@@ -1606,8 +1606,8 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   out; each page is brought to the front first.
 
 - **The Playground page's preview follows the host's defaults (`2509-p5`).** The page's editor
-  re-linted on `lattice:plugin-defaults` but its preview did not, so after
-  `LatticePlayground.setPluginDefaults` with no edit it kept the render made under the old
+  re-linted on `feybon:plugin-defaults` but its preview did not, so after
+  `FeybonPlayground.setPluginDefaults` with no edit it kept the render made under the old
   defaults. `PlaygroundApp.tsx` now routes the event through the same frame scheduler as an edit
   (the in-flight guard the palette observer uses); the defaults are already in every render-cache
   key. Pinned by `docs/e2e/plugin-admission.spec.ts` on the built site: a deck that renders 3
@@ -1615,7 +1615,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   removed, the case fails (expected 3, received 2).
 
 - **The emulator bundle waits for the background library builds.** #2595 inlined LTT and Cadenza
-  into `dist/lattice-emulator.js` (`tools/build-emulator.js` `INLINE_PACKAGES`), but both dists
+  into `dist/feybon-emulator.js` (`tools/build-emulator.js` `INLINE_PACKAGES`), but both dists
   build as BACKGROUND steps in `tools/build.js`, joined only at player-core, which runs after the
   emulator. So the emulator could bundle a dist a live child process was still writing: the race
   `JOIN_BEFORE_SCRIPTS` exists to close. `build-emulator.js` is now in that set, and the
@@ -1629,7 +1629,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `followups.d/2417-p5-plugin-roadmap-phases-e-to-g.md`: a fence-level code door first (today's door
   claims slides, not fences), then the CLI half, then the Studio half, with three owner questions
   before the second starts. On the way it found the Studio's Library import dropping a code-free
-  plugin zip with no refusal, while `lattice packages add` refused it by name. Both doors now return
+  plugin zip with no refusal, while `feybon packages add` refused it by name. Both doors now return
   `PLUGIN_REFUSAL` from `lib/packages/plugin-refusal.js` (its own leaf, off the eager path), checked before any file is judged; the Studio's
   check sits in `package-zip.ts` `readPackagesFromZip`, which loads only on an import, so the Studio's
   eager bundle does not grow. Pinned by `asset-bundle.test.ts` (with the check removed, the code-free
@@ -1644,7 +1644,7 @@ decision 7's token-only gate is superseded by 12). What exists now:
   finished HTML (`<pre><code class="language-NAME">`, read with `scanTags`, so a block in a comment
   or `<style>` is not one and the walk is linear), so the parser and its memo keys are untouched. A
   renderer is handed `{ body, id }` and nothing else. A fence inside a slide a code package claims
-  whole is the package's, not run. The result goes in `<div data-lattice-plugin="NAME">`, the root
+  whole is the package's, not run. The result goes in `<div data-feybon-plugin="NAME">`, the root
   decision 12's CSS scoping will key on; a failure keeps the author's code block and adds a note.
 - **The door runs in its own LAST registry slot** (`lib/transformers/code-fences.js`, fed by
   `render(…, { codeFences: { names, run } })`), not beside the code packages, so no later HTML pass
@@ -1674,11 +1674,11 @@ decision 7's token-only gate is superseded by 12). What exists now:
   wants tiles has to put them in `data:` images, which is safe and heavy). The Marp bundle never
   calls the door, so a Marp export ships the raw code block, as it does for code packages. Info
   strings are ignored (decision 10). A plugin's name must still pass `codeNameRefusal` and its fence
-  name must not be a name Lattice or highlight.js owns: step 2's gate does both.
+  name must not be a name Feybon or highlight.js owns: step 2's gate does both.
 - Not built, and why nothing user-visible changed: no caller passes `plugins` yet, and `gate.js`
   still refuses a plugin from outside the tree by name. Remaining, in
   `followups.d/2417-p5-plugin-roadmap-phases-e-to-g.md`: the Studio's door, the placeholder and its
-  Approve strip, `lattice packages trust plugin/<name>`, then steps 2 and 3.
+  Approve strip, `feybon packages trust plugin/<name>`, then steps 2 and 3.
 
 **2026-10-12 — phase E, the Studio's door (followup step 1, item 1).** A plugin's fence now draws in
 the real Studio preview and in Share → PDF. What was built:
@@ -1717,7 +1717,7 @@ the real Studio preview and in Share → PDF. What was built:
   purpose; the rule does not.
 - **Where a zip plugin lives** (decision 13): `docs/src/components/studio/plugin-library.ts`, the
   asset store's `plugin` kind. The Library's own import reads one (`unpackBundle(file, { plugins: true })`)
-  and nothing else does: a plugin inside a `.lattice` project or a backup is refused by name
+  and nothing else does: a plugin inside a `.feybon` project or a backup is refused by name
   (`PLUGIN_PROJECT_REFUSAL`), a workspace backup never lists the kind (pinned by `import-plugins.test.ts`),
   and "Delete everything" sweeps it with every other kind. The Library's import runs the shape gate
   (`refusePluginCode`, which now also refuses `render.exec` and `payload` / `vendor` BY RULE, the
@@ -1735,7 +1735,7 @@ the real Studio preview and in Share → PDF. What was built:
 
 **2026-10-12 — phase E, the placeholder and Approve strip; the trio's findings on the Studio door.**
 - **The placeholder** (decision 11). A plugin the deck does not list, whose fence the deck writes, draws
-  `div[data-lattice-plugin-off]` (`fencePlaceholder`, `code-door-fence.mjs`) where the block was: the
+  `div[data-feybon-plugin-off]` (`fencePlaceholder`, `code-door-fence.mjs`) where the block was: the
   plugin's name and one line, painted by `lib/base/base.modifiers.css` in the underpainting's Nacre
   tones held still (an export capture must not move), every paint a deck token, the mark the
   `--shape-spark` mask (HARD RULES #3, #20, #29). It carries none of the author's text. The strip above
@@ -1760,15 +1760,15 @@ the real Studio preview and in Share → PDF. What was built:
   same bytes is approved, as decision 14 designs).
 
 **2026-10-12 — phase E, the CLI half of the door: install, trust, render, lint.** A zip plugin now runs
-through `node lattice.js`, end to end (`test/integration/export/plugin-cli.test.js`, real Chromium):
+through `node feybon.js`, end to end (`test/integration/export/plugin-cli.test.js`, real Chromium):
 - `lib/packages/gate.js` `refusePlugin` replaces the by-name refusal (`PLUGIN_REFUSAL`, deleted): the
   shape gate `refusePluginCode`, the syntax gate on the script as a fence renderer, `codeNameRefusal`
   on the name, and a fence that is a shipped plugin's or a highlight.js language or alias (the same
-  `fence-door.generated.json` lists the Studio reads). `lattice packages add` installs it under
-  `plugin/<name>`, unapproved, and `lattice packages trust plugin/<name>` approves it (the digest shown is
+  `fence-door.generated.json` lists the Studio reads). `feybon packages add` installs it under
+  `plugin/<name>`, unapproved, and `feybon packages trust plugin/<name>` approves it (the digest shown is
   the one the Studio shows for the same bytes, `759dc27d…` on the test plugin). A folder or zip below the
   top level is reported ("left out 1 item(s) below the top level (shared/)"), never dropped.
-- `lattice.js` `withInstalledPlugins`: of the installed plugins, the ones the deck's `plugins:` line names
+- `feybon.js` `withInstalledPlugins`: of the installed plugins, the ones the deck's `plugins:` line names
   (`activePluginNames`, the kernel rule the Studio uses) go to `renderWithCodePackages`; the door refuses
   an unapproved one with its digest and the trust command, before anything runs. An installed plugin the
   deck writes a fence for but does not list is named once, with the line to add. A plugin sharing a shipped
@@ -1790,7 +1790,7 @@ content width at `aspect` (`W/H`, default `16/9`, the web-image placeholder's) w
 slide's own container unit, so a 16:9 figure fits the stage and a wide one still fills the row; `"chip"` is a mark-only
 square in `size` `sm|md|lg|xl` (the avatar scale; name in its title and accessible name). For a figure, the
 proportions of the plugin's last DRAWN output (`aspectOfOutput`: the first `<svg>`'s `viewBox` or `width`/`height`,
-reduced, 1 to 999), remembered in this browser by the code's digest (`lattice-plugin-aspects`, bounded at 200, never
+reduced, 1 to 999), remembered in this browser by the code's digest (`feybon-plugin-aspects`, bounded at 200, never
 in a deck or a backup), override the declared `aspect`. `placeholderHint` reduces every value at import and again where the markup is made, so an attribute or a style never holds anything but a known placement, a `W/H` ratio or a size.
 Seen in the real Studio with five plugins (two chips, a wide and a default figure, a stage). A `stage` placeholder
 shows only on a slide the door draws on: a `diagram` slide is rebuilt by a shipped pass, so a fence there stays code
@@ -1800,11 +1800,11 @@ not a parser rule but an inline-code kind, and a zip plugin may now bring one, w
 `2026-10-14-plugin-inline-door.md`.
 
 **A host that narrows its defaults after a deck is open (2026-10-18, #2759).** The Studio preview kept a drawn
-diagram when `LatticePlayground.setPluginDefaults` took Mermaid out: the engine's render caches already key on the
+diagram when `FeybonPlayground.setPluginDefaults` took Mermaid out: the engine's render caches already key on the
 defaults, but nothing scheduled a render, so no new markup reached the frame. `DeckPreview` now schedules one on
-`lattice:plugin-defaults`, as the Playground page already did. **Gate, do not purge:** the runtime's SVG cache
+`feybon:plugin-defaults`, as the Playground page already did. **Gate, do not purge:** the runtime's SVG cache
 (`mermaidSvgCache`, keyed by scope and source) is reached only through fences the engine left untagged, and an
-off fence carries `data-lattice-off`, which every runtime selector skips, so the cache needs no purge and the next
+off fence carries `data-feybon-off`, which every runtime selector skips, so the cache needs no purge and the next
 turn-on may reuse an entry. Exports render from the current admission in a fresh frame, so an export made while the
 plugin is off ships the source (`e2e/plugin-admission.spec.ts`, "on, off, on"). The Plugins tab's checkbox is the
 deck's `plugins:` list, never an off switch: every shipped plugin is on by default and a list only adds, so only a

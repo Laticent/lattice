@@ -1,7 +1,7 @@
 /**
  * The portability gate (engineering/decisions/2026-12-05-portable-skills.md): a deck skill works
  * outside this repository. Outside its `<!-- repo-only -->` blocks it names no npm script, repo
- * tool or source path, and every `lattice` command it relies on is a real CLI command that the verb
+ * tool or source path, and every `feybon` command it relies on is a real CLI command that the verb
  * table maps to the Studio and the repo. lib/authoring/skill-surface.js makes each surface's view.
  */
 
@@ -26,44 +26,44 @@ test('every deck skill names no repo-only step outside a repo-only block', () =>
   for (const f of deck) {
     for (const x of surface.portabilityFindings(fs.readFileSync(path.join(SKILLS, f), 'utf8'), f)) report.push(`design/skills/${f}:${x.line} ${x.kind}: ${x.text}`);
   }
-  assert.deepEqual(report, [], 'Spell the step as a `lattice` command, point at another skill by name, or wrap contributor material in <!-- repo-only --> … <!-- /repo-only -->.');
+  assert.deepEqual(report, [], 'Spell the step as a `feybon` command, point at another skill by name, or wrap contributor material in <!-- repo-only --> … <!-- /repo-only -->.');
 });
 
 test('every skill has balanced repo-only markers', () => {
   for (const f of all) assert.doesNotThrow(() => surface.checkMarkers(fs.readFileSync(path.join(SKILLS, f), 'utf8'), f));
 });
 
-test('every `lattice <command>` a deck skill names is in the verb table or is a render', () => {
+test('every `feybon <command>` a deck skill names is in the verb table or is a render', () => {
   const known = new Set(verbs.map((v) => v.cli.split(' ')[1]));
-  // Commands a skill may name that need no Studio or repo mapping row: rendering (`lattice x.md out.pdf`) and
+  // Commands a skill may name that need no Studio or repo mapping row: rendering (`feybon x.md out.pdf`) and
   // the CLI's own housekeeping, which cli.md documents.
   for (const sub of ['fmt', 'migrate', 'video', 'completion', 'packages', 'mcp']) known.add(sub);
   const unknown = [];
   for (const f of deck) {
     const text = surface.stripRepoOnly(fs.readFileSync(path.join(SKILLS, f), 'utf8'), f);
-    for (const m of text.matchAll(/(?<![\w-])lattice ([a-z][\w-]*)(?![\w.-])/g)) {
-      if (!known.has(m[1])) unknown.push(`design/skills/${f}: lattice ${m[1]}`);
+    for (const m of text.matchAll(/(?<![\w-])feybon ([a-z][\w-]*)(?![\w.-])/g)) {
+      if (!known.has(m[1])) unknown.push(`design/skills/${f}: feybon ${m[1]}`);
     }
   }
-  // A render names a file, never a bare word: `lattice deck.md …` is not matched above.
+  // A render names a file, never a bare word: `feybon deck.md …` is not matched above.
   assert.deepEqual([...new Set(unknown)], [], 'Add the command to design/skills/verbs.json with its Studio and repo forms, or spell it as an existing one.');
 });
 
-test('every verb in the table is a real `lattice` command', () => {
-  const help = execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), '--help', 'all'], { encoding: 'utf8' });
+test('every verb in the table is a real `feybon` command', () => {
+  const help = execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), '--help', 'all'], { encoding: 'utf8' });
   for (const v of verbs) {
     const sub = v.cli.split(' ')[1];
-    if (/\.md$/.test(sub)) continue; // a render: `lattice deck.md deck.pdf`
-    assert.match(help, new RegExp(`lattice ${sub}\\b`), `verbs.json maps "${v.cli}", but \`lattice --help all\` has no \`lattice ${sub}\``);
+    if (/\.md$/.test(sub)) continue; // a render: `feybon deck.md deck.pdf`
+    assert.match(help, new RegExp(`feybon ${sub}\\b`), `verbs.json maps "${v.cli}", but \`feybon --help all\` has no \`feybon ${sub}\``);
     assert.ok(v.verb && v.studio && v.repo, `verbs.json row "${v.cli}" needs verb, studio and repo`);
   }
 });
 
 test('the cli view strips repo-only blocks, and the studio view adds its act table', () => {
-  const text = ['# Skill', 'Check it with `lattice lint deck.md`.', '<!-- repo-only -->', 'In a clone: npm run lint:deck.', '<!-- /repo-only -->', 'Done.', ''].join('\n');
+  const text = ['# Skill', 'Check it with `feybon lint deck.md`.', '<!-- repo-only -->', 'In a clone: npm run lint:deck.', '<!-- /repo-only -->', 'Done.', ''].join('\n');
   const cli = surface.forSurface(text, verbs, 'cli');
   assert.doesNotMatch(cli, /repo-only|npm run/);
-  assert.match(cli, /lattice lint deck\.md/);
+  assert.match(cli, /feybon lint deck\.md/);
   const studio = surface.forSurface(text, verbs, 'studio');
   assert.doesNotMatch(studio, /repo-only|npm run lint:deck\./);
   assert.match(studio, /## How to act here[\s\S]*`check_deck`/);
@@ -78,16 +78,16 @@ test('the cli view strips repo-only blocks, and the studio view adds its act tab
 
 test('a verb row is found by its command, whatever the file or flags', () => {
   const rows = (t) => surface.verbsUsed(t, verbs).map((v) => v.cli);
-  assert.deepEqual(rows('Run `lattice lint <file>`.'), ['lattice lint deck.md']);
-  assert.deepEqual(rows('Run `lattice lint --fix talk.md`.'), ['lattice lint deck.md', 'lattice lint --fix deck.md']);
-  assert.deepEqual(rows('`lattice layouts docs plugin/mermaid`'), ['lattice layouts docs plugin/<name>']);
-  assert.deepEqual(rows('`lattice layouts docs cards-grid` or `lattice layouts --charts`'), ['lattice layouts', 'lattice layouts docs <layout>']);
-  assert.deepEqual(rows('`lattice q3.md out/q3.png`'), ['lattice deck.md deck.png']);
-  assert.deepEqual(rows('the lattice of ideas'), []);
+  assert.deepEqual(rows('Run `feybon lint <file>`.'), ['feybon lint deck.md']);
+  assert.deepEqual(rows('Run `feybon lint --fix talk.md`.'), ['feybon lint deck.md', 'feybon lint --fix deck.md']);
+  assert.deepEqual(rows('`feybon layouts docs plugin/mermaid`'), ['feybon layouts docs plugin/<name>']);
+  assert.deepEqual(rows('`feybon layouts docs cards-grid` or `feybon layouts --charts`'), ['feybon layouts', 'feybon layouts docs <layout>']);
+  assert.deepEqual(rows('`feybon q3.md out/q3.png`'), ['feybon deck.md deck.png']);
+  assert.deepEqual(rows('the feybon of ideas'), []);
   // Every deck skill that tells the reader to lint gets the check row in the Studio.
   for (const f of deck) {
     const studio = surface.forSurface(fs.readFileSync(path.join(SKILLS, f), 'utf8'), verbs, 'studio', f);
-    if (/lattice lint\b/.test(surface.stripRepoOnly(fs.readFileSync(path.join(SKILLS, f), 'utf8')))) assert.match(studio, /`check_deck`/, `${f}: the Studio view lacks the check row`);
+    if (/feybon lint\b/.test(surface.stripRepoOnly(fs.readFileSync(path.join(SKILLS, f), 'utf8')))) assert.match(studio, /`check_deck`/, `${f}: the Studio view lacks the check row`);
   }
 });
 

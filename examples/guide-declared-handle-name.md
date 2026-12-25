@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 delivery: expressive
-header: "Lattice · the Guide names the person"
+header: "Feybon · the Guide names the person"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

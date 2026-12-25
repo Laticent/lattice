@@ -3,4 +3,4 @@
 // whenever a file `buildTrack` is computed from does; test/unit/tools/timing-engine-hash.test.js
 // fails when this file is stale.
 
-export const ENGINE_HASH = 'sha256:f100025e67a39ecb24dcf53a817e61bb369e91c4a76a2e9b417b74503a55a082';
+export const ENGINE_HASH = 'sha256:515b252cba90581e6149fa69a9546175473f4dbdc4339d9107cb2cb20dd85cc3';

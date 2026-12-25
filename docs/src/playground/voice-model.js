@@ -173,12 +173,12 @@ export async function listOpenRouterVoiceModels() {
 // voice prefs instead of silently sharing the Drawing Board's. See
 // engineering/decisions/2026-07-09-studio-cloud-ondevice-config-split.md.
 const voiceKeys = (prefix) => ({
-  RUNG: `lattice-${prefix}-voice-rung`, // 'auto' | 'openrouter' | 'kokoro' | 'off'
-  OR_VOICE: `lattice-${prefix}-voice-or`,
-  OR_TTS_MODEL: `lattice-${prefix}-voice-or-model`,
-  KOKORO_VOICE: `lattice-${prefix}-voice-kokoro`,
-  DEV_SPEECH: `lattice-${prefix}-voice-dev-speech`, // '1' opts into the banned rung
-  SPEED: `lattice-${prefix}-voice-speed`, // a multiplier, e.g. '1.25'; unset = 1
+  RUNG: `feybon-${prefix}-voice-rung`, // 'auto' | 'openrouter' | 'kokoro' | 'off'
+  OR_VOICE: `feybon-${prefix}-voice-or`,
+  OR_TTS_MODEL: `feybon-${prefix}-voice-or-model`,
+  KOKORO_VOICE: `feybon-${prefix}-voice-kokoro`,
+  DEV_SPEECH: `feybon-${prefix}-voice-dev-speech`, // '1' opts into the banned rung
+  SPEED: `feybon-${prefix}-voice-speed`, // a multiplier, e.g. '1.25'; unset = 1
 });
 
 const hasWindow = typeof window !== 'undefined';
@@ -452,7 +452,7 @@ function openRouterRung({ getKey, getModel, getVoice, fetchImpl, gone }) {
           'Content-Type': 'application/json',
           Authorization: 'Bearer ' + key,
           'HTTP-Referer': referer(),
-          'X-Title': 'Lattice Studio',
+          'X-Title': 'Feybon Studio',
         },
         body: JSON.stringify({
           model,
@@ -1327,7 +1327,7 @@ export function createVoiceModel({ getOpenRouterKey, getSettings, fetchImpl, all
    * a rung that becomes ready mid-deck (the ~80 MB on-device model finishing its
    * download, a key arriving, a second tab writing the pref) switches the speaking voice
    * between one sentence and the next. The two rungs read DIFFERENT voice prefs
-   * (`lattice-db-voice-or` vs `lattice-db-voice-kokoro`), which may hold voices in
+   * (`feybon-db-voice-or` vs `feybon-db-voice-kokoro`), which may hold voices in
    * different LANGUAGES — measured: sentences 1-2 in `af_heart` (US English), 3-4 in
    * `if_sara` (Italian), with no user action. That is the "read in English, then in
    * another language" report.

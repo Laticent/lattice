@@ -111,7 +111,7 @@ cryptographic property of the hash.
 
 Lente ships no lenses of its own except `full`. A host passes its defaults as the second argument,
 `parseLensRegistry(frontMatter, workspace)`, and a deck's `lenses:` block overrides them lens by lens.
-The table is the set Lattice's Studio offers; its "Default reader views" setting starts every deck
+The table is the set Feybon's Studio offers; its "Default reader views" setting starts every deck
 with two of them, `brief` and `evidence`. The suggester (`suggestMembership`) has a rule for each of the four below `full`:
 
 | Lens | Base | Kind | Serves | Suggests |
@@ -181,7 +181,7 @@ next.revision;   // SHA-256 of the normalized text, 128 bits, hashed when read
 - **Typing guesses ids; a deleted unit's id is retired.** A unit retyped in place keeps its id. A unit whose whole content
   an edit deleted hands its id to no one, so its neighbor keeps its own.
 - **Lens tags come through the adapter's carrier**, not the module-level one, so two hosts in one process can differ.
-- **Groups come from the units that open them.** The adapter marks each unit that opens a group (Lattice: a divider
+- **Groups come from the units that open them.** The adapter marks each unit that opens a group (Feybon: a divider
   slide, any variant but `light`, after carried classes); the run before the first opener is the lead group.
 
 ```ts
@@ -197,7 +197,7 @@ record and carried while an edit leaves the unit alone.
 `doc.units` is the **written** view: every unit, hidden ones included. `pages(doc, { lens?, pieces? })` is the **pages**
 view: each part of each unit that renders, a hidden unit (`rules.hidden`) and one the source says renders nothing
 (`source.renders`) left out, numbered 1 to N with no gap. `pieces(unitText)` says how many pages a unit's last part
-splits into at the size the caller renders (Lattice: a panes slide); absent, every unit is whole. What only a render
+splits into at the size the caller renders (Feybon: a panes slide); absent, every unit is whole. What only a render
 knows (a measured split) is the render's.
 
 ### Structural edits: `applyOps`
@@ -286,10 +286,10 @@ A lens that composes is a cut (`lensKind`; `validateRegistry` says `rung-compose
 unique address of a unit or piece. `previewLens(doc, lensId)` is the file `materialize` would write, before approval, for
 the author to look at (§4.3): the Studio draws it read-only when a view composes.
 
-Lattice's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane), its cut
+Feybon's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading split, a pane), its cut
 `lib/core/lente-cut.mjs`, and its writer
 `docs/src/lib/lente-write.mjs`. The package's own tests
-hold a second adapter with no Lattice code: a course of modules, lessons, sections and exercises. Design:
+hold a second adapter with no Feybon code: a course of modules, lessons, sections and exercises. Design:
 [`engineering/decisions/2026-12-11-lente-deck-state-machine.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-lente-deck-state-machine.md).
 
 ## Where things live
@@ -299,7 +299,7 @@ hold a second adapter with no Lattice code: a course of modules, lessons, sectio
 | `types.ts` | the shared type surface |
 | `doc.ts` | the `Doc`: `openDoc`, `type`, the `Change` record, unit ids with retirement, lazy revision and fingerprints, the outline, and the internal hooks (`docCore`) `applyOps` runs on |
 | `apply.ts` | the `@laticent/lente/apply` entry: `applyOps`, the op and receipt shapes, the address resolver and the planner |
-| `tags.ts` | per-slide tag parse + `applyTag` writer, over a `LensTagCarrier` (where a tag lives). The default reads and writes a `<!-- _lens: … -->` comment; a host installs its own with `setLensTagCarrier` (Lattice: the slide's `<!-- @meta{lens=…} -->` record, `docs/src/lib/lente-host.ts`) |
+| `tags.ts` | per-slide tag parse + `applyTag` writer, over a `LensTagCarrier` (where a tag lives). The default reads and writes a `<!-- _lens: … -->` comment; a host installs its own with `setLensTagCarrier` (Feybon: the slide's `<!-- @meta{lens=…} -->` record, `docs/src/lib/lente-host.ts`) |
 | `registry.ts` | the front-matter `lenses:` block parse / emit / upsert (Lente is the sole writer), and the lens gate `lensRegistryUnchanged` |
 | `project.ts` | the read path — `lensPairs`/`lensSlides`/`lensIndices`, `readerLenses`, `approvalHash`, eligibility, and the ladder (`lensKind`, `ladderRungs`, `lensEscapees`, `deeperLens`) |
 | `approve.ts` | approval v2, `select` membership (`lensMembers`), `docLensEligibility` and the migration rule |

@@ -805,12 +805,12 @@ function maskInert(html: unknown): string {
 
 /**
  * The attribute a plugin's root carries (lib/packages/code-door-fence.mjs `PLUGIN_ROOT_ATTR`). Matched as a WHOLE
- * attribute name: `data-lattice-plugin-off` (the door's own placeholder) and `data-lattice-plugin-data` are not it.
+ * attribute name: `data-feybon-plugin-off` (the door's own placeholder) and `data-feybon-plugin-data` are not it.
  */
-const PLUGIN_ROOT_RE = /[\s"'/]data-lattice-plugin(?=[\s=/>]|$)/i;
+const PLUGIN_ROOT_RE = /[\s"'/]data-feybon-plugin(?=[\s=/>]|$)/i;
 
 /**
- * Blank every PLUGIN subtree — an element carrying `data-lattice-plugin`, with everything inside it — preserving
+ * Blank every PLUGIN subtree — an element carrying `data-feybon-plugin`, with everything inside it — preserving
  * length, so offsets into the result still index the original string.
  *
  * THE RULE IT SERVES (spec/LPM.md §10, engineering/decisions/2026-10-16-media-plugins.md §4.5): an address the
@@ -824,7 +824,7 @@ const PLUGIN_ROOT_RE = /[\s"'/]data-lattice-plugin(?=[\s=/>]|$)/i;
  */
 function maskPluginSubtrees(html: unknown): string {
   const src = String(html ?? '');
-  if (!/data-lattice-plugin/i.test(src)) return src;
+  if (!/data-feybon-plugin/i.test(src)) return src;
   let out = '';
   let at = 0;
   let root: { name: string; start: number; depth: number } | null = null;

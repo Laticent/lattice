@@ -40,7 +40,7 @@ function writePlugin(root, name, { syntax = {}, requires } = {}, { detect = true
 describe('the generated registries on a multi-plugin tree', () => {
   let root;
   before(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-tree-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-plugin-tree-'));
     // What the build's layout walk loads, and the host whose order the test compares against.
     fs.cpSync(path.join(ROOT, 'lib/packages'), path.join(root, 'lib/packages'), { recursive: true });
     fs.cpSync(path.join(ROOT, 'lib/palette'), path.join(root, 'lib/palette'), { recursive: true });
@@ -133,7 +133,7 @@ describe('the generated registries on a multi-plugin tree', () => {
 // the real one (highlight.js's names), so a plugin that claims ```json fails `npm run build`.
 describe('the build refuses a fence a code language owns', () => {
   test('a plugin claiming ```json fails the registry build, naming it', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-reserved-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-plugin-reserved-'));
     try {
       fs.cpSync(path.join(ROOT, 'lib/packages'), path.join(root, 'lib/packages'), { recursive: true });
       fs.cpSync(path.join(ROOT, 'lib/palette'), path.join(root, 'lib/palette'), { recursive: true });

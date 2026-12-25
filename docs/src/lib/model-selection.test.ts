@@ -17,25 +17,25 @@ describe('chat selection', () => {
 
 	// §4.1: the migration reproduces what main ran, row by row.
 	it('migration: an OpenRouter key and no pick is set to OpenRouter\'s default, as main ran', () => {
-		localStorage.setItem('lattice-db-or-key', 'v1:sealed');
+		localStorage.setItem('feybon-db-or-key', 'v1:sealed');
 		expect(readChatSelection()).toMatchObject({ source: 'cloud', provider: 'openrouter', model: '' });
 	});
 
 	it('migration: a legacy provider whose key is gone stays that provider (reads needs its connection)', () => {
-		localStorage.setItem('lattice-db-provider', 'gemini');
+		localStorage.setItem('feybon-db-provider', 'gemini');
 		expect(readChatSelection()).toMatchObject({ source: 'cloud', provider: 'gemini' });
 	});
 
 	it('migration: a direct key with no provider pick is Not set (main ran OpenRouter, which had no key)', () => {
-		localStorage.setItem('lattice-db-gemini-key', 'v1:sealed');
+		localStorage.setItem('feybon-db-gemini-key', 'v1:sealed');
 		expect(isSet(readChatSelection())).toBe(false);
 	});
 
 	it('migrates the legacy provider and per-provider model keys once, then removes them', () => {
-		localStorage.setItem('lattice-db-provider', 'gemini');
-		localStorage.setItem('lattice-db-or-model', 'openai/gpt-6');
-		localStorage.setItem('lattice-db-gemini-model', 'gemini-3.8-flash');
-		localStorage.setItem('lattice-db-anthropic-model', 'claude-sonnet-5-5');
+		localStorage.setItem('feybon-db-provider', 'gemini');
+		localStorage.setItem('feybon-db-or-model', 'openai/gpt-6');
+		localStorage.setItem('feybon-db-gemini-model', 'gemini-3.8-flash');
+		localStorage.setItem('feybon-db-anthropic-model', 'claude-sonnet-5-5');
 		expect(readChatSelection()).toEqual({
 			v: 1,
 			source: 'cloud',
@@ -43,9 +43,9 @@ describe('chat selection', () => {
 			model: 'gemini-3.8-flash',
 			last: { openrouter: 'openai/gpt-6', gemini: 'gemini-3.8-flash', anthropic: 'claude-sonnet-5-5' },
 		});
-		for (const k of ['lattice-db-provider', 'lattice-db-or-model', 'lattice-db-gemini-model', 'lattice-db-anthropic-model']) expect(localStorage.getItem(k)).toBeNull();
+		for (const k of ['feybon-db-provider', 'feybon-db-or-model', 'feybon-db-gemini-model', 'feybon-db-anthropic-model']) expect(localStorage.getItem(k)).toBeNull();
 		// Idempotent: a legacy key written later (an old tab) does not re-run the migration.
-		localStorage.setItem('lattice-db-provider', 'openai');
+		localStorage.setItem('feybon-db-provider', 'openai');
 		expect(readChatSelection().provider).toBe('gemini');
 	});
 
@@ -80,12 +80,12 @@ describe('chat selection', () => {
 		const future = JSON.stringify({ v: 2, source: 'cloud', provider: 'mistral', model: 'm' });
 		localStorage.setItem(CHAT_SELECTION_KEY, future);
 		localStorage.setItem(VOICE_SELECTION_KEY, future);
-		localStorage.setItem('lattice-db-provider', 'gemini');
+		localStorage.setItem('feybon-db-provider', 'gemini');
 		expect(isSet(readChatSelection())).toBe(false);
 		expect(isSet(readVoiceSelection())).toBe(false);
 		expect(localStorage.getItem(CHAT_SELECTION_KEY)).toBe(future);
 		expect(localStorage.getItem(VOICE_SELECTION_KEY)).toBe(future);
-		expect(localStorage.getItem('lattice-db-provider')).toBe('gemini');
+		expect(localStorage.getItem('feybon-db-provider')).toBe('gemini');
 	});
 
 	it('a pick made while storage is full takes effect on this page', () => {
@@ -116,10 +116,10 @@ describe('chat selection', () => {
 
 describe('voice selection', () => {
 	it('migrates a stored cloud voice model as the cloud selection, keeping the Kokoro voice in last', () => {
-		localStorage.setItem('lattice-studio-voice-or-model', 'x-ai/grok-tts');
-		localStorage.setItem('lattice-studio-voice-or', 'eve');
-		localStorage.setItem('lattice-studio-voice-kokoro', 'bf_emma');
-		localStorage.setItem('lattice-studio-voice-rung', 'auto');
+		localStorage.setItem('feybon-studio-voice-or-model', 'x-ai/grok-tts');
+		localStorage.setItem('feybon-studio-voice-or', 'eve');
+		localStorage.setItem('feybon-studio-voice-kokoro', 'bf_emma');
+		localStorage.setItem('feybon-studio-voice-rung', 'auto');
 		expect(readVoiceSelection()).toEqual({
 			v: 1,
 			source: 'cloud',
@@ -128,12 +128,12 @@ describe('voice selection', () => {
 			voice: 'eve',
 			last: { openrouter: { model: 'x-ai/grok-tts', voice: 'eve' }, kokoro: { model: '', voice: 'bf_emma' } },
 		});
-		for (const k of ['lattice-studio-voice-or-model', 'lattice-studio-voice-or', 'lattice-studio-voice-kokoro', 'lattice-studio-voice-rung']) expect(localStorage.getItem(k)).toBeNull();
+		for (const k of ['feybon-studio-voice-or-model', 'feybon-studio-voice-or', 'feybon-studio-voice-kokoro', 'feybon-studio-voice-rung']) expect(localStorage.getItem(k)).toBeNull();
 	});
 
 	it('migrates the dead kokoro rung as an on-device selection', () => {
-		localStorage.setItem('lattice-studio-voice-rung', 'kokoro');
-		localStorage.setItem('lattice-studio-voice-kokoro', 'am_adam');
+		localStorage.setItem('feybon-studio-voice-rung', 'kokoro');
+		localStorage.setItem('feybon-studio-voice-kokoro', 'am_adam');
 		expect(readVoiceSelection()).toMatchObject({ source: 'device', provider: 'kokoro', voice: 'am_adam' });
 	});
 
@@ -157,12 +157,12 @@ describe('voice migration reproduces main\'s ladder (§4.1)', () => {
 	afterEach(() => vi.unstubAllGlobals());
 	it('no pick, on a desktop that can run Kokoro: Kokoro on this device, key or not (free, as main)', () => {
 		coarse(false);
-		localStorage.setItem('lattice-db-or-key', 'v1:sealed');
+		localStorage.setItem('feybon-db-or-key', 'v1:sealed');
 		expect(readVoiceSelection()).toMatchObject({ source: 'device', provider: 'kokoro' });
 	});
 	it('no pick, on a phone, an OpenRouter key: OpenRouter\'s default voice', () => {
 		coarse(true);
-		localStorage.setItem('lattice-db-or-key', 'v1:sealed');
+		localStorage.setItem('feybon-db-or-key', 'v1:sealed');
 		expect(readVoiceSelection()).toMatchObject({ source: 'cloud', provider: 'openrouter', model: '' });
 	});
 	it('no pick, on a phone, no key: Not set', () => {
@@ -171,7 +171,7 @@ describe('voice migration reproduces main\'s ladder (§4.1)', () => {
 	});
 	it('a stored OpenRouter voice pick stays, even on a desktop', () => {
 		coarse(false);
-		localStorage.setItem('lattice-studio-voice-or-model', 'hexgrad/kokoro-82m');
+		localStorage.setItem('feybon-studio-voice-or-model', 'hexgrad/kokoro-82m');
 		expect(readVoiceSelection()).toMatchObject({ provider: 'openrouter', model: 'hexgrad/kokoro-82m' });
 	});
 });
@@ -181,11 +181,11 @@ describe('image reader', () => {
 		expect(readImageSelection()).toMatchObject({ mode: 'same' });
 		localStorage.clear();
 		__resetSelectionForTests();
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ imageModel: 'openai/gpt-5' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ imageModel: 'openai/gpt-5' }));
 		expect(readImageSelection()).toMatchObject({ mode: 'own', provider: 'openrouter', model: 'openai/gpt-5' });
 	});
 	it('the old default is same as chat, and selectImage switches between same and own', () => {
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ imageModel: '~anthropic/claude-sonnet-latest' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ imageModel: '~anthropic/claude-sonnet-latest' }));
 		expect(readImageSelection().mode).toBe('same');
 		selectImage({ mode: 'own', provider: 'gemini', model: 'gemini-3.8-flash' });
 		expect(readImageSelection()).toMatchObject({ mode: 'own', provider: 'gemini', model: 'gemini-3.8-flash' });

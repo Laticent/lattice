@@ -79,15 +79,15 @@ const PARTS = [
   { part: 'lib/base', layer: 0, match: 'lib/base/', about: 'The CSS every layout inherits: tokens, element defaults, universal modifiers, the finish compositor, and the treatment vocabulary as data.' },
   // The two manifests, read as data: the root's (scripts, devDependencies, workspaces) and the
   // engine's publish folder (a build stamps its version into the player core).
-  { part: 'package.json', layer: 0, match: (f) => f === 'package.json' || f === 'packages/lattice/package.json', where: 'package.json', about: 'The manifests: the private root (npm scripts, devDependencies, workspaces) and the engine\'s publish folder (name, version, exports, dependencies).' },
+  { part: 'package.json', layer: 0, match: (f) => f === 'package.json' || f === 'packages/feybon/package.json', where: 'package.json', about: 'The manifests: the private root (npm scripts, devDependencies, workspaces) and the engine\'s publish folder (name, version, exports, dependencies).' },
   // The skill index (tools/skill-index.js output), read as data by the Studio chat's guide list.
-  { part: 'design/skills', layer: 0, match: (f) => f === 'design/skills/index.json' || f === 'design/skills/verbs.json', where: 'design/skills/index.json', about: 'The generated skill index the Studio chat lists its guides from, and the verb table that maps each `lattice` command a skill names to the Studio tool and the repo script.' },
+  { part: 'design/skills', layer: 0, match: (f) => f === 'design/skills/index.json' || f === 'design/skills/verbs.json', where: 'design/skills/index.json', about: 'The generated skill index the Studio chat lists its guides from, and the verb table that maps each `feybon` command a skill names to the Studio tool and the repo script.' },
   { part: 'design/kit', layer: 0, match: (f) => f === 'design/kit/index.json', where: 'design/kit/index.json', about: 'The generated design-kit index the Studio chat lists the kit skills from.' },
   { part: 'lib/schemas', layer: 0, match: (f) => /^lib\/(?!plugins\/[^/]+\/).*\.schema\.json$/.test(f), where: 'lib/**/*.schema.json', about: 'The JSON Schemas for the engine\'s data formats, each kept beside the code that reads it.' },
   { part: 'lib/core', layer: 1, match: 'lib/core/', about: 'Pure transform kernels every render path shares: slide splitting, resolvers, list and section walkers, color.' },
   { part: 'lib/palette', layer: 2, match: 'lib/palette/', about: 'Palette derivation and color math, behind the Studio Theme panel and the theme tools.' },
   { part: 'lib/tokens', layer: 2, match: 'lib/tokens/', about: 'Token names: the permanent old-to-new rename table, and the contrast floor each token name implies.' },
-  { part: 'lib/integrations', layer: 2, match: 'lib/integrations/', about: 'Config, CSS and docs for the libraries Lattice embeds: markdown-it, KaTeX, Mermaid, highlight.js.' },
+  { part: 'lib/integrations', layer: 2, match: 'lib/integrations/', about: 'Config, CSS and docs for the libraries Feybon embeds: markdown-it, KaTeX, Mermaid, highlight.js.' },
   { part: 'lib/layouts', layer: 3, match: 'lib/layouts/', about: 'The layout catalog: one folder per `_class:` layout, grouped in buckets. Pick one with `dist/docs/layouts.pick.md`.' },
   { part: 'lib/forms', layer: 3, match: 'lib/forms/', about: 'The Form model (Frame + Cell + Tile), one folder per noun.' },
   { part: 'lib/layout', layer: 3, match: 'lib/layout/', about: 'The deterministic gates and scaffolds a proposed layout must pass in the Studio.' },
@@ -99,26 +99,26 @@ const PARTS = [
   { part: (f) => `lib/plugins/${f.split('/')[2]}`, layer: 4, plugin: true, match: 'lib/plugins/' },
   { part: 'lib/engine', layer: 5, match: 'lib/engine/', about: 'The owned Markdown-to-slides engine: the canonical render path.' },
   { part: 'lib/authoring', layer: 6, match: 'lib/authoring/', about: 'Deck lint, review and scorecard cores. Pure, shared by the CLI, `validate()` and the browser; every lint rule runs through `lint-core.js`.' },
-  { part: 'lib/cli', layer: 6, match: 'lib/cli/', about: 'The commands behind `lattice.js` that work on packages and deck metadata, and its option parsing and shell completion.' },
+  { part: 'lib/cli', layer: 6, match: 'lib/cli/', about: 'The commands behind `feybon.js` that work on packages and deck metadata, and its option parsing and shell completion.' },
   { part: 'lib/concepts', layer: 6, match: 'lib/concepts/', about: 'The design-vocabulary graph, checked against the live catalogs.' },
   { part: 'lib/use-cases', layer: 6, match: 'lib/use-cases/', about: 'The actions a host offers (the Studio chat first): one manifest per action, and the dispatcher that gates and runs it.' },
   { part: 'lib/diagnostics', layer: 6, match: 'lib/diagnostics/', about: 'Does a slide rendered alone match the same slide rendered inside its deck? The pure core both surfaces share.' },
-  { part: 'lib/export', layer: 6, match: 'lib/export/', about: 'The export pipeline: every format a deck leaves Lattice in, and the assets each one embeds.' },
+  { part: 'lib/export', layer: 6, match: 'lib/export/', about: 'The export pipeline: every format a deck leaves Feybon in, and the assets each one embeds.' },
   { part: 'lib/playground', layer: 6, match: 'lib/playground/', about: 'The browser entry: renders a deck client-side through the owned engine.' },
-  { part: 'lib/runtime', layer: 6, match: 'lib/runtime/', about: 'The VS Code preview runtime, built to `dist/lattice-runtime.js`.' },
-  { part: 'lattice.js', layer: 7, match: (f) => f === 'lattice.js', where: 'lattice.js', about: 'The `lattice` command: render, export, check and share a deck.' },
+  { part: 'lib/runtime', layer: 6, match: 'lib/runtime/', about: 'The VS Code preview runtime, built to `dist/feybon-runtime.js`.' },
+  { part: 'feybon.js', layer: 7, match: (f) => f === 'feybon.js', where: 'feybon.js', about: 'The `feybon` command: render, export, check and share a deck.' },
   // The Marp kit's VS Code extension and its packager (kit/vscode): reads the catalog to list the layouts,
   // and is read only by tools/build-marp-kit.js. Not in the npm package: the extension loads `vscode`.
   { part: 'kit/vscode', layer: 7, match: 'kit/vscode/', about: "The Marp kit's VS Code extension and its packager." },
   // The docs site. The bundles in docs/src/playground/*.generated.* are lib/ compiled for the
   // browser: built, never scanned, and the site's way into the engine.
   { part: 'site/bundles', layer: 9, match: (f) => /^docs\/src\/playground\/.*\.generated\./.test(f), where: 'docs/src/playground/*.generated.*', about: "`lib/` compiled for the browser: the site's only way into the engine. Built, not committed." },
-  { part: 'site/styles', layer: 10, match: 'docs/src/styles/', about: 'Docs-site CSS, including the token bridge that maps shadcn onto the Lattice themes.' },
+  { part: 'site/styles', layer: 10, match: 'docs/src/styles/', about: 'Docs-site CSS, including the token bridge that maps shadcn onto the Feybon themes.' },
   { part: 'site/lib', layer: 10, match: 'docs/src/lib/', about: 'Site logic shared by pages and islands. The `@laticent/*` folders in it are workspace libraries, listed under Workspace libraries.' },
   { part: 'site/ui', layer: 11, match: 'docs/src/components/ui/', about: "shadcn primitives plus house additions such as the pane splitter. Extend these; don't fork a widget." },
   { part: 'site/playground', layer: 12, match: 'docs/src/playground/', about: 'The browser render and editing layer the Playground and Studio share: deck render and preview, the editor, completion, data sources, preview-frame hosts.' },
   { part: 'site/components', layer: 13, match: 'docs/src/components/', about: 'Site layouts: the header, sidebar, catalog, landing page, diagnostics and the rest.' },
-  { part: 'site/studio', layer: 14, match: 'docs/src/components/studio/', about: 'Lattice Studio, the deck editor.' },
+  { part: 'site/studio', layer: 14, match: 'docs/src/components/studio/', about: 'Feybon Studio, the deck editor.' },
   // The Craft lab is a page-sized tool built on Studio pieces (the code field), so it sits above.
   { part: 'site/craft', layer: 15, match: 'docs/src/components/craft/', about: 'The Craft lab, a page-sized tool built on Studio pieces.' },
   // So is the Playground's UI (its deck setup reuses the Studio's catalogs, pickers and slide pool),
@@ -221,7 +221,7 @@ const SANCTIONED_PLUGIN_REACH = withEdges({
 
 /** Code outside a plugin importing the plugin's folder directly: same rules, same file. */
 const SANCTIONED_PLUGIN_ENTRY = withEdges({
-  'lattice.js -> lib/plugins/chart-family': `the CLI reaches the chart layout engines, the SVG export and the label drops; they become plugin roles (${FOLLOWUP_READERS})`,
+  'feybon.js -> lib/plugins/chart-family': `the CLI reaches the chart layout engines, the SVG export and the label drops; they become plugin roles (${FOLLOWUP_READERS})`,
   'lib/runtime -> lib/plugins/chart-family': `the browser runtime imports the state-chart and flowchart layout engines; they become a plugin role (${FOLLOWUP_READERS})`,
   'lib/playground -> lib/plugins/chart-family': `the playground preloads the callout placer; it loads through the plugin table (${FOLLOWUP_READERS})`,
   'lib/authoring -> lib/plugins/chart-family': `the linter reads the map basemaps; map lint moves into the plugin's lint role (${FOLLOWUP_READERS})`,
@@ -253,7 +253,7 @@ const HOST_API_CEILING = 11;
  * `npm run structure` lists them.
  *
  * 33 since #4279: lib/export/cli-pdf.js reads the pinned PDF clock from lib/core/pdf-timestamps.js, which had served
- * only lattice.js. (It was 35 for lente-build PR 1, while lib/core/lente-host.mjs had one consumer; that file has two now.)
+ * only feybon.js. (It was 35 for lente-build PR 1, while lib/core/lente-host.mjs had one consumer; that file has two now.)
  */
 const CORE_SINGLE_CONSUMER_CEILING = 33;
 /**
@@ -267,7 +267,7 @@ const CORE_SINGLE_CONSUMER_CEILING = 33;
 const GRAMMAR_COMPILER = 'tools/build-segno-grammar.js';
 
 /** The repository's own package name: a self-import by name resolves at runtime but not in the graph. */
-const SELF_NAME = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'lattice', 'package.json'), 'utf8')).name;
+const SELF_NAME = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'feybon', 'package.json'), 'utf8')).name;
 
 function partOf(file) {
   for (const p of MATCH_ORDER) {
@@ -299,7 +299,7 @@ function cruise(fresh = false) {
   const keyMoved = key !== null && fs.existsSync(cache) && (!fs.existsSync(keyFile) || fs.readFileSync(keyFile, 'utf8') !== key);
   if (fresh || keyMoved) fs.rmSync(cache, { recursive: true, force: true });
   const cached = !fresh && !keyMoved && fs.existsSync(cache);
-  const r = spawnSync(bin, ['--config', 'tools/structure.cruise.cjs', '--cache', cache, '--output-type', 'json', 'lib', 'lattice.js', 'docs/src', 'tools'], {
+  const r = spawnSync(bin, ['--config', 'tools/structure.cruise.cjs', '--cache', cache, '--output-type', 'json', 'lib', 'feybon.js', 'docs/src', 'tools'], {
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 1024 * 1024 * 256,
@@ -712,7 +712,7 @@ function analyze(graph, { sanctioned = SANCTIONED_UPWARD, pluginSanctioned = SAN
     computedListed: computedListed ?? COMPUTED_LISTED,
     coreSingleConsumer: inside['lib/core']?.singleConsumer.length ?? 0,
     coreSingleConsumerCeiling,
-    // `require('@laticent/lattice')` from inside the repo is Node's self-reference: it loads the engine
+    // `require('@laticent/feybon')` from inside the repo is Node's self-reference: it loads the engine
     // (package.json `exports`), but dependency-cruiser cannot resolve it, so the edge is invisible and
     // core could reach the engine unseen (the red team, #2997). Inside the repo, import by path.
     selfImports: graph.modules.flatMap((m) =>

@@ -56,7 +56,7 @@ test('desktop 1100: a returning visitor with a saved TWO-dock layout opens one p
 	// The four-panel key the two-slot model saved. It can no longer be reached, so it must not leak in.
 	await page.addInitScript(() => {
 		const g = 1048 - 3;
-		localStorage.setItem('lattice-docs-split-studio', JSON.stringify({ 'studio-assistant,studio-editor,studio-preview,studio-settings': { 'studio-settings': (260 / g) * 100, 'studio-assistant': (200 / g) * 100, 'studio-editor': (296 / g) * 100, 'studio-preview': (296 / g) * 100 } }));
+		localStorage.setItem('feybon-docs-split-studio', JSON.stringify({ 'studio-assistant,studio-editor,studio-preview,studio-settings': { 'studio-settings': (260 / g) * 100, 'studio-assistant': (200 / g) * 100, 'studio-editor': (296 / g) * 100, 'studio-preview': (296 / g) * 100 } }));
 	});
 	await page.setViewportSize({ width: 1100, height: 800 });
 	await gotoStudio(page);
@@ -65,7 +65,7 @@ test('desktop 1100: a returning visitor with a saved TWO-dock layout opens one p
 	await expect.poll(async () => (await widths(page))['studio-assistant'] ?? 0).toBeGreaterThanOrEqual(279);
 	expect((await widths(page))['studio-editor']).toBeGreaterThan(299);
 	expect(await noNotice(page, 'Editor collapsed.')).toBe(true);
-	expect(await page.evaluate(() => sessionStorage.getItem('lattice-docs-split-studio-collapsed'))).toBeNull();
+	expect(await page.evaluate(() => sessionStorage.getItem('feybon-docs-split-studio-collapsed'))).toBeNull();
 });
 
 test('desktop: narrowing the window to 1100 with a pane open keeps every column at or above its minimum', async ({ page }) => {
@@ -206,5 +206,5 @@ test('desktop: a reload restores the person\'s editor collapse without saying so
 	await timersDrained(page);
 	await schedulerDrained(page);
 	expect(await noNotice(page, 'Editor collapsed.')).toBe(true);
-	expect(await page.evaluate(() => sessionStorage.getItem('lattice-docs-split-studio-collapsed'))).toBe('a');
+	expect(await page.evaluate(() => sessionStorage.getItem('feybon-docs-split-studio-collapsed'))).toBe('a');
 });

@@ -10,7 +10,7 @@ palette: indaco
  * not text, which is deliberate — it keeps `probeContentClipped` at cut:false so the
  * `CONTENT CLIPPED` warning line stays silent too. What is left in the buffer is the
  * advisory and nothing else, which is the shape this fixture exists to produce.
- * Slide 2 is found by its class, not `section[data-lattice-slide="2"]`: author raw HTML may not
+ * Slide 2 is found by its class, not `section[data-feybon-slide="2"]`: author raw HTML may not
  * name that attribute (lib/core/reserved-attrs.mjs renames it, inside a <style> too). */
 section.near-miss-fixture .cell-stage > ul { min-height: 430px; }
 </style>

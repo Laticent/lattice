@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: PICKED UP (2026-10-07) by 2026-10-07-first-npm-release.md, which makes this migration a prerequisite of 1.0.0 (all nine libraries publish). Was DEFERRED (2026-08-24) until immediately before the first npm publish — npm is still clean, so nothing degrades by waiting. The repo is already a five-package monorepo that has published nothing — @laticent/lattice plus cadenza, lente, suono and vetrina, with npm `workspaces` declared and all four siblings publish-shaped (exports, dist, files allowlist, README). tools/release.js physically cannot release them: it only knows the root package.json. Adopts Changesets for versioning across the five, keeping the parts of the flow merged in #1443 that Changesets does not do — the ~100 MB showcase zip, the GitHub Release that carries it, and the PR-through-the-merge-queue shape. Corrects #1437 on two points: pnpm is not required (Changesets works with the npm workspaces already declared) and its release.yml block would clobber #1443. Also settles npm auth (OIDC trusted publishing — no NPM_TOKEN exists at all), the canary channel (@next on engine changes only, not every merge), the tag scheme (per-package `@scope/name@x.y.z`, replacing `v<x.y.z>`), the fate of a 17,000-line `## Unreleased` (closed under a dated pre-publish `## 1.0.0`, Changesets accumulates from there), and the HARD RULE #10 change from "edit ## Unreleased" to "add a changeset".
+summary: PICKED UP (2026-10-07) by 2026-10-07-first-npm-release.md, which makes this migration a prerequisite of 1.0.0 (all nine libraries publish). Was DEFERRED (2026-08-24) until immediately before the first npm publish — npm is still clean, so nothing degrades by waiting. The repo is already a five-package monorepo that has published nothing — @laticent/feybon plus cadenza, lente, suono and vetrina, with npm `workspaces` declared and all four siblings publish-shaped (exports, dist, files allowlist, README). tools/release.js physically cannot release them: it only knows the root package.json. Adopts Changesets for versioning across the five, keeping the parts of the flow merged in #1443 that Changesets does not do — the ~100 MB showcase zip, the GitHub Release that carries it, and the PR-through-the-merge-queue shape. Corrects #1437 on two points: pnpm is not required (Changesets works with the npm workspaces already declared) and its release.yml block would clobber #1443. Also settles npm auth (OIDC trusted publishing — no NPM_TOKEN exists at all), the canary channel (@next on engine changes only, not every merge), the tag scheme (per-package `@scope/name@x.y.z`, replacing `v<x.y.z>`), the fate of a 17,000-line `## Unreleased` (closed under a dated pre-publish `## 1.0.0`, Changesets accumulates from there), and the HARD RULE #10 change from "edit ## Unreleased" to "add a changeset".
 ---
 
 # Changesets, and a release pipeline for five packages
@@ -20,14 +20,14 @@ declares **npm workspaces**, and every one of them is shaped to publish:
 
 | Package | Version | Published? | Evidence it is meant to ship |
 |---|---|---|---|
-| `@laticent/lattice` | 1.0.0 | **no** | 16-entry `files` allowlist, `exports` map |
+| `@laticent/feybon` | 1.0.0 | **no** | 16-entry `files` allowlist, `exports` map |
 | `@laticent/cadenza` | 0.1.0 | **no** | `exports`, `dist/index.cjs`, files allowlist, README |
 | `@laticent/lente` | 0.1.0 | **no** | same |
 | `@laticent/suono` | 0.1.0 | **no** | same |
 | `@laticent/vetrina` | 0.1.0 | **no** | same, plus a `react >=18` peer |
 
 None is `private`. **None has ever been published** — npm returned *Not found*
-for `@workwel/lattice`, the name at the time.
+for `@workwel/feybon`, the name at the time.
 
 Two consequences follow immediately:
 
@@ -112,7 +112,7 @@ then describe that release rather than five months of development, and the
 GitHub Release body stops being 1.4 MB against a 125,000-character cap.
 
 **From then on, Changesets owns new entries.** Each package gets its own
-`CHANGELOG.md`; the root one continues as `@laticent/lattice`'s, with
+`CHANGELOG.md`; the root one continues as `@laticent/feybon`'s, with
 generated sections prepended above the pre-publish history.
 
 The honest cost: generated entries read differently from the hand-written prose
@@ -132,7 +132,7 @@ The discipline is identical and the rule number is retained. Two genuine
 improvements come free:
 
 - **The bump becomes per-package.** A change to `vetrina` no longer implies
-  anything about `lattice`'s version.
+  anything about `feybon`'s version.
 - **The CHANGELOG conflict class disappears.** One file per change instead of
   every branch editing the same section — the pain HARD RULE #16 currently tells
   you to "resolve mechanically" stops existing.
@@ -210,7 +210,7 @@ publisher cannot be attached to a package that does not exist.
 ## Risks and open questions
 
 - **The tag scheme changes.** Changesets tags per package
-  (`@laticent/lattice@1.0.1`), not `v1.0.1`. `RELEASE.md` currently states
+  (`@laticent/feybon@1.0.1`), not `v1.0.1`. `RELEASE.md` currently states
   "a release is a git tag `v<x.y.z>`" as the contract. Per-package tags are the
   only coherent scheme once there are five packages, so the contract changes —
   but it must change *in writing*, not by accident. No consumer is pinned to the
@@ -248,7 +248,7 @@ three premises the plan rested on.
 ### Why deferring is safe, and what it costs
 
 The central argument survives intact: **npm is still clean.** Verified
-2026-08-24 against the live registry — `@workwel/lattice`, `@workwel/cadenza`,
+2026-08-24 against the live registry — `@workwel/feybon`, `@workwel/cadenza`,
 `@workwel/vetrina` and `@slidewright/lattice` all return 404 (those were the
 names at the time; the 2026-09 rename moved all five to `@laticent`). Nothing is
 published, so there is no version history to reconcile, no consumer pinned to a
@@ -302,7 +302,7 @@ explicit: the first npm publish. #1437 stays open and tracks it.
 ## Picked up (2026-10-07)
 
 The first npm publish is now planned, so the deferral above has ended. The
-owner ruled that all nine workspace libraries publish with `@laticent/lattice`
+owner ruled that all nine workspace libraries publish with `@laticent/feybon`
 1.0.0, each versioning independently, which makes this migration slice C of
 `2026-10-07-first-npm-release.md`. That note records what changed since this
 plan was written: there are nine libraries rather than four, the pending

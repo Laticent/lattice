@@ -1,5 +1,5 @@
 // Every deck we ship is written in Segno's notation (decision 2026-09-28-segno-unified-inline-notation.md).
-// Lattice is not GA, so nothing reads or rewrites the old spellings any more. The one risk left
+// Feybon is not GA, so nothing reads or rewrites the old spellings any more. The one risk left
 // is a branch written before phase 2 landing an old spelling here, where an old CHART spelling
 // draws a wrong chart rather than an error. This scans our own decks for the old shapes that
 // cannot be mistaken for anything else. Prose docs are out of scope: they quote `# h1` and

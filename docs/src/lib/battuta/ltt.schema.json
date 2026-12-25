@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lattice.style/schemas/ltt-1.0.schema.json",
-  "title": "Lattice Timing Track (LTT) 1.0, canonical encoding",
+  "title": "Feybon Timing Track (LTT) 1.0, canonical encoding",
   "description": "GENERATED from docs/src/lib/battuta/types.ts by tools/build-ltt-schema.js — do not edit. Rebuild: npm run ltt-schema:build. Spec: spec/LTT-1.0.md.",
   "$ref": "#/$defs/Ltt",
   "$defs": {
@@ -653,7 +653,7 @@
       }
     },
     "Ltt": {
-      "description": "A Lattice Timing Track, in its canonical encoding (`*.ltt.json`).",
+      "description": "A Feybon Timing Track, in its canonical encoding (`*.ltt.json`).",
       "type": "object",
       "properties": {
         "format": {

@@ -110,7 +110,7 @@ Types: `CaptionTrack`, `Cue`, `Word`, `Active`, `Reader`, `Cursor`, `Pace`.
 ## What Cadenza is NOT
 
 - **Not a decider of what to say.** It times text it's given. Choosing or composing
-  narration lives above it (in Lattice: the *self-delivering presentation* bet).
+  narration lives above it (in Feybon: the *self-delivering presentation* bet).
 - **Not a player, not a renderer.** No `AudioContext`, no `<audio>`, no highlight DOM,
   no CSS. It returns a timeline and indices; you paint and play.
 - **Not forced alignment.** Sentence-anchored proportional timing is the fidelity;
@@ -137,4 +137,4 @@ stays self-contained by a build gate (`checkCadenzaBoundary` in
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

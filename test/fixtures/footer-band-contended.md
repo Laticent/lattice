@@ -5,7 +5,7 @@ size: portrait
 venue: laptop
 palette: indaco
 pagination: true
-header: "Lattice · footer band"
+header: "Feybon · footer band"
 footer: "CONFIDENTIEL · Société Générale — ÜBERPRÜFUNG Q3 · do not distribute outside the Audit Committee · ÅÉÀÖ"
 # Dots by name, and on at any length: eleven sections would otherwise draw as a line (progress.transform.js
 # AUTO_LINE_PAST) and this short deck would draw no rail at all (`railWanted`). This fixture exists to

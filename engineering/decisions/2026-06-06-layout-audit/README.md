@@ -1,4 +1,4 @@
-# Lattice Layout Audit — all 58 layouts (maker · checker)
+# Feybon Layout Audit — all 58 layouts (maker · checker)
 
 **Date:** 2026-06-06 · **Branch:** `claude/layout-audit-maker-checker-h4Do9`
 **Goal:** find every reason each layout is *not yet a 10/10 boardroom-ready
@@ -223,7 +223,7 @@ discovery, not bloat.
 
 ## Consistency (look & feel) assessment
 
-Lattice has a strong, recognizable visual language — mono tracked-uppercase
+Feybon has a strong, recognizable visual language — mono tracked-uppercase
 eyebrows, the spectrum gradient accent, the state-disc/pill system, serif
 display numerals, the chart-frame header chrome. The breaks in that consistency:
 

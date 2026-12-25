@@ -57,7 +57,7 @@ import { type HandleStyle, loadSettings, SETTINGS_EVENT } from './studio-store';
 
 // Friendly labels for the closed vocabulary.
 const WASH_LABEL: Record<string, string> = { none: 'None', 'corner-glow': 'Corner glow', duotone: 'Duotone', spotlight: 'Spotlight', bands: 'Bands', mesh: 'Gradient mesh' };
-const TEXTURE_LABEL: Record<string, string> = { none: 'None', grid: 'Grid', dots: 'Dots', hatch: 'Hatch', contour: 'Contour', rings: 'Rings', ruled: 'Ruled', pinstripe: 'Pinstripe', lattice: 'Lattice weave' };
+const TEXTURE_LABEL: Record<string, string> = { none: 'None', grid: 'Grid', dots: 'Dots', hatch: 'Hatch', contour: 'Contour', rings: 'Rings', ruled: 'Ruled', pinstripe: 'Pinstripe', feybon: 'Feybon weave' };
 const MARK_LABEL: Record<string, string> = { none: 'None', monogram: 'Monogram', tick: 'Registration tick', bar: 'Margin bar', rule: 'Margin rule', numeral: 'Ghost numeral' };
 const EDGE_LABEL: Record<string, string> = { none: 'None', vignette: 'Vignette', 'margin-rule': 'Margin rule', fold: 'Corner fold', frame: 'Inset frame' };
 const PLACEMENT_LABEL: Record<Placement, string> = { 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right', center: 'Center', left: 'Left edge' };
@@ -69,11 +69,11 @@ const clampPct = (n: number): number => Math.max(0, Math.min(100, Math.round(n))
 // on the specimen section. The specimen carries `finish finish-preview` via _class.
 const PREVIEW_SLUG = 'preview';
 // The specimen, with the RICH (screen) face by default. With `exporting` on, the
-// section ALSO carries `.lattice-exporting` — the same class the Studio raster export
+// section ALSO carries `.feybon-exporting` — the same class the Studio raster export
 // stamps — so the generated rule's opaque export face shows live (the flatter PDF/PPTX
 // look the designer would otherwise never see until after export).
 const specimen = (exporting: boolean) =>
-	`${metaClass(`finish finish-${PREVIEW_SLUG}${exporting ? ' lattice-exporting' : ''}`)}\n\n\`Finish · live preview\`\n\n## Your finish, behind real content\n\nThe layers stay faint so body text keeps its contrast — no scrim needed.\n\n- Palette-blind\n  - Recolors with the palette accent automatically.\n- Export-safe\n  - Pure CSS gradients — survives PDF and PPTX.`;
+	`${metaClass(`finish finish-${PREVIEW_SLUG}${exporting ? ' feybon-exporting' : ''}`)}\n\n\`Finish · live preview\`\n\n## Your finish, behind real content\n\nThe layers stay faint so body text keeps its contrast — no scrim needed.\n\n- Palette-blind\n  - Recolors with the palette accent automatically.\n- Export-safe\n  - Pure CSS gradients — survives PDF and PPTX.`;
 
 export function FinishStudio({
 	options,
@@ -299,7 +299,7 @@ export function FinishStudio({
 		const css = generateFinishCss(slug, recipe);
 		downloadText(
 			`${slug}.finish.css`,
-			`/* Lattice finish "${slug}" — apply per slide with ${metaClass(cls)} or deck-wide with class: ${cls} */\n${css}\n`,
+			`/* Feybon finish "${slug}" — apply per slide with ${metaClass(cls)} or deck-wide with class: ${cls} */\n${css}\n`,
 			'text/css',
 		);
 		// Where a sheet or dialog stands between the click and the file, it reports the outcome (download.js).
@@ -449,7 +449,7 @@ export function FinishStudio({
 					<div className="flex items-center justify-between gap-3">
 						<span className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Live preview</span>
 						<div className="flex shrink-0 items-center gap-2">
-							{/* Export preview — adds .lattice-exporting to the specimen so the OPAQUE
+							{/* Export preview — adds .feybon-exporting to the specimen so the OPAQUE
 							    export face shows (otherwise the designer never sees the flatter baked look). */}
 							<button type="button" onClick={() => setExporting((v) => !v)} aria-pressed={exporting} aria-label="Export preview" className={cn('inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11.5px] font-semibold', exporting ? 'border-[var(--accent)] text-[var(--accent)]' : 'text-muted-foreground')}><FileDown className="size-3.5" />Export preview</button>
 							<div className="inline-flex shrink-0 rounded-lg border border-border bg-background p-[3px]">
@@ -487,7 +487,7 @@ export function FinishStudio({
 
 					    A finish recipe is a structured four-layer object, and
 					    `generateFinishCss` is a projection with NO INVERSE. The opaque
-					    `@media print` and `.lattice-exporting` mirrors are emitted twice
+					    `@media print` and `.feybon-exporting` mirrors are emitted twice
 					    from ONE `opaqueBody` specifically so they cannot drift, so a hand
 					    edit to one is a fork with no representation in the recipe. And a
 					    wash `type` swap is a whole different slot set — which is exactly

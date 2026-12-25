@@ -7,7 +7,7 @@ pagination: true
 
 # Count the pages before you export.
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 The Studio counts what the PDF will print, and counts each split slide as it rendered.
 

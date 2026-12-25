@@ -38,7 +38,7 @@ change of the week before: the build just before #3114 measured the same.
 ## 2. The engine: stand-ins (`lib/engine/deferred-urls.js`)
 
 `render()` swaps each `data:` value of 1 KB or more **whose header ends `;base64` and whose body is canonical base64**
-in `opts.assetUrls` for `<its own header>lattice<nonce>u<n>z`,
+in `opts.assetUrls` for `<its own header>feybon<nonce>u<n>z`,
 renders, and restores every stand-in in `html`, `css`, `flatCss` and the diagnostics in one pass. The header is
 kept, so every "what kind of URL is this" check (`media-sources.js` `classify`) answers as before; the token is
 lowercase alphanumerics, which survive escaping and lowercasing. A stand-in that a pass changed instead of copying
@@ -116,7 +116,7 @@ the sum of main-thread long tasks; "longest" the largest one; memory is the JS h
 | Images (.zip) | 83.5 s · 52.3 s · 9.4 s · 1,840 MB | 75.1 s · 42.3 s · 1.3 s · 345 MB |
 | Webpage (.html) | 47.7 s · 24.6 s · 9.5 s · 2,150 MB | 20.7 s · 8.0 s · 1.1 s · 680 MB |
 | Print (Download PDF) | 145.0 s · 118.1 s · 9.2 s · 1,692 MB | 120.7 s · 97.7 s · 2.5 s · 349 MB |
-| .lattice, Marp bundle | 1.6 s, 4.6 s (no render) | unchanged |
+| .feybon, Marp bundle | 1.6 s, 4.6 s (no render) | unchanged |
 
 **Every exported file is the same.** PowerPoint (267 parts), LibreOffice, captions, the webpage and print match
 byte for byte or part for part; the PDF matches page by page (content and every image stream) and differs only in
@@ -223,7 +223,7 @@ picture by itself, and sends a worker a copy, so the panel's kept picture is nev
 deck printed the same file byte for byte (22,699,356 bytes, every page identical), before §9 changed print's bytes. The remaining `data:` URLs in an export
 are the Library photos INSIDE an exported file (§3), which a file must carry, and the legacy all-main-thread PDF lane.
 
-Photos, videos, palettes and reference PDFs are Blobs in IndexedDB (`lattice-workbench/assets`), as
+Photos, videos, palettes and reference PDFs are Blobs in IndexedDB (`feybon-workbench/assets`), as
 `2026-11-11-studio-storage-pointer-records.md` §3 records; this work stores nothing new. Whether they move to the Origin
 Private File System is the owner's call: followups.d/3148-p2-studio-media-storage-opfs.md.
 

@@ -77,7 +77,7 @@ persisted setting surfaced as **one** always-visible, reversible control.
 ### The dial
 
 `posture: 'read' | 'write' | 'build'` — one field on `StudioSettings`
-(persisted under `lattice-studio-settings` like every other setting), surfaced
+(persisted under `feybon-studio-settings` like every other setting), surfaced
 as a segmented control in the top bar, present and identical at every stop.
 
 | Stop | Shows | The situation it fits |
@@ -309,8 +309,8 @@ tours) and is where this doc's honesty budget is spent.
 - **Migration-flash fix (grafted from T4):** the `studio.astro` pre-paint script
   reads raw localStorage and cannot read a `posture` field never written, so on
   the first post-deploy load it must **derive** the stop from the legacy signals
-  it already reads (`onboarded` / `lattice-studio-deck-index` /
-  `lattice-studio-src-*`) — else every returning user gets a one-time Read flash.
+  it already reads (`onboarded` / `feybon-studio-deck-index` /
+  `feybon-studio-src-*`) — else every returning user gets a one-time Read flash.
   Drop the `.ssr-welcome` banner strip from the instant shell.
 
 **The spine hoist (the non-free part, named not hidden — T3/T5).** The

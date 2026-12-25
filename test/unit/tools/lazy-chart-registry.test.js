@@ -37,7 +37,7 @@ test('the empty registry carries every table the dispatch reads before a kernel 
 });
 
 test('each chart entry registers its kernel and brings the phone code with it', () => {
-  const { contents } = loaders()['lattice-chart']({ path: 'bar' });
+  const { contents } = loaders()['feybon-chart']({ path: 'bar' });
   assert.match(contents, /registry\.KERNELS\["bar"\] = /);
   assert.match(contents, /import phone from ".*chart-phone\.js"/);
   assert.match(contents, /if \(!registry\.PHONE\) registry\.PHONE = phone;/);

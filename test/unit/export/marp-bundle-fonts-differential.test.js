@@ -3,7 +3,7 @@
  * copies the woff2 files the bundled sheet asks for, and `withoutEmojiFont`, which drops the emoji faces) on the one CSS
  * tokenizer, against the regexes they replaced (frozen in tools/segno-legacy/marp-bundle-fonts.js).
  *
- * On every built and shipped sheet, dist/lattice.css first, both answer the same. On a seeded corpus they agree wherever
+ * On every built and shipped sheet, dist/feybon.css first, both answer the same. On a seeded corpus they agree wherever
  * none of the named cases is present: a comment or a string holds what the regexes read, a `url(` is spelled with
  * capitals or escapes, or a face names the emoji font somewhere other than its `font-family`. In each, CSS reads it the
  * new way.
@@ -35,10 +35,10 @@ const sheets = () => {
 
 test('both readers answer the same on every built and shipped sheet', () => {
   const files = sheets();
-  assert.ok(files.includes('dist/lattice.css'), 'npm run build first: dist/lattice.css is the sheet the bundle carries');
-  const lattice = fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8');
-  assert.ok(legacy.fontAssetsFor(lattice).length >= 5, 'the bundled sheet asks for its fonts');
-  assert.notEqual(legacy.withoutEmojiFont(lattice), lattice, 'the bundled sheet carries the emoji faces');
+  assert.ok(files.includes('dist/feybon.css'), 'npm run build first: dist/feybon.css is the sheet the bundle carries');
+  const feybon = fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8');
+  assert.ok(legacy.fontAssetsFor(feybon).length >= 5, 'the bundled sheet asks for its fonts');
+  assert.notEqual(legacy.withoutEmojiFont(feybon), feybon, 'the bundled sheet carries the emoji faces');
   for (const f of files) assert.ok(same(fs.readFileSync(path.join(ROOT, f), 'utf8')), f);
 });
 

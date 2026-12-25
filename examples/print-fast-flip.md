@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Fast reprint"
+header: "Feybon · Fast reprint"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -2,18 +2,18 @@
 /**
  * build-marp-sheet — the engine stylesheet as a Marp bundle ships it, worked out once per build.
  *
- * Every Export-to-Marp bundle carries `dist/lattice-min.css` after two passes (`withoutEmojiFont`, then
+ * Every Export-to-Marp bundle carries `dist/feybon-min.css` after two passes (`withoutEmojiFont`, then
  * `marpScopableCss`) and copies the fonts that sheet asks for (`fontAssetsFor`). All three read the 1.2 MB sheet on
  * the one CSS tokenizer, which cost about 200 ms an export (Segno speed-up, #3596 D5). The sheet is a build output,
  * so the answer is too: this writes it once, and both producers read it (lib/export/marp-bundle.js `MARP_SHEET`).
  *
  * Writes, under the ignored dist/:
- *   dist/lattice-marp-min.css   the prepared sheet
- *   dist/lattice-marp-min.json  { source, prepared, code, fonts }: the byte count and SHA-256 of both sheets, and of
+ *   dist/feybon-marp-min.css   the prepared sheet
+ *   dist/feybon-marp-min.json  { source, prepared, code, fonts }: the byte count and SHA-256 of both sheets, and of
  *                               the lib/ code that worked them out, so a producer can tell this pair is what the
  *                               sheet and the code it is about to use would make; and the font list
  *
- * Runs after lattice-min.css (tools/build-runtime.js writes it). Usage: node tools/build-marp-sheet.js
+ * Runs after feybon-min.css (tools/build-runtime.js writes it). Usage: node tools/build-marp-sheet.js
  */
 const fs = require('node:fs');
 const path = require('node:path');

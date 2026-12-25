@@ -56,7 +56,7 @@ the audience*. Pills are first-class.
 
 ## What was retired
 
-- The old `section.kpi { ... }` block in `lattice.css` (categorical
+- The old `section.kpi { ... }` block in `feybon.css` (categorical
   rainbow top-stripes on rounded bg-alt cards).
 - The `kpi.target` modifier (target/trend is now part of the natural
   authoring flow as the second nested bullet, with pills).
@@ -66,7 +66,7 @@ the audience*. Pills are first-class.
 
 ## Migration
 
-- `lattice.css` — old block replaced.
+- `feybon.css` — old block replaced.
 - `examples/gallery.md`, `gallery-guide.md`, `gallery-jargon.md` —
   three deck slides migrated. The 94%/8 ms/0/3.2× sample data now
   carries `On plan` / `At risk` / audience pills.
@@ -78,7 +78,7 @@ the audience*. Pills are first-class.
 ## Inspection
 
 ```sh
-node lattice-emulator.js \
+node feybon-emulator.js \
   engineering/decisions/2026-05-12-kpi-candidates.md \
   out.pdf
 ```

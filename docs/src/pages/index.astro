@@ -1,5 +1,5 @@
 ---
-// Lattice landing page — a standalone Astro route (NOT a Starlight page), so it
+// Feybon landing page — a standalone Astro route (NOT a Starlight page), so it
 // renders full-bleed with the engine's own tokens instead of Starlight chrome.
 // The docs pages (/getting-started, /introduction, …) stay 100% Starlight.
 //
@@ -36,7 +36,7 @@ import PlaygroundWarm from '../components/site/PlaygroundWarm.astro';
 // repo reads to cwd (import.meta.url is unreliable once the page is bundled).
 const docsRoot = process.cwd();
 
-// Base-path-safe URL builder (project pages live under /lattice/).
+// Base-path-safe URL builder (project pages live under /feybon/).
 const base = import.meta.env.BASE_URL;
 const url = (p) => joinBase(base, p);
 // Cache-busted prefix for the playground's runtime-fetched assets — see
@@ -45,7 +45,7 @@ const pg = assetBase();
 
 // Palette list = the distinct names baked into the generated token CSS — one
 // source of truth (palettes/*.css via build-landing-tokens.js), no duplication.
-const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
+const tokensCss = readFileSync(join(docsRoot, 'src/styles/feybon-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
 
 // Shared engine endpoints handed to the live islands. `engineUrl` is the render bundle: it is not
@@ -53,9 +53,9 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 // whenReady) when it first needs to render. Mermaid, dagre and KaTeX are the locally vendored
 // copies the Playground and the Studio use (sync-playground-assets), never a CDN.
 const themeBase = url(pg + 'palettes/');
-const runtimeUrl = url(pg + 'lattice-runtime.js');
+const runtimeUrl = url(pg + 'feybon-runtime.js');
 const engineUrl = url(engineAsset());
-const dagreUrl = url(pg + 'lattice-dagre.js');
+const dagreUrl = url(pg + 'feybon-dagre.js');
 // Every slide the page shows in a frame is drawn once at build time (scripts/bake-home-slides.mjs) and
 // read from here; the live engine URLs stay as the fallback when the bake does not load.
 const expandData = { themeBase, runtimeUrl, engineUrl, dagreUrl, bakeBase: url(pg + 'home-bake/') };
@@ -83,8 +83,8 @@ const studioHref = url('studio/');
 		    win locally, and one download fewer: the iframe fetches the runtime when it needs it. */}
 		{/* The share card tells the hero's story (plan §13, item 6): the H1, then the lead and the small print. */}
 		<PageMeta
-			title="Lattice — You tell the story. The room gets it."
-			description="Write what you mean, like a memo. Lattice designs each slide as you go, and every deck your team sends matches. Free and open source; the assistant helps only when you ask."
+			title="Feybon — You tell the story. The room gets it."
+			description="Write what you mean, like a memo. Feybon designs each slide as you go, and every deck your team sends matches. Free and open source; the assistant helps only when you ask."
 		/>
 		<SiteSchema />
 		{/* Where an agent starts (#3522 E2-S01): the authoring entry, in the initial HTML. The
@@ -98,9 +98,9 @@ const studioHref = url('studio/');
 			(function () {
 				var r = document.documentElement;
 				try {
-					var p = localStorage.getItem('lattice-docs-palette');
+					var p = localStorage.getItem('feybon-docs-palette');
 					if (p) r.setAttribute('data-palette', p);
-					var m = localStorage.getItem('lattice-docs-mode');
+					var m = localStorage.getItem('feybon-docs-mode');
 					if (m === 'light' || m === 'dark') r.setAttribute('data-mode', m);
 					else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
 						r.setAttribute('data-mode', 'dark');
@@ -138,7 +138,7 @@ const studioHref = url('studio/');
 					<Scene
 						line="Wednesday, 9:40 PM"
 						title="Your team’s slides arrive. They already match."
-						body="Set your colors and logo once. Lattice does the rest."
+						body="Set your colors and logo once. Feybon does the rest."
 					>
 						<DriftDemo />
 					</Scene>
@@ -153,7 +153,7 @@ const studioHref = url('studio/');
 						wide
 						line="Wednesday, 10:20 PM"
 						title="Find out tonight, not in the room."
-						body="It looked fine on your laptop. Lattice checks each slide against the screen they’ll see. Fix it tonight."
+						body="It looked fine on your laptop. Feybon checks each slide against the screen they’ll see. Fix it tonight."
 						more={{ href: studioHref, label: 'Try a laptop, a TV or an auditorium' }}
 					>
 						<VenueDemoLive client:only="react" data={venueData}>
@@ -197,11 +197,11 @@ const studioHref = url('studio/');
 			<FooterDoors url={url} />
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
-					<img class="brand-logo" src={url('lattice-mark-min.svg')} alt="" width="26" height="26" />
-					<span class="brand-mark">Lattice</span>
+					<img class="brand-logo" src={url('feybon-mark-min.svg')} alt="" width="26" height="26" />
+					<span class="brand-mark">Feybon</span>
 				</a>
 				<nav>
-					<a href={url('introduction/')}>What is Lattice?</a>
+					<a href={url('introduction/')}>What is Feybon?</a>
 					<a href={url('story/')}>Story</a>
 					<a href={url('getting-started/')}>Get started</a>
 					<a href={url('playground/')}>Playground</a>
@@ -218,7 +218,7 @@ const studioHref = url('studio/');
 			</div>
 		</footer>
 
-		{/* The Lattice render engine (window.LatticePlayground) is NOT loaded here
+		{/* The Feybon render engine (window.FeybonPlayground) is NOT loaded here
 		     anymore — it's injected ON DEMAND by load-engine.ts the first time a
 		     live island needs to render (the venue scene in view), so the
 		     static hero text paints without the ~554KB-gz bundle competing for the

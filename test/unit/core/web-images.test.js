@@ -23,7 +23,7 @@ test('webOrigin: the web origin, or null for anything that is not the web', () =
 
 test('an <img> from the web becomes the placeholder and keeps its address; local ones are untouched', () => {
   const { html, blocked } = blockWebImages('<img src="https://a.com/x.png" alt="x"><img src="local.png"><img src="file:///d/y.png"><img src="data:image/png;base64,AA">');
-  assert.equal(html, `<img src="${PH}" alt="x" data-lattice-web-src="https://a.com/x.png"><img src="local.png"><img src="file:///d/y.png"><img src="data:image/png;base64,AA">`);
+  assert.equal(html, `<img src="${PH}" alt="x" data-feybon-web-src="https://a.com/x.png"><img src="local.png"><img src="file:///d/y.png"><img src="data:image/png;base64,AA">`);
   assert.deepEqual(blocked, [{ url: 'https://a.com/x.png', origin: 'https://a.com', kind: 'image' }]);
 });
 
@@ -37,13 +37,13 @@ test('srcset, video, audio, source and SVG <image> are blocked too', () => {
   );
   assert.doesNotMatch(html, /\s(?:src|srcset|poster|href)="https?:/);
   assert.equal(webOrigins(blocked).join(' '), 'https://b.com https://d.com https://e.com https://f.com https://g.com');
-  assert.match(html, new RegExp(`<img src="${PH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" data-lattice-web-src="https://b.com/1.png">`));
-  assert.match(html, /<video poster="data:image\/svg\+xml[^"]*" controls data-lattice-web-src="https:\/\/d\.com\/v\.mp4">/);
+  assert.match(html, new RegExp(`<img src="${PH.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" data-feybon-web-src="https://b.com/1.png">`));
+  assert.match(html, /<video poster="data:image\/svg\+xml[^"]*" controls data-feybon-web-src="https:\/\/d\.com\/v\.mp4">/);
 });
 
 test('a web url() in a style attribute or a <style> block becomes the hatch; a local one stays', () => {
   const { html, blocked } = blockWebImages(
-    '<div class="lattice-bg" style="background-image:url(&quot;https://c.com/bg.png?a=1&amp;b=2&quot;)"></div>' +
+    '<div class="feybon-bg" style="background-image:url(&quot;https://c.com/bg.png?a=1&amp;b=2&quot;)"></div>' +
       '<style>.x{background:url(https://s.com/a.png) center}</style>' +
       '<div style="background:url(local.png)"></div>',
   );
@@ -84,7 +84,7 @@ test('the rewrite is idempotent, so two surfaces may both apply it', () => {
 test('an address with a quote or an angle bracket cannot break out of the data attribute', () => {
   const { html } = blockWebImages("<img src='https://a.com/x.png?q=\"><script>'>");
   assert.doesNotMatch(html, /<script\b/i);
-  assert.match(html, /data-lattice-web-src="https:\/\/a\.com\/x\.png\?q=&quot;&gt;&lt;script&gt;"/);
+  assert.match(html, /data-feybon-web-src="https:\/\/a\.com\/x\.png\?q=&quot;&gt;&lt;script&gt;"/);
 });
 
 test('the policy lets exactly the chosen origins back in, and nothing shaped otherwise', async () => {
@@ -204,14 +204,14 @@ test('the host may name its own origin for fonts, and only an exact origin gets 
   // (engineering/decisions/2026-11-01-icon-font.md: the icons drew nothing there). The host names its origin; a value
   // shaped to smuggle a source or a directive is dropped, as a web image origin is.
   const { subresourceCspPolicy } = await import('../../../lib/core/subresource-csp.mjs');
-  const p = subresourceCspPolicy({ fontOrigins: ['https://lattice.example', 'https://a.com; script-src *', "'unsafe-inline'", 'https://lattice.example'] });
-  assert.match(p, /font-src 'self' data: https:\/\/lattice\.example;/);
+  const p = subresourceCspPolicy({ fontOrigins: ['https://feybon.example', 'https://a.com; script-src *', "'unsafe-inline'", 'https://feybon.example'] });
+  assert.match(p, /font-src 'self' data: https:\/\/feybon\.example;/);
   assert.doesNotMatch(p, /script-src|unsafe-inline|a\.com/);
   assert.match(subresourceCspPolicy({}), /font-src 'self' data:;/, 'without it, nothing changes');
   // A KaTeX sheet served from another origin adds that origin; it does not replace the host's own.
   assert.match(
-    subresourceCspPolicy({ fontOrigins: ['https://lattice.example'], assetUrls: ['https://cdn.example/katex.css'] }),
-    /font-src 'self' data: https:\/\/lattice\.example https:\/\/cdn\.example;/,
+    subresourceCspPolicy({ fontOrigins: ['https://feybon.example'], assetUrls: ['https://cdn.example/katex.css'] }),
+    /font-src 'self' data: https:\/\/feybon\.example https:\/\/cdn\.example;/,
   );
 });
 
@@ -219,9 +219,9 @@ test('the host\'s own origin serves its pictures too; a font mirror does not', a
   // Firefox read the `srcdoc` frame's `'self'` as no origin for pictures as well, so every `sample:` photo the site serves drew
   // nothing in the Studio's preview, and a `bleed` slide had no photo to read its ink from (#3132).
   const { subresourceCspPolicy } = await import('../../../lib/core/subresource-csp.mjs');
-  const p = subresourceCspPolicy({ fontOrigins: ['https://lattice.example', 'https://a.com; x'], assetUrls: ['https://cdn.example/katex.css'] });
-  assert.match(p, /img-src 'self' data: blob: https:\/\/lattice\.example;/);
-  assert.match(p, /media-src 'self' data: blob: https:\/\/lattice\.example;/);
+  const p = subresourceCspPolicy({ fontOrigins: ['https://feybon.example', 'https://a.com; x'], assetUrls: ['https://cdn.example/katex.css'] });
+  assert.match(p, /img-src 'self' data: blob: https:\/\/feybon\.example;/);
+  assert.match(p, /media-src 'self' data: blob: https:\/\/feybon\.example;/);
   assert.doesNotMatch(p.split(';').filter((d) => /img-src|media-src/.test(d)).join(';'), /cdn\.example|a\.com/);
   assert.match(subresourceCspPolicy({}), /img-src 'self' data: blob:;/, 'without it, nothing changes');
 });
@@ -232,7 +232,7 @@ test('the policy and the markup pass agree on the site\'s own pictures: allowed 
   // a third-party picture stays refused by both (#3132).
   const { withOwnOrigin } = require('../../../lib/core/remote-ref.js');
   const { subresourceCspPolicy } = await import('../../../lib/core/subresource-csp.mjs');
-  const own = 'https://lattice.example';
+  const own = 'https://feybon.example';
   const html = `<img src="${own}/samples/photo.svg"><img src="https://tracker.test/p.png">`;
   const { html: out, blocked } = blockWebImages(html, withOwnOrigin([], own), { DOMParser: null });
   assert.deepEqual(out.split('"').filter((v) => v === `${own}/samples/photo.svg`).length, 1, 'the site\'s own picture is kept, as its own attribute value');

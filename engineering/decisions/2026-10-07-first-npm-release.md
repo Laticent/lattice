@@ -5,10 +5,10 @@ summary: Plan for the first npm release, 1.0.0 — four owner rulings (recut 1.0
 
 # The first npm release: 1.0.0
 
-**The answer:** `@laticent/lattice@1.0.0` ships to npm together with the nine
+**The answer:** `@laticent/feybon@1.0.0` ships to npm together with the nine
 workspace libraries, each on its own version line. After that, a scheduled job
 releases every week with no human step. Today four things block it: the
-`@laticent` npm scope does not exist, an installed `lattice` CLI crashes on
+`@laticent` npm scope does not exist, an installed `feybon` CLI crashes on
 start, the version tool computes 2.0.0 with 11,151 lines of notes, and the
 tarball is 28 MB. The slices below clear those in order.
 
@@ -22,7 +22,7 @@ what the owner decided.
 
 | Fact | Measured | How |
 |---|---|---|
-| `@laticent/lattice` on npm | not found (E404) | `npm view @laticent/lattice` |
+| `@laticent/feybon` on npm | not found (E404) | `npm view @laticent/feybon` |
 | The `@laticent` scope on npm | **does not exist** | `registry.npmjs.org/-/org/laticent/package` returns `Scope not found` |
 | npm credential in the cloud session | none (no `NPM_TOKEN`, `NODE_AUTH_TOKEN` or `.npmrc`) | `env` |
 | npm credential in GitHub | not visible from a session; `release-publish.yml` skips the publish when `NPM_TOKEN` is unset, and nothing has ever published | workflow source |
@@ -34,8 +34,8 @@ what the owner decided.
 | Installed CLI | exits with `Cannot find module '@laticent/segno/read'` | `followups.d/2577-p1-installed-cli-misses-workspace-libs.md` |
 | Workspace libraries | 9 (ltt, cadenza, vetrina, segno, trama, calco, lente, suono, tavola), all `0.1.0`, all `AGPL-3.0-only`; `tavola` is not in `workspaces` and has no build | each `package.json` |
 
-The largest files in the tarball: `dist/lattice-emulator.js` 18.9 MB,
-`dist/lattice-runtime.js` 9.1 MB, `dist/marp-kit/` 18.0 MB in total (it repeats
+The largest files in the tarball: `dist/feybon-emulator.js` 18.9 MB,
+`dist/feybon-runtime.js` 9.1 MB, `dist/marp-kit/` 18.0 MB in total (it repeats
 the runtime, Mermaid and the CSS), `dist/agent-kit/` 4.6 MB, Mermaid twice
 (the plugin's vendored copy and the Marp kit's), and 13 MB of `-min` twins.
 
@@ -46,7 +46,7 @@ the runtime, Mermaid and the CSS), `dist/agent-kit/` 4.6 MB, Mermaid twice
    and cut `v1.0.0` from the fixed `main`. Nothing on npm consumes the old tag,
    so moving it breaks nobody.
 2. **Publish all nine libraries.** Each one versions independently of
-   `@laticent/lattice`. This makes the Changesets migration a requirement for
+   `@laticent/feybon`. This makes the Changesets migration a requirement for
    1.0 rather than an option, because `tools/release.js` versions one package.
 3. **Curated release notes.** The release text is a short list of highlights
    about what people can now do, not every fragment. The complete record stays
@@ -84,11 +84,11 @@ Each of these can be undone until the first publish, and none can be undone afte
 
 - **Libraries start at `0.1.0`, not `1.0.0`.** Under semver, `0.x` lets a
   library make breaking changes in a minor version while its API settles. Only
-  `@laticent/lattice` makes the 1.0 promise.
+  `@laticent/feybon` makes the 1.0 promise.
 - **The `./lib/*` and `./dist/*` wildcard exports go.** At 1.0 every exported
   path is public API, and a wildcard exports every internal file. Nothing in
   the repo imports through them; the two `dist/` files that are referenced
-  (`lattice-emoji.css`, `docs/layouts.json`) get named exports.
+  (`feybon-emoji.css`, `docs/layouts.json`) get named exports.
 - **The Marp kit and the agent kit leave the npm tarball.** They ship on the
   `dist-kits` branch and in the release zip already. This removes about 22 MB
   unpacked.
@@ -112,11 +112,11 @@ parallel; everything after them is sequential.
 | # | Slice | Who | Done when |
 |---|---|---|---|
 | 0 | **Claim the scope.** Create the `laticent` organization on npmjs.com, turn on 2FA, add a second owner. | owner, ~5 min | **Done 2026-10-07:** `registry.npmjs.org/-/org/laticent/package` now returns `{}` instead of `Scope not found`. 2FA on: owner, 2026-11-22. A second owner comes later and does not block the first publish (§9) |
-| A | **An installable `@laticent/lattice`.** Declare the libraries as `dependencies` (or bundle them where the CLI already inlines); narrow `exports`; drop the kits from `files`; fix `--player`'s jsdom requirement (`followups.d/2248-p3-…`); add an integration test that packs the tarball, installs it in an empty directory and renders a deck. | agent; maker-checker (it changes what ships) | the clean-room render passes, and fails with one library removed |
+| A | **An installable `@laticent/feybon`.** Declare the libraries as `dependencies` (or bundle them where the CLI already inlines); narrow `exports`; drop the kits from `files`; fix `--player`'s jsdom requirement (`followups.d/2248-p3-…`); add an integration test that packs the tarball, installs it in an empty directory and renders a deck. | agent; maker-checker (it changes what ships) | the clean-room render passes, and fails with one library removed |
 | B | **Nine publishable libraries.** For each: `repository`, a LICENSE file, `publishConfig.access: public`, its own `prepack` build, `types` pointing at `.d.ts` before `.ts`, a README fit for npmjs.com (install line, no repo-relative links). `tavola` gets a build and joins `workspaces`. `docs/package.json` becomes `private`. (An earlier draft gave `trama` and `calco` a first test each; they have suites already, in `test/unit/trama/` and `test/unit/calco/`.) | agent; maker-checker | `npm publish --dry-run` is clean in every folder |
-| C | **Changesets in, fragments archived, notes split.** Slice 1 of the Changesets note, plus §3's notes contract: archive the 915 fragments; `release.yml` and `release-publish.yml` run `changeset version` / `changeset publish` in the existing PR-through-the-queue shape; per-package tags (`@laticent/lattice@1.0.0`); a gate that requires a changeset on a PR that touches published source (Dependabot exempt); rewrite HARD RULE #10, `RELEASE.md` and `changelog.d/README.md`. | agent; adversarial trio (release pipeline, irreversible output) | a dry-run release on a fork or a dry-run flag produces the right versions, tags and notes |
+| C | **Changesets in, fragments archived, notes split.** Slice 1 of the Changesets note, plus §3's notes contract: archive the 915 fragments; `release.yml` and `release-publish.yml` run `changeset version` / `changeset publish` in the existing PR-through-the-queue shape; per-package tags (`@laticent/feybon@1.0.0`); a gate that requires a changeset on a PR that touches published source (Dependabot exempt); rewrite HARD RULE #10, `RELEASE.md` and `changelog.d/README.md`. | agent; adversarial trio (release pipeline, irreversible output) | a dry-run release on a fork or a dry-run flag produces the right versions, tags and notes |
 | D | **Retire the August tag.** Tag its commit `v0.9.0`, re-label its GitHub Release as a pre-release preview, delete `v1.0.0`. | agent, after the owner confirms at the time (externally visible) | `v1.0.0` is free |
-| E | **Bootstrap publish = 1.0.0.** Put a short-lived granular npm token in the `automation` environment; the release workflow publishes `ltt` first, then the other libraries, then `@laticent/lattice@1.0.0` with the curated notes; attach a trusted publisher (OIDC) to each of the ten packages; revoke the token. | owner (token, npm UI); agent (the release PR) | all ten on npm with provenance; a clean-room `npx @laticent/lattice deck.md deck.pdf` works; no token left anywhere |
+| E | **Bootstrap publish = 1.0.0.** Put a short-lived granular npm token in the `automation` environment; the release workflow publishes `ltt` first, then the other libraries, then `@laticent/feybon@1.0.0` with the curated notes; attach a trusted publisher (OIDC) to each of the ten packages; revoke the token. | owner (token, npm UI); agent (the release PR) | all ten on npm with provenance; a clean-room `npx @laticent/feybon deck.md deck.pdf` works; no token left anywhere |
 | F | **Weekly automatic releases.** A `schedule` trigger on the prepare workflow (one fixed weekday), auto-merge on the version PR, a no-op when no changeset is pending, OIDC publish. Amend CLAUDE.md rule 7's list of PRs that merge themselves to include the scheduled release PR. | agent; maker-checker | two consecutive weekly runs: one that releases, one that no-ops |
 
 Slice E is the first and only manual publish. Before E, two items the Changesets
@@ -152,7 +152,7 @@ whether to install it. Slice E finalizes it.
 - **Accessible by default:** decks pass WCAG AA contrast.
 - **Built for AI agents too:** the agent kit gives an LLM the authoring
   contract and the layout catalog.
-- **Install:** `npm i -g @laticent/lattice`, then `lattice deck.md deck.pdf`.
+- **Install:** `npm i -g @laticent/feybon`, then `feybon deck.md deck.pdf`.
 
 Each claim gets checked against the shipped package in slice E, and the
 `prose-checker` agent reviews the final text.
@@ -162,11 +162,11 @@ Each claim gets checked against the shipped package in slice E, and the
 Measured before building slice C, on a replica of this repo's package layout (the root
 `package.json` and its nine workspaces):
 
-- **Changesets 2 (2.x latest) and 3.0.3 both leave `@laticent/lattice` out.** `@manypkg/get-packages`
-  lists the nine workspaces and no root package, and a changeset that names `@laticent/lattice`
-  stops `changeset status` with `Found changeset test for package @laticent/lattice which is not in
+- **Changesets 2 (2.x latest) and 3.0.3 both leave `@laticent/feybon` out.** `@manypkg/get-packages`
+  lists the nine workspaces and no root package, and a changeset that names `@laticent/feybon`
+  stops `changeset status` with `Found changeset test for package @laticent/feybon which is not in
   the workspace`. The engine lives at the repo root, so the plan's per-package versioning of
-  `@laticent/lattice` (§5 C, and `2026-08-09-changesets-multi-package-release.md`) does not work as
+  `@laticent/feybon` (§5 C, and `2026-08-09-changesets-multi-package-release.md`) does not work as
   written. The 2026-08-09 note flagged two unproven points; this is a third, and it decides the slice.
 - **The libraries alone work.** With the engine moved into a workspace folder in the replica,
   `changeset version` bumped it 1.0.0 → 1.1.0 and `@laticent/ltt` 0.1.0 → 0.1.1 from one changeset,
@@ -177,7 +177,7 @@ change, so the owner picks:
 
 | Option | What it is | Cost | Risk |
 |---|---|---|---|
-| **A. A publish folder for the engine** (recommended) | `packages/lattice/` holds the engine's `package.json` (name, version, `bin`, `exports`, `dependencies`, `files`) and a `prepack` that copies `lattice.js`, `lib/`, `dist/`, `palettes/` and the shipped docs in from the root. The root becomes a private workspace root. Source stays where it is. | One new folder and a `prepack`; the root `package.json` loses its published fields; tests that read the root manifest (`shipped-imports-resolvable`, the clean-room install test) read the new one. Measured working in the replica. | `npm pack` from a copied tree must ship exactly what the root ships today; the clean-room test (slice A) is the check. |
+| **A. A publish folder for the engine** (recommended) | `packages/feybon/` holds the engine's `package.json` (name, version, `bin`, `exports`, `dependencies`, `files`) and a `prepack` that copies `feybon.js`, `lib/`, `dist/`, `palettes/` and the shipped docs in from the root. The root becomes a private workspace root. Source stays where it is. | One new folder and a `prepack`; the root `package.json` loses its published fields; tests that read the root manifest (`shipped-imports-resolvable`, the clean-room install test) read the new one. Measured working in the replica. | `npm pack` from a copied tree must ship exactly what the root ships today; the clean-room test (slice A) is the check. |
 | B. Changesets for the libraries, `tools/release.js` for the engine | Two release paths: changesets for the nine, the current fragment flow for the engine. | No restructure. | Two formats for one act (recording a change), two version tools, and a weekly release that must run both in order. |
 | C. Our own multi-package versioner | Extend `tools/release.js` to read changeset-format files for all ten packages. | No dependency; we own every edge case (dependency ranges between packages, prerelease, notes). | Rebuilds what Changesets does (HARD RULE #15), and the edge cases are where release tools break. |
 
@@ -200,12 +200,12 @@ A release-audit session put the open items in §4, §5 and §8 to the owner, who
 
 | Item | Ruling |
 |---|---|
-| §8, how the engine joins Changesets | **Option A, build it now:** a `packages/lattice/` publish folder. The owner first asked for the cost, measured below. |
+| §8, how the engine joins Changesets | **Option A, build it now:** a `packages/feybon/` publish folder. The owner first asked for the cost, measured below. |
 | §5 slice 0, 2FA | **Done.** |
 | §5 slice 0, a second owner | **Later, and not a blocker** for the first publish. |
 | §4, archive the pending fragments | **Confirmed.** |
 | §4, the libraries keep `AGPL-3.0-only` | **Confirmed.** |
-| §5 slice B, which libraries publish | **All 11 that `@laticent/lattice` lists under `dependencies`**, the three that were `"private": true` included (`@laticent/markup`, `@laticent/lastra`, `@laticent/segno-markdown`, since renamed `@laticent/segno-languages`). A private one cannot publish, so a clean `npm i @laticent/lattice` would fail with E404. The three now meet slice B's bar; they are published without a docs-site page for now (`docs/src/lib/nav.test.ts`, `unlisted`). |
+| §5 slice B, which libraries publish | **All 11 that `@laticent/feybon` lists under `dependencies`**, the three that were `"private": true` included (`@laticent/markup`, `@laticent/lastra`, `@laticent/segno-markdown`, since renamed `@laticent/segno-languages`). A private one cannot publish, so a clean `npm i @laticent/feybon` would fail with E404. The three now meet slice B's bar; they are published without a docs-site page for now (`docs/src/lib/nav.test.ts`, `unlisted`). |
 | The 1.0.0 date | **1.0.0 ships Friday 2026-11-27**, with a merge freeze from **Wednesday 2026-11-25 23:59 UTC**. |
 | The 1.0.0 date, corrected 2026-11-23 | **Moved by the owner:** Release (prepare) is dispatched **Sunday 2026-11-29, 14:00 UTC or later**, with the merge freeze **Saturday 2026-11-28 23:59 UTC** (relayed by the release desk, issue #3449). This row replaces the one above. |
 | The 1.0.0 date, corrected again 2026-11-23 (about 20:45 UTC) | **Moved by the owner:** 1.0.0 waits until **all nine deck-key rename PRs are on `main`, likely Tuesday–Wednesday 2026-12-01–02** (relayed by the release desk, issue #3449). This row replaces both above. |
@@ -232,7 +232,7 @@ the owner asked to record (`followups.d/`, the engine ES modules item).
   conflict; Dependabot rebuilds its own PRs.
 - Of the 39 commits to `main` that touched the root `package.json` in the 30 days to
   2026-11-22, 22 changed only `scripts` and 12 changed a field that moves, mostly
-  `dependencies`. After the move, that kind of edit goes to `packages/lattice/package.json`.
+  `dependencies`. After the move, that kind of edit goes to `packages/feybon/package.json`.
 - `npm pack --dry-run` on the root today: 2,202 files, 34.2 MB packed, 112.2 MB unpacked. The
   copied folder must ship the same set, and `test/integration/export/installed-package.test.js`
   is the check.
@@ -243,48 +243,48 @@ Status stays `proposed` until slice C lands (§11).
 
 §9 records the owner picking option A. This section records what was built.
 
-**The layout.** `packages/lattice/package.json` holds the sixteen published fields and a three-script
+**The layout.** `packages/feybon/package.json` holds the sixteen published fields and a three-script
 pack lifecycle (`prepublishOnly`, `prepack`, `postpack`). The root `package.json` is now
-`lattice-workspace`, `"private": true`, with `scripts`, `devDependencies`, `workspaces` (plus
-`packages/lattice`) and `overrides`. No source moved.
+`feybon-workspace`, `"private": true`, with `scripts`, `devDependencies`, `workspaces` (plus
+`packages/feybon`) and `overrides`. No source moved.
 
 **How it packs.** `prepack` runs `npm run build` at the root, then `tools/stage-engine-package.js`
 hard-links each positive `files` entry into the folder (copying where a hard link fails), plus the
 README or LICENSE that npm adds from any folder it packs (`design/README.md` came along with
 `design/skill.md` at the root). `files` negations stay with npm, so the listing cannot drift from
 the `files` list. `postpack` removes the staged paths; `.gitignore` lists each one, not
-`/packages/lattice/*`, because a blanket ignore also hid the folder from Biome's lint-coverage probe.
+`/packages/feybon/*`, because a blanket ignore also hid the folder from Biome's lint-coverage probe.
 
 **Measured, main at `84bb080`.** The staged folder's `npm pack --dry-run` lists the same 2,202
 paths as the root's did (the diff of the two lists is empty), 34.2 MB packed and 112.2 MB unpacked.
-Only three files differ in size: `lattice.js` and `lib/core/pkg-root.js` (this change) and
+Only three files differ in size: `feybon.js` and `lib/core/pkg-root.js` (this change) and
 `package.json` (27,089 bytes shipped before, 3,765 now: the scripts and devDependencies no longer
 ship). `npm install` moved only the declarations in `package-lock.json`; no resolved version changed.
 
-**Readers re-pointed.** `lattice.js` `pkgVersion()` reads through `lib/core/pkg-root.js`
-`engineManifestPath()` (`packages/lattice/package.json` in the repository, the package's own
-manifest installed). `tools/release.js` bumps with `npm version --workspace packages/lattice` and
+**Readers re-pointed.** `feybon.js` `pkgVersion()` reads through `lib/core/pkg-root.js`
+`engineManifestPath()` (`packages/feybon/package.json` in the repository, the package's own
+manifest installed). `tools/release.js` bumps with `npm version --workspace packages/feybon` and
 stages that manifest. `build-release-zip.js`, `build-player-core.js`, `export-marp.js` and
 `structure.js` read the engine manifest. Tests that read `bin`, `version`, `dependencies` or
-`exports` read it too; two that resolved `@laticent/lattice/*` through the root's own name build a
+`exports` read it too; two that resolved `@laticent/feybon/*` through the root's own name build a
 scratch package from the engine manifest instead.
 
 **One constraint found.** The root's `"$puppeteer"` override must name a root dependency, so the
 root keeps `puppeteer` as a devDependency at the engine's range. A unit test holds the two equal.
 
 **Workflows (owner's ruling, 2026-11-22: change them in the same PR).** `release-publish.yml` now
-triggers on `packages/lattice/package.json`, reads the version there and runs `npm publish
---workspace @laticent/lattice`; left alone, the first release after the move would have pushed a tag
+triggers on `packages/feybon/package.json`, reads the version there and runs `npm publish
+--workspace @laticent/feybon`; left alone, the first release after the move would have pushed a tag
 and then failed (a root version of `undefined`, a private root that refuses `npm publish`). The
 `code` paths filter in `ci.yml` and the render-slice glob in `lefthook.yml` also match the engine
 manifest, so a PR that edits only `exports` or `files` runs the code tier. `.github/dependabot.yml`
 already covers workspaces from `/`, so it needs no change.
 
-**Dead-code ratchet.** knip reads `packages/lattice` as a workspace whose code is elsewhere, so it
+**Dead-code ratchet.** knip reads `packages/feybon` as a workspace whose code is elsewhere, so it
 called the engine's dependencies unused (28) and the root's imports of them unlisted (400).
 `tools/quality-assessment.js` `foldEngineManifest` credits one to the other, for root-workspace files
 only. A workspace package (`@laticent/*`), which knip never lists as unlisted, counts as used only when
-`lattice.js` or `lib/` names it in an import specifier. An import nobody declares, another workspace's
+`feybon.js` or `lib/` names it in an import specifier. An import nobody declares, another workspace's
 import of an engine-only package, and an engine dependency nothing loads all still count; the second
 checker reproduced the last with `@laticent/veduta`, which an earlier draft of the fold hid. Slice C (Changesets, the fragment archive, the gate, the
 HARD RULE #10 rewrite) waits for its own decisions.
@@ -321,14 +321,14 @@ release cut before those merge stops before it opens a PR.
 
 **Config choices.** `privatePackages.version: true`, `tag: false`. With `version: false`,
 Changesets refuses the whole tree while the engine depends on a private package (`Invalid tree:
-"@laticent/lattice" depends on the skipped package "@laticent/lastra"`), which is `main` until #3451
+"@laticent/feybon" depends on the skipped package "@laticent/lastra"`), which is `main` until #3451
 merges; `version: true` lets it read the tree, and `tag: false` still keeps a private package off
 npm and untagged. The changelog formatter is `tools/changeset-changelog.cjs`, the default shape
 without the commit hash, because the release notes print each entry's first line.
 
 **Fragments keep working (the brief's constraint 1).** 19 open PRs carried `changelog.d/` fragments
 on the cutover day. `checkChangelogFragments` is unchanged, and Release (prepare) converts each
-pending fragment into a changeset for `@laticent/lattice` (`tools/changesets.js`), with the bump its
+pending fragment into a changeset for `@laticent/feybon` (`tools/changesets.js`), with the bump its
 category always gave it. Every open PR's change to `changelog.d/` was an addition (measured against
 all 60 open PRs; #3356 also deletes one, which merges cleanly against this PR's deletion), so the
 archive conflicts with none of them. `test/unit/release/changesets-release.test.js` runs the real
@@ -336,7 +336,7 @@ archive conflicts with none of them. `test/unit/release/changesets-release.test.
 
 **The first release bumps nothing (constraint 2).** The old tool computed 1.0.0 → 2.0.0 from a
 `**Breaking:**` fragment. `tools/release.js` treats the release as the bootstrap when the engine is
-`1.0.0`, `npm view @laticent/lattice@1.0.0` is a 404, and no `@laticent/lattice@1.0.0` tag exists:
+`1.0.0`, `npm view @laticent/feybon@1.0.0` is a 404, and no `@laticent/feybon@1.0.0` tag exists:
 it archives whatever is pending (fragments and changesets that landed after this PR) and writes
 each package's first changelog section, at the versions the packages already carry. Asking npm
 rather than reading tags alone keeps a tagless local checkout from mistaking a later release for
@@ -386,7 +386,7 @@ found three more ways release day could go wrong:
   found".
 
 **Changelogs.** Each package keeps its own `CHANGELOG.md`, written by `changeset version`. The
-engine's is `packages/lattice/CHANGELOG.md`, committed; `tools/stage-engine-package.js` treats it as
+engine's is `packages/feybon/CHANGELOG.md`, committed; `tools/stage-engine-package.js` treats it as
 native (neither staged from the root nor removed after packing). The root `CHANGELOG.md` becomes an
 index that takes no entries. The archive gained the August section and the 1,674 fragments.
 

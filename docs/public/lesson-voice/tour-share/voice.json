@@ -1042,7 +1042,7 @@
 		},
 		{
 			"key": "6ed37373fef5",
-			"text": "Below that is the source: the Markdown itself, a Lattice project file, and a Marp bundle.",
+			"text": "Below that is the source: the Markdown itself, a Feybon project file, and a Marp bundle.",
 			"file": "6ed37373fef5.mp3",
 			"bytes": 36144,
 			"speechMs": 5958,
@@ -1050,7 +1050,7 @@
 			"track": {
 				"cues": [
 					{
-						"display": "Below that is the source: the Markdown itself, a Lattice project file, and a Marp bundle.",
+						"display": "Below that is the source: the Markdown itself, a Feybon project file, and a Marp bundle.",
 						"words": [
 							{
 								"display": "Below",
@@ -1116,8 +1116,8 @@
 								"charOffset": 47
 							},
 							{
-								"display": "Lattice",
-								"spoken": "Lattice",
+								"display": "Feybon",
+								"spoken": "Feybon",
 								"start": 3173,
 								"end": 3597,
 								"charOffset": 49

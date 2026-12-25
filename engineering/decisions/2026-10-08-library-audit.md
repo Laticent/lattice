@@ -7,7 +7,7 @@ summary: Audit of every library in the repo — which nine publish to npm, which
 
 **The answer.** Nine libraries are built to publish to npm on their own: LTT, Cadenza,
 Vetrina, Segno, Trama, Calco, Lente, Suono and Tavola. The owner ruled on 2026-10-07 that all
-nine ship with `@laticent/lattice` 1.0.0 (`2026-10-07-first-npm-release.md` §2). A tenth,
+nine ship with `@laticent/feybon` 1.0.0 (`2026-10-07-first-npm-release.md` §2). A tenth,
 **Anima**, is fenced off like a library but has no package and no build, so it is internal
 today. Everything else under `docs/src/lib/` is Studio or website code, not a library.
 
@@ -23,7 +23,7 @@ Measured on `main` at `40821be1`. A "library" here means a folder under `docs/sr
 import-boundary gate in `tools/check-ownership.js` stops from importing anything outside its
 folder. Ten folders meet that definition.
 
-| Library | Package | What it does | Who uses it inside Lattice | Public page |
+| Library | Package | What it does | Who uses it inside Feybon | Public page |
 |---|---|---|---|---|
 | LTT | `@laticent/ltt` | The word-timing track format: types, schema, validator, cursor | `lib/core`, HTML and video export, Cadenza, Vetrina | README only |
 | Cadenza | `@laticent/cadenza` | Turns narration text into timed caption words | `lib/core`, Studio, Playground | `/cadenza` |
@@ -37,10 +37,10 @@ folder. Ten folders meet that definition.
 | Anima | none | Motion scenes as data, compiled for anime.js | Studio motion, `lib/export`, the anima plugin | none |
 
 **Two groups among the nine, and the order of publishing depends on them.** The first five
-(LTT, Cadenza, Segno, Trama, Calco) are `dependencies` of `@laticent/lattice` and are inlined
+(LTT, Cadenza, Segno, Trama, Calco) are `dependencies` of `@laticent/feybon` and are inlined
 into its CLI bundle (`tools/build-emulator.js` `INLINE_PACKAGES`). They must reach npm before or
-with Lattice, or `./engine` fails to resolve them. The other four (Vetrina, Lente, Suono,
-Tavola) only power the website and the Studio. Lattice's npm package does not need them, so they
+with Feybon, or `./engine` fails to resolve them. The other four (Vetrina, Lente, Suono,
+Tavola) only power the website and the Studio. Feybon's npm package does not need them, so they
 can publish on their own schedule.
 
 **Internal code that looks like a library and is not one.** These folders sit beside the
@@ -76,7 +76,7 @@ README opens with a "SUPERSEDED" banner. It is internal until the owner decides 
 72 hours. After that, unpublishing needs no dependents, low downloads and a single owner, and a
 version number can never be reused. Once outside projects build on a version, it is effectively
 permanent. That makes publishing the "irreversible or externally visible"
-row in CLAUDE.md's second filter. The internal folders in §1 ride on Lattice's own gates and owe
+row in CLAUDE.md's second filter. The internal folders in §1 ride on Feybon's own gates and owe
 nothing more.
 
 The bar collects what the existing contracts already ask of a published library. Each line
@@ -110,7 +110,7 @@ How to read the gaps:
   `2026-10-06-studio-live-collaboration.md`). The four July libraries got it together
   (`2026-07-18-library-adversarial-trio-backlog.md`). The other three have reviews of a part:
   - **LTT** — a trio on the design note's draft, not on the code
-    (`2026-09-24-lattice-timing-track.md`).
+    (`2026-09-24-feybon-timing-track.md`).
   - **Segno** — a red team and four checkers on the engine, with no inversion
     (`2026-09-28-segno-unified-inline-notation.md`).
   - **Trama** — a trio on each of two changes: the radial layout

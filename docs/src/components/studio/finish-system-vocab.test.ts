@@ -10,7 +10,7 @@ import { FINISH_SYSTEM } from './mastro';
 
 // The finish generator's prompt (FINISH_SYSTEM) must offer the model EXACTLY the closed
 // vocabularies the engine (finish-generate.ts / coerceRecipe) accepts — including the
-// premium layers (mesh / pinstripe / lattice / frame). It previously hardcoded a stale
+// premium layers (mesh / pinstripe / feybon / frame). It previously hardcoded a stale
 // subset and silently couldn't propose them; now it derives from the enums. This gate
 // fails if the prompt ever falls behind the engine's vocabulary again.
 describe('FINISH_SYSTEM vocabulary parity with the engine enums', () => {
@@ -33,7 +33,7 @@ describe('FINISH_SYSTEM vocabulary parity with the engine enums', () => {
   }
 
   it('names the premium layers explicitly (the regression this fixes)', () => {
-    for (const premium of ['mesh', 'pinstripe', 'lattice', 'frame']) {
+    for (const premium of ['mesh', 'pinstripe', 'feybon', 'frame']) {
       expect(offered(premium), `FINISH_SYSTEM must offer the premium layer "${premium}"`).toBe(true);
     }
   });
@@ -66,7 +66,7 @@ describe('FINISH_SYSTEM teaching grounding', () => {
     expect(doc).toContain('signature layer');
     expect(FINISH_SYSTEM.toLowerCase()).toContain('signature');
     // Both name the premium signature layers a finish can carry.
-    for (const layer of ['mesh', 'lattice', 'pinstripe', 'frame']) {
+    for (const layer of ['mesh', 'feybon', 'pinstripe', 'frame']) {
       expect(doc, `finish.md should mention the signature layer "${layer}"`).toContain(layer);
     }
   });

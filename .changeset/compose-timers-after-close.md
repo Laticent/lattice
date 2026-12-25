@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Closing the Studio's Compose editor right after opening a note no longer leaves a timer that throws.

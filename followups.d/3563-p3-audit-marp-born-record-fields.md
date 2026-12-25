@@ -11,7 +11,7 @@ source: https://github.com/Laticent/lattice/pull/3563
 
 # Decide the Marp-born record fields: background-*, color, style, paginate
 
-why now   — The owner asked which `@meta` fields are load-bearing for Lattice and which only exist because Marp had
+why now   — The owner asked which `@meta` fields are load-bearing for Feybon and which only exist because Marp had
             them. Measured on 2026-11-27 over the shipped decks (examples, exemplars, baselines: 4,292 records):
             · `background-color`, `background-image`, `background-position`, `background-repeat`, `background-size`:
               Marp's directives. A record writes raw inline CSS on the `<section>` (`background-color:#123456`),
@@ -20,7 +20,7 @@ why now   — The owner asked which `@meta` fields are load-bearing for Lattice 
             · `style`: Marp's. In a record it does nothing: no HTML and no CSS. 0 uses.
             · `paginate`: Marp's old name for `pagination`. 0 uses.
             · `theme`, `size`, `lang`, `marp`: Marp's deck keys; front matter only, 0 in records.
-            · Lattice-native and used: `layout`/`variant`/`class` (1,730), `footer` (1,072), `header` (231),
+            · Feybon-native and used: `layout`/`variant`/`class` (1,730), `footer` (1,072), `header` (231),
               `pagination`, `hide`, `logo`, `focus`, `focus-style`, `focus-steps`, `build`, `track`, `debug`, `lens`.
             The recommendation put to the owner: retire all eight Marp-only fields from the record vocabulary, each
             with a lint error and a fix (`background-image` becomes a `![bg](…)` line, `paginate` becomes

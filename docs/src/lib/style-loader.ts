@@ -1,10 +1,10 @@
 // On-demand engine styles for the Playground (E3 of engineering/decisions/2026-10-18-on-demand-styles.md).
 //
-// `dist/lattice-min.css` is 936 KiB (117 KB gzipped) and a deck uses a median 21% of it. `dist/styles-min/`
+// `dist/feybon-min.css` is 936 KiB (117 KB gzipped) and a deck uses a median 21% of it. `dist/styles-min/`
 // cuts it into 187 ordered modules, and `lib/core/style-needs-scan.mjs` says which of them a rendered
 // document needs. This loader is the browser half: it fetches the index and the always-needed modules
 // first, scans the HTML the engine rendered, fetches the modules that HTML needs, and hands the host
-// the CSS to register as the `lattice` theme. It is a style sink (HARD RULE #22): every module is
+// the CSS to register as the `feybon` theme. It is a style sink (HARD RULE #22): every module is
 // passed through `sanitizeStyleText` as it arrives, and the registered text reaches the frame only
 // through `docStyleText`, which sanitizes the composed sheet again.
 //
@@ -17,7 +17,7 @@
 // those classes name, in parallel with the engine bundle. It never adds anything to the registered
 // set: the rendered HTML decides that. (Markdown alone misses modules on 6 of 9 decks; the note, §4.)
 //
-// Pane decks (`<lat-pane>`) are styled by selectors the engine rewrites per deck, so the raw module
+// Pane decks (`<fey-pane>`) are styled by selectors the engine rewrites per deck, so the raw module
 // selectors cannot be asked about that document: the scan falls back to the token filter for them.
 
 import { CLASS_VOCAB } from '../../../lib/core/meta-keys.mjs';
@@ -37,7 +37,7 @@ type IndexEntry = {
 };
 type Needs = {
 	version: number;
-	/** The floor modules as ONE file (`/*@lat-module N*\/` before each), built at sync time. Optional. */
+	/** The floor modules as ONE file (`/*@fey-module N*\/` before each), built at sync time. Optional. */
 	floorFile?: string;
 	/** `bundle?m=` : an endpoint that returns the listed module indexes as one such file. Needs a function or origin to compose it. Optional. */
 	bundleBase?: string;
@@ -76,7 +76,7 @@ export type StyleLoaderStats = {
  */
 export type FetchMode = 'modules' | 'floor' | 'bundle';
 
-const MODULE_MARK = /\/\*@lat-module (\d+)\*\/\n/;
+const MODULE_MARK = /\/\*@fey-module (\d+)\*\/\n/;
 
 /** Split a bundle body into `[module index, css]` pairs. */
 function splitBundle(text: string): [number, string][] {
@@ -286,7 +286,7 @@ export function createStyleLoader(stylesBase: string, opts: { indexName?: string
 		const shell = typeof opts.shell === 'function' ? opts.shell() : opts.shell;
 		const doc = new DOMParser().parseFromString((shell ? shell.open + shell.prefix : '<!doctype html><html><body>') + html + '</body></html>', 'text/html');
 		const tokens = scanDocument(doc.documentElement);
-		const verifiable = n.verified && !tokens.t.has('lat-pane');
+		const verifiable = n.verified && !tokens.t.has('fey-pane');
 		const runtime = {
 			c: [...n.runtime.c, ...(shell?.runtime.c || [])],
 			a: [...n.runtime.a, ...(shell?.runtime.a || [])],
@@ -294,8 +294,8 @@ export function createStyleLoader(stylesBase: string, opts: { indexName?: string
 			i: shell?.runtime.i || [],
 		};
 		// `sheetText` is the composed sheet the engine returned for these slides: the palette and the deck's own
-		// CSS can MENTION a font family, keyframe or property that a lattice.css module defines (a palette that
-		// sets `--font-body` to a face only lattice.css declares), and no module's text says so. Found on
+		// CSS can MENTION a font family, keyframe or property that a feybon.css module defines (a palette that
+		// sets `--font-body` to a face only feybon.css declares), and no module's text says so. Found on
 		// accent-on-accent.md in WebKit: with the face missing, the text wrapped to fewer lines.
 		const flags = neededModules(n.index, tokens, verifiable ? doc : undefined, { ...runtime, text: sheetText }) as boolean[];
 		scans++;
@@ -351,7 +351,7 @@ export function createStyleLoader(stylesBase: string, opts: { indexName?: string
 			.catch(() => {});
 	}
 
-	/** The registered base: the included modules, in `lattice.css` order, font URLs still package-relative. */
+	/** The registered base: the included modules, in `feybon.css` order, font URLs still package-relative. */
 	function css(): string {
 		if (!needs) return '';
 		let out = '';

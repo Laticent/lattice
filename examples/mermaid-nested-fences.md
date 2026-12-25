@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · mermaid nested fences"
+header: "Feybon · mermaid nested fences"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -67,6 +67,6 @@ An indented code sample, a fence quoted inside another fence and a `$$` math blo
 
 Write a diagram where it belongs in your outline, then export:
 
-`lattice deck.md deck.pdf --player`
+`feybon deck.md deck.pdf --player`
 
 The PDF and the player draw every diagram, in the order you wrote them.

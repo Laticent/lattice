@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 venue: hall
 pagination: true
-header: "Lattice · cycle connector"
+header: "Feybon · cycle connector"
 ---
 
 <!-- @note{Demo for the cycle connector fix. The stage-to-stage chevron is now a real

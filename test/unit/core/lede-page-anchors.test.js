@@ -46,9 +46,9 @@ test('CLOSING: the eyebrow and heading keep the cover, and the message takes the
   assert.ok(text.indexOf('The message') < text.indexOf('Its second paragraph'), 'in order');
   // The engine's berths leave both pages: the berth pass gives each its own set after the split. Left on the cover
   // they stopped ending it once the split rail followed, and the pass added a second set (checker, 2026-11-16).
-  assert.match(s.inner, /data-lattice-berth/, 'the rendered slide carries berths, or this proves nothing');
-  assert.doesNotMatch(cover, /data-lattice-berth/);
-  assert.doesNotMatch(lede, /data-lattice-berth/);
+  assert.match(s.inner, /data-feybon-berth/, 'the rendered slide carries berths, or this proves nothing');
+  assert.doesNotMatch(cover, /data-feybon-berth/);
+  assert.doesNotMatch(lede, /data-feybon-berth/);
 });
 
 test('CLOSING QR: the code and the eyebrow written after the heading keep the cover; the message moves', () => {

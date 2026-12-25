@@ -105,13 +105,13 @@ describe('a page written this way', () => {
 		const ops = pageContentOps(w, h);
 		page.node.set(PDFName.of('Contents'), doc.context.register(PDFRawStream.of(doc.context.obj({ Length: ops.length }), ops)));
 		doc.setTitle('Deck');
-		doc.setProducer('Lattice');
+		doc.setProducer('Feybon');
 
 		// `updateMetadata: false` on the READ: pdf-lib stamps its own /Producer into any
 		// document it loads, so a default load would report on itself, not on the file.
 		const back = await PDFDocument.load(await doc.save(), { updateMetadata: false });
 		const [readPage] = back.getPages();
-		expect(back.getProducer()).toBe('Lattice');
+		expect(back.getProducer()).toBe('Feybon');
 		expect(readPage.getSize()).toEqual({ width: w, height: h });
 
 		// The content stream has to actually DRAW the image — a page that merely carries

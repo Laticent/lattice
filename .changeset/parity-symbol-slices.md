@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A webpage exported from the Studio now carries the symbol font for glyphs a theme draws in CSS, such as the ✓ and ✗ an accessibility theme puts before a status chip, as the CLI's export always did.

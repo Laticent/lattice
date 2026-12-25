@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lattice.style/schemas/plugin.schema.json",
-  "title": "Lattice plugin manifest",
-  "description": "A plugin teaches Lattice something new — a syntax, a fence — that works on any slide. Layouts that are designed around a plugin declare it in their own manifest's `plugins` block; a plugin never names a layout. The manifest declares WHAT it contributes and whom it depends on; the plugin's role modules supply HOW, and the build checks the two agree one-to-one. Closed at every level: a field a later plugin needs is a reviewed schema change, and adding one is additive. Contract: engineering/decisions/2026-09-27-plugin-system.md.",
+  "title": "Feybon plugin manifest",
+  "description": "A plugin teaches Feybon something new — a syntax, a fence — that works on any slide. Layouts that are designed around a plugin declare it in their own manifest's `plugins` block; a plugin never names a layout. The manifest declares WHAT it contributes and whom it depends on; the plugin's role modules supply HOW, and the build checks the two agree one-to-one. Closed at every level: a field a later plugin needs is a reviewed schema change, and adding one is additive. Contract: engineering/decisions/2026-09-27-plugin-system.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["type", "format", "name", "api", "title", "description", "contributes"],
@@ -17,7 +17,7 @@
     },
     "api": {
       "oneOf": [{ "const": 1 }, { "type": "string", "pattern": "^1\\.(0|[1-9][0-9]{0,3})$" }],
-      "description": "The plugin contract this plugin is written for (spec/LPM-1.0.md §4.1): `1`, or `\"1.N\"`, the oldest minor whose constructs it uses. A host refuses another major, and a minor newer than it implements, saying a newer Lattice is needed."
+      "description": "The plugin contract this plugin is written for (spec/LPM-1.0.md §4.1): `1`, or `\"1.N\"`, the oldest minor whose constructs it uses. A host refuses another major, and a minor newer than it implements, saying a newer Feybon is needed."
     },
     "title": {"type": "string", "minLength": 1},
     "description": {"type": "string", "minLength": 1},
@@ -151,7 +151,7 @@
         },
         "figure": {
           "const": true,
-          "description": "IN-TREE ONLY (spec/LPM.md §4.9, 0.16-draft). `<name>.figure.mjs` exports `figure`: `{ openTag({ source, idx }), finishRoot(svg) }`, browser-safe. The Studio's Webpage export rebuilds each drawn LIVE figure (the source `<pre>` tagged `data-lattice-hydrate` and its sibling `[data-lattice-figure]`) into the shape the CLI's bake writes: the wrapper `openTag` returns, holding the drawn root, which `finishRoot` finishes as the CLI does. `source` is the fence's text and `idx` its place among every fence of the plugin in the document. Read through `lib/plugins/figures.generated.mjs`, so the export names no plugin. Requires `render.surfaces.pdf` or `.player` to be `figure-baked`."
+          "description": "IN-TREE ONLY (spec/LPM.md §4.9, 0.16-draft). `<name>.figure.mjs` exports `figure`: `{ openTag({ source, idx }), finishRoot(svg) }`, browser-safe. The Studio's Webpage export rebuilds each drawn LIVE figure (the source `<pre>` tagged `data-feybon-hydrate` and its sibling `[data-feybon-figure]`) into the shape the CLI's bake writes: the wrapper `openTag` returns, holding the drawn root, which `finishRoot` finishes as the CLI does. `source` is the fence's text and `idx` its place among every fence of the plugin in the document. Read through `lib/plugins/figures.generated.mjs`, so the export names no plugin. Requires `render.surfaces.pdf` or `.player` to be `figure-baked`."
         },
         "extensionPoints": {
           "type": "object",
@@ -163,7 +163,7 @@
         },
         "inline": {
           "type": "object",
-          "description": "Inline-code KINDS, keyed by the kind's name; an author calls one as `@kind{…}` (2026-10-14-plugin-inline-door.md). IN-TREE: a kind also has a one-character `sigil` alias (`^{database, c3}` is `@icon{database, c3}`), and the plugin's `<name>.inline.js` exports an `inline` object with the same keys, each `{ resolve, html, element, diagnose }`, which the host's dispatch table (lib/core/inline-code-directives.js) calls; it keeps the dispatch order and the backslash escape. `resolve(text, off, probe)` may return `true` instead of building its fields when `probe` is true, and `diagnose(text, off, explain)` may return `true` instead of the reason when `explain` is false. Bundled wherever the dispatcher is (the linter, the runtime), so the module must stay light. A sigil another row claims fails the build by name. ZIP: no sigil (refused); the plugin's one `render.js` draws the kind in the sandbox, handed `{ type: \"inline\", kind, text, record, fields, id }`, where `fields` is the record read by the kind's `slot`. A kind Lattice draws itself, or one two listed plugins claim, is not drawn.",
+          "description": "Inline-code KINDS, keyed by the kind's name; an author calls one as `@kind{…}` (2026-10-14-plugin-inline-door.md). IN-TREE: a kind also has a one-character `sigil` alias (`^{database, c3}` is `@icon{database, c3}`), and the plugin's `<name>.inline.js` exports an `inline` object with the same keys, each `{ resolve, html, element, diagnose }`, which the host's dispatch table (lib/core/inline-code-directives.js) calls; it keeps the dispatch order and the backslash escape. `resolve(text, off, probe)` may return `true` instead of building its fields when `probe` is true, and `diagnose(text, off, explain)` may return `true` instead of the reason when `explain` is false. Bundled wherever the dispatcher is (the linter, the runtime), so the module must stay light. A sigil another row claims fails the build by name. ZIP: no sigil (refused); the plugin's one `render.js` draws the kind in the sandbox, handed `{ type: \"inline\", kind, text, record, fields, id }`, where `fields` is the record read by the kind's `slot`. A kind Feybon draws itself, or one two listed plugins claim, is not drawn.",
           "minProperties": 1,
           "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"},
           "additionalProperties": {
@@ -350,15 +350,15 @@
         },
         "data": {
           "const": true,
-          "description": "`<name>.data.generated.js` exists: plain data the plugin's kernels read through their ctx (`ctx.data`, loaded by lib/core/plugin-data.js), never by `require`. The engine registers a lazy loader for it (lib/plugins/data.generated.js), so a Node render loads it on first use; a browser bundle aliases that file to a stub and the data arrives as its own script (`globalThis.__latticePluginData`), fetched only for a deck that uses the plugin."
+          "description": "`<name>.data.generated.js` exists: plain data the plugin's kernels read through their ctx (`ctx.data`, loaded by lib/core/plugin-data.js), never by `require`. The engine registers a lazy loader for it (lib/plugins/data.generated.js), so a Node render loads it on first use; a browser bundle aliases that file to a stub and the data arrives as its own script (`globalThis.__feybonPluginData`), fetched only for a deck that uses the plugin."
         },
         "styles": {
           "const": true,
-          "description": "`<name>.styles.css` exists: token-only CSS, bundled into the plugin slot of dist/lattice.css in dependency order. Every `var(--token)` it reads must be listed in `tokens`, and every listed token read."
+          "description": "`<name>.styles.css` exists: token-only CSS, bundled into the plugin slot of dist/feybon.css in dependency order. Every `var(--token)` it reads must be listed in `tokens`, and every listed token read."
         },
         "globalStyles": {
           "const": true,
-          "description": "`<name>.global.css` exists: the plugin's document-level rules (`html`, `body`, `:root` only), which no `<name>.styles.css` may hold. tools/build-css.js bundles every declared global sheet into one small module of dist/lattice.css. A document-level rule in a library copy the plugin vendors is restated here word for word, and the build drops the vendored copy; one it does not restate fails the build (lib/plugins/global-styles.js)."
+          "description": "`<name>.global.css` exists: the plugin's document-level rules (`html`, `body`, `:root` only), which no `<name>.styles.css` may hold. tools/build-css.js bundles every declared global sheet into one small module of dist/feybon.css. A document-level rule in a library copy the plugin vendors is restated here word for word, and the build drops the vendored copy; one it does not restate fails the build (lib/plugins/global-styles.js)."
         }
       }
     },
@@ -398,7 +398,7 @@
           "type": "array",
           "uniqueItems": true,
           "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
-          "description": "The CSS classes of the container this plugin draws a figure into (on any surface: its runtime pass, its bake). They are the plugin's OWN: every consumer outside lib/plugins finds a drawn figure by the host's `data-lattice-figure` marker instead, and `checkPluginMigration`'s `drawnFigureClasses` arm counts any that names one of these (budget 0)."
+          "description": "The CSS classes of the container this plugin draws a figure into (on any surface: its runtime pass, its bake). They are the plugin's OWN: every consumer outside lib/plugins finds a drawn figure by the host's `data-feybon-figure` marker instead, and `checkPluginMigration`'s `drawnFigureClasses` arm counts any that names one of these (budget 0)."
         },
         "surfaces": {
           "type": "object",
@@ -504,8 +504,8 @@
         "styles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "`vendor` keys of stylesheets (one file each) a document links when it holds this plugin's output."},
         "fonts": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The `vendor` key of a font DIRECTORY the stylesheets name by relative url (`url(fonts/…)`); a self-contained export inlines from there."},
         "when": {"enum": ["used"], "description": "When a document needs them: `used`, only when it holds the plugin's output (`marks`). The `payload` vocabulary."},
-        "marks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "Class names the plugin's rendered output carries; a document that holds one needs the assets. Classes, not the host's inline marker (`data-lattice-inline`), because the library's output can reach a document outside the plugin's own spans: Mermaid typesets diagram-label math with its own KaTeX."},
-        "library": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "In-tree only (spec/LPM.md §3.5). The plugin's BROWSER LIBRARY: a script the build stages beside the runtime as `lattice-<library>.js` (from the plugin's `shared/<library>-provider.js`), which a browser surface loads before it renders a deck that uses the plugin (`detect`), and warms for one that uses it outside code (the `usedOutsideCode` query). The script sets `window.__latticeLibraryReady[<library>]` when it has registered with the host's stub. Projected into lib/plugins/assets.generated.mjs; docs/src/lib/ensure-plugin-libraries.ts is the one loader, so no page names a library."}
+        "marks": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}, "description": "Class names the plugin's rendered output carries; a document that holds one needs the assets. Classes, not the host's inline marker (`data-feybon-inline`), because the library's output can reach a document outside the plugin's own spans: Mermaid typesets diagram-label math with its own KaTeX."},
+        "library": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "In-tree only (spec/LPM.md §3.5). The plugin's BROWSER LIBRARY: a script the build stages beside the runtime as `feybon-<library>.js` (from the plugin's `shared/<library>-provider.js`), which a browser surface loads before it renders a deck that uses the plugin (`detect`), and warms for one that uses it outside code (the `usedOutsideCode` query). The script sets `window.__feybonLibraryReady[<library>]` when it has registered with the host's stub. Projected into lib/plugins/assets.generated.mjs; docs/src/lib/ensure-plugin-libraries.ts is the one loader, so no page names a library."}
       }
     },
     "limits": {
@@ -631,7 +631,7 @@
         },
         "marker": {
           "type": "boolean",
-          "description": "In-tree only (spec/LPM.md §3.5). The host marks this rule's output with `data-lattice-inline=\"<plugin>\"`: an inline rule's output is wrapped in a `<span>` carrying it, a block rule's root element carries it. Fit, trim, read-aloud and relationships find the span by the marker and read its words through the plugin's `plainText` service, never by the library's class names. Needs `services: [\"plainText\"]`. An author's raw HTML cannot forge it (lib/plugins/author-markup.js)."
+          "description": "In-tree only (spec/LPM.md §3.5). The host marks this rule's output with `data-feybon-inline=\"<plugin>\"`: an inline rule's output is wrapped in a `<span>` carrying it, a block rule's root element carries it. Fit, trim, read-aloud and relationships find the span by the marker and read its words through the plugin's `plainText` service, never by the library's class names. Needs `services: [\"plainText\"]`. An author's raw HTML cannot forge it (lib/plugins/author-markup.js)."
         },
         "opaque": {
           "type": "boolean",
@@ -678,7 +678,7 @@
       "properties": {
         "marker": {
           "type": "boolean",
-          "description": "In-tree only. As a syntax rule's `marker`: the fence's drawn output carries `data-lattice-inline=\"<plugin>\"` on its root element, so a display formula written as a fence reads like one written as `$$`. Needs `services: [\"plainText\"]`."
+          "description": "In-tree only. As a syntax rule's `marker`: the fence's drawn output carries `data-feybon-inline=\"<plugin>\"` on its root element, so a display formula written as a fence reads like one written as `$$`. Needs `services: [\"plainText\"]`."
         },
         "aliases": {
           "type": "array",

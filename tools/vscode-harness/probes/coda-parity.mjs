@@ -76,7 +76,7 @@ export async function probe({ page, frame, sleep }) {
 	// With the runtime allowed, wait for it to stamp the page (a 120-slide deck takes seconds), bounded at about 60 s.
 	let runtime = false;
 	for (let i = 0; i < (level === 'disable' ? 120 : 1) && !runtime; i++) {
-		runtime = await ev(() => document.documentElement.hasAttribute('data-lattice-runtime'));
+		runtime = await ev(() => document.documentElement.hasAttribute('data-feybon-runtime'));
 		if (!runtime && level === 'disable') await sleep(500);
 	}
 	await sleep(2500); // the runtime's late passes (figure captions, fit) after it stamps the page; and the notice's fade-in

@@ -1,13 +1,13 @@
 // What a Library photo shows when its picture cannot be drawn: the file is unreadable, the browser dropped it, or an image
 // failed to decode. It replaces the browser's own broken-image mark, which is a blue "?" box that looks like a crash and says
-// nothing. This one is ours: a small LATTICE of tiles (the product's own shape) with one tile cracked and slipped out of place.
+// nothing. This one is ours: a small FEYBON of tiles (the product's own shape) with one tile cracked and slipped out of place.
 // Colors are tokens only (HARD RULE #3), so it follows the theme and dark mode with no variant.
 export function PhotoPlaceholder({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
 	return (
 		<div className={`flex h-full w-full flex-col items-center justify-center gap-1.5 bg-[var(--bg-alt)] text-muted-foreground ${className}`} role="img" aria-label="This photo can't be shown" data-photo-placeholder>
 			<svg viewBox="0 0 96 64" className={compact ? 'h-9 w-auto' : 'h-20 w-auto'} fill="none" aria-hidden>
 				<title>Broken photo</title>
-				{/* The lattice: a 4 x 3 grid of tiles, one gap where the cracked tile came out. */}
+				{/* The feybon: a 4 x 3 grid of tiles, one gap where the cracked tile came out. */}
 				{[0, 1, 2].flatMap((row) =>
 					[0, 1, 2, 3].map((col) => {
 						const x = 8 + col * 20;

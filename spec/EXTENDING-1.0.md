@@ -1,21 +1,21 @@
-# How the Lattice specs version and extend
+# How the Feybon specs version and extend
 
 <!-- spec-parts
 schema: none: this document states rules, not a file shape
 reference: docs/src/lib/battuta/validate.ts lib/core/reopenable.js
-tests: docs/src/lib/battuta/conformance/ spec/conformance/lattice-file/
+tests: docs/src/lib/battuta/conformance/ spec/conformance/feybon-file/
 -->
 
 **Version:** 1.0 · **Status:** Draft, for the owner's sign-off · **Date:** 2026-11-27 · **Owner:** @saden1 ·
 **License:** CC-BY-4.0
 
-Every Lattice spec follows the eight rules on this page. Each spec cites this page and does not repeat it. A spec MAY
+Every Feybon spec follows the eight rules on this page. Each spec cites this page and does not repeat it. A spec MAY
 add a rule of its own; it MUST NOT weaken one of these. Design record:
 `engineering/decisions/2026-11-27-specs-1-0.md`.
 
 The specs this page governs: [LFM](./LFM-1.0.md) (what a deck means), [the Diagnostic Protocol](./diagnostics.md)
 (what a finding looks like), [LTT](./LTT-1.0.md) (when each word of a narration is spoken) and
-[the `.lattice` project file](./LATTICE-FILE-1.0.md) (how a project is packed).
+[the `.feybon` project file](./FEYBON-FILE-1.0.md) (how a project is packed).
 <!-- PENDING the owner's token-system answer: PALETTE-1.0.md (what a palette supplies). -->
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
@@ -61,8 +61,8 @@ Every registry MUST carry a `version`, and every entry MUST carry:
 | `deprecated` | absent, or the registry version that retired it |
 | `replacement` | for a retired entry, the entry that replaces it, if one does |
 
-A registry that is itself a JSON Schema MUST spell these `x-lattice-version`, `x-lattice-since`, `x-lattice-deprecated` and
-`x-lattice-replacement`, because JSON Schema's own `deprecated` is a true-or-false flag. A JSON Schema registry MAY
+A registry that is itself a JSON Schema MUST spell these `x-feybon-version`, `x-feybon-since`, `x-feybon-deprecated` and
+`x-feybon-replacement`, because JSON Schema's own `deprecated` is a true-or-false flag. A JSON Schema registry MAY
 refuse an unknown name, for an authoring tool that validates a document against it; a reader MUST NOT refuse to render
 over one (§5). The names each spec's 1.0 registries list are held in `spec/conformance/registry/1.0.json`, and every 1.x registry
 MUST list each of them.
@@ -133,8 +133,8 @@ document as if that thing were absent. It MUST NOT show it: an unknown note stay
 does.
 
 A tool that writes a document back (an editor, an export, a migration) MUST keep every unknown key, field, note and
-fence as it found it. A spec MAY name a part of its file as regenerated metadata (the `.lattice` manifest,
-[LATTICE-FILE §3](./LATTICE-FILE-1.0.md)); a writer rebuilds that part and MAY drop a field it does not know there.
+fence as it found it. A spec MAY name a part of its file as regenerated metadata (the `.feybon` manifest,
+[FEYBON-FILE §3](./FEYBON-FILE-1.0.md)); a writer rebuilds that part and MAY drop a field it does not know there.
 
 A linter SHOULD report an unknown name with no prefix as a warning, because that is how a misspelled key
 (`finsh: halo`) is caught. It SHOULD NOT report a name with a prefix that a loaded plugin owns.
@@ -142,8 +142,8 @@ A linter SHOULD report an unknown name with no prefix as a warning, because that
 ## 6. A document MAY state its version
 
 A deck MAY state the LFM version it was written for in its front matter: `lfm: 1.0`. A file in a JSON format states
-its version in the field that format defines (`version` in LTT and in a `.lattice` manifest). A reader MUST read a deck
-that states no version as LFM 1.0. A format whose version field is a whole number (the `.lattice` manifest's `version: 1`)
+its version in the field that format defines (`version` in LTT and in a `.feybon` manifest). A reader MUST read a deck
+that states no version as LFM 1.0. A format whose version field is a whole number (the `.feybon` manifest's `version: 1`)
 counts majors only: the number is the major, and what a minor would add (§7) needs no new number.
 
 A reader MUST read a document of any minor version of a major version it implements, applying rule 5 to whatever it
@@ -166,7 +166,7 @@ A minor version MUST NOT add a MUST rule except for the constructs that minor ad
 minor already had, a new rule MUST be a SHOULD or a MAY, so a reader that conformed to the earlier minor still conforms.
 
 Every construct a minor version adds to LFM MUST still have its row in the degradation table: what a reader that knows
-nothing of Lattice shows (LFM §7).
+nothing of Feybon shows (LFM §7).
 
 **No version changes what existing text means.** A major, minor, patch or registry change MUST NOT keep a spelling and
 change what a conforming reader shows for it. A construct MUST be renamed or removed instead, and its old spelling MUST be
@@ -193,7 +193,7 @@ section adds none.
 
 | Who | Conforms when it |
 |---|---|
-| A Lattice spec | has a closed core (§1), puts what a reader can skip in a profile (§2) or a registry (§3), cites its registries instead of copying them (§3), and adds rules of its own without weakening one of these |
+| A Feybon spec | has a closed core (§1), puts what a reader can skip in a profile (§2) or a registry (§3), cites its registries instead of copying them (§3), and adds rules of its own without weakening one of these |
 | A reader | reads, refuses or upgrades a document by its version (§6) |
 | A renderer | renders what it does not know as if it were absent (§5), and treats a prefixed value as untrusted (§4.1) |
 | A writer | keeps every unknown key, field, note and fence (§5), and writes a version line only as §8 allows |

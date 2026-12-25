@@ -1,6 +1,6 @@
-# Lattice's lint rules
+# Feybon's lint rules
 
-Every rule Lattice's linter can report: its ID, the severities it carries, whether it can fix what it finds, and what
+Every rule Feybon's linter can report: its ID, the severities it carries, whether it can fix what it finds, and what
 it catches. The finding format, severities and fix rules are the Diagnostic Protocol's
 (`spec/diagnostics.md`); the rules themselves belong to the linter, so they live here, beside its code, and change
 with it.
@@ -88,7 +88,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `link-refused` | warning | — | A Markdown link or autolink to anywhere but another slide, an `https:` page, an email or a phone number (`http:`, a relative path, another scheme). Every surface draws it as plain text; the fix is the page's `https:` address. |
 | `stripped-markup` | warning | — | Raw HTML a sanitizing renderer strips because it runs or embeds something: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `<input>`, `<base>`, an `on…=` handler, a `javascript:` address, `srcdoc`, a `style` holding script. A `<script src>` that loads a drawing library the reader itself publishes for decks to use is not reported. |
 | `style-ends-early` | warning | — | A front-matter `style:` holding `</style`, which would end an exported stylesheet early: an exporter neutralizes it, so the CSS after it is lost. |
-| `positional-css-as-written` | warning | — | A rule in the deck's own CSS that picks a slide by its neighbor (`section + section`, `~`, `:has(+ …)`) or by `:nth-child(… of S)`: Lattice moves a rule that picks a slide by its place onto that slide in every export, but leaves these as written, so they land right in the HTML export only. Reported by the CLI's lint; the Studio's live lint does not report it yet (followups.d/4483-p2-studio-lint-cannot-read-positional.md). |
+| `positional-css-as-written` | warning | — | A rule in the deck's own CSS that picks a slide by its neighbor (`section + section`, `~`, `:has(+ …)`) or by `:nth-child(… of S)`: Feybon moves a rule that picks a slide by its place onto that slide in every export, but leaves these as written, so they land right in the HTML export only. Reported by the CLI's lint; the Studio's live lint does not report it yet (followups.d/4483-p2-studio-lint-cannot-read-positional.md). |
 | `markup-unsure` | warning | — | Raw HTML a browser may build differently from how a renderer's HTML reader reads it (an unclosed comment, HTML inside `<svg>` or `<math>`, a `<select>`, a `<noscript>`), so what the slide shows can depend on the browser. |
 | `code-record` | warning | — | An `@code{…}` record above a fence that does not read: an unknown word, a bad line range, a width out of range. The render ignores what it cannot read. |
 | `code-record-orphan` | warning | — | An `@code{…}` record line with no fence after it, so it configures nothing and renders as inline code. |
@@ -137,7 +137,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `bracket-list-closed-early` | warning | — | An extra `]` that closes a bracketed list early, so it shows as plain text. |
 | `mixed-spelling` | warning | ✓ | A word spelled two ways in one deck's inline notation; the autofix rewrites it to the spelling the deck uses most. |
 | `typed-shape-glyph` | warning | — | A typed glyph (`✓`, `→`, `●`) doing the job of a drawn shape; the fix names the modifier or mark that draws it. |
-| `uncovered-glyph` | warning | — | A character no font Lattice ships draws (CJK included), so each computer draws it with its own fonts and the PDF changes from machine to machine. |
+| `uncovered-glyph` | warning | — | A character no font Feybon ships draws (CJK included), so each computer draws it with its own fonts and the PDF changes from machine to machine. |
 
 ### Front matter: unknown values
 
@@ -340,9 +340,9 @@ No rule emits these, and no new rule takes them (`spec/diagnostics.md` §3: an I
 
 ## Pre-1.0 migration rules — to be removed
 
-These rules catch forms Lattice read before 1.0: renamed and retired deck keys, old directive comments, old note
-keys, Marp's `![bg]` picture keywords and old chart spellings. Most can fix what they find (`lattice lint --fix`,
-`lattice migrate meta`, `lattice migrate notes`). They exist only for the owner's decks written before 1.0, and the
+These rules catch forms Feybon read before 1.0: renamed and retired deck keys, old directive comments, old note
+keys, Marp's `![bg]` picture keywords and old chart spellings. Most can fix what they find (`feybon lint --fix`,
+`feybon migrate meta`, `feybon migrate notes`). They exist only for the owner's decks written before 1.0, and the
 owner removes them, with this section, after 1.0 (owner, 2026-12-04, on #3449: "clean break with linting backstop
 for me. i will eventually remove the linting and fixing after 1.0 release"). No spec names them; the registry test
 checks that.
@@ -374,11 +374,11 @@ checks that.
 | `retired-logo-key` | warning | ✓ | `logo-style:`, `logo-on:`, `logo-x:`, `logo-y:` or `logo-scale:`, which no longer render. The fix folds them into the `logo:` line after the file (`title`, a size word, the nearest of six placements, `brand plate`) and deletes them. |
 | `retired-form-key` | warning | — | `form: off`, which no longer works; slides now show the title band and progress bar. |
 | `retired-form-token` | warning | — | The retired `no-form` class token. |
-| `retired-token` | error | ✓ | A token THEME 1.0 renamed (crosswalk `PAIRS_1_0`, the print band included), declared or read in a deck's CSS (the front matter's `style:`, a `<style>` body, a `style` attribute) or in a palette file; the old name paints nothing. The fix writes the new name. Only CSS is read, through the CSS tokenizer: prose, backticks, comments, strings and fenced code are never reported or rewritten, and an older Lattice name (`--dark-bg`) is left alone as the author's own token. `lattice lint --fix palette.css` runs this rule, `dropped-token` and `on-mark-split` alone on a palette file. |
+| `retired-token` | error | ✓ | A token THEME 1.0 renamed (crosswalk `PAIRS_1_0`, the print band included), declared or read in a deck's CSS (the front matter's `style:`, a `<style>` body, a `style` attribute) or in a palette file; the old name paints nothing. The fix writes the new name. Only CSS is read, through the CSS tokenizer: prose, backticks, comments, strings and fenced code are never reported or rewritten, and an older Feybon name (`--dark-bg`) is left alone as the author's own token. `feybon lint --fix palette.css` runs this rule, `dropped-token` and `on-mark-split` alone on a palette file. |
 | `dropped-token` | warning | — | A token THEME 1.0 dropped with no successor (`--bg-warm-mid`, the `--scheme-dark-*` inputs, the old `--seq-50`…`--seq-900` stops and their poles, the heatmap's `--heatmap-stepN` pairs; crosswalk `DROPPED_1_0`), declared or read in a deck's CSS or a palette file. The engine no longer sets it, so a read paints nothing unless the CSS declares it; there is nothing to rename it to. |
 | `on-mark-split` | warning | ✓ | A `--on-mark` declaration in a palette or deck that declares `--on-cat` nowhere. Since THEME 1.0 `--on-mark` inks the status solids and `--on-cat` the category solids, so setting `--on-mark` alone no longer moves the category ink. The fix declares `--on-cat` beside it at the same value; a file that declares `--on-cat` anywhere is never reported or changed. |
 | `autosplit-retired` | error / suggestion | ✓ | `autosplit:`, which no longer controls splitting. An error for `off` at a size that splits anyway; otherwise a suggestion (the line is stale). Only the suggestion has a fix: it deletes the line. The error needs the author's call (`stress-slide`, or accept the split). |
-| `pagination-unsupported-value` | suggestion | ✓ | `pagination: skip` or `pagination: hold` in front matter, Marp values Lattice treats as `false`. The fix writes `false`, which renders the same. |
+| `pagination-unsupported-value` | suggestion | ✓ | `pagination: skip` or `pagination: hold` in front matter, Marp values Feybon treats as `false`. The fix writes `false`, which renders the same. |
 | `pagination-comment-retired` | warning | ✓ | A `paginate:` or `pagination:` slide comment (with or without `_`), which does nothing: front matter, the `no-pagination` / `with-pagination` classes and the layout manifest set page numbers. Autofixable only where deleting it changes nothing. |
 | `stray-overflow-marker` | warning | ✓ | `overflow-marker:` in the deck; it is an export setting, so the line does nothing. The fix deletes a one-line value; a block value, and a copied export-settings `<script>`, are left to the author. |
 
@@ -386,8 +386,8 @@ checks that.
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `note-key-retired` | error / warning | ✓ | An old note key, which the engine no longer reads, so Lattice ignores the line: a `say:` or `caption:` comment (now `@say`), a `describe:` comment (now `@alt`), a `reader:` comment (now `@handout`), or a front-matter `say:` / `captions:` map (each line now `@say` on its slide), all errors; a lowercase `note:` comment (now `@note`) is a warning, because it is also how an author opens a comment to themselves. The fix rewrites that one comment as `lattice migrate notes` would (an empty one goes, with its line), and moves a `say:` map onto its slides (in an LF deck; `migrate notes` takes a CRLF one); a `captions:` map has no fix, since the engine has ignored it since 2026-09-28. In a deck `plain-comment-notes` reads as 1.x, the fix is that whole-deck migration instead. `lattice migrate notes` rewrites a whole deck, plain comments included. |
-| `plain-comment-notes` | info | ✓ | A deck with no aside and two or more plain comments (an old keyed comment such as `say:` is not counted: `note-key-retired` names it): the shape of an LFM 1.x deck whose plain comments were its speaker notes, which now exports with none. The fix runs the notes migration over the whole deck (`lattice migrate notes`), turning each plain comment into `@note`. |
+| `note-key-retired` | error / warning | ✓ | An old note key, which the engine no longer reads, so Feybon ignores the line: a `say:` or `caption:` comment (now `@say`), a `describe:` comment (now `@alt`), a `reader:` comment (now `@handout`), or a front-matter `say:` / `captions:` map (each line now `@say` on its slide), all errors; a lowercase `note:` comment (now `@note`) is a warning, because it is also how an author opens a comment to themselves. The fix rewrites that one comment as `feybon migrate notes` would (an empty one goes, with its line), and moves a `say:` map onto its slides (in an LF deck; `migrate notes` takes a CRLF one); a `captions:` map has no fix, since the engine has ignored it since 2026-09-28. In a deck `plain-comment-notes` reads as 1.x, the fix is that whole-deck migration instead. `feybon migrate notes` rewrites a whole deck, plain comments included. |
+| `plain-comment-notes` | info | ✓ | A deck with no aside and two or more plain comments (an old keyed comment such as `say:` is not counted: `note-key-retired` names it): the shape of an LFM 1.x deck whose plain comments were its speaker notes, which now exports with none. The fix runs the notes migration over the whole deck (`feybon migrate notes`), turning each plain comment into `@note`. |
 | `terms-key-renamed` | error | ✓ | An `acronyms:` or `lexicon:` block, the two retired names for `terms:`, which the engine no longer reads. The fix moves the entries under `terms:` (joining the deck's `terms:` block when it has one) and writes each plain `acronyms:` value as `{ expansion: … }`. It is refused where the move would change what the deck says: a term `terms:` already sets, an entry the old reader skipped, or an old key written inline or twice. |
 
 ### Charts: gantt, journey and quadrant
@@ -415,4 +415,4 @@ checks that.
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
 | `meta-opener-bare` | error | ✓ | A bare record (`<!-- {layout=cards} -->`), or a bare `<!--` with the record on the next line: a plain comment that sets nothing. The fix (on the one-line form) writes `@meta` before the `{` with the rest of the deck's migration. |
-| `legacy-directive-comment` | error | ✓ | An old setting comment (`<!-- _class: x -->`, a pane marker such as `<!-- _pane: bar -->` or `<!-- panes: 60/40 -->`, the bare marker `<!-- stress-slide -->`), on every deck. The engine reads none of them, so the slide renders its default. The fix rewrites every old comment in the deck as a `<!-- @meta{…} -->` record, the same text `lattice migrate meta` writes. |
+| `legacy-directive-comment` | error | ✓ | An old setting comment (`<!-- _class: x -->`, a pane marker such as `<!-- _pane: bar -->` or `<!-- panes: 60/40 -->`, the bare marker `<!-- stress-slide -->`), on every deck. The engine reads none of them, so the slide renders its default. The fix rewrites every old comment in the deck as a `<!-- @meta{…} -->` record, the same text `feybon migrate meta` writes. |

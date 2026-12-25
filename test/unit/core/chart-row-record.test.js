@@ -22,7 +22,7 @@ const { assertLinearRegexes } = require('../../helpers/regex-trace');
 const SAFE_OUTSIDE_LIB = 'not a lib/** literal (markdown-it, @laticent/ordito, or built at run time); recheck 4.6.2 automaton: safe, 2026-11-23';
 const RENDER_PATH_ALLOW = {
   "/[.?*+^$[\\]\\\\(){}|-]/g": SAFE_OUTSIDE_LIB,
-  "/<script type=\"application\\/lattice-export-settings\">[^<]*<\\/script>\\n?/g": SAFE_OUTSIDE_LIB,
+  "/<script type=\"application\\/feybon-export-settings\">[^<]*<\\/script>\\n?/g": SAFE_OUTSIDE_LIB,
   "/\\r\\n?|\\n/g": SAFE_OUTSIDE_LIB,
   "/^<(script|pre|style|textarea)(?=(\\s|>|$))/i": SAFE_OUTSIDE_LIB,
   "/-->/": SAFE_OUTSIDE_LIB,
@@ -30,7 +30,7 @@ const RENDER_PATH_ALLOW = {
   "/^$/": SAFE_OUTSIDE_LIB,
   "/^:?-+:?$/": SAFE_OUTSIDE_LIB,
   "/^ (.+) $/": SAFE_OUTSIDE_LIB,
-  "/data-(lattice-(?:hydrate|config|settle|final|off|held|inline|media|media-url|poster|title|description))(?![a-z0-9_-])/gi": SAFE_OUTSIDE_LIB,
+  "/data-(feybon-(?:hydrate|config|settle|final|off|held|inline|media|media-url|poster|title|description))(?![a-z0-9_-])/gi": SAFE_OUTSIDE_LIB,
   "/(?<![\\w-])(compare-prose|decision|split-panel|split-compare|statute-stack|regulatory-update|authority-chain|redline|timeline|actors|kpi|stats|q-and-a|premise|inventory|citation-card)(?![\\w-])/": "lib/core/slot-label-lift.js slotLayoutPattern, built from SLOT_LAYOUTS at run time; an alternation of plain words between two single-character lookarounds, so each start is tried once",
   "/(?<![\\w-])list-steps(?![\\w-])/": "a lift host word, built per name at run time (slot-label-lift.js host lists); one plain word between two single-character lookarounds, so each start is tried once",
   "/(?<![\\w-])math(?![\\w-])/": "a lift host word, built per name at run time (slot-label-lift.js host lists); one plain word between two single-character lookarounds, so each start is tried once",
@@ -49,7 +49,7 @@ const RENDER_PATH_ALLOW = {
   "/<svg\\b|<\\/svg\\s*>/gi": SAFE_OUTSIDE_LIB,
   "/^\\s*<p(?:\\s[^>]*)?>\\s*<code[^>]*>(?:(?!<\\/code>)[\\s\\S])*<\\/code>\\s*<\\/p>/": "masthead.transform.js, regex-ok: anchored at ^ with no m flag, so it is tried at one position, and each piece is deterministic",
   "/(?<!\\s)\\s+data-debug(?:=\"[^\"]*\")?/g": "lib/engine/index.js, regex-ok: (?<!\\s) starts a match only at a blank run's first character, so each run is tried once",
-  "/<!--\\s*(?:\\{|@meta\\{|lat-|_?[A-Za-z][\\w-]*\\s*(?::|-->))/gi": "lib/core/code-ranges.mjs CANDIDATE, built at run time from meta-door.mjs MAY_NEED_DOOR's source with `gi` (#3595); recheck 4.6.2 automaton: safe, 2026-11-28",
+  "/<!--\\s*(?:\\{|@meta\\{|fey-|_?[A-Za-z][\\w-]*\\s*(?::|-->))/gi": "lib/core/code-ranges.mjs CANDIDATE, built at run time from meta-door.mjs MAY_NEED_DOOR's source with `gi` (#3595); recheck 4.6.2 automaton: safe, 2026-11-28",
 };
 // The bound, written out, not read from the module it guards: read from `rows.RAW_SCAN_BUDGET`, a raised budget raised
 // the bound with it and the scan tests passed on `Infinity`. A deliberate change to the budget changes this line too.
@@ -118,7 +118,7 @@ const MATRIX = [
   // A grouped number (`1,200`) is not a record value: Segno reads numbers ISO in (model note §5).
   ['funnel', '- Visits `1200`\n- Signups `300`', '- Visits `{1200}`\n- Signups `{300}`'],
   ['waterfall', '- Start `10`\n- Gain `+2`\n- End `12` `total`', '- Start `{10}`\n- Gain `{+2}`\n- End `{12, total}`'],
-  ['word-cloud', '- lattice `9`\n- chart `5`', '- lattice `{9}`\n- chart `{5}`'],
+  ['word-cloud', '- feybon `9`\n- chart `5`', '- feybon `{9}`\n- chart `{5}`'],
   ['map', '- India `12`\n- Kenya `8`', '- India `{12}`\n- Kenya `{8}`'],
   ['bullet', '- Uptime `4.2M` `5.0M`\n- Cost `3` `5`', '- Uptime `{4.2M, target=5.0M}`\n- Cost `{3, target=5}`'],
   ['progress', '- Build `68%` `at-risk`\n- Docs `90%` `on-track`', '- Build `{68%, at-risk}`\n- Docs `{90%, on-track}`'],
@@ -239,10 +239,10 @@ describe('ownership: the claim is narrow', () => {
   });
   test('the pill pass still draws a pill beside a record, and a record outside a chart is a pill', () => {
     const html = (cls, body) => engine.render(deck(cls, body), {}).html;
-    assert.match(html('list', '- Row `{4}`'), /lat-pill/);
+    assert.match(html('list', '- Row `{4}`'), /fey-pill/);
     // A pill in a description is a pill: the chart family lifts the description, so look at the
     // pill pass alone on a slide whose class the model does not cover.
-    assert.match(html('list', '- Row `{4}`\n  > a note `{LIVE}`'), /lat-pill/);
+    assert.match(html('list', '- Row `{4}`\n  > a note `{LIVE}`'), /fey-pill/);
   });
   test('a record in a detail bullet under a valued row is not converted', () => {
     const detail = '<ul><li>Direct <code>60%</code><ul><li>Online <code>{40%}</code></li></ul></li></ul>';
@@ -312,7 +312,7 @@ describe('the paths agree on the data row', () => {
   test('a record in a detail bullet stays a pill on a fields chart, and is data on a series chart', () => {
     // piechart: a bullet under a valued slice is its detail, where a pill is a pill (main's behavior).
     const html = render(deck('piechart', '- Direct `60%`\n  - Online `{40%}`\n- Partner `40%`'));
-    assert.match(html, /lat-pill/);
+    assert.match(html, /fey-pill/);
     assert.doesNotMatch(html, /<code>\{40%\}<\/code>/);
     // stacked-bar: the authored total over plain segments is read from the old spans until phase 4, so the same
     // segments written as records are a total's notes, and lint says so; a signed delta is a note anyway.
@@ -325,11 +325,11 @@ describe('the paths agree on the data row', () => {
   test('a second list on a chart slide keeps its pills; only the first list is the chart\'s', () => {
     const html = render(deck('bar', '- EMEA `{4.2}`\n- APAC `{1.8}`\n\nStatus:\n\n1. Shipped `{12}`'));
     assert.match(html, /data-value="4\.2"/);
-    assert.match(html, /lat-pill/);
+    assert.match(html, /fey-pill/);
   });
 
   test('the bridge rewrites a stamped record, reads an HTML-escaped no-break space inside it, and leaves an unstamped span alone', () => {
-    const st = '<code data-lat-record="">';
+    const st = '<code data-fey-record="">';
     assert.equal(rows.bridgeRecordsHtml(`<ul><li>U ${st}{4.2M,&nbsp;target=5.0M}</code></li></ul>`, ['bullet']),
       '<ul><li>U <code>4.2M</code> <code>5.0M</code></li></ul>');
     const tricky = `<ul><li><a href="x" title="a <pre> b">EMEA</a> ${st}{4.2}</code></li><li>APAC ${st}{1.8}</code></li></ul>`;
@@ -387,16 +387,16 @@ describe('the paths agree on the data row', () => {
   });
 
   test('a grid chart owns the first table only, and not a quoted one', () => {
-    const st = '<code data-lat-record="">';
+    const st = '<code data-fey-record="">';
     const two = `<table><tr><td>${st}{3}</code></td></tr></table><table><tr><td><code>{7}</code></td></tr></table>`;
     assert.equal(rows.bridgeRecordsHtml(two, ['heatmap']), '<table><tr><td>3</td></tr></table><table><tr><td><code>{7}</code></td></tr></table>');
     // A trailing no-break space after the record stays, as it does in the old form.
     assert.equal(rows.bridgeRecordsHtml(`<table><tr><td>${st}{3}</code>&nbsp;</td></tr></table>`, ['heatmap']), '<table><tr><td>3&nbsp;</td></tr></table>');
     // Ownership is the pill pass's call: a quoted table, a second table, a raw table ahead are never stamped.
-    const stamped = (cls, body) => engine.render(deck(cls, body), {}).html.includes('data-lat-record');
+    const stamped = (cls, body) => engine.render(deck(cls, body), {}).html.includes('data-fey-record');
     assert.equal(stamped('heatmap', '> | | A |\n> |---|---|\n> | R | `{3}` |'), false);
     const html = engine.render(deck('matrix-grid', '> | | A |\n> |---|---|\n> | S | `{done}` |'), {}).html;
-    assert.match(html, /lat-pill|<code>/, 'a quoted matrix-grid table keeps its span');
+    assert.match(html, /fey-pill|<code>/, 'a quoted matrix-grid table keeps its span');
   });
 
   // Third review round (2026-10-17): the checker and the inversion compared against MAIN, not against the old
@@ -405,7 +405,7 @@ describe('the paths agree on the data row', () => {
     const values = (h) => [...h.matchAll(/data-value="([^"]*)"/g)].map((m) => m[1]);
     for (const chart of ['bar', 'line']) {
       const html = render(deck(chart, '- Q1 `3`\n  - vs plan `{+2}`\n- Q2 `5`\n  - vs plan `{-1}`\n- Q3 `4`'));
-      assert.match(html, /lat-pill/, `${chart}: the delta stays a pill`);
+      assert.match(html, /fey-pill/, `${chart}: the delta stays a pill`);
       assert.doesNotMatch(html, /<code>\{[+-]\d\}<\/code>/, `${chart}: no raw braces`);
       assert.deepEqual(values(html).filter((v) => /^[+-]/.test(v)), [], `${chart}: a delta is not a data value`);
       assert.match(html, /chart-frame/, `${chart}: the chart still draws`);
@@ -413,13 +413,13 @@ describe('the paths agree on the data row', () => {
     // fields charts: every nested row is detail, whether or not its parent holds a value.
     for (const [chart, rowsSrc] of [['piechart', '- North\n  - delta `{+3}`\n- South `40%`\n- East `60%`'], ['funnel', '- Visits\n  - delta `{+3}`\n- Signups `300`\n- Paid `100`']]) {
       const html = render(deck(chart, rowsSrc));
-      assert.match(html, /lat-pill/, `${chart}: a detail bullet under a row with no value keeps its pill`);
+      assert.match(html, /fey-pill/, `${chart}: a detail bullet under a row with no value keeps its pill`);
     }
   });
 
   test('what main did: bullet keyword rows stay the old form until phase 4, and a record there stays a pill, with a lint warning', () => {
     const html = render(deck('bullet', '- Uptime\n  - Actual `{99.4}`\n  - Target `{99.9}`\n- Cost `3` `5`'));
-    assert.match(html, /lat-pill/, 'a nested record is a detail pill on bullet, as on main');
+    assert.match(html, /fey-pill/, 'a nested record is a detail pill on bullet, as on main');
     assert.doesNotMatch(html, /<code>\{99\.4\}<\/code>/);
     assert.ok(findings(deck('bullet', '- Uptime\n  - Actual `{99.4}`\n  - Target `{99.9}`')).length > 0, 'lint says to write the old form');
   });
@@ -442,7 +442,7 @@ describe('the paths agree on the data row', () => {
   test('bullet: a delta pill under a measure stays a pill; keyword rows under a bare row are data', () => {
     const html = render(deck('bullet', '- EMEA `4` `5`\n  - vs plan `{+3%}`\n- APAC `3` `5`'));
     assert.match(html, /chart-frame/);
-    assert.match(html, /lat-pill/);
+    assert.match(html, /fey-pill/);
     assert.ok(findings(deck('bullet', '- Uptime\n  - Actual `{99.4}`\n  - Target `{99.9}`')).length > 0, 'keyword rows as records warn: bullet reads them from the old spans');
     // The documented keyword row under a measure that HAS a value is read from the old spans until phase 4; lint says so.
     const [f, ...rest] = findings(deck('bullet', '- Uptime `99.4` `99.9`\n  - Target `{99.9}`'));
@@ -480,7 +480,7 @@ describe('the paths agree on the data row', () => {
     const html = render(deck('bar', '- EMEA `{4.2}`\n- APAC `{3}`'));
     const off = applyToRenderedHtml(html, { off: true });
     assert.doesNotMatch(off, /\{4\.2\}/);
-    assert.match(off, /data-lattice-off/);
+    assert.match(off, /data-feybon-off/);
   });
 
   test('the source bridge ends a paragraph at a setext underline, a rule, an HTML block and a table', () => {
@@ -495,7 +495,7 @@ describe('the paths agree on the data row', () => {
     const raw = (cls, rows) => `---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## R\n\n<ul><li>raw</li></ul>\n\n${rows}\n`;
     const html = engine.render(raw('bar', '- EMEA `{4.2}`\n- APAC `{1.8}`'), {}).html;
     assert.doesNotMatch(html, /<code>\{4\.2\}<\/code>/, 'no raw braces');
-    assert.match(html, /lat-pill/, 'a pill, as on main');
+    assert.match(html, /fey-pill/, 'a pill, as on main');
     const grid = engine.render(`---\nmarp: true\n---\n\n<!-- @meta{layout=heatmap} -->\n\n## R\n\n<table><tr><td>x</td></tr></table>\n\n| | Mon |\n|---|---|\n| AM | \`{3}\` |\n`, {}).html;
     assert.doesNotMatch(grid, /<code>\{3\}<\/code>/);
     assert.ok(findings(raw('bar', '- EMEA `{4.2}`')).length === 0, 'lint agrees it is a pill');
@@ -530,7 +530,7 @@ describe('the paths agree on the data row', () => {
     for (const [cls, body] of [['bar', '- EMEA `{4}` &nbsp;\n- APAC `3`'], ['heatmap', '| | A |\n|---|---|\n| R | `{3}`&nbsp; |'], ['matrix-grid', '| | A | B |\n|---|---|---|\n| R0 | `{done}`&nbsp; | `{todo}` |']]) {
       const html = engine.render(deck(cls, body), {}).html;
       assert.doesNotMatch(html, /\{(?:4|3|done)\}/, `${cls}: no raw braces`);
-      assert.doesNotMatch(html, /data-lat-record/, `${cls}: the stamp never reaches the page`);
+      assert.doesNotMatch(html, /data-fey-record/, `${cls}: the stamp never reaches the page`);
     }
     const html = engine.render(deck('matrix-grid', '| | A | B |\n|---|---|---|\n| R0 | `{done}`&nbsp; | `{todo}` |'), {}).html;
     assert.doesNotMatch(html, />\[x\]</, 'the cell is a state, not the literal marker text');
@@ -588,7 +588,7 @@ describe('the paths agree on the data row', () => {
 
   test('a raw table ahead makes a matrix-grid\'s table the second one in the cell decoder too', () => {
     const html = engine.render(deck('matrix-grid', '<table><tr><td>raw</td></tr></table>\n\n| Row | C0 | C1 |\n|---|---|---|\n| AMER | +3 | `{done}` |'), {}).html;
-    assert.match(html, /lat-pill/, 'the label pill stays a pill, as on main');
+    assert.match(html, /fey-pill/, 'the label pill stays a pill, as on main');
   });
 
   test('a record followed by a no-break space entity narrates as the old form does', () => {
@@ -609,7 +609,7 @@ describe('the paths agree on the data row', () => {
 
   test('a record after an earlier pill is not claimed, so it is shown as on main and never as raw braces it did not stamp', () => {
     const html = engine.render(deck('progress', '- North `{LIVE}` `{40%, at-risk}`\n- South `60%` `on-track`\n- East `30%` `done`'), {}).html;
-    assert.doesNotMatch(html, /data-lat-record/);
+    assert.doesNotMatch(html, /data-fey-record/);
     assert.doesNotMatch(html, /data-s="at-risk"/, 'the pill pass declined it, so the chart does not read it');
     assert.match(findings(deck('progress', '- North `{LIVE}` `{40%, at-risk}`'))[0].message, /after another code span/, 'and lint says the same');
   });
@@ -624,7 +624,7 @@ describe('the paths agree on the data row', () => {
     for (const [cls, body] of cases) {
       const html = engine.render(deck(cls, body), {}).html;
       assert.doesNotMatch(html, /<code[^>]*>\{[0-9]\}<\/code>/, `${cls}: ${body.slice(0, 30)}`);
-      assert.doesNotMatch(html, /data-lat-record/, 'the stamp never reaches the page');
+      assert.doesNotMatch(html, /data-fey-record/, 'the stamp never reaches the page');
       assert.doesNotMatch(html, /\{[0-9]\}/, `${cls}: no braces anywhere in the output`);
     }
   });
@@ -643,12 +643,12 @@ describe('the paths agree on the data row', () => {
 
   test('an author-written chart-frame class cannot leave a stamp or raw braces', () => {
     const html = engine.render(deck('bar chart-frame', '- EMEA `{4.2}`'), {}).html;
-    assert.doesNotMatch(html, /data-lat-record|\{4\.2\}/);
+    assert.doesNotMatch(html, /data-fey-record|\{4\.2\}/);
   });
 
   test('a matrix-grid behind an inline raw table reads the same on the engine and the pill pass', () => {
     const html = engine.render(deck('matrix-grid', 'Intro <table><tr><td>t</td></tr></table> x\n\n| L | A |\n|---|---|\n| r | `{done}` |'), {}).html;
-    assert.match(html, /lat-pill/, 'the table is the second one: the span stays a pill, as on main');
+    assert.match(html, /fey-pill/, 'the table is the second one: the span stays a pill, as on main');
   });
 
   test('the source bridge leaves a record behind an inline raw list alone, as the render does', () => {
@@ -670,10 +670,10 @@ describe('the paths agree on the data row', () => {
       for (const script of dom.window.document.querySelectorAll('script')) script.remove();
       return dom.window.document.body.innerHTML;
     };
-    const built = await run('<!DOCTYPE html><html><body><section class="progress chart-frame"><div><ul><li>x <code data-lat-record="">{24%, done}</code></li></ul></div></section></body></html>');
-    assert.doesNotMatch(built, /data-lat-record/);
-    const off = await run('<!DOCTYPE html><html><body><script type="application/lattice-export-settings">{"pluginsOff":["chart-family"]}</script><section class="bar"><h2>A</h2><ul><li>EMEA <code>{4.2}</code></li></ul></section></body></html>');
-    assert.doesNotMatch(off, /data-lat-record|\{4\.2\}/, 'the old-form list shows, not braces or a stamp');
+    const built = await run('<!DOCTYPE html><html><body><section class="progress chart-frame"><div><ul><li>x <code data-fey-record="">{24%, done}</code></li></ul></div></section></body></html>');
+    assert.doesNotMatch(built, /data-fey-record/);
+    const off = await run('<!DOCTYPE html><html><body><script type="application/feybon-export-settings">{"pluginsOff":["chart-family"]}</script><section class="bar"><h2>A</h2><ul><li>EMEA <code>{4.2}</code></li></ul></section></body></html>');
+    assert.doesNotMatch(off, /data-fey-record|\{4\.2\}/, 'the old-form list shows, not braces or a stamp');
   });
 
   // Twelfth round (2026-10-18): the seventh independent checker's confirmed defects.
@@ -699,7 +699,7 @@ describe('the paths agree on the data row', () => {
     await bootRuntime(dom);
     for (const script of dom.window.document.querySelectorAll('script')) script.remove();
     const html = dom.window.document.body.innerHTML;
-    assert.doesNotMatch(html, /data-lat-record|\{4\}|\{3\}/);
+    assert.doesNotMatch(html, /data-fey-record|\{4\}|\{3\}/);
   });
 
   test('inline code that mentions a list tag is no list ahead, for the narrator', () => {
@@ -817,9 +817,9 @@ describe('the paths agree on the data row', () => {
   });
 
   test('the stamp strip touches only the stamp the pill pass wrote, never an author\'s attribute text', () => {
-    const soup = '<div title="a data-lat-record="" b=" onmouseover=alert(2) c="">x</div>';
+    const soup = '<div title="a data-fey-record="" b=" onmouseover=alert(2) c="">x</div>';
     const html = render(`---\nmarp: true\n---\n\n## Plain\n\n${soup}\n`);
-    assert.ok(html.includes('data-lat-record="" b="'), 'the author bytes reach the page as written');
+    assert.ok(html.includes('data-fey-record="" b="'), 'the author bytes reach the page as written');
   });
 
   test('the narrator bridge leaves a lone-CR source and a BOM as written, and a row wider than its header alone', () => {
@@ -837,7 +837,7 @@ describe('the paths agree on the data row', () => {
     const body = '| | A | B |\n|---|---|---|\n| x <table><tr><td>y</td></tr></table> | `{done}` | `{partial}` |';
     const html = render(deck('matrix-grid', body));
     assert.match(html, /cell-filled|cell-outlined/, 'the records are state cells');
-    assert.doesNotMatch(html, /lat-pill/, 'and not pills');
+    assert.doesNotMatch(html, /fey-pill/, 'and not pills');
   });
 
   test('the narrator bridge hands a slide that needs no rewrite back exactly as it came, BOM and CRLF included', () => {

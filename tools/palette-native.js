@@ -179,7 +179,7 @@ if (require.main === module) {
     await browser.close();
 
     console.log('');
-    console.log('  Lattice · palette matrix, NATIVELY rendered');
+    console.log('  Feybon · palette matrix, NATIVELY rendered');
     console.log('  ══════════════════════════════════════════════════════════════');
     console.log(`  ${palettes.length} palettes · ${elapsed}s · ${path.basename(deck)}`);
     console.log('');

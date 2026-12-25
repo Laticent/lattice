@@ -33,7 +33,7 @@
       "description": "Optional eyebrow caption."
     },
     "mermaid": {
-      "selector": "[data-lattice-figure], svg",
+      "selector": "[data-feybon-figure], svg",
       "match": { "kind": "fence", "lang": "mermaid" },
       "required": true,
       "description": "Fenced ```mermaid block, pre-rendered to SVG at build time."
@@ -115,7 +115,7 @@
     "archetype": "flow",
     "units": {
       "figure": {
-        "select": ":is(pre, [data-lattice-figure], svg):not(header *)"
+        "select": ":is(pre, [data-feybon-figure], svg):not(header *)"
       }
     }
   }

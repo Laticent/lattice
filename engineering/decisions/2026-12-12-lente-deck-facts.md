@@ -113,7 +113,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
   fence, about 40 regex copies outside `lint-core.js` and about 50 more inside it (one per front-matter rule). Splitting into
   slides: 8 readers (9 with a copy), with 3 different rules for an empty slide. Slide count:
   10. Layout per slide: about 10. `size:`: 7, two of them both named `deckSizeOf`. Theme: at least 9. Color mode: at least 8 (the tables list the main ones). Title: 4
-  deck-title readers, and the two in `lattice.js` disagree about hidden slides, plus 6 "first heading" heuristics. Word count:
+  deck-title readers, and the two in `feybon.js` disagree about hidden slides, plus 6 "first heading" heuristics. Word count:
   4 source tokenizers and 1 DOM reader. Sections: 4 source readers and 3 DOM readers, which disagree on `divider light`.
   Hidden: 3 source spellings and 1 DOM reader. Asset references: 5. CSS modules: 4.
 - **Some re-read the whole deck on every call.** `scanMetaSource` has no memo of its own, and everything built on it without
@@ -135,20 +135,20 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 #### The shared parse layer
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/core/deck-model.mjs:70 | deckModel | block structure of the whole deck | whole deck | SDM | meta-record.mjs:107/313, meta-migrate.mjs:119, squadra/lattice-deck.js:75 | docs/src/lib/segno-languages/deck.ts:517 |
+| lib/core/deck-model.mjs:70 | deckModel | block structure of the whole deck | whole deck | SDM | meta-record.mjs:107/313, meta-migrate.mjs:119, squadra/feybon-deck.js:75 | docs/src/lib/segno-languages/deck.ts:517 |
 | lib/core/deck-model.mjs:79 | bodyModel | the same, front matter removed | body | SDM | slide-boundaries, meta-scan hasMarker | — |
 | lib/core/deck-model.mjs:107 | deriveFromNearest | the model from the nearest memo entry, one slide re-read | deck + memo | SDM, incremental | deck-outline | — |
 | lib/core/slide-boundaries.mjs:226 | slideBoundaries | separator lines, leading empty chunk | body | SDM, LRU | chunkBoundaryLines:451, mastro-edits.js:125, golden-bless:88 | parseSlideBoundaries:307 (no memo) |
 | lib/core/meta-scan.mjs:144 | scanMetaSource | every record per slide and the winning value per key | whole deck | MS, **no memo** | class-directive-scan, class-entries, meta-edit, export-options, lint-core:177 | lint-core metaScan (memoized wrapper) |
 | lib/core/meta-scan.mjs:27 | hasMarker | does this slide carry marker X | one slide | substring, then bodyModel | lint-core:6076/6398/6443/6736 | lib/forms/tile/pagination/pagination.transform.js:108 (DOM) |
 | lib/authoring/lint-core.js:175 | metaScan | the same scan, cached per source | whole deck | MS, one-entry memo | ~20 lint rules | — |
-| lib/authoring/squadra/lattice-deck.js:75 | (memo) | the deck model for Squadra | whole deck | SDM, one-entry memo | Squadra rules | — |
+| lib/authoring/squadra/feybon-deck.js:75 | (memo) | the deck model for Squadra | whole deck | SDM, one-entry memo | Squadra rules | — |
 | lib/core/meta-edit.mjs:47 | readMetaField | one slide's record field | one slide | record reader, LRU | lens-carrier, present-sections | readSettingEntries, readDirectiveComment |
 
 #### Where the front matter ends
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/core/front-matter-fence.mjs:117 | frontMatterFence | where the front matter starts and ends (LF, CRLF, CR) | whole deck | the canonical char scan | deck-plugins:57, frontMatterBlockOf, engine parseFrontMatter, fit-grace:61 | about 40 regex copies outside lint-core (e.g. marp-bundle.js:421, squadra/bridge.js:31, remote-ref.js:117, lattice.js:1662), about 50 inside it |
+| lib/core/front-matter-fence.mjs:117 | frontMatterFence | where the front matter starts and ends (LF, CRLF, CR) | whole deck | the canonical char scan | deck-plugins:57, frontMatterBlockOf, engine parseFrontMatter, fit-grace:61 | about 40 regex copies outside lint-core (e.g. marp-bundle.js:421, squadra/bridge.js:31, remote-ref.js:117, feybon.js:1662), about 50 inside it |
 | lib/core/slide-boundaries.mjs:107 | frontMatterBlockOf | the front-matter text | whole deck | FMF | chunkBoundaryLines, meta-scan, rehearsal, golden-bless | — |
 | docs/src/lib/front-matter.ts:52/61/67 | frontMatterBlock / innerFrontMatter / stripFrontMatter | block, body of the block, deck body | whole deck | RX (fmExec:38) | StudioShell:2257, deck-ops, coach, deck-empty, motion-sheet | FMF |
 | lib/authoring/review-core.js:72 | firstSlideIndex | are the first two chunks front matter | whole deck | RX | reviewText | lint-core fmChunks:3427; scorecard:252 (looser) |
@@ -159,7 +159,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 #### The authored slides
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/core/slide-boundaries.mjs:364 | splitSlideChunks | each slide's text | body | SDM + chunk memo | splitTopLevel, rehearsal, share-export:223, lattice.js:3537 | — |
+| lib/core/slide-boundaries.mjs:364 | splitSlideChunks | each slide's text | body | SDM + chunk memo | splitTopLevel, rehearsal, share-export:223, feybon.js:3537 | — |
 | lib/core/slide-boundaries.mjs:440 | chunkBoundaryLines | chunk boundary lines | whole deck | FMF + slideBoundaries | meta-scan, slide-split separatorLines | — |
 | lib/authoring/slide-split.js:64 | splitTopLevel | `['', yaml, ...slides]` | whole deck | RX + splitSlideChunks | review-core, scorecard, lint-core, fit-grace:49 | **a copy** (same logic and regex) docs/src/components/studio/ai/mastro-edits.js:78 |
 | docs/src/lib/deck-lint.ts:46 | splitSlides | trimmed slides, blank first chunk dropped | body | kernel separators | coach:143, motion-sheet, library-deck-ref:234 | splitSlideChunks (another leading-empty rule) |
@@ -180,8 +180,8 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/authoring/review-core.js:212 | reviewText | the same | whole deck | splitTopLevel | lint-deck, Coach | scorecard:245 |
 | tools/golden-bless.mjs:86 | slideCount | separators + 1 | whole deck | slideBoundaries | pageAndSlideCounts | — |
 | docs/src/components/studio/PresentOverlay.tsx:212 | presentedStart | slides shown, hidden left out | slide list | slideSourceHidden twice per slide | Present | — |
-| lib/core/glossary-auto.mjs:213 | autoGlossarySections | pages `glossary: auto` adds | whole deck | appendAutoGlossary | lattice.js:7570 | — |
-| lattice.js:2683 | engineSlides | rendered sections | rendered HTML | DOM | export | — |
+| lib/core/glossary-auto.mjs:213 | autoGlossarySections | pages `glossary: auto` adds | whole deck | appendAutoGlossary | feybon.js:7570 | — |
+| feybon.js:2683 | engineSlides | rendered sections | rendered HTML | DOM | export | — |
 
 #### Layouts, per slide and per deck
 | Where | Function | Question | Input | How | Callers | Also answered by |
@@ -196,8 +196,8 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | docs/src/lib/deck-lint.ts:157 | slideClass | one slide's chip label | one slide | slideClassDirectives + paneMarkerLines | rail, map | slideClasses:217 |
 | docs/src/lib/deck-lint.ts:217 | slideClasses | per-slide labels | slide texts | per-text cache | SlideRail, Map | — |
 | lib/core/deck-plugins.mjs:165 | deckClassTokens | every class token anywhere | whole deck | RX + readRecord | host-grammar:96, package-render | motion-sheet.ts:202 (**same name**, front matter only) |
-| lib/cli/package-render.js:20 | embedInstalledLayouts | installed layouts the deck uses | whole deck | referencedLayouts | `.lattice` writer | StudioShell:2011 |
-| lib/cli/package-render.js:37 | usedFinishNames | saved finishes used | whole deck | readFrontMatterFinish + deckClassTokens | `.lattice` writer | — |
+| lib/cli/package-render.js:20 | embedInstalledLayouts | installed layouts the deck uses | whole deck | referencedLayouts | `.feybon` writer | StudioShell:2011 |
+| lib/cli/package-render.js:37 | usedFinishNames | saved finishes used | whole deck | readFrontMatterFinish + deckClassTokens | `.feybon` writer | — |
 | docs/src/components/studio/StudioShell.tsx:2011 | usedLocalLayouts | local layouts used, panes included | whole deck | usedLayouts + paneMarkerLayouts | usedLocalCss, deckPackages:4920 | package-render:20 |
 | docs/src/lib/lente/suggest.ts:21 | commentClassReader | a slide's class from an old `_class:` comment | one slide | RX (a removed syntax) | suggestMembership default | slideClassValue |
 | docs/src/components/studio/coach/coach-core.ts:43 | setsClass | does a class start with X | whole deck | classEntries | theAsk, structureCheck, hasContent | — |
@@ -219,8 +219,8 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 #### Plugins needed and admitted
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/core/deck-plugins.mjs:141 | deckPluginList | the `plugins:` list | whole deck | FMF + span scan | host-grammar:90, lint-core:5007/5015/9847/9882, lattice.js:2117, a dozen Studio panels | — |
-| lib/plugins/host-grammar.mjs:70 | admitPlugins | which plugins load; unknown and external ones | whole deck | deckPluginList + deckClassTokens + usesPlugin | engine admit:440, playground, host-bake:236, lattice.js:1303, export-marp:448 | — |
+| lib/core/deck-plugins.mjs:141 | deckPluginList | the `plugins:` list | whole deck | FMF + span scan | host-grammar:90, lint-core:5007/5015/9847/9882, feybon.js:2117, a dozen Studio panels | — |
+| lib/plugins/host-grammar.mjs:70 | admitPlugins | which plugins load; unknown and external ones | whole deck | deckPluginList + deckClassTokens + usesPlugin | engine admit:440, playground, host-bake:236, feybon.js:1303, export-marp:448 | — |
 | lib/plugins/host-grammar.mjs:210 | usesPlugin | does the deck write this plugin's syntax | whole deck | each plugin's `detect` + RX | admitPlugins:114, host-bake:244 | docs/src/lib/code-packages/door.ts:276 |
 | lib/plugins/*/*.syntax.mjs (checks, code, image, pills, icons, avatars, sparks, video) | detect | per-plugin usage probe | whole deck | RX / indexOf | usesPlugin | — |
 | docs/src/lib/plugin-admission.ts:33 | deckPluginsOff | plugins off for this deck | whole deck | the playground's admitPlugins | followDeckAdmission | editor-diagnostics:24 |
@@ -229,13 +229,13 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 #### CSS modules a deck needs
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/core/style-needs-scan.mjs:57 | neededModules | which modules could change this document | token sets (+ DOM) | index match + querySelector | style-loader:118, :300; style-needs-audit:192, style-predict-eval:63, style-needs-lattice:198 | — |
+| lib/core/style-needs-scan.mjs:57 | neededModules | which modules could change this document | token sets (+ DOM) | index match + querySelector | style-loader:118, :300; style-needs-audit:192, style-predict-eval:63, style-needs-feybon:198 | — |
 | lib/core/style-needs-scan.mjs:23 | scanDocument | the tokens a rendered document carries | DOM | DOM walk | style-loader ensureFor:288 | — |
 | lib/core/style-markdown-scan.mjs:35 | scanMarkdown | a guess at those tokens from the source | whole deck | RX + readRecord | style-loader guessFromSource | warm, markdownTokens |
 | docs/src/lib/style-loader.ts:114 / 281 / 319 | guessFromSource / ensureFor / warm | modules before render; after render; to prefetch | deck / HTML | scanMarkdown / DOM / RX | playground, Studio | three readers of one question |
 | tools/style-needs-audit.mjs:90 | markdownTokens | class tokens the deck sets | whole deck | classEntries + RX | audit | scanMarkdown |
-| lattice.js:3309 | usesMath | is the KaTeX sheet needed | rendered slides | DOM | export CSS | math.syntax sourceHasMath |
-| lattice.js:2851/2855 | DECK_PANE_CLASSES / DECK_HAS_PANES | which pane CSS to inline | rendered HTML | DOM | widenDeckCss | — |
+| feybon.js:3309 | usesMath | is the KaTeX sheet needed | rendered slides | DOM | export CSS | math.syntax sourceHasMath |
+| feybon.js:2851/2855 | DECK_PANE_CLASSES / DECK_HAS_PANES | which pane CSS to inline | rendered HTML | DOM | widenDeckCss | — |
 | lib/export/player-core.mjs:3758–3861 | hasScene / hasChart / hasCollage / … | which player features and CSS to ship | rendered HTML + deck | DOM regex | HTML player | — |
 
 #### Size, format and family
@@ -245,7 +245,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/core/screen-canvas.mjs:46 | deckSizeOf | `size:` | whole deck | RX | slide-size.ts:44, the live renderer | images-override.js:47 (**same name**) |
 | docs/src/components/studio/slide-size.ts:49 | deckRatio | aspect ratio | whole deck | deckSizeOf | status strip | — |
 | docs/src/components/studio/export/images-override.js:47 | deckSizeOf | `size:` | whole deck | RX + FMK | export canvas | screen-canvas:46 |
-| lattice.js:1255/1268, :1759/1778 | exportCanvas; explicitSize | the export canvas; an unknown `size:` | whole deck | RX, twice in one file | export | — |
+| feybon.js:1255/1268, :1759/1778 | exportCanvas; explicitSize | the export canvas; an unknown `size:` | whole deck | RX, twice in one file | export | — |
 | lib/core/glossary-auto.mjs:158 | isWideDeck | is the slide wide | whole deck | RX + its own list | glossaryPages | deckFamily |
 
 #### Color mode, palette, palette and theme
@@ -256,7 +256,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | docs/src/playground/deck-config.js:180 | readFrontMatter | the form view's values | whole deck | its own split | DeckSetupSheet | deck-theme, deck-preset |
 | lib/authoring/lint-core.js:10288 | findUnknownColorMode | the **declared** mode | whole deck | RX (a parity test pins it to the resolver) | lint | — |
 | lib/core/resolve-palette.js:32 | readFrontMatterTheme | effective palette | whole deck | RX + FMK | resolvePalette:85 | six readers |
-| lib/engine/directives.js:61; lib/engine/index.js:80 | parseFrontMatter; deckDirectives | every directive; palette from the theme | whole deck | FMF + frontMatterKeys | engine, lattice.js:2327/3530 | docs getFrontMatter |
+| lib/engine/directives.js:61; lib/engine/index.js:80 | parseFrontMatter; deckDirectives | every directive; palette from the theme | whole deck | FMF + frontMatterKeys | engine, feybon.js:2327/3530 | docs getFrontMatter |
 | docs/src/lib/deck-theme.ts:52 / 57 | deckThemeName / ownThemeName | effective / **declared** palette | whole deck | RX | Studio | resolve-palette |
 | tools/export-marp.js:148 | readTheme | palette | whole deck | RX + FMK | export-marp | — |
 | docs/src/components/studio/theme-register.ts:143 / 159 / 119 / 69 | ownValue / registerValue / deckScalar / presetOf | declared vs effective of any register; the theme | whole deck | span + scalar rule + theme table | deck panel, typography | front-matter-key |
@@ -265,7 +265,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 #### Front-matter keys in general, and the other registers
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/core/front-matter-key.js:267 / 279 / 326 / 360 / 390 | ownFrontMatterValue / frontMatterValue / topLevelRegisterValue / topLevelFrontMatterValue / frontMatterName | declared, effective, top-level, bare name | front matter | FMK | lib, lattice.js | docs getFrontMatter |
+| lib/core/front-matter-key.js:267 / 279 / 326 / 360 / 390 | ownFrontMatterValue / frontMatterValue / topLevelRegisterValue / topLevelFrontMatterValue / frontMatterName | declared, effective, top-level, bare name | front matter | FMK | lib, feybon.js | docs getFrontMatter |
 | lib/core/front-matter-keys.mjs:490 | frontMatterKeys | the key lines | front matter | PEG grammar | parseFrontMatter | — |
 | lib/core/front-matter-line.mjs:11; glossary-auto.mjs:49 | frontMatterLine; readFrontMatterScalar | one key's line; a flat scalar (mirrors) | front matter | RX | resolve-pace, glossary, venue | front-matter-key |
 | docs/src/lib/front-matter.ts:166 / 196 / 229 | getFrontMatter / getFrontMatterName / frontMatterKeySpan | raw value, name, span | whole deck | its own parser | most Studio panels | front-matter-key (CJS, not importable there) |
@@ -274,22 +274,22 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | docs/src/components/studio/typography.ts:29 | deckTypography | the type set | deck | registerValue | panel | — |
 | lib/core/resolve-split.mjs:52 / 74; lint-core.js:7498 | readFrontMatterSplit / resolveSplitMode; splitsOnHeadings | split mode | deck | RX (lint: any `split: rule` line wins, not the last) | buildDeckIndex, engine; lint | each other |
 | lib/core/resolve-motion.mjs:46 / 94 / 109; motion-sheet.ts:189 | deckMotionScalars / deckPlaysMotion / sourceHasSlideOptIn; deckMotionOf | motion keys; plays; a slide opts in | deck | RX | export, Studio | each other |
-| docs/src/components/studio/export/images-override.js:38; deck-export.js:2331/2337; lattice.js:2402/2406 | deckPolicyOf; deckFontSetting / deckImageSetting; IMAGE_SETTING / FONT_SETTING | image and font policy | deck | RX + FMK | Studio export; CLI export | four readers, plus lint:11508/11528 |
-| lattice.js:1261 | (lfm block) | an LFM version the CLI reads | deck | FMK + readLfmVersion | CLI refusal | lfm-version.js:59, lint findLfmVersion |
+| docs/src/components/studio/export/images-override.js:38; deck-export.js:2331/2337; feybon.js:2402/2406 | deckPolicyOf; deckFontSetting / deckImageSetting; IMAGE_SETTING / FONT_SETTING | image and font policy | deck | RX + FMK | Studio export; CLI export | four readers, plus lint:11508/11528 |
+| feybon.js:1261 | (lfm block) | an LFM version the CLI reads | deck | FMK + readLfmVersion | CLI refusal | lfm-version.js:59, lint findLfmVersion |
 | docs/src/components/studio/export-options.ts:48 / 54 | slidesStep / deckSteps | does any slide step | deck | MS | ImageSetOptionsPanel:101 | — |
 | docs/src/playground/debug-overlay.js:68 | deckDebugOn | debug on | deck | RX | overlay | — |
 | docs/src/lib/front-matter.ts:519 | parseFinishOverride | the finish-override map | deck | its own parser | StudioShell:3231 | — |
 | lib/core/resolve-agenda.js:46 | agendaSettings | `agenda:` | front matter | FMK | agenda-autofill | — |
 | tools/census-pagination-marks.mjs:97 (approx) | population | pagination on | file | RX over the whole file | census | lib/runtime/index.js:2542 |
-| lib/core/resolve-narration.mjs:279; lattice.js:3531; docs/src/components/studio/studio-language.ts:89 | frontMatterLang; deckLang; deckOutputLang | `lang:` (`ai-lang` first in the Studio) | deck | RX / FMK | share-export, Present, mastro-agent; export | each other |
+| lib/core/resolve-narration.mjs:279; feybon.js:3531; docs/src/components/studio/studio-language.ts:89 | frontMatterLang; deckLang; deckOutputLang | `lang:` (`ai-lang` first in the Studio) | deck | RX / FMK | share-export, Present, mastro-agent; export | each other |
 | lib/core/resolve-pace.mjs:106 / 83; lint-core.js:10085 | paceLine / frontMatterPace; findUnknownPace | `pace:` | deck | RX (a parity test pins the two) | narration, Present; lint | each other |
 
 #### Title
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
 | docs/src/components/studio/studio-store.ts:166 / 185 | resolveTitle / titleFromSource | `title:`, else the first heading | deck | span + scanFirstHeading:94 | StudioShell:2563 | the rows below |
-| lattice.js:3540 | deckTitle | `title:`, else the first h1–h3 of the first **shown** slide | deck | parseFrontMatter + RX | `<title>`, PDF, manifest | lattice.js:2328 |
-| lattice.js:2328 | (`.lattice` title) | `title:`, else the first h1–h3 of the whole deck, hidden slides counted | deck | parseFrontMatter + RX | `.lattice` writer | **disagrees with :3540** |
+| feybon.js:3540 | deckTitle | `title:`, else the first h1–h3 of the first **shown** slide | deck | parseFrontMatter + RX | `<title>`, PDF, manifest | feybon.js:2328 |
+| feybon.js:2328 | (`.feybon` title) | `title:`, else the first h1–h3 of the whole deck, hidden slides counted | deck | parseFrontMatter + RX | `.feybon` writer | **disagrees with :3540** |
 | docs/src/playground/galleries.mjs:178 | deckTitle | `title:`, else the first `# ` | deck | RX | gallery index | — |
 | docs/src/lib/deck-lint.ts:239 | slideTitle | a slide's first heading | one slide | RX | Read stop, mastro-agent | present-sections:33, rehearsal:84, motion-sheet:122, review-core:78 (`##` only), review-core:178 |
 
@@ -310,7 +310,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/authoring/lint-core.js:9660 | agendaLintPlan | agenda slides without a list; divider count | deck | MS + RX | findAgendaIssues | agenda-autofill |
 | lib/core/agenda-autofill.js:74 / 171 / 163 | readDeck / autoAgendaPlan / sectionsOf | per slide: divider, agenda, hidden, heading; sections | deck | **MD-IT `md.parse(body)` per call** | fillAutoAgenda | lint agendaLintPlan |
 | docs/src/playground/single-slide-render.ts:818 | deckDerivedFactsFor | expander, carried records, divider count, auto agenda, auto glossary | deck | RX probes | needsDeckContext | — |
-| lib/core/resolve-bookends.mjs:139 / 223 | resolveBookends / withoutRedundantBookends | greeting and closing lines; a slide that already thanks | deck | RX | lattice.js:7587, ltt-deck:156 | coach closing regex |
+| lib/core/resolve-bookends.mjs:139 / 223 | resolveBookends / withoutRedundantBookends | greeting and closing lines; a slide that already thanks | deck | RX | feybon.js:7587, ltt-deck:156 | coach closing regex |
 | docs/src/components/studio/present-sections.ts:22 / 61 | isSectionBoundary / sectionsFromSlides | section starts (dark divider only, before 2026-12-18; every divider since, §8 q2 correction) and names | slides | readMetaField | Present rail | agenda-autofill and lint count `divider light` too |
 | lib/diagnostics/slice-equivalence-core.mjs:448 / 582 | dividerDerivation / deckSectionFor | divider flags; a slide's section | deck | RX, one-entry memo | single-slide-render | progress.transform (DOM) |
 | lib/transformers/topic-track.js:320; lib/core/section-index.js:106; lib/forms/tile/progress/progress.transform.js:84/132 | withSectionEyebrowHtml; applyToHtml; railWanted / dotPlan | sections and names | rendered HTML | DOM | engine | the source readers above |
@@ -318,17 +318,17 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 #### Hidden slides
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/diagnostics/slice-equivalence-core.mjs:405 | slideSourceHidden | is this slide hidden | one slide | MD-IT parse per call when the text contains `hide` | share-export, PresentOverlay (twice per slide), SlideRail (cached), PrintOptionsPanel, hide-ops, lattice.js:3537, fit-grace:264 | agenda-autofill tokensHide, lint hideOfComment |
+| lib/diagnostics/slice-equivalence-core.mjs:405 | slideSourceHidden | is this slide hidden | one slide | MD-IT parse per call when the text contains `hide` | share-export, PresentOverlay (twice per slide), SlideRail (cached), PrintOptionsPanel, hide-ops, feybon.js:3537, fit-grace:264 | agenda-autofill tokensHide, lint hideOfComment |
 | lib/diagnostics/slice-equivalence-core.mjs:413 | everySlideHidden | are all slides hidden | deck | callerChunks | CLI and Marp export refusal | — |
 | docs/src/components/studio/share-export.ts:222 | hiddenAuthoredSlides | indexes of hidden slides | deck | splitSlideChunks + slideSourceHidden | Share | — |
 | docs/src/components/studio/deck-ops.ts:352 | isHiddenAt | is page s hidden | deck + index | buildDeckIndex per call unless handed one (the model under it is memoized) | strip, map | — |
-| lib/core/hidden-slides.mjs:36 / 52 | isHiddenSection / withoutHiddenSlides | the hidden mark | rendered HTML | DOM | section-index, topic-track, lattice.js | — |
+| lib/core/hidden-slides.mjs:36 / 52 | isHiddenSection / withoutHiddenSlides | the hidden mark | rendered HTML | DOM | section-index, topic-track, feybon.js | — |
 
 #### Lens tags and the registry
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
 | lib/core/lens-carrier.mjs:19 | recordLensCarrier.read | a slide's lens tokens | one slide | readMetaField | lente-host.ts:16 | lente commentLensCarrier |
-| docs/src/lib/lente/tags.ts:114 / 59 / 82 | commentLensCarrier / findDirectiveComment / allDirectiveBodies | old `_lens:` / `_class:` comment bodies | one slide | RX + fenceRanges:28 | Lente's default (Lattice replaces it) | recordLensCarrier |
+| docs/src/lib/lente/tags.ts:114 / 59 / 82 | commentLensCarrier / findDirectiveComment / allDirectiveBodies | old `_lens:` / `_class:` comment bodies | one slide | RX + fenceRanges:28 | Lente's default (Feybon replaces it) | recordLensCarrier |
 | docs/src/lib/lente/tags.ts:128 / 148 | parseSlideTags / taggedLensIds | include and exclude tokens; lenses tagged | slides | the carrier | memberOf, StudioShell | — |
 | docs/src/lib/lente/project.ts:12 / 30 / 42 / 74 | memberOf / lensPairs / lensIndices / lensEligibility | which slides a lens holds; approved and eligible | slides + registry | parseSlideTags | StudioShell:2303, LensesPanel, PresentOverlay | — |
 | docs/src/lib/lente/registry.ts:148 | parseLensRegistry | the `lenses:` registry | front matter | RX line parser | StudioShell:2292/2343/2359 | — |
@@ -337,23 +337,23 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 #### Notes, media, fences, panes, terms
 | Where | Function | Question | Input | How | Callers | Also answered by |
 |---|---|---|---|---|---|---|
-| lib/authoring/notes-core.js:1046 / 1035 / 1015 / 995 | extractSlideNotes / SayLines / Descriptions / Handouts | each slide's note, say line, alt, handout | rendered sections | DOM comment scan | lattice.js:3076, share-export:1606, PrintOptionsPanel:368 | slide-notes.ts:24 (source) |
+| lib/authoring/notes-core.js:1046 / 1035 / 1015 / 995 | extractSlideNotes / SayLines / Descriptions / Handouts | each slide's note, say line, alt, handout | rendered sections | DOM comment scan | feybon.js:3076, share-export:1606, PrintOptionsPanel:368 | slide-notes.ts:24 (source) |
 | docs/src/components/studio/slide-notes.ts:24 | getSlideNote | a slide's named note | one slide | comment scan + readNote | SlideContext | notes-core |
-| lib/authoring/lint-core.js:984 / 1011 | findPlainCommentNotes / findMalformedNotes | plain or malformed notes | deck | comment walk | lint, lattice.js:3056 | — |
-| lib/export/deck-assets.js:73 / 141 | assetRefs / assetNamesIn | `asset:` references | deck | RX (its own fence and `---` rules) / indexOf | lint-deck:254; lattice.js:2324 | media-urls.ts:268 (**same name**), asset-refs.ts:155, StudioShell:3278 |
+| lib/authoring/lint-core.js:984 / 1011 | findPlainCommentNotes / findMalformedNotes | plain or malformed notes | deck | comment walk | lint, feybon.js:3056 | — |
+| lib/export/deck-assets.js:73 / 141 | assetRefs / assetNamesIn | `asset:` references | deck | RX (its own fence and `---` rules) / indexOf | lint-deck:254; feybon.js:2324 | media-urls.ts:268 (**same name**), asset-refs.ts:155, StudioShell:3278 |
 | lib/authoring/lint-core.js:9105 / 4809 | findWebImages / slideHasPicture | web images; a picture on a slide | deck / slide | MD-IT / RX | lint | web-images.ts:45 |
 | docs/src/components/studio/web-images.ts:45; lib/cli/gallery-gate.js:37 | deckWebImages; galleryRemoteRefs | web image origins; remote references | deck | **a full engine render per call** | WebImagesNotice; gallery gate | lint findWebImages |
 | lib/export/marp-bundle.js:51; lib/core/reference-targets.js:17 | hasPictures; referenceTargets | any picture; link targets | deck | indexOf; RX | withImageMarkdown; gallery-gate | — |
 | lib/core/fence-languages.js:99 / 139 / 161 | scanFences / fenceLanguages / missingLanguages | fences, their languages, languages missing | deck | RX | engine:237, fence-catalog:201 | plugin-fences, lint codeFences |
 | lib/core/plugin-fences.mjs:56 / 104 / 125 | pluginFences / fencesOfPlugin / foldedFenceLines | a plugin's fences | deck | **MD-IT parse per call** | host-bake:249, gallery-gate.ts:64 | — |
-| lib/plugins/drawn-probe.mjs:71; math/math.syntax.mjs:164–217 | sourceHasDrawnFence; hasDisplayMath / … / sourceHasMath | a drawn fence; math | slide / deck | RX | slide-thumb, PrintOptionsPanel; math detect | lattice.js:3309 (DOM) |
-| lib/authoring/lint-core.js:2581 / 9428 / 9480 | codeFences / findLatticeplotFences / findShellFenceTags | code fences per slide | slide / deck | RX | lint | scanFences |
+| lib/plugins/drawn-probe.mjs:71; math/math.syntax.mjs:164–217 | sourceHasDrawnFence; hasDisplayMath / … / sourceHasMath | a drawn fence; math | slide / deck | RX | slide-thumb, PrintOptionsPanel; math detect | feybon.js:3309 (DOM) |
+| lib/authoring/lint-core.js:2581 / 9428 / 9480 | codeFences / findFeybonplotFences / findShellFenceTags | code fences per slide | slide / deck | RX | lint | scanFences |
 | docs/src/lib/lente/tags.ts:28 | fenceRanges | fenced line ranges | slide | RX | findDirectiveComment | lib/core/fence-ranges.mjs:30 |
 | lib/core/pane-spec.js:183; docs/src/components/studio/pane-probe.ts:20 | mayHavePanes; mayHavePaneSlides | might any slide have panes | text | RX over-match | review-core, engine; StudioShell:1999 | each other |
-| lib/core/meta-door.mjs:409 / 385; docs/src/components/studio/pane-pages.ts:113; docs/src/lib/deck-lint.ts:141 | hasPaneMarker / parsePaneMarker; paneMarkerLayouts; paneMarkerLines | a pane marker; pane layouts; marker lines | comment / deck / slide | record reader / line scan | deck-plugins, StudioShell:2014, slideClass | lattice.js paneLayouts (DOM) |
-| lib/diagnostics/slice-equivalence-core.mjs:285; lib/core/pane-css.js:235/242/211 | needsPaneMap; paneClasses / paneLayouts / hasPanes | does the map need pane counts; panes that rendered | deck; HTML | RX; DOM | positionIsTrustworthy; lattice.js:2851 | — |
+| lib/core/meta-door.mjs:409 / 385; docs/src/components/studio/pane-pages.ts:113; docs/src/lib/deck-lint.ts:141 | hasPaneMarker / parsePaneMarker; paneMarkerLayouts; paneMarkerLines | a pane marker; pane layouts; marker lines | comment / deck / slide | record reader / line scan | deck-plugins, StudioShell:2014, slideClass | feybon.js paneLayouts (DOM) |
+| lib/diagnostics/slice-equivalence-core.mjs:285; lib/core/pane-css.js:235/242/211 | needsPaneMap; paneClasses / paneLayouts / hasPanes | does the map need pane counts; panes that rendered | deck; HTML | RX; DOM | positionIsTrustworthy; feybon.js:2851 | — |
 | lib/core/resolve-narration.mjs:252 / 260 / 243 | termEntries / termsSpokenMap / termsIssues | the `terms:` registry | deck | RX block parser | glossary, lint, StudioShell:3367, PresentOverlay:1168, share-export:1611, mastro-agent:693 | — |
-| lib/core/glossary-auto.mjs:73 / 84 / 170 / 196 | resolveGlossaryMode / glossaryEntries / glossaryPages / appendAutoGlossary | `glossary: auto`; terms; pages | deck | readFrontMatterScalar + termEntries | lattice.js:2379/2384, share-export:1111 | single-slide-render probe (whole deck, unscoped) |
+| lib/core/glossary-auto.mjs:73 / 84 / 170 / 196 | resolveGlossaryMode / glossaryEntries / glossaryPages / appendAutoGlossary | `glossary: auto`; terms; pages | deck | readFrontMatterScalar + termEntries | feybon.js:2379/2384, share-export:1111 | single-slide-render probe (whole deck, unscoped) |
 | tools/lint-deck.js:80 | narrationText | spoken text, for acronyms | deck | RX strip | lib/cli/lint-deck.js:287/319 | — |
 
 #### Facts read back from a rendered document
@@ -432,7 +432,7 @@ Two identical slides share one **own** entry, rightly; their **resolved** entrie
 | `records` | own | each record's **raw text**, as written | same | the comment text |
 | `component`, `variant`, `modifiers`, `role` | resolved | the effective layout after `carry` and the deck's `class:`; the class words split by the catalog | same | the record, `inputs(u)`, the context, the layout catalog |
 | `hidden` | resolved | the hide mark | n/a | the record |
-| `lens` | resolved | the lens tags | n/a | Lattice's lens carrier |
+| `lens` | resolved | the lens tags | n/a | Feybon's lens carrier |
 | `plugins` | resolved | the plugins its content needs | same | the plugin registry |
 | `tokens` | resolved | the style tokens it will carry (the `scanDocument` shape) | same | `lib/core/style-markdown-scan.mjs` |
 
@@ -487,7 +487,7 @@ say plainly what they do not know.
    `{ retired: true, use: '<new name>' }` where it cannot. (This settles the trio's point that the first draft's rules 1 and 2
    contradicted each other: no name survives a change of meaning.)
 
-   **Amended 2026-12-21 (owner, via the command center): the rule binds from the first PUBLISHED catalog.** Before Lattice
+   **Amended 2026-12-21 (owner, via the command center): the rule binds from the first PUBLISHED catalog.** Before Feybon
    publishes catalog 1, a name may still change meaning once, with its lock row re-baselined, never by weakening the gate.
    The one use so far: the vocabulary rename (`2026-12-16-vocabulary-rename.md` §6.3) gave `deck.theme` the deck's whole
    look (`theme:`) and moved the palette it used to answer to the new `deck.palette`. Both stay `since: 1`, the catalog
@@ -509,7 +509,7 @@ say plainly what they do not know.
 6. **Version pinning.** `facts.get(name, { version: N })` answers as catalog `N` defines the name, and refuses a version this
    Lente does not have, in plain words, the way `slide-facts.mjs`'s `factsRefusal` refuses a package's declared version
    (`lib/core/code-shape.mjs:147`).
-7. **`lattice facts --json` is versioned.** Its output names `catalog` and `catalogHash`. Every released version's output on a
+7. **`feybon facts --json` is versioned.** Its output names `catalog` and `catalogHash`. Every released version's output on a
    fixed set of decks is kept as a fixture (`test/fixtures/facts/<version>/`), and every later build must reproduce every
    answer whose name both versions know.
 
@@ -548,9 +548,9 @@ name the lockfile lacks (add it, with the version bump). It is the "names are pe
 ## 4. One API, in the host
 
 **Where it lives.** The catalog, the versions, the answer states and `watch` live in **`lib/core/deck-facts.mjs`**, a sibling
-of the Lattice adapter `lib/core/lente-host.mjs`, imported by the CLI and the Studio alike (HARD RULE #1). Lente's immutable
+of the Feybon adapter `lib/core/lente-host.mjs`, imported by the CLI and the Studio alike (HARD RULE #1). Lente's immutable
 core gains only what the adapter needs to compute facts correctly: `inputs(u)`, `context(text)` and `Change.context.changed`
-(see "What it builds on"). Lente's core stays free of Lattice and of Fuoco (`checkLenteBoundary`).
+(see "What it builds on"). Lente's core stays free of Feybon and of Fuoco (`checkLenteBoundary`).
 
 ```ts
 // lib/core/deck-facts.mjs — one object per open deck, beside the host's one writer (2026-12-11 §2.2)
@@ -583,12 +583,12 @@ field: the writer calls `advance()` after each `type()` or `apply()`, and that r
 - **Render answers** stay until the next render, flagged `stale: true` after an edit (§2.4); the flag flipping is a move.
 - **Not on the typing path**: `cssModules` (68 ms at 1,000 slides, §6) cannot be watched with `typing: true`; a watcher of it
   is called on the host's idle or save signal, not per keystroke.
-- **Hosts.** The Studio (a "this deck needs the chart styles" note, a closing-slide check), `lattice facts --watch deck.md`
+- **Hosts.** The Studio (a "this deck needs the chart styles" note, a closing-slide check), `feybon facts --watch deck.md`
   (a line per move), and an MCP server's resource subscription (use-case layer §6).
 
 ## 5. The CSS path
 
-**Exact, where a deck leaves the Studio.** `lattice css deck.md [--lens id]` renders the deck (for a lens, the materialized
+**Exact, where a deck leaves the Studio.** `feybon css deck.md [--lens id]` renders the deck (for a lens, the materialized
 lens, 2026-12-11 §5) and prunes the sheet with the existing exact per-file prune, `lib/export/player-prune.js`, which the HTML
 player already ships. No new matcher: the render decides. **UNVERIFIED:** whether the pruned output carries a non-default
 palette's sheet; F5's first proof checks it.
@@ -608,7 +608,7 @@ finds a miss, never a sheet smaller than the render needs. The trio reproduced f
 **The floor.** On 2026-12-01 the always-needed floor was 335 KB of a 1,213 KB sheet, two thirds of it three modules the scan
 matched on every deck (2026-12-01 §3.4); slice 1 of that note (#3722) re-keyed them. **At `0cf9ce4` the floor is 42 modules,
 104 KB of the 1,242 KB sheet** (KiB, as 2026-12-01 counts: 106,302 and 1,271,700 bytes), plus 13 always-needed modules
-(44,565 bytes), from `buildLatticeIndex()` in `tools/style-needs-lattice.js`; the trio counted 11 always-needed modules at
+(44,565 bytes), from `buildFeybonIndex()` in `tools/style-needs-feybon.js`; the trio counted 11 always-needed modules at
 41 KB on its run, and F5 records the count at its own base. **First visit is not where it pays:** that note's slice 3 cleared
 the Studio's first slide 0.12 s sooner against a 0.30 s bar and slowed the first tap 0.59 s, so the runtime loader stays
 opt-in (2026-12-01 §7). The exact path pays where a deck leaves the Studio: a download, a shared player, a published lens.
@@ -727,10 +727,10 @@ The owner answered every reader disagreement on 2026-12-12 (§8), so F3 settles 
 |---|---|---|---|
 | F1 | **The catalog, the lockfile and the answer states**: `FactDef`, the five states, `catalog` and `catalogHash`, `deck.setting(key)` from the registries, version pinning | nothing (new) | a new settings key answers through `setting()` with no Lente code; removing a locked name fails `build:check`; an older catalog answers `{ unknown, catalog }`; `size: 8k-future` answers `unrecognized`; a pinned unknown version is refused |
 | F2 | **Own and resolved slide facts, deck facts from `context()`**, behind #4077's fixed hook | `slideClassDirectives` in `lib/core/class-directive-scan.mjs:109` (the unmemoized copy; lint keeps its memoized one until F3); `commentClassReader` in `docs/src/lib/lente/suggest.ts:21` (a removed syntax) | every own and resolved fact equals today's reader on the 440-deck corpus; the trio's `carry` repro answers `divider` on slides 2 and 3; one-slide recompute ≤ 0.2 ms p95 |
-| F3 | **Derived folds per lens, with `shown` and `written`** | `slideCount` in `docs/src/components/studio/ai/mastro-edits.js:339`; `countSlides` in `docs/src/components/studio/coach/coach-core.ts:145`; `slideWords` in `docs/src/components/studio/mastro-agent.ts:147` and `wordsOf` in `docs/src/components/studio/present/rehearsal.js:77` (to the linter's one counter); and, by the owner's answers (§8): the `.lattice` title rule at `lattice.js:2328` (to the first shown slide, as `:3540`); `divider light` counted as a section opener in `lib/core/agenda-autofill.js:163` and `lib/authoring/lint-core.js:9679`; empty slides dropped by `parseSlides` in `docs/src/components/studio/present/rehearsal.js:68`; the first-match `class:` reads in `tools/chart-authoring-census.mjs:125` and `tools/style-needs-audit.mjs:95`, and lint's any-line `splitsOnHeadings` (`lint-core.js:7498`) | each fold equals today's answer where today's readers agree; per-lens folds hold only members; `shown` and `written` differ exactly by the hidden slides |
+| F3 | **Derived folds per lens, with `shown` and `written`** | `slideCount` in `docs/src/components/studio/ai/mastro-edits.js:339`; `countSlides` in `docs/src/components/studio/coach/coach-core.ts:145`; `slideWords` in `docs/src/components/studio/mastro-agent.ts:147` and `wordsOf` in `docs/src/components/studio/present/rehearsal.js:77` (to the linter's one counter); and, by the owner's answers (§8): the `.feybon` title rule at `feybon.js:2328` (to the first shown slide, as `:3540`); `divider light` counted as a section opener in `lib/core/agenda-autofill.js:163` and `lib/authoring/lint-core.js:9679`; empty slides dropped by `parseSlides` in `docs/src/components/studio/present/rehearsal.js:68`; the first-match `class:` reads in `tools/chart-authoring-census.mjs:125` and `tools/style-needs-audit.mjs:95`, and lint's any-line `splitsOnHeadings` (`lint-core.js:7498`) | each fold equals today's answer where today's readers agree; per-lens folds hold only members; `shown` and `written` differ exactly by the hidden slides |
 | F4 | **The host API and `watch()`** with §4.1's semantics | `slideCount`'s 64-entry memo in `docs/src/components/studio/studio-store.ts:267` (the deck chips read `slides.shown`) | fires only on a move; once per revision; baseline not delivered; a re-entrant edit queued in order; a deleted lens moves to `absent`; no work for an unwatched name; `type()` gate held |
-| F5 | **The CSS path**: `lattice css [--lens]` (render, then `player-prune`); `cssModules` as a fail-closed estimate with the four fold fixes | `warm`'s own class-word scan in `docs/src/lib/style-loader.ts:319` (the estimate replaces it) | the pruned sheet renders every corpus deck pixel-identical to the full sheet; the theme-sheet question answered; estimate misses counted against the render's scan on the 296 audit decks; `cssModules` ≤ 120 ms at 1,000 slides. `--lens` lands once S9's `materialize` is on `main` (a merged dependency, not a session's) |
-| F6 | **`lattice facts --json` and its fixtures** | nothing (new) | output names `catalog` and `catalogHash`; a fixture per released version; a later build passes every fixture |
+| F5 | **The CSS path**: `feybon css [--lens]` (render, then `player-prune`); `cssModules` as a fail-closed estimate with the four fold fixes | `warm`'s own class-word scan in `docs/src/lib/style-loader.ts:319` (the estimate replaces it) | the pruned sheet renders every corpus deck pixel-identical to the full sheet; the theme-sheet question answered; estimate misses counted against the render's scan on the 296 audit decks; `cssModules` ≤ 120 ms at 1,000 slides. `--lens` lands once S9's `materialize` is on `main` (a merged dependency, not a session's) |
+| F6 | **`feybon facts --json` and its fixtures** | nothing (new) | output names `catalog` and `catalogHash`; a fixture per released version; a later build passes every fixture |
 
 ### 7.1 As built (2026-12-14, PR #4141)
 
@@ -749,15 +749,15 @@ from the table above, and why:
 - **`slide.role` is not built**: §2.2 names it without a meaning. Adding it is additive (§3 rule 2).
 - **F6 was built before F5**: its CLI is deck-facts' second consumer, which the structure check's `lib/core`
   single-consumer ceiling asks a new file to have.
-- **`lattice css` renders through the plain `.html` export** (its per-file prune and computed-style gate), so it needs no
+- **`feybon css` renders through the plain `.html` export** (its per-file prune and computed-style gate), so it needs no
   matcher of its own. The non-default palette question (§5): answered yes; the palette's tokens are in the pruned sheet.
   Measured: 114 slides of 14 sampled decks render pixel-identical with the pruned sheet.
 - **Kept, not deleted:** the Studio's deck-chip count (`studio-store.ts`), on the startup path, where deck-facts would ship
   every reader; it already reads Lente's pages. The style loader's `warm` hint: the estimate needs a module's tags too
   (the chart module wants the `svg` the engine draws), so it would stop prefetching charts.
-- **After PR #4137 merged** (2026-12-15), in the files it held: `lattice facts` and `lattice css` are dispatched from
-  `lattice.js`, and `css --lens` renders one approved lens; Lente's `commentClassReader` is gone, so
-  `suggestMembership` takes its class reader as a required argument; the `.lattice` title reads the first shown slide
+- **After PR #4137 merged** (2026-12-15), in the files it held: `feybon facts` and `feybon css` are dispatched from
+  `feybon.js`, and `css --lens` renders one approved lens; Lente's `commentClassReader` is gone, so
+  `suggestMembership` takes its class reader as a required argument; the `.feybon` title reads the first shown slide
   (`firstShownHeading`, one function for both titles); lint reads `split:` through the engine's `resolveSplitMode`. `slideClassDirectives` is not deleted: four callers
   (lint's review, scorecard and bare-row-pill, and the CLI's fit-grace) read it, and moving them onto the linter would load
   the whole linter for one mapping. Instead the two copies became one: `classDirectivesOf(scan)` in
@@ -797,12 +797,12 @@ of the open deck, never at first paint. Plan and measurements: PR #4491's plan c
   unknown; decks saved meanwhile flush once it is in. The load is about 29 KB gzip, plus a 35 KB chunk shared with
   `esm/lint.js`. The lint worker loads that chunk in its own thread, so the page fetches it again, once, after the
   first save.
-- **The record**, `lattice-studio-facts-<deckId>`: a name table `n` (each layout and class word once), then per slide
+- **The record**, `feybon-studio-facts-<deckId>`: a name table `n` (each layout and class word once), then per slide
   `[layout, variant, modifiers, unrecognized, hidden, panes]` and per pane `[layout, variant, modifiers, unrecognized,
   classWords]` as indexes into `n`, empty tails dropped; `c`, the `components` fold; `i`, each image source the shown
   slides use, once (the `media` fold, images only). getting-started is 875 B; a 100-slide gallery deck is 1,929 B, about
   a fifth of the same facts as plain JSON.
-- **The index**, `lattice-studio-facts-index`: the catalog it was classified under, one name table across decks and, per deck, `[of, layouts, words,
+- **The index**, `feybon-studio-facts-index`: the catalog it was classified under, one name table across decks and, per deck, `[of, layouts, words,
   unread?]` over shown slides. `of` is the fingerprint the record describes. A deck's answer counts only while `of`
   equals the list mirror's `[4]`, the fingerprint of its current text, so text from another tab or the vault reads
   unknown until the deck is opened and saved here. `unread` marks a word no catalog knows, so "does it use X" answers
@@ -831,13 +831,13 @@ deck's h1), a different thing from a **slide's title** (its first heading, §2.2
 
 | # | Question | Options | Recommendation | Owner's answer |
 |---|---|---|---|---|
-| 1 | **Deck title with hidden slides.** `lattice.js:3540` takes the first heading of the first **shown** slide; `lattice.js:2328` takes the first heading anywhere, hidden slides included. Which is the deck's title? | A. First shown slide. B. First slide, hidden or not | **A**: a reader never sees a hidden slide, so its heading should not name the deck | **A** |
+| 1 | **Deck title with hidden slides.** `feybon.js:3540` takes the first heading of the first **shown** slide; `feybon.js:2328` takes the first heading anywhere, hidden slides included. Which is the deck's title? | A. First shown slide. B. First slide, hidden or not | **A**: a reader never sees a hidden slide, so its heading should not name the deck | **A** |
 | 2 | **Does `divider light` open a section?** `present-sections.ts:22` says no; `agenda-autofill.js:163` and `lint-core.js:9679` count it | A. No (only dark dividers). B. Yes | **A**: `divider.docs.md` calls `light` "a narrower re-focus within a section", and the state-machine note already chose it (2026-12-11 §2.1) | **A** |
 | 3 | **Empty slides.** `splitSlides` drops only a blank first chunk; `parseSlides` drops every empty slide; the kernel renders them | A. Count what the engine renders. B. Drop empties | **A**: the count should match the PDF | **A** |
 | 4 | **The front matter's `class:` when repeated.** Most readers take the last line; `chart-authoring-census.mjs:125` and `style-needs-audit.mjs:95` take the first, and lint's `splitsOnHeadings` lets any `split: rule` line win | A. The last line wins everywhere, as the engine reads it. B. Leave the tools | **A**: one rule; the tools are wrong today | **A** |
 | 5 | **A slide whose only heading is h3 to h6.** `slide-facts.mjs` gives it no title (h1 or h2 only); S6's `title-missing` treats any heading as a title | A. Any heading is a title (S6). B. h1 or h2 only (`slide-facts`) | **A**, and `slide-facts.mjs` follows at its next version: a `### Findings` slide is titled to a reader | **A** |
 | 6 | **Where do F1 to F6 go?** | A. A 7th PR on session B, one more card checker (13 agents). B. Fold them into PR 5 | **A**: PR 5 is Fuoco's renames and the outliner glue; a facts PR reviews on its own | **A** |
-| 7 | **Does `lattice css` ship?** | A. Yes, exact, as a download (CLI and the Studio's export). B. Also as a live loader. C. Not yet | **A**: §5's measurements say a live first-visit cut does not pay today; an exact download does | **A** |
+| 7 | **Does `feybon css` ship?** | A. Yes, exact, as a download (CLI and the Studio's export). B. Also as a live loader. C. Not yet | **A**: §5's measurements say a live first-visit cut does not pay today; an exact download does | **A** |
 | 8 | **Approve this design?** | A. Yes, build §7 after the slices already planned. B. Yes, after 1.0. C. Revise | **A**: none of it changes exported bytes; S1's hook is already built | **A** |
 
 **Correction to question 2, 2026-12-18: a `divider light` opens a section.** Answer A above is withdrawn. The owner held
@@ -945,7 +945,7 @@ import { frontMatterBlockOf, splitSlideChunks } from '../../lib/core/slide-bound
 import { scanMarkdown } from '../../lib/core/style-markdown-scan.mjs';
 import { neededModules } from '../../lib/core/style-needs-scan.mjs';
 const require = createRequire(import.meta.url);
-const ix = require('../../tools/style-needs-lattice.js').buildLatticeIndex();
+const ix = require('../../tools/style-needs-feybon.js').buildFeybonIndex();
 const src = readFileSync('test/integration/baseline-decks/gallery.md', 'utf8');
 const fm = frontMatterBlockOf(src);
 const chunks = splitSlideChunks(src.slice(fm.length)).chunks.map((c) => c.trim()).filter(Boolean);

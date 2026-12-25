@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: A narrated deck can open with a spoken greeting and end with a spoken closing, set by two front-matter keys, `greeting:` and `closing:`. Each takes `true` or custom text with a `{greeting}` placeholder. The viewer's local clock picks "Good morning", "Good afternoon" or "Good evening". Each plays at most once per page load, in the Studio's Present view and in the exported Player. The Player cannot synthesize speech, so the Studio export records four greetings (three periods plus a neutral "Hello") and the Player picks one at playback, with video always taking the neutral one. The timing track carries a new top-level `bookends` section outside its one-segment-per-slide table, and the track stays at version 1.0. Lattice is pre-GA, so no older player needs to keep working.
+summary: A narrated deck can open with a spoken greeting and end with a spoken closing, set by two front-matter keys, `greeting:` and `closing:`. Each takes `true` or custom text with a `{greeting}` placeholder. The viewer's local clock picks "Good morning", "Good afternoon" or "Good evening". Each plays at most once per page load, in the Studio's Present view and in the exported Player. The Player cannot synthesize speech, so the Studio export records four greetings (three periods plus a neutral "Hello") and the Player picks one at playback, with video always taking the neutral one. The timing track carries a new top-level `bookends` section outside its one-segment-per-slide table, and the track stays at version 1.0. Feybon is pre-GA, so no older player needs to keep working.
 ---
 
 # Narration bookends: a spoken greeting and closing (2026-09-27)
@@ -85,7 +85,7 @@ Narration runs differently on each surface:
   the Studio's only narration transport. `ReadAloudOverlay.tsx` is a debug panel
   rendered inside it, and it plays nothing.
 - **Player (`lib/export/player-core.mjs`).** It replays MP3 clips and a timing track
-  (the Lattice Timing Track, LTT) that the Studio baked at export (`narration-bake.ts`
+  (the Feybon Timing Track, LTT) that the Studio baked at export (`narration-bake.ts`
   `bakeNarration`, called from `share-export.ts`, and then `narrationPayload`). Its CSP
   is `default-src 'none'` with `media-src data:`, so it has no network and no
   text-to-speech (TTS). It cannot produce "Good afternoon" on the viewer's machine.
@@ -97,7 +97,7 @@ Narration runs differently on each surface:
   export's own clips. **Rule: when `__lpRender` is set, the Player picks the `neutral`
   variant.** That is how video gets "Hello" without a clock.
 - **The command-line interface (CLI) records no audio.** `--player` calls
-  `buildPlayerHtml` without narration (`lattice-emulator.js` ~:4991), and
+  `buildPlayerHtml` without narration (`feybon-emulator.js` ~:4991), and
   `video-cli.mjs` says the CLI "has no speech engine". Only the Studio produces
   narration audio. The CLI's `--captions` `.vtt` output is the one CLI surface this
   touches.
@@ -130,7 +130,7 @@ So the track gains an optional top-level `bookends` object next to `segments`:
 }
 ```
 
-**No backward compatibility is needed.** Lattice has not reached general availability
+**No backward compatibility is needed.** Feybon has not reached general availability
 (GA), so no exported file in the wild has to keep playing. The owner confirmed this on
 2026-09-27. `bookends` is a first-class part of the track, not an optional add-on an
 old reader skips: `types.ts` declares it, `validateLtt` checks its cues, and every

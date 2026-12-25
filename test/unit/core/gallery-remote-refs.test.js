@@ -90,13 +90,13 @@ const FETCHES = {
   'a style: line hidden inside another key\'s block': '---\nnote: |\n  style: "section{color:red}"\n---\n\n# Sample\n',
   'a front-matter style: key with no URL at all': '---\nstyle: "section{color:red}"\n---\n\n# Sample\n',
   'an inline script (a render runs it; WebRTC escapes any proxy)': '<script>new RTCPeerConnection({iceServers:[{urls:"stun:leak.example.com:3478"}]})</script>',
-  // Only Lattice's own vendored builds may load by a relative path (followups.d/2336 item 14):
+  // Only Feybon's own vendored builds may load by a relative path (followups.d/2336 item 14):
   // in the Studio a relative path resolves against the Studio's origin, in the CLI the disk.
   'a relative script that is not a vendored build': '<script src="../helper.js"></script>',
   'a root-relative script (any same-origin chunk in the Studio)': '<script src="/_astro/client.js"></script>',
   'a vendored NAME behind a directory that is not dist/': '<script src="../../elsewhere/mermaid-v11-min.js"></script>',
   'an svg script with a relative href': '<svg><script href="helper.js"></script></svg>',
-  'a vendored name with a trailing no-break space (the browser keeps it)': '<script src="lattice-runtime.js\u00a0"></script>',
+  'a vendored name with a trailing no-break space (the browser keeps it)': '<script src="feybon-runtime.js\u00a0"></script>',
   'an inline script with a fetch': '<script>fetch("https://x.example.com/a")</script>',
   'a script with a data: source': '<script src="data:text/javascript,alert(1)"></script>',
   'an svg script with a data: href': '<svg><script href="data:text/javascript,window.PWN=1"></script></svg>',
@@ -140,10 +140,10 @@ const BENIGN = {
   'a mermaid label naming src/ and using R&D': '```mermaid\nflowchart LR\n  A["src/ main.js"] --> B["R&D"]\n```\n',
   'a front-matter key that ends in a scheme name (profile:)': '---\nprofile: teaching\n---\n\n# Hi\n',
   'an empty script loading a relative file (the diagram gallery does this)': '<script src="../mermaid-v11-min.js"></script>',
-  'the vendored runtime from dist/': '<script src="../dist/lattice-runtime.js"></script>',
-  'the vendored dagre build beside the deck': '<script src="lattice-dagre-min.js"></script>',
+  'the vendored runtime from dist/': '<script src="../dist/feybon-runtime.js"></script>',
+  'the vendored dagre build beside the deck': '<script src="feybon-dagre-min.js"></script>',
   'a gallery written against the pre-rename name (.min.js, before 2026-09-29)': '<script src="../mermaid-v11.min.js"></script>',
-  'shipped-style front matter': '---\nmarp: true\npalette: indaco\npagination: true\nheader: "Lattice · closing"\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# Hi\n',
+  'shipped-style front matter': '---\nmarp: true\npalette: indaco\npagination: true\nheader: "Feybon · closing"\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# Hi\n',
   'a plain mermaid diagram': '```mermaid\nflowchart LR\nA-->B\n```\n',
   'the video component with a video URL alone': '<!-- @meta{layout=video} -->\n\n## V\n\n`@video{"https://www.youtube.com/watch?v=aqz-KE-bpKQ"}`\n',
 };

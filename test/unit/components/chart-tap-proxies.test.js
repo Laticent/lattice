@@ -15,7 +15,7 @@ const { JSDOM } = require('jsdom');
 const chartFamily = require('../../../lib/transformers/chart-family');
 
 function render(cls, html) {
-  const dom = new JSDOM(`<!doctype html><body><div class="lattice"><section class="${cls}"><h2>S</h2>${html}</section></div></body>`);
+  const dom = new JSDOM(`<!doctype html><body><div class="feybon"><section class="${cls}"><h2>S</h2>${html}</section></div></body>`);
   const doc = dom.window.document;
   chartFamily.applyToDom(doc);
   return doc.querySelector('section');

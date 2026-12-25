@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 header: "Cover compositions"
-footer: "Lattice · cover compositions"
+footer: "Feybon · cover compositions"
 logo: sample:logo-acme-mark.svg
 ---
 

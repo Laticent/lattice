@@ -2,8 +2,8 @@
 status: shipped
 summary: >
   A shared BRAND SYSTEM for the spin-off sibling libraries (Vetrina, Cadenza, Lente, Suono, Anima),
-  locked against the LATTICE mark as the quality bar. Each library gets its own SVG mark + Fraunces
-  lockup that (1) shares the lattice family DNA — a 128 viewBox, precise geometry, a ringed center
+  locked against the FEYBON mark as the quality bar. Each library gets its own SVG mark + Fraunces
+  lockup that (1) shares the feybon family DNA — a 128 viewBox, precise geometry, a ringed center
   "hub" node with a pale halo, rounded caps, ONE palette, dark-mode-aware via an inline
   `@media(prefers-color-scheme)` swap, and the Fraunces wordmark — and (2) tells that library's OWN
   relevant story through the mark's metaphor. SUONO is the first one built to the bar and is the
@@ -23,17 +23,17 @@ companion:
 on it in the fan-out. Anima staged (WIP).
 
 > **Goal (the architect's words).** Craft a logo for each spin-off library on par in quality, craft,
-> and relevance with the Lattice mark, and *lock in* the first one — Suono — as the reference for
+> and relevance with the Feybon mark, and *lock in* the first one — Suono — as the reference for
 > "what great looks like" before we pivot to the rest.
 
-## The bar — what the Lattice mark establishes
+## The bar — what the Feybon mark establishes
 
-`docs/public/lattice-mark.svg` is a **crystal lattice**: a 45°-rotated bond grid with jewel-tone
+`docs/public/feybon-mark.svg` is a **crystal lattice**: a 45°-rotated bond grid with jewel-tone
 "atom" nodes, each ringed by a pale halo, a larger **ringed center node**, on the palette's categorical
 palette, dark-mode-aware via an inline `<style>` `@media` swap. It is a *literal name → precise
 geometry* mark: calm, exact, and meaningful. That is the bar. The system also ships a **min** variant
-(fewer, chunkier elements for favicon scale — `lattice-mark-min.svg`) and a **lockup** (mark + a
-Fraunces serif wordmark — `lattice-lockup.svg`).
+(fewer, chunkier elements for favicon scale — `feybon-mark-min.svg`) and a **lockup** (mark + a
+Fraunces serif wordmark — `feybon-lockup.svg`).
 
 ## The system — shared DNA + a per-library metaphor
 
@@ -41,7 +41,7 @@ Every sibling mark MUST share the family DNA, so the five read as one house:
 
 - **Canvas:** `viewBox="0 0 128 128"`, `fill="none"`.
 - **The hub:** a filled center **node** with a **pale halo** (the paper color) behind it and a faint
-  concentric **inner ring** — the direct echo of lattice's ringed center atom. This is the single
+  concentric **inner ring** — the direct echo of feybon's ringed center atom. This is the single
   strongest family tie; every sibling keeps it.
 - **Geometry:** precise, computed coordinates; `stroke-linecap="round"`; restraint over decoration.
 - **One palette, dark-mode-aware:** an inline `<style>` with an `@media(prefers-color-scheme:dark)`
@@ -50,12 +50,12 @@ Every sibling mark MUST share the family DNA, so the five read as one house:
   2026-10-28 relaxed that, see § Palette diversity.)
 - **Lockup:** mark + the wordmark in **Fraunces** (`font-family:Fraunces,'Cormorant Garamond',
   Georgia,serif`, size 70, weight 600, letter-spacing −1), mark scaled `0.9375` at `translate(4 4)`,
-  text baseline-centered — identical construction to `lattice-lockup.svg`.
+  text baseline-centered — identical construction to `feybon-lockup.svg`.
 - **Three assets per library:** `<name>-mark.svg` (full), `<name>-mark-min.svg` (favicon scale),
   `<name>-lockup.svg`.
 
 And every mark MUST earn its own **relevance** — the metaphor has to *be* the library, the way the
-lattice is a crystal lattice. Uniform DNA, five distinct stories.
+feybon is a crystal lattice. Uniform DNA, five distinct stories.
 
 ## Suono — the reference (built)
 
@@ -68,7 +68,7 @@ encodes exactly that:
 - **the centered gap at the base** = the **tuned breath** between phrases;
 - **the opacity falloff** from crown into the gap = amplitude fading to silence (the family's
   "halo depth", expressed as tonal gradient);
-- **the ringed hub** = the **owned WebAudio clock**, and the family tie to lattice's center atom.
+- **the ringed hub** = the **owned WebAudio clock**, and the family tie to feybon's center atom.
 
 **Locked palette** (one system with the `/suono` demo page):
 
@@ -146,7 +146,7 @@ stay byte-consistent in construction, remains a follow-up (not a blocker).
 ## Non-goals
 
 Not a full brand book (typography scales, spacing tokens, usage rules beyond the mark). Not touching
-the Lattice mark. Not building **Anima's** mark yet (WIP — it lands with its build). This doc locks
+the Feybon mark. Not building **Anima's** mark yet (WIP — it lands with its build). This doc locks
 the *system* + the *Suono reference*; the Lente/Vetrina/Cadenza marks were then built on it.
 
 ## Calco — the cast (built 2026-10-06)
@@ -224,7 +224,7 @@ Cadenza's (a difference in OKLab under the eye's threshold), the amber Suono, Ca
 Lente already share, and the owner judged the plum too close to Vetrina's rose. A garnet replacement
 was rejected for the same rose. So the hues were chosen by measurement: on the OKLCH hue wheel the
 siblings fill 32–87° (reds, oranges, ambers, golds), 149–190° (greens, teals), 236–310° (blues,
-indigo, purple, Lattice's own blue among them) and 358° (rose), which leaves two gaps, yellow-green and cerulean. Olive takes one, sea
+indigo, purple, Feybon's own blue among them) and 358° (rose), which leaves two gaps, yellow-green and cerulean. Olive takes one, sea
 glass the other. The nearest sibling color is now 0.086 away (Tavola's dark-mode green), and Mosaico is
 the only library whose live accent is cool.
 

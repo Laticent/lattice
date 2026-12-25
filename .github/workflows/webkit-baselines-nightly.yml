@@ -79,7 +79,7 @@ jobs:
           key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       # Root deps: `prepare` builds the uncommitted dist/ artifacts, among them
-      # dist/lattice.js, which the audit renders with.
+      # dist/feybon.js, which the audit renders with.
       - run: npm ci
       # puppeteer's postinstall swallows a failed download and exits 0; this step fails by name instead.
       - uses: ./.github/actions/puppeteer-chrome
@@ -117,8 +117,8 @@ jobs:
             echo "::error::puppeteer resolved $CHROME but nothing executable is there — the browser cache did not restore and npm ci did not download it."
             exit 1
           fi
-          if [ ! -f dist/lattice.js ]; then
-            echo "::error::dist/lattice.js is missing — npm ci's prepare step did not build it."
+          if [ ! -f dist/feybon.js ]; then
+            echo "::error::dist/feybon.js is missing — npm ci's prepare step did not build it."
             exit 1
           fi
           echo "path=$CHROME" >> "$GITHUB_OUTPUT"

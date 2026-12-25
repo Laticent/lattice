@@ -15,7 +15,7 @@ test('standing instructions persist to localStorage as you type', async ({ page 
 	const box = page.getByRole('textbox', { name: 'Standing instructions' });
 	await box.fill('Always lead with the number.');
 
-	await expect.poll(() => readStorage(page, 'lattice-studio-instructions')).toContain(
+	await expect.poll(() => readStorage(page, 'feybon-studio-instructions')).toContain(
 		'Always lead with the number.',
 	);
 });
@@ -37,11 +37,11 @@ test('Editing switches the placement-handle style and persists it', async ({ pag
 	// and assert the radio state plus the persisted setting.
 	await page.getByText('Precision', { exact: true }).click();
 	await expect(page.getByRole('radio', { name: /Precision/ })).toBeChecked();
-	await expect.poll(() => readStorage(page, 'lattice-studio-settings')).toContain('reticle');
+	await expect.poll(() => readStorage(page, 'feybon-studio-settings')).toContain('reticle');
 	// Switch back to familiar (knob).
 	await page.getByText('Familiar', { exact: true }).click();
 	await expect(page.getByRole('radio', { name: /Familiar/ })).toBeChecked();
-	await expect.poll(() => readStorage(page, 'lattice-studio-settings')).toContain('knob');
+	await expect.poll(() => readStorage(page, 'feybon-studio-settings')).toContain('knob');
 });
 
 /**
@@ -53,13 +53,13 @@ test('Editing switches the placement-handle style and persists it', async ({ pag
  *
  * The unit tier proves the fix with a mocked asset store. That is a proxy, and the defect lived
  * exactly where the proxy stands in: the store. This writes a genuinely unparseable record into
- * the real `lattice-workbench` database, takes a real backup through the real button, and opens
+ * the real `feybon-workbench` database, takes a real backup through the real button, and opens
  * the zip. Mutation-checked — dropping the unreadable lane fails this with `Received: 0`.
  */
 test('a scene this version cannot read still reaches a real backup', async ({ page }) => {
 	const wrote = await page.evaluate(async () => {
 		const db = await new Promise<IDBDatabase>((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});

@@ -40,7 +40,7 @@ capture:
 
 2. **No layout box → collapsed type.** Worse than blank: a `display:none` pane
    has no layout, so the section's `container-type:size` query container is `0`,
-   and Lattice's container-query typography (`cqi/cqh`) resolves to `0px`. Forcing
+   and Feybon's container-query typography (`cqi/cqh`) resolves to `0px`. Forcing
    `visibility:visible` alone fixes *blank* but a hidden pane still rasterizes
    **collapsed** slides (all text piled on one line) for any container-query deck —
    i.e. every real deck. Verified: a 4K deck reads `section 0×0 / font 0px` under

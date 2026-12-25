@@ -170,8 +170,8 @@ Scope: task to merge for one session, plus the operating mode. Read-only audit o
 - **Evidence:** 16 commits to the hook in about 3 weeks, and rule text full of dated owner quotes, so it is still moving. The doc is honest that it "catch[es] honest mistakes, not a hostile agent". Stop handling required live discovery (a draft does not dequeue; GraphQL is unreachable from cloud, so a workflow is needed).
 - **Verdict:** split.
   - **Head binding, human-only approval, push disarms, subagents never arm:** GREAT. Generic and small.
-  - **The natural-language grammar (hedges, "jk", "merger" typo, bare `all`):** CRUFT for a generic plugin. It is huge, fragile and owner-idiolect. `afk` is MIXED (a nice idea, but its exclusion list is Lattice-specific).
-- **Portability:** core GENERIC; grammar and `afk` lists LATTICE-ONLY.
+  - **The natural-language grammar (hedges, "jk", "merger" typo, bare `all`):** CRUFT for a generic plugin. It is huge, fragile and owner-idiolect. `afk` is MIXED (a nice idea, but its exclusion list is Feybon-specific).
+- **Portability:** core GENERIC; grammar and `afk` lists FEYBON-ONLY.
 - **Extractable core:** an agent never merges on its own judgment or on another agent's message. A merge approval is a human turn naming the PR, bound to the PR's head at that moment; any later push voids it. Subagents cannot merge. Route all merges through one tool that checks these and fails closed.
 - **Dependencies:** host auto-merge or a queue, a hook on merge tools, and session transcript access.
 
@@ -252,7 +252,7 @@ Scope: task to merge for one session, plus the operating mode. Read-only audit o
 
 ### 28. Commit and PR conventions, and the PR template
 - **What it is:** `area(scope): summary` (gated by a commit-msg hook) and a template with Problem, What changed, Tests, Performance and "Caveats / not verified". Lives in `.github/pull_request_template.md` and #13.
-- **Verdict:** GOOD. Standard. "Be honest about what was NOT verified" is the valuable line, and the Studio-e2e block is Lattice-only.
+- **Verdict:** GOOD. Standard. "Be honest about what was NOT verified" is the valuable line, and the Studio-e2e block is Feybon-only.
 - **Portability:** GENERIC.
 - **Extractable core:** a PR body states the problem, the change, what was run, and explicitly what was not verified.
 
@@ -279,14 +279,14 @@ Scope: task to merge for one session, plus the operating mode. Read-only audit o
 - **Verdict:** MIXED.
   - **The core trick is GREAT:** a claim by fast-forward push is a lock that needs no server.
   - **The surrounding protocol is heavy:** two named humans sharing one GitHub login, relayed owner words, rescue branches, and usage-percentage checkpoints. Most projects need only the core.
-- **Portability:** core GENERIC-WITH-ADAPTER (commit trailers); the rest LATTICE-ONLY.
+- **Portability:** core GENERIC-WITH-ADAPTER (commit trailers); the rest FEYBON-ONLY.
 - **Extractable core:** a branch has one pusher at a time. Claim it by pushing an empty commit with your session trailer without force; the fast-forward rule makes the race safe. Release explicitly in the handoff comment. No timeout frees a lock.
 
-### 33. Signatures (`LATTICE_ACTOR`, Picard and Kirk) and `.github/actors.json`
-- **Verdict:** LATTICE-ONLY. A workaround for two people sharing one GitHub login.
+### 33. Signatures (`FEYBON_ACTOR`, Picard and Kirk) and `.github/actors.json`
+- **Verdict:** FEYBON-ONLY. A workaround for two people sharing one GitHub login.
 
 ### 34. Merge queue facts and gotchas ("an ejection clears auto-merge silently", "`auto_merge.merge_method` lies", "drafting does not dequeue")
-- **Verdict:** GOOD as knowledge. These are generic GitHub merge-queue gotchas worth a page; the ruleset ids and values are LATTICE-ONLY.
+- **Verdict:** GOOD as knowledge. These are generic GitHub merge-queue gotchas worth a page; the ruleset ids and values are FEYBON-ONLY.
 
 ---
 

@@ -31,7 +31,7 @@ describe('lesson progress', () => {
 	});
 
 	it('survives storage that throws or holds junk', () => {
-		localStorage.setItem('lattice-studio-lessons-done', '{"not":"a list"}');
+		localStorage.setItem('feybon-studio-lessons-done', '{"not":"a list"}');
 		expect(doneLessons().size).toBe(0);
 		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
 			throw new Error('blocked');

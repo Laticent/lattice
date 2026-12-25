@@ -1,6 +1,6 @@
 // Drop a deck file anywhere on the Studio to open it (engineering/decisions/
 // 2026-10-05-reopenable-exports.md §6). A drop is a second way into the ONE import
-// funnel: the shell hands the file to the same `readDeckFile` → `openLatticeImport`
+// funnel: the shell hands the file to the same `readDeckFile` → `openFeybonImport`
 // path the deck switcher's Import deck… uses, so a dropped file meets the same sniffing,
 // size caps, package gates, refusals and toasts. Nothing here reads the file.
 //

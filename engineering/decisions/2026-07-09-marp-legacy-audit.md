@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Full-repo audit of Marp coupling beyond the sanctioned one-way export channel (lib/core/marp-bundle.js). Red team + Munger inversion + independent checker (8-agent adversarial pass, 100% of a 33-item sample confirmed) converge on one finding — the real, regenerative tax is engineering/workflow.md's "Two-renderer rule," which mandated every authoring transform be duplicated in lattice-runtime.js forever to keep the third-party marp-vscode preview (which runs raw marp-core, not our engine) looking right. Everything else is either a one-time inert cost, phantom/stale "marp-cli" references from before the P4 retirement, or canonical docs that disagreed with each other about what Lattice even is. §5(a) — demoting the Two-renderer rule to opt-in-and-sunsettable — DONE. §5(b) — whether to retire marp-vscode as a first-party-supported preview surface — DECIDED 2026-07-10: not retiring it, it works. §6's doc-framing rewrites, pipeline.md's rewrite, and the phantom-render-path test header sweep are DONE; only the legal.gallery.md false-parity-bullet fix remains open (deferred per HARD RULE #8 gallery isolation).
+summary: Full-repo audit of Marp coupling beyond the sanctioned one-way export channel (lib/core/marp-bundle.js). Red team + Munger inversion + independent checker (8-agent adversarial pass, 100% of a 33-item sample confirmed) converge on one finding — the real, regenerative tax is engineering/workflow.md's "Two-renderer rule," which mandated every authoring transform be duplicated in feybon-runtime.js forever to keep the third-party marp-vscode preview (which runs raw marp-core, not our engine) looking right. Everything else is either a one-time inert cost, phantom/stale "marp-cli" references from before the P4 retirement, or canonical docs that disagreed with each other about what Feybon even is. §5(a) — demoting the Two-renderer rule to opt-in-and-sunsettable — DONE. §5(b) — whether to retire marp-vscode as a first-party-supported preview surface — DECIDED 2026-07-10: not retiring it, it works. §6's doc-framing rewrites, pipeline.md's rewrite, and the phantom-render-path test header sweep are DONE; only the legal.gallery.md false-parity-bullet fix remains open (deferred per HARD RULE #8 gallery isolation).
 ---
 
 # Marp legacy audit — what's really left, and what to do about it
@@ -27,10 +27,10 @@ confirmed clean. It's **false on every broader reading**. Five things are true
 at once, all confirmed against the actual repo:
 
 1. **A third-party tool — the "Marp for VS Code" extension — runs raw
-   `marp-core` to preview `.md` decks, not Lattice's own engine**, and
+   `marp-core` to preview `.md` decks, not Feybon's own engine**, and
    `engineering/workflow.md`'s binding **"Two-renderer rule"** requires every
    authoring transform to be built *twice* — once for the owned engine, once
-   as a `lattice-runtime.js` DOM mirror — forever, specifically to keep that
+   as a `feybon-runtime.js` DOM mirror — forever, specifically to keep that
    third-party preview looking right. This is the one **regenerative** cost:
    it manufactures a new duplicate-path finding on every future feature by
    written policy, not by accident. (~800 lines of `lib/runtime/index.js`,
@@ -52,12 +52,12 @@ at once, all confirmed against the actual repo:
    opening line, a test helper named `makeMarp()` that has zero Marp
    dependency — reinforces the wrong mental model at zero functional cost to
    fix.
-5. **Six canonical docs disagree with each other** about what Lattice
+5. **Six canonical docs disagree with each other** about what Feybon
    fundamentally *is*: `marp-independence.md` ("fully externalized"),
    `architecture.md` ("Why Marp emulation, not Marp itself"), `cascade.md`
    (documents live `!important` rules whose *stated purpose* is defeating
    Marp's scaffold — directly contradicting `marp-independence.md`'s own "no
-   fighting marp's `!important` scaffold" line), the LFM spec ("Lattice is a
+   fighting marp's `!important` scaffold" line), the LFM spec ("Feybon is a
    Marp-based engine"), `design/theming.md` (Marp-first "anatomy of a
    palette"), and `engineering/pipeline.md` (~400 lines of stale pre-engine
    marp-cli bootstrap instructions). A reader gets a different story
@@ -87,7 +87,7 @@ from noise:
   registry/transform kernels' own "Consumers:" lists show has exactly **two**
   real consumers, never marp-cli) and surfaced 7 findings the discovery pass
   missed (folded into §4 below).
-- **Munger inversion**, asked "how would we guarantee Lattice stays shackled
+- **Munger inversion**, asked "how would we guarantee Feybon stays shackled
   to Marp forever?", identified the Two-renderer rule as the single
   structural, regenerative cause — see §3 — and steelmanned keeping
   marp-vscode support (a free, ubiquitous, zero-build preview loop authors
@@ -120,7 +120,7 @@ wants the complete list rather than this note's synthesis.
 this audit:
 
 > Any authoring transform must land in the shared kernels so every render
-> path stays in step… 1. the owned `lib/engine`… 2. `lattice-runtime.js` (the
+> path stays in step… 1. the owned `lib/engine`… 2. `feybon-runtime.js` (the
 > **vscode Marp preview** and the published-HTML runtime)… The owned engine
 > is canonical (the marp-parity gate was retired in P4; **Marp is no longer a
 > render path**).
@@ -134,7 +134,7 @@ this is why:
   deck-wide `class:`/`finish:`/`mode:`/`logo:`/`form:` propagation — work the
   owned engine's markdown-it plugins already do at render time — purely
   because marp-vscode "has no `markdown.marp.engine` setting… never runs
-  Lattice's plugins" (`engineering/gotchas.md`).
+  Feybon's plugins" (`engineering/gotchas.md`).
 - The whole Form/Tile default-composition system, chart-family's structural
   HTML transforms, masthead-lift, below-note, pill-tag, and meta/progress/
   watermark-tile each carry **two independently-tested kernels** — an
@@ -241,7 +241,7 @@ the independent checker, both zero-hit). These are pure honesty fixes:
   output of a layout gallery deck, not just source.
 - `docs/src/playground/drawing-board-export.js` — a dead `engineLabel()`
   branch still returns `'marp-core'` for a `meta.engine` value
-  (`PG.engine`/`window.LatticePlayground.engine`) that is never set anywhere
+  (`PG.engine`/`window.FeybonPlayground.engine`) that is never set anywhere
   in the codebase — unreachable code dressed as a live dual-engine choice.
 - `tools/build-playground.js` — attributes the playground bundle's size to
   "marp-core pulls in markdown-it + KaTeX"; the playground no longer bundles
@@ -254,7 +254,7 @@ the independent checker, both zero-hit). These are pure honesty fixes:
   file was renamed and no longer imports marp-core at all); another
   references "the marp-cli render hook," a hook that no longer exists.
 - `test/unit/parsing/markdown-it-plugins.test.js` — the shared test helper
-  that builds a markdown-it instance on Lattice's **owned** pipeline, with
+  that builds a markdown-it instance on Feybon's **owned** pipeline, with
   zero Marp dependency, is still named `makeMarp()`.
 
 ## §4 — Fixed in this PR
@@ -266,7 +266,7 @@ QUALITY BAR's export sign-off. Fixed directly:
 - 16 of the 17 phantom-reference items in §3 (all except
   `legal.gallery.md` — see below).
 - `package.json` — description/keywords de-emphasized from "A Marp-based
-  slide deck system" to describe Lattice as its own engine (Marp export kept
+  slide deck system" to describe Feybon as its own engine (Marp export kept
   as a named capability, not the framing).
 - `AGENTS.md` — opening line no longer calls a deck "a Marp Markdown file."
 - `engineering/capabilities.md` — `emulator:build` description no longer
@@ -287,7 +287,7 @@ in its own pass, not folded into an unrelated audit PR. Logged in §6.
 it isn't silently dropped):
 
 - `engineering/architecture.md`'s "Why Marp emulation, not Marp itself"
-  framing, the LFM spec's "Lattice is a Marp-based engine" line,
+  framing, the LFM spec's "Feybon is a Marp-based engine" line,
   `design/theming.md` and `design/design-system.md`'s Marp-first framing of
   the theme/directive vocabulary, `engineering/cascade.md`'s contradiction of
   `marp-independence.md`'s `!important`-scaffold claim, and
@@ -302,7 +302,7 @@ it isn't silently dropped):
 (The Two-renderer rule policy itself, listed here as unfixed in the original
 version of this section, was decided and shipped a few hours later in the
 same day — §5(a). It's no longer in this "not fixed" list because it *was*
-fixed, just not in the original PR. The *existing* `lattice-runtime.js`
+fixed, just not in the original PR. The *existing* `feybon-runtime.js`
 mirrors it produced (§1's file list) are still untouched; sunsetting any of
 them individually is still §5(b) territory or its own case-by-case
 follow-up.)
@@ -323,7 +323,7 @@ separate, explicit merge authorization before it actually lands, same as any
 other PR; nothing here short-circuits that gate. Rewrote the Two-renderer
 rule (`engineering/workflow.md`) from "every transform MUST land in both
 kernels, no removal path" to "ships against `lib/engine` by default; a
-`lattice-runtime.js` DOM mirror is opt-in, added only when an author actually
+`feybon-runtime.js` DOM mirror is opt-in, added only when an author actually
 needs a feature to look right mid-draft in VS Code, and every mirror added
 from 2026-07-09 forward carries a comment naming its sunset condition."
 Existing mirrors stay (no rewrite of `lib/runtime`); new features stop
@@ -351,7 +351,7 @@ see the merge-gate note above).
 **(b) Retire marp-vscode as a first-party-supported preview surface** —
 **decided against, 2026-07-10.** Explicit call: "5b is off the table for
 now since it works." marp-vscode stays a first-party-supported preview
-surface; `lattice-runtime.js` keeps chasing transform-by-transform parity
+surface; `feybon-runtime.js` keeps chasing transform-by-transform parity
 where an author opts in under (a)'s policy. This was the bigger cut under
 consideration — pointing authors at the docs-site Studio/Playground instead
 and letting the runtime mirror degrade to best-effort — and it's explicitly
@@ -382,15 +382,15 @@ readiness is worth assessing.
 </details>
 
 **A floor on (b), regardless of which way it eventually goes:** manually
-wiring `dist/lattice-runtime.js` + `dist/lattice.css` + a registered palette +
+wiring `dist/feybon-runtime.js` + `dist/feybon.css` + a registered palette +
 correct front matter into VS Code's Marp extension (or any Marp tool) must
 keep working — this is the README.md "Embed in a browser" contract, a
 supported path independent of whether new *authoring transforms* keep
 getting first-party runtime mirrors. "Retire marp-vscode as a
-first-party-supported preview surface" in (b) means Lattice stops chasing
+first-party-supported preview surface" in (b) means Feybon stops chasing
 transform-by-transform parity for every new feature going forward (the
 Two-renderer rule's opt-in default, §5(a)) — it does **not** mean pulling
-`lattice-runtime.js`/`lattice.css` out of `dist/`, breaking the manual embed
+`feybon-runtime.js`/`feybon.css` out of `dist/`, breaking the manual embed
 recipe, or making existing decks that rely on it stop rendering. Whatever
 (b) eventually decides, that floor doesn't move.
 
@@ -404,7 +404,7 @@ recipe, or making existing decks that rely on it stop rendering. Whatever
   overclaiming — left untouched. Real fixes: `architecture.md`'s opening
   section reframed from "Why Marp emulation, not Marp itself" to "Why the
   owned engine, not a Marp CLI wrapper" (plus two smaller factual
-  corrections in the same file); the LFM spec's "Lattice is a Marp-based
+  corrections in the same file); the LFM spec's "Feybon is a Marp-based
   engine" corrected to name the native re-implementation, and its
   "locks them to marp-core with a parity test" corrected to state plainly
   it's hardcoded expected outputs, not a live comparison. `cascade.md`'s
@@ -422,7 +422,7 @@ recipe, or making existing decks that rely on it stop rendering. Whatever
   instead of duplicating them.
 - §5(a) is done; **§5(b) decided 2026-07-10 — NOT retiring marp-vscode** (see
   §5's update). Since the preview stays first-party-supported, there is no
-  forcing function to sunset any existing `lattice-runtime.js` mirror —
+  forcing function to sunset any existing `feybon-runtime.js` mirror —
   closing this as no-op rather than carrying it as open backlog. Revisit
   only if a specific mirror is found to be dead weight on its own merits,
   not as a consequence of this decision.

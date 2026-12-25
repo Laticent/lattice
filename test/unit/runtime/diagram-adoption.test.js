@@ -2,7 +2,7 @@
  * Unit: an edit to a diagram's SOURCE holds the diagram already on screen.
  *
  * THE BUG THIS PINS. The Studio's typing hot path replaces a whole `<section>`
- * (`patchSections` → `lattice.replaceChild`), which destroys the rendered `<svg>`.
+ * (`patchSections` → `feybon.replaceChild`), which destroys the rendered `<svg>`.
  * When the keystroke landed inside the ```mermaid fence the source is new, so the
  * SVG cache has nothing to hand back and the slot is EMPTY until the debounced
  * `mermaid.render` lands — measured on the built Studio at 10–11 painted frames,
@@ -106,27 +106,27 @@ function observerCallbackSrc() {
  * that has just arrived and been tagged `pending` beside an empty target.
  */
 const rendered = (source, svgId) =>
-  `<pre data-lattice-hydrate="mermaid" data-lattice-settle="rendered"><code class="language-mermaid-source">${source}</code></pre>` +
+  `<pre data-feybon-hydrate="mermaid" data-feybon-settle="rendered"><code class="language-mermaid-source">${source}</code></pre>` +
   `<div class="mermaid" aria-hidden="true"><svg id="${svgId}"></svg></div>`;
 const pending = (source) =>
-  `<pre data-lattice-hydrate="mermaid" data-lattice-settle="pending"><code class="language-mermaid-source">${source}</code></pre>` +
+  `<pre data-feybon-hydrate="mermaid" data-feybon-settle="pending"><code class="language-mermaid-source">${source}</code></pre>` +
   `<div class="mermaid" aria-hidden="true"></div>`;
 
 /** A `replaceChild` MutationRecord, shaped the way the observer receives one. */
-function swap(dom, latticeSel, incomingHtml) {
+function swap(dom, feybonSel, incomingHtml) {
   const doc = dom.window.document;
-  const lattice = doc.querySelector(latticeSel);
-  const old = lattice.firstElementChild;
+  const feybon = doc.querySelector(feybonSel);
+  const old = feybon.firstElementChild;
   const holder = doc.createElement('div');
   holder.innerHTML = incomingHtml;
   const fresh = holder.firstElementChild;
-  lattice.replaceChild(fresh, old);
+  feybon.replaceChild(fresh, old);
   return [{ addedNodes: [fresh], removedNodes: [old] }];
 }
 
-// The host stamps `.lattice` before every patch; `in-place` is what licenses a hold.
+// The host stamps `.feybon` before every patch; `in-place` is what licenses a hold.
 // `swap` overrides it for the arms that check the gate itself.
-const deck = (sectionHtml, swap = 'in-place') => `<div class="lattice" data-lattice-swap="${swap}">${sectionHtml}</div>`;
+const deck = (sectionHtml, swap = 'in-place') => `<div class="feybon" data-feybon-swap="${swap}">${sectionHtml}</div>`;
 
 describe('adoptOutgoingDiagrams', () => {
   test('holds the outgoing SVG in the fence that replaced it, and keeps it pending', () => {
@@ -134,12 +134,12 @@ describe('adoptOutgoingDiagrams', () => {
     const incoming = `<section class="diagram">${pending('flowchart LR\n A-->Bx')}</section>`;
     const dom = new JSDOM(deck(outgoing));
     const { adoptOutgoingDiagrams } = liftAdoption(dom);
-    adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
 
     const doc = dom.window.document;
     assert.equal(doc.querySelector('.mermaid > svg')?.id, 'old-svg', 'the previous diagram must still be on screen');
     assert.equal(
-      doc.querySelector('pre').dataset.latticeSettle,
+      doc.querySelector('pre').dataset.feybonSettle,
       'pending',
       'the fence must stay pending — the held SVG is a placeholder, not an answer',
     );
@@ -149,7 +149,7 @@ describe('adoptOutgoingDiagrams', () => {
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n A-->B', 'old-svg')}</section>`;
     const incoming = `<section class="diagram">${pending('flowchart LR\n C-->D')}${pending('flowchart LR\n A-->B')}</section>`;
     const dom = new JSDOM(deck(outgoing));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(dom.window.document.querySelector('.mermaid > svg'), null, 'a shifted slot must not inherit another diagram’s ink');
   });
 
@@ -157,7 +157,7 @@ describe('adoptOutgoingDiagrams', () => {
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n A-->B', 'old-svg')}</section>`;
     const incoming = `<section class="diagram dark">${pending('flowchart LR\n A-->Bx')}</section>`;
     const dom = new JSDOM(deck(outgoing));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(dom.window.document.querySelector('.mermaid > svg'), null, 'a palette change must fall back to a render');
   });
 
@@ -169,10 +169,10 @@ describe('adoptOutgoingDiagrams', () => {
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n A-->B', 'old-svg')}</section>`;
     const incoming =
       `<section class="diagram">` +
-      `<pre data-lattice-hydrate="mermaid" data-lattice-settle="pending"><code class="language-mermaid-source">flowchart LR\n A-->Bx</code></pre>` +
+      `<pre data-feybon-hydrate="mermaid" data-feybon-settle="pending"><code class="language-mermaid-source">flowchart LR\n A-->Bx</code></pre>` +
       `<div class="mermaid" aria-hidden="true"><svg id="standing"></svg></div></section>`;
     const dom = new JSDOM(deck(outgoing));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     const inSlot = [...dom.window.document.querySelectorAll('.mermaid > svg')].map((n) => n.id);
     assert.deepEqual(inSlot, ['standing'], 'the SVG already in the slot wins, and nothing is stacked behind it');
   });
@@ -183,10 +183,10 @@ describe('adoptOutgoingDiagrams', () => {
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n A-->B', 'old-svg')}</section>`;
     const incoming =
       `<section class="diagram">` +
-      `<pre data-lattice-hydrate="mermaid" data-lattice-settle="hydrating"><code class="language-mermaid-source">flowchart LR\n A-->Bx</code></pre>` +
+      `<pre data-feybon-hydrate="mermaid" data-feybon-settle="hydrating"><code class="language-mermaid-source">flowchart LR\n A-->Bx</code></pre>` +
       `<div class="mermaid" aria-hidden="true"></div></section>`;
     const dom = new JSDOM(deck(outgoing));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(dom.window.document.querySelector('.mermaid > svg'), null);
   });
 
@@ -199,7 +199,7 @@ describe('adoptOutgoingDiagrams', () => {
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n  A[Input] --> B[Process]', 'slide-2-ink')}</section>`;
     const incoming = `<section class="diagram">${pending('flowchart LR\n  P[Plan] --> Q[Build]')}</section>`;
     const dom = new JSDOM(deck(outgoing, 'reflow'));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(
       dom.window.document.querySelector('.mermaid > svg'),
       null,
@@ -212,8 +212,8 @@ describe('adoptOutgoingDiagrams', () => {
     // the pre-2026-09-06 behavior, an empty slot for the length of a render.
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n  A --> B', 'old-svg')}</section>`;
     const incoming = `<section class="diagram">${pending('flowchart LR\n  A --> Bx')}</section>`;
-    const dom = new JSDOM(`<div class="lattice">${outgoing}</div>`);
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    const dom = new JSDOM(`<div class="feybon">${outgoing}</div>`);
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(dom.window.document.querySelector('.mermaid > svg'), null);
   });
 
@@ -226,7 +226,7 @@ describe('adoptOutgoingDiagrams', () => {
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n  A[Input] --> B[Process]', 'old-svg')}</section>`;
     const incoming = `<section class="diagram">${pending('pie title Share\n  "a" : 40\n  "b" : 60')}</section>`;
     const dom = new JSDOM(deck(outgoing));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(dom.window.document.querySelector('.mermaid > svg')?.id, 'old-svg');
   });
 
@@ -239,11 +239,11 @@ describe('adoptOutgoingDiagrams', () => {
     // now can, so what chains here is this fence's own last ink, on this slide.
     const outgoing =
       `<section class="diagram">` +
-      `<pre data-lattice-hydrate="mermaid" data-lattice-settle="pending"><code class="language-mermaid-source">flowchart LR\n  A --> B</code></pre>` +
+      `<pre data-feybon-hydrate="mermaid" data-feybon-settle="pending"><code class="language-mermaid-source">flowchart LR\n  A --> B</code></pre>` +
       `<div class="mermaid" aria-hidden="true"><svg id="held-earlier"></svg></div></section>`;
     const incoming = `<section class="diagram">${pending('flowchart LR\n  A --> Bx')}</section>`;
     const dom = new JSDOM(deck(outgoing));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(dom.window.document.querySelector('.mermaid > svg')?.id, 'held-earlier');
   });
 
@@ -257,8 +257,8 @@ describe('adoptOutgoingDiagrams', () => {
       const incoming = `<section class="diagram">${pending(`flowchart LR\n  A --> B${'x'.repeat(k)}`)}</section>`;
       // Every keystroke re-stamps: the host sets the attribute before each write, and the
       // observer now clears it after reading, so the chain is five separate declarations.
-      dom.window.document.querySelector('.lattice').setAttribute('data-lattice-swap', 'in-place');
-      adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+      dom.window.document.querySelector('.feybon').setAttribute('data-feybon-swap', 'in-place');
+      adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
       seen.push(dom.window.document.querySelector('.mermaid > svg')?.id ?? null);
     }
     assert.deepEqual(seen, ['ink-0', 'ink-0', 'ink-0', 'ink-0', 'ink-0']);
@@ -268,10 +268,10 @@ describe('adoptOutgoingDiagrams', () => {
     const dom = new JSDOM(deck(`<section class="diagram">${rendered('flowchart LR\n  A --> B', 'ink-0')}</section>`));
     const { adoptOutgoingDiagrams } = liftAdoption(dom);
     const doc = dom.window.document;
-    adoptOutgoingDiagrams(swap(dom, '.lattice', `<section class="diagram">${pending('flowchart LR\n  A --> Bx')}</section>`));
-    assert.equal(doc.querySelector('.lattice').hasAttribute('data-lattice-swap'), false, 'the stamp must not outlive the burst it described');
+    adoptOutgoingDiagrams(swap(dom, '.feybon', `<section class="diagram">${pending('flowchart LR\n  A --> Bx')}</section>`));
+    assert.equal(doc.querySelector('.feybon').hasAttribute('data-feybon-swap'), false, 'the stamp must not outlive the burst it described');
     // A second burst nobody stamped: the ink from the first must not travel again.
-    adoptOutgoingDiagrams(swap(dom, '.lattice', `<section class="diagram">${pending('flowchart LR\n  A --> By')}</section>`));
+    adoptOutgoingDiagrams(swap(dom, '.feybon', `<section class="diagram">${pending('flowchart LR\n  A --> By')}</section>`));
     assert.equal(doc.querySelector('.mermaid > svg'), null);
   });
 
@@ -281,10 +281,10 @@ describe('adoptOutgoingDiagrams', () => {
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n  A --> B', 'old-svg')}</section>`;
     const incoming =
       `<section class="diagram">` +
-      `<pre data-lattice-hydrate="mermaid" data-lattice-settle="pending"><code class="language-mermaid-source">flowchart LR\n  A --> Bx</code></pre>` +
+      `<pre data-feybon-hydrate="mermaid" data-feybon-settle="pending"><code class="language-mermaid-source">flowchart LR\n  A --> Bx</code></pre>` +
       `<div class="mermaid-error" role="status"></div></section>`;
     const dom = new JSDOM(deck(outgoing));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(dom.window.document.querySelector('svg'), null, 'nothing may be written beside a non-target sibling');
   });
 
@@ -296,31 +296,31 @@ describe('adoptOutgoingDiagrams', () => {
       `<section class="diagram">${rendered('flowchart LR\n B-->B2', 'ink-b')}</section>`;
     const dom = new JSDOM(deck(outgoing));
     const doc = dom.window.document;
-    const lattice = doc.querySelector('.lattice');
-    const removed = [...lattice.children];
+    const feybon = doc.querySelector('.feybon');
+    const removed = [...feybon.children];
     const holder = doc.createElement('div');
     holder.innerHTML = `<section class="diagram">${pending('flowchart LR\n B-->B3')}</section>`;
     const added = [...holder.children];
-    lattice.replaceChildren(...added);
+    feybon.replaceChildren(...added);
     liftAdoption(dom).adoptOutgoingDiagrams([{ addedNodes: added, removedNodes: removed }]);
     assert.equal(doc.querySelector('.mermaid > svg'), null, 'a reshaped filmstrip must not pair by position');
   });
 
   test('refuses a record whose added and removed node counts differ', () => {
-    // `patchSections` has a second branch — `lattice.innerHTML = next.join()` when a slide
+    // `patchSections` has a second branch — `feybon.innerHTML = next.join()` when a slide
     // is added or removed — whose ONE record spans the whole deck. Pairing flat across it
     // would let a fence inherit ink from a different slide whenever the fence counts
     // happened to agree.
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n A-->B', 'old-svg')}</section>`;
     const dom = new JSDOM(deck(outgoing));
     const doc = dom.window.document;
-    const lattice = doc.querySelector('.lattice');
-    const old = lattice.firstElementChild;
+    const feybon = doc.querySelector('.feybon');
+    const old = feybon.firstElementChild;
     const holder = doc.createElement('div');
     holder.innerHTML =
       `<section><h2>new</h2></section><section class="diagram">${pending('flowchart LR\n A-->Bx')}</section>`;
     const added = [...holder.children];
-    lattice.replaceChildren(...added);
+    feybon.replaceChildren(...added);
     liftAdoption(dom).adoptOutgoingDiagrams([{ addedNodes: added, removedNodes: [old] }]);
     assert.equal(doc.querySelector('.mermaid > svg'), null, 'a reshaped filmstrip must not pair by position');
   });
@@ -329,7 +329,7 @@ describe('adoptOutgoingDiagrams', () => {
     const outgoing = `<section class="diagram">${rendered('flowchart LR\n A-->B', 'old-svg')}</section>`;
     const incoming = `<section class="diagram">${rendered('flowchart LR\n A-->B', 'cache-svg')}</section>`;
     const dom = new JSDOM(deck(outgoing));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(dom.window.document.querySelector('.mermaid > svg')?.id, 'cache-svg', 'the cached SVG for THIS source wins');
   });
 
@@ -339,7 +339,7 @@ describe('adoptOutgoingDiagrams', () => {
     const incoming =
       `<section class="diagram">${pending('flowchart LR\n A-->Bx')}${pending('flowchart LR\n C-->D')}</section>`;
     const dom = new JSDOM(deck(outgoing));
-    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    liftAdoption(dom).adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     const svgs = [...dom.window.document.querySelectorAll('.mermaid')].map((d) => d.querySelector('svg')?.id ?? null);
     assert.deepEqual(svgs, ['first', null], 'the un-rendered second fence must not pull the first one’s ink into its slot');
   });
@@ -349,7 +349,7 @@ describe('adoptOutgoingDiagrams', () => {
     const incoming = `<section class="diagram">${pending('flowchart LR\n A-->Bx')}</section>`;
     const dom = new JSDOM(deck(outgoing));
     const { adoptOutgoingDiagrams } = liftAdoption(dom, { mermaid: { render: 'not a function' } });
-    adoptOutgoingDiagrams(swap(dom, '.lattice', incoming));
+    adoptOutgoingDiagrams(swap(dom, '.feybon', incoming));
     assert.equal(dom.window.document.querySelector('.mermaid > svg'), null);
   });
 });
@@ -389,7 +389,7 @@ function liftReset(reclaimedHas = false) {
 describe('resetFenceAfterFailure', () => {
   const inFlight = (svgId) =>
     `<section class="diagram">` +
-    `<pre data-lattice-hydrate="mermaid" data-lattice-settle="hydrating"><code class="language-mermaid-source">flowchart LR\n  A --> B</code></pre>` +
+    `<pre data-feybon-hydrate="mermaid" data-feybon-settle="hydrating"><code class="language-mermaid-source">flowchart LR\n  A --> B</code></pre>` +
     `<div class="mermaid" aria-hidden="true">${svgId ? `<svg id="${svgId}"></svg>` : ''}</div></section>`;
 
   test('drops HELD ink on the way back to pending', () => {
@@ -398,35 +398,35 @@ describe('resetFenceAfterFailure', () => {
     // that clears. Left in place, an intermittently-throwing Mermaid retries forever while the
     // slide keeps displaying a diagram built from source the author already changed, because
     // `mermaid.css` shows `.mermaid` for `pending` on a `section.diagram`.
-    const dom = new JSDOM(`<div class="lattice">${inFlight('held')}</div>`);
+    const dom = new JSDOM(`<div class="feybon">${inFlight('held')}</div>`);
     const preEl = dom.window.document.querySelector('pre');
     liftReset()(preEl);
-    assert.equal(preEl.dataset.latticeSettle, 'pending');
+    assert.equal(preEl.dataset.feybonSettle, 'pending');
     assert.equal(dom.window.document.querySelector('.mermaid > svg'), null, 'the held SVG must not survive the reset');
   });
 
   test('is a no-op for a fence that never held anything', () => {
-    const dom = new JSDOM(`<div class="lattice">${inFlight(null)}</div>`);
+    const dom = new JSDOM(`<div class="feybon">${inFlight(null)}</div>`);
     const preEl = dom.window.document.querySelector('pre');
     liftReset()(preEl);
-    assert.equal(preEl.dataset.latticeSettle, 'pending');
+    assert.equal(preEl.dataset.feybonSettle, 'pending');
     assert.equal(dom.window.document.querySelector('.mermaid').innerHTML, '');
   });
 
   test('returns a RECLAIMED fence to unavailable, not pending — #2108 semantics intact', () => {
     // A reclaim took this fence from the author; a failed pass must give it back, or they get
     // a blank where they had their source.
-    const dom = new JSDOM(`<div class="lattice">${inFlight('held')}</div>`);
+    const dom = new JSDOM(`<div class="feybon">${inFlight('held')}</div>`);
     const preEl = dom.window.document.querySelector('pre');
     liftReset(true)(preEl);
-    assert.equal(preEl.dataset.latticeSettle, 'unavailable');
+    assert.equal(preEl.dataset.feybonSettle, 'unavailable');
   });
 
   test('leaves a fence that is not `hydrating` alone', () => {
-    const dom = new JSDOM(`<div class="lattice">${rendered('flowchart LR\n  A --> B', 'done')}</div>`);
+    const dom = new JSDOM(`<div class="feybon">${rendered('flowchart LR\n  A --> B', 'done')}</div>`);
     const preEl = dom.window.document.querySelector('pre');
     liftReset()(preEl);
-    assert.equal(preEl.dataset.latticeSettle, 'rendered');
+    assert.equal(preEl.dataset.feybonSettle, 'rendered');
     assert.equal(dom.window.document.querySelector('.mermaid > svg')?.id, 'done', 'a rendered diagram is never cleared');
   });
 });

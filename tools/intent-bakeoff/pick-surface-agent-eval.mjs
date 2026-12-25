@@ -91,7 +91,7 @@
  *       Print the exact prompt, the tool policy and the planned spend. Spends nothing.
  *       This is the reviewable form — the whole experiment is visible without running it.
  *
- *   LATTICE_ALLOW_AGENT_SPEND=1 node tools/intent-bakeoff/pick-surface-agent-eval.mjs \
+ *   FEYBON_ALLOW_AGENT_SPEND=1 node tools/intent-bakeoff/pick-surface-agent-eval.mjs \
  *       [--briefs <file>] [--replicates 2] [--conditions pick,full] [--out <file>] [--json]
  *
  *   --briefs      pick-surface-briefs.json (default) | pick-surface-briefs-confusable.json
@@ -500,7 +500,7 @@ for (const key of WANTED) {
 // wearing component-gen-eval.mjs's opt-in shape because it is the one this repo already
 // reads as "this costs money".
 const surfaceKb = (c) => Math.round(readFileSync(join(ROOT, c.surface)).length / 1024);
-if (DRY_RUN || process.env.LATTICE_ALLOW_AGENT_SPEND !== '1') {
+if (DRY_RUN || process.env.FEYBON_ALLOW_AGENT_SPEND !== '1') {
   console.error([
     `pick-surface-agent-eval — planned run (nothing spawned yet)`,
     ``,
@@ -516,7 +516,7 @@ if (DRY_RUN || process.env.LATTICE_ALLOW_AGENT_SPEND !== '1') {
       `    ${condition.key}${String.fromCharCode(64 + replicate)}  ${condition.surface}  (${surfaceKb(condition)} KB)`),
     ``,
     `  This SPENDS Claude tokens — each agent reads its whole surface, and the`,
-    `  full-catalog condition reads ~${surfaceKb(CONDITIONS.full)} KB. Re-run with LATTICE_ALLOW_AGENT_SPEND=1.`,
+    `  full-catalog condition reads ~${surfaceKb(CONDITIONS.full)} KB. Re-run with FEYBON_ALLOW_AGENT_SPEND=1.`,
     `  Validate small first: --conditions pick --replicates 1.`,
     ``,
     `  Prompt sent to every agent (identical but for the filename):`,

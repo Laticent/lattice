@@ -18,7 +18,7 @@ test('@smoke a status notice draws a pill with its message', async ({ page }) =>
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
 	await expect(pill(page, 'New deck created')).toBeVisible();
 	// Drawn, so not logged: the opt-in reaches the page.
-	expect(await page.evaluate(() => '__latticeNotices' in window)).toBe(false);
+	expect(await page.evaluate(() => '__feybonNotices' in window)).toBe(false);
 });
 
 test('@smoke an action notice draws its button, and a click on it runs the action', async ({ page }) => {
@@ -54,7 +54,7 @@ test('@smoke a sticky notice stays until its close button is pressed', async ({ 
 	await page.addInitScript(() => {
 		const setItem = Storage.prototype.setItem;
 		Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
-			if (key.startsWith('lattice-studio-src-')) throw new DOMException('quota', 'QuotaExceededError');
+			if (key.startsWith('feybon-studio-src-')) throw new DOMException('quota', 'QuotaExceededError');
 			return setItem.call(this, key, value);
 		};
 	});
@@ -102,7 +102,7 @@ test('@smoke @webkit-phone an action notice takes a tap over an open modal sheet
 		const w = window as unknown as { __pressed: number };
 		w.__pressed = 0;
 		const detail = { message: 'deck.pdf is ready', opts: { label: 'Save', onClick: () => w.__pressed++ } };
-		window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }));
+		window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail }));
 	});
 	const save = pill(page, 'deck.pdf is ready').getByRole('button', { name: 'Save', exact: true });
 	await expect(save).toBeVisible();

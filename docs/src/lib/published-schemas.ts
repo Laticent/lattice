@@ -1,4 +1,4 @@
-// Every JSON Schema Lattice publishes, by the path its `$id` names under https://lattice.style/schemas/,
+// Every JSON Schema Feybon publishes, by the path its `$id` names under https://lattice.style/schemas/,
 // mapped to the repo file that holds it. One origin for every `$id` (#3776): a validator that fetches a
 // schema by its id finds the file, because src/pages/schemas/[...name].ts serves each entry here.
 // published-schemas.test.ts holds this map, the files and their `$id`s to each other.

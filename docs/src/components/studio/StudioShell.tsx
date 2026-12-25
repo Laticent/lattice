@@ -121,9 +121,11 @@ import type { EditorChange, EditorHandle } from './Editor';
 import { EmptyDeckStart } from './EmptyDeckStart';
 import type { CompletionVocab } from './editor-complete';
 import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
+import { FeybonMark } from './FeybonMark';
 import { finishSelectGroups, finishSwatchFor, type SavedFinishMenuEntry } from './FinishPicker';
 import { FocusedPreview } from './FocusedPreview';
 import type { FoundrySeed } from './Foundry';
+import type { FeybonImport } from './feybon-file';
 import { activeFinish } from './finish-catalog';
 import { coerceRecipe, generateSwatch as finishSwatch, generateFinishCss, mergeFinishOverride } from './finish-generate';
 import { deleteStudioFinish, listStudioFinishes, type StudioFinish } from './finish-library';
@@ -137,9 +139,7 @@ import { CardBackingControl } from './image-card-backing';
 import { IMAGE_CARD_DEFAULT_LABEL, IMAGE_CARD_ROWS, imageCardOptionLabel } from './image-card-rows';
 import { isIOSLike } from './ios-like';
 import { LANG_AUTO, LanguageSelect } from './LanguageSelect';
-import { LatticeMark } from './LatticeMark';
 import type { TagChange } from './LensesPanel';
-import type { LatticeImport } from './lattice-file';
 import { lazyPanel, PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
 import { ARCHETYPES as LENS_ARCHETYPES } from './lens-archetypes';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
@@ -279,7 +279,7 @@ const WelcomeCard = React.lazy(() => import('./WelcomeCard').then((m) => ({ defa
 const FindBar = React.lazy(() => import('./FindBar'));
 const LayoutMenuHost = React.lazy(() => import('./LayoutMenu').then((m) => ({ default: m.LayoutMenuHost })));
 const ClipNotice = React.lazy(() => import('./ClipNotice').then((m) => ({ default: m.ClipNotice })));
-// The review of an edit made outside Lattice (Drive sync, §6.4): loaded only behind the Drive flag.
+// The review of an edit made outside Feybon (Drive sync, §6.4): loaded only behind the Drive flag.
 const OutsideReviewHost = React.lazy(() => import('./OutsideReview'));
 // The slide map is loaded when the reader first turns it on (the eager bundle is budgeted).
 const StudioMap = React.lazy(() => import('./StudioMap'));
@@ -676,7 +676,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Filo's text, the shell's `source` and the editor's trailing emissions tell which of the two writers put it back.
 	// Nothing in the app reads it.
 	React.useEffect(() => {
-		(window as { __latticeFiloProbe?: () => unknown }).__latticeFiloProbe = () => ({
+		(window as { __feybonFiloProbe?: () => unknown }).__feybonFiloProbe = () => ({
 			filo: filo.active?.text ?? null,
 			source: sourceRef.current,
 			echoes: editorEchoesRef.current.length,
@@ -869,8 +869,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			const d = (e as CustomEvent<{ message: string; description?: string }>).detail;
 			if (d?.message) notify(d.message, { description: d.description, duration: 8_000 });
 		};
-		window.addEventListener('lattice:voice-notice', onGone);
-		return () => window.removeEventListener('lattice:voice-notice', onGone);
+		window.addEventListener('feybon:voice-notice', onGone);
+		return () => window.removeEventListener('feybon:voice-notice', onGone);
 	}, []);
 	// A retired model (rule 1): healed to a newer version of its own family, or stopped. Either way
 	// the author is told what changed, or what to do; nothing moves to another family unannounced.
@@ -893,8 +893,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			}
 		};
 		// lib/model-retired.js MODEL_RETIRED_EVENT, named as a string so this shell does not pull that module onto the boot path.
-		window.addEventListener('lattice:model-retired', onRetired);
-		return () => window.removeEventListener('lattice:model-retired', onRetired);
+		window.addEventListener('feybon:model-retired', onRetired);
+		return () => window.removeEventListener('feybon:model-retired', onRetired);
 	}, []);
 	// The fill (2026-11-08-studio-ai-routes-ux.md rule 1): a selection that is Not set is filled from
 	// a connection, and the author is told what was filled. Run once at startup, so an author who
@@ -1583,7 +1583,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	undoRef.current = undo;
 	const [palette, setPalette] = React.useState(() => {
 		try {
-			return localStorage.getItem('lattice-studio-palette') || DEFAULT_PALETTE;
+			return localStorage.getItem('feybon-studio-palette') || DEFAULT_PALETTE;
 		} catch {
 			return DEFAULT_PALETTE;
 		}
@@ -1605,13 +1605,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const mapEver = useEverTrue(mapOn);
 	React.useEffect(() => {
 		try {
-			if (localStorage.getItem('lattice-studio-map') === '1') setMapOn(true);
+			if (localStorage.getItem('feybon-studio-map') === '1') setMapOn(true);
 		} catch {}
 	}, []);
 	const toggleMap = React.useCallback(() => {
 		setMapOn((on) => {
 			try {
-				localStorage.setItem('lattice-studio-map', on ? '0' : '1');
+				localStorage.setItem('feybon-studio-map', on ? '0' : '1');
 			} catch {}
 			return !on;
 		});
@@ -1961,7 +1961,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			() => { if (live) setCodeStamp(codePackagesStamp()); },
 			// The door's chunk did not load (offline before it was ever fetched, or a renamed chunk):
 			// no package runs, and the next Library change tries again.
-			(e) => console.warn('lattice: the code-package door did not load', e),
+			(e) => console.warn('feybon: the code-package door did not load', e),
 		);
 		return () => { live = false; };
 	}, [localLayouts]);
@@ -1975,7 +1975,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		let live = true;
 		setPlugins(localPlugins.map((p) => ({ name: p.name, fence: p.fence, code: p.code, ...(p.placeholder ? { placeholder: p.placeholder } : {}), ...(p.kinds?.length ? { kinds: p.kinds } : {}), ...(p.returns !== undefined ? { returns: p.returns } : {}), ...(p.css ? { css: p.css } : {}) }))).then(
 			() => { if (live) setCodeStamp(codePackagesStamp()); },
-			(e) => console.warn('lattice: the plugin door did not load', e),
+			(e) => console.warn('feybon: the plugin door did not load', e),
 		);
 		return () => { live = false; };
 	}, [localPlugins]);
@@ -2017,7 +2017,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Behind the Drive flag (lib/drive-auth/account-store.ts DRIVE_FLAG_KEY), read once: the outside-edit review mounts.
 	const [driveOn] = React.useState(() => {
 		try {
-			return localStorage.getItem('lattice:drive') === 'on';
+			return localStorage.getItem('feybon:drive') === 'on';
 		} catch {
 			return false; // storage blocked: no Drive either
 		}
@@ -2039,7 +2039,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			}),
 		[],
 	);
-	// Lattice's sample art, for `sample:` inside an image reference: the names the site stages beside the files
+	// Feybon's sample art, for `sample:` inside an image reference: the names the site stages beside the files
 	// (docs/scripts/sync-playground-assets.mjs writes samples/index.json), fetched on first use and kept. A failed
 	// fetch is not kept, so the next menu tries again.
 	const samplesListRef = React.useRef<Promise<string[]> | null>(null);
@@ -2065,7 +2065,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [savedFinishes, setSavedFinishes] = React.useState<StudioFinish[]>([]);
 	// A live session's Library records, as the host shared them (themes, finish recipes, component
 	// names), held in memory for the session only (2026-10-20-live-uniform-experience.md §5.2). They
-	// join what this browser RENDERS; exports and the `.lattice` file keep this browser's own Library.
+	// join what this browser RENDERS; exports and the `.feybon` file keep this browser's own Library.
 	const [sessionRecords, setSessionRecords] = React.useState<LiveRecords>(NO_RECORDS);
 	const sessionThemes = React.useMemo<StudioTheme[]>(() => sessionRecords.themes.map((t) => ({ id: `live:${t.name}`, name: t.name, label: t.name, css: t.css, essentials: null, overrides: null, rampStrategy: null })), [sessionRecords]);
 	const renderThemes = React.useMemo(() => (sessionThemes.length ? [...sessionThemes, ...savedThemes.filter((t) => !sessionThemes.some((x) => x.name === t.name))] : savedThemes), [sessionThemes, savedThemes]);
@@ -2605,7 +2605,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const unknownAll = React.useMemo(() => unknownLayouts(source, lintKnown), [source, lintKnown]);
 	const unknownNames = React.useMemo(() => [...new Set(unknownAll)], [unknownAll]);
 	const issues = unknownAll.length;
-	const issueHint = `${unknownNames.slice(0, 3).join(', ')}${unknownNames.length > 3 ? '…' : ''} ${unknownNames.length > 1 ? "aren't layouts" : "isn't a layout"} Lattice knows. Fix all swaps ${unknownNames.length > 1 ? 'them' : 'it'} for the closest match.`;
+	const issueHint = `${unknownNames.slice(0, 3).join(', ')}${unknownNames.length > 3 ? '…' : ''} ${unknownNames.length > 1 ? "aren't layouts" : "isn't a layout"} Feybon knows. Fix all swaps ${unknownNames.length > 1 ? 'them' : 'it'} for the closest match.`;
 	// WHAT "FIX ALL" CAN ACTUALLY FIX — reported by the editor's own lint pass, because the
 	// count above is not it. `issues` counts UNKNOWN COMPONENTS; the button runs lint-core's
 	// `applyAllFixes`, which repairs a DIFFERENT set. Gating one on the other was wrong in
@@ -2681,16 +2681,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// A live session shows this deck to others: it stays, the same as typing keeps it.
 			if (open && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
 				flushNowRef.current();
-				if (away) notify('Your edits kept a deck whose file left the folder.', { description: 'Its file is back in your Lattice folder.' });
+				if (away) notify('Your edits kept a deck whose file left the folder.', { description: 'Its file is back in your Feybon folder.' });
 				else notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
 				return;
 			}
-			// Its file left the desktop Lattice folder: off the list, but its checkpoints, chat and comments stay for a week,
+			// Its file left the desktop Feybon folder: off the list, but its checkpoints, chat and comments stay for a week,
 			// and come back with the file (studio-store `awayDeck`).
 			if (away) {
 				awayDeckStore(removed);
 				afterDeckGoneRef.current(removed);
-				if (open) notify('This deck\'s file left your Lattice folder.', { description: 'Put it back within 7 days to keep its history.' });
+				if (open) notify('This deck\'s file left your Feybon folder.', { description: 'Put it back within 7 days to keep its history.' });
 				return;
 			}
 			// Sync already removed its files from the vault: only this browser's record of it goes. Removing files here
@@ -3637,7 +3637,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Import a deck from an external `.md` file — seed a new persisted deck with its
 	// content (title from the first heading) and load it.
 	const importInputRef = React.useRef<HTMLInputElement>(null);
-	// Open a deck source into a fresh deck. `comments` (from a .lattice import) are
+	// Open a deck source into a fresh deck. `comments` (from a .feybon import) are
 	// restored onto the NEW deck id so they travel with the file. Returns the new deck's id,
 	// or null when nothing was created; notifies on success. `verb` names it in the toast (the
 	// chat's create_deck reuses this funnel, so it shares the same line-ending boundary).
@@ -3647,7 +3647,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!alreadyAsked && !mayLeave(() => openImportedDeck(rawText, title, comments, true, verb))) return null;
 		// THE STUDIO'S DECK-IMPORT LINE-ENDING BOUNDARY, and it belongs HERE — at the funnel —
 		// not in a caller. Deck source reaches this function from every format `deck-import.ts`
-		// reads — a plain `.md`, a `.lattice` zip's `deck.md`, a webpage envelope, the `.lattice`
+		// reads — a plain `.md`, a `.feybon` zip's `deck.md`, a webpage envelope, the `.feybon`
 		// inside a PDF or PowerPoint — each carrying whatever the machine that wrote it used. A first cut normalized only the `.md` caller and called the boundary
 		// covered, which is the same mistake that produced #1349: fix the path you were looking
 		// at, declare the class closed. Everything downstream (the editor, ~55 register kernels,
@@ -3677,23 +3677,23 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		return d.id;
 	}
 	// THE ONE FUNNEL every imported file reaches (deck-import.ts says which files): the deck
-	// source, the comments a `.lattice` carries, and the saved packages it brought along.
-	async function openLatticeImport(imp: LatticeImport) {
+	// source, the comments a `.feybon` carries, and the saved packages it brought along.
+	async function openFeybonImport(imp: FeybonImport) {
 		const { source: srcIn, title, comments, packages, photos } = imp;
-		// The photos a `.lattice` carries go into the Library BEFORE the deck opens, for the reason the
+		// The photos a `.feybon` carries go into the Library BEFORE the deck opens, for the reason the
 		// packages do below: a photo that had to take a new name (this Library already holds a different
-		// picture under it) is renamed in the deck's source before the deck exists. `restoreLatticePhotos`
+		// picture under it) is renamed in the deck's source before the deck exists. `restoreFeybonPhotos`
 		// never throws and never overwrites a photo already here; what it refuses is named in the toast.
 		let src = srcIn;
 		let photoNote: { got: number; refused: { name: string; why: string }[] } | null = null;
 		// Ask about leaving a live session, and notice an empty file, BEFORE anything is saved: a deck that then
 		// does not open must not leave the file's photos in the Library behind a toast saying they were added.
-		if (!mayLeave(() => void openLatticeImport(imp))) return;
+		if (!mayLeave(() => void openFeybonImport(imp))) return;
 		const willOpen = normalizeSourceText(srcIn).trim().length > 0;
 		if (photos && willOpen) {
 			try {
-				const { restoreLatticePhotos } = await import('./lattice-media');
-				const r = await restoreLatticePhotos(photos.zip, srcIn, Date.now());
+				const { restoreFeybonPhotos } = await import('./feybon-media');
+				const r = await restoreFeybonPhotos(photos.zip, srcIn, Date.now());
 				src = r.source;
 				photoNote = { got: r.restored, refused: r.refused };
 			} catch (err) {
@@ -3708,7 +3708,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// The saved palettes/components/finishes the deck was exported with ride in the
 		// file as package folders (portable-packages §4). They go through the SAME funnel
 		// as a Library import — same gates, same `-custom` rename, same refusals — so a
-		// `.lattice` file is never a side door around them. Two differences, both because
+		// `.feybon` file is never a side door around them. Two differences, both because
 		// OPENING a file is not asking to change your Library:
 		//   - keepMine: nothing you saved is overwritten (import-parsed.ts says how);
 		//   - motion is not taken from the file. A deck inlines its motion (§5), so a
@@ -3762,11 +3762,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// drop the shell must REFUSE, because the refusal is decided synchronously in `onDrop` and an import that
 		// wrongly started would otherwise only show once its read had finished (HARD RULE #32). Nothing in the app reads it.
 		document.documentElement.dataset.deckImports = String(Number(document.documentElement.dataset.deckImports ?? 0) + 1);
-		// ONE reader for every format — `.lattice`, `.md`, `.html`, and a PDF or PowerPoint
-		// exported "Re-openable in Lattice". It sniffs the bytes, so the name is only a hint.
+		// ONE reader for every format — `.feybon`, `.md`, `.html`, and a PDF or PowerPoint
+		// exported "Re-openable in Feybon". It sniffs the bytes, so the name is only a hint.
 		import('./deck-import')
 			.then(({ readDeckFile }) => readDeckFile(file))
-			.then(openLatticeImport)
+			.then(openFeybonImport)
 			// A stale tab fails HERE before it ever reads the file (#1242): the reader is a
 			// lazy chunk, and a superseded deploy's URL is gone. Blaming the file for that
 			// sends the user to re-export a perfectly good deck — name the real cause instead.
@@ -3963,7 +3963,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Persist to a Studio-scoped key (not the shared docs key) so the choice
 		// survives a reload without bleeding into the rest of the docs site.
 		try {
-			localStorage.setItem('lattice-studio-palette', name);
+			localStorage.setItem('feybon-studio-palette', name);
 		} catch {}
 		// A built-in palette drives the page through `data-palette` (other previews
 		// fetch it by name). A saved library theme has no on-disk CSS, so it renders
@@ -4602,10 +4602,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				});
 		};
 		const onDesktopResult = (e: Event) => answer((e as CustomEvent).detail);
-		window.addEventListener('lattice:openrouter-auth', onDesktopResult);
+		window.addEventListener('feybon:openrouter-auth', onDesktopResult);
 		// Only a return from the redirect carries a result; any other load skips the model layer entirely.
 		if (/[?&](?:code|error)=/.test(window.location.search)) Mastro().then((m) => m.resumePendingAuth()).then(answer);
-		return () => window.removeEventListener('lattice:openrouter-auth', onDesktopResult);
+		return () => window.removeEventListener('feybon:openrouter-auth', onDesktopResult);
 	}, []);
 	// Storage durability — three quiet moves on boot. (1) Ask the browser to mark
 	// this origin's storage persistent, and read its answer (storage-durability.ts):
@@ -5111,7 +5111,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// member renders the same deck the same way (2026-10-20-live-uniform-experience.md §5.1). The host
 	// froze it when the session started; a null palette is a saved theme the host did not share. The
 	// Studio's own chrome keeps this browser's palette: only the deck follows the session.
-	// EXPORTS never follow the session: a member's PDF, PPTX or `.lattice` file renders as it would outside
+	// EXPORTS never follow the session: a member's PDF, PPTX or `.feybon` file renders as it would outside
 	// the session (an export-bytes change is the owner's call, QUALITY BAR), so they read `ownPreview`.
 	const look = sessionLook;
 	const resolvePreview = React.useCallback((look: LiveLook | null, themes: StudioTheme[]) => {
@@ -5142,7 +5142,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const ownPreview = React.useMemo(() => resolvePreview(null, savedThemes), [resolvePreview, savedThemes]);
 	const preview = React.useMemo(() => (look || renderThemes !== savedThemes ? resolvePreview(look, renderThemes) : ownPreview), [resolvePreview, ownPreview, look, renderThemes, savedThemes]);
 	// The saved Library records this deck uses — its saved theme, its saved layouts and
-	// its saved finishes — which a `.lattice` project carries along as package folders
+	// its saved finishes — which a `.feybon` project carries along as package folders
 	// (portable-packages §4). Built from the same derivations the preview uses, so the file
 	// carries exactly what renders.
 	const deckPackages = React.useMemo(() => {
@@ -6010,15 +6010,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					// So: while the write loads, wait for its `load`; while the frame still shows another slide, show
 					// no cue, and let the render's `onRender` ask again.
 					// The frame's render host carries the stamps renderInto (single-slide-render.ts) leaves: a full write
-					// in flight (`__latticePendingLoad`) and the slide index last drawn (`__latticeShownSlide`), the same
+					// in flight (`__feybonPendingLoad`) and the slide index last drawn (`__feybonShownSlide`), the same
 					// two pool-capture.ts `slotShows` reads before a poster capture.
 					const frame = hoverFrame();
-					const host = frame?.parentElement as (HTMLElement & { __latticePendingLoad?: boolean; __latticeShownSlide?: { index: number } }) | null | undefined;
-					if (frame && host?.__latticePendingLoad === true) {
+					const host = frame?.parentElement as (HTMLElement & { __feybonPendingLoad?: boolean; __feybonShownSlide?: { index: number } }) | null | undefined;
+					if (frame && host?.__feybonPendingLoad === true) {
 						frame.addEventListener('load', scheduleHover, { once: true });
 						return;
 					}
-					if (!frame || !host || (host.__latticeShownSlide && host.__latticeShownSlide.index !== viewIndexRef.current)) {
+					if (!frame || !host || (host.__feybonShownSlide && host.__feybonShownSlide.index !== viewIndexRef.current)) {
 						hoverCodeCopyAt(frame, null, null);
 						hoverCollageAt(frame, null, null);
 						if (holder.style.cursor) holder.style.cursor = '';
@@ -7349,7 +7349,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const coachBody = <div className="flex min-h-0 flex-1 flex-col overflow-y-auto min-w-0 overscroll-contain [touch-action:pan-y]">{coachCards}</div>;
 	// The chat grounds on the SAME deterministic facts the Coach panel shows — the engine
 	// scorecard and findings — so the two can never argue from different truths, plus the
-	// layout catalog the Lattice primer is built from, plus each plugin's own verdict on
+	// layout catalog the Feybon primer is built from, plus each plugin's own verdict on
 	// its fences in this deck (pluginCheckResults, below).
 	// `check` is the chat agent's verifier: the same assessment and the same plugin checks,
 	// run over the agent's DRAFT so an edit is checked before the author is shown it.
@@ -8917,12 +8917,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 * They were a single button, so the only way to reach the marketing site from the Studio
 	 * was the browser's back button, and clicking the thing every other page on this site
 	 * treats as a home link opened a menu instead. Owner, 2026-09-05: *"we need to separate
-	 * the logo and the word lattice with the drop down with deck, fabricate. touching or
+	 * the logo and the word feybon with the drop down with deck, fabricate. touching or
 	 * clicking the logo should take you to the home page."*
 	 *
 	 * The mark is a real `<a href>`, not a button with an `onClick`: middle-click, ⌘-click and
 	 * "copy link address" all work, and it matches `SiteHeader.astro`'s `sh-brand` — same
-	 * destination, same accessible name (`Lattice — home`).
+	 * destination, same accessible name (`Feybon — home`).
 	 *
 	 * THE TWO SIT IN ONE GROUP with a 2px gap, NOT as two header children. The header's own
 	 * gap is 6px (12px at desktop), so two loose children would read as two unrelated objects
@@ -8954,16 +8954,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		'flex h-8 shrink-0 items-center rounded-md px-1 outline-none transition-colors hover:bg-[color-mix(in_srgb,var(--accent)_9%,transparent)] focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:px-1.5';
 	const brandLauncher = (
 		<div className="flex shrink-0 items-center gap-0.5">
-			<Tip label="Lattice — home">
-				<a href={HOME_HREF} aria-label="Lattice — home" className={BRAND_BOX}>
-					<LatticeMark mode={mode} className="size-7" />
+			<Tip label="Feybon — home">
+				<a href={HOME_HREF} aria-label="Feybon — home" className={BRAND_BOX}>
+					<FeybonMark mode={mode} className="size-7" />
 				</a>
 			</Tip>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					{/* The chevron shows at EVERY width — below 1100 it is the whole trigger, and
 					    without it the compact launcher would be an invisible target beside the mark. */}
-					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2')} aria-label="Lattice — workspace launcher">
+					<button type="button" className={cn(BRAND_BOX, 'gap-1.5 sm:gap-2')} aria-label="Feybon — workspace launcher">
 						{/* DESKTOP ONLY. Below 1100 the header is out of room — adding the feedback
 						    button pushed the ⋯ Menu clean off an 820px tablet — and 64px of
 						    decoration is the first thing to spend when the mark and the chevron
@@ -8975,7 +8975,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    paid the feedback button's 44px straight out of the deck title (at
 						    1024 the title fell from `Markdo…` to `M…`). Same source of truth as
 						    every other gate in this header is what keeps that from recurring. */}
-						{!compact && <span className="font-display text-[19px] font-extrabold tracking-tight text-[var(--text-heading)]" style={{ fontFamily: "'Playfair Display', 'Playfair Fallback', Georgia, serif" }}>Lattice</span>}
+						{!compact && <span className="font-display text-[19px] font-extrabold tracking-tight text-[var(--text-heading)]" style={{ fontFamily: "'Playfair Display', 'Playfair Fallback', Georgia, serif" }}>Feybon</span>}
 						<ChevronDown className="size-4 text-muted-foreground" />
 					</button>
 				</DropdownMenuTrigger>
@@ -9211,7 +9211,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<DropdownMenuSeparator />
 				<DropdownMenuItem onSelect={renamePrompt}><PencilLine className="size-4" />Rename “{deckTitle}”</DropdownMenuItem>
 				<DropdownMenuItem data-demo="new-deck" onSelect={() => newDeck()}><Plus className="size-4" />New deck</DropdownMenuItem>
-				{/* Beside New deck, because it IS a new deck — one made from a file: a .lattice,
+				{/* Beside New deck, because it IS a new deck — one made from a file: a .feybon,
 				    Markdown, a webpage export, or a PDF / PowerPoint exported re-openable. */}
 				<DropdownMenuItem onSelect={() => importInputRef.current?.click()}><Upload className="size-4" />Import deck…</DropdownMenuItem>
 				{/* Deleted decks wait 7 days in the vault's Trash; this opens the version-history sheet on its Deleted tab. */}
@@ -9287,8 +9287,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// stated "reaches every feature" path, so it must be reachable here.
 		{ id: 'new-deck', group: 'deck', label: 'New deck', icon: Plus, keywords: ['create', 'blank'], run: () => newDeck() },
 		// Import deck… — the same file picker the deck switcher opens, beside New deck for the same
-		// reason: a deck made from a file (.lattice, Markdown, a webpage, a re-openable PDF/PPTX).
-		{ id: 'import-deck', group: 'deck', label: 'Import deck…', icon: Upload, keywords: ['open', 'upload', 'lattice', 'pdf', 'pptx', 'powerpoint', 'markdown'], run: () => importInputRef.current?.click() },
+		// reason: a deck made from a file (.feybon, Markdown, a webpage, a re-openable PDF/PPTX).
+		{ id: 'import-deck', group: 'deck', label: 'Import deck…', icon: Upload, keywords: ['open', 'upload', 'feybon', 'pdf', 'pptx', 'powerpoint', 'markdown'], run: () => importInputRef.current?.click() },
 	];
 	commandsRef.current = studioCommands;
 
@@ -9398,7 +9398,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 							<Upload className="size-8 text-[var(--accent)]" />
 							<div className="text-[15px] font-bold text-[var(--text-heading)]">Drop to open as a new deck</div>
 							<div className="text-[12.5px] leading-relaxed text-muted-foreground">
-								A .lattice, .md, .html, or a PDF or PowerPoint exported <span className="whitespace-nowrap">“Re-openable in Lattice”</span>. The deck you have open is not changed.
+								A .feybon, .md, .html, or a PDF or PowerPoint exported <span className="whitespace-nowrap">“Re-openable in Feybon”</span>. The deck you have open is not changed.
 							</div>
 						</div>
 					</div>
@@ -9682,7 +9682,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				   the view is that a text extractor reading the TOP-LEVEL document finds the deck
 				   here, so the landmark and the heading spine are the deliverable, not chrome. */
 				<main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col">
-					<h1 className="sr-only">Lattice Studio</h1>
+					<h1 className="sr-only">Feybon Studio</h1>
 					<React.Suspense fallback={<div className="grid flex-1 place-items-center text-[13px] text-muted-foreground">Building the article…</div>}>
 						<ReadArticle
 							options={deckOptions}
@@ -9706,7 +9706,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    h2s with nothing naming the page. Visually hidden rather than drawn, because the
 					    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
 					    the heading would be page content sitting in no landmark. */}
-					<h1 className="sr-only">Lattice Studio</h1>
+					<h1 className="sr-only">Feybon Studio</h1>
 					<React.Suspense fallback={<div className="grid flex-1 place-items-center text-[13px] text-muted-foreground">Loading the Foundry studio…</div>}>
 						<Foundry options={options} catalog={components} seed={foundrySeed} savedThemes={savedThemes} savedLayouts={localLayouts} savedFinishes={savedFinishes} savedScenes={savedScenes} onClose={() => { setFoundrySeed(null); setView('compose'); }} onSaved={() => { refreshThemes(); refreshLayouts(); refreshFinishes(); refreshScenes(); }} onInsert={opInsert} onOpenWorkspace={() => setWorkspaceOpen(true)} />
 					</React.Suspense>
@@ -9735,7 +9735,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    h2s with nothing naming the page. Visually hidden rather than drawn, because the
 					    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
 					    the heading would be page content sitting in no landmark. */}
-					<h1 className="sr-only">Lattice Studio</h1>
+					<h1 className="sr-only">Feybon Studio</h1>
 					{previewPane}
 					<LandscapeWhisper current={viewFlat + 1} total={viewFlatTotal} revealKey={whisperReveal} />
 						{/* Screen-reader nav + live position. Cinema is swipe-only for sighted users, but VoiceOver/TalkBack intercept one-finger swipes, so these give AT users an intro, real controls, and an announced position (the visible counter is aria-hidden). */}
@@ -9766,7 +9766,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    h2s with nothing naming the page. Visually hidden rather than drawn, because the
 					    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
 					    the heading would be page content sitting in no landmark. */}
-					<h1 className="sr-only">Lattice Studio</h1>
+					<h1 className="sr-only">Feybon Studio</h1>
 					{/* `role="group"`, NOT `role="toolbar"` (2026-08-16). This shipped as a
 					    toolbar, and a toolbar is a PROMISE OF BEHAVIOR, not a label: the ARIA
 					    pattern obliges one tab stop into the widget plus arrow-key roving focus.
@@ -9848,7 +9848,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						    h2s with nothing naming the page. Visually hidden rather than drawn, because the
 						    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
 						    the heading would be page content sitting in no landmark. */}
-						<h1 className="sr-only">Lattice Studio</h1>
+						<h1 className="sr-only">Feybon Studio</h1>
 						{/* Before the group on desktop, where the column is the first one; after it on
 						    tablet, where it is the last — so the tab order still follows the screen. */}
 						{desktop && settingsDock}
@@ -10050,7 +10050,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
-			    Diagnostics via the `lattice:open-crash-report` event. */}
+			    Diagnostics via the `feybon:open-crash-report` event. */}
 			{aiStatusWanted && <PanelLoader panel={mastroStatusPanel} shell={() => null}>{(Probe) => <Probe onStatus={setAi} />}</PanelLoader>}
 			{crashReports.length > 0 && <PanelLoader panel={crashReportPanel} shell={(body) => <LoadFailedShell open={crashOpen} onOpenChange={setCrashOpen} title="Crash report">{body}</LoadFailedShell>}>{(CrashReportSheet) => <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}</PanelLoader>}
 			{workspaceMounted && (
@@ -10212,7 +10212,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				</PanelLoader>
 			)}
 			{/* Hidden file input for "Import deck…". NO `accept`, on every device: iOS grays out
-			    whatever an `accept` list does not name and has no type for `.lattice`, and the
+			    whatever an `accept` list does not name and has no type for `.feybon`, and the
 			    device sniff that dropped the list only on iOS failed on a real iPhone (2026-11-20).
 			    deck-import.ts sniffs the bytes and names a file that is not a deck. */}
 			<input ref={importInputRef} type="file" data-testid="deck-import-input" onChange={onImportFile} className="hidden" aria-hidden="true" tabIndex={-1} />

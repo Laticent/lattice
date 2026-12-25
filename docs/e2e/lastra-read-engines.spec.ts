@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// The image library's header reader (`@laticent/lastra` `readImage`) against what the engines PAINT. Lattice had four
+// The image library's header reader (`@laticent/lastra` `readImage`) against what the engines PAINT. Feybon had four
 // readers that disagreed on these files (docs/src/lib/lastra/read.test.ts has each row and the old answers); lastra's
 // answer is the one Chromium paints, since both export hosts paint with it. This holds every engine to its probed
 // behavior: Chromium must agree with lastra on every file, and WebKit and Firefox may differ only where they were

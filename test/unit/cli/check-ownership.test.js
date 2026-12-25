@@ -349,7 +349,7 @@ describe('check-ownership', () => {
 
   describe('section-box ownership gate', () => {
     // Regression lock for the shipped bug (#1207): `section.premise { height: 100% }`
-    // resolved against div.lattice — whose height the preview's fit() sets to the
+    // resolved against div.feybon — whose height the preview's fit() sets to the
     // whole FILMSTRIP — so the slide grew to 2517px instead of clipping at 720 and
     // the runtime mis-stamped data-orientation="portrait". The PDF was correct, so
     // golden-diff could never see it.
@@ -376,7 +376,7 @@ describe('check-ownership', () => {
     test('sees inside at-rules and is case-insensitive', () => {
       assert.equal(sectionBoxOffenses('@media print { section.a { height: 100%; } }').length, 1);
       assert.equal(
-        sectionBoxOffenses('@container lattice (min-width: 10px) { section.a { width: 50%; } }').length, 1,
+        sectionBoxOffenses('@container feybon (min-width: 10px) { section.a { width: 50%; } }').length, 1,
       );
       assert.equal(sectionBoxOffenses('SECTION.premise { HEIGHT: 100%; }').length, 1, 'CSS is case-insensitive');
     });
@@ -414,7 +414,7 @@ describe('check-ownership', () => {
 
     test('targetsSectionElement judges the LAST compound', () => {
       assert.equal(targetsSectionElement('section.a'), true);
-      assert.equal(targetsSectionElement('div.lattice > section'), true);
+      assert.equal(targetsSectionElement('div.feybon > section'), true);
       assert.equal(targetsSectionElement('section.a .card'), false);
       assert.equal(targetsSectionElement('section.a::after'), false);
       assert.equal(targetsSectionElement('.sectionish'), false, 'must not prefix-match a class');
@@ -425,7 +425,7 @@ describe('check-ownership', () => {
       checkSectionBoxOwnership(errors);
       assert.deepEqual(errors, [], 'no unsanctioned section-box declaration in the tree');
       // Each entry is the fluid VIEW MODE deliberately unpinning the deck box; it
-      // is gated on :root[data-lattice-view="fluid"], which no export ever sets.
+      // is gated on :root[data-feybon-view="fluid"], which no export ever sets.
       for (const s of SANCTIONED_SECTION_BOXES) {
         assert.ok(s.file && s.decl, 'every sanction names a file and the exact declaration');
       }
@@ -848,7 +848,7 @@ describe('check-ownership', () => {
       `section:where(${denies.map((d) => `:not(.${d})`).join('')}) > table td { color:red; }`;
 
     const withFixture = (guardCss, layoutCss, assertions) => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-utable-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-utable-'));
       try {
         const lib = path.join(dir, 'lib');
         fs.mkdirSync(lib, { recursive: true });
@@ -1008,7 +1008,7 @@ describe('check-ownership', () => {
       assert.equal(subjectIsTableElement('section.x td'), true);
       assert.equal(subjectIsTableElement('section.x tbody tr:nth-child(odd)'), true);
       assert.equal(subjectIsTableElement('section.x > :is(ul, table) + p'), false);
-      assert.equal(subjectIsTableElement('section.x tr.lat-focus > :is(td, th)'), true);
+      assert.equal(subjectIsTableElement('section.x tr.fey-focus > :is(td, th)'), true);
       assert.equal(subjectIsTableElement('section.x table::after'), false);
       assert.equal(subjectIsTableElement('section.x td:not(:first-child) > *'), false);
     });
@@ -1194,7 +1194,7 @@ describe('check-ownership', () => {
     // Anything below that stops failing when a branch of the gate is removed is a bug
     // in the test, not a passing gate.
     const withFixture = (files, assertions) => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-hr27-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-hr27-'));
       try {
         for (const [rel, body] of Object.entries(files)) {
           const abs = path.join(dir, rel);
@@ -1351,7 +1351,7 @@ describe('check-ownership', () => {
       // an uncaught EISDIR that killed build:check with a stack trace, not a gate error.
       withFixture({ 'agents/sub/deep.md': AGENT('sonnet') }, (e) =>
         assert.equal(only(e, 'This repo runs every agent on `opus`').length, 1, 'a nested agent must be scanned'));
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-hr27-eisdir-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-hr27-eisdir-'));
       try {
         fs.mkdirSync(path.join(dir, 'agents', 'trap.md'), { recursive: true });
         fs.writeFileSync(path.join(dir, 'agents', 'real.md'), AGENT('opus'));
@@ -1643,7 +1643,7 @@ describe('check-ownership', () => {
       assert.ok(SNAPSHOT_INJECT_MARKER.test(indirectSink), 'dangerouslySetInnerHTML detected → an unsanctioned sink would be flagged');
       // And the Studio writer (captureFromFrame/saveSnapshot, no inject) stays OFF-path, so
       // its unrelated localStorage.setItem calls never false-positive the write marker.
-      const studioWriter = "import { captureFromFrame, saveSnapshot } from '@/playground/snapshot-cache.js';\nlocalStorage.setItem('lattice-studio-palette', p);";
+      const studioWriter = "import { captureFromFrame, saveSnapshot } from '@/playground/snapshot-cache.js';\nlocalStorage.setItem('feybon-studio-palette', p);";
       assert.ok(!referencesSnapshot(studioWriter), 'the Studio capture/save importer is not roped in');
     });
 
@@ -1728,7 +1728,7 @@ describe('check-ownership', () => {
       // The probes go in a temporary tree, never the live checkout: a probe written under the real docs/src was read
       // half-gone by a concurrent walk of that folder (another suite's checkAudioPlaybackBoundary hit ENOENT on it under
       // load, HARD RULE #32 F7). checkOpenRouterBudget takes the tree's root.
-      const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lattice-or-probe-'));
+      const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'feybon-or-probe-'));
       const siteLeak = path.join(root, 'docs/src/pages/__or_probe__.astro');
       const testSpend = path.join(root, 'test/unit/__or_probe__.probe.js'); // not *.test.js — never collected as a test
       // Build the forbidden strings by concatenation so this SOURCE file doesn't itself
@@ -1752,7 +1752,7 @@ describe('check-ownership', () => {
     });
 
     test('catches the key under the names OpenRouter documents, and leaves endpoint constants alone', () => {
-      const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lattice-or-alias-'));
+      const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'feybon-or-alias-'));
       // Joined at run time so this source file does not trip the gate itself.
       const aliases = ['OPENROUTER' + '_API_KEY', 'OPENROUTER' + '_KEY', 'OPEN_ROUTER' + '_API_KEY'];
       try {
@@ -1777,7 +1777,7 @@ describe('check-ownership', () => {
     // (HARD RULE #32, F7). `SAMPLES_DIR` is rebound per test by the helper.
     let SAMPLES_DIR;
     function withSandboxedSamplesDir(fn) {
-      const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lattice-voice-samples-'));
+      const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'feybon-voice-samples-'));
       SAMPLES_DIR = path.join(root, 'voice-samples');
       try {
         fn();
@@ -2003,7 +2003,7 @@ describe('check-ownership', () => {
   });
 
   // The LTT format package imports nothing, and Cadenza's one sanctioned dependency is that
-  // package by exact name (engineering/decisions/2026-09-24-lattice-timing-track.md §6).
+  // package by exact name (engineering/decisions/2026-09-24-feybon-timing-track.md §6).
   describe('LTT boundary gate + Cadenza\'s one sanctioned dependency', () => {
     /** Run `gate` over a scratch folder holding one source file (or several: `{ 'a/b.ts': src }`). */
     const run = (gate, src) => {
@@ -2384,7 +2384,7 @@ describe('check-ownership', () => {
       checkFuocoBoundary(errors);
       assert.deepEqual(errors, [], errors.join('\n'));
     });
-    test('react in the adapter only; nothing from Lattice anywhere', () => {
+    test('react in the adapter only; nothing from Feybon anywhere', () => {
       assert.deepEqual(run({ 'react.ts': "import * as React from 'react';", 'hub.ts': "import { x } from './outline.js';" }), []);
       assert.equal(run({ 'hub.ts': "import * as React from 'react';" }).length, 1, 'the core may not import react');
       for (const src of [
@@ -2423,7 +2423,7 @@ describe('check-ownership', () => {
       checkOrditoBoundary(errors);
       assert.deepEqual(errors, [], errors.join('\n'));
     });
-    test('only relative imports inside the folder; nothing from Lattice, a plugin or node', () => {
+    test('only relative imports inside the folder; nothing from Feybon, a plugin or node', () => {
       assert.deepEqual(run({ 'index.ts': "export { splitCodeLines } from './code-lines.js';", 'code-lines.ts': 'export const splitCodeLines = () => [];' }), []);
       for (const src of ["import x from '../../../../lib/core/collections.js';", "import { readIndexList } from '@laticent/segno';", "import fs from 'node:fs';"]) {
         assert.equal(run({ 'code-lines.ts': src }).length, 1, `not caught: ${src}`);
@@ -2451,7 +2451,7 @@ describe('check-ownership', () => {
       checkSegnoLanguagesBoundary(errors);
       assert.deepEqual(errors, [], errors.join('\n'));
     });
-    test('only relative imports inside the folder; not markdown-it, Lattice, a plugin or node', () => {
+    test('only relative imports inside the folder; not markdown-it, Feybon, a plugin or node', () => {
       assert.deepEqual(run({ 'index.ts': "export { BlockParser } from './block.js';", 'block.ts': 'export class BlockParser {}' }), []);
       for (const src of ["import MarkdownIt from 'markdown-it';", "import { installPluginBlocks } from '../../../../lib/plugins/blocks.generated.mjs';", "import fs from 'node:fs';"]) {
         assert.equal(run({ 'block.ts': src }).length, 1, `not caught: ${src}`);
@@ -2482,7 +2482,7 @@ describe('check-ownership', () => {
       checkFiloBoundary(errors);
       assert.deepEqual(errors, [], errors.join('\n'));
     });
-    test('only relative imports inside the folder; nothing from Lattice, a framework or node', () => {
+    test('only relative imports inside the folder; nothing from Feybon, a framework or node', () => {
       assert.deepEqual(run({ 'index.ts': "export { History } from './history.js';", 'history.ts': 'export class History {}' }), []);
       for (const src of [
         "import * as React from 'react';",
@@ -2510,7 +2510,7 @@ describe('check-ownership', () => {
     // The gate names files relative to ROOT, so a sanction here reads `../…/X.tsx`; `rel` below
     // is computed the same way.
     const run = (files, sanctioned = []) => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-filo-gate-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-filo-gate-'));
       try {
         for (const [name, body] of Object.entries(files)) {
           fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
@@ -2562,7 +2562,7 @@ describe('check-ownership', () => {
     });
   });
 
-  // Cenno: the popover core has no dependencies and knows nothing about Lattice; the chart reveal
+  // Cenno: the popover core has no dependencies and knows nothing about Feybon; the chart reveal
   // that builds its cards lives outside it (2026-11-16-cenno-popover-library.md §7).
   describe('Cenno import-boundary gate', () => {
     const run = (files) => {
@@ -2584,7 +2584,7 @@ describe('check-ownership', () => {
       checkCennoBoundary(errors);
       assert.deepEqual(errors, [], errors.join('\n'));
     });
-    test('only relative imports inside the folder; nothing from Lattice, a framework, a library or node', () => {
+    test('only relative imports inside the folder; nothing from Feybon, a framework, a library or node', () => {
       assert.deepEqual(run({ 'index.ts': "export { place } from './place.js';", 'place.ts': 'export const place = () => 1;' }), []);
       for (const src of [
         "import { computePosition } from '@floating-ui/dom';",
@@ -2625,7 +2625,7 @@ describe('check-ownership', () => {
       checkVedutaBoundary(errors);
       assert.deepEqual(errors, [], errors.join('\n'));
     });
-    test('only relative imports inside the folder; nothing from Lattice, a framework or node', () => {
+    test('only relative imports inside the folder; nothing from Feybon, a framework or node', () => {
       assert.deepEqual(run({ 'index.ts': "export { windowFor } from './core.js';", 'core.ts': 'export const windowFor = () => 1;' }), []);
       for (const src of [
         "import * as React from 'react';",
@@ -2969,7 +2969,7 @@ describe('check-ownership', () => {
     // rejected two correct guards, which an adversarial review found before merge. Both lists
     // below are that review's fixtures, pinned so the hole cannot reopen.
     const write = (name, lines) => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-classattr-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-classattr-'));
       const p = path.join(dir, name);
       fs.writeFileSync(p, `${lines.join('\n')}\n`);
       return p;
@@ -3151,7 +3151,7 @@ describe('theme manifest gates', () => {
     }
     return dir;
   };
-  const BASE_CSS = ":root{\n  --bg: light-dark(#FFFFFF, #101010);\n}\n@import 'lattice';\n:where(:root) { color-scheme: light; }\n";
+  const BASE_CSS = ":root{\n  --bg: light-dark(#FFFFFF, #101010);\n}\n@import 'feybon';\n:where(:root) { color-scheme: light; }\n";
   const baseManifest = (over = {}) => ({
     name: 'probe', role: 'base', family: 'brand', tier: 'more',
     modes: ['light', 'dark'], darkCounterpart: null, order: 0, swatch: '#123456', ...over,
@@ -3221,11 +3221,11 @@ describe('theme manifest gates', () => {
       // The second hole: only the first @import was read, so a theme could inherit an
       // entirely different palette on line two with the declaration still "true".
       ['a smuggled second import',
-        { 'probe.css': ":root{--bg:#fff;}\n@import 'lattice';\n@import 'carbone';\n", 'probe.manifest.json': baseManifest() },
-        /@imports 'lattice' \+ 'carbone'\. A theme extends exactly one thing/],
+        { 'probe.css': ":root{--bg:#fff;}\n@import 'feybon';\n@import 'carbone';\n", 'probe.manifest.json': baseManifest() },
+        /@imports 'feybon' \+ 'carbone'\. A theme extends exactly one thing/],
       ['extends that disagrees with the file',
-        { 'probe.css': "@import 'lattice';\n", 'probe.manifest.json': baseManifest({ role: 'variant-dark', extends: 'other', tier: undefined, darkCounterpart: undefined, order: undefined, swatch: undefined }) },
-        /declares `extends: "other"` but @imports 'lattice'/],
+        { 'probe.css': "@import 'feybon';\n", 'probe.manifest.json': baseManifest({ role: 'variant-dark', extends: 'other', tier: undefined, darkCounterpart: undefined, order: undefined, swatch: undefined }) },
+        /declares `extends: "other"` but @imports 'feybon'/],
       ['a listed palette with no swatch',
         { 'probe.css': BASE_CSS, 'probe.manifest.json': baseManifest({ swatch: undefined }) },
         /listed in the palette picker but declares no `swatch`/],
@@ -3247,7 +3247,7 @@ describe('theme manifest gates', () => {
 
   test('checkThemeModes BITES: a declared face the CSS does not provide, and a phantom counterpart', () => {
     const { checkThemeModes } = require('../../../tools/check-ownership');
-    const flat = ":root{\n  --bg: #1A1A1C;\n}\n@import 'lattice';\n:where(:root) { color-scheme: dark; }\n";
+    const flat = ":root{\n  --bg: #1A1A1C;\n}\n@import 'feybon';\n:where(:root) { color-scheme: dark; }\n";
     const dir = fixture({ 'probe.css': flat, 'probe.manifest.json': baseManifest({ modes: ['light', 'dark'] }) });
     try {
       const errors = [];
@@ -3960,7 +3960,7 @@ describe('check-ownership: checkFontMetricsPin (font drift)', () => {
 
   // A throwaway fonts root holding one "face", plus a pin that matches it.
   const withFonts = (bytes, assertions) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-fontpin-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-fontpin-'));
     try {
       fs.mkdirSync(path.join(dir, 'assets', 'fonts'), { recursive: true });
       fs.writeFileSync(path.join(dir, 'assets', 'fonts', 'f.woff2'), bytes);
@@ -4049,7 +4049,7 @@ describe('check-ownership: checkFontMetricsPin (font drift)', () => {
     // font-embed.js inlines into the Studio's live preview — which paints these
     // labels through this same kernel. A gate that stopped at sources[0] would
     // leave the Studio's supply free to move under a green build.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-fontpin-multi-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-fontpin-multi-'));
     try {
       fs.mkdirSync(path.join(dir, 'a'), { recursive: true });
       fs.writeFileSync(path.join(dir, 'a', 'one.woff2'), 'first supply');
@@ -4119,7 +4119,7 @@ describe('check-ownership: checkDanglingTokenReads (#1688)', () => {
   // past the empty-scan floor, which exists precisely so a broken scan cannot report
   // clean.
   function mkTree(files) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-dangling-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-dangling-'));
     const docsSrc = path.join(root, 'docs', 'src');
     const libDir = path.join(root, 'lib');
     const distDir = path.join(root, 'dist');
@@ -4314,7 +4314,7 @@ describe('check-ownership: checkPackedRootReach (#1797 / the single-root trio)',
     // The first cut flagged any list with a repeated-`:root` part, which is a FALSE
     // POSITIVE in the worse direction: it blocks a theme whose token demonstrably paints.
     // Measured through the real packer, `:root:root, section` becomes
-    //   `…:not([\20 root]):root, article.lattice > section`
+    //   `…:not([\20 root]):root, article.feybon > section`
     // whose SECOND arm matches every slide. Inert requires EVERY part to be inert.
     assert.deepEqual([...rootDeclSites(':root:root, section { --l: 1 }').overSpecific.keys()], []);
     // …and a list of only-inert parts is still caught.

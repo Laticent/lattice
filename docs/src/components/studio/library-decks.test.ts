@@ -6,7 +6,7 @@ const rec = (over: Record<string, unknown>) => ({ id: 'x', name: 'a.md', docKind
 
 describe('Decks section membership (followups.d/3356-p1)', () => {
 	it('lists a kept deck file whatever its kind', async () => {
-		const ids = await deckIdsOf([rec({ id: 'lat', name: 'q3.lattice', deck: new Blob(['zip']) }), rec({ id: 'pdf', name: 'q3.pdf', docKind: 'pdf', deck: new Blob(['%PDF-']) })]);
+		const ids = await deckIdsOf([rec({ id: 'lat', name: 'q3.feybon', deck: new Blob(['zip']) }), rec({ id: 'pdf', name: 'q3.pdf', docKind: 'pdf', deck: new Blob(['%PDF-']) })]);
 		expect([...ids].sort()).toEqual(['lat', 'pdf']);
 	});
 
@@ -31,13 +31,13 @@ describe('Decks section membership (followups.d/3356-p1)', () => {
 	});
 
 	it('keeps Markdown under Files when the slide test cannot load', async () => {
-		const ids = await deckIdsOf([rec({ id: 'md', sourceExact: true, text: '# A\n\n---\n\n# B' }), rec({ id: 'lat', name: 'q.lattice', deck: new Blob(['z']) })], () => Promise.reject(new Error('stale chunk')));
+		const ids = await deckIdsOf([rec({ id: 'md', sourceExact: true, text: '# A\n\n---\n\n# B' }), rec({ id: 'lat', name: 'q.feybon', deck: new Blob(['z']) })], () => Promise.reject(new Error('stale chunk')));
 		expect([...ids]).toEqual(['lat']);
 	});
 
 	it('loads the slide test only when a Markdown file needs it', async () => {
 		let loads = 0;
-		await deckIdsOf([rec({ id: 'lat', name: 'q.lattice', deck: new Blob(['z']) })], async () => {
+		await deckIdsOf([rec({ id: 'lat', name: 'q.feybon', deck: new Blob(['z']) })], async () => {
 			loads++;
 			return { hasSlides: async () => true };
 		});
@@ -47,7 +47,7 @@ describe('Decks section membership (followups.d/3356-p1)', () => {
 
 describe('landingAfterSave (where an import lands once its files are read)', () => {
 	it('moves a PowerPoint kept as text from Decks to Files, and Markdown decks from Files to Decks', () => {
-		// A .pptx not made in Lattice: landingFilter guessed Decks; it was saved as reference text.
+		// A .pptx not made in Feybon: landingFilter guessed Decks; it was saved as reference text.
 		expect(landingAfterSave('deck', 1, 0)).toBe('refdoc');
 		// A Markdown deck: landingFilter guessed Files; it has slides.
 		expect(landingAfterSave('refdoc', 2, 2)).toBe('deck');

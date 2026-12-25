@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  Extract lattice Studio's self-driving demo walkthrough into Vetrina — a standalone,
+  Extract feybon Studio's self-driving demo walkthrough into Vetrina — a standalone,
   open-sourceable "self-driving UI walkthrough engine": a visible fake cursor narrates over a
   REAL app while state advances through the host's own setters (theater vs. substance), and the
   first real human input seamlessly takes over. Designed by SUBTRACTION (Saint-Exupéry) and
@@ -139,7 +139,7 @@ recipes — not this vertical stack).
 - **I3 — Framework-free core.** `runner` + `stage` + `storyboard` depend on the DOM only. React/Vue/…
   adapters are thin and live outside the core. *(Enforced by an import-boundary gate — §12.)*
 - **I4 — Captions are text; color values are validated; no HTML/`url()` injection.** Captions set
-  `textContent`, never `innerHTML`. Host rich content reaching a frame is the host's to sanitize (lattice
+  `textContent`, never `innerHTML`. Host rich content reaching a frame is the host's to sanitize (feybon
   HARD RULE #22). Token values are applied via `style.setProperty` (no `cssText` concatenation) AND are
   **validated** — `url(`/`image(`/control chars rejected — because `setProperty` alone does NOT stop a
   `url()` value from being fetched by a `url()`-accepting sink; the engine also keeps **sink discipline**
@@ -652,7 +652,7 @@ docs/src/lib/vetrina/
 
 **Decoupling is mechanical, not aspirational** (§14/Munger D2, the coupling-death antibody):
 - an **import-boundary gate** (CI): `vetrina/**` may import nothing outside itself — no `../`, no
-  lattice, no docs path. The equivalent of this repo's `check-ownership.js`.
+  feybon, no docs path. The equivalent of this repo's `check-ownership.js`.
 - an **isolated build/test** job: it builds and tests with no repo root, proving "standalone" every
   commit.
 - a **non-Studio "generic host" fixture** in the suite (different action names, two widgets on one

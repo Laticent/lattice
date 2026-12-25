@@ -22,7 +22,7 @@ summary: Design model for the Drawing Board browser-only deck studio and its on-
 
 We want a genuinely functional, browser-only slide editor on GitHub Pages — a
 **first-class top-level capability**, a sibling to (not a replacement for) the
-existing layout playground. It should let someone author a full Lattice deck
+existing layout playground. It should let someone author a full Feybon deck
 in the browser with no install, persist their work locally, and get
 conversational authoring help from an on-device AI assistant, **the Architect**.
 
@@ -48,7 +48,7 @@ largely an *assembly + persistence + assistant* layer over parts that already ru
 - **The engine already renders client-side.** `tools/build-playground.js`
   bundles marp-core + the shared Marp plugins (`lib/integrations/markdown-it/plugins.js`)
   + the transformer registry into one browser IIFE
-  (`docs/public/playground/lattice-playground.js`) that runs **render path #2
+  (`docs/public/playground/feybon-playground.js`) that runs **render path #2
   entirely in the browser**. The Drawing Board reuses this; it does **not**
   introduce a 4th render path (the three-paths rule in `CLAUDE.md` stays intact).
 - **CodeMirror 6 is already a dependency** (`docs/package.json`) with markdown
@@ -69,7 +69,7 @@ Different jobs; the Drawing Board is a new top-level Astro route (e.g.
 
 **Name & voice.** The mark is **Drawing Board** (route, nav, labels); prose uses
 *the Drawing Board* with the article. This closes the brand trinity into one
-story — **Lattice** (the engine) · **the Architect** (your master) · **the Drawing
+story — **Feybon** (the engine) · **the Architect** (your master) · **the Drawing
 Board** (where you build together) — and rides the idiom: "Open the Drawing
 Board," "back to the Drawing Board." *The Drawing Board* (capitalised article) is
 acceptable at the start of a sentence; the route/logo stay article-free.
@@ -135,11 +135,11 @@ The assistant is **Architect** as a brand mark (the chip, the menu item) and
 *the Architect* in prose and its own voice — "Ask the Architect," "the Architect
 suggests," "I'm the Architect." The definite article makes it read as a senior
 colleague rather than a feature, while the bare mark stays crisp as a label. The
-metaphor is self-explaining and needs no gloss: **Lattice is the structural
+metaphor is self-explaining and needs no gloss: **Feybon is the structural
 framework; the Architect designs what goes in it** — narrative structure,
 load-bearing slides, flow. Recommendations surface as "the Architect suggests:"
 / "the Architect flags:". **Frame** is the reserved fallback (the tightest pun on
-the lattice metaphor — *framing an argument* = *the structural frame*); the
+the feybon metaphor — *framing an argument* = *the structural frame*); the
 formal *The Architect* (capitalised, *Economist*-style) is available if a heavier
 register is ever wanted, at the cost of a faint *Matrix* echo.
 
@@ -147,7 +147,7 @@ register is ever wanted, at the cost of a faint *Matrix* echo.
 
 **Decision (confirmed): the model never owns knowledge or correctness.**
 Recommendations and quick-actions are produced by the existing deterministic
-Lattice tooling; the small language model only handles phrasing, intent
+Feybon tooling; the small language model only handles phrasing, intent
 classification, and onboarding retrieval framing. This is what keeps a 1–3B
 on-device model from inventing non-existent layouts or emitting malformed
 markdown, and it reuses infrastructure we already ship.
@@ -276,7 +276,7 @@ tradeoff at the export action.
 ## 7. Where it lives / what ships
 
 - A **`docs/`-site app**, new top-level Astro route, reusing the playground
-  bundle + runtime. **It does not enter the npm tarball** (`@laticent/lattice`
+  bundle + runtime. **It does not enter the npm tarball** (`@laticent/feybon`
   `files` allowlist stays as-is; the Drawing Board is a documentation-site asset
   like the playground). No bloat to the published engine.
 - Reuses, does not fork: `layouts.json`, `lib/authoring/lint.js`, the

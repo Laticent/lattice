@@ -59,10 +59,11 @@ function tree(files) {
 	return repo.dir;
 }
 
-test('the old-name check passes a clean tree and the four allowlisted names', async () => {
+test('the old-name check passes a clean tree and the allowlisted names, escaped once or twice', async () => {
 	const { gate } = await load();
 	const dir = tree({
 		'a.md': `Feybon, fey-pane, flat-top, latitude. github.com/Laticent/${OLD}, https://${OLD}.style/, --project-name=${OLD}-docs, /home/user/${OLD}\n`,
+		'b.js': `new RegExp(\`'self' https://${OLD}\\\\.style(?: |;|$)\`); referer = 'https://${OLD}.dev'; ['docs.${OLD}.dev']\n`,
 	});
 	try {
 		assert.deepEqual(gate(dir), { claims: [], oldNames: [], oldPaths: [], bareNpx: [] });
@@ -81,12 +82,13 @@ test('failing arm: one added old-name line, one old prefix and one old path are 
 		'd.js': `#${LAT}t-rail { }\nok\nwindow.__${LAT}LinkOpen = 1;\n`,
 		[`assets/${OLD}-x.txt`]: 'ok\n',
 		'pkg.md': `npm i @laticent/${OLD}\n`,
+		'e.js': `fetch('https://${OLD}.devices/x')\n`,
 	});
 	try {
 		const { oldNames, oldPaths } = gate(dir);
 		assert.deepEqual(
 			oldNames.map((l) => l.split(': ')[0]),
-			['added.md:2', 'b.css:1', 'c.js:2', 'd.js:1', 'd.js:3', 'pkg.md:1'],
+			['added.md:2', 'b.css:1', 'c.js:2', 'd.js:1', 'd.js:3', 'e.js:1', 'pkg.md:1'],
 			'the package name is not the allowlisted repository name',
 		);
 		assert.deepEqual(oldPaths, [`assets/${OLD}-x.txt`]);
@@ -113,11 +115,12 @@ test('npx with the bare command blocks now, and npx with the scoped package pass
 		'ok.md': 'Run `npx @laticent/feybon deck.md`, or `feybon deck.md` once installed; `fey` too.\n',
 		'bad.md': 'ok\nRun `npx feybon deck.md`.\n',
 		'bad2.md': 'npx fey\n',
+		'bad3.js': "expect(md).toContain('npm i\\\\nnpx feybon a.md');\n",
 	});
 	try {
 		assert.deepEqual(
 			gate(dir).bareNpx.map((l) => l.split(': ')[0]),
-			['bad.md:2', 'bad2.md:1'],
+			['bad.md:2', 'bad2.md:1', 'bad3.js:1'],
 		);
 		const err = console.error;
 		const log = console.log;

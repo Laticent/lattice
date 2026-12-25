@@ -4,7 +4,7 @@
  * Every palette must define the categorical cycle (--cN-light/--cN-dark
  * for N=1..12) and the structural diagram tokens (stroke, line, state,
  * note, error) consumed by the renderer bridges and the
- * palette-blind overrides in lattice-diagram.css.
+ * palette-blind overrides in feybon-diagram.css.
  *
  * test/unit/mermaid-var-map.test.js cross-checks the emulator's
  * MERMAID_VAR_MAP against the palette tokens automatically; this file
@@ -59,7 +59,7 @@ describe('palette', () => {
       assert.equal(
         p.raw.indexOf('===== MERMAID THEME CSS ====='),
         -1,
-        `palettes/${name}/${name}.css still contains the legacy sentinel comment; the post-sentinel CSS now lives in lattice-diagram.css`,
+        `palettes/${name}/${name}.css still contains the legacy sentinel comment; the post-sentinel CSS now lives in feybon-diagram.css`,
       );
     });
 

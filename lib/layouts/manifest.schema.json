@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lattice.style/schemas/layout.manifest.schema.json",
-  "title": "Lattice layout manifest",
-  "description": "Spec + prose source-of-truth for a Lattice layout. The engine reads name/purpose/frame/content/skeleton/slots/variants. The build-layout-docs.js generator reads the prose fields (description, whenToUse, antiPatterns, related, variantDocs) to emit <name>.docs.md and <name>.gallery.md. See design/design-system.md.",
+  "title": "Feybon layout manifest",
+  "description": "Spec + prose source-of-truth for a Feybon layout. The engine reads name/purpose/frame/content/skeleton/slots/variants. The build-layout-docs.js generator reads the prose fields (description, whenToUse, antiPatterns, related, variantDocs) to emit <name>.docs.md and <name>.gallery.md. See design/design-system.md.",
   "type": "object",
   "required": [
     "name",
@@ -324,7 +324,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["depths"],
-      "description": "Declare this when the layout lays its LIST ITEMS out with `display:flex` or `grid`. In such a container every child is its own item, so a pill, check or bold span inside an item's label splits the label into separate items (a step card's title became three stacked blocks with the pill stretched full width). The shared transformer lib/transformers/inline-run.js wraps the item's leading inline run in one `<span class=\"lat-run\">` when it holds bare text AND an element, so the flex host sees one item for its label, as it did for plain text. A trailing pill or inline `code` stays outside: layouts read it as a slot. OMIT for a layout whose items are plain blocks, which is most of them. Measured, not assumed: a pill injected mid-text into every list item of the gallery source split 69 flex or grid hosts across 16 layouts (engineering/decisions/2026-10-20-inline-objects-audit.md).",
+      "description": "Declare this when the layout lays its LIST ITEMS out with `display:flex` or `grid`. In such a container every child is its own item, so a pill, check or bold span inside an item's label splits the label into separate items (a step card's title became three stacked blocks with the pill stretched full width). The shared transformer lib/transformers/inline-run.js wraps the item's leading inline run in one `<span class=\"fey-run\">` when it holds bare text AND an element, so the flex host sees one item for its label, as it did for plain text. A trailing pill or inline `code` stays outside: layouts read it as a slot. OMIT for a layout whose items are plain blocks, which is most of them. Measured, not assumed: a pill injected mid-text into every list item of the gallery source split 69 flex or grid hosts across 16 layouts (engineering/decisions/2026-10-20-inline-objects-audit.md).",
       "properties": {
         "depths": {
           "type": "array",
@@ -337,7 +337,7 @@
           "type": "array",
           "items": { "type": "string", "pattern": "^\\.?[a-z][a-z0-9-]*$" },
           "uniqueItems": true,
-          "description": "Direct children of an item that this layout's CSS reads as STRUCTURE, beyond the two every layout has (a trailing `code` and a trailing `.lat-pill`, the metadata-pill convention). Each is a tag name (`strong`, `em`) or a class token with a leading dot (`.badge`, `.lat-spark`): a title `strong`, the pricing badge. A slot at the end of an item's run stays a sibling of the wrapper, and an item that starts with one is not wrapped, so the rule that styles the slot still matches. Read them off the layout's own `li > X` selectors, and look at the layout too: a layout that spaces its item's children with `justify-content` or grid columns treats them as items. OMIT when the layout reads none beyond the defaults."
+          "description": "Direct children of an item that this layout's CSS reads as STRUCTURE, beyond the two every layout has (a trailing `code` and a trailing `.fey-pill`, the metadata-pill convention). Each is a tag name (`strong`, `em`) or a class token with a leading dot (`.badge`, `.fey-spark`): a title `strong`, the pricing badge. A slot at the end of an item's run stays a sibling of the wrapper, and an item that starts with one is not wrapped, so the rule that styles the slot still matches. Read them off the layout's own `li > X` selectors, and look at the layout too: a layout that spaces its item's children with `justify-content` or grid columns treats them as items. OMIT when the layout reads none beyond the defaults."
         }
       }
     },

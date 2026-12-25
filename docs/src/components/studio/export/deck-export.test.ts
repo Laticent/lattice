@@ -12,7 +12,7 @@ import { allowCaptureWebOrigins, assembleSheetPdf, backgroundImageUrls, bakeDeck
 const PNG =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
 
-const meta = { deck: 'probe', engine: 'lattice' };
+const meta = { deck: 'probe', engine: 'feybon' };
 
 // jsPDF's px_scaling hotfix treats 1px = 0.75pt (96dpi), so the MediaBox is the
 // page's px size × 0.75 — a physically correct paper size (1344px → 1008pt = 14in).
@@ -110,8 +110,8 @@ describe('assembleSheetPdf — place cached images on a paper sheet', () => {
 // PDF writer was asked to draw. It fails if a speaker note, a say or an alt line ever reaches a printed page.
 describe('the printed handout never prints a speaker note', () => {
 	const html =
-		'<section data-lattice-slide="1"><h1>One</h1><!-- @note{SECRET speaker note} --><!-- @say{SPOKEN line} --><!-- @alt{ALT text} --><!-- @handout{READER words for slide one} --></section>' +
-		'<section data-lattice-slide="2"><h1>Two</h1><!-- @note{SECRET only a note} --></section>';
+		'<section data-feybon-slide="1"><h1>One</h1><!-- @note{SECRET speaker note} --><!-- @say{SPOKEN line} --><!-- @alt{ALT text} --><!-- @handout{READER words for slide one} --></section>' +
+		'<section data-feybon-slide="2"><h1>Two</h1><!-- @note{SECRET only a note} --></section>';
 
 	it('handoutWords reads the handout field only, empty where a slide has none', async () => {
 		expect(await handoutWords(html)).toEqual(['READER words for slide one', '']);
@@ -200,21 +200,21 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 	// what the engine emits (lib/plugins/host.js `hydrateAttrs`).
 	const FP = 'eyJkYXRhIjpbeyJmbiI6IngifV0sInlBeGlzIjp7ImxhYmVsIjoieMKyIn19';
 	const plot = (settle = 'pending', extra = '') =>
-		`<div class="functionplot" data-lattice-hydrate="function-plot" data-lattice-config="${FP}" data-lattice-settle="${settle}" ${extra}></div>`;
+		`<div class="functionplot" data-feybon-hydrate="function-plot" data-feybon-config="${FP}" data-feybon-settle="${settle}" ${extra}></div>`;
 	it('waits for an un-drawn function plot, and releases it to its config at the budget', async () => {
 		expect(await returned(frag(plot()))).toBe('at-budget');
 		const doc2 = frag(plot());
 		expect(await settle(waitForDiagrams(doc2, BUDGET))).toBe(1);
 		const div = doc2.querySelector('.functionplot');
-		expect(div?.getAttribute('data-lattice-settle')).toBe('unavailable');
+		expect(div?.getAttribute('data-feybon-settle')).toBe('unavailable');
 		// Final, so a late library load cannot draw over what the capture decided to bake.
-		expect(div?.hasAttribute('data-lattice-final')).toBe(true);
+		expect(div?.hasAttribute('data-feybon-final')).toBe(true);
 		// The author's config, decoded as UTF-8 rather than one char per byte.
 		expect(div?.textContent).toContain('"label":"x²"');
 	});
 
 	it('does not wait for a function plot the runtime drew, errored, released or closed', async () => {
-		for (const html of [plot('rendered'), plot('error'), plot('unavailable'), plot('pending', 'data-lattice-final')]) {
+		for (const html of [plot('rendered'), plot('error'), plot('unavailable'), plot('pending', 'data-feybon-final')]) {
 			expect(await returned(frag(html))).toBe('early');
 		}
 	});
@@ -222,14 +222,14 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 	it('leaves a stranded function plot alone when the caller will wait again', async () => {
 		const doc = frag(plot());
 		expect(await settle(waitForDiagrams(doc, BUDGET, { release: false }))).toBe(1);
-		expect(doc.querySelector('.functionplot')?.getAttribute('data-lattice-settle')).toBe('pending');
+		expect(doc.querySelector('.functionplot')?.getAttribute('data-feybon-settle')).toBe('pending');
 	});
 
 	// A Mermaid fence carries the plugin host's markup on its <pre> once the runtime's diagram pass
 	// has tagged it (lib/runtime/index.js `wrapFences`): the plugin's name and the ONE settle state
 	// every capture reads. So these cells are the plot cells above with a different figure.
 	const fenceAt = (settle: string, id = '', code = 'flowchart LR') =>
-		`<pre${id ? ` id="${id}"` : ''} data-lattice-hydrate="mermaid" data-lattice-settle="${settle}"><code class="language-mermaid-source">${code}</code></pre><div class="mermaid" data-lattice-figure="mermaid"></div>`;
+		`<pre${id ? ` id="${id}"` : ''} data-feybon-hydrate="mermaid" data-feybon-settle="${settle}"><code class="language-mermaid-source">${code}</code></pre><div class="mermaid" data-feybon-figure="mermaid"></div>`;
 
 	it('RELEASES a fence still un-settled at the budget, so it bakes as source not as a blank', async () => {
 		// THE WHOLE FIX. `mermaid.css` hides the source <pre> for every state but `error` and
@@ -240,7 +240,7 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 		const doc = frag(fenceAt('pending'));
 		const released = await settle(waitForDiagrams(doc, BUDGET));
 		expect(released).toBe(1);
-		expect(doc.querySelector('pre')?.getAttribute('data-lattice-settle')).toBe('unavailable');
+		expect(doc.querySelector('pre')?.getAttribute('data-feybon-settle')).toBe('unavailable');
 	});
 
 	it('keeps a released fence\'s OWN source — a code-block figure carries no packed config to decode', async () => {
@@ -264,14 +264,14 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 		const doc = frag(fenceAt('pending'));
 		await settle(waitForDiagrams(doc, BUDGET));
 		const pre = doc.querySelector('pre');
-		expect(pre?.getAttribute('data-lattice-settle')).toBe('unavailable');
-		expect(pre?.hasAttribute('data-lattice-final')).toBe(true);
+		expect(pre?.getAttribute('data-feybon-settle')).toBe('unavailable');
+		expect(pre?.hasAttribute('data-feybon-final')).toBe(true);
 	});
 
 	it('does NOT release when the caller will wait AGAIN — the release belongs to the LAST wait', async () => {
 		// THE DOUBLE-WAIT REGRESSION. `bakeDeckSections` builds a capture frame (which waits
 		// 4000) and then waits 12000 more on the same document. The release is TERMINAL —
-		// `unavailable` + `data-lattice-final` closes every route the runtime has back to the
+		// `unavailable` + `data-feybon-final` closes every route the runtime has back to the
 		// fence — so releasing at the first wait silently caps the bake at the frame's budget
 		// and strands a diagram that was still going to draw. Waiting is idempotent; releasing
 		// is not, so only the last wait before the capture may release.
@@ -281,8 +281,8 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 		// It still REPORTS what is blanking — the caller needs the count — but it has changed
 		// nothing, so a later wait can still catch the fence.
 		expect(stranded).toBe(1);
-		expect(pre?.getAttribute('data-lattice-settle')).toBe('pending');
-		expect(pre?.hasAttribute('data-lattice-final')).toBe(false);
+		expect(pre?.getAttribute('data-feybon-settle')).toBe('pending');
+		expect(pre?.hasAttribute('data-feybon-final')).toBe(false);
 	});
 
 	it('a fence that draws AFTER a non-releasing wait still bakes as a drawing', async () => {
@@ -292,13 +292,13 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 		const doc = frag(fenceAt('pending'));
 		const pre = doc.querySelector('pre');
 		await settle(waitForDiagrams(doc, BUDGET, { release: false }));
-		pre?.setAttribute('data-lattice-settle', 'rendered');
+		pre?.setAttribute('data-feybon-settle', 'rendered');
 		const box = pre?.nextElementSibling as HTMLElement | null;
 		if (box) box.innerHTML = '<svg></svg>';
 		// The second, longer wait sees a settled fence and releases nothing.
 		expect(await settle(waitForDiagrams(doc, BUDGET))).toBe(0);
-		expect(pre?.getAttribute('data-lattice-settle')).toBe('rendered');
-		expect(pre?.hasAttribute('data-lattice-final')).toBe(false);
+		expect(pre?.getAttribute('data-feybon-settle')).toBe('rendered');
+		expect(pre?.hasAttribute('data-feybon-final')).toBe(false);
 	});
 
 	it('re-reads at the give-up point — a fence that drew mid-poll is not released', async () => {
@@ -310,13 +310,13 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 		const doc = frag(fenceAt('pending'));
 		const pre = doc.querySelector('pre');
 		setTimeout(() => {
-			pre?.setAttribute('data-lattice-settle', 'rendered');
+			pre?.setAttribute('data-feybon-settle', 'rendered');
 			const box = pre?.nextElementSibling as HTMLElement | null;
 			if (box) box.innerHTML = '<svg></svg>';
 		}, BUDGET - 50);
 		expect(await settle(waitForDiagrams(doc, BUDGET))).toBe(0);
-		expect(pre?.getAttribute('data-lattice-settle')).toBe('rendered');
-		expect(pre?.hasAttribute('data-lattice-final')).toBe(false);
+		expect(pre?.getAttribute('data-feybon-settle')).toBe('rendered');
+		expect(pre?.hasAttribute('data-feybon-final')).toBe(false);
 	});
 
 	it('neither waits on nor releases a fence the runtime has not tagged — it already shows its source', async () => {
@@ -330,36 +330,36 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 		const doc = frag('<pre><code class="language-mermaid">flowchart LR\n A --> B</code></pre>');
 		expect(await returned(doc)).toBe('early');
 		expect(await settle(waitForDiagrams(doc, BUDGET))).toBe(0);
-		expect(doc.querySelector('pre')?.hasAttribute('data-lattice-settle')).toBe(false);
+		expect(doc.querySelector('pre')?.hasAttribute('data-feybon-settle')).toBe(false);
 	});
 
 	it('releases NOTHING when every fence drew in time', async () => {
 		const doc = frag(fenceAt('pending'));
 		const pre = doc.querySelector('pre');
 		setTimeout(() => {
-			pre?.setAttribute('data-lattice-settle', 'rendered');
+			pre?.setAttribute('data-feybon-settle', 'rendered');
 			const box = pre?.nextElementSibling as HTMLElement | null;
 			if (box) box.innerHTML = '<svg></svg>';
 		}, 150);
 		expect(await settle(waitForDiagrams(doc, BUDGET))).toBe(0);
-		expect(pre?.getAttribute('data-lattice-settle')).toBe('rendered');
+		expect(pre?.getAttribute('data-feybon-settle')).toBe('rendered');
 	});
 
 	it('releases only the figures still blanking, not the ones that drew or settled', async () => {
 		const doc = frag(
-			'<pre id="a" data-lattice-hydrate="mermaid" data-lattice-settle="rendered"><code>x</code></pre><div class="mermaid" data-lattice-figure="mermaid"><svg></svg></div>' +
+			'<pre id="a" data-feybon-hydrate="mermaid" data-feybon-settle="rendered"><code>x</code></pre><div class="mermaid" data-feybon-figure="mermaid"><svg></svg></div>' +
 				fenceAt('pending', 'b', 'y') +
 				fenceAt('error', 'c', 'z') +
 				fenceAt('hydrating', 'd', 'w') +
 				plot('pending', 'id="e"'),
 		);
 		expect(await settle(waitForDiagrams(doc, BUDGET))).toBe(3);
-		expect(doc.querySelector('#a')?.getAttribute('data-lattice-settle')).toBe('rendered');
-		expect(doc.querySelector('#b')?.getAttribute('data-lattice-settle')).toBe('unavailable');
-		expect(doc.querySelector('#c')?.getAttribute('data-lattice-settle')).toBe('error');
+		expect(doc.querySelector('#a')?.getAttribute('data-feybon-settle')).toBe('rendered');
+		expect(doc.querySelector('#b')?.getAttribute('data-feybon-settle')).toBe('unavailable');
+		expect(doc.querySelector('#c')?.getAttribute('data-feybon-settle')).toBe('error');
 		// `hydrating` is a render in flight: un-settled, so released too.
-		expect(doc.querySelector('#d')?.getAttribute('data-lattice-settle')).toBe('unavailable');
-		expect(doc.querySelector('#e')?.getAttribute('data-lattice-settle')).toBe('unavailable');
+		expect(doc.querySelector('#d')?.getAttribute('data-feybon-settle')).toBe('unavailable');
+		expect(doc.querySelector('#e')?.getAttribute('data-feybon-settle')).toBe('unavailable');
 	});
 
 	it('gives up AT the budget, not at some multiple of it', async () => {
@@ -385,7 +385,7 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 		// "done" to another. A new in-flight state is added THERE, once, for every capture.
 		for (const s of ['pending', 'hydrating']) expect(await returned(frag(fenceAt(s)))).toBe('at-budget');
 		for (const s of ['rendered', 'error', 'unavailable']) expect(await returned(frag(fenceAt(s)))).toBe('early');
-		const closed = frag(fenceAt('pending').replace('<pre ', '<pre data-lattice-final '));
+		const closed = frag(fenceAt('pending').replace('<pre ', '<pre data-feybon-final '));
 		expect(await returned(closed)).toBe('early');
 	});
 
@@ -400,7 +400,7 @@ describe('waitForDiagrams — wait for the runtime, not just for boxes that exis
 // then finishes what is left; the bake never serializes a list still `measuring`.
 describe('waitForMeasuring — the capture holds for a measuring collage or logo wall', () => {
 	const reg = (idle: boolean) => ({ idle: vi.fn(async () => idle), settle: vi.fn(() => 1) });
-	const docWith = (r: unknown) => ({ __latticeMeasure: r }) as unknown as Document;
+	const docWith = (r: unknown) => ({ __feybonMeasure: r }) as unknown as Document;
 
 	it('waits at most 4 s and leaves a list that packed alone', async () => {
 		const r = reg(true);
@@ -445,9 +445,9 @@ describe('the capture frame’s diagram-wait arguments, at both call sites', () 
 	// One slide, one fence the runtime has tagged and not yet drawn: the state in which a
 	// capture bakes a BLANK, which is the whole reason either argument exists.
 	const DECK =
-		'<div class="lattice"><section><h1>probe</h1>' +
-		'<pre data-lattice-hydrate="mermaid" data-lattice-settle="pending"><code class="language-mermaid-source">flowchart LR</code></pre>' +
-		'<div class="mermaid" data-lattice-figure="mermaid"></div></section></div>';
+		'<div class="feybon"><section><h1>probe</h1>' +
+		'<pre data-feybon-hydrate="mermaid" data-feybon-settle="pending"><code class="language-mermaid-source">flowchart LR</code></pre>' +
+		'<div class="mermaid" data-feybon-figure="mermaid"></div></section></div>';
 
 	/** The `DeckRender` shape `createCaptureFrame` destructures. Every field is inert here. */
 	const render = () => ({ html: '', css: '', mode: 'light', geom: { w: 1280, h: 720 }, runtimeUrl: '', fontCss: '' });
@@ -466,7 +466,7 @@ describe('the capture frame’s diagram-wait arguments, at both call sites', () 
 			const el = realCreate(tag, opts);
 			if (String(tag).toLowerCase() !== 'iframe') return el;
 			Object.defineProperty(el, 'contentDocument', { configurable: true, get: () => inner });
-			// `null`, NOT `{}`. Both satisfy the optional-chained `win?.__latticeFit`, but the
+			// `null`, NOT `{}`. Both satisfy the optional-chained `win?.__feybonFit`, but the
 			// frame's window has a THIRD consumer: `flattenSvgStyles(svg, win)` takes any
 			// truthy `win` at its word and calls `win.getComputedStyle`. An empty object is
 			// truthy, so it threw, the bake swallowed it into `unbaked++`, and a GREEN cell
@@ -483,7 +483,7 @@ describe('the capture frame’s diagram-wait arguments, at both call sites', () 
 
 	const fence = (d: Document) => d.querySelector('pre') as HTMLElement;
 	const draw = (pre: HTMLElement) => {
-		pre.setAttribute('data-lattice-settle', 'rendered');
+		pre.setAttribute('data-feybon-settle', 'rendered');
 		(pre.nextElementSibling as HTMLElement).innerHTML = '<svg></svg>';
 	};
 
@@ -510,8 +510,8 @@ describe('the capture frame’s diagram-wait arguments, at both call sites', () 
 			const done = bakeDeckSections(render());
 			await vi.advanceTimersByTimeAsync(8000);
 			const out = await done;
-			expect(pre.getAttribute('data-lattice-settle')).toBe('rendered');
-			expect(pre.hasAttribute('data-lattice-final')).toBe(false);
+			expect(pre.getAttribute('data-feybon-settle')).toBe('rendered');
+			expect(pre.hasAttribute('data-feybon-final')).toBe(false);
 			expect(out?.diagrams).toBe(1);
 			expect(out?.failed).toBe(0);
 		} finally {
@@ -551,8 +551,8 @@ describe('the capture frame’s diagram-wait arguments, at both call sites', () 
 			const pre = fence(inner);
 			const done = rasterizeDeckImages(render()).catch(() => null);
 			await vi.advanceTimersByTimeAsync(5000);
-			expect(pre.getAttribute('data-lattice-settle')).toBe('unavailable');
-			expect(pre.hasAttribute('data-lattice-final')).toBe(true);
+			expect(pre.getAttribute('data-feybon-settle')).toBe('unavailable');
+			expect(pre.hasAttribute('data-feybon-final')).toBe(true);
 			await done;
 		} finally {
 			restore();
@@ -562,9 +562,9 @@ describe('the capture frame’s diagram-wait arguments, at both call sites', () 
 	it('holds the capture for the frame’s measuring lists, and bakes none of them hidden', async () => {
 		// The call site of `waitForMeasuring`: drop the await in `createCaptureFrame` and the registry
 		// is never asked. The list is left `measuring` here, as a slow mark fetch would leave it.
-		const { inner, restore } = stubCaptureFrame('<div class="lattice"><section><h1>probe</h1><ul data-logo-wall="measuring"><li>a</li></ul></section></div>');
+		const { inner, restore } = stubCaptureFrame('<div class="feybon"><section><h1>probe</h1><ul data-logo-wall="measuring"><li>a</li></ul></section></div>');
 		const registry = { idle: vi.fn(async () => false), settle: vi.fn(() => 1) };
-		(inner as unknown as { __latticeMeasure: unknown }).__latticeMeasure = registry;
+		(inner as unknown as { __feybonMeasure: unknown }).__feybonMeasure = registry;
 		try {
 			const out = await bakeDeckSections(render());
 			expect(registry.idle).toHaveBeenCalledWith(4000);
@@ -594,13 +594,13 @@ describe('the capture frame’s diagram-wait arguments, at both call sites', () 
 			const pre = fence(inner);
 			const done = bakeDeckSections(render());
 			await vi.advanceTimersByTimeAsync(15_000);
-			expect(pre.getAttribute('data-lattice-settle')).toBe('pending');
-			expect(pre.hasAttribute('data-lattice-final')).toBe(false);
+			expect(pre.getAttribute('data-feybon-settle')).toBe('pending');
+			expect(pre.hasAttribute('data-feybon-final')).toBe(false);
 			await vi.advanceTimersByTimeAsync(2_000);
 			// Released as SOURCE, and marked final so the runtime cannot reclaim it before
 			// the capture reads `outerHTML`.
-			expect(pre.getAttribute('data-lattice-settle')).toBe('unavailable');
-			expect(pre.hasAttribute('data-lattice-final')).toBe(true);
+			expect(pre.getAttribute('data-feybon-settle')).toBe('unavailable');
+			expect(pre.hasAttribute('data-feybon-final')).toBe(true);
 			const out = await done;
 			expect(out?.diagrams).toBe(0);
 			expect(out?.failed).toBe(1);
@@ -631,10 +631,10 @@ function img(src: string, { complete = true, naturalWidth = 0 } = {}) {
 describe('recordUnreachableImages', () => {
 	it('names the path the deck asked for, not the blanked one the clone ends up with', () => {
 		const section = document.createElement('section');
-		section.append(img('../lib/base/_logo/lattice-mark-min.svg'), img('/ok.png', { naturalWidth: 64 }));
+		section.append(img('../lib/base/_logo/feybon-mark-min.svg'), img('/ok.png', { naturalWidth: 64 }));
 		const log = createImageFailureLog();
 		recordUnreachableImages(section, log);
-		expect([...log.paths]).toEqual(['../lib/base/_logo/lattice-mark-min.svg']);
+		expect([...log.paths]).toEqual(['../lib/base/_logo/feybon-mark-min.svg']);
 	});
 
 	it('does not accuse an image that is still loading', () => {
@@ -728,7 +728,7 @@ describe('backgroundImageUrls', () => {
 		// panel — the most visually consequential picture on a slide, and invisible to the
 		// <img> scan.
 		const section = document.createElement('section');
-		section.innerHTML = '<div class="lattice-bg" style="background-image:url(\'/photo.jpg\')"></div>';
+		section.innerHTML = '<div class="feybon-bg" style="background-image:url(\'/photo.jpg\')"></div>';
 		document.body.append(section);
 		expect(backgroundImageUrls(section)).toEqual(['/photo.jpg']);
 	});
@@ -882,14 +882,14 @@ describe('recordUnreachableAssets', () => {
 describe('bakeDeckSections — freezeTokens is opt-in', () => {
 	it('defaults to off, so a paint keeps its var() reference for the host to re-theme', async () => {
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-		svg.setAttribute('data-lattice-tokens', '--cat-1:rgb(1, 2, 3)');
+		svg.setAttribute('data-feybon-tokens', '--cat-1:rgb(1, 2, 3)');
 		const { parseTokenDecls, applyCollectedTokens } = await import('../../../../../lib/plugins/chart-family/shared/standalone-svg.js');
 		// The collection format the bake writes, and the consumer the opt-in calls.
 		expect(parseTokenDecls('--cat-1:rgb(1, 2, 3)')).toEqual([['--cat-1', 'rgb(1, 2, 3)']]);
 		expect(applyCollectedTokens(svg)).toBe(1);
 		expect(svg.style.getPropertyValue('--cat-1')).toBe('rgb(1, 2, 3)');
 		// …and the scratch attribute never survives onto a shipped element.
-		expect(svg.hasAttribute('data-lattice-tokens')).toBe(false);
+		expect(svg.hasAttribute('data-feybon-tokens')).toBe(false);
 	});
 });
 

@@ -152,7 +152,7 @@ test('the exported player takes its drag slop from the shared number', async () 
   const { COLLAGE_TAP_SLOP } = await import('../../../lib/core/collage-tap.mjs');
   const png = 'data:image/png;base64,iVBORw0KGgo=';
   const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>D</title></head><body>
-<section data-lattice-slide="1" id="1" class="collage"><h1>A</h1><ul class="collage-list" data-collage="packed"><li class="collage-tile"><img src="${png}" alt="x"></li></ul></section></body></html>`;
+<section data-feybon-slide="1" id="1" class="collage"><h1>A</h1><ul class="collage-list" data-collage="packed"><li class="collage-tile"><img src="${png}" alt="x"></li></ul></section></body></html>`;
   const { html } = await buildPlayerHtml({ docHtml, source: '---\npalette: indaco\n---\n\n# A\n', now: 0 });
   assert.ok(html.includes(`Math.abs(e.clientY-down.y)>${COLLAGE_TAP_SLOP})return;`), 'the player compares against the shared slop');
 });

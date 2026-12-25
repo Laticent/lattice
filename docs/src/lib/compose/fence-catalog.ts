@@ -23,7 +23,7 @@ const { fenceLanguages, looksLikeShellScript, normalizeInfo, SCRIPT_TAGS, SESSIO
 // The hljs half of the catalog is read from the grammar manifest
 // (`docs/public/playground/hljs/index.json`, built by tools/build-hljs-languages.js):
 // `languages` are the grammars fetched on demand, `bundled` the one built into the
-// engine (Lattice's shell grammar), and `aliases` resolves every spelling of a fetched
+// engine (Feybon's shell grammar), and `aliases` resolves every spelling of a fetched
 // grammar to its canonical name. That manifest is the only complete machine-readable answer to "what can this
 // renderer actually color", so the picker reads it instead of carrying a list that
 // would rot on the next highlight.js bump.
@@ -42,7 +42,7 @@ export type FenceOption = {
 	 * The grammar that COLORS this fence, when it differs from the tag.
 	 *
 	 * Only an engine sub-language needs it, and each has a real answer: `mermaid` is
-	 * colored by Lattice's OWN highlight.js grammar
+	 * colored by Feybon's OWN highlight.js grammar
 	 * (`lib/plugins/mermaid/mermaid.highlight.js`, the Mermaid plugin's `highlight` contribution, registered by the plugin host),
 	 * `anima` / `functionplot` are JSON specs and `math` is TeX — `dist/docs/grammar.json`
 	 * records exactly that as each fence's `body`.
@@ -55,7 +55,7 @@ export type FenceOption = {
 	starter?: string;
 };
 
-export type FenceGroup = { key: 'lattice' | 'deck' | 'all'; label: string; options: FenceOption[] };
+export type FenceGroup = { key: 'feybon' | 'deck' | 'all'; label: string; options: FenceOption[] };
 
 /** The grammar manifest's shape. `bundled` is recorded for this picker — see the builder. */
 export type HljsManifest = {
@@ -73,11 +73,11 @@ export type HljsManifest = {
  * writes, and its fence `body`, the grammar that colors it (`dist/docs/grammar.json` records the same).
  * The fences the Insert menu offers come first, in its order; the rest follow in the registry's order.
  *
- * `latticeFencesCovered` (below) pins that every tag the registry lists appears here,
+ * `feybonFencesCovered` (below) pins that every tag the registry lists appears here,
  * and the body pin asserts the two sets are equal, so a new engine fence cannot
  * ship without the picker learning it and cannot arrive uncolored.
  */
-export const LATTICE_FENCES: readonly FenceOption[] = Object.freeze(
+export const FEYBON_FENCES: readonly FenceOption[] = Object.freeze(
 	[...STUDIO_FENCES]
 		.sort((a, b) => (a.insert?.order ?? Number.MAX_SAFE_INTEGER) - (b.insert?.order ?? Number.MAX_SAFE_INTEGER))
 		.map((f): FenceOption =>
@@ -95,13 +95,13 @@ export const LATTICE_FENCES: readonly FenceOption[] = Object.freeze(
 /** Deliberately uncolored. Offered, not implied — twelve shipped fences ask for it. */
 export const PLAIN_FENCE: FenceOption = Object.freeze({ tag: 'text', label: 'Plain', note: 'No highlighting — the fence renders as undifferentiated mono.' });
 
-const LATTICE_TAGS = new Set(LATTICE_FENCES.map((f) => f.tag));
+const FEYBON_TAGS = new Set(FEYBON_FENCES.map((f) => f.tag));
 
 /** Is this tag one the engine RENDERS into a figure, rather than an ordinary language? */
 export function isEngineFence(tag: string): boolean {
 	const t = normalizeInfo(tag);
-	if (LATTICE_TAGS.has(t)) return true;
-	return LATTICE_FENCES.some((f) => f.aliases?.includes(t));
+	if (FEYBON_TAGS.has(t)) return true;
+	return FEYBON_FENCES.some((f) => f.aliases?.includes(t));
 }
 
 /**
@@ -111,7 +111,7 @@ export function isEngineFence(tag: string): boolean {
  * AN ENGINE FENCE IS STILL COLORED, and an earlier cut of this feature got that
  * backwards. It read `highlight-js.css`'s mermaid suppression as "mermaid is never
  * colored" and skipped tokenizing all three. That rule is scoped to
- * `section.diagram … :not([data-lattice-settle="rendered"])` — the transient SOURCE
+ * `section.diagram … :not([data-feybon-settle="rendered"])` — the transient SOURCE
  * `<pre>` on a slide whose fence is about to become a picture, where syntax colors on
  * a placeholder are noise. Compose is an EDITOR: the fence is source the author is
  * typing into, and `mermaid.highlight.js` exists for exactly this case, in its own words
@@ -121,8 +121,8 @@ export function isEngineFence(tag: string): boolean {
  */
 export function highlightLanguageFor(tag: string): string {
 	const t = normalizeInfo(tag);
-	const lattice = LATTICE_FENCES.find((f) => f.tag === t || f.aliases?.includes(t));
-	return lattice?.highlight ?? t;
+	const feybon = FEYBON_FENCES.find((f) => f.tag === t || f.aliases?.includes(t));
+	return feybon?.highlight ?? t;
 }
 
 /**
@@ -142,11 +142,11 @@ export function hljsOptions(manifest: HljsManifest | null | undefined): FenceOpt
 	}
 	const out: FenceOption[] = [];
 	for (const name of Object.keys(manifest.languages || {})) {
-		if (LATTICE_TAGS.has(name)) continue; // the engine's own row wins (mermaid ships as an hljs grammar too)
+		if (FEYBON_TAGS.has(name)) continue; // the engine's own row wins (mermaid ships as an hljs grammar too)
 		out.push({ tag: name, aliases: aliasesFor.get(name)?.sort() });
 	}
 	for (const [name, aliases] of Object.entries(manifest.bundled || {})) {
-		if (LATTICE_TAGS.has(name)) continue;
+		if (FEYBON_TAGS.has(name)) continue;
 		out.push({ tag: name, aliases: aliases.length ? [...aliases].sort() : undefined });
 	}
 	return out.sort((a, b) => a.tag.localeCompare(b.tag));
@@ -161,8 +161,8 @@ export function hljsOptions(manifest: HljsManifest | null | undefined): FenceOpt
 export function resolveFenceTag(tag: string, manifest: HljsManifest | null | undefined): FenceOption | null {
 	const t = normalizeInfo(tag);
 	if (!t) return null;
-	const lattice = LATTICE_FENCES.find((f) => f.tag === t || f.aliases?.includes(t));
-	if (lattice) return lattice;
+	const feybon = FEYBON_FENCES.find((f) => f.tag === t || f.aliases?.includes(t));
+	if (feybon) return feybon;
 	if (t === PLAIN_FENCE.tag) return PLAIN_FENCE;
 	if (!manifest) return null;
 	// `Object.hasOwn` throughout: `t` is a fence INFO STRING, i.e. author text, and a
@@ -207,7 +207,7 @@ export function deckFenceTags(source: string): string[] {
  *
  * A `query` filters the third group only — the first two are short enough to read,
  * and hiding "what this deck already uses" behind a search term is what makes a
- * picker feel like a database. With a query long enough to be a search, the Lattice
+ * picker feel like a database. With a query long enough to be a search, the Feybon
  * and deck groups are filtered too, so typing `py` does not leave three unrelated
  * rows pinned above the answer.
  */
@@ -216,9 +216,9 @@ export function fenceGroups(opts: { source?: string; manifest?: HljsManifest | n
 	const q = query.trim().toLowerCase();
 	const matches = (o: FenceOption) => !q || o.tag.includes(q) || (o.label || '').toLowerCase().includes(q) || !!o.aliases?.some((a) => a.includes(q));
 
-	const lattice = LATTICE_FENCES.filter(matches);
+	const feybon = FEYBON_FENCES.filter(matches);
 
-	const shown = new Set<string>(lattice.map((o) => o.tag));
+	const shown = new Set<string>(feybon.map((o) => o.tag));
 	const deck: FenceOption[] = [];
 	for (const tag of deckFenceTags(source)) {
 		const row = resolveFenceTag(tag, manifest) || { tag, note: 'No grammar for this tag — the fence renders uncolored.' };
@@ -236,7 +236,7 @@ export function fenceGroups(opts: { source?: string; manifest?: HljsManifest | n
 	}
 
 	const groups: FenceGroup[] = [];
-	if (lattice.length) groups.push({ key: 'lattice', label: 'Lattice', options: lattice });
+	if (feybon.length) groups.push({ key: 'feybon', label: 'Feybon', options: feybon });
 	if (deck.length) groups.push({ key: 'deck', label: 'In this deck', options: deck });
 	if (rest.length) groups.push({ key: 'all', label: q ? 'Matches' : 'All languages', options: rest });
 	return groups;
@@ -273,6 +273,6 @@ export function fenceAdvice(tag: string, body: string, manifest: HljsManifest | 
 
 /** Every tag `dist/docs/grammar.json` registers as an LFM fence must have a row above.
  *  Exported for the test that pins it; nothing else calls it. */
-export function latticeFencesCovered(registryTags: string[]): string[] {
+export function feybonFencesCovered(registryTags: string[]): string[] {
 	return registryTags.filter((t) => !isEngineFence(t));
 }

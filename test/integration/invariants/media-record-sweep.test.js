@@ -3,7 +3,7 @@
  * every size × frame × `show=` of an `@image{…}` record in a flow host, rendered by the real CLI and measured in Chromium. It
  * asks what the fit gates cannot: do the sizes stay in order (sm ≤ md ≤ lg, frame included), does any figure leave the slide,
  * does the heading above hold still, and does the paragraph below ever overlap the figure? The picture's header is read by
- * the CLI, so the box is known before the bytes (`--lat-media-ar`); the sweep also checks the box does not move when the
+ * the CLI, so the box is known before the bytes (`--fey-media-ar`); the sweep also checks the box does not move when the
  * picture is taken away.
  */
 const { test } = require('node:test');
@@ -29,7 +29,7 @@ test('every size, frame and show= stays in order, on the slide, under a still he
   const deck = path.join(dir, 'sweep.md');
   fs.writeFileSync(deck, `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`);
   const html = path.join(dir, 'sweep.html');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), deck, html, '-q'], { cwd: ROOT, encoding: 'utf8', timeout: 240000, env: { ...process.env, CHROME_PATH: resolveChrome() } });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'dist/feybon.js'), deck, html, '-q'], { cwd: ROOT, encoding: 'utf8', timeout: 240000, env: { ...process.env, CHROME_PATH: resolveChrome() } });
   assert.equal(r.status, 0, r.stderr);
 
   // Puppeteer, as the other integration tests drive Chromium (Playwright is not a root dependency in CI).
@@ -40,10 +40,10 @@ test('every size, frame and show= stays in order, on the slide, under a still he
     await page.setViewport({ width: 1280, height: 720 });
     await page.goto(`file://${html}`, { waitUntil: 'load' });
     await page.waitForFunction(() => [...document.images].every((i) => i.complete));
-    const measure = () => page.evaluate(() => [...document.querySelectorAll('section[data-lattice-slide], section[id]')].filter((s) => s.querySelector('figure.lat-media')).map((s) => {
+    const measure = () => page.evaluate(() => [...document.querySelectorAll('section[data-feybon-slide], section[id]')].filter((s) => s.querySelector('figure.fey-media')).map((s) => {
       const sec = s.getBoundingClientRect();
-      const fig = s.querySelector('figure.lat-media');
-      const frame = fig.querySelector('.lat-media-frame').getBoundingClientRect();
+      const fig = s.querySelector('figure.fey-media');
+      const frame = fig.querySelector('.fey-media-frame').getBoundingClientRect();
       const box = fig.getBoundingClientRect();
       const h2 = s.querySelector('h2').getBoundingClientRect();
       const p = [...s.querySelectorAll('p')].find((el) => el.textContent.includes('One paragraph'));
@@ -65,7 +65,7 @@ test('every size, frame and show= stays in order, on the slide, under a still he
       assert.ok(Math.abs(m.top - warm[0].top) <= 1, `${name}: the heading moved (${m.top} vs ${warm[0].top})`);
     });
     // The box before the bytes: take every picture away and measure again.
-    await page.evaluate(() => { for (const img of document.querySelectorAll('figure.lat-media img')) img.removeAttribute('src'); });
+    await page.evaluate(() => { for (const img of document.querySelectorAll('figure.fey-media img')) img.removeAttribute('src'); });
     const cold = await measure();
     cold.forEach((m, i) => {
       assert.ok(Math.abs(m.figH - warm[i].figH) <= 1, `${combos[i].size}/${combos[i].frame || 'none'}/${combos[i].show}: the box moved when the picture was taken away (${warm[i].figH} → ${m.figH})`);

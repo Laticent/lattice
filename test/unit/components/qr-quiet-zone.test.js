@@ -1,5 +1,5 @@
 /**
- * Unit: every Lattice QR code carries the 4-module quiet zone ISO/IEC 18004 requires (followups 2727-p2 item 1).
+ * Unit: every Feybon QR code carries the 4-module quiet zone ISO/IEC 18004 requires (followups 2727-p2 item 1).
  *
  * A QR symbol is 17 + 4v modules wide (v = 1..40), so with a quiet zone of q modules a side the SVG's viewBox is
  * 17 + 4v + 2q wide. With q = 4 that width minus 8 is 1 more than a multiple of 4 and at least 21; with the old q = 3

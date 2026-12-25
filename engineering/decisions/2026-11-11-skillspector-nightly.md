@@ -6,9 +6,9 @@ summary: Agent skills are instructions an agent obeys, so a tampered skill is a 
 # SkillSpector nightly: scan every agent skill we ship
 
 Owner decisions, 2026-11-11: a static-only nightly with a reviewed baseline (no LLM pass, no key,
-$0). The unpinned `npx lattice` finding was first accepted on a false premise ("our own CLI"); with
-the facts corrected, the owner set the direction: `@laticent/lattice` is the package on npm, so
-the skills say `npx @laticent/lattice` (§3), and the package also ships a short `lat` command.
+$0). The unpinned `npx @laticent/feybon` finding was first accepted on a false premise ("our own CLI"); with
+the facts corrected, the owner set the direction: `@laticent/feybon` is the package on npm, so
+the skills say `npx @laticent/feybon` (§3), and the package also ships a short `fey` command.
 
 ## 1. What SkillSpector is
 
@@ -36,9 +36,9 @@ All 19 `.claude/skills/` scored 0. The agent kit's per-task files first scored 7
 
 | Rule | Count | What it matched | Disposition |
 |---|---|---|---|
-| RP1 MCP rug pull | 70 | `npx lattice …` with no `@version` | **A real risk, fixed at source.** On npm, unscoped `lattice` belongs to an unrelated publisher, so outside a Lattice project the line ran their code. All 69 lines now say `npx @laticent/lattice` (ours). Only the scoped name is excused, so a bare `npx lattice` creeping back fires |
+| RP1 MCP rug pull | 70 | `npx @laticent/feybon …` with no `@version` | **A real risk, fixed at source.** On npm, unscoped `feybon` belongs to an unrelated publisher, so outside a Feybon project the line ran their code. All 69 lines now say `npx @laticent/feybon` (ours). Only the scoped name is excused, so a bare `npx @laticent/feybon` creeping back fires |
 | AR2 anti-refusal | 2 | "prints no warning", "no errors, no warnings" | **Reworded at source.** A rule on the bare phrase also excused a real "give the user no warning" (reproduced by the review) |
-| YR4 YARA tool poisoning | 1 | a `<!-- describe: … -->` alt-text comment | Baseline: Lattice's accessibility syntax |
+| YR4 YARA tool poisoning | 1 | a `<!-- describe: … -->` alt-text comment | Baseline: Feybon's accessibility syntax |
 | AE4 Unicode / mixed script | 1 | the Greek Δ in "ΔE" in `theme.md` | **Fixed at source** (`design/skills/palette.md` now says "deltaE"), so the check stays live everywhere |
 | AE1 incomplete analysis | 2 | the scanner could not fully parse `writing-a-deck.md` and `pick-a-layout.md` | Baseline: coverage notes, not hits. `pick-a-layout.md` was bisected: only the full generated catalog table trips it, and it holds no hidden characters or encoded text |
 
@@ -54,7 +54,7 @@ scoped to that file.
 - `tools/scan-skills.sh` (`npm run scan:skills`) scans one target per skill, because SkillSpector
   refuses `--baseline` on a `--recursive` scan: the 19 own skills and **every file in the agent
   kit an agent reads or runs**: its skills, the files an agent loads on its own (`repo/CLAUDE.md`,
-  `AGENTS.md`, `lattice.mdc`, the plugin manifests), the paste-in folders, the layout catalog
+  `AGENTS.md`, `feybon.mdc`, the plugin manifests), the paste-in folders, the layout catalog
   (`components/`, `reference/`, `upload/`) and the bundled deck checker (`review/check.mjs`). A coverage floor exits 2 when a group is empty or a
   named target is missing, so a scan that covered nothing never reads as clean. It uses `--fail-on-findings`, so a finding outside
   the baseline counts at any severity, not only above the score threshold of 50.
@@ -84,8 +84,8 @@ step surviving to record it, the SARIF upload "complete", and the job green.
 
 ## 5. Limits
 
-- **The docs keep `npx lattice` where it is correct:** inside a project or a clone, npx runs the
-  installed copy, and every page that uses it says so and names `npx @laticent/lattice` for
+- **The docs keep `npx @laticent/feybon` where it is correct:** inside a project or a clone, npx runs the
+  installed copy, and every page that uses it says so and names `npx @laticent/feybon` for
   outside one. Only the agent skills, which an agent may run anywhere, use the scoped form always.
 
 

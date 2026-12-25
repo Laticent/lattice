@@ -6,7 +6,7 @@
   { "name": "a flowchart row's record is the node's style, not a pill",
     "source": "<!-- @meta{layout=flowchart} -->\n\n## A\n\n- Start `{diamond, c2}`\n  - End\n- End `{done}`\n",
     "L0": { "visible": ["Start {diamond, c2}", "End {done}"] },
-    "L1": { "absent": ["lat-pill"], "slides": [{ "component": "flowchart", "inline": [] }] } },
+    "L1": { "absent": ["fey-pill"], "slides": [{ "component": "flowchart", "inline": [] }] } },
   { "name": "with no data slot the same rows are pills, and the bad one is a pill finding",
     "source": "## A\n\n- Start `{diamond, c2}`\n- End `{done}`\n- Other `{A|B}`\n",
     "L1": { "slides": [{ "component": null, "inline": [{ "kind": "pill", "label": "diamond", "shape": "pill", "color": "c2" }, { "kind": "pill", "label": "done", "shape": "pill", "color": null }, { "kind": "code", "text": "{A|B}" }] }] } },

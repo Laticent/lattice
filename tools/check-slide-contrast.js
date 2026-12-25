@@ -558,11 +558,11 @@ const PROBE = () => {
    *
    * Seeded from the node's OWN layer, not from 0. Seeding at 0 and only `Math.max`ing
    * made `paintLayer`'s `return -1` unreachable, which silently retired the negative-z
-   * tier: `.lattice-bg` (z=-2) and `.image-scrim` (z=-1) ranked 0 instead of below the
+   * tier: `.feybon-bg` (z=-2) and `.image-scrim` (z=-1) ranked 0 instead of below the
    * in-flow band, so they stopped being admitted as underlays on layer alone and fell
    * back to "must precede in the DOM". Emit a canvas fill AFTER the content and every
    * run over it resolves to the section — a false 1.00:1, the exact class this function
-   * exists to remove. Latent today only because `.lattice-bg` happens to be emitted
+   * exists to remove. Latent today only because `.feybon-bg` happens to be emitted
    * first; that is luck, not design.
    */
   const stackLayer = (n, stop) => {
@@ -581,7 +581,7 @@ const PROBE = () => {
     const r = rect?.width ? rect : el.getBoundingClientRect();
     if (!r.width || !r.height) return [];
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const sec = el.closest('section[data-lattice-slide]');
+    const sec = el.closest('section[data-feybon-slide]');
     if (!sec) return [];
     // The run paints in its nearest positioned ancestor's layer — take the max up
     // to (but excluding) the section, which is the stacking root here.
@@ -631,7 +631,7 @@ const PROBE = () => {
    * approximate, it is measuring the wrong thing: the climb sails past the picture
    * and lands on whatever opaque color sits behind it, usually the section canvas.
    *
-   * Live case: `image statement` builds its background as `div.lattice-bg` (a
+   * Live case: `image statement` builds its background as `div.feybon-bg` (a
    * `background-image: url(…)`) with a `div.image-scrim` gradient over it, and paints
    * white display text on top. Both divs have a fully transparent `backgroundColor`,
    * so the run scored 1.00:1 white-on-white against the section while rendering as
@@ -780,7 +780,7 @@ const PROBE = () => {
   // can read. Assigning it to `color` makes the browser resolve light-dark(),
   // var() chains and the section's own color-scheme for us.
   const exemptInks = new Set();
-  for (const sec of document.querySelectorAll('section[data-lattice-slide]')) {
+  for (const sec of document.querySelectorAll('section[data-feybon-slide]')) {
     const probe = document.createElement('span');
     probe.style.display = 'none';
     sec.appendChild(probe);
@@ -798,8 +798,8 @@ const PROBE = () => {
     }
     probe.remove();
   }
-  for (const sec of document.querySelectorAll('section[data-lattice-slide]')) {
-    const page = sec.getAttribute('data-lattice-slide');
+  for (const sec of document.querySelectorAll('section[data-feybon-slide]')) {
+    const page = sec.getAttribute('data-feybon-slide');
     const cls = sec.getAttribute('data-class') || '';
     const walker = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
     const seen = new Set();
@@ -815,7 +815,7 @@ const PROBE = () => {
       // SCREEN-READER-ONLY TEXT NEVER PAINTS, and scoring it invents a run.
       // The house idiom for "in the accessibility tree, not on the slide" is a
       // 1x1 box with `overflow:hidden` and a clip that leaves zero area —
-      // `.cell-sr-label` (matrix-grid) and `.lattice-description` (the player).
+      // `.cell-sr-label` (matrix-grid) and `.feybon-description` (the player).
       // Neither of them is `display:none` or
       // `visibility:hidden`, because either would take the text back out of the
       // accessibility tree, which is the whole point of the idiom. So they walk
@@ -855,7 +855,7 @@ const PROBE = () => {
       // TEXT that never paints. Chrome does not report `display:none` for an SVG-scoped
       // <style>, so its CSS source was walked as a visible run and scored — a Mermaid
       // diagram's own stylesheet showed up as a 1.17:1 offender reading
-      // "#lattice-mmd-1{font-family:'Outfit'…". Found by the palette sweep, which scores
+      // "#feybon-mmd-1{font-family:'Outfit'…". Found by the palette sweep, which scores
       // every palette and so surfaced it on the ones where the ratio happened to fail.
       const SVG_NON_RENDERING = new Set(['desc', 'title', 'metadata', 'style', 'script']);
       const inSvg = typeof el.ownerSVGElement !== 'undefined' && el.ownerSVGElement !== null;

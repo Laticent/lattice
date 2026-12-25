@@ -509,7 +509,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	/** Reads the Library photos the open deck may name, for `asset:` completion. Called on the first image
 	 *  reference typed, never at start-up. */
 	completionAssets?: () => Promise<AssetChoice[]>;
-	/** The names of Lattice's sample art (`sample:<name>`), offered inside an image reference beside the Library's photos. */
+	/** The names of Feybon's sample art (`sample:<name>`), offered inside an image reference beside the Library's photos. */
 	completionSamples?: () => Promise<string[]>;
 	/** True while the layout catalog is still loading: an empty Ctrl-Space then says "Loading suggestions…". */
 	completionLoading?: boolean;
@@ -1230,7 +1230,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 						// The deck editor was the ONE Studio editing surface with no highlighting at
 						// all: it composed `markdown()` + `editorTheme` and no `syntaxHighlighting(…)`,
 						// so the deck source rendered as bare text nodes with ZERO token spans, while
-						// CodeField (studioHighlight) and the Playground (latticeHighlight) both
+						// CodeField (studioHighlight) and the Playground (feybonHighlight) both
 						// highlighted. Found while verifying #1720 — a run pointed at this editor
 						// measures nothing and reports a pass.
 						//

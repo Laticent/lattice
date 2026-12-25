@@ -35,7 +35,7 @@ export async function packClip({ bytes, type, kbps }) {
 		mime: compressed ? compressed.type : type,
 		base64: toBase64(shipped),
 		// The clip's identity in the LTT: a hash of the bytes that ship, so a re-voiced clip reads as a different clip even
-		// when its text did not change (2026-09-24-lattice-timing-track.md §4.5).
+		// when its text did not change (2026-09-24-feybon-timing-track.md §4.5).
 		sha256: Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join(''),
 		// The clip's leading silence (encoder delay plus the voice's own) travels with the clip, so the player can seek past it.
 		leadMs: compressed ? (compressed.leadMs ?? 0) : 0,

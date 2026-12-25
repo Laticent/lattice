@@ -27,7 +27,7 @@ const { spawnSync } = require('child_process');
 
 describe('mermaid-init-merge', () => {
   const ROOT     = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const FIXTURE  = path.join(ROOT, 'test', 'fixtures', 'mermaid-init-merge.md');
 
   const TIMEOUT = 120000;
@@ -44,7 +44,7 @@ describe('mermaid-init-merge', () => {
   let html;
 
   before(() => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-mmd-init-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-mmd-init-'));
     const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, path.join(dir, 'deck.pdf'), '--quiet', '--keep-html'], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
     });
@@ -52,10 +52,10 @@ describe('mermaid-init-merge', () => {
     html = fs.readFileSync(path.join(dir, 'deck.html'), 'utf8');
   }, { timeout: TIMEOUT });
 
-  // Each embedded SVG's rules are namespaced `#lattice-mmd-<n>` so diagrams
+  // Each embedded SVG's rules are namespaced `#feybon-mmd-<n>` so diagrams
   // can't step on each other; that prefix is also how we address them here.
   function ruleFor(diagram, selector) {
-    const re = new RegExp(`#lattice-mmd-${diagram}\\s+${selector}\\s*\\{([^}]*)\\}`);
+    const re = new RegExp(`#feybon-mmd-${diagram}\\s+${selector}\\s*\\{([^}]*)\\}`);
     const m = re.exec(html);
     assert.ok(m, `no \`${selector}\` rule for diagram ${diagram}`);
     return m[1];
@@ -82,11 +82,11 @@ describe('mermaid-init-merge', () => {
     // their layout option AND the palette. `curve: linear` emits pure `L`
     // segments where the default (basis) emits cubic `C` segments.
     const edgePaths = (n) => {
-      // Each SVG root carries `id="lattice-mmd-<n>"`; slice from there to the
+      // Each SVG root carries `id="feybon-mmd-<n>"`; slice from there to the
       // next root (or EOF) so the paths read belong to that diagram only.
-      const start = html.indexOf(`id="lattice-mmd-${n}"`);
+      const start = html.indexOf(`id="feybon-mmd-${n}"`);
       assert.ok(start > 0, `diagram ${n} not found in the HTML`);
-      const next = html.indexOf(`id="lattice-mmd-${n + 1}"`);
+      const next = html.indexOf(`id="feybon-mmd-${n + 1}"`);
       const chunk = html.slice(start, next > start ? next : undefined);
       return [...chunk.matchAll(/ d="(M[^"]{30,})"/g)].map((m) => m[1]);
     };

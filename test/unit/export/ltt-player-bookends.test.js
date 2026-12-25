@@ -41,7 +41,7 @@ function installClock(window) {
 	return clock;
 }
 
-const SLIDE = (n, cls = 'content') => `<section data-lattice-slide="${n}" id="${n}" class="${cls}"><h2>S${n}</h2></section>`;
+const SLIDE = (n, cls = 'content') => `<section data-feybon-slide="${n}" id="${n}" class="${cls}"><h2>S${n}</h2></section>`;
 
 /** A narrated export: `texts[i]` is slide i's narration ('' for a silent slide). */
 async function exportDeck(texts, { greeting = '{greeting}, and welcome.', closing = 'Thank you for listening.' } = {}) {

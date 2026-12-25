@@ -43,7 +43,7 @@ gotchas.md → "Editing a manifest `sample` staled the bucket survey."
    pre-commit falls back to the full suite for every edit to that file).
 2. Add a unit test at `test/unit/<scope>/<name>.test.js`.
 3. If it's a renderer transform, it ships against `lib/engine`; add a
-   `lattice-runtime.js` sibling only if it's actually needed for the vscode
+   `feybon-runtime.js` sibling only if it's actually needed for the vscode
    preview, and document either way (per the two-renderer rule in
    `workflow.md`, opt-in since 2026-07-09).
 

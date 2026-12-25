@@ -1,6 +1,6 @@
 // A DECK'S FENCES WHOSE PLUGIN IS OFF, for the Studio's export notice (#2758).
 //
-// The engine leaves a fence of a plugin the deck did not load as source (`data-lattice-off`, spec/LPM.md
+// The engine leaves a fence of a plugin the deck did not load as source (`data-feybon-off`, spec/LPM.md
 // §3.2.1), so an export of such a deck ships that fence as highlighted code. This reads the same
 // answer from the source: `deckPluginsOff` names the plugins left off, the registry names each one's
 // fences, and the count is the fences of those names the deck holds. Generic on purpose: it names no plugin.

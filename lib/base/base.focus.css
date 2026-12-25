@@ -1,14 +1,14 @@
 /* base.focus.css — focus & highlighting treatments.
  * ─────────────────────────────────────────────────────────────────────────
  * The visual half of the focus feature. The resolver (lib/transformers/
- * focus.js) tags the ordinal target of a `_focus:` directive `.lat-focus` and
- * its siblings `.lat-recede`, stamps `data-focus-axis` (item|row|…), and
+ * focus.js) tags the ordinal target of a `_focus:` directive `.fey-focus` and
+ * its siblings `.fey-recede`, stamps `data-focus-axis` (item|row|…), and
  * resolves the effective `data-focus-style` (the content-aware default, or an
  * explicit `_focusStyle`). This sheet styles those tags — pure CSS, no engine
  * knowledge, palette-blind via var(--focus-*) → var(--accent…).
  *
  * Five styles (engineering/decisions/2026-06-16-focus-highlighting.md §5):
- *   spotlight  recede the rest (dim `.lat-recede`), promote the target.
+ *   spotlight  recede the rest (dim `.fey-recede`), promote the target.
  *   ring       accent outline on the target — no dimming, no layout shift.
  *   list-fill  accent-soft fill on the target, rest untouched.
  *   highlight  an accent tint + edge on the target, rest untouched: cards, rows, columns,
@@ -38,22 +38,22 @@ pre[data-focus-style] /* a code block's own `@code{focus=…}` (lib/plugins/code
 /* ── spotlight — recede the rest ──────────────────────────────────────────── */
 /* A code block's own spotlight (`@code{focus=…}`, lib/plugins/code/) scopes the same treatment to its
  * `<pre>` rather than the slide. */
-:is(section, pre)[data-focus-style="spotlight"] .lat-recede { opacity: var(--focus-dim); }
+:is(section, pre)[data-focus-style="spotlight"] .fey-recede { opacity: var(--focus-dim); }
 /* promote the target (works whether it's an <li> or a table row) */
-:is(section, pre)[data-focus-style="spotlight"] .lat-focus,
-section[data-focus-style="blur"] .lat-focus,
-section[data-focus-style="spotlight"] .lat-focus > td,
-section[data-focus-style="spotlight"] .lat-focus > th { font-weight: 600; }
-section[data-focus-style="spotlight"] tr.lat-focus > td { color: var(--text-heading); }
+:is(section, pre)[data-focus-style="spotlight"] .fey-focus,
+section[data-focus-style="blur"] .fey-focus,
+section[data-focus-style="spotlight"] .fey-focus > td,
+section[data-focus-style="spotlight"] .fey-focus > th { font-weight: 600; }
+section[data-focus-style="spotlight"] tr.fey-focus > td { color: var(--text-heading); }
 
 /* ── blur — defocus the rest (the literal camera-focus) ───────────────────────
- * A recede mechanism like spotlight, but it blurs `.lat-recede` instead of
+ * A recede mechanism like spotlight, but it blurs `.fey-recede` instead of
  * dimming it — the target stays sharp, everything else goes soft. A `cqi` radius
  * scales with the slide; a touch of opacity adds depth. Survives PDF (verified)
  * and PPTX (rasterised render). Not a content-aware default — opt-in only, since
  * like spotlight it removes the legibility blurred rows/cells would otherwise
  * carry. */
-section[data-focus-style="blur"] .lat-recede { filter: blur(var(--focus-blur)); opacity: 0.82; }
+section[data-focus-style="blur"] .fey-recede { filter: blur(var(--focus-blur)); opacity: 0.82; }
 /* Blur moves nothing: the target keeps its resting size and paints nothing past its edge.
  * It used to lift the target too (a 1.02 scale plus a hard accent shadow), which shifted
  * the layout and sheared the outer cards at the stage clip, the same fault that removed
@@ -61,7 +61,7 @@ section[data-focus-style="blur"] .lat-recede { filter: blur(var(--focus-blur)); 
 
 /* ── ring — accent outline, zero layout shift ─────────────────────────────── */
 /* list / grid item: a plain outline rings the card without reflowing it. */
-section[data-focus-style="ring"] li.lat-focus {
+section[data-focus-style="ring"] li.fey-focus {
   outline: 0.16cqi solid var(--focus-ring);
   outline-offset: 0.24cqi;
   border-radius: var(--radius-sm, 0.4cqi);
@@ -69,46 +69,46 @@ section[data-focus-style="ring"] li.lat-focus {
 /* table row: outline can't ring a <tr> (border-collapse), so draw the box with
  * inset box-shadows on the row's cells — top/bottom on every cell, plus the
  * outer edge on the first/last cell. Takes no layout space. */
-section[data-focus-style="ring"] tr.lat-focus > :is(td, th) {
+section[data-focus-style="ring"] tr.fey-focus > :is(td, th) {
   box-shadow: inset 0 0.16cqi 0 var(--focus-ring), inset 0 -0.16cqi 0 var(--focus-ring);
   background: var(--focus-fill);
   font-weight: 600;
 }
-section[data-focus-style="ring"] tr.lat-focus > :is(td, th):first-child {
+section[data-focus-style="ring"] tr.fey-focus > :is(td, th):first-child {
   box-shadow: inset 0 0.16cqi 0 var(--focus-ring), inset 0 -0.16cqi 0 var(--focus-ring), inset 0.16cqi 0 0 var(--focus-ring);
 }
-section[data-focus-style="ring"] tr.lat-focus > :is(td, th):last-child {
+section[data-focus-style="ring"] tr.fey-focus > :is(td, th):last-child {
   box-shadow: inset 0 0.16cqi 0 var(--focus-ring), inset 0 -0.16cqi 0 var(--focus-ring), inset -0.16cqi 0 0 var(--focus-ring);
 }
 
 /* ── column ring — outline the focused column (default for the col axis) ───── */
 /* Left + right edge on every cell of the column; the top/bottom caps land on
  * the header row and the last body row. Zero layout shift. */
-section[data-focus-axis="col"][data-focus-style="ring"] :is(td, th).lat-focus {
+section[data-focus-axis="col"][data-focus-style="ring"] :is(td, th).fey-focus {
   box-shadow: inset 0.16cqi 0 0 var(--focus-ring), inset -0.16cqi 0 0 var(--focus-ring);
   background: var(--focus-fill);
   font-weight: 600;
 }
-section[data-focus-axis="col"][data-focus-style="ring"] thead tr:first-child > .lat-focus {
+section[data-focus-axis="col"][data-focus-style="ring"] thead tr:first-child > .fey-focus {
   box-shadow: inset 0.16cqi 0 0 var(--focus-ring), inset -0.16cqi 0 0 var(--focus-ring), inset 0 0.16cqi 0 var(--focus-ring);
 }
-section[data-focus-axis="col"][data-focus-style="ring"] tbody tr:last-child > .lat-focus {
+section[data-focus-axis="col"][data-focus-style="ring"] tbody tr:last-child > .fey-focus {
   box-shadow: inset 0.16cqi 0 0 var(--focus-ring), inset -0.16cqi 0 0 var(--focus-ring), inset 0 -0.16cqi 0 var(--focus-ring);
 }
 /* column spotlight (override): keep the row-label column legible for context. */
-section[data-focus-axis="col"][data-focus-style="spotlight"] tr > :first-child.lat-recede { opacity: 1; }
+section[data-focus-axis="col"][data-focus-style="spotlight"] tr > :first-child.fey-recede { opacity: 1; }
 
 /* ── cell ring — outline a single cell (default for the cell axis) ─────────── */
-section[data-focus-axis="cell"][data-focus-style="ring"] .lat-focus {
+section[data-focus-axis="cell"][data-focus-style="ring"] .fey-focus {
   box-shadow: inset 0 0 0 0.16cqi var(--focus-ring);
   background: var(--focus-fill);
   font-weight: 600;
 }
 
 /* ── list-fill — accent-soft fill on the target ───────────────────────────── */
-/* Lifted above a card's own `background` (see highlight): at plain `li.lat-focus` specificity the fill never showed on a card. */
-section[data-focus-resolved][data-focus-axis="item"][data-focus-style="list-fill"] :is(ul, ol) > li.lat-focus { background: var(--focus-fill); }
-section[data-focus-style="list-fill"] tr.lat-focus > :is(td, th) {
+/* Lifted above a card's own `background` (see highlight): at plain `li.fey-focus` specificity the fill never showed on a card. */
+section[data-focus-resolved][data-focus-axis="item"][data-focus-style="list-fill"] :is(ul, ol) > li.fey-focus { background: var(--focus-fill); }
+section[data-focus-style="list-fill"] tr.fey-focus > :is(td, th) {
   background: var(--focus-fill);
   font-weight: 600;
 }
@@ -126,44 +126,44 @@ section[data-focus-style="highlight"] {
 }
 /* list / grid item: fill + an inset edge (an inset outline never reflows the card) */
 /* Lifted above a card's own `background`: cards-grid's rule carries a `:not(:has(.cards-grid-inner))` and
- * scores (0,3,3), the same as a bare `[resolved][style] ul > li.lat-focus`, so the axis attribute is in the
+ * scores (0,3,3), the same as a bare `[resolved][style] ul > li.fey-focus`, so the axis attribute is in the
  * selector to win on specificity and not on source order. A component whose own `li` rule is stronger still
  * (checklist's state rows, (0,4,3)) keeps its state fill and takes only the edge, which suits a state row. */
-section[data-focus-resolved][data-focus-axis="item"][data-focus-style="highlight"] :is(ul, ol) > li.lat-focus {
+section[data-focus-resolved][data-focus-axis="item"][data-focus-style="highlight"] :is(ul, ol) > li.fey-focus {
   background: var(--focus-hl-fill);
   outline: 0.2cqi solid var(--focus-edge);
   outline-offset: -0.2cqi;
   border-radius: var(--radius-md, 0.6cqi);
 }
 /* table row: fill on every cell, a hairline above and below, end caps on the first/last cell */
-section[data-focus-style="highlight"] tr.lat-focus > :is(td, th) {
+section[data-focus-style="highlight"] tr.fey-focus > :is(td, th) {
   background: var(--focus-hl-fill);
   box-shadow: inset 0 0.2cqi 0 var(--focus-edge), inset 0 -0.2cqi 0 var(--focus-edge);
 }
-section[data-focus-style="highlight"] tr.lat-focus > :is(td, th):first-child {
+section[data-focus-style="highlight"] tr.fey-focus > :is(td, th):first-child {
   box-shadow: inset 0 0.2cqi 0 var(--focus-edge), inset 0 -0.2cqi 0 var(--focus-edge), inset 0.2cqi 0 0 var(--focus-edge);
 }
-section[data-focus-style="highlight"] tr.lat-focus > :is(td, th):last-child {
+section[data-focus-style="highlight"] tr.fey-focus > :is(td, th):last-child {
   box-shadow: inset 0 0.2cqi 0 var(--focus-edge), inset 0 -0.2cqi 0 var(--focus-edge), inset -0.2cqi 0 0 var(--focus-edge);
 }
 /* column: fill + side edges, capped on the header and the last body row */
-section[data-focus-axis="col"][data-focus-style="highlight"] :is(td, th).lat-focus {
+section[data-focus-axis="col"][data-focus-style="highlight"] :is(td, th).fey-focus {
   background: var(--focus-hl-fill);
   box-shadow: inset 0.2cqi 0 0 var(--focus-edge), inset -0.2cqi 0 0 var(--focus-edge);
 }
-section[data-focus-axis="col"][data-focus-style="highlight"] thead tr:first-child > .lat-focus {
+section[data-focus-axis="col"][data-focus-style="highlight"] thead tr:first-child > .fey-focus {
   box-shadow: inset 0.2cqi 0 0 var(--focus-edge), inset -0.2cqi 0 0 var(--focus-edge), inset 0 0.2cqi 0 var(--focus-edge);
 }
-section[data-focus-axis="col"][data-focus-style="highlight"] tbody tr:last-child > .lat-focus {
+section[data-focus-axis="col"][data-focus-style="highlight"] tbody tr:last-child > .fey-focus {
   box-shadow: inset 0.2cqi 0 0 var(--focus-edge), inset -0.2cqi 0 0 var(--focus-edge), inset 0 -0.2cqi 0 var(--focus-edge);
 }
 /* one cell */
-section[data-focus-axis="cell"][data-focus-style="highlight"] .lat-focus {
+section[data-focus-axis="cell"][data-focus-style="highlight"] .fey-focus {
   background: var(--focus-hl-fill);
   box-shadow: inset 0 0 0 0.2cqi var(--focus-edge);
 }
 /* code line: a band across the panel with an accent edge on its left, the same recipe as the code plugin's `mark=` */
-section[data-focus-style="highlight"] pre .ln.lat-focus {
+section[data-focus-style="highlight"] pre .ln.fey-focus {
   display: inline-block;
   min-width: 100%;
   background-color: color-mix(in srgb, var(--code-text) 18%, transparent);
@@ -171,26 +171,26 @@ section[data-focus-style="highlight"] pre .ln.lat-focus {
 }
 /* chart mark: an edge drawn behind the fill, so the mark keeps its own hue (as ring does). The heading ink,
  * not the accent: most marks are accent-hued, and an accent edge on an accent bar does not show. */
-section[data-focus-axis="mark"][data-focus-style="highlight"] .lat-focus:not(text, polyline, line) {
+section[data-focus-axis="mark"][data-focus-style="highlight"] .fey-focus:not(text, polyline, line) {
   stroke: var(--text-heading) !important;
   stroke-width: 5 !important;
   paint-order: stroke;
 }
 /* a stroke-only mark (slope's lines): there is no fill for an edge to sit behind, so an edge stroke would repaint
  * the line itself in the edge colour. It keeps its own hue and takes weight instead. */
-section[data-focus-axis="mark"]:is([data-focus-style="highlight"], [data-focus-style="ring"]) :is(polyline, line).lat-focus {
+section[data-focus-axis="mark"]:is([data-focus-style="highlight"], [data-focus-style="ring"]) :is(polyline, line).fey-focus {
   stroke-width: 3 !important;
 }
 /* a mark that is a label (radar's axis names): a stroke would smear glyphs into a blob, so it takes the accent ink */
-section[data-focus-axis="mark"][data-focus-style="highlight"] text.lat-focus { fill: var(--accent); }
+section[data-focus-axis="mark"][data-focus-style="highlight"] text.fey-focus { fill: var(--accent); }
 
 /* ── chart marks and series — the `mark` / `series` axes ───────────────────── */
 /* Spotlight (the default for both) needs no rule of its own: the generic
- * `.lat-recede` opacity above dims every peer mark and series, and the SVG
+ * `.fey-recede` opacity above dims every peer mark and series, and the SVG
  * shapes take opacity like any element. What spotlight alone cannot say on a
  * LINE is which series is the subject once the others are faint, so the
  * focused path also gains weight. */
-section[data-focus-axis="series"] path.lat-focus { stroke-width: 2.6; }
+section[data-focus-axis="series"] path.fey-focus { stroke-width: 2.6; }
 /* A receded MARK is shape, not text: the funnel's taper or the bars' ranking is
  * the context that makes the focused one mean something. At the text dim (0.24)
  * a soft fill on a dark canvas all but disappears, so the chart axes recede less. */
@@ -204,24 +204,24 @@ section[data-focus-axis="series"] { --focus-dim: 0.4; }
  * extent. Half the stroke sits under the fill, so the width is double what
  * shows: 5 user units reads as a 2.5-unit edge, which is what it takes to
  * separate from the hairline every other mark already carries. */
-section[data-focus-axis="mark"][data-focus-style="ring"] .lat-focus:not(text, polyline, line) {
+section[data-focus-axis="mark"][data-focus-style="ring"] .fey-focus:not(text, polyline, line) {
   stroke: var(--focus-ring) !important;
   stroke-width: 5 !important;
   paint-order: stroke;
 }
-section[data-focus-axis="mark"][data-focus-style="ring"] text.lat-focus { fill: var(--focus-ring); }
+section[data-focus-axis="mark"][data-focus-style="ring"] text.fey-focus { fill: var(--focus-ring); }
 
 /* ── the Guide's expressions — focus, highlight, ring ───────────────────────── */
 /* While narration names a part of the slide (a bullet, a table row, column, cell
  * or header, a chart mark, series, point or axis), the Guide expresses it the way
  * its delivery's storyboard asks (engineering/decisions/2026-09-27-guide-storyboards.md):
  *
- *   .lat-guide-focus      the part takes the emphasis ink (the accent; somber's is the
+ *   .fey-guide-focus      the part takes the emphasis ink (the accent; somber's is the
  *                         heading ink) and the rest recedes
- *   .lat-guide-highlight  the part takes a soft accent band behind it
- *   .lat-guide-ring       an outline around the part; nothing else changes
- *   .lat-guide-dim        the rest of the part's group, receded
- *   .lat-guide-dim-inner  a walked group's other units (a line's other points), deeper
+ *   .fey-guide-highlight  the part takes a soft accent band behind it
+ *   .fey-guide-ring       an outline around the part; nothing else changes
+ *   .fey-guide-dim        the rest of the part's group, receded
+ *   .fey-guide-dim-inner  a walked group's other units (a line's other points), deeper
  *
  * MEASURED FOR AA (2026-09-27, `tools/composed-contrast.js` over all 33 themes, both
  * modes): the accent as text is 4.5:1 or better on all 66; on-accent-soft on its band
@@ -245,34 +245,34 @@ section[data-guide="somber"] { --guide-ink: var(--text-heading); }
    frame is sized by the frame's own box (3840x2160 for a 4K deck) times the pixel density: about 300 MB a layer on
    an iPhone at 3x, which reloaded the tab (2026-11-20). The Guide steps the opacity itself (present-guide.ts
    `crossfadeOpacity`); these rules hold each state's level, and color and background, which repaint, still transition. */
-section[data-guide] .lat-guide-dim {
+section[data-guide] .fey-guide-dim {
   opacity: var(--guide-dim, 0.7);
 }
-section[data-guide] svg :is(rect, path, circle, polygon, polyline, line, ellipse).lat-guide-dim { opacity: var(--guide-dim-mark, 0.45); }
-section[data-guide] .lat-guide-dim-inner {
+section[data-guide] svg :is(rect, path, circle, polygon, polyline, line, ellipse).fey-guide-dim { opacity: var(--guide-dim-mark, 0.45); }
+section[data-guide] .fey-guide-dim-inner {
   opacity: var(--guide-dim-inner, 0.3);
 }
 /* The named part ARRIVES fast (ease-out: most of the change in the first third), so on a phone it
    reads as landing with the word; what recedes keeps the gentler ease. */
-section[data-guide] .lat-guide-undim { transition: color var(--guide-fade, 200ms) ease-out, background-color var(--guide-fade, 200ms) ease-out; }
+section[data-guide] .fey-guide-undim { transition: color var(--guide-fade, 200ms) ease-out, background-color var(--guide-fade, 200ms) ease-out; }
 /* focus */
-section[data-guide] .lat-guide-focus,
-section[data-guide] tr.lat-guide-focus > :is(td, th) { color: var(--guide-ink); }
-section[data-guide] svg text.lat-guide-focus { fill: var(--guide-ink); }
-section[data-guide] svg :is(rect, path, circle, polygon, polyline, line, ellipse).lat-guide-focus {
+section[data-guide] .fey-guide-focus,
+section[data-guide] tr.fey-guide-focus > :is(td, th) { color: var(--guide-ink); }
+section[data-guide] svg text.fey-guide-focus { fill: var(--guide-ink); }
+section[data-guide] svg :is(rect, path, circle, polygon, polyline, line, ellipse).fey-guide-focus {
   stroke: var(--text-heading);
   stroke-width: 3;
   paint-order: stroke;
 }
 /* highlight */
-section[data-guide] .lat-guide-highlight:not(svg *),
-section[data-guide] tr.lat-guide-highlight > :is(td, th) {
+section[data-guide] .fey-guide-highlight:not(svg *),
+section[data-guide] tr.fey-guide-highlight > :is(td, th) {
   background-color: var(--accent-soft);
   color: var(--on-accent-soft);
   box-shadow: 0 0 0 0.25em var(--accent-soft);
 }
-section[data-guide] svg text.lat-guide-highlight { fill: var(--guide-ink); }
-section[data-guide] svg :is(rect, path, circle, polygon, polyline, line, ellipse).lat-guide-highlight {
+section[data-guide] svg text.fey-guide-highlight { fill: var(--guide-ink); }
+section[data-guide] svg :is(rect, path, circle, polygon, polyline, line, ellipse).fey-guide-highlight {
   stroke: var(--accent-soft);
   stroke-width: 10;
   paint-order: stroke;
@@ -287,24 +287,24 @@ section[data-guide] svg :is(rect, path, circle, polygon, polyline, line, ellipse
    `:where()` keeps the frame scoping free), so they win the ties the frame used to lose and nothing
    that out-ranked the Guide before (a dark slide's eyebrow `<code>`, (0,2,5)). Measured: every
    element of every chart, in each Guide state, paints as it did before the move. */
-section:where(.chart-frame)[data-guide] .lat-guide-focus:not(svg *) { color: var(--guide-ink); }
-section:where(.chart-frame)[data-guide] .lat-guide-highlight:not(svg *):not(tr) {
+section:where(.chart-frame)[data-guide] .fey-guide-focus:not(svg *) { color: var(--guide-ink); }
+section:where(.chart-frame)[data-guide] .fey-guide-highlight:not(svg *):not(tr) {
   background-color: var(--accent-soft);
   color: var(--on-accent-soft);
   box-shadow: 0 0 0 0.25em var(--accent-soft);
 }
 /* ring */
-section[data-guide] .lat-guide-ring:not(svg *) { outline: 2px solid var(--guide-ink); outline-offset: 2px; }
-section[data-guide] svg :is(rect, path, circle, polygon, polyline, line, ellipse).lat-guide-ring {
+section[data-guide] .fey-guide-ring:not(svg *) { outline: 2px solid var(--guide-ink); outline-offset: 2px; }
+section[data-guide] svg :is(rect, path, circle, polygon, polyline, line, ellipse).fey-guide-ring {
   stroke: var(--guide-ink);
   stroke-width: 4;
   paint-order: stroke;
 }
 @media (prefers-reduced-motion: reduce) {
-  section[data-guide] :is(.lat-guide-dim, .lat-guide-dim-inner, .lat-guide-undim) { transition: none; }
+  section[data-guide] :is(.fey-guide-dim, .fey-guide-dim-inner, .fey-guide-undim) { transition: none; }
 }
 /* THE READ-ALONG. With the captions off, the word being spoken inside the focused
- * text takes a soft wash, as a CSS Highlight (`lat-said`): the slide's markup is
+ * text takes a soft wash, as a CSS Highlight (`fey-said`): the slide's markup is
  * never rewritten (HARD RULE #22), and a word split across inline markup still
  * lights as one word. The Guide sets it from the caption's clock. */
-::highlight(lat-said) { background-color: var(--guide-said); }
+::highlight(fey-said) { background-color: var(--guide-said); }

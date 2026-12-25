@@ -12,7 +12,7 @@ const { virtualClock } = require('../../helpers/runtime-boot');
 const { skipUnlessCI } = require('../../helpers/chrome');
 const { frontMatterBlock } = require('../../../lib/core/deck-front-matter');
 
-const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js');
+const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js');
 const skip = skipUnlessCI(!fs.existsSync(RUNTIME), 'dist/ not built');
 
 async function boot(frontMatter) {

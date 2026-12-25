@@ -189,7 +189,7 @@ what a palette is. Those stay in `single-slide-render.ts`, `lib/core` and the en
   bind       subscribe to the hub with ignoreOrigin; report moves with origin
 @laticent/<name>/dom        scroller, roving-tabindex map (listbox semantics), inset layout, zoom owner
 @laticent/<name>/react      <Preview mode map /> and usePreview, optional peer
-Lattice connector (docs/src/lib/, not published)
+Feybon connector (docs/src/lib/, not published)
   live       PreviewPool (today) + single-slide-render
   filmstrip  deck-render's one-frame virtual list (today)
   poster     foreignObject + CDATA capture, key, store
@@ -241,7 +241,7 @@ it cheap.
 - **Captions and narration** (Cadenza, Suono): the Fuoco demo already treats timed cues as units; the map is a segment bar.
 - **Product tours** (Vetrina): steps are units, and picture-in-picture shows the target.
 
-**Outside Lattice, strong fit (uniform units, a render that can be cached):**
+**Outside Feybon, strong fit (uniform units, a render that can be cached):**
 
 - PDF and document page viewers, and e-book readers.
 - Photo sets and contact sheets; the collage lightbox already has digit jumps.
@@ -531,9 +531,9 @@ edit changed exactly 1 of 120 keys. Inserting a slide at the top of the gallery 
 |---|---|
 | raw `outerHTML` | **0 of 120** |
 | without the slide index, `id` and pagination attributes | 14 of 120 |
-| also with the visible page number (`<span class="lat-pagination">`) blanked | 107 of 120 (first pass; see below) |
+| also with the visible page number (`<span class="fey-pagination">`) blanked | 107 of 120 (first pass; see below) |
 
-The first pass said the remaining 13 differed only in `lat-svgt-79-1`-style ids; **that was wrong** (normalizing
+The first pass said the remaining 13 differed only in `fey-svgt-79-1`-style ids; **that was wrong** (normalizing
 those fixed 5; 8 were left). The rest were ids such as `url(#gantt-fill-pass-79-1)` and `#radar-area-85-1`, and
 `data-slide="82"` in a notes `<aside>`. Normalizing any `-<n>-<m>` inside an id or reference attribute, plus
 `data-slide`, keeps **120 of 120** on the real engine's re-render (checked against `gallery.html` and
@@ -651,10 +651,10 @@ rendering through the Studio path (`appendAutoGlossary`, `render`, `splitForPrev
 
 | Section class | Sections | What marks it in the HTML |
 |---|---|---|
-| authored unit, first part | 2,591 | `data-lattice-slide="N"`, present only after `splitForPreview` |
+| authored unit, first part | 2,591 | `data-feybon-slide="N"`, present only after `splitForPreview` |
 | heading-split part (part > 0) | 6 | nothing |
 | focus-step clone | 3 (all `focus.md`) | `data-focus`, which an authored slide can also carry |
-| structural-split page (page > 1) | 521, in 35 decks | `data-lattice-slide="N.k"`, `data-split-run` |
+| structural-split page (page > 1) | 521, in 35 decks | `data-feybon-slide="N.k"`, `data-split-run` |
 | appended auto-glossary | 4, in 3 decks | nothing |
 | unexplained | **0** | |
 
@@ -669,8 +669,8 @@ built at the authored size over a 1280-wide map would be wrong; unit, part and c
 sizes. (b) The rule works by re-rendering each part, which costs 115 ms extra on the gallery (a cheaper predict rule,
 13 ms, fails on pane splits). (c) Two defects exist that no real deck triggers: an empty slide (the outliner drops empty
 chunks, the engine renders them) and pane splits under the cheap rule. The robust fix is small and belongs in the
-engine: stamp each section with `data-lattice-src` (source line), `data-lattice-copy` and
-`data-lattice-synthetic`, making the index a lookup with no re-render and no positional counting. **This also
+engine: stamp each section with `data-feybon-src` (source line), `data-feybon-copy` and
+`data-feybon-synthetic`, making the index a lookup with no re-render and no positional counting. **This also
 corrects an earlier number:** `count.mjs` never ran the structural split (unbundled, its capacity map is null), so the
 "sections versus authored slides" counts understated the mismatch; 35 decks split into 521 extra pages.
 
@@ -759,7 +759,7 @@ can land on the new slide); a view does not hear its own `step`, so it reads `hu
 
 **The design as it now stands.** (1) Two index models: the outline before the first render, and a rendered index
 {unit, part, copy, page} after it, built from the same `splitForPreview(width, height)` the frame shows, with the
-engine stamping `data-lattice-src`, `data-lattice-copy` and `data-lattice-synthetic` so the index is a lookup. (2) A
+engine stamping `data-feybon-src`, `data-feybon-copy` and `data-feybon-synthetic` so the index is a lookup. (2) A
 headless core, three window policies times two stage kinds, ranked advisory intent and a *reported* (never inferred)
 capacity, a page-global live budget with a cost per connector decided before the pool, and at least one stage unit per
 connector. (3) Fuoco is the only focus, with the four-rule fix above and views that select unit ids. (4) Capture runs in
@@ -778,7 +778,7 @@ of work and two of the owner's 2026-10-17 rulings (fork 1's poster map, fork 2's
 re-checked marked **verified**:
 
 1. **The expensive part is the poster subsystem, not the library.** The core is 0.6 to 16 µs and nine properties
-   pass; what is unbuilt is about twenty Lattice-specific mechanisms (Fuoco fix, engine stamping, pool `rank`, sandboxed
+   pass; what is unbuilt is about twenty Feybon-specific mechanisms (Fuoco fix, engine stamping, pool `rank`, sandboxed
    capture frame, CDATA and font inlining, a private-variable override, a key normalizer, supersede-then-LRU, cooldowns,
    an idle gate, a #22 sanction), each failing silently. The prototype showed the decay: four silent defects in a day.
 2. **The poster tier pays only past the pool cap.** **Verified:** across the 281 example and baseline decks the median
@@ -797,7 +797,7 @@ re-checked marked **verified**:
    pages, so a map capture size must follow the deck's aspect ratio, not be fixed.
 6. **Unpriced costs.** Engine stamping puts new attributes (source lines) into exported HTML, which would change export
    bytes, trigger the owner's sign-off gate, and contradicts §10's "does not change the bytes of an exported artifact"
-   (the spike already shows the safer place: `splitForPreview` writes `data-lattice-slide` today and never reaches an
+   (the spike already shows the safer place: `splitForPreview` writes `data-feybon-slide` today and never reaches an
    export). A sandboxed capture frame is one more document that WebKit never frees and that counts against the live
    budget, and it owes a #22 justification. The poster key is defined two ways (constraint 4 says the renderer's own
    slice-cache key; §11c.5 normalizes `outerHTML` with a regex), and the regex is a standing invariant any new
@@ -847,7 +847,7 @@ pill tiles; posters last.
 `docs/src/lib/rendered-index.ts` is the rendered index §11d.1 proved on paper. The engine is not changed and
 nothing reaches an export. Three findings changed the design:
 
-1. **The slide number is not the part.** `data-lattice-slide` numbers the engine's sections after it has cloned
+1. **The slide number is not the part.** `data-feybon-slide` numbers the engine's sections after it has cloned
    slides, so a `_focusSteps` slide (`examples/focus.md`: 11 authored, 14 rendered) and a pane slide at a tall size
    (`examples/panes.md`, 35 portrait and square decks in all) shift every later number. Reading `N - 1` as the part
    was wrong for those decks, and a first version that did so left pages unexplained in 9 decks. The stamp is kept as
@@ -902,7 +902,7 @@ breakpoint), it shows one tile per **part** (the rendered slides the PDF numbers
 The 2782 follow-up said a jump to 25% of the 15-slide `kpi` deck on WebKit at the tablet box left a placeholder under the
 middle of the view 600 ms later. **The probe was wrong, and the filmstrip is right.** On real WebKit 26 (Playwright build
 2215) at 1180x703, the frame's vertical middle (y = 248) at 25% falls in the 29 px gap between slide 4 (bottom 242) and
-slide 5 (top 271), and `elementFromPoint` there answers with the `ARTICLE.lattice` container. Both slides in view are
+slide 5 (top 271), and `elementFromPoint` there answers with the `ARTICLE.feybon` container. Both slides in view are
 real sections; the same holds at 75% (slides 11 and 12). The old probe read "not a section" as "a placeholder".
 
 Re-measured with the right oracle (every slide touching the viewport, not the element at one point): 15 jumps (five
@@ -992,7 +992,7 @@ carries a constant.**
   before the first pass, and `slots` stays at the high-water mark after every tile leaves. On real WebKit 26 (`webkit-tablet`)
   and on desktop Chromium, three close and open cycles of the Studio map create no new documents (7 frames before and after).
   That e2e shows frame reuse and no harm; at 7 live tiles against a capacity of 28 it cannot show the cap binding. A
-  diagnostic key, `localStorage['lattice-studio-map-slots']`, lowers the Studio map pool's ceiling (unset, nothing changes),
+  diagnostic key, `localStorage['feybon-studio-map-slots']`, lowers the Studio map pool's ceiling (unset, nothing changes),
   and with it the binding is shown on the real Studio: a ten-slide deck gets 3 live tiles and 3 frames with the ceiling at
   3, and 10 and 10 without it (`studio-map.spec.ts`, desktop Chromium).
 - **Not done here.** The pill rail as a map tier, and a stage window that changes what is mounted, are still open
@@ -1151,7 +1151,7 @@ API is built here; the Safari device number is still owed.
   document commits, so the old one is still in the frame; a checker found the first draft captured it), none when the
   frame shows another slide index, and none of a frame with no slide. A capture queues,
   runs one at a time, waits until the scroller the pool sits in has been still for `CAPTURE_QUIET_MS` (300) and for an
-  idle callback where there is one, then rasterizes the slot frame's `.lattice > section` with html-to-image `toCanvas`
+  idle callback where there is one, then rasterizes the slot frame's `.feybon > section` with html-to-image `toCanvas`
   (the export's route) at the tile's size times the pixel ratio (at most 2), as a JPEG. A slot re-pointed before or
   during the capture yields null, never another slide's picture. Fonts are not embedded (the export's `fontEmbedCSS`
   costs a fetch per face): at a tile's size a fallback face is not legible either way, and the live picture replaces
@@ -1185,7 +1185,7 @@ API is built here; the Safari device number is still owed.
   a poster captured before an export would have left that export's CSS counters at 0. After the fix: 147 posters on
   Chromium and 191 on Playwright WebKit sampled, none wrong, worst color distance 2 against about 40 between neighbors.
   The race arm (`slotShows` forced true, the settle at 0) was not run, so the guards against a re-point mid-render are
-  shown by `preview-pool.test.tsx` on stub frames and by this spec passing, not by a red arm. Each capture records a `lattice-poster-capture` performance measure, its
+  shown by `preview-pool.test.tsx` on stub frames and by this spec passing, not by a red arm. Each capture records a `feybon-poster-capture` performance measure, its
   WALL time from the clone to the JPEG across awaits (image inlining and the encode can run off the main thread), so it
   bounds the main-thread cost rather than measuring it; on this
   sandbox's loaded machine, desktop Chromium (34 captures a run): median 28 to 43 ms, max 72 to 232 ms across four runs;
@@ -1211,7 +1211,7 @@ default §11n pinned.
   `backgroundColor:`) keeps Marp's carry; the ruling names these three.
 - **One declaration.** The three keys are `scope: "slide"` in `lib/plugins/meta/meta.manifest.json` (the schema now
   allows `slide` beside `deck`), derived as `SLIDE_ONLY_KEYS` in `lib/core/meta-keys.mjs`. Every reader of the carry
-  asks that set: the engine (`lib/engine/slides.js` `lattice_directives`, and `parseCommentDirectives`), the meta
+  asks that set: the engine (`lib/engine/slides.js` `feybon_directives`, and `parseCommentDirectives`), the meta
   record's walk (`lib/core/meta-record.mjs`), the slice-equivalence prelude (`synthesizePrelude`, through its injected
   vocabulary), and the split strip (`lib/core/auto-split.js` `deckChromeFrom`, which used to read the last plain
   comment as the deck band and now reads front matter only: with no carry, stripping it would delete a slide's text).

@@ -6,10 +6,10 @@ const FM = '---\npalette: indaco\n---\n\n';
 
 describe('which fences are figures', () => {
 	it('knows the plugin fences and a slide, and not the pre-1.0 plot name', () => {
-		for (const l of ['mermaid', 'math', 'functionplot', 'lattice', 'Mermaid']) expect(isFigureLang(l), l).toBe(true);
+		for (const l of ['mermaid', 'math', 'functionplot', 'feybon', 'Mermaid']) expect(isFigureLang(l), l).toBe(true);
 	});
 	it('leaves ordinary code, the edit protocol and prototype keys alone', () => {
-		for (const l of ['js', 'json', 'markdown', 'lattice-edit', 'toString', 'constructor', '__proto__', '']) expect(isFigureLang(l), l).toBe(false);
+		for (const l of ['js', 'json', 'markdown', 'feybon-edit', 'toString', 'constructor', '__proto__', '']) expect(isFigureLang(l), l).toBe(false);
 	});
 });
 
@@ -31,8 +31,8 @@ describe('figureSample', () => {
 		expect(out).toContain('````mermaid');
 		expect(out.trimEnd().endsWith('````')).toBe(true);
 	});
-	it('shows only the FIRST slide of a lattice fence — a second would be invisible to the tile', () => {
-		const out = figureSample('lattice', '<!-- @meta{layout=content} -->\n## One\n\n---\n\n## Two', FM) as string;
+	it('shows only the FIRST slide of a feybon fence — a second would be invisible to the tile', () => {
+		const out = figureSample('feybon', '<!-- @meta{layout=content} -->\n## One\n\n---\n\n## Two', FM) as string;
 		expect(out).toContain('## One');
 		expect(out).not.toContain('## Two');
 		expect(out.startsWith(FM)).toBe(true);
@@ -47,6 +47,6 @@ describe('figureSample', () => {
 
 describe('figureLabel', () => {
 	it('names the figure in words', () => {
-		expect(['mermaid', 'math', 'functionplot', 'lattice'].map(figureLabel)).toEqual(['Diagram', 'Equation', 'Plot', 'Slide']);
+		expect(['mermaid', 'math', 'functionplot', 'feybon'].map(figureLabel)).toEqual(['Diagram', 'Equation', 'Plot', 'Slide']);
 	});
 });

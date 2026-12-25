@@ -24,11 +24,11 @@ describe('perf: relationship — the marker scan scales linearly', () => {
   // `<span[^>]*\sclass="…katex`, which re-read every candidate tag up to one far-away `>`: 7.0 s for 100,000
   // characters. The inputs MUST reach the scan: `stripMathMirror` returns early without the host's marker, so
   // `marker + '<span x='.repeat(n) + '>'` (many candidate tags sharing one far `>`) is the shape that bites. The search is
-  // now for the marker (`data-lattice-inline=`, #3666 S6), and its first cut looked back from each textual match: one
+  // now for the marker (`data-feybon-inline=`, #3666 S6), and its first cut looked back from each textual match: one
   // image alt of repeated marker text, or the text in prose after one early tag, cost 7.5 s at 168 KB (the red team on
   // #3864). Both are below.
   const N = 40000;
-  const MARK = 'data-lattice-inline=';
+  const MARK = 'data-feybon-inline=';
   const unclosed = `<${'a'.repeat(N)}`;
   const candidates = `${MARK}${'<span x='.repeat(N)}>`;
   const markerInAlt = `<li><img src="x.png" alt="${`${MARK} `.repeat(N / 4)}" /> S</li>`;

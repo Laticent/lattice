@@ -50,9 +50,9 @@ The website and the Studio need a browser from 2023 or later:
 
 An older browser sees a notice that names what it is missing and how to
 update. Older browsers also stop getting security fixes, so updating protects
-more than Lattice. On an iPhone or iPad every browser runs on Safari's engine,
+more than Feybon. On an iPhone or iPad every browser runs on Safari's engine,
 so updating iOS is what updates them. Windows 7 and 8 can't run any browser
-this new; Lattice needs Windows 10 or later there. The original Edge (versions 12 to
+this new; Feybon needs Windows 10 or later there. The original Edge (versions 12 to
 18) stopped updating in 2021; Windows Update replaces it with the current Edge. On a
 work computer, your IT team manages these updates.
 
@@ -78,11 +78,11 @@ npm install
 ### Render the gallery deck
 
 The repository ships a gallery deck, a long tour of the layouts, that
-serves as the ground-truth fixture for what the renderer produces. Render it with the bundled `lattice` CLI
+serves as the ground-truth fixture for what the renderer produces. Render it with the bundled `feybon` CLI
 (no network required):
 
 ```sh
-npx lattice test/integration/baseline-decks/gallery.md gallery.pdf
+npx @laticent/feybon test/integration/baseline-decks/gallery.md gallery.pdf
 ```
 
 Open `gallery.pdf` — that is the fastest answer to "what does this
@@ -120,15 +120,15 @@ A decision framework for product leaders.
 Build it with the same CLI. The output extension picks the format:
 
 ```sh
-npx lattice deck.md deck.pdf     # vector PDF
-npx lattice deck.md deck.pptx    # PowerPoint (image slides)
-npx lattice deck.md deck.png     # → deck.001.png, deck.002.png, …
+npx @laticent/feybon deck.md deck.pdf     # vector PDF
+npx @laticent/feybon deck.md deck.pptx    # PowerPoint (image slides)
+npx @laticent/feybon deck.md deck.png     # → deck.001.png, deck.002.png, …
 ```
 
 Need a copy someone can render with Marp? In the Studio, use **Share → Marp
 bundle** (or `npm run export:marp`) to produce a self-contained `.zip` — splits
 baked to literal `---`, palettes, assets, and a zero-install bundled renderer.
-Lattice itself never renders through Marp, and its front matter never needs
+Feybon itself never renders through Marp, and its front matter never needs
 `marp: true` — add that key only if you preview decks with the VS Code Marp
 extension, which activates on it. That preview also needs the copy-and-go kit's
 stylesheet and scripts, and its security level set to *Disable*, or most layouts

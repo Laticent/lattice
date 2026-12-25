@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · inventory"
+header: "Feybon · inventory"
 ---
 
 <!-- @meta{title, class=silent} -->
@@ -178,7 +178,7 @@ A parallel set of related items of similar weight — one content shape, four in
 ## When NOT to reach for inventory.
 
 - An inline bold lead
-  - inventory reads the nested `- Lead` / `  - detail` shape that card-style layouts use. `- **Lead.** detail` on one line renders as one title run: bold is emphasis, never the entry name (`lattice lint --fix` rewrites it).
+  - inventory reads the nested `- Lead` / `  - detail` shape that card-style layouts use. `- **Lead.** detail` on one line renders as one title run: bold is emphasis, never the entry name (`feybon lint --fix` rewrites it).
 - Lopsided density
   - Equalize the prose when one entry has three sentences and the rest have one — uneven density unbalances every look.
 
