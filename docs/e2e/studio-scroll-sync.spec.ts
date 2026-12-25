@@ -28,16 +28,44 @@ const READ_HYSTERESIS = 16;
 
 type Pane = 'source' | 'compose';
 
-/** The slide the Studio's counter shows, or 0 when no counter is on screen (a phone showing an editor). Installed in the
- *  page before it loads (`open`), so the per-frame sampler and the spec read it the same way. */
-function installCounter(): void {
-	const w = window as unknown as { __counter: () => number };
+/** Installed in the page before it loads (`open`), so the per-frame sampler, the in-page read loop and the spec read the
+ *  same way:
+ *   - `__counter`: the slide the Studio's counter shows, or 0 when no counter is on screen (a phone showing an editor);
+ *   - `__slideAt`: the slide whose region holds a line `line` px under the pane's top. A region starts where the product's
+ *     does: in Source at the slide break, the blank line above the heading (Editor.tsx `readingLayout`); in Compose at
+ *     the slide's node;
+ *   - `__scriptStep`: WebKit's reader step with a touchscreen (`readDownTo`). */
+type Helpers = { __counter: () => number; __slideAt: (el: Element, pane: string, line: number) => number; __scriptStep: (el: Element, dy: number) => void };
+function installHelpers(): void {
+	const w = window as unknown as Helpers;
 	w.__counter = () => {
 		for (const e of document.querySelectorAll('button, span, div')) {
 			const m = /^(?:Slide\s+)?(\d+)\s*\/\s*(\d+)$/.exec(e.textContent?.trim() ?? '');
 			if (m && (e as HTMLElement).offsetParent !== null) return Number(m[1]);
 		}
 		return 0;
+	};
+	w.__slideAt = (el, pane, line) => {
+		const top = el.getBoundingClientRect().top + line;
+		const starts: Array<[number, Element]> = [];
+		if (pane === 'source') {
+			const lines = [...el.querySelectorAll('.cm-line')];
+			for (const [i, l] of lines.entries()) {
+				const m = /^# Heading (\d+)$/.exec(l.textContent ?? '');
+				if (!m) continue;
+				let j = i;
+				while (j > 0 && lines[j - 1].textContent === '') j--;
+				starts.push([Number(m[1]), lines[j]]);
+			}
+		} else for (const [i, s] of [...el.querySelectorAll('.ProseMirror > .cs-slide')].entries()) starts.push([i + 1, s]);
+		let at = 1;
+		for (const [n, s] of starts) if (s.getBoundingClientRect().top <= top) at = n;
+		return at;
+	};
+	w.__scriptStep = (el, dy) => {
+		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+		el.dispatchEvent(new Event('touchmove', { bubbles: true }));
+		el.scrollTop += dy;
 	};
 }
 const counter = (page: Page) => page.evaluate(() => (window as unknown as { __counter: () => number }).__counter());
@@ -100,7 +128,7 @@ async function previewShown(page: Page): Promise<void> {
 /** The Studio on the 14-slide deck, on slide 1, with both editors' tops on screen and nothing focused. Loading a deck puts
  *  the caret at its end, so the caret goes to the start first. */
 async function open(page: Page): Promise<void> {
-	await page.addInitScript(installCounter);
+	await page.addInitScript(installHelpers);
 	await gotoStudio(page);
 	await typeDeck(page, DECK);
 	if (isPhone(page)) await show(page, SOURCE);
@@ -117,76 +145,110 @@ async function open(page: Page): Promise<void> {
 	await expect.poll(() => counter(page)).toBe(1);
 }
 
-/** The heading (as a slide number) whose slide holds the pane's reading line, read from the pane's own DOM. */
+/** The slide whose region holds the pane's reading line, read from the pane's own DOM (`__slideAt`). */
 const slideAtLine = (scroller: Locator, pane: Pane, line = READ_LINE) =>
-	scroller.evaluate(
-		(el, { pane, line }) => {
-			const top = el.getBoundingClientRect().top + line;
-			const heads = pane === 'source' ? [...el.querySelectorAll('.cm-line')].filter((l) => /^# Heading \d+$/.test(l.textContent ?? '')) : [...el.querySelectorAll('.ProseMirror > .cs-slide')];
-			let at = 1;
-			for (const h of heads) {
-				const n = pane === 'source' ? Number(/\d+/.exec(h.textContent ?? '')?.[0]) : heads.indexOf(h) + 1;
-				if (h.getBoundingClientRect().top <= top) at = n;
-			}
-			return at;
-		},
-		{ pane, line },
-	);
+	scroller.evaluate((el, { pane, line }) => (window as unknown as Helpers).__slideAt(el, pane, line), { pane, line });
 /** `slideAtLine`, for a pane scrolled anywhere: CodeMirror renders only the lines near its view, so a heading far above
  *  it is not in the DOM. Source reads the line at the reading line from CodeMirror's own view and counts the headings
- *  above it in the document; Compose renders every slide, so its DOM answer stands. */
+ *  above it in the document, a run of blank lines before a heading counting as that heading's slide, as `__slideAt` does;
+ *  Compose renders every slide, so its DOM answer stands. */
 const slideAtLineInDoc = (scroller: Locator, pane: Pane, line = READ_LINE) =>
 	pane === 'compose'
 		? slideAtLine(scroller, pane, line)
 		: scroller.evaluate((el, line) => {
 				// biome-ignore lint/suspicious/noExplicitAny: CodeMirror keeps its view on the content element.
 				const v = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
-				const block = v.lineBlockAtHeight(el.getBoundingClientRect().top + line - v.documentTop);
-				return Math.max(1, (v.state.doc.sliceString(0, block.to).match(/^# Heading \d+$/gm) ?? []).length);
+				const doc = v.state.doc;
+				let n = doc.lineAt(v.lineBlockAtHeight(el.getBoundingClientRect().top + line - v.documentTop).from).number;
+				while (n < doc.lines && doc.line(n).text === '') n++;
+				return Math.max(1, (doc.sliceString(0, doc.line(n).to).match(/^# Heading \d+$/gm) ?? []).length);
 			}, line);
 let cdp: CDPSession | null = null;
 const engine = (page: Page) => page.context().browser()?.browserType().name() ?? '';
-/** The reader scrolls `scroller` by `dy` px, by the realest input the engine lets a test send:
- *   - Chromium with a touchscreen: a finger drag through DevTools touch points (real touch events, real compositor scroll);
- *   - a mouse: the wheel;
- *   - WebKit with a touchscreen, which has neither DevTools input nor a wheel in Playwright: a dispatched `touchstart` and
- *     `touchmove` (what lib/reader-intent.ts reads as intent) and a script scroll. EMULATION: a real iPhone's finger scroll is
- *     UNVERIFIED by this run (HARD RULE #23). */
-async function readerScroll(page: Page, scroller: Locator, dy: number): Promise<void> {
-	const box = await scroller.boundingBox();
-	if (!box) throw new Error('the pane has no box');
+/** A finger drag of `dy` px at the middle of `box` through DevTools touch points (real touch events, real compositor
+ *  scroll): Chromium with a touchscreen. The finger rests before it lifts, so the drag ends without a fling and the step
+ *  is exactly `dy`. */
+async function fingerDrag(page: Page, box: { x: number; y: number; width: number; height: number }, dy: number): Promise<void> {
 	const x = box.x + box.width / 2;
-	const touch = !!test.info().project.use.hasTouch;
-	if (touch && engine(page) === 'chromium') {
-		cdp ??= await page.context().newCDPSession(page);
-		const y0 = box.y + box.height * 0.6;
-		const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) => cdp?.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
-		await send('touchStart', y0);
-		for (let i = 1; i <= 4; i++) await send('touchMove', y0 - (dy * i) / 4);
-		// The finger rests before it lifts, so the drag ends without a fling: the step is exactly `dy`.
-		for (let i = 0; i < 3; i++) await send('touchMove', y0 - dy);
-		await send('touchEnd', y0 - dy);
-		await scrollStill(scroller);
-	} else if (touch) {
-		await scroller.evaluate((el, dy) => {
-			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-			el.dispatchEvent(new Event('touchmove', { bubbles: true }));
-			el.scrollTop += dy;
-		}, dy);
-	} else {
-		await page.mouse.move(x, box.y + box.height / 2);
-		await page.mouse.wheel(0, dy);
-	}
-	await frames(page);
+	const y0 = box.y + box.height * 0.6;
+	cdp ??= await page.context().newCDPSession(page);
+	const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) => cdp?.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] });
+	await send('touchStart', y0);
+	for (let i = 1; i <= 4; i++) await send('touchMove', y0 - (dy * i) / 4);
+	for (let i = 0; i < 3; i++) await send('touchMove', y0 - dy);
+	await send('touchEnd', y0 - dy);
 }
 
-/** Scroll the pane down in reader steps until the reading line is past slide `n`'s top by more than the hysteresis, and
- *  return the slide the line is on. Usually `n`; a touch drag on a loaded machine can carry a step past a whole slide
+/** One reader step of `dy` px by the realest input the engine lets a test send (see `readDownTo`). */
+async function readerStep(page: Page, scroller: Locator, dy: number): Promise<void> {
+	const box = await scroller.boundingBox();
+	if (!box) throw new Error('the pane has no box');
+	if (!test.info().project.use.hasTouch) {
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.wheel(0, dy);
+	} else if (engine(page) === 'chromium') await fingerDrag(page, box, dy);
+	else await scroller.evaluate((el, dy) => (window as unknown as Helpers).__scriptStep(el, dy), dy);
+}
+
+/** Scroll the pane down in 70 px reader steps until the reading line is past slide `n`'s top by more than the
+ *  hysteresis, and return the slide the line is on. Each step is the realest input the engine lets a test send: a finger
+ *  drag in Chromium with a touchscreen; the wheel with a mouse; in WebKit with a touchscreen, which has neither DevTools
+ *  input nor a wheel in Playwright, a dispatched `touchstart` and `touchmove` (what lib/reader-intent.ts reads as intent)
+ *  and a script scroll. EMULATION: a real iPhone's finger scroll is UNVERIFIED by this run (HARD RULE #23). The line
+ *  is usually on `n`, but a touch drag on a loaded machine can carry a step past a whole slide
  *  (seen under 4 workers: 9 → 11), so the spec asserts the preview shows the slide the line REACHED, which is the
  *  product's promise, not the harness's step size. */
 async function readDownTo(page: Page, scroller: Locator, pane: Pane, n: number): Promise<number> {
-	for (let i = 0; i < 200 && (await slideAtLine(scroller, pane, READ_LINE - READ_HYSTERESIS - 1)) < n; i++) await readerScroll(page, scroller, 70);
-	const at = await slideAtLine(scroller, pane);
+	const reach = READ_LINE - READ_HYSTERESIS - 1;
+	if (test.info().project.use.hasTouch && engine(page) !== 'chromium') {
+		// WebKit's script steps run in one page task loop, a frame pair apart, without four protocol round trips each. From
+		// the test, about 45 steps to slide 9 took over the 60 s test budget under 4 workers (CI 2026-12-24, `main`: 9 of 70
+		// WebKit runs timed out in this loop).
+		await scroller.evaluate(
+			async (el, { pane, n, reach }) => {
+				const h = window as unknown as Helpers;
+				const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+				for (let i = 0; i < 200 && h.__slideAt(el, pane, reach) < n; i++) {
+					h.__scriptStep(el, 70);
+					await frames();
+				}
+			},
+			{ pane, n, reach },
+		);
+	} else {
+		// The wheel or a finger drag, from the test: each step is the input, then one read once the pane's scrollTop holds
+		// still across two frames (a drag's scroll lands a frame or more after the finger lifts). The read waits in the page;
+		// an `expect.poll` there backed off 100 ms to 1 s whenever its first look missed, and with a pointer move and a box
+		// read each step, a passing webkit-tablet run took 43 to 57 s of its 60 s under 4 workers.
+		const box = await scroller.boundingBox();
+		if (!box) throw new Error('the pane has no box');
+		const wheel = !test.info().project.use.hasTouch;
+		if (wheel) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		const read = () =>
+			scroller.evaluate(
+				async (el, { pane, reach }) => {
+					const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+					let still = false;
+					for (let i = 0; i < 120 && !still; i++) {
+						const a = el.scrollTop;
+						await frames();
+						still = el.scrollTop === a;
+					}
+					return { still, at: (window as unknown as Helpers).__slideAt(el, pane, reach) };
+				},
+				{ pane, reach },
+			);
+		for (let i = 0; i < 200; i++) {
+			const { still, at } = await read();
+			expect(still, 'the pane settled after a reader step').toBe(true);
+			if (at >= n) break;
+			await (wheel ? page.mouse.wheel(0, 70) : fingerDrag(page, box, 70));
+		}
+	}
+	// Read where the product reads a downward scroll: the hub's slide holds the line until the line is past the next
+	// slide's start by the hysteresis, so the slide the preview shows is the last one starting at or above
+	// READ_LINE - READ_HYSTERESIS (slides here are far taller than the hysteresis, so no slide is skipped inside it).
+	const at = await slideAtLine(scroller, pane, READ_LINE - READ_HYSTERESIS);
 	expect(at).toBeGreaterThanOrEqual(n);
 	expect(at).toBeLessThan(N);
 	return at;
@@ -218,12 +280,13 @@ for (const pane of ['source', 'compose'] as const) {
 	test(`@parity @crosswidth @webkit-phone @webkit-tablet the jump to the end of ${pane} moves the preview to the last slide`, async ({ page }) => {
 		await open(page);
 		const scroller = await openPane(page, pane);
-		// The control shows for a reader's scroll; then its bottom button jumps. The sampler starts first: the control hides
-		// 1.5 s after the last scroll (IDLE_MS), so nothing else stands between it showing and the press.
+		// The control shows for a reader's scroll; then its bottom button jumps. It hides 1.5 s after the last scroll
+		// (IDLE_MS) unless the pointer is on it, so `engageWhenShown` puts the pointer on it in the same microtask it shows
+		// and the real press waits on nothing: a press made in a later step lost to the idle hide under 4 workers (CI
+		// 2026-12-24: 2 of 70 runs on `main`, 3 of 70 with the pointer moved onto it after a check that it showed).
 		await sampleCounter(page);
-		await readerScroll(page, scroller, 200);
+		await engageWhenShown(page, 'bottom', () => readerStep(page, scroller, 200));
 		const bottom = page.locator('[data-slot=quick-scroll][data-dir=bottom]');
-		await expect(bottom).toBeVisible();
 		const from = await scroller.evaluate((el) => el.scrollTop);
 		await bottom.click();
 		// The jump lands with the last slide at the pane's top (#4301), not at the end of the room below it: wait for the
@@ -258,7 +321,7 @@ for (const pane of ['source', 'compose'] as const) {
 			el.addEventListener('scroll', onScroll);
 		});
 		// Engaged the moment it shows, so the control's idle hide cannot beat the press on a loaded runner (CI 51650794152).
-		await engageWhenShown(page, 'bottom', () => readerScroll(page, scroller, 200));
+		await engageWhenShown(page, 'bottom', () => readerStep(page, scroller, 200));
 		await page.locator('[data-slot=quick-scroll][data-dir=bottom]').click();
 		await expect.poll(() => page.evaluate(() => (window as unknown as { __tookOver?: boolean }).__tookOver), { message: 'the wheel landed during the flight' }).toBe(true);
 		await expect.poll(() => scroller.evaluate((el) => el.hasAttribute('data-quick-scroll-jump'))).toBe(false);
