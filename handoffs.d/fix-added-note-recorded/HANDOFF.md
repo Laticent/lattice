@@ -11,7 +11,7 @@ tags:
   - claim:test:add-slide-gallery-8
 line: added-note
 state: working
-updated: 2026-12-25T23:43:22Z
+updated: 2026-12-25T23:49:38Z
 budget: 1 agent run (Opus checker)
 goal: add-slide-gallery:8 stops racing the door note
 waits_on: none
@@ -19,7 +19,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Fix committed (a18cab74b): expectAddedNote records the door's note from before the click. Local #34 evidence in the PR body; CI dispatches of the nightly on the branch running; one checker reviewing.
+Fix committed (a18cab74b), checker round 1 applied (3603fb3: skip an earlier note, read on each poll). Local #34 evidence in the PR body; nightly dispatches on the branch running.
 
 ## Open questions
 None.
