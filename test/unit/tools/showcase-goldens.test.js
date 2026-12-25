@@ -81,13 +81,18 @@ describe('golden-render: the gate and golden-diff render the showcases', () => {
 });
 
 describe('golden-affected: golden-diff shows a showcase the change reaches', () => {
-  const GALLERIES = ['lib/layouts/chart/chart.gallery.md', 'lib/layouts/chart/bar/bar.gallery.md', 'lib/layouts/anchor/anchor.gallery.md', SHOWCASE_MD];
+  const GALLERIES = ['lib/layouts/chart/chart.gallery.md', 'lib/layouts/chart/bar/bar.gallery.md', 'lib/plugins/chart-family/kinds/bar/bar.gallery.md', 'lib/layouts/anchor/anchor.gallery.md', SHOWCASE_MD];
   const run = async (changed) => (await import(AFFECTED)).affectedGoldens(changed, { galleries: GALLERIES, deckGoldens: [] }).galleries;
 
   test('a layout in a bucket the showcase surveys renders the showcase', async () => {
     assert.ok((await run(['lib/layouts/chart/bar/bar.css'])).includes(SHOWCASE_MD));
     assert.ok((await run(['lib/layouts/chart/_chart-family/axis.js'])).includes(SHOWCASE_MD));
     assert.ok((await run(['lib/layouts/chart/chart.css'])).includes(SHOWCASE_MD));
+  });
+
+  test('a chart kind or the chart plugin shared kernel renders the showcase (the chart kinds live in lib/plugins)', async () => {
+    assert.ok((await run(['lib/plugins/chart-family/kinds/bar/bar.css'])).includes(SHOWCASE_MD));
+    assert.ok((await run(['lib/plugins/chart-family/shared/scale.js'])).includes(SHOWCASE_MD));
   });
 
   test('an edit to the showcase deck renders it; a bucket it does not survey does not', async () => {

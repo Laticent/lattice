@@ -132,8 +132,11 @@ async function probe(sha, want) {
   for (const g of need) {
     const gallery = isGalleryGolden(g);
     const only = gallery ? galleryName(galleryMdFor(g)) : g.replace(/\.pdf$/, '');
-    run('node', ['tools/regression-gate.mjs', ...(gallery ? [] : ['--scope', 'decks']), '--bless', '--only', only]);
-    const fresh = join(wt, g);
+    // A commit whose gate cannot bless this golden (a showcase before it joined the corpus) leaves the
+    // committed PDF in place; reading that as a fresh render would score ~0 drift and blame a later
+    // commit, so the probe is left untraceable instead.
+    const blessed = run('node', ['tools/regression-gate.mjs', ...(gallery ? [] : ['--scope', 'decks']), '--bless', '--only', only]).status === 0;
+    const fresh = blessed ? join(wt, g) : join(wt, '.gbisect-unblessed');
     const o = goldenAt(oldRef, g, join(WORK, `${sha}.old.pdf`));
     const n = newRef ? goldenAt(newRef, g, join(WORK, `${sha}.new.pdf`)) : null;
     cache[g] = {

@@ -27,7 +27,7 @@ gallery does: the emulator, `dist/lattice.css`, `indaco`, dark through `build-ga
 
 - `tools/lib/golden-set.mjs` holds the rule once: `GALLERY_GOLDEN_RE` matches
   `examples/<id>-gallery.{light,dark}.pdf`, and `galleryGoldenFor` / `galleryMdFor` map a gallery
-  deck to its golden and back for both shapes. Eight tools had their own copy of the
+  deck to its golden and back for both shapes. Six tools had their own copy of the
   `.gallery.(light|dark).pdf` regex; each now calls these helpers.
 - `galleryDecks` returns the showcase decks after the `lib/` galleries, so the gate's gallery scope
   checks them, and `--promote` re-records a drifted mood.
@@ -35,7 +35,10 @@ gallery does: the emulator, `dist/lattice.css`, `indaco`, dark through `build-ga
   gets the chart floor (1%), as `chart.gallery` does. At the 0.05% floor it would re-bless on
   cross-machine noise every night.
 - `golden-bless.mjs` no longer has a showcase path of its own. Its showcase PDFs are partitioned like
-  every other golden: a drifted one is re-recorded, and one that added or removed a page is held.
+  every other golden: a drifted one is re-recorded, and one that added or removed a page is held
+  unless its deck gained or lost as many slides (`slidesExplainPages`, through `galleryMdFor`). A new
+  chart layout adds one slide to the showcase deck and one page to each PDF, so it is re-recorded:
+  that is what made the removed history path redundant.
 - `golden-affected` sends a change in a bucket to every showcase that surveys it, so `golden-diff`
   shows the showcase on the pull request.
 - `regression-gate.mjs --bless --only data-viz-gallery` re-records a showcase locally from the gate's
