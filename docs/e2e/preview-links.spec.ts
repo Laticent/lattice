@@ -96,6 +96,21 @@ async function openFromBubble(page: Page, context: BrowserContext, referers: str
 	return opens(context, referers, () => page.locator('[data-link-open]').click());
 }
 
+/** Open Present, turn the phone to `size`, and wait for immersive with its controls faded: the dialog, its top bar,
+ *  and the web link's point on the presented slide. */
+async function presentSideways(page: Page, size: { width: number; height: number }) {
+	await enterPresent(page);
+	await page.setViewportSize(size);
+	const dialog = page.getByRole('dialog', { name: 'Present' });
+	await expect(dialog.locator('[data-present-immersive]')).toBeVisible();
+	await expect(dialog).not.toHaveAttribute('data-settling', /.*/);
+	await expect(page.frameLocator(PRESENTED).locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
+	await slideShown(page, PRESENTED);
+	const top = dialog.locator('[data-present-chrome="top"]');
+	await expect(top).toHaveCSS('opacity', '0', { timeout: 8_000 });
+	return { dialog, top, p: await centerOf(page, PRESENTED, WEB) };
+}
+
 async function studioOnLinks(page: Page) {
 	await gotoStudio(page);
 	// typeDeck opens the phone's source view and returns to its preview; the caret ends on the links slide.
@@ -313,17 +328,8 @@ test.describe('links on a live slide', () => {
 		await gotoStudio(page);
 		await typeDeck(page, ['---', 'marp: true', '---', '', `## [A web page](${WEB})`, ''].join('\n'));
 		await expect(page.frameLocator(LIVE_PREVIEW).locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
-		await enterPresent(page);
 		// The iPhone Simulator's sideways Safari viewport, where the slide's heading sits under the top bar.
-		await page.setViewportSize({ width: 874, height: 338 });
-		const dialog = page.getByRole('dialog', { name: 'Present' });
-		await expect(dialog.locator('[data-present-immersive]')).toBeVisible();
-		await expect(dialog).not.toHaveAttribute('data-settling', /.*/);
-		await expect(page.frameLocator(PRESENTED).locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
-		await slideShown(page, PRESENTED);
-		const top = dialog.locator('[data-present-chrome="top"]');
-		await expect(top).toHaveCSS('opacity', '0', { timeout: 8_000 });
-		const p = await centerOf(page, PRESENTED, WEB);
+		const { dialog, top, p } = await presentSideways(page, { width: 874, height: 338 });
 		const slides = dialog.getByRole('button', { name: 'Slides' });
 		const sb = await slides.boundingBox();
 		expect(sb && Math.abs(p.y - (sb.y + sb.height / 2)) < sb.height, `the link (y ${Math.round(p.y)}) is level with the Slides button (${JSON.stringify(sb)})`).toBe(true);
@@ -349,16 +355,7 @@ test.describe('links on a live slide', () => {
 	test('Present, sideways on a phone: a tap on a link opens it and leaves the faded controls away; a tap on plain words brings them back @webkit-phone', async ({ page, context }, info) => {
 		test.skip(!info.project.use.hasTouch || !isPhone(page), 'the sideways-phone Present is a phone layout');
 		await studioOnLinks(page);
-		await enterPresent(page);
-		await page.setViewportSize({ width: 852, height: 393 });
-		const dialog = page.getByRole('dialog', { name: 'Present' });
-		await expect(dialog.locator('[data-present-immersive]')).toBeVisible();
-		await expect(dialog).not.toHaveAttribute('data-settling', /.*/);
-		await expect(page.frameLocator(PRESENTED).locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
-		await slideShown(page, PRESENTED);
-		const top = dialog.locator('[data-present-chrome="top"]');
-		await expect(top).toHaveCSS('opacity', '0', { timeout: 8_000 });
-		const p = await centerOf(page, PRESENTED, WEB);
+		const { dialog, top, p } = await presentSideways(page, { width: 852, height: 393 });
 		expect(await opens(context, referers, () => page.touchscreen.tap(p.x, p.y)), 'a tap on the link opened no tab').toEqual({ url: WEB, openerNull: true, referer: '' });
 		// The tap was the link's: the controls stay away. Read after the next frame, once any toggle would have landed.
 		await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
