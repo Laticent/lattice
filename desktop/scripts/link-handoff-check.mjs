@@ -39,7 +39,8 @@ const { chromium } = await import(pathToFileURL(path.join(repo, 'docs/node_modul
 
 const TEL = 'tel:+15550100';
 const MAIL = 'mailto:team@example.com';
-const DECK = ['---', 'marp: true', '---', '', `## [Call us](${TEL})`, '', `## [Write to us](${MAIL})`, ''].join('\n');
+// One slide: each heading starts a slide of its own here (harness run 51718475547, #9 put the email link on slide 2).
+const DECK = ['---', 'marp: true', '---', '', '## Reach us', '', `- [Call us](${TEL})`, `- [Write to us](${MAIL})`, ''].join('\n');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const steps = [];
 const add = (name, pass, detail) => {
