@@ -11,7 +11,7 @@ tags:
   - pr:4535
 line: fix-golden-bless-content-drift
 state: working
-updated: 2026-12-25T00:08:57Z
+updated: 2026-12-25T01:31:10Z
 budget: "1 agent run (Opus): plan checker"
 goal: the nightly bless rewrites every golden whose content (metadata, fonts, words) changed, so the Feybon rename reaches all 713 gate-covered goldens
 waits_on: none
@@ -19,9 +19,8 @@ unblocks: "#4534 merging with 'lattice nowhere' reachable"
 ---
 
 ## Where it stands
-c3064bea on the branch: tools/lib/golden-content.mjs (content fingerprint), gate wired, bless digest and
-control updated, unit + integration tests with failing arms, decision note. Draft PR #4535 with the proof plan,
-reviewed by a low-effort checker. Full corpus check: 9 content-only drifts on main, all real stale goldens.
+a96376ac: content drift in gate + bless, checker findings fixed, tests 20x and under load green.
+First rename simulation was void (dist bundle not rebuilt); rerunning with the bundle rebuilt.
 
 ## Open questions
 None.
