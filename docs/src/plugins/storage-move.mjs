@@ -5,7 +5,7 @@
 // S8 deletes this file with lib/storage-move.js once the owner confirms the move.
 
 import { transformSync } from 'esbuild';
-import { MOVED_KEY, moveSavedData, NEW_NAME, OLD_NAME, PENDING_KEY, TRIED_KEY } from '../lib/storage-move.js';
+import { fixVersionKey, MOVED_KEY, moveSavedData, NEW_NAME, OLD_NAME, PENDING_KEY, TRIED_KEY } from '../lib/storage-move.js';
 
 /** `<` is escaped so no string in the data can close the script element. */
 const literal = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
@@ -13,7 +13,8 @@ const literal = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
 /** The inline script: the move, called once with its names. */
 export function storageMoveScript() {
 	const args = { oldName: OLD_NAME, newName: NEW_NAME, movedKey: MOVED_KEY, pendingKey: PENDING_KEY, triedKey: TRIED_KEY };
-	const code = `(${moveSavedData.toString()})(window, ${literal(args)});`;
+	// The deck fix goes in as source, beside the names (`moveSavedData` `o.fixDeck`).
+	const code = `(${moveSavedData.toString()})(window, Object.assign(${literal(args)}, { fixDeck: ${fixVersionKey.toString()} }));`;
 	return transformSync(code, { loader: 'js', minify: true, target: 'es2020', legalComments: 'none' }).code.trim();
 }
 

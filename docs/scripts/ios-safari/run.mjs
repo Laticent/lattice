@@ -174,7 +174,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'feybonMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'deck-delete' ? await runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'feybonMenuOpenProbe') : PROBE === 'sheet-fit' ? await runSheetFitProbe(id) : PROBE === 'storage-move' ? await runStorageMoveProbe(id) : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -2060,6 +2060,45 @@ async function runChatStorageProbe(id) {
 	});
 	const steps = [...first.steps, ...(second.steps || []).map((s) => ({ ...s, name: `after reload · ${s.name}` }))];
 	return { ok: !!second.ok, error: second.error, ua: second.ua ?? first.ua, width: first.width, steps };
+}
+
+/**
+ * The one-time storage move on real Mobile Safari (PROBE=storage-move, storage-move-probe.js, #4223 question 7): plant data
+ * under the old names on robots.txt (no <head> script there), open a site page so the move runs, holds the page and
+ * reloads it, wait for its marker, then check every store from a clean page. The names come from src/lib/storage-move.js,
+ * the one file that spells the old name, read as text so this script needs no module loader for it. Run it with the warm
+ * harness or by hand; it has no suite entry. S8 deletes it with the move.
+ */
+async function runStorageMoveProbe(id) {
+	const move = fs.readFileSync(path.join(here, '../../src/lib/storage-move.js'), 'utf8');
+	const name = (k) => /** @type {RegExpMatchArray} */ (move.match(new RegExp(`export const ${k} = '([^']+)'`)))[1];
+	const o = { oldName: name('OLD_NAME'), newName: name('NEW_NAME'), movedKey: name('MOVED_KEY'), pendingKey: name('PENDING_KEY'), triedKey: name('TRIED_KEY') };
+	const source = fs.readFileSync(path.join(here, 'storage-move-probe.js'), 'utf8');
+	const call = (expr) =>
+		wd('POST', `/session/${id}/execute/async`, {
+			script: `${source}\nconst done = arguments[arguments.length - 1];\nPromise.resolve(${expr}).then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
+			args: [],
+		});
+	await wd('POST', `/session/${id}/url`, { url: `${BASE}/robots.txt` });
+	const seed = await call(`feybonStorageMoveSeed(${JSON.stringify(o)})`);
+	if (!seed.ok) return { ok: false, error: seed.error, ua: seed.ua, width: seed.width, steps: seed.steps || [] };
+	// The move: it holds this page, moves, and reloads it. Its marker is the signal; a read during the reload is retried.
+	await wd('POST', `/session/${id}/url`, { url: `${BASE}/getting-started/` });
+	const t0 = Date.now();
+	let moved = false;
+	while (!moved && Date.now() - t0 < 120_000) {
+		try {
+			moved = (await wd('POST', `/session/${id}/execute/sync`, { script: `return localStorage.getItem(${JSON.stringify(o.movedKey)});`, args: [] })) === '1';
+		} catch {
+			// The page is reloading.
+		}
+		if (!moved) await new Promise((r) => setTimeout(r, 500));
+	}
+	if (!moved) return { ok: false, error: 'the move did not finish within 120 s', ua: seed.ua, width: seed.width, steps: seed.steps };
+	await wd('POST', `/session/${id}/url`, { url: `${BASE}/getting-started/` });
+	const check = await call(`feybonStorageMoveCheck(${JSON.stringify(o)})`);
+	const steps = [...seed.steps, ...(check.steps || []).map((s) => ({ ...s, name: `after the move · ${s.name}` }))];
+	return { ok: !!check.ok, error: check.error, ua: check.ua ?? seed.ua, width: seed.width, steps };
 }
 
 /**

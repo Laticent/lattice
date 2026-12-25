@@ -1,0 +1,4 @@
+---
+---
+
+Work saved before the product took its new name moves to the new names once, on the first visit to any page of the site. That covers decks, photos, settings, chats and every other store the Studio keeps on the device. While the move runs, the page says so and runs no app on the old data. If it fails, nothing is lost: Try again, or Continue without the old data. A Google Drive folder the Studio made before the rename keeps its files and takes the new names in place, on the first sync. A project file kept in the Library under the old format opens again, with the new format tag and extension. Every saved deck's version line moves from `lfm:` to `ffm:` through the deck's own history: a line holding the default, 1.0, is deleted, and any other value keeps its number under the new key. The undo backup the Studio keeps on the device keeps restoring. #4223, question 7.

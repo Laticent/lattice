@@ -6,8 +6,9 @@
 // word takes the new one, and the old name is deleted. Inside the data one thing changes: the vault keeps its own
 // records (deck history, media records, reviews, chats, backups, settings) in a dot folder named for the product,
 // and those paths are keys and values in its index and in the Drive sync state. Every string that IS that folder or
-// a path under it takes the new folder name, in IndexedDB rows and keys and in JSON Web Storage values. Every other
-// byte is unchanged.
+// a path under it takes the new folder name, in IndexedDB rows and keys and in JSON Web Storage values. And a deck
+// kept in localStorage gets its front matter's version key renamed (`fixVersionKey`); decks in the vault get that from
+// the Studio, through their history (components/studio/rename-move.ts). Every other byte is unchanged.
 //
 // WHERE IT RUNS. plugins/storage-move.mjs puts it inline in the <head> of every page the site builds, ahead of
 // the app's modules (a few earlier inline scripts only read defaults, and the move replaces whatever they write).
@@ -40,13 +41,45 @@ export const MOVED_KEY = 'feybon-storage-moved';
 export const PENDING_KEY = 'feybon-storage-move-pending';
 /** Per tab session (sessionStorage): set when this session has stopped its page for the move once. */
 export const TRIED_KEY = 'feybon-storage-move-tried';
+/** Set once the Studio has re-tagged this device's undo backup (components/studio/rename-move.ts). */
+export const RENAME_PASS_KEY = 'feybon-rename-pass-done';
+
+/**
+ * A deck's text with its front matter's version line moved from the `lfm:` key to `ffm:`: deleted when it holds the
+ * default (1.0, which every reader assumes when the line is missing), renamed otherwise. Deleting rather than renaming
+ * the default is what lets two devices fix one deck at once: two deletes of a line merge cleanly, two renames would merge
+ * as `fffm:`. Only the leading front-matter block is read; a deck with no line comes back as it is. Self-contained, as
+ * `moveSavedData` is: the head move ships it as source and applies it to decks kept in localStorage, and the Studio's
+ * pass (rename-move.ts) applies it to decks in the vault.
+ * @param {string} text
+ * @returns {string}
+ */
+export function fixVersionKey(text) {
+	const lines = text.split('\n');
+	if (!/^\uFEFF?---[ \t]*\r?$/.test(lines[0] ?? '')) return text;
+	const end = lines.findIndex((l, i) => i > 0 && /^---[ \t]*\r?$/.test(l));
+	if (end < 0) return text;
+	let changed = false;
+	const head = [];
+	for (const line of lines.slice(1, end)) {
+		const m = /^lfm([ \t]*:)(.*?)(\r?)$/.exec(line);
+		if (!m) {
+			head.push(line);
+			continue;
+		}
+		changed = true;
+		if (!/^\s*(["']?)1(\.0)?\1\s*$/.test(m[2])) head.push(`ffm${m[1]}${m[2]}${m[3]}`);
+	}
+	return changed ? [lines[0], ...head, ...lines.slice(end)].join('\n') : text;
+}
 
 /**
  * The move. Self-contained, because the plugin ships it as source text: it closes over nothing and takes all it
  * needs as arguments. Returns a promise that settles when the move (or the scan) is done; the page reloads on its
  * own when it moved anything async.
  * @param {Window & typeof globalThis} win
- * @param {{ oldName: string, newName: string, movedKey: string, pendingKey: string, triedKey: string, reload?: boolean }} o
+ * `o.fixDeck` (the plugin passes `fixVersionKey`): applied to each deck text kept in localStorage as it is copied.
+ * @param {{ oldName: string, newName: string, movedKey: string, pendingKey: string, triedKey: string, reload?: boolean, fixDeck?: (text: string) => string }} o
  */
 export function moveSavedData(win, o) {
 	// Anchored: every storage name the app wrote starts with the old name; a name that only contains it (a deck id
@@ -121,6 +154,19 @@ export function moveSavedData(win, o) {
 		} catch {}
 	};
 	if (get('localStorage', o.movedKey) !== null) return Promise.resolve();
+	/** A deck's text kept in localStorage (a JSON string under the Studio's source key) with its version line fixed. */
+	const srcKey = `${o.newName}-studio-src-`;
+	const fixDeck = (k, v) => {
+		if (typeof o.fixDeck !== 'function' || v === null || !rename(k).startsWith(srcKey)) return v;
+		try {
+			const t = JSON.parse(v);
+			if (typeof t === 'string') {
+				const f = o.fixDeck(t);
+				if (f !== t) return JSON.stringify(f);
+			}
+		} catch {}
+		return v;
+	};
 
 	// 1. Web Storage, synchronously: each old key is copied to its new name (old wins) and kept until phase 2. A full
 	// quota moves the key instead (the old entry freed first, and put back if the new one still does not fit).
@@ -136,7 +182,7 @@ export function moveSavedData(win, o) {
 				if (k === null || !re.test(k)) continue;
 				found = true;
 				const raw = s.getItem(k);
-				const v = fixText(raw);
+				const v = fixDeck(k, fixText(raw));
 				try {
 					s.setItem(rename(k), v);
 					oldKeys.push([kind, k]);
