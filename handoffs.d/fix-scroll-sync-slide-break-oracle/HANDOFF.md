@@ -8,28 +8,32 @@ desk: none
 tags: []
 line: scroll-sync-oracle
 state: working
-updated: 2026-12-24T17:37:37Z
+updated: 2026-12-25T01:09:35Z
 budget: 0 agent runs (Opus)
 goal: Make the scroll-sync oracle read slides as the product does
-waits_on: none
+waits_on: CI repeats on 21fa98795
 unblocks: none
 ---
 
 ## Where it stands
-Draft PR #4524 (test only). d18b9496 fixes the oracle: each slide starts at its break, as the product reads it. 99d9871 and its follow-up fix the WebKit timeouts under load, which `main` has too: run 51607852706 (repeat=5, 4 workers) had 11 red on `main`, 9 of 70 WebKit reader-scroll runs timing out in readDownTo and 2 of 70 jump runs losing the control to its idle hide. The fix runs WebKit's script steps in one page loop and rests the pointer on the jump control before the press. Local result: 70/70 on WebKit phone and tablet, repeat=5, 4 workers. Next: CI repeat=10 alone and repeat=5 with 4 workers.
+PR #4524 (test only), ready for review. main is merged in (0e128fcf5, one conflict with #4531 resolved). On 0e128fcf5, PR CI and repeat=10 were green (1120 passed); repeat=5 at 4 workers had one red, quick-scroll:77 (idle hide between polls, desktop). The flake desk folded :77 in: 21fa98795 arms a MutationObserver before every "act, then poll for shown" site in quick-scroll.spec.ts (`engageWhenShown`, and the new record-only `seenShown`). Checker adf0b534 graded 0e128fcf5 VERY HIGH, conditional on the runs.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · CI evidence**
+1. **P1 · :77 failing arm**
+   - why: #34; main's :77 against the fix, ×60 at 12 workers, desktop
+   - where: local
+   - done when: main red at least once, the fix 0 red
+2. **P1 · CI evidence on 21fa98795**
    - why: #34 green alone and under load
-   - where: nightly dispatch, spec only
-   - done when: both runs green on every project
-2. **P2 · checker grade, then the card**
+   - where: nightly dispatch (both specs), PR CI
+   - done when: green on every project
+3. **P2 · checker regrade, then the card; it merges before the rename's whole-tree pass**
 
 ## Gotchas met
-None.
+- The merge commit needed `recheck` (`npm ci --prefix tools/recheck --omit=optional --ignore-scripts`) for the regex-census hook.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
