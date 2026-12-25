@@ -3256,8 +3256,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					<aside className="pointer-events-auto flex min-h-0 w-[clamp(240px,22vw,340px)] shrink-0 flex-col gap-2 self-stretch py-1" aria-label="Notes and next slide">
 						<div className="text-[10px] font-bold uppercase leading-none tracking-[0.14em] text-muted-foreground">Next</div>
 						{/* A slide frame while it shows a slide; the "End of the deck" note is app
-						    chrome, not a slide, so the note carries a card of its own. */}
-						<div className="relative shrink-0 self-center overflow-hidden" data-slide-frame style={{ ...nextTile, ...(nextIdx >= 0 ? slideFrameStyle('tile') : {}) }}>
+						    chrome, not a slide, so the note carries a card of its own. The tile is a
+						    glance at what comes next and takes no taps: a link on it shows nothing and
+						    opens nothing (owner, 2026-12-25, #4533); the main slide's links open. */}
+						<div className="pointer-events-none relative shrink-0 self-center overflow-hidden" data-slide-frame style={{ ...nextTile, ...(nextIdx >= 0 ? slideFrameStyle('tile') : {}) }}>
 							{nextIdx >= 0 ? (
 								// The SAME engine render as the main card, one slide on. `active` is tied
 								// to Present being open so a closed overlay is not paying for a second

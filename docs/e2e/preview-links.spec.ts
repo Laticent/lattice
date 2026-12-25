@@ -287,6 +287,27 @@ test.describe('links on a live slide', () => {
 		await expect(page.frameLocator(PRESENTED).locator('h1')).toHaveText('The first slide', { timeout: 15_000 });
 	});
 
+	test('Present with a Stage: a click on a link in the Next slide tile shows nothing and opens nothing @crosswidth', async ({ page, context }) => {
+		await studioOnLinks(page);
+		// Present from the first slide, so the Next tile shows the links slide.
+		test.skip(isPhone(page), 'a phone has no Stage');
+		await railButtons(page).nth(0).click();
+		await enterPresent(page);
+		const dialog = page.getByRole('dialog', { name: 'Present' });
+		const launcher = dialog.getByRole('button', { name: 'Stage', exact: true });
+		test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
+		const popup = context.waitForEvent('page');
+		await launcher.click();
+		await popup;
+		const TILE = '[aria-label="Notes and next slide"] [data-slide-frame] iframe.live';
+		await expect(page.frameLocator(TILE).locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
+		await slideShown(page, TILE);
+		const p = await centerOf(page, TILE, WEB);
+		expect(await opens(context, referers, () => page.mouse.click(p.x, p.y), 2_000), 'a click on the tile opened a page').toBeNull();
+		await expect(page.locator('[data-lat-link-tip]')).toHaveCount(0);
+		await expect(page.frameLocator(PRESENTED).locator('h1')).toHaveText('The first slide');
+	});
+
 	test('Present, sideways on a phone: a tap on a link opens it and leaves the faded controls away; a tap on plain words brings them back @webkit-phone', async ({ page, context }, info) => {
 		test.skip(!info.project.use.hasTouch || !isPhone(page), 'the sideways-phone Present is a phone layout');
 		await studioOnLinks(page);
