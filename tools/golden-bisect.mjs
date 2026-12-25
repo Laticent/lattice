@@ -32,6 +32,8 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { done, narrow, nextProbes } from './lib/golden-bisect.mjs';
+import { galleryName } from './lib/golden-render.mjs';
+import { galleryMdFor, isGalleryGolden } from './lib/golden-set.mjs';
 
 const require = createRequire(import.meta.url);
 const { pixelDiff } = require('./pixel-check.js');
@@ -128,8 +130,8 @@ async function probe(sha, want) {
     writeFileSync(join(wt, '.gbisect-built'), '');
   }
   for (const g of need) {
-    const gallery = /^lib\/.*\.gallery\.(light|dark)\.pdf$/.test(g);
-    const only = gallery ? g.split('/').pop().replace(/\.gallery\.(light|dark)\.pdf$/, '') : g.replace(/\.pdf$/, '');
+    const gallery = isGalleryGolden(g);
+    const only = gallery ? galleryName(galleryMdFor(g)) : g.replace(/\.pdf$/, '');
     run('node', ['tools/regression-gate.mjs', ...(gallery ? [] : ['--scope', 'decks']), '--bless', '--only', only]);
     const fresh = join(wt, g);
     const o = goldenAt(oldRef, g, join(WORK, `${sha}.old.pdf`));
