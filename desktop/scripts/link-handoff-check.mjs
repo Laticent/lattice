@@ -62,32 +62,37 @@ for (const scheme of ['tel', 'mailto']) {
 	}
 }
 const handed = () => fs.readFileSync(record, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-/**
- * The processes whose command line names `address`, other than this check's own. Windows answers an address it has no
- * app for with its "How do you want to open this?" chooser (OpenWith.exe), whose command line carries the address: so
- * a process here means Windows was asked to open it, the stand-in's record aside (harness run 51731959315: the control
- * `start tel:` reached no stand-in on this image).
- */
-function openers(address) {
-	const ps = `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${address}*' -and $_.Name -notin @('powershell.exe','node.exe','cmd.exe','bash.exe') } | ForEach-Object { $_.Name + ' ' + $_.CommandLine }`;
-	return spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' }).stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+// Windows' process-creation log (Security event 4688), turned on for this run: it records even a process that lives
+// for a moment. With no app chosen for an address, Windows answers it with its app chooser (OpenWith.exe -Embedding,
+// harness run 51731959315 #4), whose command line does not carry the address, and the stand-in above is not asked: so
+// "Windows was asked to open it" reads as the chooser, or the stand-in, starting after the step began.
+spawnSync('auditpol', ['/set', '/subcategory:Process Creation', '/success:enable'], { encoding: 'utf8' });
+/** The processes Windows started since `since` (a Date) that open an address: its app chooser or the stand-in's cmd. */
+function startedSince(since) {
+	const ps = `Get-WinEvent -FilterHashtable @{LogName='Security';Id=4688;StartTime=[datetime]'${since.toISOString()}'} -ErrorAction SilentlyContinue | ForEach-Object { $x=[xml]$_.ToXml(); $d=@{}; $x.Event.EventData.Data | ForEach-Object { $d[$_.Name]=$_.'#text' }; $d.NewProcessName + ' ' + $d.CommandLine }`;
+	const out = spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' }).stdout;
+	return out.split(/\r?\n/).map((l) => l.trim()).filter((l) => /\\OpenWith\.exe|echo .*>>/i.test(l));
 }
-/** Whether Windows was asked to open `address`: the stand-in wrote it, or a process opened for it. Waits up to `ms`. */
-async function reached(address, ms = 15000) {
-	for (let waited = 0; waited <= ms; waited += 500) {
+/** Whether Windows was asked to open `address` since `since`: the stand-in wrote it, or an opener started. Waits up to `ms`. */
+async function reached(address, since, ms = 15000) {
+	for (let waited = 0; waited <= ms; waited += 1000) {
 		if (handed().includes(address)) return `the stand-in handler got ${address}`;
-		const procs = openers(address);
-		if (procs.length) return `Windows started ${procs.map((p) => p.slice(0, 160)).join(' | ')}`;
-		await sleep(500);
+		const procs = startedSince(since);
+		if (procs.length) return `Windows started ${procs.map((p) => p.slice(0, 120)).join(' | ')}`;
+		await sleep(1000);
 	}
 	return '';
 }
+/** Close the choosers a step opened, so the next step's is its own. */
+const closeChoosers = () => spawnSync('taskkill', ['/IM', 'OpenWith.exe', '/F'], { encoding: 'utf8' });
 
 // The control: Windows' own `start` reaches the stand-in, so a missing line later is the app's, not the stand-in's.
 {
 	const CONTROL = 'tel:+15550199';
+	const since = new Date(Date.now() - 1000);
 	spawnSync('powershell', ['-NoProfile', '-Command', `Start-Process '${CONTROL}'`], { encoding: 'utf8' });
-	const how = await reached(CONTROL, 10000);
+	const how = await reached(CONTROL, since, 10000);
+	closeChoosers();
 	add("control: Windows' own Start-Process of a tel: address is seen", !!how, how || 'no stand-in line and no process for it');
 	fs.writeFileSync(record, '');
 }
@@ -144,6 +149,12 @@ try {
 	}, DECK);
 	const PREVIEW = '[data-slide-frame] iframe.live';
 	const PRESENTED = '[aria-label="Presented slide"] iframe.live';
+	/** The middle of the first element matching `sel` on the page, or null. */
+	const centerOfSel = (sel) =>
+		page.evaluate((q) => {
+			const r = document.querySelector(q)?.getBoundingClientRect();
+			return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+		}, sel);
 	/** The middle of the link with this address on a surface, through the frame's scale, in the page's pixels. */
 	const linkAt = (sel, href) =>
 		page.evaluate(
@@ -185,35 +196,46 @@ try {
 		const kind = href.split(':')[0];
 		const p = await waitLink(PREVIEW, href);
 		await page.mouse.click(p.x, p.y);
-		const tip = page.locator('[data-lat-link-tip]');
-		await tip.waitFor({ timeout: 10000 }).catch(() => {});
-		const shown = (await tip.count()) ? await tip.textContent() : null;
-		const early = handed().length + openers(href).length;
+		let shown = null;
+		for (let waited = 0; waited < 10000 && !shown; waited += 250) {
+			shown = await page.evaluate(() => document.querySelector('[data-lat-link-tip]')?.textContent ?? null);
+			if (!shown) await sleep(250);
+		}
+		const openShown = await page.evaluate(() => document.querySelectorAll('[data-link-open]').length);
+		const since = new Date(Date.now() - 500);
+		const early = handed().length + startedSince(since).length;
 		await page.screenshot({ path: path.join(out, `2-preview-${kind}-bubble.png`) });
 		// The bubble labels the address without its scheme for a phone number (content-policy.js `linkAddressLabel`).
-		add(`preview ${kind}: a click shows the address with Open, and hands nothing off yet`, shown?.includes(href.replace(/^tel:/, '')) && (await page.locator('[data-link-open]').count()) === 1 && early === 0, `bubble "${shown}", already opened ${early}`);
+		add(`preview ${kind}: a click shows the address with Open, and hands nothing off yet`, shown?.includes(href.replace(/^tel:/, '')) && openShown === 1 && early === 0, `bubble "${shown}", already opened ${early}`);
 		// A mouse click, not locator.click: the hand-off starts a navigation the app cancels on purpose (it hands the
 		// address to Windows instead), and locator.click waits for that navigation to finish (run 51731959315).
-		const box = await page.locator('[data-link-open]').boundingBox();
+		// Read by page.evaluate, not a locator: after a hand-off the page holds a navigation the app cancelled, and a
+		// locator waits for it to finish (run 51731959315 #2, boundingBox).
+		const box = await centerOfSel('[data-link-open]');
 		const openErr = box ? null : 'no Open button';
-		if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-		const how = await reached(href);
+		if (box) await page.mouse.click(box.x, box.y);
+		const how = await reached(href, since);
+		closeChoosers();
 		await page.screenshot({ path: path.join(out, `2-preview-${kind}-after-open.png`) }).catch(() => {});
 		console.log(`after Open on ${kind}: ${await afterState(openErr)}`);
 		add(`preview ${kind}: Open asks Windows to open ${href}`, !!how, how || `no stand-in line and no process for it (stand-in got ${JSON.stringify(handed())})`);
 	}
 
 	// 5. Present: one click on the link hands it off at once.
-	// Close what the preview's hand-offs opened, so the Present tap's own opener is the one seen.
-	spawnSync('taskkill', ['/IM', 'OpenWith.exe', '/F']);
-	const pbox = await page.getByRole('button', { name: 'Present', exact: true }).first().boundingBox();
+	const pbox = await page.evaluate(() => {
+		const b = [...document.querySelectorAll('button')].find((x) => (x.getAttribute('aria-label') || x.textContent.trim()) === 'Present' && x.getBoundingClientRect().width);
+		const r = b?.getBoundingClientRect();
+		return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+	});
 	if (!pbox) throw new Error('no Present button');
-	await page.mouse.click(pbox.x + pbox.width / 2, pbox.y + pbox.height / 2);
+	await page.mouse.click(pbox.x, pbox.y);
 	await waitLink(PRESENTED, TEL);
 	await sleep(1500);
 	const pt = await linkAt(PRESENTED, TEL);
+	const sinceP = new Date(Date.now() - 500);
 	await page.mouse.click(pt.x, pt.y);
-	const howP = await reached(TEL);
+	const howP = await reached(TEL, sinceP);
+	closeChoosers();
 	await page.screenshot({ path: path.join(out, '3-present-tel.png') });
 	add('present tel: one click asks Windows to open the number', !!howP, howP || 'no stand-in line and no process for it');
 
