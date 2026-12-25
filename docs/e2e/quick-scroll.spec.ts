@@ -16,6 +16,19 @@ import { gotoStudio } from './studio-fixture';
  */
 
 const control = (page: Page, dir: 'top' | 'bottom') => page.locator(`[data-slot=quick-scroll][data-dir=${dir}]`);
+/** Rest the pointer on the middle of the Playground preview, the way a reader watches it. */
+async function restOnPreview(page: Page): Promise<void> {
+	const box = await page.locator('#preview').boundingBox();
+	if (!box) throw new Error('preview frame has no box');
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+}
+/** A press `inset` px inside the pane's right edge (where an overlay scrollbar sits), then the pane moving 700 px. */
+const pressBarThenScroll = (host: Locator, inset: number) =>
+	host.evaluate((el, inset) => {
+		const r = el.getBoundingClientRect();
+		el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.right - inset, clientY: r.top + r.height / 2 }));
+		el.scrollTop = el.scrollTop + 700;
+	}, inset);
 const shown = (l: Locator) => expect(l).toHaveAttribute('data-state', 'shown');
 const hidden = (l: Locator, timeout?: number) => expect(l).toHaveAttribute('data-state', 'hidden', timeout ? { timeout } : undefined);
 
@@ -33,9 +46,7 @@ async function openPlayground(page: Page) {
 
 test('@gecko @crosswidth @webkit-tablet Playground preview: a wheel shows the rail, a click reaches the last slide, and it hides when idle', async ({ page }) => {
 	await openPlayground(page);
-	const box = await page.locator('#preview').boundingBox();
-	if (!box) throw new Error('preview frame has no box');
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await restOnPreview(page);
 	// Engaged as it shows: the press below would otherwise race the 1.5 s idle hide on a loaded runner.
 	await engageWhenShown(page, 'bottom', () => page.mouse.wheel(0, 600));
 
@@ -68,9 +79,7 @@ test('@gecko @crosswidth @webkit-tablet Playground preview: the app scrolling th
 	}));
 	expect(shownAfterAppScroll).toBe(0);
 	// The control is alive, so the 0 above was a decision: a reader's wheel on the same frame shows it.
-	const box = await page.locator('#preview').boundingBox();
-	if (!box) throw new Error('preview frame has no box');
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await restOnPreview(page);
 	await seenShown(page, 'top', () => page.mouse.wheel(0, 300));
 });
 
@@ -230,9 +239,7 @@ test('@gecko Playground: typing in the editor, with the pointer resting on the p
 	await expect(editor).toBeVisible();
 	await editor.click();
 	// Rest the pointer on the preview, the way a reader watches it while typing.
-	const box = await page.locator('#preview').boundingBox();
-	if (!box) throw new Error('preview frame has no box');
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await restOnPreview(page);
 	await page.keyboard.type(' typed');
 	// The preview following the caret, done the way the app does it: a keystroke in the editor, then the preview
 	// scrolled from script, in ONE task so no timing separates them. (The first draft waited for the app's own
@@ -332,13 +339,7 @@ test('@gecko Studio Compose: a press on an overlay scrollbar, then the drag, sho
 	// pointer is never moved onto the pane, so only the press can make this scroll count.
 	// A POSITIVE outcome waits for the state, seen as it commits: a one-shot read two frames later raced React's render
 	// in Gecko (1 in 120 under load), and a poll can fall after the 1.5 s idle hide.
-	await seenShown(page, 'top', () =>
-		host.evaluate((el) => {
-			const r = el.getBoundingClientRect();
-			el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.right - 6, clientY: r.top + r.height / 2 }));
-			el.scrollTop = el.scrollTop + 700;
-		}),
-	);
+	await seenShown(page, 'top', () => pressBarThenScroll(host, 6));
 });
 
 test('@gecko Studio Compose: a press on the overlay scrollbar of a bordered pane still counts as on the bar', async ({ page }) => {
@@ -350,13 +351,7 @@ test('@gecko Studio Compose: a press on the overlay scrollbar of a bordered pane
 		(el as HTMLElement).style.border = '3px solid transparent';
 	});
 	await settled(host);
-	await seenShown(page, 'top', () =>
-		host.evaluate((el) => {
-			const r = el.getBoundingClientRect();
-			el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.right - 9, clientY: r.top + r.height / 2 }));
-			el.scrollTop = el.scrollTop + 700;
-		}),
-	);
+	await seenShown(page, 'top', () => pressBarThenScroll(host, 9));
 });
 
 /**
