@@ -33,3 +33,10 @@ Signed: John Luke Picard (picard), session_01DPMMjJHGu5VPHjEqAKzUjD
 - f3a92b00: `docs/scripts/ios-safari/storage-move-probe.js` (PROBE=storage-move, warm harness; names read from storage-move.js). Local WebKit and Chromium 7/7 with the service worker live; no-move arm 7/7 red.
 - Proof: unit tests 15/15 with an old-format fixture shaped like main's exporter; e2e 14 tests × Chromium + WebKit, each mechanism's failing arm red, 70/70 repeated, 70/70 under 4-core load. Real Drive account and the iOS Simulator run: UNVERIFIED until the harness runs on PR 1.
 - Residuals (not in scope): PDF/PPTX re-openable embeds still named `deck.<old>`; old deck versions in history or the Trash keep `lfm:`; a backup restored from a file keeps `lfm:` decks until the next start.
+
+## Round 6 (checker round 1: LOW; fixed in 0a76e7d8)
+- The version-key fix now takes its key from the engine (deck-settings `isDeckSettingKey('ffm')`). It is null on this branch, so decks are untouched until S1's lfm→ffm rename lands, then it runs on its own. S1 must allowlist the `lfm` literals in storage-move.js, rename-move.ts and their tests.
+- Every major-1 line is deleted (renders identical; `fffm:` from two devices is repaired). A block left empty goes, with its blank line.
+- Try again after a reload works; Continue drops half-made copies. On Safari before 26, OPFS files are copied in a blob: worker. Database copies read at most 16 MB of Blob bytes at a time. fixVaultDeck is guarded. Library Markdown decks are fixed. Drive read failures retry.
+- Proof: e2e 20 tests × 2 engines, 100/100 under load. F4/F5 arms red. The deck tests pass with the key forced to ffm.
+- Checker round 2 pending.
