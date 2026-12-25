@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { pauseFrames } from './frame-clock';
-import { engageWhenShown, revealComposeStack } from './quick-scroll-reveal';
+import { engageWhenShown, revealComposeStack, seenShown } from './quick-scroll-reveal';
 import { gotoStudio } from './studio-fixture';
 
 /**
@@ -16,6 +16,19 @@ import { gotoStudio } from './studio-fixture';
  */
 
 const control = (page: Page, dir: 'top' | 'bottom') => page.locator(`[data-slot=quick-scroll][data-dir=${dir}]`);
+/** Rest the pointer on the middle of the Playground preview, the way a reader watches it. */
+async function restOnPreview(page: Page): Promise<void> {
+	const box = await page.locator('#preview').boundingBox();
+	if (!box) throw new Error('preview frame has no box');
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+}
+/** A press `inset` px inside the pane's right edge (where an overlay scrollbar sits), then the pane moving 700 px. */
+const pressBarThenScroll = (host: Locator, inset: number) =>
+	host.evaluate((el, inset) => {
+		const r = el.getBoundingClientRect();
+		el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.right - inset, clientY: r.top + r.height / 2 }));
+		el.scrollTop = el.scrollTop + 700;
+	}, inset);
 const shown = (l: Locator) => expect(l).toHaveAttribute('data-state', 'shown');
 const hidden = (l: Locator, timeout?: number) => expect(l).toHaveAttribute('data-state', 'hidden', timeout ? { timeout } : undefined);
 
@@ -33,10 +46,9 @@ async function openPlayground(page: Page) {
 
 test('@gecko @crosswidth @webkit-tablet Playground preview: a wheel shows the rail, a click reaches the last slide, and it hides when idle', async ({ page }) => {
 	await openPlayground(page);
-	const box = await page.locator('#preview').boundingBox();
-	if (!box) throw new Error('preview frame has no box');
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.wheel(0, 600);
+	await restOnPreview(page);
+	// Engaged as it shows: the press below would otherwise race the 1.5 s idle hide on a loaded runner.
+	await engageWhenShown(page, 'bottom', () => page.mouse.wheel(0, 600));
 
 	const down = control(page, 'bottom');
 	await shown(down);
@@ -67,11 +79,8 @@ test('@gecko @crosswidth @webkit-tablet Playground preview: the app scrolling th
 	}));
 	expect(shownAfterAppScroll).toBe(0);
 	// The control is alive, so the 0 above was a decision: a reader's wheel on the same frame shows it.
-	const box = await page.locator('#preview').boundingBox();
-	if (!box) throw new Error('preview frame has no box');
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.wheel(0, 300);
-	await shown(control(page, 'top'));
+	await restOnPreview(page);
+	await seenShown(page, 'top', () => page.mouse.wheel(0, 300));
 });
 
 test('Studio Compose: on a mouse the rail clears every slide delete button', async ({ page }) => {
@@ -81,7 +90,8 @@ test('Studio Compose: on a mouse the rail clears every slide delete button', asy
 	const box = await host.boundingBox();
 	if (!box) throw new Error('Compose has no box');
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.wheel(0, 500);
+	// Engaged as it shows, so the box below is read from a shown control (CI 51693489637: hidden, desktop, 4 workers).
+	await engageWhenShown(page, 'top', () => page.mouse.wheel(0, 500));
 
 	const up = control(page, 'top');
 	await shown(up);
@@ -94,7 +104,7 @@ test('Studio Compose: on a mouse the rail clears every slide delete button', asy
 
 test('@webkit-phone Studio Compose: on a phone the stack sits above the New slide button', async ({ page }) => {
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
-	await revealComposeStack(page);
+	await engageWhenShown(page, 'bottom', () => revealComposeStack(page));
 
 	const up = control(page, 'top');
 	const down = control(page, 'bottom');
@@ -163,8 +173,7 @@ test('@gecko Studio Compose: typing that scrolls the pane (spaces included) does
 	expect(shownWhileTyping).toBe(0);
 	// Alive, so the 0 was a decision: the reader's wheel on the same pane shows it.
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.wheel(0, -400);
-	await shown(control(page, 'top'));
+	await seenShown(page, 'top', () => page.mouse.wheel(0, -400));
 });
 
 test('@gecko Studio Compose: a scroll with no DOM event, under a resting pointer, shows the control', async ({ page }) => {
@@ -172,10 +181,11 @@ test('@gecko Studio Compose: a scroll with no DOM event, under a resting pointer
 	// pane, nobody typed, and the pane moves.
 	const { host, box } = await openCompose(page);
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await host.evaluate((el) => {
-		el.scrollTop = el.scrollHeight / 3;
-	});
-	await shown(control(page, 'top'));
+	await seenShown(page, 'top', () =>
+		host.evaluate((el) => {
+			el.scrollTop = el.scrollHeight / 3;
+		}),
+	);
 });
 
 test('Studio Compose: a wheel over a shown button scrolls the pane under it', async ({ page }) => {
@@ -207,17 +217,17 @@ test('Studio Compose: a wheel over a shown button scrolls the pane under it', as
 test('Studio Compose: a resize while a button is hovered does not leave the control stuck on screen', async ({ page }) => {
 	const { box } = await openCompose(page);
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-	await page.mouse.wheel(0, 300);
+	// Engaged the moment it shows, so the hover below finds it still shown: a hover in a later step lost to the 1.5 s
+	// idle hide (1 run in 3 at 4 workers, desktop, 2026-12-24).
+	await engageWhenShown(page, 'top', () => page.mouse.wheel(0, 300));
 	const up = control(page, 'top');
-	await shown(up);
 	await up.hover();
 	await page.setViewportSize({ width: 1400, height: 900 });
 	await expect(up).toHaveCount(0);
 	const nb = await page.locator('.cs-host').boundingBox();
 	if (!nb) throw new Error('Compose has no box');
 	await page.mouse.move(nb.x + nb.width / 2, nb.y + nb.height / 2);
-	await page.mouse.wheel(0, 200);
-	await shown(control(page, 'top'));
+	await seenShown(page, 'top', () => page.mouse.wheel(0, 200));
 	// It must idle out again: before the fix the stale hover kept it shown indefinitely.
 	await hidden(control(page, 'top'), 5000);
 });
@@ -229,9 +239,7 @@ test('@gecko Playground: typing in the editor, with the pointer resting on the p
 	await expect(editor).toBeVisible();
 	await editor.click();
 	// Rest the pointer on the preview, the way a reader watches it while typing.
-	const box = await page.locator('#preview').boundingBox();
-	if (!box) throw new Error('preview frame has no box');
-	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await restOnPreview(page);
 	await page.keyboard.type(' typed');
 	// The preview following the caret, done the way the app does it: a keystroke in the editor, then the preview
 	// scrolled from script, in ONE task so no timing separates them. (The first draft waited for the app's own
@@ -253,8 +261,7 @@ test('@gecko Playground: typing in the editor, with the pointer resting on the p
 	);
 	expect(shownWhileTyping).toBe(0);
 	// Alive, so the 0 was a decision: the reader's wheel on the preview shows it.
-	await page.mouse.wheel(0, 400);
-	await shown(control(page, 'top'));
+	await seenShown(page, 'top', () => page.mouse.wheel(0, 400));
 });
 
 test('@gecko Playground preview: a typing key inside the preview frame is not reader scroll intent', async ({ page }) => {
@@ -276,12 +283,13 @@ test('@gecko Playground preview: a typing key inside the preview frame is not re
 	);
 	expect(shownAfterFrameKey).toBe(0);
 	// A PAGING key inside the frame is reader intent, so the same app scroll after it shows the control.
-	await page.evaluate(() => {
-		const w = (document.getElementById('preview') as HTMLIFrameElement).contentWindow as Window & typeof globalThis;
-		w.document.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }));
-		w.scrollTo(0, w.scrollY + 600);
-	});
-	await shown(control(page, 'top'));
+	await seenShown(page, 'top', () =>
+		page.evaluate(() => {
+			const w = (document.getElementById('preview') as HTMLIFrameElement).contentWindow as Window & typeof globalThis;
+			w.document.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }));
+			w.scrollTo(0, w.scrollY + 600);
+		}),
+	);
 });
 
 test('@gecko Studio Compose: a click into the text, then the app scrolling the pane, does not show the control', async ({ page }) => {
@@ -329,14 +337,9 @@ test('@gecko Studio Compose: a press on an overlay scrollbar, then the drag, sho
 	// scroller itself, inside its right edge. It must read as a press on the bar, not a click into content,
 	// which would veto the hover path for the drag that follows (the card grader's final-round finding). The
 	// pointer is never moved onto the pane, so only the press can make this scroll count.
-	await host.evaluate((el) => {
-		const r = el.getBoundingClientRect();
-		el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.right - 6, clientY: r.top + r.height / 2 }));
-		el.scrollTop = el.scrollTop + 700;
-	});
-	// A POSITIVE outcome waits for the state: a one-shot read two frames later raced React's render in Gecko
-	// (1 in 120 under load) and read 0 for a control about to show.
-	await shown(control(page, 'top'));
+	// A POSITIVE outcome waits for the state, seen as it commits: a one-shot read two frames later raced React's render
+	// in Gecko (1 in 120 under load), and a poll can fall after the 1.5 s idle hide.
+	await seenShown(page, 'top', () => pressBarThenScroll(host, 6));
 });
 
 test('@gecko Studio Compose: a press on the overlay scrollbar of a bordered pane still counts as on the bar', async ({ page }) => {
@@ -348,12 +351,7 @@ test('@gecko Studio Compose: a press on the overlay scrollbar of a bordered pane
 		(el as HTMLElement).style.border = '3px solid transparent';
 	});
 	await settled(host);
-	await host.evaluate((el) => {
-		const r = el.getBoundingClientRect();
-		el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.right - 9, clientY: r.top + r.height / 2 }));
-		el.scrollTop = el.scrollTop + 700;
-	});
-	await shown(control(page, 'top'));
+	await seenShown(page, 'top', () => pressBarThenScroll(host, 9));
 });
 
 /**
@@ -412,12 +410,13 @@ async function revealThenRelease(page: Page, before?: (host: Locator) => Promise
 	await expect(host.locator('.ProseMirror')).toBeVisible();
 	await expect.poll(() => host.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(200);
 	await before?.(host);
-	await host.evaluate((el) => {
-		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = el.scrollHeight / 3;
-	});
-	const down = control(page, 'bottom');
-	await shown(down);
+	// Seen as it shows, not engaged: the claim below is "still mounted", and a poll can fall after the idle hide.
+	await seenShown(page, 'bottom', () =>
+		host.evaluate((el) => {
+			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+			el.scrollTop = el.scrollHeight / 3;
+		}),
+	);
 	const [released, mounted] = await page.evaluate(
 		(frames) => {
 			const n = (window as unknown as { __releaseResizes: () => number }).__releaseResizes();
