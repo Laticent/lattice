@@ -358,7 +358,10 @@ async function ltStudioFirst() {
 async function ltPresentClose() {
 	[...document.querySelectorAll('button[aria-label="Exit present"]')].find((b) => b.getBoundingClientRect().width)?.click();
 	await ltUntil(() => !document.querySelector('[role="dialog"][aria-label="Present"]'), 15000, 'Present to close');
-	await ltSleep(1000);
+	// The preview draws its slide again after Present closes: wait for the link, not a clock (harness run 51741349058
+	// read it 2 s after the close and found none).
+	await ltUntil(() => ltStudioFrame('preview')?.contentDocument?.querySelector(`a[href="${LT_HREF.web}"]`), 30000, 'the link back in the preview');
+	await ltSleep(800);
 	return true;
 }
 
