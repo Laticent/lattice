@@ -1,7 +1,7 @@
 ---
-title: 🏷️ Feybon rename · session A (S0, S7)
-owner: John Luke Picard · session_01DPMMjJUZYjsuhoGiAXj7sJ
-branch: feat/feybon-rename
+title: 🏷️ Feybon rename · session B (S1, engine and contracts)
+owner: John Luke Picard · session_01DPMMjJLWNBjxPecZDqmSgZ
+branch: feat/feybon-rename--engine
 pr: 4534
 role: worker
 desk: none
@@ -13,7 +13,7 @@ updated: 2026-12-25T09:20:34Z
 budget: 5 agent runs (Opus) used of 6, checker + scout + trio
 goal: 0 old-name lines outside the allowlist on PR 1 (S7 next)
 waits_on: none
-unblocks: wave-1 slices S1-S6; npm release
+unblocks: S7, the integration
 ---
 
 ## Where it stands
@@ -37,7 +37,8 @@ S3b ef509b04, S2 4dc73d7f, S3a 314619bd, S4 963ee8fe, S5a 6e663329, S5b 70fa532f
 4. Sign with `FEYBON_ACTOR`, set from the former name's actor variable (D4)
 
 ## Gotchas met
-- Session start: `build-ui-kit.mjs` SIGBUS from a half-installed `docs/node_modules`; `cd docs && npm ci` fixes it (engineering/gotchas/docs-site.md).
+- The `lat-` and `latt-` merge into `fey-` broke a test regex that told them apart (export-formats.test.js, S3a's file).
+- `npm run checkpoint -- --local` can't find this inherited folder, because the folder is named for `feat/feybon-rename`. This record was rewritten by hand.
 
 ## Do not
-- Push to a branch another session holds (HARD RULE #31).
+- Commit regenerated output, or push to `feat/feybon-rename` (HARD RULE #31).

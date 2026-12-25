@@ -287,7 +287,7 @@ stack painted *behind* content. It composes with `drawing:` and `palette:`
 | `halo` | `finish finish-halo` | Centered spotlight + concentric rings + a vignette (a section/closing treatment). |
 | `ledger` | `finish finish-ledger` | Fine horizontal ruled lines + a bold left margin bar + a top-right corner fold. |
 | `nimbus` | `finish finish-nimbus` | A gradient **mesh** of soft accent blooms (a new wash type) + a seating vignette — pure premium atmosphere; the wash intensity tunes the bloom strength. |
-| `loom` | `finish finish-loom` | A woven **feybon** cross-hatch (a new texture type — two ±45° weaves; on-brand) + a movable corner glow. Tune the weave scale, move the glow. |
+| `loom` | `finish finish-loom` | A woven diagonal cross-hatch (a new texture type, **weave**: two ±45° weaves) + a movable corner glow. Tune the weave scale, move the glow. |
 | `savile` | `finish finish-savile` | A tailored vertical **pinstripe** (a new texture type; tune the pitch via scale) + a movable, author-set monogram mark. Editorial. |
 | `gallery` | `finish finish-gallery` | A museum inset keyline **frame** (a new edge type — four crisp accent strips, no soft shadow) + a spotlight + a movable, author-set numeral. |
 

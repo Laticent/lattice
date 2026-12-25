@@ -84,7 +84,7 @@
  *     its `-opaque` mirror. It fires for BOTH export paths:
  *       @media print                — the CLI vector PDF (feybon.js
  *                                      `page.pdf` prints with print media on).
- *       section.feybon-exporting   — the Studio raster export
+ *       section.feybon-exporting    — the Studio raster export
  *                                      (deck-export.js adds this class
  *                                      to the section before html-to-image
  *                                      `toPng`, which captures the SCREEN DOM
@@ -903,7 +903,7 @@ section.finish-nimbus :is(.panel-left, .panel-right, .compare-left) {
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
-/* ── 7 · LOOM — A woven feybon cross-hatch + a movable corner glow. (lib/finishes/loom/) */
+/* ── 7 · LOOM — A woven diagonal cross-hatch + a movable corner glow. (lib/finishes/loom/) */
 section.finish-loom,
 section.finish-loom :is(.panel-left, .panel-right, .compare-left) {
   --fin-texture:
