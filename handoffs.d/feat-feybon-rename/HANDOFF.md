@@ -26,7 +26,7 @@ S0 is done: the mechanical commit e940d511, reported to the desk at 91cef3bf, an
 ## Next steps, in order
 1. **Land each slice's map, allowlist or gate fix** as it comes; tell the desk when one touches a slice's files
 2. **S7 · merge the slices** in order S1, S3b, S2, S3a, S4, S5a, S5b, S6; keep this HANDOFF (`--ours`) on each merge; fold each slice's `since-*.md` note here and delete it (S4 and S6 add one)
-3. **S7 · regenerate and prove**: lockfiles, `*.generated.*`, fonts, re-render against the 3895f381 baseline, the 5 hand-committed PDFs (qpdf + grep, 0 old-name bytes), `builtin-finishes.generated.js`, `docs/public/og/feybon.png` (`node tools/make-og-card.js`), retakes of `examples/media/studio-craft.png` and `examples/media/getting-started/keys-dialog.jpg` (the old Studio brand), the gate blocking, the major changeset; send the desk "ready for workflows"
+3. **S7 · regenerate and prove**: lockfiles, `*.generated.*`, fonts, re-render against the 3895f381 baseline, the 5 hand-committed PDFs (qpdf + grep, 0 old-name bytes), `builtin-finishes.generated.js`, `docs/public/og/feybon.png` (`node tools/make-og-card.js`), re-bless `test/integration/export/player-host-parity.test.js:123-124` (GOLDEN_SHA/BYTES, after the font rebuild; export bytes, owner list), retakes of `examples/media/studio-craft.png` and `examples/media/getting-started/keys-dialog.jpg` (the old Studio brand), the gate blocking, the major changeset; send the desk "ready for workflows"
 4. Sign with `FEYBON_ACTOR`, set from the former name's actor variable (D4)
 
 ## Gotchas met
