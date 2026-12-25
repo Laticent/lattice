@@ -108,7 +108,7 @@ serve both honestly.
 my-deck.zip
 ├── my-deck.md            # splits baked to ---, asset paths localized, diagrams pre-baked
 ├── palettes/
-│   ├── feybon.css       # the palette-blind engine stylesheet (dist/feybon.css)
+│   ├── feybon.css        # the palette-blind engine stylesheet (dist/feybon.css)
 │   ├── <palette>.css      # the deck's theme + its -dark variant
 ├── assets/               # every local image/diagram the deck references (SVG for baked diagrams)
 ├── marp.config.cjs       # the Feybon engine config (full fidelity via marp-cli)

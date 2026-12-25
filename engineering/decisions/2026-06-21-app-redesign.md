@@ -208,7 +208,7 @@ identity, chrome, and the deck under the cursor.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ L Feybon ▾   Deck ▾   …   ⌘K · 🎨 · ▶Present · Share · ▤ ▥ · ⚙ · acct │  ← ONE ~54px bar (v3, §17)
+│ L Feybon ▾    Deck ▾   …   ⌘K · 🎨 · ▶Present · Share · ▤ ▥ · ⚙ · acct │  ← ONE ~54px bar (v3, §17)
 ├──────────────────────────────────────────────────────────────────┬─────┤
 │  Architect │  Edit (+Insert ✶Reshape)  │   Preview (16:9, big)    │ Deck│
 │  (toggle)  │                           │                          │ ▕rail│  ← Inspector collapsed (PM-4/VR-4)
