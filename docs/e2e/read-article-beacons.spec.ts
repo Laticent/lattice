@@ -156,12 +156,13 @@ const diagramLinkNavigatesOnClick = async ({ page }: { page: import('@playwright
 	await expect.poll(() => hits.includes('diagram-link'), { message: 'the click did not reach the link address', timeout: 20_000 }).toBe(true);
 	// A tab that made the request exists by the time the route saw it.
 	const opened = page.context().pages().find((p) => p !== page) ?? null;
-	const where = opened ? `a new tab (${opened.url()})` : page.url() === DIAGRAM_LINK ? `the same tab (${page.url()})` : `nowhere visible (the tab stayed on ${page.url()})`;
-	test.info().annotations.push({ type: 'a diagram link click goes to', description: where });
-	console.log(`diagram link click: ${where}`);
-	expect(opened, `the click opened ${where}; the bare-page measurement navigates the same tab`).toBeNull();
+	expect(opened, `the click opened a new tab (${opened?.url()}); the bare-page measurement navigates the same tab`).toBeNull();
 	await expect(page).toHaveURL(DIAGRAM_LINK);
 	expect(page.url()).not.toBe(studioUrl);
+	// Named once the tab has landed: the route logs the hit before the navigation commits, so a read before
+	// `toHaveURL` could name a tab still on its way (followups.d/4542-p1 cites this line).
+	test.info().annotations.push({ type: 'a diagram link click goes to', description: `the same tab (${page.url()})` });
+	console.log(`diagram link click: the same tab (${page.url()})`);
 	expect(hits.filter((h) => h === 'diagram-link')).toHaveLength(1);
 };
 
