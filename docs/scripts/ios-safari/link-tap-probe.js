@@ -37,6 +37,12 @@ async function ltUntil(fn, ms, what) {
 	return v;
 }
 
+/** A bubble's address without its Open button's word, and whether it carries Open. */
+function ltTipText(tip) {
+	if (!tip) return null;
+	return tip.querySelector('[data-link-open]') ? (tip.firstChild?.textContent ?? '') : tip.textContent;
+}
+
 /** The deck's addresses, and the slide each sits on. One link a slide, as a heading: at a phone's width a list line is
  *  about 7 px tall, and a touch on one line landed on the link next to it (WebKit's touch adjustment), so one target a
  *  slide is the only layout where a touch means one link. run.mjs seeds `LT_DECK` before the Playground loads. */
@@ -160,14 +166,23 @@ function ltState() {
 	// The page draws the bubble (docs/src/playground/link-tip.js); a frame bubble means the page's never loaded.
 	const pageTip = document.querySelector('[data-lat-link-tip]');
 	const tip = pageTip ?? ltDoc()?.querySelector('[data-lat-link-tip]');
-	return { counter: ltCounter(), slide1: ltSlideInView(1), top: location.href, frame: frameUrl, log, tip: tip ? tip.textContent : null, tipIn: pageTip ? 'page' : tip ? 'frame' : null };
+	return { counter: ltCounter(), slide1: ltSlideInView(1), top: location.href, frame: frameUrl, log, tip: ltTipText(tip), tipIn: pageTip ? 'page' : tip ? 'frame' : null, open: !!pageTip?.querySelector('[data-link-open]') };
+}
+
+/** Where the bubble's Open button is, in the page's CSS pixels (a tap in a preview shows the address with Open, #4533). */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltOpenTarget() {
+	const b = document.querySelector('[data-lat-link-tip] [data-link-open]');
+	if (!b) return { error: 'no Open button in the bubble' };
+	const r = b.getBoundingClientRect();
+	return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
 }
 
 /* ── THE STUDIO HALF (LT_STUDIO): the Studio's preview and Present, whose slide box ignores the pointer, so a hold
  *    is caught by the holder and the bubble is drawn in the page (docs/src/playground/link-hold-host.js). The owner's
  *    iPhone selected the whole slide there (2026-12-23). ─────────────────────────────────────────────────────────── */
 
-const LT_STUDIO_DECK = ['---', 'marp: true', '---', '', `## [A web page](${LT_HREF.web})`, ''].join('\n');
+const LT_STUDIO_DECK = ['---', 'marp: true', '---', '', `## [A web page](${LT_HREF.web})`, '', '---', '', '## The second slide', ''].join('\n');
 
 /** The frame a Studio surface shows: the editor's preview, or Present's card. */
 function ltStudioFrame(where) {
@@ -248,8 +263,18 @@ function ltCalRead() {
 function ltStudioWatch() {
 	window.__ltTipObs?.disconnect();
 	window.__ltTipSeen = null;
+	// Each press the page saw, down to up, so run.mjs can tell a tap the simulator stretched into a hold (tap-guard.mjs).
+	window.__ltPresses = [];
+	if (!window.__ltPressHook) {
+		window.__ltPressHook = true;
+		addEventListener('pointerdown', (e) => window.__ltPresses?.push({ down: e.timeStamp, up: null, id: e.pointerId }), true);
+		addEventListener('pointerup', (e) => {
+			const p = window.__ltPresses?.findLast((q) => q.id === e.pointerId && q.up === null);
+			if (p) p.up = e.timeStamp;
+		}, true);
+	}
 	window.__ltTipObs = new MutationObserver((recs) => {
-		for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.hasAttribute('data-lat-link-tip') && window.__ltTipSeen === null) window.__ltTipSeen = n.textContent;
+		for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.hasAttribute('data-lat-link-tip') && window.__ltTipSeen === null) window.__ltTipSeen = { text: ltTipText(n), open: !!n.querySelector('[data-link-open]') };
 	});
 	window.__ltTipObs.observe(document.body, { childList: true });
 	return true;
@@ -275,5 +300,87 @@ function ltStudioState(where) {
 		frameSel = f?.contentWindow?.getSelection()?.toString() ?? '';
 	} catch {}
 	window.__ltTipObs?.disconnect();
-	return { tip: window.__ltTipSeen ?? document.querySelector('[data-lat-link-tip]')?.textContent ?? null, selected: String(getSelection() ?? '') + frameSel, selectedIn: ltSelectedIn(frameSel), userSelect: cs ? cs.webkitUserSelect || cs.userSelect : null, top: location.href };
+	const live = document.querySelector('[data-lat-link-tip]');
+	const seen = window.__ltTipSeen ?? (live ? { text: ltTipText(live), open: !!live.querySelector('[data-link-open]') } : null);
+	return { tip: seen?.text ?? null, tipOpen: !!seen?.open, slide: ltStudioHeading(where), zoomed: !!ltZoomBadge(), presses: ltPresses(), selected: String(getSelection() ?? '') + frameSel, selectedIn: ltSelectedIn(frameSel), userSelect: cs ? cs.webkitUserSelect || cs.userSelect : null, top: location.href };
+}
+
+/** The heading the Studio surface's frame shows: which slide it is on. */
+function ltStudioHeading(where) {
+	try {
+		return ltStudioFrame(where)?.contentDocument?.querySelector('h2')?.textContent.trim() ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/** The zoom badge a pinch raises (StudioShell and PresentOverlay `paintZoomBadge`). */
+function ltZoomBadge() {
+	return [...document.querySelectorAll('button[aria-label^="Reset zoom to fit"]')].find((b) => b.getBoundingClientRect().width) || null;
+}
+
+/** Each press since ltStudioWatch, as its length in ms (null while the finger is down). */
+function ltPresses() {
+	return (window.__ltPresses ?? []).map((p) => (p.up === null ? null : Math.round(p.up - p.down)));
+}
+
+/** Present's controls: whether the floating dock takes input (it does while it shows), and whether Present is immersive. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltPresentChrome() {
+	const d = document.querySelector('[role="dialog"][aria-label="Present"]');
+	const dock = d?.querySelector('[data-present-chrome="dock"]');
+	return { immersive: !!d?.querySelector('[data-present-immersive]'), shown: dock ? dock.classList.contains('pointer-events-auto') || !d.querySelector('[data-present-immersive]') : null, width: innerWidth, height: innerHeight };
+}
+
+/** Close any bubble and reset any zoom, so the next step starts clean. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+async function ltStudioClear() {
+	document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+	ltZoomBadge()?.click();
+	await ltUntil(() => !document.querySelector('[data-lat-link-tip]') && !ltZoomBadge(), 10000, 'the bubble and the zoom to clear');
+	return true;
+}
+
+/** Back to the first slide in the Studio preview (a swipe moved it), through the editor's own slide rail or the Prev key. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+async function ltStudioFirst() {
+	for (let i = 0; i < 4 && ltStudioHeading('preview') !== 'A web page'; i++) {
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+		await ltSleep(800);
+	}
+	await ltUntil(() => ltStudioHeading('preview') === 'A web page', 15000, 'the first slide back in the preview');
+	await ltSleep(800);
+	return true;
+}
+
+/** Leave Present by its own Exit button. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+async function ltPresentClose() {
+	[...document.querySelectorAll('button[aria-label="Exit present"]')].find((b) => b.getBoundingClientRect().width)?.click();
+	await ltUntil(() => !document.querySelector('[role="dialog"][aria-label="Present"]'), 15000, 'Present to close');
+	await ltSleep(1000);
+	return true;
+}
+
+/** Count the page's hand-off marks (link-open.mjs `handOffLink` sets `__linkHandingOff`): a mail or phone link went to
+ *  the browser from the page, the one way that works from a sandboxed slide. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltHandOffWatch() {
+	window.__ltHandOffs = 0;
+	if (window.__ltHandOffHook) return true;
+	window.__ltHandOffHook = true;
+	let v = window.__linkHandingOff;
+	Object.defineProperty(window, '__linkHandingOff', {
+		configurable: true,
+		get: () => v,
+		set: (x) => {
+			if (x === true) window.__ltHandOffs++;
+			v = x;
+		},
+	});
+	return true;
+}
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltHandOffs() {
+	return window.__ltHandOffs ?? 0;
 }
