@@ -1,6 +1,6 @@
 /**
  * Unit: the concept ontology (lib/concepts/**) — the engine-read encoding of the
- * cross-level relationship graph (design/concepts.md §2 feybon + §7 edge table).
+ * cross-level relationship graph (design/concepts.md §2 concept map + §7 edge table).
  *
  * Asserts:
  *   (a) the shipped ontology loads, with every required concept present and every
