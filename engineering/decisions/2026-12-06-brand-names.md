@@ -5,8 +5,8 @@ summary: >
   lattice.style is its site. Feybon Studio is the app in the browser, Feybon Studio Desktop
   is the desktop app, and Laticent is the company that makes them. Many live docs and the home page called the
   desktop app "Laticent"; this note corrects them, and a unit test keeps the old name out.
-  Still open: whether "Feybon by Laticent" is used, and how lattice.style stands apart from
-  Lattice the HR platform in search.
+  Still open: whether "Feybon by Laticent" is used, and how lattice.style stands apart in search
+  from an HR platform that shares the product's former name.
 last-updated: 2026-12-06
 companion:
   - ./2026-07-03-pwa-studio-identity.md
@@ -24,7 +24,7 @@ companion:
 | **Feybon Studio Desktop** | The desktop app: Feybon Studio in a Tauri window, to be built in this repo under `desktop/` (on #2354). |
 | **Laticent** | The company. It publishes Feybon. |
 
-"Feybon" on its own stays the short name for the engine in code and engineering docs
+The product's name is also the engine's name in code and engineering docs
 (`feybon.css`, `lib/engine`, the `feybon` command). Whether public text names the engine,
 and how, is open (§4).
 
@@ -65,9 +65,10 @@ unaffected.
   text, so whether it says "company" is the owner's call.
 - **"Feybon by Laticent".** The owner is considering it as a way to name the company beside
   the product. Not decided.
-- **Search.** Lattice the HR platform (lattice.com) wins searches for "Feybon". Every name a
-  search engine reads on lattice.style says "Feybon", not "Feybon": the site title, the
-  `og:site_name`, the schema.org `WebSite` name, the home page title and the web app's short name.
+- **Search.** An HR platform that shares the product's former name, at that name's `.com`, wins
+  searches for it. Every name a search engine reads on lattice.style gives the short name, not the
+  full product name: the site title, the `og:site_name`, the schema.org `WebSite` name, the home
+  page title and the web app's short name.
   The owner wants this worked through with care, starting from the home page messaging, so
   people find Feybon when they look for it. Markdown is not the focus. That work builds
   on this note, and nothing in it ships without the owner's sign-off.
