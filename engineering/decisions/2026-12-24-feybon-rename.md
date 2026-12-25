@@ -104,11 +104,11 @@ Keep the branch's side. Every other line merges cleanly.
   failed on either side, and every page was compared at 50 dpi:
   - 187 units are pixel-identical.
   - 528 differ. In 511 the page text differs only by the name; in the other 17 only by renamed words the map or a
-    slice wrote (`lat-` → `fey-`, LTT → FTT, LFM → FFM, the package name, the `lattice` texture now `weave`, and
+    slice wrote (the short class prefix now `fey-`, FTT, FFM, the package name, the old texture id now `weave`, and
     sentences reworded where the old word was a noun).
   - In 508 of the 528, every differing pixel lies on a text line that shows a name. The other 20 were read by eye:
-    3 embed Studio screenshots that show the name, 6 draw a QR code that encodes `Lattice-Demo` or a renamed URL, 10
-    reflow a letter-spaced header or a paragraph around the shorter name, and 1 (`examples/chart-billion-spellings.md`
+    3 embed Studio screenshots that show the name, 6 draw a QR code that encodes the old sample network name or a
+    renamed URL, 10 reflow a letter-spaced header or a paragraph around the shorter name, and 1 (`examples/chart-billion-spellings.md`
     slide 4) moves its right-aligned axis labels 0.035 pt (the same text measures 0.1% narrower once the header
     changes; peak 56 of 255 on 5 pixels at 150 dpi; it repeats on every render).
   - No unit changes its page count, and none differs anywhere else.
