@@ -412,3 +412,60 @@ describe('failedLines — what turns the night red', () => {
     assert.match(md, /page-shape hold leaves the night green/);
   });
 });
+
+// The owner's call (2026-12-24): a change in what a golden SAYS (its metadata, fonts or text) is
+// drift, so the Feybon rename reaches the 191 goldens that print no name and the ones that print it
+// under the pixel floor. Pages are unchanged, so such a golden must never trip a hold and block the
+// bot's auto-merge; and the holds that guard the invariant must still fire beside it.
+describe('content drift — re-recorded, never held', () => {
+  const content = (over = {}) => ({ deck: 'examples/pricing.md', scope: 'deck', themes: { golden: {
+    status: 'DRIFT', pages: 7, worstFraction: 0, drifted: [], golden: P,
+    contentDrift: ['Creator: "Before" → "Feybon"', 'Producer: "Before pdf-compose (pdf-lib)" → "Feybon pdf-compose (pdf-lib)"'], ...over,
+  } } });
+
+  test('goldenRows carries the content drift, with no page shape change', async () => {
+    await load();
+    const [r] = m.goldenRows([content()]);
+    assert.equal(r.status, 'DRIFT');
+    assert.equal(r.pageShapeChanged, false);
+    assert.equal(r.contentDrift.length, 2);
+    assert.deepEqual(m.goldenRows([{ deck: 'examples/x.md', scope: 'deck', themes: { golden: { status: 'ok', pages: 1 } } }])[0].contentDrift, []);
+  });
+
+  test('a metadata-only drift is blessed, and the PR still merges itself', async () => {
+    await load();
+    const rows = m.goldenRows([content()]);
+    const part = m.partition(rows, [P]);
+    assert.deepEqual(part, { bless: [P], held: [] });
+    assert.deepEqual(m.failedLines([], part.held), []);
+  });
+
+  test('a text-only drift is blessed too', async () => {
+    await load();
+    const rows = m.goldenRows([content({ contentDrift: ['text: page 3'] })]);
+    assert.deepEqual(m.partition(rows, [P]).held, []);
+  });
+
+  test('beside it, a page-shape hold and a could-not-vouch hold still fire', async () => {
+    await load();
+    const rows = [
+      ...m.goldenRows([content()]),
+      row(Q, { pageShapeChanged: true }),
+      { golden: 'examples/broken.pdf', status: 'CONTENT_ERROR', pages: 3, worstFraction: 0, pageShapeChanged: false, drifted: [], contentDrift: [] },
+    ];
+    const part = m.partition(rows, [P, Q, 'examples/broken.pdf']);
+    assert.deepEqual(part.bless, [P]);
+    assert.deepEqual(part.held.map((h) => [h.golden, h.kind]), [[Q, 'shape'], ['examples/broken.pdf', 'untrusted']]);
+    assert.deepEqual(m.failedLines([], part.held), ['held: examples/broken.pdf (the check reported CONTENT_ERROR)']);
+    assert.deepEqual(m.writtenProblems(rows, [P]).unchecked, ['examples/broken.pdf']);
+  });
+
+  test('the digest says what changed when no pixel did, even under a dozen pixel drifts', async () => {
+    await load();
+    const pixel = Array.from({ length: 14 }, (_, i) => row(`examples/p${i}.pdf`, { drifted: [[1, 900]], contentDrift: [] }));
+    const rows = [...m.goldenRows([content()]), ...pixel];
+    const md = m.digestMarkdown(m.partition(rows, rows.map((r) => r.golden)), rows, {});
+    assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/pricing\.pdf`: Creator: "Before" → "Feybon"; Producer: /);
+    assert.doesNotMatch(md, /\| `examples\/pricing\.pdf` \| 0\.00%/, 'not also a 0% row under "Moved most"');
+  });
+});

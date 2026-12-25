@@ -98,6 +98,12 @@ Keep the branch's side. Every other line merges cleanly.
 - The adversarial trio ran the apply on scratch clones before it ran here. Their findings (missed prefix forms, the
   codemod rewriting its own fixtures, a tree that did not build) are fixed in this PR, each with a failing-arm test.
 
+## Merged from main after S0
+
+- **#4535 (011cded0)**, golden content drift: the codemod renamed 3 of its files. Its tests describe the rename's own
+  drift (Creator from the old name to Feybon), which the codemod made a non-change. The fixtures now use a neutral
+  earlier name, `Before`, and its note names the old name in words.
+
 ## Pending at S0
 
 - **Five lesson-voice tests are red on purpose** (`docs/src/components/studio/lessons/lesson-voice.test.ts`: tour,
