@@ -25,7 +25,7 @@ A finish's glow and texture reach the PDF as drawing, not as a low-resolution pi
 
 ## The weave stays sharp, and the glow stays smooth.
 
-Zoom in: the weave is lines, and the glow under it has no blocks or color patches.
+Zoom in: the weave stays crisp lines, and the glow under it shows no blocks or color patches.
 
 ---
 

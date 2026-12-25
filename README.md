@@ -122,9 +122,9 @@ engine — there is no Marp dependency or Marp render path:
 ```sh
 npm install @laticent/feybon
 
-# Render a deck. Inside the project, npx runs the local install; outside one,
-# it fetches the package. Either way it resolves the engine and every theme
-# relative to the package.
+# Render a deck. Inside your project, npx runs the local install; outside a
+# project, it fetches the package (once published). Either way it resolves
+# the engine and every theme relative to the package.
 npx @laticent/feybon deck.md deck.pdf
 ```
 
