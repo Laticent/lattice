@@ -372,6 +372,8 @@ test('the one-time saved-data moves keep the old deck key and folder name they c
   const deck = `'---\\n${key}: 1.0\\n---\\n# Q3\\n'; /^${key}([ \\t]*:)/; // the \`${key}:\` key becomes \`ffm:\`\n`;
   const moves = [
     'docs/src/lib/storage-move.js',
+    'docs/src/lib/storage-move.test.ts',
+    'docs/src/plugins/storage-move.test.ts',
     'docs/src/components/studio/rename-move.ts',
     'docs/src/components/studio/rename-move.test.ts',
     'docs/e2e/storage-move.spec.ts',

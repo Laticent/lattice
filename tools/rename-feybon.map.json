@@ -208,6 +208,8 @@
         "docs/src/lib/discovery.mjs",
         "changelog.d/site-moved-routes.fixed.md",
         "docs/src/lib/storage-move.js",
+        "docs/src/lib/storage-move.test.ts",
+        "docs/src/plugins/storage-move.test.ts",
         "docs/src/components/studio/rename-move.ts",
         "docs/src/components/studio/rename-move.test.ts",
         "docs/e2e/storage-move.spec.ts",
