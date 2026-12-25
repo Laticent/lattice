@@ -241,3 +241,28 @@ test('renderGallery darkens with the rendered root\'s own injectDark, not this c
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// Both control renders run on this machine, so a content change between them (a Producer, a word, a
+// font) is the source, even when no pixel moved: it must never pass as the cross-machine band.
+describe('controlVerdict — content decides as well as pixels', () => {
+  const still = [{ page: 1, pixels: 0, total: 100000 }];
+
+  test('no pixel moved but the content changed: source drift, which does not pass', () => {
+    const c = { ...m.controlVerdict(still, 0, ['Producer: "a" → "b"']), sha: 'abcdef1234', nightly: true, depsChanged: false };
+    assert.equal(c.verdict, 'source');
+    assert.equal(m.controlPasses(c), false);
+    assert.match(m.controlLine(c), /control @abcdef12: content changed \(Producer: "a" → "b"\) → source drift/);
+  });
+
+  test('pixels moved AND content changed: the line names both', () => {
+    const c = m.controlVerdict([{ page: 2, pixels: 9000, total: 100000 }], 0, ['text: page 2']);
+    assert.match(m.controlLine({ ...c, sha: 'abcdef1234' }), /render moved since this bless \(worst 9\.00%\) and content changed \(text: page 2\)/);
+  });
+
+  test('no pixel moved and no content changed: still the cross-machine band', () => {
+    const c = m.controlVerdict(still, 0, []);
+    assert.equal(c.verdict, 'machine');
+    assert.equal('content' in c, false);
+    assert.equal(m.controlVerdict(still, 0).verdict, 'machine');
+  });
+});
