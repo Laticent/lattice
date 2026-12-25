@@ -5,7 +5,7 @@ import * as React from "react"
 import { createPortal, flushSync } from "react-dom"
 
 import { TOASTER_REGION, toastBoxes } from "@/components/ui/toast-reach"
-import { type Box, boxChanged, type EndBlock, edgeState, endTarget, fits, IDLE_MS, INTENT_MS, JUMP_RETRIES, layoutFor, offTarget, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
+import { type Box, boxChanged, type EndBlock, edgeState, endTarget, fits, IDLE_MS, INTENT_MS, JUMP_ATTR, JUMP_RETRIES, layoutFor, offTarget, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
 import { INTENT_EVENTS, intentOf, lastTypedAt, markReaderIntent, scrollsY, watchTyping } from "@/lib/reader-intent"
 
 /**
@@ -86,9 +86,7 @@ function avoidBoxes(): Box[] {
 type View = { show: boolean; atTop: boolean; atBottom: boolean; p: Placement | null }
 const HIDDEN: View = { show: false, atTop: true, atBottom: false, p: null }
 
-/** The scroller carries `data-quick-scroll-jump` while a jump is in flight (re-aims included), and loses it once the jump
- *  has landed or the reader took over: the signal a test waits on instead of a duration (HARD RULE #32). */
-const JUMP_ATTR = "data-quick-scroll-jump"
+/** Mark the scroller as in flight (`JUMP_ATTR`, lib/quick-scroll.ts) or landed. */
 function flying(el: Element | undefined, to: "top" | "bottom" | null) {
 	if (!el) return
 	if (to) el.setAttribute(JUMP_ATTR, to)

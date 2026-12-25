@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { pauseFrames } from './frame-clock';
-import { revealComposeStack } from './quick-scroll-reveal';
+import { engageWhenShown, revealComposeStack } from './quick-scroll-reveal';
 import { gotoStudio } from './studio-fixture';
 
 /**
@@ -286,23 +286,41 @@ test('@gecko Playground preview: a typing key inside the preview frame is not re
 
 test('@gecko Studio Compose: a click into the text, then the app scrolling the pane, does not show the control', async ({ page }) => {
 	const { host } = await openCompose(page);
-	// Clicking into Compose makes the Studio scroll the active slide into view a moment later. The pointer then
-	// rests on the pane, and nobody has typed, so that app scroll used to pass the hover path. Here the app's
-	// scroll is made from script in the task right after the press, so the outcome never depends on its timing.
-	const p = host.locator('.ProseMirror p').first();
-	await p.click();
-	const shownAfterClick = await host.evaluate(
-		(el) =>
-			new Promise<number>((done) => {
-				el.addEventListener(
-					'scroll',
-					() => requestAnimationFrame(() => requestAnimationFrame(() => done(document.querySelectorAll('[data-slot=quick-scroll][data-state=shown]').length))),
-					{ once: true },
-				);
-				el.scrollTop = el.scrollTop + 700;
-			}),
-	);
-	expect(shownAfterClick).toBe(0);
+	// Clicking into Compose makes the Studio scroll the active slide into view about 10 ms later. The pointer then
+	// rests on the pane, and nobody has typed, so that app scroll used to pass the hover path. Here the app's scroll is
+	// made from script 10 ms after the press, scheduled IN the page by the press itself: made from the test after
+	// `click()` returned, it landed past the press's 1.2 s veto (INTENT_MS) when a loaded runner was slow to answer,
+	// and the hover path then rightly counted it (5 runs in 10 on CI at 4 workers, desktop and Gecko, 2026-12-24).
+	// WHEN THE CONTROL FIRST SHOWS is recorded by a MutationObserver, tagged with the phase: `app` from the press on, then
+	// `reader` once the reader wheels the pane. The reader's wheel is the positive control: it must show the control, and
+	// React commits in order, so a show the app scroll caused is recorded first. Counting buttons two frames after the app
+	// scroll missed a show React had not committed yet: with the press veto off, 1 run in 14 still passed.
+	await host.evaluate((el) => {
+		const w = window as unknown as { __phase?: string; __firstShown?: string; __appScrolled?: boolean };
+		w.__phase = 'app';
+		w.__firstShown = undefined;
+		w.__appScrolled = false;
+		const shown = () => !!document.querySelector('[data-slot=quick-scroll][data-state=shown]');
+		const mo = new MutationObserver(() => {
+			if (!shown()) return;
+			w.__firstShown = w.__phase;
+			mo.disconnect();
+		});
+		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+		const appScroll = () => {
+			el.addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(() => (w.__appScrolled = true))), { once: true });
+			el.scrollTop = el.scrollTop + 700;
+		};
+		// From the press, the veto's own clock (`notePress` stamps it on `pointerdown`), not the click after the release.
+		document.addEventListener('pointerdown', () => setTimeout(appScroll, 10), { capture: true, once: true });
+	});
+	await host.locator('.ProseMirror p').first().click();
+	type W = { __phase?: string; __firstShown?: string; __appScrolled?: boolean };
+	await expect.poll(() => page.evaluate(() => !!(window as unknown as W).__appScrolled), { message: 'the app scroll after the press landed' }).toBe(true);
+	await page.evaluate(() => ((window as unknown as W).__phase = 'reader'));
+	await page.mouse.wheel(0, 200);
+	await expect.poll(() => page.evaluate(() => (window as unknown as W).__firstShown), { message: "the reader's wheel showed the control" }).toBeDefined();
+	expect(await page.evaluate(() => (window as unknown as W).__firstShown), 'the control first showed for the app scroll').toBe('reader');
 });
 
 test('@gecko Studio Compose: a press on an overlay scrollbar, then the drag, shows the control', async ({ page }) => {
@@ -518,42 +536,6 @@ function lastSlideOffset(page: Page, mode: Mode) {
 /** Reveal the control as a reader does on any pointer (a touch on the pane, then the pane moving: to a quarter of the way
  *  down, or 1 px from where it is), press "Jump to bottom", and wait until the jump is over: its flight attribute gone and
  *  the pane moved. */
-/**
- * ENGAGE the control at `dir` the moment it shows: a `pointerover`, which React reads as the pointer entering the button
- * (`engage` in components/ui/quick-scroll.tsx), so its 1.5 s idle hide is cancelled. A reader moving to the button does
- * exactly this before the press. Waiting for `shown` and then calling `click()` or `hover()` in a separate step lost to
- * that idle hide on a loaded runner: the action waited on a control that had hidden itself ("element is not visible"),
- * 2 runs in 30 on webkit-tablet at 4 workers on main 36c07f527, and the 🧱 from #4328 at 7 projects. A poll for `shown`
- * also missed a control that showed and idled out between two polls on CI's runners (1 run in 50, webkit-tablet), so a
- * MutationObserver armed BEFORE `reveal` engages it in the same microtask it shows, and the wait is for that flag.
- * Returns what `reveal` returns. Use it before any press or hover on a control the test did not mean to let idle out.
- */
-async function engageWhenShown<T>(page: Page, dir: 'top' | 'bottom', reveal?: () => Promise<T>): Promise<T | undefined> {
-	await page.evaluate((d) => {
-		const w = window as unknown as { __qsEngaged?: Record<string, boolean> };
-		w.__qsEngaged = { ...w.__qsEngaged, [d]: false };
-		const tryEngage = () => {
-			const el = document.querySelector(`[data-slot=quick-scroll][data-dir=${d}]`);
-			if (el?.getAttribute('data-state') !== 'shown') return false;
-			el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-			(w.__qsEngaged as Record<string, boolean>)[d] = true;
-			return true;
-		};
-		if (tryEngage()) return;
-		const mo = new MutationObserver(() => {
-			if (tryEngage()) mo.disconnect();
-		});
-		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
-	}, dir);
-	const out = await reveal?.();
-	await expect
-		.poll(() => page.evaluate((d) => !!(window as unknown as { __qsEngaged?: Record<string, boolean> }).__qsEngaged?.[d], dir), {
-			message: `the ${dir} control never showed`,
-		})
-		.toBe(true);
-	return out;
-}
-
 async function pressDown(page: Page, mode: Mode, reveal: 'quarter' | 'nudge') {
 	const from = (await engageWhenShown(page, 'bottom', () =>
 		page.evaluate(([m, how]) => {
