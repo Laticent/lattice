@@ -21,8 +21,12 @@
 //! untouched and the move says so on stderr. Nothing moves on a later launch, so this is no
 //! fallback: once moved, no former name is ever read again.
 //!
+//! A rename that fails stops the launch with the error. Opening on anyway would create an empty
+//! new folder beside the old one, and from then on "both exist" would keep the empty one.
+//!
 //! THE OLD NAME. `OLD` below is the one place in the desktop app that spells it, and the rename
-//! gate allowlists this file. S8 deletes this file and its one call in `vault.rs`.
+//! gate allowlists this file (`EXTRA_ALLOW_FILES`). S8 deletes this file, its `mod` line in
+//! `lib.rs` and its two calls in `vault.rs`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -41,8 +45,9 @@ fn capitalized(s: &str) -> String {
 
 /// Move the vault off the former name, once. `documents` is the parent of the default folder, or
 /// `None` when `$FEYBON_VAULT_DIR` names the folder; `root` is the folder about to open; `data` is
-/// the app's data folder. Returns what it did, one line each (also written to stderr).
-pub fn move_once(documents: Option<&Path>, root: &Path, data: &Path) -> Vec<String> {
+/// the app's data folder. Returns what it did, one line each (also written to stderr), or the
+/// error of a folder rename that failed.
+pub fn move_once(documents: Option<&Path>, root: &Path, data: &Path) -> Result<Vec<String>, String> {
     let mut notes = Vec::new();
     let mut old_root_key = None;
     let mut moved = false;
@@ -61,7 +66,7 @@ pub fn move_once(documents: Option<&Path>, root: &Path, data: &Path) -> Vec<Stri
                         moved = true;
                         notes.push(format!("moved {} to {}", old_root.display(), root.display()));
                     }
-                    Err(e) => notes.push(format!("could not move {}: {e}", old_root.display())),
+                    Err(e) => return Err(failed(&notes, &old_root, e)),
                 }
             }
         }
@@ -81,7 +86,7 @@ pub fn move_once(documents: Option<&Path>, root: &Path, data: &Path) -> Vec<Stri
                     moved = true;
                     notes.push(format!("moved {} to {}", old_hidden.display(), new_hidden.display()));
                 }
-                Err(e) => notes.push(format!("could not move {}: {e}", old_hidden.display())),
+                Err(e) => return Err(failed(&notes, &old_hidden, e)),
             }
         }
     }
@@ -113,7 +118,17 @@ pub fn move_once(documents: Option<&Path>, root: &Path, data: &Path) -> Vec<Stri
     for n in &notes {
         eprintln!("{NEW}: {n}");
     }
-    notes
+    Ok(notes)
+}
+
+/// Log what moved before a rename failed, and word the error that stops the launch.
+fn failed(notes: &[String], from: &Path, e: std::io::Error) -> String {
+    for n in notes {
+        eprintln!("{NEW}: {n}");
+    }
+    let msg = format!("could not move {} to the new name: {e}", from.display());
+    eprintln!("{NEW}: {msg}");
+    msg
 }
 
 /// Write the index at `from` to `to`, its `.<old>/` paths renamed when `rename_paths`, and delete
@@ -298,7 +313,7 @@ mod tests {
     #[test]
     fn the_old_vault_moves_whole_to_the_new_names() {
         let v = old_vault("whole");
-        let notes = move_once(Some(&v.docs.0), &v.new_root, &v.data.0);
+        let notes = move_once(Some(&v.docs.0), &v.new_root, &v.data.0).unwrap();
         assert!(!notes.is_empty());
 
         // The folder and its hidden folder carry the new names, every file inside them.
@@ -326,7 +341,9 @@ mod tests {
     fn when_both_names_exist_the_new_folder_wins_and_the_old_one_is_left_alone() {
         let v = old_vault("both");
         put(&v.new_root.join("Decks/new.md"), "---\nlfm: 1.0\n---\n");
-        move_once(Some(&v.docs.0), &v.new_root, &v.data.0);
+        let notes = move_once(Some(&v.docs.0), &v.new_root, &v.data.0).unwrap();
+        assert_eq!(notes.len(), 1, "{notes:?}");
+        assert!(notes[0].contains("(both exist)") && notes[0].starts_with("kept "), "{notes:?}");
         assert!(v.old_root.join("Decks/q3.md").exists());
         assert!(v.old_root.join(format!(".{OLD}/decks/q3/head.json")).exists());
         // Nothing moved, so nothing in the new folder was touched either.
@@ -337,7 +354,7 @@ mod tests {
     fn a_folder_the_person_named_moves_only_its_hidden_folder() {
         let v = old_vault("named");
         // $FEYBON_VAULT_DIR names the old folder itself: it keeps its name, its hidden folder moves.
-        move_once(None, &v.old_root, &v.data.0);
+        move_once(None, &v.old_root, &v.data.0).unwrap();
         assert!(v.old_root.join(".feybon/decks/q3/head.json").exists());
         assert!(!v.old_root.join(format!(".{OLD}")).exists());
         let key = folder_key(&fs::canonicalize(&v.old_root).unwrap());
@@ -348,11 +365,23 @@ mod tests {
     #[test]
     fn a_second_launch_moves_nothing() {
         let v = old_vault("twice");
-        move_once(Some(&v.docs.0), &v.new_root, &v.data.0);
+        assert!(!move_once(Some(&v.docs.0), &v.new_root, &v.data.0).unwrap().is_empty());
         // A deck written after the move keeps what it says: the move ran once, and is no fallback.
         put(&v.new_root.join("Decks/later.md"), "---\nlfm: 1.0\n---\n");
-        assert!(move_once(Some(&v.docs.0), &v.new_root, &v.data.0).is_empty());
+        assert!(move_once(Some(&v.docs.0), &v.new_root, &v.data.0).unwrap().is_empty());
         assert_eq!(fs::read_to_string(v.new_root.join("Decks/later.md")).unwrap(), "---\nlfm: 1.0\n---\n");
+    }
+
+    #[test]
+    fn a_rename_that_fails_stops_the_launch_and_leaves_the_old_vault_whole() {
+        let v = old_vault("fails");
+        // A target whose parent folder is missing: the rename fails, as a locked folder would.
+        let unreachable = v.docs.0.join("missing").join(capitalized(NEW));
+        let err = move_once(Some(&v.docs.0), &unreachable, &v.data.0).unwrap_err();
+        assert!(err.starts_with("could not move "), "{err}");
+        assert!(!unreachable.exists());
+        assert!(v.old_root.join("Decks/q3.md").exists());
+        assert!(v.old_root.join(format!(".{OLD}/decks/q3/head.json")).exists());
     }
 
     #[test]
