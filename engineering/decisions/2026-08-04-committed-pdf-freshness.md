@@ -81,7 +81,9 @@ The three exclusions each restate a `PDF_OWNERSHIP` rule that already says, in p
 why re-rendering that file is wrong:
 
 - `engineering/decisions/**` — frozen evidence beside a dated record. Rebuilding
-  destroys the thing being evidenced.
+  destroys the thing being evidenced. *(Removed 2026-12-25, #4223: the rename deleted the last such PDFs, the
+  owner's call, so this exclusion and its `PDF_OWNERSHIP` row went with them. PDFs beside dated decision records are
+  no longer PR-committable; re-add the row with its file if one is ever needed.)*
 - `kit/**` — rendered by **real marp-cli** on purpose, to show what a recipient's
   toolchain produces. Re-rendering it through our engine replaces the artifact with one
   made by the engine it exists to be compared against.

@@ -14488,8 +14488,9 @@ function checkUniversalTableGuard(manifests, errors, dirs = {}) {
 //
 // `watcher: null` is an explicit, reviewable statement that a PDF has no automated
 // watcher — not an oversight. It is the honest answer for a reviewer deliverable whose
-// own README says it is not a regression baseline, and for evidence frozen beside a
-// dated decision record, where rebuilding would destroy the thing being evidenced.
+// own README says it is not a regression baseline. (PDFs beside dated decision records are no longer
+// PR-committable, since the rename deleted the last of them (2026-12-25, #4223); re-add the row with its file if one
+// is ever needed.)
 // Does the input the `producer:` field NAMES actually exist for this file?
 //
 // Every rule below claims a producer, and for most of them the producer is "the sibling
@@ -14594,13 +14595,6 @@ const PDF_OWNERSHIP = [
     what: 'the chart bucket rendered under three curated chart palettes',
     producer: 'by hand: lib/layouts/chart/chart.gallery.md re-rendered per theme (see that folder README)',
     watcher: null, // Its own README: "reviewer deliverables, not regression baselines."
-    prCommitted: true,
-  },
-  {
-    test: (f) => /^engineering\/decisions\/\d{4}-\d{2}-\d{2}-.+\.pdf$/.test(f),
-    what: 'evidence attached to a dated decision record',
-    producer: 'none — a frozen artifact of the decision it sits beside',
-    watcher: null, // A dated record is a snapshot; rebuilding it would destroy the evidence.
     prCommitted: true,
   },
 ];

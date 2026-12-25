@@ -13,7 +13,7 @@
 //   node tools/rename-feybon-baseline.mjs --list                          the units, without rendering
 //
 // Writes <out>/<golden path>.pdf and .txt, and <out>/manifest.<shard>.json (unit → pages, sha256, or the error).
-// The committed PDFs no producer makes (kit/, the frozen evidence in engineering/decisions/, the chart-theme set) are
+// The committed PDFs no producer makes (kit/, the chart-theme set; the frozen evidence once in engineering/decisions/ was deleted at S7) are
 // not in the regression gate's golden set, so they are not rendered here; S7 handles them as the plan says.
 
 import { execFileSync } from 'node:child_process';
