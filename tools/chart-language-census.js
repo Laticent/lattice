@@ -338,7 +338,7 @@ async function main() {
                 try { box = a.getBBox(); } catch { continue; }
                 if (!(box.width > 0 && box.height > 0)) continue;
                 let hit = false;
-                // Sample a 7x7 feybon inside A's box; a point counts only if it
+                // Sample a 7x7 grid inside A's box; a point counts only if it
                 // is inside BOTH fills, which is true overlap rather than
                 // bounding-box proximity.
                 for (let px = 1; px < 8 && !hit; px++) {

@@ -1,7 +1,7 @@
 ---
-title: 🏷️ Feybon rename · session A (S0, S7)
-owner: John Luke Picard · session_01DPMMjJUZYjsuhoGiAXj7sJ
-branch: feat/feybon-rename
+title: 🏷️ Feybon rename · session J (S3b, tools, CI and env vars)
+owner: John Luke Picard · session_01DPMMjFEcpnAhFFCxAtNgt8
+branch: feat/feybon-rename--tooling
 pr: 4534
 role: worker
 desk: none
@@ -13,7 +13,7 @@ updated: 2026-12-25T08:09:40Z
 budget: 5 agent runs (Opus) used of 6, checker + scout + trio
 goal: 0 old-name lines outside the allowlist on PR 1 (S7 next)
 waits_on: none
-unblocks: wave-1 slices S1-S6; npm release
+unblocks: S7, the integration
 ---
 
 ## Where it stands
@@ -30,7 +30,8 @@ S0 is done: the mechanical commit e940d511, reported to the desk at 91cef3bf, an
 4. Sign with `FEYBON_ACTOR`, set from the former name's actor variable (D4)
 
 ## Gotchas met
-- Session start: `build-ui-kit.mjs` SIGBUS from a half-installed `docs/node_modules`; `cd docs && npm ci` fixes it (engineering/gotchas/docs-site.md).
+- A stale dist/ from before the rename fails about 40 unit tests: run `npm run build` first.
+- The brand gate refuses a bare npx command for the unscoped names, even in a comment.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
