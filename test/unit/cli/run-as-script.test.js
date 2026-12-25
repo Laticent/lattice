@@ -19,7 +19,7 @@ describe('runAsScript', () => {
   it('`feybon facts` prints its facts when run through a path with a space in it', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run as script '));
     try {
-      const spaced = path.join(dir, 'lat tice');
+      const spaced = path.join(dir, 'fey bon');
       fs.symlinkSync(ROOT, spaced, 'dir');
       const r = spawnSync(process.execPath, [path.join(spaced, 'lib/cli/facts.mjs'), DECK], { encoding: 'utf8' });
       assert.equal(r.status, 0, r.stderr);
