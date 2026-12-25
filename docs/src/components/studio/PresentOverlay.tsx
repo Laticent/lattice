@@ -2577,11 +2577,12 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			onZoom: (scale) => {
 				paintZoomBadge(scale);
 				linkPressRef.current?.hide();
-				// A pinch in immersive brings the controls back, so its zoom badge shows (the touch itself did not, below).
-				if (immersiveRef.current && scale !== 1) navRef.current.wake();
+				// A touch pinch in immersive brings the controls back, so its zoom badge shows (the touch itself did not, below).
+				// Only a touch: a wheel or trackpad zoom keeps the wheel's rule and leaves them away.
+				if (immersiveRef.current && scale !== 1 && window.event?.type.startsWith('touch')) navRef.current.wake();
 			},
-			// A wheel flick in immersive turns the deck without bringing the chrome back, like a key (above); a touch
-			// still wakes it, because the tap rule reads the chrome's state at the gesture's start. The kind is read off
+			// A wheel flick in immersive turns the deck without bringing the chrome back, like a key (above); so does a
+			// touch while the chrome is away, which leaves it to the tap rule (below). The kind is read off
 			// `window.event` here rather than passed by the controller: preview-zoom ships in the Studio's eager bundle,
 			// which is over its size budget, and this file is not.
 			onInput: () => {
