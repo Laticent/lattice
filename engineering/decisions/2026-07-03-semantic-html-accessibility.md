@@ -287,9 +287,9 @@ this grammar one level up," `forms.md:176`).
 DOCUMENT  (export shell, or the app host page)
 │
 ├─ <main>                               LANDMARK "primary content"  ── shell/host (WHERE)
-│   └─ <article class="feybon">        THE DECK — self-contained composition  ◄ article #1
+│   └─ <article class="feybon">         THE DECK — self-contained composition  ◄ article #1
 │       │                                  (div.feybon → <article>, css.js lockstep)
-│       ├─ <section data-feybon-slide>  a SLIDE = the root Frame        (stays <section>)
+│       ├─ <section data-feybon-slide>   a SLIDE = the root Frame        (stays <section>)
 │       │   ├─ <header class="cell-masthead">   masthead Cell — title+eyebrow   (div → <header>)
 │       │   │      └─ .masthead-lede (h1/h2 + eyebrow) · .masthead-bay (meta/logo/status Tiles)
 │       │   ├─ <div class="cell-stage">         stage Cell — the body box       (stays <div>)

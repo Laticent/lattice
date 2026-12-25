@@ -30,7 +30,7 @@ lib/transformers/split-panels.js  # adapter: applyToHtml + applyToSectionInner +
 lib/core/split-panels.js        # HTML-string kernel
 tools/build-runtime.js            # esbuild driver (CLI)
 
-feybon-runtime.js                # BUILD OUTPUT — committed, served as-is
+feybon-runtime.js                 # BUILD OUTPUT — committed, served as-is
 ```
 
 ## Build commands
@@ -59,7 +59,7 @@ hooks are present:
 | Hook                  | Used by                                          |
 |-----------------------|--------------------------------------------------|
 | `applyToHtml`         | `marp.config.js` render hook                     |
-| `applyToSectionInner` | `feybon-emulator.js` `parseSlide` per-section   |
+| `applyToSectionInner` | `feybon-emulator.js` `parseSlide` per-section    |
 | `applyToDom`          | `src/runtime/index.js` content-transform loop    |
 
 The `applyToDom` migration also **closes a drift**: the legacy

@@ -4,7 +4,7 @@ owner: John Luke Picard · session_01DPMMjFEcpnAhFFCxAtNgt8
 branch: feat/feybon-rename--tooling
 pr: 4534
 role: worker
-desk: none
+desk: feybon
 tags:
   - line:feybon-rename
 line: feat-feybon-rename
@@ -34,4 +34,4 @@ S0 is done: the mechanical commit e940d511, reported to the desk at 91cef3bf, an
 - The brand gate refuses a bare npx command for the unscoped names, even in a comment.
 
 ## Do not
-- Push to a branch another session holds (HARD RULE #31).
+- Push to `feat/feybon-rename` or open a PR from this branch (session A merges it).

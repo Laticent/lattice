@@ -159,9 +159,11 @@ Each item below is followed by where the current site stands.
    install Node gets no waitlist, no "star to follow," no email capture —
    and the landing never mentions the desktop app that will eventually serve
    them at all (Laticent appears only on README/intro/story). ← Present.
-10. **Ship three brand names before shipping one product.** Feybon, Feybon, Laticent — tripled surface area for a first-timer's confusion.
-    *(Named on the date: Feybon, Feybon, SlideWright. 2026-09: down to
-    two — "Feybon" was retired and SlideWright renamed to Laticent, which
+10. **Ship three brand names before shipping one product.** Feybon, a
+    "Style" brand built on the former name, and Laticent — tripled surface
+    area for a first-timer's confusion.
+    *(Named on the date: the former name, the Style brand, SlideWright. 2026-09: down
+    to two — the Style brand was retired and SlideWright renamed to Laticent, which
     now covers project, org and app. Dated observations elsewhere in this file
     carry the swept name.)*
     ← Present (README hero, story; the intro carries two of the three).
@@ -520,17 +522,18 @@ for GA" from the one audience that can adopt today. Instead:
 
 - Add a byline. `I built Feybon because…` with no name reads as copy
   pretending to be conviction. One line fixes it: a name, optionally a link.
-- **Dedupe the brand story, don't just demote it.** README §"Why Feybon exists" *(2026-09: now §"Why Laticent exists")* + §"The name"
-  reproduce story.md nearly verbatim — the same
+- **Dedupe the brand story, don't just demote it.** README's §"The name"
+  and its section on why the Style brand exists *(2026-09: now §"Why
+  Laticent exists")* reproduce story.md nearly verbatim — the same
   drift-on-a-no-drift-product problem as overview/introduction, on a
   higher-traffic surface. The README keeps two sentences and links the
   story page; story.md stays the canonical telling.
-- On demoting **Feybon**: the checker pushed back that the site lives
+- On demoting **the Style brand**: the checker pushed back that the site lives
   at lattice.style, so the name sits in the visitor's address bar and every
   footer — explaining it is load-bearing, not clutter. Refined position:
   first-touch surfaces (landing, intro, README hero) lead with **one** brand
   (Feybon) plus at most one forward pointer (Laticent, "the desktop app,
-  on the way"); the *explanation* of Feybon lives on the story page,
+  on the way"); the *explanation* of the Style brand lives on the story page,
   one link away, rather than being repeated inline. *(2026-09: the brand was
   retired; story.md §The name now explains Feybon and the `lattice.style`
   address instead.)* The README hero
@@ -624,12 +627,12 @@ while the features-page footer includes both — one footer nav, shared.
 1. **`feybon-emulator.js` is the newcomer's first command.** The name says
    "stand-in." The `bin` alias already exists — `package.json` maps
    `feybon` → `dist/feybon-emulator.js`, and the README's "Use as a
-   package" section documents `npx @laticent/feybon …` (checker correction to an
-   earlier draft of this flag). The actual gaps are that getting-started
+   package" section documents running the bare `feybon` bin through npx
+   (checker correction to an earlier draft of this flag). The actual gaps are that getting-started
    teaches the raw filename instead of the alias, and the package isn't on
-   npm yet (verified: the registry returns 404 for `@slidewright/lattice`,
-   the name at the time),
-   so `npx @laticent/feybon` only works inside a clone. Fix the docs today; publish
+   npm yet (verified: the registry returned 404 for the package's
+   then-name under the `@slidewright` scope),
+   so that npx call only works inside a clone. Fix the docs today; publish
    when ready.
 2. **`marp: true` is the first line of front-matter a newcomer writes.**
    Whatever the engine needs for compatibility, the *authored* example
@@ -732,7 +735,7 @@ quotes. One claim **refuted**: "the features page says both
 layout/component" — it says only "component"; corrected in §7.2. Four
 imprecisions corrected: "four different counts" → three published counts
 none matching the engine's 55 (§1, §4.2); `marp: true` attributed to
-README, which doesn't contain it (§4.6); "Feybon" attributed to the
+README, which doesn't contain it (§4.6); the Style brand attributed to the
 intro, which never names it (§4.10); README line 236 misattributed to the
 Testing section (§5.9). Upgraded: the npm-unpublished claim is now
 registry-verified (§8.1); the §8.5 1529 figure marked as a historical
@@ -829,7 +832,7 @@ deviates from the doc, the deviation and its reason:
 1. **The "Can't install anything?" card email field — now shipped.**
    §5.5/§8.3 made a one-field email capture the card's prerequisite.
    Closed by the follow-up `feat/buttondown-capture` PR: the maintainer
-   created a Buttondown list (`feybonstyle`), and the card now carries a
+   created a Buttondown list (named for the Style brand), and the card now carries a
    zero-JS form that POSTs to it. Buttondown is the vendor decision (static
    site, no backend, exportable list). The live subscription round-trip is
    verifiable only by subscribing on the deployed preview — not exercised
@@ -851,7 +854,7 @@ deviates from the doc, the deviation and its reason:
    Sharmarke Aden, who builds Feybon*, the name on the repo's commits).
    README's duplicated brand-story sections collapsed to one short
    paragraph linking lattice.style/story per §5.12.
-5. **Getting-started teaches `npx @laticent/feybon …`** (the existing bin alias)
+5. **Getting-started teaches the bare `feybon` bin through npx** (the existing bin alias)
    instead of `node feybon-emulator.js …` — verified by running it against
    the real gallery fixture (87 slides rendered). The emulator filename
    itself (§8.1) is unchanged; npm publish stays pending.
@@ -864,7 +867,7 @@ deviates from the doc, the deviation and its reason:
 ### §12b — inversion round on the implementation (third check round)
 
 A final red-team pass ran against the *shipped* implementation (real dev
-server, the real `npx @laticent/feybon` render, the committed PDF rasterized and
+server, the real bare-bin npx render, the committed PDF rasterized and
 inspected). Its two HIGH findings were fixed before the PR opened:
 
 1. **The promoted gallery PDF clipped text on two slides** (pages 48 and

@@ -411,8 +411,8 @@ token figure is the one to cite.
   this change removed from the deck-actions bar, still live two files away.
 - **The three committed `@visual` Studio baselines are badly stale** — the
   expected `studio-desktop-linux.png` shows a header with *no posture dial at
-  all* and a deck titled "Welcome to Latti…", and the diff covers the editor
-  gutter and preview slide, which this change never touches. They were **not**
+  all* and a deck title, "Welcome to …", cut off mid-word in the former name,
+  and the diff covers the editor gutter and preview slide, which this change never touches. They were **not**
   re-blessed here: doing so would silently bake in months of unrelated drift.
   `@visual` is not in CI (`test:e2e:smoke` is `--grep @smoke`), which is why it
   rotted unnoticed. Needs its own change.
