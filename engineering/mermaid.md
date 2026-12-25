@@ -983,7 +983,7 @@ emits — alone, and again alongside the engine's full set — and see which com
 
 ```
 mermaid emits            243 color themeVariables
-Feybon sets             194
+Feybon sets              194
 unused (a lever exists)   52
 of ours, not in a bare base theme   3   (fontFamily, labelColor, labelBackground)
 mermaid IGNORES            0   <- keys with no lever at all

@@ -106,7 +106,7 @@ see:
 1. a reference arriving through slide **markup** is a different input to the same
    scan, and moves no stylesheet length at all;
 2. the set prefixes are **not length-distinct** — `fey-a11y-tex` and
-   `fey-onyx-tex` are both 13 characters — so retargeting `--cat-N-texture` from
+   `fey-onyx-tex` are both 12 characters — so retargeting `--cat-N-texture` from
    one to the other, the single most natural edit, is invisible **by
    construction**;
 3. an early return on an unchanged signature never notices that a live edit
