@@ -15,8 +15,9 @@ version: 2
 rules:
   # MCP rug pull (RP1): `npx @laticent/feybon …` with no @version. It is OUR package on npm.
   # Pinning a version in teaching prose would go stale every release. The BARE names are
-  # deliberately NOT excused: on npm, unscoped `feybon` and `fey` belong to other publishers,
-  # so outside a Feybon project `npx @laticent/feybon` or `npx @laticent/feybon` runs their code. PR #3142 rewrote
+  # deliberately NOT excused: on npm, unscoped `fey` belongs to another publisher and unscoped `feybon`
+  # is unclaimed, so anyone may publish it; outside a Feybon project, either bare name run through npx
+  # runs a stranger's code. PR #3142 rewrote
   # all 69 bare lines in the skills; one creeping back in fires the nightly. The quotes keep
   # this rule from excusing a lookalike scope.
   - id: "RP1"
