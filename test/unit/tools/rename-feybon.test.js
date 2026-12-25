@@ -93,7 +93,7 @@ test('the short command becomes fey where it is named as a command, and a variab
   assert.equal(
     out,
     [
-      'Type `fey` or `fey deck.md deck.pdf`; never `npx fey` outside a project.',
+      'Type `fey` or `fey deck.md deck.pdf`; never `npx @laticent/feybon` outside a project.',
       'fey deck.md deck.pdf',
       'complete -F _c feybon fey',
       "for (const name of ['feybon', 'fey']) {}",
@@ -214,4 +214,63 @@ test('the codemod finds nothing to rename in its own files, so a whole-tree appl
     .filter((row) => row.retired && row.hits > 0)
     .map((row) => `${row.id}: ${row.hits}`);
   assert.deepEqual(hits, []);
+});
+
+test('the double-t prefix, the camelCase globals and npx with the bare command take the new forms', async () => {
+  const out = await renamed(
+    [
+      `#${LAT}t-rail, .${LAT}t-cc-line, url(#${LAT}t-a11y-tex-1), /\\b${LAT}t-idle\\b/; window.__${LAT}LinkOpen = __${LAT}CopyTimer;`,
+      `run \`npx ${OLD} deck.md\` or \`npx ${LAT} deck.md\`; \`npx @laticent/${OLD}\` is the same; npx ${OLD}`,
+      `flatt-x, battle-1, a __later call, __${LAT}e, latte-art`,
+    ].join('\n'),
+  );
+  assert.equal(
+    out,
+    [
+      '#fey-rail, .fey-cc-line, url(#fey-a11y-tex-1), /\\bfey-idle\\b/; window.__feyLinkOpen = __feyCopyTimer;',
+      'run `npx @laticent/feybon deck.md` or `npx @laticent/feybon deck.md`; `npx @laticent/feybon` is the same; npx @laticent/feybon',
+      `flatt-x, battle-1, a __later call, __${LAT}e, latte-art`,
+    ].join('\n'),
+  );
+});
+
+test('the repository family stays: retired Pages URLs, the earlier owner, and the folder a clone makes', async () => {
+  const kept = [
+    `https://laticent.github.io/${OLD}/guide/ and https://github.com/SlideWright/${OLD}`,
+    `git clone https://github.com/Laticent/${OLD}.git\ncd ${OLD}`,
+  ].join('\n');
+  assert.equal(await renamed(kept), kept);
+  assert.equal(await renamed(`cd ${OLD}/docs; cd ${OLD}-docs-x`), 'cd feybon/docs; cd feybon-docs-x');
+  const { map } = await load();
+  for (const entry of map.allow) assert.ok(typeof entry.why === 'string' && entry.why.length > 10, `allow ${entry.pattern} gives its reason`);
+});
+
+test('the branch command renames an old branch\'s own changes with the codemod from origin/main, then merges main cleanly', async () => {
+  const { BRANCH_COMMAND } = await import('../../../tools/rename-feybon-gate.mjs');
+  const { scratchEnv } = require('../../helpers/scratch-git.js');
+  const origin = tree({ 'a.md': `${Old} one\n\n\n\nplain\n`, 'c.md': `${Old} untouched\n` });
+  git(origin, 'checkout', '-q', '-b', 'topic');
+  // The branch edits a line with no old name in a file that has one, and adds a file. A line BOTH sides edited would
+  // still conflict (base, branch and main all differ); the command clears every other old-name line.
+  write(origin, { 'a.md': `${Old} one\n\n\n\nplain, longer\n`, 'b.md': `${Old} added\n` });
+  git(origin, 'add', '-A');
+  git(origin, 'commit', '-q', '-m', 'topic', '--no-verify');
+  git(origin, 'checkout', '-q', 'main');
+  for (const f of ['rename-vocabulary.mjs', 'rename-feybon.mjs', 'rename-feybon.map.json']) {
+    write(origin, { [`tools/${f}`]: fs.readFileSync(path.join(ROOT, 'tools', f), 'utf8') });
+  }
+  write(origin, { 'a.md': 'Feybon one\n\n\n\nplain\n', 'c.md': 'Feybon untouched\n' });
+  git(origin, 'add', '-A');
+  git(origin, 'commit', '-q', '-m', 'the rename', '--no-verify');
+
+  const work = tree({ 'x.md': 'x\n' });
+  git(work, 'remote', 'add', 'origin', origin);
+  git(work, 'fetch', '-q', 'origin', 'topic');
+  git(work, 'checkout', '-q', '-b', 'topic', 'FETCH_HEAD');
+  const run = require('node:child_process').spawnSync('bash', ['-c', BRANCH_COMMAND], { cwd: work, env: scratchEnv(), encoding: 'utf8' });
+  assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+  assert.equal(read(work, 'a.md'), 'Feybon one\n\n\n\nplain, longer\n');
+  assert.equal(read(work, 'b.md'), 'Feybon added\n');
+  assert.equal(read(work, 'c.md'), 'Feybon untouched\n');
+  assert.equal(git(work, 'status', '--porcelain').trim(), '');
 });

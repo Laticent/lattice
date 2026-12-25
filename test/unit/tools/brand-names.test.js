@@ -65,7 +65,7 @@ test('the old-name check passes a clean tree and the four allowlisted names', as
 		'a.md': `Feybon, fey-pane, flat-top, latitude. github.com/Laticent/${OLD}, https://${OLD}.style/, --project-name=${OLD}-docs, /home/user/${OLD}\n`,
 	});
 	try {
-		assert.deepEqual(gate(dir), { claims: [], oldNames: [], oldPaths: [] });
+		assert.deepEqual(gate(dir), { claims: [], oldNames: [], oldPaths: [], bareNpx: [] });
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
@@ -78,6 +78,7 @@ test('failing arm: one added old-name line, one old prefix and one old path are 
 		'added.md': `ok\nnow ${Old} renders it\n`,
 		'b.css': `.${LAT}-pane { }\n`,
 		'c.js': `ok\nif (/\\b${LAT}-x/.test(t) || t === '${LAT.toUpperCase()}-PANE') go();\n`,
+		'd.js': `#${LAT}t-rail { }\nok\nwindow.__${LAT}LinkOpen = 1;\n`,
 		[`assets/${OLD}-x.txt`]: 'ok\n',
 		'pkg.md': `npm i @laticent/${OLD}\n`,
 	});
@@ -85,7 +86,7 @@ test('failing arm: one added old-name line, one old prefix and one old path are 
 		const { oldNames, oldPaths } = gate(dir);
 		assert.deepEqual(
 			oldNames.map((l) => l.split(': ')[0]),
-			['added.md:2', 'b.css:1', 'c.js:2', 'pkg.md:1'],
+			['added.md:2', 'b.css:1', 'c.js:2', 'd.js:1', 'd.js:3', 'pkg.md:1'],
 			'the package name is not the allowlisted repository name',
 		);
 		assert.deepEqual(oldPaths, [`assets/${OLD}-x.txt`]);
@@ -104,4 +105,31 @@ test('failing arm: one added old-name line, one old prefix and one old path are 
 
 test('the gate holds no literal of the old name', () => {
 	assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'tools/rename-feybon-gate.mjs'), 'utf8'), new RegExp(OLD, 'i'));
+});
+
+test('npx with the bare command blocks now, and npx with the scoped package passes', async () => {
+	const { gate, main } = await load();
+	const dir = tree({
+		'ok.md': 'Run `npx @laticent/feybon deck.md`, or `feybon deck.md` once installed; `fey` too.\n',
+		'bad.md': 'ok\nRun `npx feybon deck.md`.\n',
+		'bad2.md': 'npx fey\n',
+	});
+	try {
+		assert.deepEqual(
+			gate(dir).bareNpx.map((l) => l.split(': ')[0]),
+			['bad.md:2', 'bad2.md:1'],
+		);
+		const err = console.error;
+		const log = console.log;
+		console.error = () => {};
+		console.log = () => {};
+		try {
+			assert.equal(main(['--root', dir]), 1, 'blocking even while the old-name check is report-only');
+		} finally {
+			console.error = err;
+			console.log = log;
+		}
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
 });

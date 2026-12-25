@@ -185,7 +185,10 @@ const markerOf = (map) => (map.keepMarker === undefined ? KEEP : map.keepMarker)
 /** The spans `map.allow` protects in `src`, as [from, to) pairs. */
 export function allowedSpans(src, map) {
   const spans = [];
-  for (const pattern of map.allow ?? []) for (const m of src.matchAll(new RegExp(pattern, 'gim'))) spans.push([m.index, m.index + m[0].length]);
+  for (const entry of map.allow ?? []) {
+    const pattern = typeof entry === 'string' ? entry : entry.pattern;
+    for (const m of src.matchAll(new RegExp(pattern, 'gim'))) spans.push([m.index, m.index + m[0].length]);
+  }
   return spans;
 }
 

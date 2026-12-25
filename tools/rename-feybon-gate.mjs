@@ -3,10 +3,12 @@
 //
 // Two checks:
 //   1. The desktop app keeps its own name; no live file gives it the company's (engineering/decisions/2026-12-06-brand-names.md). Blocking.
-//   2. No old name outside the allowlist: the old product name in any case or compound, its `l[a]t-` short prefix, in
-//      file contents and in tracked paths. The allowlist is the codemod's (tools/rename-feybon.map.json `allow`: the
+//   2. No old name outside the allowlist: the old product name in any case or compound, its short prefixes (`l[a]t-`,
+//      `l[a]tt-`, `__l[a]tX`), in file contents and in tracked paths. The allowlist is the codemod's (tools/rename-feybon.map.json `allow`: the
 //      repository, the domain, the Cloudflare Pages project and the clone path) plus `EXTRA_ALLOW` below.
 //      REPORT-ONLY until S7 of the rename sets BLOCKING to true; `--blocking` forces it now.
+//   3. No file tells a user to run the bare command through npx (`npx feybon`, `npx fey`): the unscoped npm names are
+//      not ours (owner, 2026-12-24). npx names the scoped package, `npx @laticent/feybon`. Blocking.
 //
 //   node tools/rename-feybon-gate.mjs                 both checks; exit 1 only on a blocking failure
 //   node tools/rename-feybon-gate.mjs --list          every old-name line, file:line
@@ -34,7 +36,20 @@ export const BLOCKING = false;
 export const EXTRA_ALLOW_FILES = [];
 
 /** The old name in file contents: the word in any case or compound, and the short prefix after a non-letter. */
-export const OLD_NAME = [/l[a]ttice/gi, /(?:(?<![A-Za-z])|(?<=\\[A-Za-z]))l[a]t(?:-|&#x2d;)/gi];
+export const OLD_NAME = [/l[a]ttice/gi, /(?:(?<![A-Za-z])|(?<=\\[A-Za-z]))l[a]tt?(?:-|&#x2d;)/gi, /__l[a]t(?=[A-Z])/g];
+
+/** Check 3: npx with the bare command, which would fetch whatever package holds that unscoped name. */
+export const BARE_NPX = /\bnpx\s+(?:feybon|fey)(?![\w@/.-])/;
+
+/** The one command a branch cut before the rename runs to rename its own changes, then take main. It needs nothing
+ *  from the branch: it fetches the codemod from origin/main (node built-ins only) into a temp folder. */
+export const BRANCH_COMMAND =
+  'T=$(mktemp -d) && git fetch -q origin main' +
+  ' && git show origin/main:tools/rename-vocabulary.mjs > "$T/rename-vocabulary.mjs"' +
+  ' && git show origin/main:tools/rename-feybon.mjs > "$T/rename-feybon.mjs"' +
+  ' && git show origin/main:tools/rename-feybon.map.json > "$T/rename-feybon.map.json"' +
+  ' && node "$T/rename-feybon.mjs" --root "$(git rev-parse --show-toplevel)" --apply --diff origin/main' +
+  ' && git add -A && git commit -m "chore(rename): run the Feybon codemod on this branch\'s changes" && git merge origin/main';
 
 // Check 1: the desktop app is never given the company's name.
 export const CLAIMS = [
@@ -98,6 +113,7 @@ export function gate(root, { noIgnore = false, map = loadMap(MAP_PATH) } = {}) {
   const extra = new Set(EXTRA_ALLOW_FILES.map((e) => e.file));
   const claims = [];
   const oldNames = [];
+  const bareNpx = [];
   for (const file of files) {
     const full = path.join(root, file);
     if (!fs.existsSync(full)) continue;
@@ -106,9 +122,14 @@ export function gate(root, { noIgnore = false, map = loadMap(MAP_PATH) } = {}) {
       claims.push(...findClaims(file, text));
     }
     if (!extra.has(file)) oldNames.push(...findOldNames(file, text, map));
+    if (!CLAIM_SELF.includes(file)) {
+      text.split('\n').forEach((line, i) => {
+        if (BARE_NPX.test(line)) bareNpx.push(`${file}:${i + 1}: ${line.trim()}`);
+      });
+    }
   }
   const oldPaths = paths.filter((f) => /l[a]ttice/i.test(f) && !extra.has(f));
-  return { claims, oldNames, oldPaths };
+  return { claims, oldNames, oldPaths, bareNpx };
 }
 
 export function main(argv) {
@@ -118,16 +139,22 @@ export function main(argv) {
   };
   const root = path.resolve(arg('--root') ?? path.join(HERE, '..'));
   const blocking = BLOCKING || argv.includes('--blocking');
-  const { claims, oldNames, oldPaths } = gate(root, { noIgnore: argv.includes('--no-ignore') });
+  const { claims, oldNames, oldPaths, bareNpx } = gate(root, { noIgnore: argv.includes('--no-ignore') });
   if (claims.length) {
     console.error(`brand gate: Laticent is the company; the desktop app has its own name (engineering/decisions/2026-12-06-brand-names.md). Fix these lines:\n${claims.join('\n')}`);
+  }
+  if (bareNpx.length) {
+    console.error(`brand gate: npx names the scoped package, \`npx @laticent/feybon\`; the unscoped names are not ours. Fix these lines:\n${bareNpx.join('\n')}`);
   }
   if (argv.includes('--list')) for (const line of [...oldNames, ...oldPaths.map((p) => `${p}: (path)`)]) console.log(line);
   const files = new Set(oldNames.map((l) => l.slice(0, l.indexOf(':'))));
   const total = oldNames.length + oldPaths.length;
   const verdict = total ? (blocking ? 'FAIL' : 'report-only') : 'clean';
   console.log(`brand gate: old name on ${oldNames.length} lines in ${files.size} files, and in ${oldPaths.length} paths (${verdict}; --list names each)`);
-  return claims.length || (blocking && total) ? 1 : 0;
+  if (blocking && total) {
+    console.error(`brand gate: a branch cut before the rename renames its own changes with one command, run at its root:\n  ${BRANCH_COMMAND}`);
+  }
+  return claims.length || bareNpx.length || (blocking && total) ? 1 : 0;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

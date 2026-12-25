@@ -7,10 +7,34 @@
     "**/node_modules/**"
   ],
   "allow": [
-    "(?<!@)laticent/l[a]ttice(?![\\w-])",
-    "l[a]ttice\\.style(?!\\.[a-z])(?![\\w-])",
-    "(?<!\"name\":\\s*\")l[a]ttice-docs(?=-5ji\\b|[^\\w-]|$)",
-    "/home/user/l[a]ttice(?![\\w-])"
+    {
+      "pattern": "(?<!@)laticent/l[a]ttice(?![\\w-])",
+      "why": "The repository, until the public move (S8)."
+    },
+    {
+      "pattern": "l[a]ttice\\.style(?!\\.[a-z])(?![\\w-])",
+      "why": "The domain, until S8."
+    },
+    {
+      "pattern": "(?<!\"name\":\\s*\")l[a]ttice-docs(?=-5ji\\b|[^\\w-]|$)",
+      "why": "The Cloudflare Pages project and its host, until S8; the docs package itself renames."
+    },
+    {
+      "pattern": "/home/user/l[a]ttice(?![\\w-])",
+      "why": "The clone path, until the repository renames (S8)."
+    },
+    {
+      "pattern": "laticent\\.github\\.io/l[a]ttice(?![\\w-])",
+      "why": "Retired GitHub Pages URLs of the repository: part of its name until S8, which removes or renames them."
+    },
+    {
+      "pattern": "SlideWright/l[a]ttice(?![\\w-])",
+      "why": "The repository's earlier owner and name, an outside URL: S8 removes or renames it."
+    },
+    {
+      "pattern": "(?<=\\bcd )l[a]ttice(?![\\w./-])",
+      "why": "The folder a clone of the repository makes, right after the clone command: it follows the repository name until S8."
+    }
   ],
   "sets": {},
   "rules": [
@@ -30,6 +54,15 @@
       "retired": true,
       "pattern": "\\bL[a]ttice\\s+Style\\b",
       "replace": "Feybon"
+    },
+    {
+      "id": "cli-npx",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "\\bnpx(\\s+)(?:l[a]ttice|l[a]t)(?![\\w@/.-])",
+      "replace": "npx$1@laticent/feybon",
+      "note": "A doc never tells a user to run the bare command through npx: the unscoped names are not ours (owner, 2026-12-24). npx always names the scoped package."
     },
     {
       "id": "cli-bin",
@@ -62,6 +95,19 @@
       "note": "The short command, wherever it is named as one: a code span, npx, a shell line, a completion script, the bin, and the lists that pair it with the long command."
     },
     {
+      "id": "short-prefix-double",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "flags": "i",
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[A-Za-z]))l[a]tt-",
+      "case": {
+        "from": "l[a]tt",
+        "to": "fey"
+      },
+      "note": "The stage window's double-t prefix (`#l[a]tt-rail`, `.l[a]tt-cc`). Its one name shared with the short prefix, `rail`, is an id here and a class there."
+    },
+    {
       "id": "short-prefix",
       "slice": "S0",
       "kind": "regex",
@@ -84,6 +130,18 @@
         "lat": "fey"
       },
       "note": "The same prefix with its hyphen written as an entity, in the id-squat tests and their notes."
+    },
+    {
+      "id": "short-camel",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "__l[a]t(?=[A-Z])",
+      "note": "Window globals that carry the short form in camelCase (`__l[a]tLinkOpen`).",
+      "case": {
+        "from": "l[a]t",
+        "to": "fey"
+      }
     },
     {
       "id": "old-name",
