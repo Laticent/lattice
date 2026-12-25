@@ -124,7 +124,7 @@ Axes: **Sty**=styling · **Aes**=aesthetics · **Rea**=readability ·
 | roadmap | progression | progression/matrix/structure | ✗ | ⚠ | ✗ | ⚠ | ⚠ | ✓ | ✓ | **7** | P | Dark date-pill contrast ≤2:1 (AA fail, all variants); anatomy uses `▓▓░░` not state-discs; heading wraps. |
 | split-steps | progression | progression/split/structure | ✓ | ✓ | ✓ | ⚠ | ✓ | ✓ | ✓ | **9** | K | Cleanest in bucket. Watermark number missing from anatomy. |
 | timeline | progression | progression/timeline/structure | ✓ | ✓ | ⚠ | ⚠ | ⚠ | ✓ | ✓ | **8** | K | 56 lines of `!important` Mermaid override CSS in the layout file with no disclosure. |
-| **kpi** | evidence | evidence/ledger/structure | ✗ | ✓ | ⚠ | ✗ | ⚠ | ✓ | ✓ | **6** | P | **P0:** running header overprints the h3 eyebrow on 11/13 slides ("LATTEFINANCPAL"). ops/compliance colours are position-locked not content-driven. |
+| **kpi** | evidence | evidence/ledger/structure | ✗ | ✓ | ⚠ | ✗ | ⚠ | ✓ | ✓ | **6** | P | **P0:** running header overprints the h3 eyebrow on 11/13 slides (the two fuse into one unreadable word). ops/compliance colours are position-locked not content-driven. |
 | split-metric | evidence | evidence/split/structure | ⚠ | ⚠ | ⚠ | ✗ | ✓ | ✓ | ✓ | **7** | P | Anatomy is a legacy sketch (not the 44/56 split); metric sits optically low; context line 11.25pt. |
 | stats | evidence | evidence/stack/structure | ✓ | ⚠ | ⚠ | ⚠ | ⚠ | ⚠ | ✓ | **7** | P | `.stat-num` uses `--font-body` (sans) not the display serif every other number layout uses; bare canvas. |
 | gantt | chart | progression/timeline/series | ⚠ | ✓ | ✓ | ⚠ | ⚠ | ✓ | ✓ | **7** | P | Unstatused bars inherit info-blue (look like pilot/decision); top-heavy at 3 lanes; no quarter hairlines. |

@@ -87,7 +87,7 @@ artifact and no build-time generator.
 
 - **Win 1 — Finish vocab: derive-from-source.** `FINISH_SYSTEM` interpolates its closed
   vocabularies from `finish-generate.ts`'s `as const` arrays, so the model is offered every
-  shippable layer (incl. `mesh`/`pinstripe`/`feybon`/`frame`) and can't fall behind. Vocab-parity
+  shippable layer (incl. `mesh`/`pinstripe`/`weave`/`frame`) and can't fall behind. Vocab-parity
   gate; live A/B confirms it returns `pinstripe`/`frame` instead of substituting. **(Done, #1095.)**
 - **Fix pass (from the trio, folded into the open PRs):**
   - Deck-path **cache breakpoint** after the stable canon, before the volatile voice.

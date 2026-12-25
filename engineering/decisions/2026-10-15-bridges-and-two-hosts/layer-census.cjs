@@ -15,7 +15,7 @@ const { chromium } = need('playwright-core');
 const REPO = process.cwd(), W = path.join(S, 'matrix'); fs.mkdirSync(W, { recursive: true });
 const MARP = path.join(S, 'node_modules/.bin/marp');
 const ORDER = ['root', 'base', 'scaffold', 'components', 'semi-universal', 'universal', 'diagram-overrides', 'theme'];
-const lat = fs.readFileSync(path.join(REPO, 'dist/feybon.css'), 'utf8').replace(/@theme feybon/g, 'theme-feybon').replace(/@size /g, 'size ');
+const fey = fs.readFileSync(path.join(REPO, 'dist/feybon.css'), 'utf8').replace(/@theme feybon/g, 'theme-feybon').replace(/@size /g, 'size ');
 function layerFor(name, cur) {
   let want;
   if (name === '(preamble)' || /_theme\.css|text-faces|base\.tokens|scale\.js/.test(name)) want = 'root';
@@ -27,25 +27,25 @@ function layerFor(name, cur) {
   else want = 'diagram-overrides';
   return ORDER.indexOf(want) < ORDER.indexOf(cur) ? cur : want;
 }
-let latLayered = null;
-let latFlat = null;
-function latUnlayered() {
-  if (latFlat) return latFlat;
-  const root = postcss.parse(lat);
+let feyLayered = null;
+let feyFlat = null;
+function feyUnlayered() {
+  if (feyFlat) return feyFlat;
+  const root = postcss.parse(fey);
   root.walkAtRules('layer', (a) => { if (!a.nodes) a.remove(); });
-  return (latFlat = root.toString());
+  return (feyFlat = root.toString());
 }
 function layeredFeybon() {
-  if (latLayered) return latLayered;
+  if (feyLayered) return feyLayered;
   let cur = 'root', hoisted = '', body = '';
-  for (const p of lat.split(/(?=\/\* === [^*]*? === \*\/)/)) {
+  for (const p of fey.split(/(?=\/\* === [^*]*? === \*\/)/)) {
     const m = p.match(/^\/\* === ([^*]*?) === \*\//); cur = layerFor(m ? m[1] : '(preamble)', cur);
     const root = postcss.parse(p);
     root.walkAtRules((a) => { if (/^(font-face|property)$/.test(a.name)) { hoisted += a.toString() + '\n'; a.remove(); } });
     root.walkAtRules('layer', (a) => { if (!a.nodes) a.remove(); });
     body += `@layer ${cur} {\n${root.toString()}\n}\n`;
   }
-  return (latLayered = { hoisted, body });
+  return (feyLayered = { hoisted, body });
 }
 function paletteBody(themesDir, name, seen = new Set()) {
   if (seen.has(name)) return ''; seen.add(name);
@@ -65,7 +65,7 @@ async function themes(themesDir, pal) {
   const C = r.css.includes('@theme ') ? r.css : header + '\n' + r.css;
   const dir = path.join(W, 'themes-' + pal); fs.mkdirSync(dir, { recursive: true });
   // D: today's sheet, unlayered, with the inert @layer declaration dropped the same way as in L.
-  const Dsheet = `${header}\n${latUnlayered()}\n${pb}\n`;
+  const Dsheet = `${header}\n${feyUnlayered()}\n${pb}\n`;
   const out = {}; for (const [k, v] of Object.entries({ L, C, D: Dsheet, E: header + '\n' })) { fs.mkdirSync(path.join(dir, k), { recursive: true }); out[k] = path.join(dir, k, pal + '.css'); fs.writeFileSync(out[k], v); }
   return (themeCache[pal] = out);
 }

@@ -27,7 +27,7 @@ declares **npm workspaces**, and every one of them is shaped to publish:
 | `@laticent/vetrina` | 0.1.0 | **no** | same, plus a `react >=18` peer |
 
 None is `private`. **None has ever been published** — npm returned *Not found*
-for `@workwel/feybon`, the name at the time.
+for the engine package under its then-current `@workwel` scope.
 
 Two consequences follow immediately:
 
@@ -249,7 +249,7 @@ three premises the plan rested on.
 
 The central argument survives intact: **npm is still clean.** Verified
 2026-08-24 against the live registry — `@workwel/feybon`, `@workwel/cadenza`,
-`@workwel/vetrina` and `@slidewright/lattice` all return 404 (those were the
+`@workwel/vetrina` and the engine's former name under `@slidewright` all return 404 (those were the
 names at the time; the 2026-09 rename moved all five to `@laticent`). Nothing is
 published, so there is no version history to reconcile, no consumer pinned to a
 tag scheme, and no changelog format anyone has parsed. Every one of those stays

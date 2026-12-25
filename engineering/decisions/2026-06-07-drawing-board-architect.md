@@ -135,11 +135,11 @@ The assistant is **Architect** as a brand mark (the chip, the menu item) and
 *the Architect* in prose and its own voice — "Ask the Architect," "the Architect
 suggests," "I'm the Architect." The definite article makes it read as a senior
 colleague rather than a feature, while the bare mark stays crisp as a label. The
-metaphor is self-explaining and needs no gloss: **Feybon is the structural
-framework; the Architect designs what goes in it** — narrative structure,
-load-bearing slides, flow. Recommendations surface as "the Architect suggests:"
-/ "the Architect flags:". **Frame** is the reserved fallback (the tightest pun on
-the feybon metaphor — *framing an argument* = *the structural frame*); the
+metaphor needed no gloss under the product's former name, a word for a structural
+framework: **Feybon is the structural framework; the Architect designs what goes
+in it** — narrative structure, load-bearing slides, flow. Recommendations surface
+as "the Architect suggests:" / "the Architect flags:". **Frame** is the reserved fallback (the tightest pun on
+the structural metaphor — *framing an argument* = *the structural frame*); the
 formal *The Architect* (capitalised, *Economist*-style) is available if a heavier
 register is ever wanted, at the cost of a faint *Matrix* echo.
 

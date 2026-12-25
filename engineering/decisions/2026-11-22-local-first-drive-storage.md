@@ -303,7 +303,7 @@ Feybon/
   Library/
     Images/  Videos/  Audio/  Fonts/  Documents/
     Themes/  Components/  Finishes/  Motion/
-  .feybon/                             Feybon's own records; safe to ignore
+  .feybon/                              Feybon's own records; safe to ignore
     index/<device-id>.json              stable ids ↔ paths, titles, kinds, content hashes; one file per device
     chats/<deck-id>.yjs                 a deck's chat, its Yjs state (slice 8, built)
     decks/<deck-id>/                    base-<sha256>.yjs, updates/, and the state-vector sidecar (§6.4)
