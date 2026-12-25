@@ -48,11 +48,11 @@ const afterMicrotasks = async () => { await Promise.resolve(); await Promise.res
 
 test('a stamped host swap is laid out before the next frame', { skip: skipUnlessCI(!fs.existsSync(RUNTIME), 'dist/ not built') }, async () => {
   const w = await bootFrame();
-  const lat = w.document.querySelector('.feybon');
-  lat.setAttribute('data-feybon-swap', 'reflow');
-  lat.innerHTML = '<section class="image"><h2>B</h2><p>b</p></section>';
+  const host = w.document.querySelector('.feybon');
+  host.setAttribute('data-feybon-swap', 'reflow');
+  host.innerHTML = '<section class="image"><h2>B</h2><p>b</p></section>';
   await afterMicrotasks();
-  const s = lat.querySelector('section');
+  const s = host.querySelector('section');
   assert.ok(s.hasAttribute('data-feybon-slide'), 'the Form stamp landed in the microtask');
   assert.ok(s.querySelector(':scope > .image-text > h2'), 'the heading is in its text column before paint');
   closeQuietly(w);
@@ -60,10 +60,10 @@ test('a stamped host swap is laid out before the next frame', { skip: skipUnless
 
 test('an unstamped write keeps the debounced schedule', { skip: skipUnlessCI(!fs.existsSync(RUNTIME), 'dist/ not built') }, async () => {
   const w = await bootFrame();
-  const lat = w.document.querySelector('.feybon');
-  lat.innerHTML = '<section class="image"><h2>B</h2><p>b</p></section>';
+  const host = w.document.querySelector('.feybon');
+  host.innerHTML = '<section class="image"><h2>B</h2><p>b</p></section>';
   await afterMicrotasks();
-  const s = lat.querySelector('section');
+  const s = host.querySelector('section');
   assert.ok(!s.hasAttribute('data-feybon-slide'), 'no transform ran in the microtask');
   const before = w.clock.now();
   await w.clock.settle();

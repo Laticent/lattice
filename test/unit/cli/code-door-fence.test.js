@@ -104,7 +104,7 @@ describe('what a renderer is handed', () => {
   });
 
   test('an id holds only id-safe characters whatever the render prefix is', () => {
-    assert.match(fenceId('gantt-plugin', 'lat r1"<>', 'x', new Map()), /^lp-gantt-plugin-[A-Za-z0-9_-]+$/);
+    assert.match(fenceId('gantt-plugin', 'fey r1"<>', 'x', new Map()), /^lp-gantt-plugin-[A-Za-z0-9_-]+$/);
   });
 
   test('a fence’s key changes with the plugin, its code’s digest, its id and its text', () => {
