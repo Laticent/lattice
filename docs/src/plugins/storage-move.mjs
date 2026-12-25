@@ -5,14 +5,14 @@
 // S8 deletes this file with lib/storage-move.js once the owner confirms the move.
 
 import { transformSync } from 'esbuild';
-import { ATTEMPTS_KEY, MAX_ATTEMPTS, moveSavedData, NEW_NAME, OLD_NAME } from '../lib/storage-move.js';
+import { MOVED_KEY, moveSavedData, NEW_NAME, OLD_NAME, PENDING_KEY, TRIED_KEY } from '../lib/storage-move.js';
 
 /** `<` is escaped so no string in the data can close the script element. */
 const literal = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
 
 /** The inline script: the move, called once with its names. */
 export function storageMoveScript() {
-	const args = { oldName: OLD_NAME, newName: NEW_NAME, attemptsKey: ATTEMPTS_KEY, maxAttempts: MAX_ATTEMPTS };
+	const args = { oldName: OLD_NAME, newName: NEW_NAME, movedKey: MOVED_KEY, pendingKey: PENDING_KEY, triedKey: TRIED_KEY };
 	const code = `(${moveSavedData.toString()})(window, ${literal(args)});`;
 	return transformSync(code, { loader: 'js', minify: true, target: 'es2020', legalComments: 'none' }).code.trim();
 }

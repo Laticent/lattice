@@ -66,7 +66,7 @@ export const fitScale = (stageWidth: number) => Math.max(0.4, Math.min(0.8, stag
 
 /** The caption per phase: 0 the map, 1 drilling in, 2 the slide. The markup opens on CAPS[0]. */
 export const CAPS = [
-  '<span class="cw-cap-lead">Scroll</span> — the concept model in 3D. Keep scrolling to drill into <b>Layout</b>.',
+  '<span class="cw-cap-lead">Scroll</span> — the concept map, a 3D map of the model. Keep scrolling to drill into <b>Layout</b>.',
   '<span class="cw-cap-lead">Drilling in</span> — the other decisions fall away; <b>Layout</b> opens into <b>Frame · Cell · Tile</b>.',
   '<span class="cw-cap-lead">The slide</span> — those layers are a real slide’s z-planes, assembling into one composed slide.',
 ];

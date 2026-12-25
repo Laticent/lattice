@@ -5,16 +5,20 @@
 // name, so data saved under one would be orphaned. This script moves it, once: every name that holds the old
 // word takes the new one, with its bytes unchanged, and the old name is deleted.
 //
-// WHERE IT RUNS. plugins/storage-move.mjs puts it inline in the <head> of every page the site builds, so it runs
-// before any app code reads storage. Web Storage moves synchronously, there and then. The other three stores are
-// async, so when the page holds old data the script stops the page (`window.stop()`, before the app's modules
-// run), moves everything under a Web Lock, and reloads. A profile with old data only in the async stores is
-// found by a background scan, which marks the move pending and reloads into the blocking path.
+// WHERE IT RUNS. plugins/storage-move.mjs puts it inline in the <head> of every page the site builds, ahead of
+// the app's modules (a few earlier inline scripts only read defaults, and the move replaces whatever they write).
+// Web Storage moves synchronously, there and then. The other three stores are async, so when the page holds old
+// data the script stops the page (`window.stop()`, so the app's modules never run), moves everything under a Web
+// Lock, and reloads. A profile with old data only in the async stores is found by a one-time background scan,
+// which marks the move pending and reloads into the blocking path.
 //
-// RULES. Idempotent: a second run finds nothing and changes nothing. Resumable: a move cut short (a closed tab)
-// leaves its marker, and the next boot finishes it. Old wins: a new-name entry that already exists can only be a
-// default some earlier code wrote seconds before the move, so the owner's saved entry replaces it. Bounded: after
-// three failed attempts it stops trying, so a broken store can never lock the site in a reload loop.
+// RULES. Once: after a move, or a scan that finds nothing, a marker says so and the script does nothing again.
+// Resumable: a move cut short leaves its pending marker, and a later boot finishes it; the old copy is deleted only
+// after its new copy is whole. Old wins: an IndexedDB database or cache under the new name is replaced by the old
+// one (any new one was written seconds before the move); the OPFS vault folder is merged, because its files are
+// named by their hash and a resumed move must keep the files it already moved. Bounded: a tab stops its page for
+// the move at most once per session, so a store that keeps failing can never hold the site in a reload loop; the
+// next session tries again.
 //
 // THE OLD NAME. OLD_NAME below is the ONE place in the tree that spells it; the rename gate allowlists this file.
 // S8 deletes this file, plugins/storage-move.mjs and e2e/storage-move.spec.ts once the owner confirms the move.
@@ -23,28 +27,42 @@
 export const OLD_NAME = 'lattice';
 /** The new product name. */
 export const NEW_NAME = 'feybon';
-/** Counts the move's attempts while one is pending; absent when no move is pending. */
-export const ATTEMPTS_KEY = 'feybon-storage-move-attempts';
-/** After this many failed attempts the move stops trying (and says so in the console). */
-export const MAX_ATTEMPTS = 3;
+/** Set once the move is done (or a scan found nothing to move): from then on the script does nothing. */
+export const MOVED_KEY = 'feybon-storage-moved';
+/** Set while a move is due and not yet done: the next boot holds the page for it. */
+export const PENDING_KEY = 'feybon-storage-move-pending';
+/** Per tab session (sessionStorage): set when this session has stopped its page for the move once. */
+export const TRIED_KEY = 'feybon-storage-move-tried';
 
 /**
  * The move. Self-contained, because the plugin ships it as source text: it closes over nothing and takes all it
  * needs as arguments. Returns a promise that settles when the move (or the scan) is done; the page reloads on its
  * own when it moved anything async.
  * @param {Window & typeof globalThis} win
- * @param {{ oldName: string, newName: string, attemptsKey: string, maxAttempts: number, reload?: boolean }} o
+ * @param {{ oldName: string, newName: string, movedKey: string, pendingKey: string, triedKey: string, reload?: boolean }} o
  */
 export function moveSavedData(win, o) {
-	const re = new RegExp(o.oldName, 'i');
+	// Anchored: every storage name the app wrote starts with the old name; a name that only contains it (a deck id
+	// someone chose) is data, not ours to rename.
+	const re = new RegExp(`^${o.oldName}`, 'i');
 	const Cap = o.newName[0].toUpperCase() + o.newName.slice(1);
 	/** The new spelling of a name: its first old word only (a runtime suffix is data), in the same case. */
 	const rename = (n) => n.replace(re, (m) => (m === m.toUpperCase() ? o.newName.toUpperCase() : m[0] === m[0].toUpperCase() ? Cap : o.newName));
 	const reload = o.reload !== false;
-	let local = null;
-	try {
-		local = win.localStorage;
-	} catch {}
+	const get = (store, k) => {
+		try {
+			return win[store].getItem(k);
+		} catch {
+			return null;
+		}
+	};
+	const set = (store, k, v) => {
+		try {
+			if (v === null) win[store].removeItem(k);
+			else win[store].setItem(k, v);
+		} catch {}
+	};
+	if (get('localStorage', o.movedKey) !== null) return Promise.resolve();
 
 	// 1. Web Storage, synchronously. Old wins; a full quota frees the old entry first and puts it back on failure.
 	let found = false;
@@ -73,20 +91,6 @@ export function moveSavedData(win, o) {
 			}
 		} catch {}
 	}
-
-	const attempts = () => {
-		try {
-			return Number(local?.getItem(o.attemptsKey) ?? 'NaN');
-		} catch {
-			return Number.NaN;
-		}
-	};
-	const setAttempts = (n) => {
-		try {
-			if (n === null) local?.removeItem(o.attemptsKey);
-			else local?.setItem(o.attemptsKey, String(n));
-		} catch {}
-	};
 
 	// 2. The async stores.
 	const idb = win.indexedDB;
@@ -129,23 +133,23 @@ export function moveSavedData(win, o) {
 			return { name: n, keyPath: s.keyPath, autoIncrement: s.autoIncrement, indexes: Array.from(s.indexNames).map((i) => s.index(i)).map((i) => ({ name: i.name, keyPath: i.keyPath, unique: i.unique, multiEntry: i.multiEntry })) };
 		});
 	};
+	const drop = (name) =>
+		new Promise((res, rej) => {
+			const d = idb.deleteDatabase(name);
+			d.onsuccess = res;
+			d.onerror = () => rej(d.error);
+			d.onblocked = () => rej(new Error(`${name} is open in another tab`));
+		});
 	const moveDb = async (from, existing) => {
 		const src = await open(from);
 		const stores = shape(src);
 		const to = rename(from);
-		let version = src.version;
-		if (existing.includes(to)) {
-			// The new database exists: open it at a version that lets the upgrade add whatever it lacks.
-			const probe = await open(to);
-			const has = new Set(Array.from(probe.objectStoreNames));
-			const lacks = stores.some((s) => !has.has(s.name));
-			version = Math.max(version, probe.version + (lacks ? 1 : 0));
-			probe.close();
-		}
-		const dst = await open(to, version, (db, t) => {
+		// Old wins: a database under the new name is replaced, never merged (its rows would interleave with the old).
+		if (existing.includes(to)) await drop(to);
+		const dst = await open(to, src.version, (db) => {
 			for (const s of stores) {
-				const store = db.objectStoreNames.contains(s.name) ? t.objectStore(s.name) : db.createObjectStore(s.name, { keyPath: s.keyPath, autoIncrement: s.autoIncrement });
-				for (const i of s.indexes) if (!store.indexNames.contains(i.name)) store.createIndex(i.name, i.keyPath, { unique: i.unique, multiEntry: i.multiEntry });
+				const store = db.createObjectStore(s.name, { keyPath: s.keyPath, autoIncrement: s.autoIncrement });
+				for (const i of s.indexes) store.createIndex(i.name, i.keyPath, { unique: i.unique, multiEntry: i.multiEntry });
 			}
 		});
 		// Copy in batches, so a large blob store never sits in memory whole.
@@ -172,7 +176,7 @@ export function moveSavedData(win, o) {
 		}
 		src.close();
 		dst.close();
-		// The delete waits for any other tab's connection to close; it never holds the move up.
+		// The old copy goes once the new one is whole. A delete another tab blocks completes when that tab lets go.
 		await new Promise((res, rej) => {
 			const d = idb.deleteDatabase(from);
 			d.onsuccess = res;
@@ -182,6 +186,7 @@ export function moveSavedData(win, o) {
 	};
 	const moveCache = async (from) => {
 		const src = await win.caches.open(from);
+		await win.caches.delete(rename(from)); // old wins: replaced, not merged
 		const dst = await win.caches.open(rename(from));
 		for (const r of await src.keys()) {
 			const res = await src.match(r);
@@ -189,7 +194,7 @@ export function moveSavedData(win, o) {
 		}
 		await win.caches.delete(from);
 	};
-	/** Puts file `h` into `dst` as `name`: a move where the engine has one, else a copy. Old wins. */
+	/** Puts file `h` into `dst` as `name`: a move where the engine has one, else a copy. Old wins, file by file. */
 	const putFile = async (h, dst, name) => {
 		try {
 			await dst.removeEntry(name);
@@ -226,35 +231,38 @@ export function moveSavedData(win, o) {
 		const root = await opfsRoot();
 		for (const n of await opfsNames(root)) await moveOpfs(root, n);
 	};
-	const locked = (fn) => (win.navigator.locks ? win.navigator.locks.request(o.attemptsKey, fn) : fn());
+	const locked = (fn) => (win.navigator.locks ? win.navigator.locks.request(o.movedKey, fn) : fn());
 
-	const tried = attempts();
-	if (tried >= o.maxAttempts) return Promise.resolve();
-	if (found || tried >= 0) {
-		// Old data is here: hold the app back until it has moved.
-		setAttempts((tried >= 0 ? tried : 0) + 1);
+	const pending = found || get('localStorage', o.pendingKey) !== null;
+	if (pending && get('sessionStorage', o.triedKey) === null) {
+		// Old data is here: hold the app back until it has moved. Once per tab session, whatever happens.
+		set('localStorage', o.pendingKey, '1');
+		set('sessionStorage', o.triedKey, '1');
 		try {
 			win.stop();
 		} catch {}
 		return locked(moveAll).then(
 			() => {
-				setAttempts(null);
+				set('localStorage', o.movedKey, '1');
+				set('localStorage', o.pendingKey, null);
 				if (reload) win.location.reload();
 			},
 			(e) => {
-				win.console?.error?.('Feybon: the one-time move of saved data failed; the next visit tries again.', e);
-				if (reload && attempts() < o.maxAttempts) win.location.reload();
+				// The reload runs the app (this session has had its try); the next session tries again.
+				win.console?.error?.('Feybon: the one-time move of saved data failed; the next session tries again.', e);
+				if (reload) win.location.reload();
 			},
 		);
 	}
-	// No old Web Storage: look for old data in the async stores without holding the page up.
+	if (pending) return Promise.resolve();
+	// No old Web Storage: look once for old data in the async stores, without holding the page up.
 	return (async () => {
 		try {
 			const root = await opfsRoot();
 			if ((await dbNames()).length || (await cacheNames()).length || (await opfsNames(root)).length) {
-				setAttempts(0);
+				set('localStorage', o.pendingKey, '1');
 				if (reload) win.location.reload();
-			}
+			} else set('localStorage', o.movedKey, '1');
 		} catch {}
 	})();
 }

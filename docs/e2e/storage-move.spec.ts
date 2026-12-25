@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { ATTEMPTS_KEY, moveSavedData, NEW_NAME, OLD_NAME } from '../src/lib/storage-move.js';
+import { MOVED_KEY, moveSavedData, NEW_NAME, OLD_NAME, PENDING_KEY } from '../src/lib/storage-move.js';
 import { waitForStudioPaint } from './studio-fixture';
 import { newDeck, openVaultStudio, storedDecks, test } from './vault-profile';
 
@@ -27,10 +27,24 @@ const EXTRA = {
 	opfs: { dir: '{n}-extra', file: 'note.md', text: '# A deck file\n\nits bytes' },
 };
 
+/** The move run backwards (new name to old), with markers of its own so it never reads the real ones. */
+const REVERSE = { oldName: NEW, newName: OLD, movedKey: 'reverse-moved', pendingKey: 'reverse-pending', triedKey: 'reverse-tried', reload: false };
+
+/**
+ * Settled: the move is marked done, and the page showing is one that ran to its end. The page the move stopped
+ * also reads `readyState === 'complete'`, but its parser stopped in the <head>, so it never has a body.
+ */
+async function settled(page: import('@playwright/test').Page): Promise<void> {
+	await expect
+		.poll(() => page.evaluate((k) => document.readyState === 'complete' && localStorage.getItem(k) === '1' && (document.body?.children.length ?? 0) > 0, MOVED_KEY).catch(() => false), { timeout: 30_000 })
+		.toBe(true);
+}
+
 type Dump = {
 	local: Record<string, string>;
 	session: Record<string, string>;
 	dbs: Record<string, Record<string, [unknown, unknown][]>>;
+	schema: Record<string, unknown>;
 	caches: Record<string, Record<string, string>>;
 	opfs: Record<string, string>;
 };
@@ -38,7 +52,7 @@ type Dump = {
 /** Every store, read back in full: names and bytes (blobs as text). */
 async function dump(page: import('@playwright/test').Page): Promise<Dump> {
 	return page.evaluate(async () => {
-		const out: Dump = { local: {}, session: {}, dbs: {}, caches: {}, opfs: {} };
+		const out: Dump = { local: {}, session: {}, dbs: {}, schema: {}, caches: {}, opfs: {} };
 		for (let i = 0; i < localStorage.length; i++) {
 			const k = localStorage.key(i) as string;
 			out.local[k] = localStorage.getItem(k) as string;
@@ -64,8 +78,10 @@ async function dump(page: import('@playwright/test').Page): Promise<Dump> {
 				r.onerror = () => rej(r.error);
 			});
 			out.dbs[name] = {};
+			const shape: Record<string, unknown> = { version: db.version };
 			for (const s of Array.from(db.objectStoreNames)) {
 				const t = db.transaction(s).objectStore(s);
+				shape[s] = { keyPath: t.keyPath, autoIncrement: t.autoIncrement, indexes: Array.from(t.indexNames).map((i) => [i, t.index(i).keyPath, t.index(i).unique, t.index(i).multiEntry]) };
 				const [keys, values] = await Promise.all(
 					[t.getAllKeys(), t.getAll()].map(
 						(r) =>
@@ -77,6 +93,7 @@ async function dump(page: import('@playwright/test').Page): Promise<Dump> {
 				);
 				out.dbs[name][s] = await Promise.all(keys.map(async (k, i) => [k, await asText(values[i])] as [unknown, unknown]));
 			}
+			out.schema[name] = shape;
 			db.close();
 		}
 		for (const name of await caches.keys()) {
@@ -111,7 +128,11 @@ test.describe('the one-time move of saved data to the new names', () => {
 		// Then, on a same-origin page the site builds without the <head> script, every new name is turned back into
 		// the old one: the move itself, run in reverse, so the seed is exactly the Studio's data under the old names.
 		await page.goto('/robots.txt');
-		await page.evaluate(`(${moveSavedData})(window, ${JSON.stringify({ oldName: NEW, newName: OLD, attemptsKey: ATTEMPTS_KEY, maxAttempts: 1, reload: false })})`);
+		// The Studio's own boot already ran the move's scan, which marked the profile moved: clear that first.
+		await page.evaluate((keys) => {
+			for (const k of keys) localStorage.removeItem(k);
+		}, [MOVED_KEY, PENDING_KEY]);
+		await page.evaluate(`(${moveSavedData})(window, ${JSON.stringify(REVERSE)})`);
 		await page.evaluate(
 			async ({ OLD, Old, extra }) => {
 				const n = (s: string) => s.replace('{n}', OLD).replace('{N}', Old);
@@ -136,7 +157,7 @@ test.describe('the one-time move of saved data to the new names', () => {
 		// Open a page. The move stops the first load, moves and reloads; its marker goes when it is done. A docs page,
 		// so that what is read back is what the move wrote (the Studio rewrites some of its own keys as it boots).
 		await page.goto('/getting-started/');
-		await expect.poll(() => page.evaluate((k) => document.readyState === 'complete' && localStorage.getItem(k) === null, ATTEMPTS_KEY).catch(() => false), { timeout: 30_000 }).toBe(true);
+		await settled(page);
 		const after = await dump(page);
 		// Every byte under the new name.
 		const swap = (s: string) => s.replace(OLD, NEW).replace(Old, New);
@@ -149,10 +170,10 @@ test.describe('the one-time move of saved data to the new names', () => {
 		for (const [name, stores] of Object.entries(before.dbs)) {
 			if (!old.test(name)) continue;
 			for (const [store, rows] of Object.entries(stores)) {
-				// The app may add its own rows once it boots; every seeded row must be there, unchanged.
-				for (const row of rows) expect(after.dbs[swap(name)]?.[store], `${swap(name)}/${store}`).toContainEqual(row);
+				expect(after.dbs[swap(name)]?.[store], `${swap(name)}/${store}`).toEqual(rows);
 			}
 		}
+		for (const [name, shape] of Object.entries(before.schema)) if (old.test(name)) expect(after.schema[swap(name)], `${swap(name)} schema`).toEqual(shape);
 		for (const [name, entries] of Object.entries(before.caches)) if (old.test(name)) expect(after.caches[swap(name)]).toEqual(entries);
 		// And no old name anywhere: not a key, a database, a cache or a file.
 		const names = [...Object.keys(after.local), ...Object.keys(after.session), ...Object.keys(after.dbs), ...Object.keys(after.caches), ...Object.keys(after.opfs)];
@@ -166,5 +187,53 @@ test.describe('the one-time move of saved data to the new names', () => {
 		expect([...Object.keys(studio.local), ...Object.keys(studio.dbs), ...Object.keys(studio.caches), ...Object.keys(studio.opfs)].filter((k) => old.test(k))).toEqual([]);
 		// The Studio compacts its own journal as it boots, so rows may change; each deck's file must still be there.
 		for (const sha of Object.values(decks)) expect(studio.opfs[`${NEW}-vault/blobs/${sha.slice(0, 2)}/${sha}`], sha).toBeDefined();
+	});
+
+	test('finds old data with no old key by its scan, replaces a database already under the new name, and moves in batches', async ({ profile }, testInfo) => {
+		test.skip(testInfo.project.name !== 'desktop', 'one Chromium project is enough: the move does not depend on the viewport');
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await page.evaluate(
+			async ({ OLD, NEW }) => {
+				const open = (name: string, version: number, upgrade: (d: IDBDatabase) => void) =>
+					new Promise<IDBDatabase>((res, rej) => {
+						const r = indexedDB.open(name, version);
+						r.onupgradeneeded = () => upgrade(r.result);
+						r.onsuccess = () => res(r.result);
+						r.onerror = () => rej(r.error);
+					});
+				const fill = async (db: IDBDatabase, rows: unknown[]) => {
+					const t = db.transaction('rows', 'readwrite');
+					for (const r of rows) t.objectStore('rows').put(r);
+					await new Promise((res, rej) => {
+						t.oncomplete = res;
+						t.onerror = () => rej(t.error);
+					});
+					db.close();
+				};
+				// The old database: version 3, an auto-numbered store with an index, 150 rows (three batches), a Blob.
+				const rows = Array.from({ length: 150 }, (_, i) => ({ n: i, tag: i % 7, body: i === 42 ? new Blob(['blob bytes']) : `row ${i}` }));
+				await fill(await open(`${OLD}-probe`, 3, (d) => d.createObjectStore('rows', { autoIncrement: true }).createIndex('tag', 'tag', { multiEntry: false })), rows);
+				// A database already under the new name, with rows of its own that must not survive.
+				await fill(await open(`${NEW}-probe`, 1, (d) => d.createObjectStore('rows', { autoIncrement: true })), [{ stray: 1 }, { stray: 2 }]);
+				const root = await navigator.storage.getDirectory();
+				const dir = await (await root.getDirectoryHandle(`${OLD.toUpperCase()}-SCAN`, { create: true })).getDirectoryHandle('a', { create: true });
+				const w = await (await dir.getFileHandle('b.txt', { create: true })).createWritable();
+				await w.write('nested file bytes');
+				await w.close();
+			},
+			{ OLD, NEW },
+		);
+		const before = await dump(page);
+		expect(Object.keys(before.local).filter((k) => new RegExp(OLD, 'i').test(k))).toEqual([]);
+
+		await page.goto('/getting-started/');
+		await settled(page);
+		const after = await dump(page);
+		expect(after.dbs[`${NEW}-probe`]).toEqual(before.dbs[`${OLD}-probe`]);
+		expect(after.schema[`${NEW}-probe`]).toEqual(before.schema[`${OLD}-probe`]);
+		expect(after.opfs[`${NEW.toUpperCase()}-SCAN/a/b.txt`]).toBe('nested file bytes');
+		const names = [...Object.keys(after.local), ...Object.keys(after.dbs), ...Object.keys(after.caches), ...Object.keys(after.opfs)];
+		expect(names.filter((k) => new RegExp(OLD, 'i').test(k))).toEqual([]);
 	});
 });

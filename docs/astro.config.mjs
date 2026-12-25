@@ -203,7 +203,7 @@ export default defineConfig({
 		processor: unified({ rehypePlugins: [rehypeScrollableTables] }),
 	},
 	integrations: [
-		// The one-time move of saved data to the new names, first in the <head> of every page (src/plugins/storage-move.mjs).
+		// The one-time move of saved data to the new names, in the <head> of every page (src/plugins/storage-move.mjs).
 		storageMove(),
 		// The old-browser check in the <head> of every page (src/plugins/old-browser-check.mjs).
 		oldBrowserCheck(),
