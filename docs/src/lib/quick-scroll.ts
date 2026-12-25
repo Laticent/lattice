@@ -45,6 +45,9 @@ export const STREAK_MS = 250;
 export const PAGING_KEYS: ReadonlySet<string> = new Set(['PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** A jump re-aims at most this many times when the document grows under it (CodeMirror measures lazily). */
 export const JUMP_RETRIES = 3;
+/** A pane carries this attribute while a jump is in flight, re-aims included, and loses it once the jump lands or the
+ *  reader takes over. A test waits on it instead of a duration (HARD RULE #32), and a reading pane holds its reads on it. */
+export const JUMP_ATTR = 'data-quick-scroll-jump';
 /** A position within this many px of an end counts as AT that end (the player's tolerance). */
 export const EDGE_SLOP = 4;
 /** Button edge, px: small on a fine pointer, the 44px touch minimum on a coarse one. */

@@ -8,7 +8,7 @@ export default function SliderDisabledDemo() {
     <div className="grid w-full max-w-xs gap-6">
       <div className="grid gap-3">
         <div className="flex items-center justify-between">
-          <Label htmlFor="slider-seats">Seats, in fives</Label>
+          <Label htmlFor="slider-seats">Seats, in Fives</Label>
           <span className="text-sm text-muted-foreground tabular-nums">{seats}</span>
         </div>
         <Slider id="slider-seats" min={5} max={50} step={5} value={seats} onValueChange={setSeats} />

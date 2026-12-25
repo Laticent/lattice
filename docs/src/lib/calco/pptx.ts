@@ -51,7 +51,7 @@ import { imageExt } from './picture.js';
 import { canEmbedAsEot, type FaceSlot, fontClass, renameFace, toEot } from './sfnt.js';
 import { drawOrder, labelInsets, type ShapeGeometry, shapeGeometry } from './shapes.js';
 import { type ColorSlot, luminance, readTheme } from './theme.js';
-import type { Background, Deck, EmbeddedFont, FrameRole, JSZipClass, Paint, Shape, Slide, TextFrame, TextRun, TextStyle } from './types.js';
+import type { Background, Deck, EmbeddedFont, FrameRole, JSZipClass, Link, Paint, Shape, Slide, TextFrame, TextRun, TextStyle } from './types.js';
 
 export const PPTX_MIMETYPE = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 
@@ -231,12 +231,12 @@ class Rels {
 	private list: string[] = [];
 	private byKey = new Map<string, string>();
 	/** Add a relationship (or return the one already added for this type and target). */
-	add(type: string, target: string): string {
-		const key = `${type} ${target}`;
+	add(type: string, target: string, external = false): string {
+		const key = `${type} ${target}${external ? ' external' : ''}`;
 		const hit = this.byKey.get(key);
 		if (hit) return hit;
 		const id = `rId${this.list.length + 1}`;
-		this.list.push(`<Relationship Id="${id}" Type="${xmlAttr(type)}" Target="${xmlAttr(target)}"/>`);
+		this.list.push(`<Relationship Id="${id}" Type="${xmlAttr(type)}" Target="${xmlAttr(target)}"${external ? ' TargetMode="External"' : ''}/>`);
 		this.byKey.set(key, id);
 		return id;
 	}
@@ -407,6 +407,31 @@ export function buildPptx(JSZip: JSZipClass, deck: Deck) {
 	const deckLang = deck.lang && LANG.test(deck.lang) ? deck.lang : 'en-US';
 	const langOf = (s?: TextStyle) => (s?.lang && LANG.test(s.lang) ? s.lang : deckLang);
 
+	// LINKS. A run that is a link's text carries the link as its click action (`a:hlinkClick`), and a picture-only slide
+	// carries each link as a clear box over its picture. A web, email or phone link is an External relationship of the
+	// slide; a slide link jumps (`ppaction://hlinksldjump`) to a relationship to that slide. The host decides which links
+	// are allowed; this writer still writes none but `https:`, `mailto:` and `tel:`, so a library caller that passes
+	// something else gets no link rather than a live one.
+	let slideRels: Rels | null = null;
+	const HLINK_REL = `${REL}/hyperlink`;
+	const hlinkXml = (link?: Link): string => {
+		if (!link || !slideRels) return '';
+		const tip = link.tip ? ` tooltip="${xmlAttr(xmlSafe(link.tip))}"` : '';
+		if (link.slide !== undefined) {
+			if (!Number.isInteger(link.slide) || link.slide < 0 || link.slide >= deck.slides.length) return '';
+			return `<a:hlinkClick r:id="${slideRels.add(`${REL}/slide`, `slide${link.slide + 1}.xml`)}" action="ppaction://hlinksldjump"${tip}/>`;
+		}
+		const href = String(link.href ?? '');
+		const lower = href.toLowerCase();
+		if (!(lower.startsWith('https://') || lower.startsWith('mailto:') || lower.startsWith('tel:'))) return '';
+		// A web address with a user part before its host (`https://name@host`) leads with a name that is not the host.
+		if (lower.startsWith('https://') && href.slice(8).split(/[/?#\\]/)[0].includes('@')) return '';
+		return `<a:hlinkClick r:id="${slideRels.add(HLINK_REL, href, true)}"${tip}/>`;
+	};
+
+	/** A run's click action: on a run's own properties only, never a paragraph's end or a list's defaults. */
+	const runHlink = (s: TextStyle, tag: string, end: boolean): string => (tag === 'a:rPr' && !end ? hlinkXml(s.link) : '');
+
 	/** One run's properties: `a:rPr` (or `a:endParaRPr`, which takes no run-only attributes). */
 	const runProps = (s: TextStyle, tag = 'a:rPr', end = false): string => {
 		const hit = embedded.byKey.get(faceKey(s.family, s.weight, s.italic));
@@ -437,7 +462,9 @@ export function buildPptx(JSZip: JSZipClass, deck: Deck) {
 		a += ' dirty="0"';
 		const highlight = !end && s.highlight ? `<a:highlight>${color(s.highlight)}</a:highlight>` : '';
 		const fam = xmlAttr(face);
-		return `<${tag}${a}><a:solidFill>${color(fillColor, fillAlpha)}</a:solidFill>${highlight}<a:latin typeface="${fam}"${latinAttrs(s)}/><a:ea typeface="${fam}"/><a:cs typeface="${fam}"/></${tag}>`;
+		// The click action comes last, after the faces (CT_TextCharacterProperties' order); a run property only.
+		const hlink = runHlink(s, tag, end);
+		return `<${tag}${a}><a:solidFill>${color(fillColor, fillAlpha)}</a:solidFill>${highlight}<a:latin typeface="${fam}"${latinAttrs(s)}/><a:ea typeface="${fam}"/><a:cs typeface="${fam}"/>${hlink}</${tag}>`;
 	};
 	const runXml = (run: TextRun) => `<a:r>${runProps(run.style)}<a:t>${xmlText(applyTransform(run.text, run.style.transform))}</a:t></a:r>`;
 
@@ -847,6 +874,7 @@ export function buildPptx(JSZip: JSZipClass, deck: Deck) {
 		const slide: Slide = withoutHoisted(original, plan.hoisted[i]);
 		const rels = new Rels();
 		rels.add(`${REL}/slideLayout`, `../slideLayouts/slideLayout${li + 1}.xml`);
+		slideRels = rels;
 		let nextId = 2;
 		let tree = '';
 		// The slide's content picture. ALWAYS described: a screen reader otherwise reads "Picture".
@@ -900,6 +928,15 @@ export function buildPptx(JSZip: JSZipClass, deck: Deck) {
 			}
 			tree += group === undefined ? members.map((m) => m.xml).join('') : wrapCard(group, members, () => nextId++);
 		}
+		// A picture-only slide's links: a clear box over each, on top of everything. Filled at zero alpha, not unfilled,
+		// because PowerPoint takes a click inside an unfilled shape as a click on what is under it.
+		(slide.links || []).forEach((area, k) => {
+			const hl = hlinkXml(area);
+			if (!hl || !(area.w > 0 && area.h > 0)) return;
+			tree +=
+				`<p:sp><p:nvSpPr><p:cNvPr id="${nextId++}" name="${xmlAttr(`Link ${n}.${k + 1}`)}"${area.tip ? ` descr="${xmlAttr(xmlSafe(area.tip))}"` : ''}>${hl}</p:cNvPr><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
+				`<p:spPr>${xfrm(area.x, area.y, area.w, area.h)}${rectGeom}<a:solidFill><a:srgbClr val="FFFFFF"><a:alpha val="0"/></a:srgbClr></a:solidFill>${NO_LINE}</p:spPr></p:sp>`;
+		});
 		// The page number the layout draws: the slide carries its own placeholder, with its own digits, so it shows.
 		const num = numberOf.get(li);
 		if (num) tree += numberSp(nextId++, num.frame, String(n));
@@ -931,6 +968,7 @@ export function buildPptx(JSZip: JSZipClass, deck: Deck) {
 		);
 		part(`ppt/slides/_rels/slide${n}.xml.rels`, rels.xml());
 	});
+	slideRels = null;
 
 	// THE NOTES MASTER, with a theme of its own. Its slide image has the slide's aspect, centered in the 16:9 box
 	// PowerPoint gives it (5486400 × 3086100 EMU), so a portrait or square deck's notes page shows its slide undistorted.

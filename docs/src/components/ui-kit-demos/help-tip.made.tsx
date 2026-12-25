@@ -5,7 +5,7 @@ export default function HelpTipMade() {
   return (
     <div className="flex items-center gap-2 text-sm">
       Keep me signed in
-      <HelpTip label="About staying signed in" side="bottom" align="end">
+      <HelpTip label="About Staying Signed In" side="bottom" align="end">
         You stay signed in on this device for 30 days. Turn it off on a computer you share.
       </HelpTip>
     </div>

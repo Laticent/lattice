@@ -15667,7 +15667,7 @@ function engineDeclaredTokens() {
   const out = new Set();
   const files = [
     ...listFilesByExt(LIB_DIR, ['.css']),
-    ...listFilesByExt(path.join(ROOT, 'dist'), ['.css']),
+    ...listEngineDistCss(path.join(ROOT, 'dist')),
     ...listFilesByExt(path.join(ROOT, 'palettes'), ['.css']),
   ];
   const into = new Set();
@@ -16631,6 +16631,18 @@ function listFilesByExt(dir, exts, out = []) {
   return out;
 }
 
+/**
+ * The engine's CSS in dist/: every stylesheet there except the ui kit's, which is built FROM docs/src
+ * (dist/ui-kit, and its copy in dist/kit-repos). Counting those lets a docs-site read vouch for itself, and the
+ * answer then depends on which build a clone holds: #4519 passed in CI, which builds the kit first, and failed the
+ * pre-push hook in clones that had not.
+ */
+const DIST_FROM_DOCS = ['ui-kit', 'kit-repos'];
+function listEngineDistCss(distDir) {
+  const skip = DIST_FROM_DOCS.map((d) => path.join(distDir, d) + path.sep);
+  return listFilesByExt(distDir, ['.css']).filter((f) => !skip.some((d) => f.startsWith(d)));
+}
+
 /** Every custom property this source DECLARES — CSS rules, CSS-in-JS strings,
  *  inline-style object keys (`'--tone': …`), and `el.style.setProperty('--x', …)`. */
 function declaredCustomProps(src, into) {
@@ -16652,7 +16664,7 @@ function checkDanglingTokenReads(errors, dirs = {}) {
   const distDir = dirs.distDir ?? path.join(ROOT, 'dist');
 
   const docsFiles = listFilesByExt(docsSrc, DANGLING_SCAN_EXTS);
-  const engineCss = [...listFilesByExt(libDir, ['.css']), ...listFilesByExt(distDir, ['.css'])];
+  const engineCss = [...listFilesByExt(libDir, ['.css']), ...listEngineDistCss(distDir)];
 
   const defined = new Set();
   for (const f of [...docsFiles, ...engineCss]) declaredCustomProps(fs.readFileSync(f, 'utf8'), defined);
@@ -16810,7 +16822,7 @@ function checkAnimaColorVocabulary(errors) {
     return;
   }
   const engineDeclared = new Set();
-  const engineCss = [...listFilesByExt(LIB_DIR, ['.css']), ...listFilesByExt(path.join(ROOT, 'dist'), ['.css'])];
+  const engineCss = [...listFilesByExt(LIB_DIR, ['.css']), ...listEngineDistCss(path.join(ROOT, 'dist'))];
   for (const f of engineCss) declaredCustomProps(fs.readFileSync(f, 'utf8'), engineDeclared);
   if (!engineCss.length || engineDeclared.size < 100) {
     errors.push(

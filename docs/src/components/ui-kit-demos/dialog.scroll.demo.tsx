@@ -14,11 +14,11 @@ export default function DialogScrollDemo() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">Read the terms</Button>
+        <Button variant="outline">Read the Terms</Button>
       </DialogTrigger>
       <DialogContent className="max-h-80">
         <DialogHeader>
-          <DialogTitle>Terms of service</DialogTitle>
+          <DialogTitle>Terms of Service</DialogTitle>
           <DialogDescription>Last changed 1 March 2027.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 text-sm">

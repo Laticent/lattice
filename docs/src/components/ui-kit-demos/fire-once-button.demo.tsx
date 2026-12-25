@@ -13,7 +13,7 @@ export default function FireOnceButtonDemo() {
           className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-(--ctl-disabled-opacity)"
           onClick={() => setSent((n) => n + 1)}
         >
-          Send the invoice
+          Send the Invoice
         </FireOnceButton>
         <Button variant="outline" onClick={() => setKey((k) => k + 1)}>
           Reset

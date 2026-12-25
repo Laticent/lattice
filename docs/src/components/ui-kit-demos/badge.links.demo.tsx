@@ -10,7 +10,7 @@ export default function BadgeLinksDemo() {
         <a href="#links">Changelog</a>
       </Badge>
       <Badge asChild variant="link">
-        <a href="#links">See all</a>
+        <a href="#links">See All</a>
       </Badge>
     </div>
   )

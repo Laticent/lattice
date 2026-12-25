@@ -7,7 +7,7 @@ export default function RadioGroupDemo() {
   const [plan, setPlan] = useState("monthly")
   return (
     <div className="flex flex-col gap-6">
-      <RadioGroup value={mode} onValueChange={setMode} aria-label="Export as" className="grid gap-3">
+      <RadioGroup value={mode} onValueChange={setMode} aria-label="Export As" className="grid gap-3">
         {[
           ["pdf", "PDF"],
           ["docx", "Word"],
@@ -27,7 +27,7 @@ export default function RadioGroupDemo() {
           Yearly
         </RadioGroupItem>
         <RadioGroupItem variant="chip" value="once">
-          One time
+          One Time
         </RadioGroupItem>
       </RadioGroup>
     </div>

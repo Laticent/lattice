@@ -9,13 +9,13 @@ export default function SheetSidesDemo() {
       {SIDES.map((side) => (
         <Sheet key={side}>
           <SheetTrigger asChild>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" className="capitalize">
               {side}
             </Button>
           </SheetTrigger>
           <SheetContent side={side}>
             <SheetHeader>
-              <SheetTitle>From the {side}</SheetTitle>
+              <SheetTitle>From the <span className="capitalize">{side}</span></SheetTitle>
               <SheetDescription>Escape, the close button or a click outside sends it back.</SheetDescription>
             </SheetHeader>
           </SheetContent>

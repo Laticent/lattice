@@ -30,14 +30,14 @@ function Once() {
         }, 1800)
       }}
     >
-      {sent ? "Sent once" : "Send the invoice"}
+      {sent ? "Sent once" : "Send the Invoice"}
     </FireOnceButton>
   )
 }
 
 function Bar() {
   return (
-    <Toolbar aria-label="Text style" className="w-auto">
+    <Toolbar aria-label="Text Style" className="w-auto">
       {([["Bold", BoldIcon], ["Italic", ItalicIcon], ["Underline", UnderlineIcon]] as const).map(([name, Icon]) => (
         <Button key={name} variant="ghost" size="icon-sm" aria-label={name}>
           <Icon />
@@ -55,7 +55,7 @@ function Field() {
   const id = useId()
   return (
     <div className={FIELD}>
-      <Label htmlFor={id}>Project name</Label>
+      <Label htmlFor={id}>Project Name</Label>
       <Input id={id} defaultValue="Q3 report" />
     </div>
   )
@@ -64,7 +64,7 @@ function Field() {
 function Radios() {
   const id = useId()
   return (
-    <RadioGroup defaultValue="pdf" aria-label="Export as" className="grid gap-3">
+    <RadioGroup defaultValue="pdf" aria-label="Export As" className="grid gap-3">
       {[["pdf", "PDF"], ["docx", "Word"], ["png", "Images"]].map(([value, label]) => (
         <div key={value} className="flex items-center gap-2">
           <RadioGroupItem variant="radio" value={value} id={id + value} />
@@ -113,7 +113,7 @@ function Named() {
   const id = useId()
   return (
     <div className="flex items-center gap-3">
-      <Label htmlFor={id}>Project name</Label>
+      <Label htmlFor={id}>Project Name</Label>
       <Input id={id} className="w-32" />
     </div>
   )

@@ -19,12 +19,12 @@ export default function DialogDemo() {
     <div className="flex flex-wrap gap-2">
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="outline">Rename project</Button>
+          <Button variant="outline">Rename Project</Button>
         </DialogTrigger>
         <DialogContent>
           <form className="contents" onSubmit={(e) => e.preventDefault()}>
             <DialogHeader>
-              <DialogTitle>Rename project</DialogTitle>
+              <DialogTitle>Rename Project</DialogTitle>
               <DialogDescription>The new name shows everywhere the project is listed.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
@@ -44,7 +44,7 @@ export default function DialogDemo() {
       </Dialog>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="destructive">Delete project</Button>
+          <Button variant="destructive">Delete Project</Button>
         </DialogTrigger>
         <DialogContent alert showCloseButton={false}>
           <DialogHeader>
@@ -53,7 +53,7 @@ export default function DialogDemo() {
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Keep it</Button>
+              <Button variant="outline">Keep It</Button>
             </DialogClose>
             <DialogClose asChild>
               <Button variant="destructive">Delete</Button>

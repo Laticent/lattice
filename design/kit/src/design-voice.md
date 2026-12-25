@@ -16,7 +16,8 @@ Write so a junior engineer can act on it the first time.
 - **Short.** One idea per sentence. Cut every word that does not change the meaning.
 - **No jargon without a definition.** Name the exact thing to type or click.
 - **A number beats an adjective.** "92 words, 22 over the limit", not "too long".
-- **Labels are short.** A title is 10 words or fewer, a label 5, a status pill 1–2.
+- **Labels are short.** A title is 10 words or fewer, a label 5, a status pill 1–2. For which words
+  take capitals, see `design-style`.
 - **American spelling everywhere**: color, center, gray, license, catalog, analyze. Never rewrite an
   external string (an error message, an API field) to change its dialect.
 - **Number a list only when order or count matters.**

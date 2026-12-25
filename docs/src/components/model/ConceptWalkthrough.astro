@@ -31,12 +31,14 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
     <div class="cw-stage" data-stage>
 
       <!-- Act 1: the concept-lattice constellation (opening pose drawn here; the script animates it) -->
-      <div class="cw-gscene" data-gscene>
-        <!-- not-content keeps Starlight's prose rule (`* + *` gets a top margin) off the nodes and edges: it
-             shifted every one but the first (Purpose) 12px off its graph point (as in ConceptGraph.astro). -->
-        <div class="cw-graph not-content" data-graph>
-          {NODES.map((n) => <div class={`cw-gnode ${n.c}`} data-node={n.id} style={nodeStyle(n, 0, OPEN_RX, OPEN_RY)}><b>{n.l}</b><span>{n.s}</span></div>)}
+      <div class="cw-gscene not-content" data-gscene>
+        <!-- not-content keeps Starlight's prose rule (`* + *` gets a top margin) off the layers, nodes and edges: it
+             shifted every one but the first 12px off its graph point (as in ConceptGraph.astro). -->
+        <div class="cw-graph" data-edges>
           {EDGES.map((e) => <div class={`cw-gedge ${e.kind}`} data-edge style={edgeStyle(e, 0)}></div>)}
+        </div>
+        <div class="cw-graph" data-graph>
+          {NODES.map((n) => <div class={`cw-gnode ${n.c}`} data-node={n.id} style={nodeStyle(n, 0, OPEN_RX, OPEN_RY)}><b>{n.l}</b><span>{n.s}</span></div>)}
         </div>
       </div>
 
@@ -63,7 +65,8 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
       </div>
 
     </div>
-    <div class="cw-controls">
+    <!-- not-content: Starlight's prose rule (`* + *` gets a top margin) pushed the bar and the Reset button 16px down -->
+    <div class="cw-controls not-content">
       <!-- the opening caption: Act 1's, or under reduced motion (a static slide) the slide's; the script takes over -->
       <p class="cw-cap" data-cap><span class="cw-cap-open" set:html={CAPS[0]} /><span class="cw-cap-still" set:html={CAPS[2]} /></p>
       <div class="cw-bar">
@@ -98,13 +101,17 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
 
   .cw-gscene, .cw-scene { position: absolute; inset: 0; will-change: opacity; }
   .cw-gscene { display: grid; place-items: center; perspective: 1600px; perspective-origin: 50% 44%; }
+  /* Edges and nodes are two sibling 3D layers in one grid cell, each its own 3D rendering context: the node layer,
+     later in the DOM, paints over the whole edge layer, so an edge ends under its card's border. In one shared
+     context the browser depth-sorted edges against cards, and an edge, which runs from node center to node center,
+     struck through the labels (as ConceptGraph.astro found). The flat scene passes its perspective to both. */
   /* The page opens on Act 1, so the slide starts hidden here, not when the script runs (that flashed it on load). */
   .cw-scene { perspective: 1400px; perspective-origin: 50% 38%; opacity: 0; pointer-events: none; }
 
   /* ---- Act 1: the graph constellation ---- */
   /* The opening pose, as the script's first frame draws it (OPEN_RX, OPEN_RY): fitScale() of the stage width, which
      tan(atan2()) turns into a number (in every browser at the site's floor: Chrome 111, Safari 16.4, Firefox 128). */
-  .cw-graph { position: relative; width: 1px; height: 1px; transform-style: preserve-3d; will-change: transform;
+  .cw-graph { grid-area: 1 / 1; position: relative; width: 1px; height: 1px; transform-style: preserve-3d; will-change: transform;
     transform: rotateX(-8deg) rotateY(18deg) scale(clamp(0.4, tan(atan2(var(--cw-w), 620px)), 0.8)); }
   /* The card and edge rules anchor under the scoped .cw-graph and mark the subtree :global(), as ConceptGraph.astro
      does for its JS-built nodes; these are server-drawn, and the rules hold either way. */
@@ -180,7 +187,9 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
     background: color-mix(in srgb, var(--bg-alt) 88%, transparent); border: 1px solid var(--border); border-radius: 999px; padding: 8px 14px; }
   .cw-ctl { display: flex; align-items: center; gap: 10px;
     font: 600 11px/1 var(--sl-font-system-mono, monospace); text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
-  .cw-ctl input[type=range] { width: 200px; accent-color: var(--accent); cursor: pointer; }
+  /* 34vw on a phone, so Explode, the slider and Reset fit on one line (at 200px Reset wrapped, and the bar filled
+     the screen edge to edge at 390px) */
+  .cw-ctl input[type=range] { width: min(200px, 34vw); accent-color: var(--accent); cursor: pointer; }
   .cw-reset { font: 600 11px/1 var(--sl-font-system-mono, monospace); text-transform: uppercase; letter-spacing: .06em;
     color: var(--on-accent); background: var(--accent); border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
   .cw-reset:hover { filter: brightness(1.08); }
@@ -227,11 +236,12 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
     const slider = root.querySelector('[data-slider]') as HTMLInputElement | null;
     const reset = root.querySelector('[data-reset]') as HTMLButtonElement | null;
     const cap = root.querySelector('[data-cap]') as HTMLElement | null;
-    if (!gscene || !graph || !scene || !stack || !stage || !slider || !reset || !cap) return;
+    const edges = root.querySelector('[data-edges]') as HTMLElement | null;
+    if (!gscene || !graph || !edges || !scene || !stack || !stage || !slider || !reset || !cap) return;
 
     // the server drew the nodes and edges in their opening pose; pick them up to animate
     const nodeEls = NODES.map((n) => ({ n, el: graph.querySelector(`[data-node="${n.id}"]`) as HTMLElement }));
-    const edgeNodes = graph.querySelectorAll<HTMLElement>('[data-edge]');
+    const edgeNodes = edges.querySelectorAll<HTMLElement>('[data-edge]');
     const edgeEls = EDGES.map((e, i) => ({ e, el: edgeNodes[i] }));
 
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -287,7 +297,7 @@ import { CAPS, EDGES, NODES, OPEN_RX, OPEN_RY, edgeStyle, nodeStyle } from './co
       gscene!.style.pointerEvents = gop > 0.5 ? 'auto' : 'none';
       const gz = gscaleBase * (1 + gd * 0.5);   // zoom in while drilling (fit-scaled to stage)
       const grx = OPEN_RX + pitch, gry = OPEN_RY + gd * 30 + yaw + idle;
-      graph!.style.transform = graphTransform(grx, gry, gz);
+      graph!.style.transform = edges.style.transform = graphTransform(grx, gry, gz);
       if (gop > 0.001) {
         for (const { n, el } of nodeEls) Object.assign(el.style, nodeStyle(n, gd, grx, gry));
         for (const { e, el } of edgeEls) Object.assign(el.style, edgeStyle(e, gd));

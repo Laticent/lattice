@@ -5,9 +5,9 @@ export default function HelpTipRichDemo() {
   return (
     <div className="flex items-center gap-2">
       <Label asChild>
-        <span>Webhook address</span>
+        <span>Webhook Address</span>
       </Label>
-      <HelpTip label="About webhook addresses" side="right" align="start">
+      <HelpTip label="About Webhook Addresses" side="right" align="start">
         <p>
           We send a <code>POST</code> for each event. Your server must:
         </p>

@@ -277,3 +277,15 @@ describe('a player src is always rebuilt from the parsed id', () => {
 		}
 	});
 });
+
+describe('a watch link is always https, the one web scheme a deck links to (content-policy.js linkHrefKind)', () => {
+	test('an http address is upgraded, with an id and without one, and a pass-through provider too', () => {
+		for (const [raw, want] of [
+			['http://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+			['http://www.youtube.com/@somechannel', 'https://www.youtube.com/@somechannel'],
+			['http://www.tiktok.com/@a/video/1', 'https://www.tiktok.com/@a/video/1'],
+		]) {
+			assert.equal(detectProvider(raw).url, want, raw);
+		}
+	});
+});

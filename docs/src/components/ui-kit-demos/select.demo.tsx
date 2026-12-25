@@ -15,7 +15,7 @@ export default function SelectDemo() {
   const [zone, setZone] = useState("rome")
   return (
     <div className="grid w-full max-w-xs gap-2">
-      <Label htmlFor="zone">Time zone</Label>
+      <Label htmlFor="zone">Time Zone</Label>
       <Select value={zone} onValueChange={setZone}>
         <SelectTrigger id="zone" className="w-full">
           <SelectValue placeholder="Pick a time zone" />

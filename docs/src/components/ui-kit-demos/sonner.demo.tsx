@@ -16,10 +16,10 @@ export default function SonnerDemo() {
           })
         }
       >
-        Delete a file
+        Delete a File
       </Button>
       <Button variant="outline" onClick={() => toast.error("Export failed: the disk is full")}>
-        Fail an export
+        Fail an Export
       </Button>
       <Toaster />
     </div>

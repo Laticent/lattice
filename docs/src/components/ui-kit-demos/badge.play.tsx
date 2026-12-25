@@ -9,7 +9,7 @@ const spec: PlaySpec = {
   from: { "lucide-react": { CheckIcon }, "@/components/ui/badge": { Badge } },
   knobs: [
     { id: "variant", label: "Weight", options: [["default", "Primary"], ["secondary", "Secondary"], ["outline", "Outline"], ["destructive", "Destructive"], ["ghost", "Ghost"]] },
-    { id: "icon", label: "Icon", options: [["no", "None"], ["yes", "Before the word"]] },
+    { id: "icon", label: "Icon", options: [["no", "None"], ["yes", "Before the Word"]] },
   ],
   render: ({ variant, icon }) => (
     <Badge variant={variant === "default" ? undefined : (variant as React.ComponentProps<typeof Badge>["variant"])}>

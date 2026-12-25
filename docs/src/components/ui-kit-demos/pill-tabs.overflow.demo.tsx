@@ -9,13 +9,13 @@ export default function PillTabsOverflowDemo() {
   const [width, setWidth] = useState(60)
   return (
     <div className="flex w-full max-w-lg flex-col gap-5">
-      <Slider aria-label="Row width" min={45} max={100} value={width} onValueChange={setWidth} />
+      <Slider aria-label="Row Width" min={45} max={100} value={width} onValueChange={setWidth} />
       <div className="rounded-lg border border-dashed p-2" style={{ width: `${width}%` }}>
         <PillTabs
           tabs={TABS}
           value={tab}
           onValueChange={setTab}
-          ariaLabel="Ticket status"
+          ariaLabel="Ticket Status"
           overflow={{ hideFirst: ["archived", "closed"] }}
         />
       </div>

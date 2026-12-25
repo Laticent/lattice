@@ -49,6 +49,7 @@ import frontMatterKeyCore from '../../../../../lib/core/front-matter-key.js';
 import imagePolicyCore from '../../../../../lib/core/image-policy.js';
 import officePolicyCore from '../../../../../lib/core/office-export-policy.js';
 import officeIconsCore from '../../../../../lib/core/office-icons.js';
+import officeLinksCore from '../../../../../lib/core/office-links.js';
 import { SVG_CHART_LAYOUTS } from '../../../../../lib/core/projection-catalog.generated.mjs';
 import remoteRef from '../../../../../lib/core/remote-ref.js';
 import overflowMarkerCore from '../../../../../lib/core/resolve-overflow-marker.js';
@@ -2743,7 +2744,10 @@ async function buildPptxViaWorker(sections, fontEmbedCSS, { size, props }, altTe
 			}
 			if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + total + '…', { current: i, total });
 			const bytes = await (await rasterizeSlidePicture(sections[i], fontEmbedCSS, 'pptx', log, images)).arrayBuffer();
-			worker.postMessage({ type: 'slide', index: i, bytes, altText: altTextFor(i) }, [bytes]);
+			// The slide's links as clear clickable boxes over the picture, as the main-thread path and the CLI write them
+			// (lib/core/office-links.js). Plain data: a Worker cannot read the slide's DOM.
+			const links = officeLinksCore.linkAreas((await import('@/lib/calco/reader')).readLinks(sections[i]));
+			worker.postMessage({ type: 'slide', index: i, bytes, altText: altTextFor(i), links }, [bytes]);
 			await new Promise((r) => setTimeout(r));
 		}
 		if (failure) throw failure;
@@ -2802,7 +2806,7 @@ export async function exportPptx(render, name, onStatus, meta, opts) {
 			console.warn('[lattice-export] PPTX worker failed (' + (e?.message || e) + ') — falling back to the main-thread build.');
 		}
 	}
-	const [{ writePptx }, { default: JSZip }] = await Promise.all([import('@/lib/calco/pptx'), import('jszip')]);
+	const [{ writePptx }, { readLinks }, { default: JSZip }] = await Promise.all([import('@/lib/calco/pptx'), import('@/lib/calco/reader'), import('jszip')]);
 	const slides = [];
 	for (let i = 0; i < sections.length; i++) {
 		if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + sections.length + '…', { current: i, total: sections.length });
@@ -2815,7 +2819,9 @@ export async function exportPptx(render, name, onStatus, meta, opts) {
 		// readers "Slide 1" while the author's description sat intact in the engine render
 		// one step upstream. Same root cause as the webpage export's lost notes; the record
 		// is lifted before the frame exists.
-		slides.push({ image, frames: [], description: altTextFor(i) });
+		// The slide's links, as clear clickable boxes over the picture: the links a deck may carry, as the CLI's picture
+		// export writes them (lib/core/office-links.js).
+		slides.push({ image, frames: [], description: altTextFor(i), links: officeLinksCore.linkAreas(readLinks(sections[i])) });
 		// Yield between slides so the progress paints and input stays live (see the
 		// matching note in buildPdfDoc) — the per-slide rasterize is synchronous.
 		await new Promise((r) => setTimeout(r));
@@ -2943,6 +2949,8 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 				},
 			};
 			const captured = await calco.captureOfficeSlides(host, sections.length, { paintBehind: 'whole', pictures: officePicturePolicy(images), palette: officePolicyCore.OFFICE_PALETTE, css: installCssReader(), onWarn: (m) => console.warn(`[deck-export] ${m}`) });
+			// A run's link survives only if a deck may carry it, with its real address as its tooltip (lib/core/office-links.js).
+			officeLinksCore.filterRunLinks(captured.slides);
 			slides = captured.slides.map((sl, i) => ({ ...sl, notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null }));
 			backgrounds = captured.backgrounds;
 			theme = captured.theme;
@@ -2964,7 +2972,7 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 				} catch (e) {
 					throw captureError(e);
 				}
-				slides.push({ image: shot, frames: [], shapes: [], notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null });
+				slides.push({ image: shot, frames: [], shapes: [], notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null, links: officeLinksCore.linkAreas(calco.readLinks(sections[i])) });
 				await new Promise((r) => setTimeout(r));
 			}
 		}

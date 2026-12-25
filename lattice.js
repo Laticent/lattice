@@ -6027,8 +6027,11 @@ async function renderBody(browser, g, closeBrowser) {
       }
     } else {
       const pngBuffers = [];
+      // A .pptx keeps each slide's links as clickable areas over its picture (lib/export/slide-links.js).
+      const slideLinks = [];
       const picCam = await slideCameraFor(page);
       for (const [i, h] of handles.entries()) {
+        slideLinks.push(await g(() => require('./lib/export/slide-links').readLinkAreas(h, OUT_FORMAT), 'read slide links'));
         const cam = picCam ? { png: () => picCam.shoot(i, { type: 'png', opaque: !OMIT_BG }), jpeg: (q) => picCam.shoot(i, { type: 'jpeg', quality: q }) } : null;
         // A `.pptx` slide picture is opaque, so a photographic one is stored as a JPEG (lib/export/slide-picture.js).
         pngBuffers.push(await g(() => (OUT_FORMAT === 'pptx' ? require('./lib/export/slide-picture').shootPicture(h, pngShot, cam) : cam ? cam.png() : h.screenshot(pngShot)), 'screenshot slide'));
@@ -6059,7 +6062,7 @@ async function renderBody(browser, g, closeBrowser) {
           // the one format whose native viewer puts the author's private text in front of the
           // recipient by default. This call site was the last one still reading the unstripped
           // array (#1837).
-        }, (pagedDocHtml ? notesPerRenderedPage(pagedDocHtml, exportedNotes, { handout: true }) : byStepPages(exportedNotes)), byStepPages(slideDescriptions), REOPENABLE ? { lattice: await reopenableLattice(), date: reopenableDate() } : {});
+        }, (pagedDocHtml ? notesPerRenderedPage(pagedDocHtml, exportedNotes, { handout: true }) : byStepPages(exportedNotes)), byStepPages(slideDescriptions), REOPENABLE ? { lattice: await reopenableLattice(), date: reopenableDate() } : {}, slideLinks);
         if (!QUIET) console.log(`PPTX: ${count} slides → ${outFile}${REOPENABLE ? ' (re-openable in Lattice)' : ''}${sizeNote(outFile)}`);
         warnShippedNotes('PowerPoint file', { carriesSource: REOPENABLE });
       }

@@ -13,14 +13,14 @@ export default function ToolbarGroupsDemo() {
         <ItalicIcon />
       </Button>
       <Separator orientation="vertical" className="h-5" />
-      <Button variant="ghost" size="icon-sm" aria-label="Bulleted list">
+      <Button variant="ghost" size="icon-sm" aria-label="Bulleted List">
         <ListIcon />
       </Button>
-      <Button variant="ghost" size="icon-sm" aria-label="Numbered list">
+      <Button variant="ghost" size="icon-sm" aria-label="Numbered List">
         <ListOrderedIcon />
       </Button>
       <Separator orientation="vertical" className="h-5" />
-      <Button variant="ghost" size="icon-sm" aria-label="Add a link">
+      <Button variant="ghost" size="icon-sm" aria-label="Add a Link">
         <LinkIcon />
       </Button>
     </Toolbar>

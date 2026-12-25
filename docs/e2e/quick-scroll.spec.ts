@@ -287,23 +287,41 @@ test('@gecko Playground preview: a typing key inside the preview frame is not re
 
 test('@gecko Studio Compose: a click into the text, then the app scrolling the pane, does not show the control', async ({ page }) => {
 	const { host } = await openCompose(page);
-	// Clicking into Compose makes the Studio scroll the active slide into view a moment later. The pointer then
-	// rests on the pane, and nobody has typed, so that app scroll used to pass the hover path. Here the app's
-	// scroll is made from script in the task right after the press, so the outcome never depends on its timing.
-	const p = host.locator('.ProseMirror p').first();
-	await p.click();
-	const shownAfterClick = await host.evaluate(
-		(el) =>
-			new Promise<number>((done) => {
-				el.addEventListener(
-					'scroll',
-					() => requestAnimationFrame(() => requestAnimationFrame(() => done(document.querySelectorAll('[data-slot=quick-scroll][data-state=shown]').length))),
-					{ once: true },
-				);
-				el.scrollTop = el.scrollTop + 700;
-			}),
-	);
-	expect(shownAfterClick).toBe(0);
+	// Clicking into Compose makes the Studio scroll the active slide into view about 10 ms later. The pointer then
+	// rests on the pane, and nobody has typed, so that app scroll used to pass the hover path. Here the app's scroll is
+	// made from script 10 ms after the press, scheduled IN the page by the press itself: made from the test after
+	// `click()` returned, it landed past the press's 1.2 s veto (INTENT_MS) when a loaded runner was slow to answer,
+	// and the hover path then rightly counted it (5 runs in 10 on CI at 4 workers, desktop and Gecko, 2026-12-24).
+	// WHEN THE CONTROL FIRST SHOWS is recorded by a MutationObserver, tagged with the phase: `app` from the press on, then
+	// `reader` once the reader wheels the pane. The reader's wheel is the positive control: it must show the control, and
+	// React commits in order, so a show the app scroll caused is recorded first. Counting buttons two frames after the app
+	// scroll missed a show React had not committed yet: with the press veto off, 1 run in 14 still passed.
+	await host.evaluate((el) => {
+		const w = window as unknown as { __phase?: string; __firstShown?: string; __appScrolled?: boolean };
+		w.__phase = 'app';
+		w.__firstShown = undefined;
+		w.__appScrolled = false;
+		const shown = () => !!document.querySelector('[data-slot=quick-scroll][data-state=shown]');
+		const mo = new MutationObserver(() => {
+			if (!shown()) return;
+			w.__firstShown = w.__phase;
+			mo.disconnect();
+		});
+		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+		const appScroll = () => {
+			el.addEventListener('scroll', () => requestAnimationFrame(() => requestAnimationFrame(() => (w.__appScrolled = true))), { once: true });
+			el.scrollTop = el.scrollTop + 700;
+		};
+		// From the press, the veto's own clock (`notePress` stamps it on `pointerdown`), not the click after the release.
+		document.addEventListener('pointerdown', () => setTimeout(appScroll, 10), { capture: true, once: true });
+	});
+	await host.locator('.ProseMirror p').first().click();
+	type W = { __phase?: string; __firstShown?: string; __appScrolled?: boolean };
+	await expect.poll(() => page.evaluate(() => !!(window as unknown as W).__appScrolled), { message: 'the app scroll after the press landed' }).toBe(true);
+	await page.evaluate(() => ((window as unknown as W).__phase = 'reader'));
+	await page.mouse.wheel(0, 200);
+	await expect.poll(() => page.evaluate(() => (window as unknown as W).__firstShown), { message: "the reader's wheel showed the control" }).toBeDefined();
+	expect(await page.evaluate(() => (window as unknown as W).__firstShown), 'the control first showed for the app scroll').toBe('reader');
 });
 
 test('@gecko Studio Compose: a press on an overlay scrollbar, then the drag, shows the control', async ({ page }) => {

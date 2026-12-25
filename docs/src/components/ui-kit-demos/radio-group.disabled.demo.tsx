@@ -4,7 +4,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 export default function RadioGroupDisabledDemo() {
   return (
     <div className="flex flex-col gap-5">
-      <RadioGroup defaultValue="card" aria-label="Pay by" className="gap-4">
+      <RadioGroup defaultValue="card" aria-label="Pay By" className="gap-4">
         <div className="flex items-center gap-2">
           <RadioGroupItem variant="radio" value="card" id="pay-card" />
           <Label htmlFor="pay-card">Card</Label>

@@ -2,8 +2,8 @@ import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/
 import { Grid } from "@/components/ui/grid"
 
 const STATS = [
-  { label: "Active users", value: "8,214", note: "Up 6% this week" },
-  { label: "Open tickets", value: "37", note: "Down 12 since Monday" },
+  { label: "Active Users", value: "8,214", note: "Up 6% this week" },
+  { label: "Open Tickets", value: "37", note: "Down 12 since Monday" },
 ]
 
 export default function CardStatDemo() {

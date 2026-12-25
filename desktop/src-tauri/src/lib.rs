@@ -202,9 +202,10 @@ fn is_app_url(url: &Url, dev_url: Option<&Url>) -> bool {
     }
 }
 
-/// A web address the default browser should open instead of the app.
+/// A web address the default browser should open instead of the app. `tel:` too: a deck's phone link
+/// (content-policy.js `linkHrefKind`) goes to the system's phone handler, as `mailto:` goes to mail.
 fn is_external_web(url: &Url) -> bool {
-    matches!(url.scheme(), "http" | "https" | "mailto")
+    matches!(url.scheme(), "http" | "https" | "mailto" | "tel")
 }
 
 /// Sign in to an external service (today, OpenRouter's OAuth) in a separate window.
@@ -688,6 +689,17 @@ mod tests {
         assert!(!ok("file:///etc/passwd"));
         let dev = Url::parse("http://localhost:4321/studio/").unwrap();
         assert!(is_app_url(&Url::parse("http://localhost:4321/other").unwrap(), Some(&dev)));
+    }
+
+    #[test]
+    fn a_deck_s_phone_and_email_links_go_to_the_system() {
+        let ok = |u: &str| is_external_web(&Url::parse(u).unwrap());
+        assert!(ok("https://example.com/lattice"));
+        assert!(ok("mailto:team@example.com"));
+        assert!(ok("tel:+15550100"));
+        assert!(!ok("javascript:alert(1)"));
+        assert!(!ok("file:///etc/passwd"));
+        assert!(!ok("sms:+15550100"));
     }
 
     #[test]

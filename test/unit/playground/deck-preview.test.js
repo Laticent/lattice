@@ -296,12 +296,14 @@ describe('buildSrcdoc', () => {
 
 	test('always injects the link guard so an external tap cannot navigate (blank) the frame', async () => {
 		const { buildSrcdoc } = await load();
-		// The guard is unconditional (every filmstrip srcdoc), capture-phase, gated to
-		// http(s) hrefs, and opens a top-level tab instead of navigating the iframe.
+		// The guard is unconditional (every filmstrip srcdoc), capture-phase, asks the one link
+		// predicate (content-policy.js `linkHrefKind`), and opens a web link in a top-level tab
+		// with no opener or referrer instead of navigating the iframe, for a middle click too.
 		const doc = buildSrcdoc({ ...BASE });
-		assert.match(doc, /addEventListener\("click"[\s\S]*?closest\("a\[href\]"\)/);
-		assert.match(doc, /\/\^https\?:\/i\.test\(href\)/);
-		assert.match(doc, /window\.top\|\|window\)\.open\(href,"_blank"/);
+		assert.match(doc, /var __latLinkKind=function linkHrefKind\(/);
+		assert.match(doc, /addEventListener\("click"[\s\S]*?__latLinkOpen\(e\)/);
+		assert.match(doc, /addEventListener\("auxclick",__latLinkOpen,true\)/);
+		assert.match(doc, /\(window\.top\|\|window\)\.open\([^)]*"_blank","noopener,noreferrer"\)/);
 		// It must run in capture phase (so it wins before the frame follows the link).
 		assert.match(doc, /addEventListener\("click",function\(e\)\{[\s\S]*?\},true\)/);
 		// Video posters first offer themselves to a parent-hosted player (window.__videoPlay);

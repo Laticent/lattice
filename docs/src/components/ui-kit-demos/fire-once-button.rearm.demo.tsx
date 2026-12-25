@@ -11,7 +11,7 @@ export default function FireOnceButtonRearmDemo() {
   return (
     <div className="flex flex-col items-center gap-3">
       <FireOnceButton rearm="settled" className={buttonVariants({ variant: "outline" })} onClick={sync}>
-        Sync now
+        Sync Now
       </FireOnceButton>
       <p className="text-sm text-muted-foreground" aria-live="polite">
         Synced {runs} {runs === 1 ? "time" : "times"}. Each run takes a second.

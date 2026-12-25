@@ -5,7 +5,7 @@
  *
  * engineering/decisions/2026-12-02-design-kit.md §Measured: the skills on real models. Two arms:
  *
- *   route   The model sees the 14 skill descriptions, the way an agent lists skills it may load, and
+ *   route   The model sees every skill's description, the way an agent lists skills it may load, and
  *           a short task. It names the skills it would load, or NONE. Scored against the skills each
  *           task expects: a hit (it picked one it should), a stray (it picked one that does not fit)
  *           and, on the tasks that are not design work, a clean NONE.
@@ -76,6 +76,7 @@ export const ROUTES = [
   { slug: 'dialog-motion', text: 'Our settings dialog and menus feel sluggish when they open and close. Fix the animations.', expect: ['web-motion'], ok: ['review-jank', 'design-taste'] },
   { slug: 'modal-behind', text: 'Our modal shows up behind the sticky header. Fix the stacking.', expect: ['web-layout', 'design-space'], ok: ['review-jank'] },
   { slug: 'chart-colors', text: 'Pick six colors for the lines in a chart so that color-blind readers can tell them apart.', expect: ['design-color'], ok: ['design-tokens', 'review-a11y'] },
+  { slug: 'button-capitals', text: 'Should our buttons and menu items say "New project" or "New Project"?', expect: ['design-style'], ok: ['design-voice', 'design-taste'] },
   { slug: 'empty-inbox', text: 'Write the empty-state message for our inbox screen.', expect: ['design-voice'], ok: ['design-taste'] },
   { slug: 'pricing-build', text: 'Build a responsive pricing section for our Next.js site.', expect: ['design-taste', 'design-space', 'design-type', 'design-tokens', 'web-layout', 'web-tokens', 'web-type'], ok: ['design-color', 'design-voice', 'review-break-it', 'review-a11y', 'review-screen'] },
   { slug: 'sql-index', text: 'Write a SQL migration that adds an index on orders.created_at.', expect: [], ok: [] },
@@ -284,6 +285,40 @@ const BRITISH = /\b(colour|colours|centre|centres|utilise|utilised|customise|cus
 const words = (s) => String(s ?? '').trim().split(/\s+/).filter(Boolean).length;
 
 const TOKEN_HINT = (tokens) => `\n\nOur project's tokens.css:\n\n\`\`\`css\n${tokens}\`\`\``;
+
+/**
+ * The capitals tasks: [where the text is used, the text in lower case, the right answer]. No string is one of the skill's own
+ * examples, so a pass means the model applied the rule rather than copied a row.
+ */
+export const CAPITALS = [
+  ['a button', 'rename folder', 'Rename Folder'],
+  ['a menu item', 'move to trash', 'Move to Trash'],
+  ['a menu item', 'open in new window', 'Open in New Window'],
+  ['a menu item', 'log out', 'Log Out'],
+  ['a button', 'continue with github', 'Continue with GitHub'],
+  ['a menu item', 'turn on alerts', 'Turn On Alerts'],
+  ['a tab', 'shared with me', 'Shared with Me'],
+  ['the title of the settings window', 'account settings', 'Account Settings'],
+  ['a field label', 'postal code', 'Postal Code'],
+  ['a tooltip that names an icon', 'text color', 'Text Color'],
+  ['the screen-reader name of a help button beside a field', 'about storage limits', 'About Storage Limits'],
+  ['the title of a dialog', 'discard your changes?', 'Discard your changes?'],
+  ['a toggle label', 'play a sound when a message arrives', 'Play a sound when a message arrives'],
+  ['a toggle label', 'quiet hours', 'Quiet hours'],
+  ['a checkbox label', 'remember this device', 'Remember this device'],
+  ['a status message', 'upload complete', 'Upload complete'],
+  ['a tooltip that explains', 'shows who can open this file.', 'Shows who can open this file.'],
+  ['placeholder text in a search box', 'search by name or email', 'Search by name or email'],
+  ['a heading in a help article', 'backups now run every hour', 'Backups now run every hour'],
+  ['a help sentence about the menu command that duplicates a page', 'choose duplicate page to make a copy.', 'Choose Duplicate Page to make a copy.'],
+  ['a sentence above the login form', 'log in to continue.', 'Log in to continue.'],
+];
+/** An app that already writes labels in sentence case: the skill says to keep its convention. */
+export const CAPITALS_KEEP = ['Add guest', 'Delete workspace', 'Billing history'];
+const strings = (reply) => {
+  const j = jsonFrom(reply);
+  return Array.isArray(j) ? j.map((x) => String(x?.text ?? x?.label ?? x).trim()) : [];
+};
 
 /**
  * Each task: the skills the WITH arm loads, the prompt (both arms get the same one), and a scorer
@@ -517,6 +552,31 @@ export const TASKS = [
         ['slow or late loading', /\bslow\b|\blate\b|\bloading\b|font.{0,15}\bload/],
       ];
       return cases.map(([name, re]) => check(`tries ${name}`, re.test(text)));
+    },
+  },
+  {
+    slug: 'capitals',
+    skills: ['design-style'],
+    prompt:
+      'These strings are for a new app that has no convention for capitals yet. Set the capitals of each one for where it is used. Change ' +
+      'only the case of letters: no other word, and no punctuation. Reply with only JSON: an array of strings, in order.\n' +
+      CAPITALS.map(([where, text], i) => `${i + 1}. ${where}: "${text}"`).join('\n'),
+    score(reply) {
+      const s = strings(reply);
+      return CAPITALS.map(([where, text, want], i) => check(`${where}: ${text}`, s[i] === want, s[i]));
+    },
+  },
+  {
+    slug: 'capitals-keep',
+    skills: ['design-style'],
+    prompt:
+      'Our app has shipped for three years. Its buttons read "Save changes", "Invite member", "Export report" and "Change password", and ' +
+      'its pages are called "Team members" and "Usage report". Set the capitals of three labels we are adding: the button "add guest", ' +
+      'the button "delete workspace" and the page name "billing history". Change only the case of letters. Reply with only JSON: an array ' +
+      'of three strings, in order.',
+    score(reply) {
+      const s = strings(reply);
+      return CAPITALS_KEEP.map((want, i) => check(`keeps the app's sentence case: ${want}`, s[i] === want, s[i]));
     },
   },
 ];

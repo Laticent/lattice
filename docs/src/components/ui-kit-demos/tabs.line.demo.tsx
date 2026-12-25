@@ -7,7 +7,7 @@ export default function TabsLineDemo() {
         <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="activity">Activity</TabsTrigger>
         <TabsTrigger value="audit" disabled>
-          Audit log
+          Audit Log
         </TabsTrigger>
       </TabsList>
       <TabsContent value="overview" className="pt-3 text-sm">

@@ -26,6 +26,7 @@ description: Use before designing or judging anything a person sees (a screen, a
 - **Fit by cutting, never by shrinking.** When content overflows, cut words or split the view. Never
   drop text below the reading size to make it fit.
 - **Words are design.** Headings state the claim, active voice, concrete nouns (see `design-voice`).
+  Names take title case and sentences take sentence case (see `design-style`).
 - **Measured, not guessed.** A claim about contrast, size or speed carries a number or a screenshot.
 
 ## The 10/10 rubric

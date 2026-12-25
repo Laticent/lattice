@@ -64,6 +64,9 @@ import { texturePatternDefs } from './a11y-textures.generated.js';
 import { slideBox } from './frame-css.js';
 import { previewCspMeta } from './preview-csp.js';
 import { splitSections } from './preview-virtual.js';
+// The page's address bubble: the frame's link guard draws through it (`window.__latLinkTip`), so a press-and-hold
+// shows the same bubble here as in the Studio.
+import './link-tip.js';
 
 // Re-exported so callers that already reach for it here keep working; the policy itself
 // lives in its own dependency-free module (see preview-csp.js for why).

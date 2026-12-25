@@ -48,7 +48,7 @@ const CASES: Array<[string, string, string]> = [
 	['## Lines\n\nfive is first', 'five', '> quoted'],
 	['## Table\n\n| oct | 2 |\n|---|---|\n| a | b |', 'oct', 'x | y'],
 	['## Image\n\nsee ![a photo](p.png) here', 'photo', 'shot [1]'],
-	['## Bang\n\nsee [x](u) now', 'see ', 'see !'],
+	['## Bang\n\nsee [x](https://x.test/u) now', 'see ', 'see !'],
 	['## Heading x', 'x', '$5 *now*'],
 	['- **Oct** sold out', 'Oct', 'Q3 $5'],
 	['- x item', 'x', '5. place'],

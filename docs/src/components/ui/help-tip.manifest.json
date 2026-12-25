@@ -53,7 +53,7 @@
     {
       "name": "label",
       "type": "string",
-      "description": "Accessible name for the button: \"More about <setting>\". Required."
+      "description": "Accessible name for the button, in title case: \"About Time Zones\". Required."
     },
     {
       "name": "children",
