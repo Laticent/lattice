@@ -2577,6 +2577,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			onZoom: (scale) => {
 				paintZoomBadge(scale);
 				linkPressRef.current?.hide();
+				// A pinch in immersive brings the controls back, so its zoom badge shows (the touch itself did not, below).
+				if (immersiveRef.current && scale !== 1) navRef.current.wake();
 			},
 			// A wheel flick in immersive turns the deck without bringing the chrome back, like a key (above); a touch
 			// still wakes it, because the tap rule reads the chrome's state at the gesture's start. The kind is read off
@@ -2584,6 +2586,12 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// which is over its size budget, and this file is not.
 			onInput: () => {
 				if (immersiveRef.current && window.event?.type === 'wheel') return;
+				// A TOUCH on immersive Present with the controls away leaves them away until the tap rule (`tapClick`) decides:
+				// a tap on the slide shows them, a tap that opens a link does not. Woken here, at the touch's start, they took
+				// input before iOS sent the tap's click (about 20 ms after the lift), so a tap on a heading link under the top
+				// bar pressed Slides (iOS Simulator, #4533, harness run 51732416865). A swipe turns the deck without them, like
+				// a key or a wheel.
+				if (immersiveRef.current && !revealedRef.current && window.event?.type === 'touchstart') return;
 				navRef.current.wake();
 			},
 			// The overview owns navigation by tap while it is open, and zooming the

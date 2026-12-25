@@ -308,6 +308,44 @@ test.describe('links on a live slide', () => {
 		await expect(page.frameLocator(PRESENTED).locator('h1')).toHaveText('The first slide');
 	});
 
+	test('Present, sideways on a phone, by touch: a tap on a heading link under the faded top bar opens the link, not a control, and leaves the controls away @parity', async ({ page, context, browserName }, info) => {
+		test.skip(browserName !== 'chromium' || !info.project.use.hasTouch || !isPhone(page), "a real touch (CDP) on a phone; WebKit's tap skips the pane (engineering/gotchas/browser-engine.md)");
+		await gotoStudio(page);
+		await typeDeck(page, ['---', 'marp: true', '---', '', `## [A web page](${WEB})`, ''].join('\n'));
+		await expect(page.frameLocator(LIVE_PREVIEW).locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
+		await enterPresent(page);
+		// The iPhone Simulator's sideways Safari viewport, where the slide's heading sits under the top bar.
+		await page.setViewportSize({ width: 874, height: 338 });
+		const dialog = page.getByRole('dialog', { name: 'Present' });
+		await expect(dialog.locator('[data-present-immersive]')).toBeVisible();
+		await expect(dialog).not.toHaveAttribute('data-settling', /.*/);
+		await expect(page.frameLocator(PRESENTED).locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
+		await slideShown(page, PRESENTED);
+		const top = dialog.locator('[data-present-chrome="top"]');
+		await expect(top).toHaveCSS('opacity', '0', { timeout: 8_000 });
+		const p = await centerOf(page, PRESENTED, WEB);
+		const slides = dialog.getByRole('button', { name: 'Slides' });
+		const sb = await slides.boundingBox();
+		expect(sb && Math.abs(p.y - (sb.y + sb.height / 2)) < sb.height, `the link (y ${Math.round(p.y)}) is level with the Slides button (${JSON.stringify(sb)})`).toBe(true);
+		const cdp = await context.newCDPSession(page);
+		let barMidTouch = '';
+		const got = await opens(context, referers, async () => {
+			await touch(cdp, 'touchStart', [p]);
+			// While the finger is down the faded bar must still take no input: iOS hit-tests the tap's click about 20 ms after
+			// the lift, and a bar woken at the touch's start took it (harness run 51732416865: Slides). Two frames let a wake
+			// render, had there been one. (Chromium sends a touch's click to where the finger landed, so the outcome below
+			// alone cannot fail here.)
+			await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+			barMidTouch = await top.evaluate((el) => getComputedStyle(el).pointerEvents);
+			await touch(cdp, 'touchEnd', []);
+		});
+		expect(barMidTouch, 'the faded top bar took input while a touch that landed under it was down').toBe('none');
+		expect(got, 'the tap pressed a control, not the link under it').toEqual({ url: WEB, openerNull: true, referer: '' });
+		await expect(slides).toHaveAttribute('aria-pressed', 'false');
+		// The tap was the link's: the controls stay away (claim 11).
+		expect(await dialog.locator('[data-present-chrome="dock"]').evaluate((d) => d.classList.contains('pointer-events-auto')), 'the link tap brought the controls back').toBe(false);
+	});
+
 	test('Present, sideways on a phone: a tap on a link opens it and leaves the faded controls away; a tap on plain words brings them back @webkit-phone', async ({ page, context }, info) => {
 		test.skip(!info.project.use.hasTouch || !isPhone(page), 'the sideways-phone Present is a phone layout');
 		await studioOnLinks(page);
