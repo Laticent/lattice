@@ -4,7 +4,7 @@
 
 The published specs now describe Feybon 1.0 alone, as contracts: no pre-1.0 forms, no implementation detail, no Marp rules.
 
-- Every spec drops its pre-1.0 forms (directive comments, renamed keys, the `feybonplot` alias, Marp's `![bg]`,
+- Every spec drops its pre-1.0 forms (directive comments, renamed keys, the plot fence's pre-1.0 alias, Marp's `![bg]`,
   old note keys) and its pre-1.0 draft history; each history is one row, the first published version.
 - FFM, the Diagnostic Protocol, FTT, EXTENDING, SEGNO and FEYBON-FILE say "a reader", not "the engine", and write
   their defaults and value lists into the spec.

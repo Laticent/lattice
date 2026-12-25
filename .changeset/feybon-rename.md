@@ -10,3 +10,5 @@ The product is now called Feybon (#4223). Laticent stays the company. The packag
 - **Plugins and lenses ask for approval again.** Their approval text opens with the product's name, so each plugin asks for consent once more, and each approved lens needs approving again.
 - **Exports name Feybon.** A PDF names it as its creator and producer, and a PowerPoint or Office file as its company when the deck names none. A PDF, PowerPoint or project file saved before the rename carries the former name, so it does not reopen as a deck: render it again from its Markdown.
 - **The finish texture** once named after the product is `weave`, shown as Weave in Finish Studio. A saved finish that names the old texture must say `weave`.
+- **The plot fence.** A function plot draws only from a ```` ```functionplot ```` fence. The fence's pre-1.0 name
+  renders as a plain code block, and `feybon lint` no longer reports it: rename the fence to `functionplot`.
