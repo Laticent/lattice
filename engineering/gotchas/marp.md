@@ -33,14 +33,14 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `section img { …; display:block; max-width:100% }`, which is intended
   for author-inserted figures. Block + 100% width = own line, full slide
   width. The VS Code Marp preview (and any marp-cli-rendered Export-to-Marp
-  bundle) hits this; feybon leaves emoji as raw text (no rewrite) but inherits
+  bundle) hits this; Feybon's engine leaves emoji as raw text (no rewrite) but inherits
   the inline alignment issue when no emoji font is in the stack.
 - **Mitigation:** Two parts in [feybon.css](../dist/feybon.css):
   1. Exempt the emoji class from the block image rule — the catch-all
      is now `section img:not(.emoji)`, and `section img.emoji` is set
      to `display:inline-block; height:1em; vertical-align:-0.1em`.
   2. Append `'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'`
-     to every `--font-*` stack in `:root` so the feybon path
+     to every `--font-*` stack in `:root` so the Feybon engine path
      (raw unicode) also has a defined emoji font and doesn't fall back
      to a glyph with wildly different metrics.
 - **Triggered by:** Any unicode emoji anywhere in a deck.
@@ -60,7 +60,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** The `deckClassPropagate` markdown-it plugin in
   `lib/integrations/markdown-it/plugins.js` (run by the owned engine)
   reads the front-matter `class:` line directly from source and *appends*
-  its tokens to every section. The feybon front-matter parser
+  its tokens to every section. Feybon's front-matter parser
   mirrors this in [feybon.js](../feybon.js).
   This intentionally diverges from Marpit's spec.
 - **Triggered by:** Any `class: <value>` in deck front matter — except a value the

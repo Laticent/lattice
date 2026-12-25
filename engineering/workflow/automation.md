@@ -124,7 +124,7 @@ carries it: §CI images below is why the PR images left).
 **golden-diff's PR images live in the public Laticent/ci-images repository** (command center brief,
 2026-12-18). The `golden-diff` job (`ci.yml`) shows a PR's before/after montages inline in its PR
 comment, which needs a URL GitHub will serve. They used to go to this repository's orphan
-`ci-drift-images` branch: 425 PR folders there made every feybon clone carry about 5 GB.
+`ci-drift-images` branch: 425 PR folders there made every Feybon clone carry about 5 GB.
 
 - **Push.** golden-diff pushes `pr-<N>/<sha>/` to ci-images `main` with the kit-repos App's token
   (`vars.KIT_REPOS_APP_ID`, `secrets.KIT_REPOS_APP_PRIVATE_KEY`, the App `publish-kits.yml` uses),

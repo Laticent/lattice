@@ -112,8 +112,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** Avoid mixed units in geometry-critical `calc()`.
   When pattern fills are involved, use a tile size that's a power of
   2 (or at least an integer that divides evenly into the slide
-  dimensions) so the tile origin always lands on integer pixels. See
-  the rhombic-cell pattern at `--feybon-pattern` (`80×80` SVG).
+  dimensions) so the tile origin always lands on integer pixels. An
+  `80×80` SVG tile is one such size.
 - **Triggered by:** Layouts with sub-pixel `calc()` results, especially
   those with background patterns or hairline rules.
 - **Removable when:** Never reliably — keep sizes integer-friendly.
@@ -142,9 +142,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## Chromium blocks `file://` URLs as `mask-image` sources
 
-- **Symptom:** A CSS rule like `.foo { background: white; mask: url("./asset.svg") center / contain no-repeat; }` works in HTTP-served pages and in dev tools, but the masked element renders completely invisible in headless Chromium loading from `file://` (which is how every feybon PDF build works).
+- **Symptom:** A CSS rule like `.foo { background: white; mask: url("./asset.svg") center / contain no-repeat; }` works in HTTP-served pages and in dev tools, but the masked element renders completely invisible in headless Chromium loading from `file://` (which is how every Feybon PDF build works).
 - **Cause:** Chromium treats each `file://` URL as its own origin and refuses to load mask sources cross-origin, even within `file://`. The same URL works fine as `<img src>` or as `background-image` — only `mask-image` is restricted. No console error; the mask just resolves to fully-transparent.
-- **Mitigation:** Don't use `file://` URLs as `mask-image`. Inline the source as a `data:` URL (works), use an inline SVG `<mask>` element reference (works), or do the visual treatment via a different mechanism (`filter`, `mix-blend-mode`, etc.). The custom-logo feature went through three iterations on this: `::before` pseudo with `var(--deck-logo)` mask → real `<img>` with mask → final filter-only approach with no mask, because filter has none of the origin restrictions and works equally well in feybon, the VS Code Marp preview, exported HTML, and a marp-cli-rendered Export-to-Marp bundle.
+- **Mitigation:** Don't use `file://` URLs as `mask-image`. Inline the source as a `data:` URL (works), use an inline SVG `<mask>` element reference (works), or do the visual treatment via a different mechanism (`filter`, `mix-blend-mode`, etc.). The custom-logo feature went through three iterations on this: `::before` pseudo with `var(--deck-logo)` mask → real `<img>` with mask → final filter-only approach with no mask, because filter has none of the origin restrictions and works equally well in Feybon's engine, the VS Code Marp preview, exported HTML, and a marp-cli-rendered Export-to-Marp bundle.
 - **Triggered by:** Any author writing `mask-image: url("./local.svg")` and building locally.
 - **Removable when:** Chromium relaxes the file-origin policy for mask sources. Unlikely.
 - **Commits:** This branch (the custom-logo redesign).

@@ -26,7 +26,7 @@ cd docs && npm install
 #    is not global; and the manual bin path SKIPS the sync steps, so the
 #    preview can serve a stale bundle after a lib/ rebuild.) The site serves
 #    at the ROOT base — pages live at http://127.0.0.1:4321/… (the old
-#    /feybon project-page base is retired; see astro.config.mjs).
+#    project-page base, the repository's name, is retired; see astro.config.mjs).
 cd docs && npm run dev > /tmp/astro.log 2>&1 &
 #   wait until /tmp/astro.log prints "ready". In the cloud sandbox a plain `&`
 #   server can get reaped — prefer the harness's run_in_background to keep it up.

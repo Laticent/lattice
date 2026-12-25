@@ -1,7 +1,7 @@
 # Feybon — agent orientation
 
-Feybon is a Marp-based slide-deck engine that renders boardroom-quality PDFs from Markdown, the
-engine layer of **Feybon**, a **Laticent** product. The desktop app, **Feybon Studio Desktop** (Tauri, `desktop/`), lives
+Feybon, a **Laticent** product, is a Marp-based slide-deck engine that renders boardroom-quality
+PDFs from Markdown. The desktop app, **Feybon Studio Desktop** (Tauri, `desktop/`), lives
 **in this repository**; it has no repository other than this one.
 
 **We DEVELOP Feybon here; we never CONSUME it.** Measure, test, render and audit only on this repo's

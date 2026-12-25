@@ -161,7 +161,7 @@ A base palette's spine (from `palettes/indaco/indaco.css`):
                                    `@size`: the page box is the engine's
                                    (lib/core/sizes.js), and the build stamps
                                    the Marp directives into dist/. */
-@import 'feybon';              /* pulls in layouts + universal semantic palette */
+@import 'feybon';               /* pulls in layouts + universal semantic palette */
 
 :where(:root) { color-scheme: light; }   /* zero-specificity default so overrides win */
 

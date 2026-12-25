@@ -279,8 +279,8 @@ lib/conformance/*       → test:conformance
 lib/layouts/*        → test:components + test:conformance   (the layout contract reads every folder)
 test/conformance/*      → test:conformance   (fixtures, debt ledger, card-row corpus)
 docs/, examples/, *.md  → skip — no tests needed
-feybon.js,    → full unit suite        (safe fallback;
-feybon-runtime.js,                                renderers touch everything)
+feybon.js,     → full unit suite        (safe fallback;
+feybon-runtime.js,                                 renderers touch everything)
 feybon.css,
 package.json, etc.
 test/helpers/*          → full unit suite        (shared infra)

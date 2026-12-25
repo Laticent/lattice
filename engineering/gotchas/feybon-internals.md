@@ -490,7 +490,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   Currently only `kanban` (column → card → meta/body).
 - **Commits:** `277a2c3` (feat(kanban): structured authoring convention and card layout redesign)
 
-## feybon doesn't auto-load `style:` from front matter
+## Feybon doesn't auto-load `style:` from front matter
 
 - **Symptom:** Same `style: ":root{…}"` works in the VS Code Marp
   preview but was silently ignored by `feybon.js`.
@@ -573,7 +573,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Don't reintroduce:** never hardcode `1280`/`720` in a preview/export host —
   thread the geometry from the render result through `frame-css.js`.
 
-## feybon-engine: deck looks fine on desktop but collapses on mobile WebKit (no `:root` token relocation)
+## Feybon engine: deck looks fine on desktop but collapses on mobile WebKit (no `:root` token relocation)
 
 - **Symptom:** A deck rendered through the owned engine on mobile Safari/iOS:
   spacing collapses (cards/list rows overlap with ~0 gap),
@@ -594,7 +594,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   every `--sp-*` collapses toward 0 (counters sized in `cqh` of a now-zero-height
   row disappear). **Headless-Chromium gates can't see this** — same blind spot as
   "Playground renders broken in mobile Safari/WebKit" in `studio-playground.md`.
-- **Fix (the reliable one):** the playground's feybon-engine path
+- **Fix (the reliable one):** the playground's Feybon engine path
   (`lib/playground/index.js render()`) keeps the engine's owned HTML but
   **delegates CSS theme-packing to marp-core's packer** — pairing the owned HTML
   with marp's exact, mobile-WebKit-correct stylesheet, byte-identical to the
@@ -1076,7 +1076,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `feybon.js`, the bundle is `dist/feybon.js` (`dist/feybon-min.js` minified),
   the build script is `tools/build-cli.js`, and the npm scripts are
   `cli:build` / `cli:check`. Dated decision notes, changelog history and issue text
-  keep the old name on purpose: they record what was true when written.
+  keep the `-emulator` name on purpose: they record what was true when written.
+  Issue text from before the product rename spells it with the former product name.
 - **Mitigation:** Read the old path as the new one. A line number from before the
   rename will have drifted, so search for the function the note names
   (`grep -n "function <name>" feybon.js`) rather than jumping to the line.

@@ -23,7 +23,7 @@ declaration against it. Field reference: `palettes/theme.schema.json`. The rest 
 this section is the CSS.
 
 Every palette extends
-the feybon engine via `@import 'feybon'` at the top of the file, then
+the Feybon engine via `@import 'feybon'` at the top of the file, then
 contains:
 
 1. A `@theme <name>` directive (registration; e.g. `@theme indaco`), and — for a
@@ -184,7 +184,7 @@ at every use site based on the computed `color-scheme` of the element:
 - At section scope, `section.dark { color-scheme: dark }` overrides
   inheritance for that one element and its descendants.
 - Inside Mermaid SVGs, `light-dark()` doesn't propagate cleanly because
-  Mermaid renders the SVG in an isolated context. The feybon emulator's
+  Mermaid renders the SVG in an isolated context. The Feybon emulator's
   palette parser collapses `light-dark()` to the side that matches the
   palette's declared color-scheme before passing colors to Mermaid's
   themeVariables, so dark variants render dark diagrams and light decks

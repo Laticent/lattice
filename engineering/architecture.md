@@ -50,7 +50,7 @@ palettes/   │
   indaco. │
   css   ──┼─→  parsePaletteVars()  ──→  resolveMermaidThemeVars()
           │              │                       │
-feybon.  │              │                       └─→  themeVariables
+feybon.   │              │                       └─→  themeVariables
   css     │              └─→  paletteCSS              ─┐
   (incl.  │                          │                 │
   DIAGRAM │                          │                 │
@@ -63,7 +63,7 @@ Mermaid blocks ──→ %%{init: { themeVariables } }%% ──→ │
        │                                               │
        └─→ mmdc ──→ inline SVGs ──→ markdown with SVGs─┤
                                                        │
-       feybon.css + paletteCSS ──→ <style> ──────────┘
+       feybon.css + paletteCSS ──→ <style> ───────────┘
                                                        │
                                                        ▼
                                         HTML (Marpit-compatible structure)
@@ -468,11 +468,11 @@ feybon.js
 palettes/
   cuoio.css      (default palette; or whatever palette is named)
   indaco.css
-feybon.css      (passed as argv[2])
+feybon.css       (passed as argv[2])
 ```
 
 The palette file is resolved as `path.join(__dirname, 'themes', name + '.css')`.
-The feybon engine palette is whatever path argv[2] points to. Examples and
+The engine stylesheet (`feybon.css`) is whatever path argv[2] points to. Examples and
 other files have no fixed location requirement.
 
 ## Packages: one shape for palettes, layouts, finishes, motion and plugins

@@ -76,9 +76,9 @@ Node 22.17 or newer. `npm install` downloads the Chromium the render uses. If a
 render says it cannot find a browser, set `CHROME_PATH`.
 
 `npx @laticent/feybon` runs the copy installed in the current project, and with no install
-it downloads ours from npm. **Always write the scoped name.** The unscoped `feybon` package on
-npm belongs to an unrelated publisher, so a bare-name run outside a Feybon project (via npx)
-downloads and runs someone else's code. In a clone of this repository, run `node feybon.js`.
+it downloads ours from npm. **Always write the scoped name.** The unscoped `feybon` name on
+npm is not ours, so a bare-name run outside a Feybon project (via npx) could download and run
+someone else's code. In a clone of this repository, run `node feybon.js`.
 
 ## Recipe
 

@@ -44,7 +44,7 @@
       "description": "Use when rendering, exporting, sharing or checking a finished deck from a terminal: PDF, PowerPoint, images, player, handouts.",
       "kind": "operate",
       "studio": false,
-      "tokens": 3616
+      "tokens": 3611
     },
     {
       "name": "deck",
@@ -89,7 +89,7 @@
       "description": "Use when creating or choosing a finish: the layered, palette-blind atmosphere painted behind slide content.",
       "kind": "make",
       "studio": true,
-      "tokens": 4005
+      "tokens": 4002
     },
     {
       "name": "fix-findings",

@@ -146,8 +146,8 @@ edit deck.md  →  npm run lint:deck -- deck.md  →  fix  →  render
   ```
 
   `npx @laticent/feybon` finds the clone's own install. Outside a clone or a project with
-  `@laticent/feybon` installed, write `npx @laticent/feybon`: the unscoped `feybon`
-  package on npm is unrelated.
+  `@laticent/feybon` installed, it downloads ours from npm. Always write the scoped name:
+  the unscoped `feybon` name on npm is not ours.
 
 ## The rules agents most often break
 
