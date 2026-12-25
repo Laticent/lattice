@@ -40,3 +40,10 @@ Signed: John Luke Picard (picard), session_01DPMMjJHGu5VPHjEqAKzUjD
 - Try again after a reload works; Continue drops half-made copies. On Safari before 26, OPFS files are copied in a blob: worker. Database copies read at most 16 MB of Blob bytes at a time. fixVaultDeck is guarded. Library Markdown decks are fixed. Drive read failures retry.
 - Proof: e2e 20 tests × 2 engines, 100/100 under load. F4/F5 arms red. The deck tests pass with the key forced to ffm.
 - Checker round 2 pending.
+
+## Round 7 (checker round 2: MEDIUM; its four findings fixed)
+- N1: Continue in a stale tab is locked and checks MOVED first, so work saved after another tab's Continue survives.
+- N2: a body that opens with `---` keeps its block, with the line renamed.
+- N3: localStorage decks are fixed once per engine key, at boot.
+- N4: a dead worker fails the copy; copies are size-checked before phase 2.
+- e2e 24 × 2 engines, 120/120 under load; the N1–N4 arms are red. The raise loop is at its limit (2 rounds); no third checker.
