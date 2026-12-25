@@ -4,7 +4,7 @@ summary: >
   How the Cadenza read-along rides into an exported deck — a `readAlong` section on the Feybon
   document manifest (2026-06-16-feybon-export-format.md §3b), the one JSON envelope both the .html
   player and the .feybon zip carry. The narration TEXT is NOT duplicated (it already lives in the
-  manifest's `source` LFM and is re-derivable via Cadenza); the section carries only the voice CONFIG
+  manifest's `source` FFM and is re-derivable via Cadenza); the section carries only the voice CONFIG
   (model, voice, speed, pace), an optional pre-rendered measured CaptionTrack per narrated slide (so
   caption sync is exact + offline), and — only under an opt-in `audioMode:"embedded"` flag — the audio
   clips (data: URIs in HTML, assets/ files in the zip). DECISION: default `audioMode:"regenerate"`
@@ -28,7 +28,7 @@ companion:
 
 ## Context
 
-The manifest is the single JSON envelope both export containers carry (§3b): `source` (base64 LFM),
+The manifest is the single JSON envelope both export containers carry (§3b): `source` (base64 FFM),
 `theme`, `components`, `assets`, `config`, `notes`. The Cadenza ADR promised the read-along ships in
 exports (accessibility captions, a `.vtt` edition "next to PDF/HTML"). To do that, the read-along
 needs a home in the manifest — but naively dumping captions + audio in would bloat the envelope and
@@ -54,7 +54,7 @@ otherwise (a deck with no read-along is unchanged).
 
 ```jsonc
 {
-  // …existing manifest: format, lfm, engine, build, deck, source, theme, layouts, assets, config, notes…
+  // …existing manifest: format, ffm, engine, build, deck, source, theme, layouts, assets, config, notes…
   "readAlong": {
     "version": "1.0",                 // section version → forward-compat / migration
     "audioMode": "regenerate",        // "regenerate" (default) | "embedded"
@@ -84,7 +84,7 @@ pre-rendered, so word/sentence sync is exact and offline.
 
 ### What is deliberately NOT stored (single source of truth, HARD RULE #1)
 
-- **The narration text.** It already lives in `source` (the LFM's speaker notes / prose) and, when a
+- **The narration text.** It already lives in `source` (the FFM's speaker notes / prose) and, when a
   `track` is present, in `track.cues[].words[].display`. The consumer re-derives narration via the same
   Cadenza path the live read-along uses. No third copy.
 - **The `.vtt`.** It is a **derived** artifact — `toVtt(track)` — emitted as a sidecar file next to the

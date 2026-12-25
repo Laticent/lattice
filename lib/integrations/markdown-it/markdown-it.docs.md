@@ -6,7 +6,7 @@ pipeline and is the only first-party render path
 (`engineering/marp-independence.md`).
 
 What this folder holds is the seam where Feybon's own render meets *Marpit's
-file format*, which LFM is deliberately compatible with (`---` separators, YAML
+file format*, which FFM is deliberately compatible with (`---` separators, YAML
 front matter; Marpit's own `<!-- _class: -->` directives are the old form, which
 Feybon no longer reads and the Export-to-Marp bundle still writes), plus the override layer a deck
 needs when it is rendered by REAL marp-core — the Export-to-Marp bundle

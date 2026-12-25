@@ -6415,7 +6415,7 @@ const SANCTIONED_RUNTIME_MARKUP_SINKS = [
       'a DETACHED <template> and put in the place of a lone `@video{…}` span on a Marp render. Its input is a record that came from the ' +
       'deck\'s MARKDOWN (marp-cli\'s config engine, lib/plugins/video/shared/video-marp-engine.js, or the saved deck file in the VS Code ' +
       'preview), never from the page: a span is drawn only when its text is a record the Markdown holds, outside `[data-feybon-plugin]` ' +
-      '(spec/LPM.md §10). `read` parses it with Segno and matches the PARSED host against the provider table; `figureHtml` escapes every ' +
+      '(spec/FPM.md §10). `read` parses it with Segno and matches the PARSED host against the provider table; `figureHtml` escapes every ' +
       'author string (`esc`/`escAttr`) and writes the address only as the provider row\'s own watch URL. Pinned by ' +
       'test/unit/plugins/video-marp-records.test.js and test/integration/export/marp-kit-video.test.js.',
   },
@@ -7822,14 +7822,14 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
   },
   {
     file: 'tools/verify-narrated-player.mjs',
-    why: 'reads ONE repo-committed demo deck (examples/ltt-timing-track.md) behind '
+    why: 'reads ONE repo-committed demo deck (examples/ftt-timing-track.md) behind '
        + '`.gitattributes`, to export it narrated as the export sign-off artifact. The fold is '
        + 'tolerance for a locally CRLF-saved copy; the verifier asserts on what it renders, so a '
        + 'wrong palette would fail its own mode check loudly rather than ship anywhere.',
   },
   {
     file: 'tools/spike-video-export.mjs',
-    why: 'the LTT step-3 measuring spike (engineering/decisions/2026-09-25-video-export.md). It '
+    why: 'the FTT step-3 measuring spike (engineering/decisions/2026-09-25-video-export.md). It '
        + 'reads one deck (the repo-committed test/fixtures/q3-board-review.md by default) to pull '
        + 'its inline captions, and hands the SOURCE to buildPlayerHtml, which is the boundary. The '
        + 'fold is tolerance for a CRLF-saved --deck; the spike asserts on the MP4 it writes, so a '
@@ -9210,7 +9210,7 @@ function checkRuntimeMarkupSinks(errors, sanctions = SANCTIONED_RUNTIME_MARKUP_S
 }
 
 /**
- * `checkSlideTextAddressReaders` — the slide-text address rule (spec/LPM.md §10; engineering/decisions/2026-10-16-media-plugins.md §4.5).
+ * `checkSlideTextAddressReaders` — the slide-text address rule (spec/FPM.md §10; engineering/decisions/2026-10-16-media-plugins.md §4.5).
  *
  * THE RULE. An address the viewer loads or scans (an image, a poster, a mask, a link, a QR code) comes only from the
  * author's own block: a markdown-it token, an `@kind{…}` record, an element the engine stamped. Never from slide TEXT —
@@ -9416,7 +9416,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
     guards: 3,
     guard: 'masks',
     why:
-      'The runtime\'s one address write loads OUR plugin-data script beside the runtime (a fixed first-party file, `new URL(p.file, src)`); slide text only decides WHETHER it loads, and the probe skips any `<code>` inside `[data-feybon-plugin]`, so a plugin\'s text decides nothing. The inline-pill mirror (`transformInlinePills`) skips plugin output and never dispatches an address-bearing kind. The `html` read is `rememberRawRecordSlides` keeping a VS Code record slide\'s markup as the host wrote it, to put back when the saved deck\'s records arrive late; it skips plugin subtrees (the third guard), reads no address, and writes none: every address a Marp video draws comes from a record the deck\'s MARKDOWN holds (lib/plugins/video/shared/video-marp-dom.js, spec/LPM.md §10).',
+      'The runtime\'s one address write loads OUR plugin-data script beside the runtime (a fixed first-party file, `new URL(p.file, src)`); slide text only decides WHETHER it loads, and the probe skips any `<code>` inside `[data-feybon-plugin]`, so a plugin\'s text decides nothing. The inline-pill mirror (`transformInlinePills`) skips plugin output and never dispatches an address-bearing kind. The `html` read is `rememberRawRecordSlides` keeping a VS Code record slide\'s markup as the host wrote it, to put back when the saved deck\'s records arrive late; it skips plugin subtrees (the third guard), reads no address, and writes none: every address a Marp video draws comes from a record the deck\'s MARKDOWN holds (lib/plugins/video/shared/video-marp-dom.js, spec/FPM.md §10).',
   },
   {
     file: 'lib/transformers/logo-marks.js',
@@ -9539,7 +9539,7 @@ function checkSlideTextAddressReaders(errors, sanctions = SANCTIONED_SLIDE_TEXT_
     if (!entry) {
       errors.push(
         `${rel} reads slide text and writes an address (${sig}), and is not in SANCTIONED_SLIDE_TEXT_ADDRESS_READERS ` +
-        `(spec/LPM.md §10). An address the viewer loads or scans comes only from the author's own block, never from a ` +
+        `(spec/FPM.md §10). An address the viewer loads or scans comes only from the author's own block, never from a ` +
         `plugin's output. Read the address from the markdown token or the element the engine stamped; if the file must ` +
         `read rendered text, read it through \`maskPluginSubtrees\` (HTML) or skip \`closest('[data-feybon-plugin]')\` ` +
         `(DOM), and add an entry with guard 'masks', its counts and its reason.`,
@@ -9554,7 +9554,7 @@ function checkSlideTextAddressReaders(errors, sanctions = SANCTIONED_SLIDE_TEXT_
       errors.push(
         `${rel} makes ${hit.guards} guard call(s) (maskPluginSubtrees( / closest('[data-feybon-plugin]')); ` +
         `SANCTIONED_SLIDE_TEXT_ADDRESS_READERS pins ${entry.guards ?? 0}. A REMOVED guard means a plugin's output would be read ` +
-        `as an address (spec/LPM.md §10); an added one is fine: raise the count.`,
+        `as an address (spec/FPM.md §10); an added one is fine: raise the count.`,
       );
     }
   }
@@ -11378,10 +11378,10 @@ const VETRINA_DIR = path.join(ROOT, 'docs', 'src', 'lib', 'vetrina');
 const VETRINA_ADAPTER = 'react.ts'; // the sole file allowed to import the peer framework
 const VETRINA_ADAPTER_DEPS = new Set(['react', 'react-dom']);
 // ONE sanctioned dependency for every file, by exact name: `@laticent/battuta`, the timing-track format.
-// LTT step 4 opens the gate to it (2026-09-24-feybon-timing-track.md §8 step 4), on the owner's
+// FTT step 4 opens the gate to it (2026-09-24-feybon-timing-track.md §8 step 4), on the owner's
 // Fork B ruling that a library we own, carrying the format contract, is a sanctioned dependency
-// (§9.1). It is what lets `Narrator.plan()` return the core's CaptionTrack, actions carry the LTT's
-// own `match`, and the tour recorder write an LTT. Exact match only, as Cadenza's: a subpath or a
+// (§9.1). It is what lets `Narrator.plan()` return the core's CaptionTrack, actions carry the FTT's
+// own `match`, and the tour recorder write an FTT. Exact match only, as Cadenza's: a subpath or a
 // relative `../battuta/` escape still fails.
 const VETRINA_SANCTIONED_DEP = '@laticent/battuta';
 
@@ -11409,7 +11409,7 @@ function checkVetrinaBoundary(errors, dir = VETRINA_DIR) {
       if (staysInFolder(dir, file, spec)) continue; // in-folder relative — fine
       if (spec.startsWith('node:')) continue; // node built-in — allowed (SSR-safe core)
       if (isAdapter && VETRINA_ADAPTER_DEPS.has(spec)) continue; // the sanctioned peer-dep seam
-      if (spec === VETRINA_SANCTIONED_DEP) continue; // the LTT format — its one dependency (see above)
+      if (spec === VETRINA_SANCTIONED_DEP) continue; // the FTT format — its one dependency (see above)
       if (seen.has(spec)) continue; // don't double-report a spec two patterns both matched
       seen.add(spec);
       errors.push(
@@ -11422,9 +11422,9 @@ function checkVetrinaBoundary(errors, dir = VETRINA_DIR) {
   }
 }
 
-// ── The strict package walker (Cadenza, LTT) ───────────────────────────────
+// ── The strict package walker (Cadenza, FTT) ───────────────────────────────
 // A boundary gate that only ASKS whether a specifier starts with `./` can be walked around, and the
-// LTT red team (PR #2347) walked around it seven ways: `./../cadenza/x` (starts with `./`, lands
+// FTT red team (PR #2347) walked around it seven ways: `./../cadenza/x` (starts with `./`, lands
 // outside), a `.mts` / `.cts` file the source walker never listed, a dot folder it skipped, a test
 // file re-exported from production code (tests are skipped), and an `import(\`node:fs\`)` template
 // literal no string pattern reads. So this walker RESOLVES each relative specifier and requires it to
@@ -11457,7 +11457,7 @@ function listPackageSources(dir, out = []) {
  *
  * A call is readable only when its FIRST argument is one plain string literal (a second argument —
  * import attributes — and a trailing comma are fine). What else it refuses, and what it lets pass, is
- * the #2347 checker's list (followups.d/2347-p3-ltt-gate-edge-cases.md, now closed):
+ * the #2347 checker's list (followups.d/2347-p3-ftt-gate-edge-cases.md, now closed):
  *
  *  - `require` behind a property of an object that holds Node's — `module.require(x)`,
  *    `globalThis.require(x)` — with a non-literal argument, and `import fs = require(x)` with one.
@@ -11611,7 +11611,7 @@ const CADENZA_SANCTIONED_DEP = '@laticent/battuta';
 function checkCadenzaBoundary(errors, dir = CADENZA_DIR) {
   checkStrictPackageImports(errors, dir, {
     allowNode: true, // node built-ins — allowed (SSR-safe core)
-    allowBare: new Set([CADENZA_SANCTIONED_DEP]), // the LTT format — its one dependency (see above)
+    allowBare: new Set([CADENZA_SANCTIONED_DEP]), // the FTT format — its one dependency (see above)
     describe: (rel, spec) =>
       `${rel} imports '${spec}', which escapes the Cadenza folder. The caption/timeline engine is ` +
       `spin-off-able (2026-07-07-cadenza-caption-timeline.md): every import must resolve inside ` +
@@ -12272,7 +12272,7 @@ function checkBattutaBoundary(errors, dir = BATTUTA_DIR) {
     allowNode: false,
     allowBare: new Set(),
     describe: (rel, spec) =>
-      `${rel} imports '${spec}'. Battuta, the LTT format package, imports NOTHING outside its own folder — ` +
+      `${rel} imports '${spec}'. Battuta, the FTT format package, imports NOTHING outside its own folder — ` +
       `not an npm package, not a \`node:\` built-in, not a \`../\` sibling — because every timing ` +
       `library may depend on it, so anything it imports they inherit (2026-09-24-feybon-timing-track.md §6). ` +
       `Keep the format pure data and pure functions, in docs/src/lib/battuta/.`,

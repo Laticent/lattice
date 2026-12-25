@@ -766,8 +766,8 @@ it through the carve's own spec: `pane-layout` (a ratio off the grid, a third ma
    narration. Pinned by `docs/e2e/pane-split-index.spec.ts` at 820 and 390px, on the real Studio.
    Present now steps through the pages too (PR #2420); autoplay still advances slide by slide,
    showing a split slide's first page while it reads both panes.
-9. **Authoring surfaces and the spec** — the Studio's insert menu and Compose editor, and the LFM
-   spec (`docs/src/content/docs/spec/lfm.md`) — once the syntax is no longer experimental.
+9. **Authoring surfaces and the spec** — the Studio's insert menu and Compose editor, and the FFM
+   spec (`docs/src/content/docs/spec/ffm.md`) — once the syntax is no longer experimental.
 
 ---
 

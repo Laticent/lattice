@@ -22,7 +22,7 @@ const fence = (body) => `\`\`\`gantt\n${body}\n\`\`\`\n`;
 /**
  * Slide 1 draws; slide 2 is another language; slide 3 is a `closing qr` slide, which the shipped `qr-general` pass rebuilds
  * from its bullet into a code, and the plugin draws there too, writing an attacker's address as text; slide 4 holds a raw
- * nested section, and draws. No pass reads a plugin's output as an address (spec/LPM.md §10), so the door no longer
+ * nested section, and draws. No pass reads a plugin's output as an address (spec/FPM.md §10), so the door no longer
  * shadows a slide: the code stays the author's link, and the attacker's address stays text inside the plugin's root.
  */
 export const DECK = [

@@ -51,7 +51,7 @@ function normalizeTypeahead(mode) {
 	return mode === 'all' || mode === 'off' ? mode : 'class';
 }
 
-// A plugin's fence grammar (keywords, highlighter) lives in its own `editor.mjs` (spec/LPM.md §4.11), read through
+// A plugin's fence grammar (keywords, highlighter) lives in its own `editor.mjs` (spec/FPM.md §4.11), read through
 // lib/plugins/editor-grammars.generated.mjs below.
 
 
@@ -63,7 +63,7 @@ function normalizeTypeahead(mode) {
 // markdown matches a fence's info string against these by name/alias in order,
 // so the eager entries win for the languages we care about.
 const EAGER_LANGUAGES = [
-	// Each plugin's editor grammar (its `editor.mjs`, spec/LPM.md §4.11), first, so a plugin's fence highlights as its own.
+	// Each plugin's editor grammar (its `editor.mjs`, spec/FPM.md §4.11), first, so a plugin's fence highlights as its own.
 	...EDITOR_GRAMMARS.map((g) => LanguageDescription.of({ name: g.fence, alias: [...g.alias], support: new LanguageSupport(StreamLanguage.define(g.parser)) })),
 	LanguageDescription.of({ name: 'javascript', alias: ['js', 'jsx', 'node'], support: javascript() }),
 	LanguageDescription.of({ name: 'typescript', alias: ['ts'], support: javascript({ typescript: true }) }),
@@ -478,7 +478,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	// The bundle the lint runs in, and the `off` set its boundary parser was last pointed at.
 	let authoringCore = null;
 	let offApplied = '';
-	// THE DECK'S PLUGIN ADMISSION, for the lint's own parser copy (spec/LPM.md §3.2.1). A host that
+	// THE DECK'S PLUGIN ADMISSION, for the lint's own parser copy (spec/FPM.md §3.2.1). A host that
 	// narrowed the playground's default set (`FeybonPlayground.setPluginDefaults`) renders a deck
 	// without math, so a `---` inside `$$` splits a slide there; the lint must split it the same way
 	// or its findings land on the wrong slide. The Studio does this through plugin-admission.ts;

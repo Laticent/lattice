@@ -3455,7 +3455,7 @@
   "effort": "M",
   "risk": "med",
   "agentReady": "yes",
-  "evidence": "No _cues in directives.js, lint-core.js or ltt-deck.mjs",
+  "evidence": "No _cues in directives.js, lint-core.js or ftt-deck.mjs",
   "why": "Word-anchored cues are signed off but not built."
  },
  {
@@ -3570,7 +3570,7 @@
   "why": "Delivery styles reach these components only by their words."
  },
  {
-  "id": "F2417-p5-lpm-tokens-own-declarations",
+  "id": "F2417-p5-fpm-tokens-own-declarations",
   "verdict": "KEEP",
   "dupeOf": "",
   "class": "K",
@@ -3580,7 +3580,7 @@
   "risk": "med",
   "agentReady": "yes",
   "evidence": "lib/plugins/resolve.js:306-314 tokens must equal every var() read; chart-family lists 100",
-  "why": "Spec meaning change to settle before LPM 1.0."
+  "why": "Spec meaning change to settle before FPM 1.0."
  },
  {
   "id": "F2417-p5-plugin-roadmap-phases-e-to-g",
@@ -3846,7 +3846,7 @@
   "risk": "med",
   "agentReady": "yes",
   "evidence": "Body list unchanged; due before 0.2",
-  "why": "API shape cleanups for LTT/Segno/Trama before outside callers depend on them."
+  "why": "API shape cleanups for FTT/Segno/Trama before outside callers depend on them."
  },
  {
   "id": "F2611-p1-replace-the-remaining-naive-css-comment-regexes",
@@ -4772,7 +4772,7 @@
   "why": "The notes and export flags are partly documented. The modifiers, directives and auto-split pages are still missing."
  },
  {
-  "id": "F2348-p2-lfm-spec-front-matter-stale",
+  "id": "F2348-p2-ffm-spec-front-matter-stale",
   "verdict": "CLOSE-fixed",
   "dupeOf": null,
   "class": "J",
@@ -4781,8 +4781,8 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "953301c48 (#2619): spec/LFM-1.0.md:86 lists finish: as backdrops, :417 records the ratification; spec/diagnostics.md:209 adds unknown-mode",
-  "why": "The owner ratified LFM 1.0 with the mode/finish split fixed."
+  "evidence": "953301c48 (#2619): spec/FFM-1.0.md:86 lists finish: as backdrops, :417 records the ratification; spec/diagnostics.md:209 adds unknown-mode",
+  "why": "The owner ratified FFM 1.0 with the mode/finish split fixed."
  },
  {
   "id": "F2353-p3-mark-the-html-player-decision-note-shipped",
@@ -4860,9 +4860,9 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "spec/LFM-1.1.md:9, PALETTE-1.0.md:9 and FEYBON-FILE-1.0.md:9 all read \"Draft, for the owner's sign-off\"",
+  "evidence": "spec/FFM-1.1.md:9, PALETTE-1.0.md:9 and FEYBON-FILE-1.0.md:9 all read \"Draft, for the owner's sign-off\"",
   "why": "Only the owner can ratify a public spec. The projection work is mechanical after that.",
-  "question": "Sign off LFM 1.1, THEME 1.0 and FEYBON-FILE 1.0 before or after this week's release?"
+  "question": "Sign off FFM 1.1, THEME 1.0 and FEYBON-FILE 1.0 before or after this week's release?"
  },
  {
   "id": "F2778-p1-review-three-live-decision-cards",
@@ -6693,7 +6693,7 @@
   "agentReady": "no",
   "evidence": "Follow-up says the owner must choose a pass order vs a documented shadow; lib/packages/code-door-fence.mjs claimedFences",
   "why": "A plugin API design fork, not release polish.",
-  "question": "Let the door draw @kind spans before shipped rebuild passes, or keep the shadow and document it in LPM?"
+  "question": "Let the door draw @kind spans before shipped rebuild passes, or keep the shadow and document it in FPM?"
  },
  {
   "id": "F2691-p3-architect-names-a-layout-in-code",
@@ -8052,7 +8052,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "validateTrack is now public LTT API (ltt/index.ts:18) called by ltt/validate.ts:135 (953301c48); voiceLanguageMismatch used at NarrationExportOptions.tsx:118",
+  "evidence": "validateTrack is now public FTT API (ftt/index.ts:18) called by ftt/validate.ts:135 (953301c48); voiceLanguageMismatch used at NarrationExportOptions.tsx:118",
   "why": "Both functions now have real callers."
  },
  {

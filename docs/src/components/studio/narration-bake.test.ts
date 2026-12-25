@@ -404,9 +404,9 @@ describe('bakeNarration — complete, or nothing', () => {
 		expect(bake.bytes).toBe(shippedBytes(30_000) + shippedBytes(20_000));
 	});
 
-	it('hands over the emphasis spans each slide was timed with, so the LTT hashes them', async () => {
+	it('hands over the emphasis spans each slide was timed with, so the FTT hashes them', async () => {
 		// followups 2339-p5: an emphasis-only edit must move the slide's segment hash, so the spans
-		// buildTrack was given ride with the slide's text into the LTT (lib/core/ltt-deck.mjs).
+		// buildTrack was given ride with the slide's text into the FTT (lib/core/ftt-deck.mjs).
 		const spans = [{ start: 4, end: 9, weight: 1.5 }];
 		const bake = await bakeNarration(DECK, PROJECTED, { voice: VOICE, audio: false, projectedEmphasis: [spans, undefined] });
 		expect(bake.narrated[0]?.emphasis).toEqual(spans);
@@ -430,8 +430,8 @@ describe('bakeNarration — complete, or nothing', () => {
 		expect(over.narrated[0] && 'refs' in over.narrated[0]).toBe(false);
 	});
 
-	it('hands over what the deck LTT is built from: the text, its track, and a hash per clip', async () => {
-		// LTT step 2 (lib/core/ltt-deck.mjs): per slide, the exact string Cadenza timed and the track
+	it('hands over what the deck FTT is built from: the text, its track, and a hash per clip', async () => {
+		// FTT step 2 (lib/core/ftt-deck.mjs): per slide, the exact string Cadenza timed and the track
 		// it built, index-aligned so `slides[i][j]` is `narrated[i].track.cues[j]`; per clip, a
 		// hash of the bytes that ship.
 		stored.set(keyFor(S1), 30_000);

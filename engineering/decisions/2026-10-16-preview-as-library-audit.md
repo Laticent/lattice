@@ -1222,7 +1222,7 @@ default §11n pinned.
   engine read 321,405 gzip bytes against a 321,241 ceiling (main alone: 320,970). Moved out, the same build reads
   320,999. A census test pins both producers (`test/unit/core/marp-slide-only.test.js`). Comments in fenced
   or inline code, prose comments, and front matter are untouched, and a deck with nothing to rewrite is byte-identical.
-  LFM 1.1 §2.3 now states the rule and the export obligation.
+  FFM 1.1 §2.3 now states the rule and the export obligation.
 - **What changes for a deck.** None of the 309 example and baseline decks has a plain `header:`, `footer:` or
   `paginate:` comment (§11n), so no shipped render moves. An author's deck that relied on the carry now shows the
   header on its own slide only; the changelog leads with **Breaking:**.

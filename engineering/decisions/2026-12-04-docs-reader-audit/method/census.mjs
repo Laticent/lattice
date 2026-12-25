@@ -34,7 +34,7 @@ function plan(p, f) {
   }
   if (p === '/model/form-model/') return P('Build with code', 'concept', 'Adapt: name the reader; the diagrams come before the tables');
   if (p.startsWith('/model/')) return P('Build with code', 'concept', 'Adapt: picture first, motion started by the reader, name the reader');
-  if (p === '/spec/understanding-lfm/') return P('Build with code', 'concept', 'Keep; linked from Write in Markdown');
+  if (p === '/spec/understanding-ffm/') return P('Build with code', 'concept', 'Keep; linked from Write in Markdown');
   if (p.startsWith('/spec/')) return P('Build with code', 'reference', 'Keep');
   if (f === 'components-index') return P('Look it up', 'hub', 'Adapt: a picture of each layout; enter site search');
   if (f === 'component') return P('Look it up', 'show and tell', 'Adopt the live-slide frame; enter site search');

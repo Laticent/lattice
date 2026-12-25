@@ -15,8 +15,8 @@ Segno notation is the small curly-brace syntax an author types inside other text
 is and how a reader turns it into a tree, so that any tool can read a span the way Feybon does.
 
 It covers the **syntax and its tree** only. What a value means is the host's business: whether `c4` is
-a color, whether `5` is a number, what the `~` tag draws. LFM says that for the spans it hosts
-(LFM's inline-notation section, for code spans; LFM's record section, for `@meta`).
+a color, whether `5` is a number, what the `~` tag draws. FFM says that for the spans it hosts
+(FFM's inline-notation section, for code spans; FFM's record section, for `@meta`).
 
 The notation is a 1.0 spec, so it changes only under §8: a later version MAY add to it and MUST NOT change or remove what 1.0 reads.
 
@@ -182,7 +182,7 @@ with the grammar LL(1), a reader's work grows in proportion to the span's length
 
 The notation leaves these to the host that reads a span, and a host's own spec MUST state them:
 
-- Whether a piece of text is a span at all. For inline code, LFM's inline-notation section says so.
+- Whether a piece of text is a span at all. For inline code, FFM's inline-notation section says so.
   Its rule is that a span is notation only when it opens with `{` and then neither space nor `}`,
   optionally after one tag character, and that a backslash before that opener keeps the whole span as
   code. The backslash is the host's escape: it is not part of the span this spec reads.
@@ -193,10 +193,10 @@ The notation leaves these to the host that reads a span, and a host's own spec M
   break inside a bare value stays in it (§2).
 - Forms it reads itself, outside the notation. A host MAY accept a form that this spec refuses, but only
   if it reads that form itself, and it MUST NOT hand that form to a Segno reader. For example, an `@meta` record
-  accepts `{}` as an empty record, which §5 refuses. LFM states such forms as its own.
+  accepts `{}` as an empty record, which §5 refuses. FFM states such forms as its own.
 - What each tag, word, name and value means, and which items a form accepts.
 - Which kinds a place accepts. An `@meta` record, for one, accepts only scalar fields and refuses
-  lists and nested records in them; LFM states that subset.
+  lists and nested records in them; FFM states that subset.
 
 ## 8. Versioning
 
@@ -211,7 +211,7 @@ major version of this spec, which MUST NOT ship without the owner's consent.
 name with `.` in it. A 1.x MAY admit them under the rule above, because doing so only makes a refused
 span readable.
 
-A host MAY accept only part of the notation (a **profile**). LFM's `@meta` record is one. A profile
+A host MAY accept only part of the notation (a **profile**). FFM's `@meta` record is one. A profile
 MUST read every span it hands a Segno reader exactly as this spec does. The steps and forms §7 lets a
 host state for itself are outside that rule, because the notation never reads them.
 

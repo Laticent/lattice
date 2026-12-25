@@ -1,4 +1,4 @@
-// On-demand loader for a plugin's BROWSER LIBRARY (the manifest's `assets.library`, spec/LPM.md §3.5): a script the
+// On-demand loader for a plugin's BROWSER LIBRARY (the manifest's `assets.library`, spec/FPM.md §3.5): a script the
 // build stages beside the engine as `feybon-<library>.js`, kept out of the engine bundle so a deck that does not use
 // the plugin never pays for it. The math plugin's KaTeX is one today. A classic <script>, a per-URL promise and a
 // bounded poll: the same idiom load-engine.ts's ensureEngine and ensure-plugin-data.ts use.

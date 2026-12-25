@@ -78,7 +78,7 @@ the real win, but it pointed the dependency arrow the wrong way:
 | render (syntax, fences, code) | `name`, `options`, `family`, `escape`, `escapeAttr`, `encodeConfig`, `hydrateAttrs`; built once per memoized parser, up to three frozen copies per plugin | `lib/plugins/host.js:97-107`, used at `:143`, `:176`, `:254` |
 | bake | `BAKE_SERVICES`: `pkgRoot`, `quiet`, `print`, `paletteUsesTexture`, `orientation`, `browser`, `readToken`, `scopeKey`, `paletteReader`, `fileConfine` (#2997 adds `paneOrientations`), plus `state.rebake` | `lib/plugins/host-bake.js:65` |
 | hydrate | `name`, `lib`, `draw`, `drawInto`, `decodeConfig`, `token`, `settle`; `drawInto` is the one sanctioned host-sanitized markup sink (`SANCTIONED_RUNTIME_MARKUP_SINKS`, HARD RULE #22) | `lib/plugins/host-browser.mjs:202-213` |
-| pass (`exec.hydrate: "pass"`) | `win`, `ownScript`, `fences`, `host()` | `spec/LPM.md` §4.3, `lib/plugins/mermaid/mermaid.hydrate.js:26-31` |
+| pass (`exec.hydrate: "pass"`) | `win`, `ownScript`, `fences`, `host()` | `spec/FPM.md` §4.3, `lib/plugins/mermaid/mermaid.hydrate.js:26-31` |
 
 The draw frame on `main` (`lib/packages/draw-frame-core.mjs`, the manifest `draw` section,
 `lib/plugins/mermaid/mermaid.draw-host.mjs`) and the sandbox work it belongs to
@@ -108,8 +108,8 @@ folder, comments excluded, plus every existing `ctx` member above):
 | `payload-path` | mermaid, `hydrate-script.js` (host: the `--player` and locked-figure exports, four build tools) | **`ctx`** | `ctx.payload(key)` / `ctx.vendor(lib, key)`, **keyed, not path-taking**, refusing undeclared keys as `payload-path.js` does today, so no `../` traversal. The host resolves from the plugin's install location. |
 | `fonts` | mermaid (bake) | **`ctx`** | `ctx.fonts.faces`, `ctx.fonts.faceCss(face)` on the bake point. |
 | `media` | mermaid (bake, `render-worker.js:153`) | **`ctx`** | `ctx.media.webImagePlaceholder` on the **bake** point. |
-| `diagram-theme` | mermaid (bake and hydrate) | **Mermaid** | `diagram-look` and `mermaid-theme-map` have no code importer outside Mermaid, the kit and two audit tools, so they move into the plugin. Mermaid reads tokens through the existing `readToken`/`paletteReader` (bake) and `token` (hydrate). This keeps phase D's decision (`2026-09-27-plugin-system.md:1160-1164`: palette assembly moved into the bake) and `spec/LPM.md` §4.5 ("what a plugin builds from a palette is the plugin's"). |
-| `deck-walk` | mermaid | **split** | The bake stays **whole-deck** (`bake(source, ctx) → string`, LPM §4.5); Mermaid renders the batch in one page. Slide position comes from `ctx.slideAt(offset)` → `{ index, class, band }`, replacing `slideClassSpans`/`slideClassAt`/`slideIndexAt`/`resolveDiagramBand`. `matchMermaidFences` moves into Mermaid (§2a). |
+| `diagram-theme` | mermaid (bake and hydrate) | **Mermaid** | `diagram-look` and `mermaid-theme-map` have no code importer outside Mermaid, the kit and two audit tools, so they move into the plugin. Mermaid reads tokens through the existing `readToken`/`paletteReader` (bake) and `token` (hydrate). This keeps phase D's decision (`2026-09-27-plugin-system.md:1160-1164`: palette assembly moved into the bake) and `spec/FPM.md` §4.5 ("what a plugin builds from a palette is the plugin's"). |
+| `deck-walk` | mermaid | **split** | The bake stays **whole-deck** (`bake(source, ctx) → string`, FPM §4.5); Mermaid renders the batch in one page. Slide position comes from `ctx.slideAt(offset)` → `{ index, class, band }`, replacing `slideClassSpans`/`slideClassAt`/`slideIndexAt`/`resolveDiagramBand`. `matchMermaidFences` moves into Mermaid (§2a). |
 | `slots` | avatars, checks, code, icons, pills, sparks, video | **manifest + hook** | An inline kind declares its `slot`; the host compiles it and passes parsed fields. A kind that post-processes keeps a `resolve(fields, raw, ctx)` hook: pills re-reads with an icon-only slot and checks for a quoted label (`pills.inline.js:122-178`). checks' `[x]` is a `shortcut` kind, which has no slot. The slot compiler (`segno-spec`, `segno-spec-core`) moves into `@laticent/segno`; the catalog `segno-slots.js` reads layout manifests (`segno-slots.generated.js`), so it stays in the engine. |
 | `checks` | checks | **`ctx`** | The status vocabulary (`STATUSES`, `MARKERS`, `stateClassesFor`) is the engine's: the shared kernel reads it (`lib/integrations/markdown-it/plugins.js:29`, HARD RULE #1), as do `lib/runtime/index.js:261`, `label-set-key.js:45`, `status-marks.js:21`, `chart-status.js:24` and `list-text-grammar.js:58`. On `main` it lives inside the plugin (`lib/plugins/checks/shared/registry.js`) and the kernel imports it from there (`lib/integrations/markdown-it/plugins.js:29`), an engine-into-plugin import; #2997 moves it to `lib/core/checks-registry.js`. It belongs in `lib/core/` (moved there in the PR if it starts from `main`) and reaches the checks plugin as frozen data, `ctx.vocabulary.checks`. Status marks keep working with the plugin off. Drawing a state stays the plugin's. |
 | `video-migrate` | video | **video plugin** | Moves into the plugin. The linter keeps the rule that spots the old form (HARD RULE #7); the **fix driver**, which already loads outside `lint-core` through an `import()`, asks the plugin for the rewrite through a declared `fixes` hook. That adds a contribution point; it does not make a lint rule one, so plugin-system §4.3's "never a contribution point: lint rules" still holds. |
@@ -227,7 +227,7 @@ those points, so it can change without an `api: 3`. A public member needs two us
   ships outside the engine's release.
 - **Layout.** Plugins stay in `lib/plugins/<name>/`. Shared packages go in a top-level `packages/`, with
   **every** workspace library `lib/` imports (on `main`: segno, cadenza, calco, fluido, mosaico, squadra,
-  trama, ltt), not segno alone, because the reason (the engine must not import from `docs/`) applies to all
+  trama, ftt), not segno alone, because the reason (the engine must not import from `docs/`) applies to all
   of them. Whether nested private `package.json` files under `lib/` change what the root tarball ships is
   checked with `npm pack` in the PR.
 - **What a published package carries.** `LICENSE-EXCEPTIONS` (the output exception) ships in each, and a
@@ -280,7 +280,7 @@ finding is either folded in above or listed in §7.
 | A per-call host sanitizer empties Mermaid, breaks paired tokens, changes every export's bytes; a plugin-named profile is a back door | all three | §2 `sanitize` row: host profiles by output kind, narrow-only, token-balanced, byte-identical bar |
 | KaTeX strict check falls back to a weaker sanitizer | red team | fixed in the PR (#18, on path) |
 | The note ignored the sandbox work and draw frame on `main` | checker | §1 table and the `sandbox` row |
-| `ctx.theme.diagram` reversed phase D and LPM §4.5 | checker | `diagram-theme` goes to Mermaid; rule 1 tightened |
+| `ctx.theme.diagram` reversed phase D and FPM §4.5 | checker | `diagram-theme` goes to Mermaid; rule 1 tightened |
 | §4 incomplete: missing `pass`, `draw`, `inline`, `services`, `syntax`, existing bake and hydrate members, wrong rows for `theme` and `media` | checker, red team | §4 table |
 | §2 built from a kit grep; missed checks → pills and `mermaid.bake.js:442` | red team | §2 inventory; gate text backstop |
 | Gallery gate fails open behind a nullable service | red team | fails closed (§2a) |
@@ -394,7 +394,7 @@ where the rest went:
 | 6. Structure gate | Yes, with one counted plugin exception (chart-family) and the text backstop | The exception goes with step 3's rest |
 
 **`api` stays 1.** §4 planned `KNOWN_API = [1, 2]`. The owner ruled (2026-11-02) that before GA there is
-one contract and it is version 1, so `spec/LPM.md` describes the contract as it now stands under `api: 1`.
+one contract and it is version 1, so `spec/FPM.md` describes the contract as it now stands under `api: 1`.
 
 **Q2 answered:** chart-family stays a plugin, with its kinds inside it (`2026-11-01-charts-one-plugin.md`).
 **Q1 answered:** this session took the branch over at the owner's word.
@@ -406,7 +406,7 @@ one contract and it is version 1, so `spec/LPM.md` describes the contract as it 
 - `engineering/decisions/2026-10-19-first-party-plugins-in-the-sandbox.md`
 - `engineering/decisions/2026-08-18-post-sanitize-injection-queue.md`, `2026-08-17-theme-css-is-a-preview-sink.md` (HARD RULE #22)
 - `engineering/decisions/2026-10-07-first-npm-release.md` §8
-- `spec/LPM.md` §4.3, §4.5
+- `spec/FPM.md` §4.3, §4.5
 - `followups.d/2749-p3-migrate-in-tree-plugins-to-sandbox-model.md`, `2800-p3-mermaid-bake-one-browser.md`
 - On #2997's branch only: `engineering/decisions/2026-10-11-codebase-structure.md` §5,
   `followups.d/2630-p1-plugin-api-ctx-or-kit.md` (settled by this note and deleted in #2997) and

@@ -58,9 +58,9 @@ describe('the download helper', () => {
 
 	it('arms a link the user clicks with the same named URL', () => {
 		const a = document.createElement('a');
-		armDownloadLink(a, 'tour.ltt.json', new Blob(['{}'], { type: 'application/json' }));
-		expect(a.download).toBe('tour.ltt.json');
-		expect((made[0] as File).name).toBe('tour.ltt.json');
+		armDownloadLink(a, 'tour.ftt.json', new Blob(['{}'], { type: 'application/json' }));
+		expect(a.download).toBe('tour.ftt.json');
+		expect((made[0] as File).name).toBe('tour.ftt.json');
 	});
 });
 

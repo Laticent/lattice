@@ -9,8 +9,8 @@ const path = require('node:path');
 
 const SPEC_DIR = path.join(__dirname, '../../../spec');
 
-// Not 1.0 specs: the folder's index, and LPM.md, the working draft LPM-1.0.md replaces (the owner ratified LPM 1.0, 2026-12-07).
-const NOT_A_1_0_SPEC = new Set(['README.md', 'LPM.md']);
+// Not 1.0 specs: the folder's index, and FPM.md, the working draft FPM-1.0.md replaces (the owner ratified FPM 1.0, 2026-12-07).
+const NOT_A_1_0_SPEC = new Set(['README.md', 'FPM.md']);
 
 const BOILERPLATE =
   'The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", ' +
@@ -138,7 +138,7 @@ const specs = fs
 
 describe('BCP 14: every 1.0 spec under spec/ conforms', () => {
   test('the 1.0 specs are all here', () => {
-    for (const f of ['EXTENDING-1.0.md', 'FEYBON-FILE-1.0.md', 'LFM-1.0.md', 'LTT-1.0.md', 'SEGNO-1.0.md', 'PALETTE-1.0.md', 'diagnostics.md'])
+    for (const f of ['EXTENDING-1.0.md', 'FEYBON-FILE-1.0.md', 'FFM-1.0.md', 'FTT-1.0.md', 'SEGNO-1.0.md', 'PALETTE-1.0.md', 'diagnostics.md'])
       assert.ok(specs.includes(f), `${f} is checked`);
   });
   for (const f of specs) {

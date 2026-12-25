@@ -303,7 +303,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
   the site-wide tag (the whole page cost the build 2.4 s; the head costs about 0.27 s).
 - **Added 2026-12-06 (#3848): no published page goes missing.** Search Console's 2026-11-29 export
   counted 14 URLs returning 404. They were pages the site once served: retired layouts'
-  pages (15 redirects), the old one-page layout reference, and since #3806 the `ltt` and `markup` library pages.
+  pages (15 redirects), the old one-page layout reference, and since #3806 the `ftt` and `markup` library pages.
   Google keeps asking for them, partly through the old `laticent.github.io/lattice/` URLs that GitHub
   forwards here. `MOVED_ROUTES` in `discovery.mjs` is now the one old → new map, and
   `astro.config.mjs` passes it to Astro as `redirects`. `src/lib/published-routes.txt` lists every

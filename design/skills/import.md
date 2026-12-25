@@ -343,7 +343,7 @@ four and the buddy detail.
   or PPTX carries its own source.
 - `engineering/decisions/2026-06-14-presentation-import.md` — the proposed
   (not shipped) importer for foreign decks.
-- `spec/LFM-1.0.md` §2 and §6 — slide separators, front matter, and the Marp
+- `spec/FFM-1.0.md` §2 and §6 — slide separators, front matter, and the Marp
   relationship.
 <!-- /repo-only -->
 - `feybon layouts docs registers` § The `split:` front-matter divider.

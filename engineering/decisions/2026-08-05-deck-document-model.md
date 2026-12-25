@@ -35,7 +35,7 @@ companion:
   - ./2026-08-03-authoring-vocabulary-audit.md
   - ./2026-07-29-front-matter-lossless-writers.md
   - ./2026-08-02-slide-class-taxonomy.md
-  - ./2026-06-13-lfm-standard.md
+  - ./2026-06-13-ffm-standard.md
   - ./2026-08-05-deck-class-register-boundary.md
   - ./2026-08-05-one-class-directive-reader.md
   - ./2026-08-05-slide-boundary-reconciliation.md

@@ -43,7 +43,7 @@ summary: >
 | #2288 state-chart narration reads its metadata tokens al | fixed | 4ce0d29 (#2424): chart-narration.js:1968 'THE LIST IS SPOKEN, NEVER FLATTENED'; status words go |
 | #2349 handoff(chart): one style-delivery spine — engine- | fixed | fb9e3c5 (#2366) 'one style-delivery spine'; engineering/decisions/2026-09-24-one-style-delivery |
 | #2401 Handoff: graph charts after #2385 — shared library | fixed | 4ce0d29 (#2424) state chart v2 on Trama; 2026-09-27-trama-graph-chart-library.md status: shippe |
-| #287 refactor(engine): LPM Phase 1 — manifest `render`  | fixed | 71c6824 (#1984) manifest-driven dispatch; 28 chart manifests carry render; chart-family.dispatc |
+| #287 refactor(engine): FPM Phase 1 — manifest `render`  | fixed | 71c6824 (#1984) manifest-driven dispatch; 28 chart manifests carry render; chart-family.dispatc |
 | #1406 A relative `logo:` resolves against the OUTPUT dir | fixed | ff03320 (#2748): feybon.js:2260 deckBaseUrl passed as baseUrl; deck-logo parity test asserts t |
 | #1558 export player: a pinch turns the slide, and the de | dupe | Item 1 shipped 00a391d (#1580); its own done-when says items 2-3 are tracked in #1578 |
 | #1602 export(player): the no-JS floor's ladder is width- | fixed | c924ae4 (#2494); 2026-09-29-player-no-js-controls.md:9,49-52 'closes #1602', fit takes min of w |
@@ -106,7 +106,7 @@ summary: >
 - `2361-p3-lint-quadratic-quoted-comments` — fixed: Measured on ca84df8: lint-deck on 0/1000/4000 lines of "> <!--" = 319/384/392 ms (linear)
 - `2371-p1-guide-kernel-into-the-exported-player` — fixed: a203d69 (#2436) Guide in narrated exports; guide-player-bundle.generated.mjs built from present
 - `2744-p3-panes-through-template` — obsolete: Own 2026-10-19 update: 67/79 manifests already declare pane floors; 2779-p1 (shape sizing) is g
-- `2348-p2-lfm-spec-front-matter-stale` — fixed: 953301c48 (#2619): spec/LFM-1.0.md:86 lists finish: as backdrops, :417 records the ratification
+- `2348-p2-ffm-spec-front-matter-stale` — fixed: 953301c48 (#2619): spec/FFM-1.0.md:86 lists finish: as backdrops, :417 records the ratification
 - `2360-p3-publish-workspace-libraries` — dupe(of F2595-p2-bootstrap-publish-1-0-0): Owner ruling 2026-10-07: publish all nine (first-npm-release.md §5); docs/src/lib/*/package.jso
 - `2415-p2-hook-test-clobbers-worktree-index` — fixed: a203d698b: check-lint-coverage.test.js:19-32 and staged-pdf-glob.test.js:20-28 delete every GIT
 - `2422-p4-bracket-list-linear-arm-single-sample` — fixed: a203d698b: test/unit/core/bracket-list.test.js now counts charCodeAt reads ("COUNTED, NOT TIMED
@@ -117,7 +117,7 @@ summary: >
 - `2317-p2-preexisting-golden-drift` — obsolete: c05de6f6e (#2614) nightly bless re-blesses every drifted golden; later blesses 99b9c540c (#2598
 - `2422-p3-flowchart-worker-burst-arm-flaky` — fixed: 4ce0d2985 (#2424): test/unit/components/flowchart.test.js:218-228 settle now waits on answered=
 - `2538-p2-goldens-drift-on-main` — obsolete: c05de6f6e (#2614): goldens are nightly-bot-blessed; decision 2026-10-06-goldens-bot-blessed.md;
-- `2243-p4-give-validatetrack-and-voicelanguagemismatch-callers-or-delete` — obsolete: validateTrack is now public LTT API (ltt/index.ts:18) called by ltt/validate.ts:135 (953301c48)
+- `2243-p4-give-validatetrack-and-voicelanguagemismatch-callers-or-delete` — obsolete: validateTrack is now public FTT API (ftt/index.ts:18) called by ftt/validate.ts:135 (953301c48)
 - `2289-p2-the-language-chip-s-popover-strands-when` — fixed: a9afc01fb (#2324): compose-fenced-code.spec.ts:331 "chip picker rides its block when the editor
 - `2289-p3-a-fence-comes-back-as-once-its` — fixed: a9afc01fb keeps a fence marker; fence-round-trip.test.ts:97-103 asserts tilde round trip
 - `2324-p2-astro-dev-cannot-load-compose` — fixed: cb32dbf21: fence-catalog.ts:2-4 default-imports the CJS kernel and destructures SCRIPT_TAGS
@@ -368,7 +368,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 | `2473-p3-retire-the-experimental-pane-syntax` | P2 | S | yes | After the next release, retire the `panes:` / `pane:` alias, or keep it with a reason — Waits on this week's release; then retire or keep with a reason. |
 | `2748-p3-mermaid-theme-css-keeps-file-urls` | P2 | S | yes | A Mermaid diagram's author `themeCSS` can leave `file:` URLs in the exported SVG — Exported HTML carries author file: URLs that load on the reader machine. |
 | `2376-p2-list-code-pane-budgets-over-ceiling` | P2 | S | yes | list and code declare pane budgets above what the calibration measures — Pane lint stays quiet on list panes that clip. |
-| `2612-p2-ratify-and-publish-draft-specs` | P2 | S | yes | The owner signs off LFM 1.1, the palette contract and the .feybon file, then they go on the site — Only the owner can ratify a public spec. The projection work is mechanical after that. |
+| `2612-p2-ratify-and-publish-draft-specs` | P2 | S | yes | The owner signs off FFM 1.1, the palette contract and the .feybon file, then they go on the site — Only the owner can ratify a public spec. The projection work is mechanical after that. |
 | #1767 | P2 | S | yes | golden-diff drops its montage artifact on large diffs, and blames a missing ImageMagick that is — Still live. The message misleads triage on a large diff. |
 | `2447-p2-ship-the-cli-skill-in-the-claude-code-plugin` | P2 | S | yes | Ship the CLI skill in the kit's Claude Code plugin — Still missing. A small build-output addition. |
 | #1503 | P2 | S | yes | narration: finish the encoder integration — Gemini encodes on the main thread, clips gain untri — The LAME license notice ships unlinked; cheap to fix before a public release. |
@@ -417,7 +417,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 - #2791 (P2) — Read the latest firing: close by hand if no tier is past its band, else hand the tier to F2868?
 - `2404-p2-pdf-parity-sweep-ci-job` (P2) — Run the PDF writer parity sweep as a nightly job, a path-filtered PR job on lib/core/pdf-compos
 - `2355-p3-status-green-shared-by-three-words` (P2) — Does live take info family-wide (recommended), and does done get its own tone?
-- `2612-p2-ratify-and-publish-draft-specs` (P2) — Sign off LFM 1.1, THEME 1.0 and FEYBON-FILE 1.0 before or after this week's release?
+- `2612-p2-ratify-and-publish-draft-specs` (P2) — Sign off FFM 1.1, THEME 1.0 and FEYBON-FILE 1.0 before or after this week's release?
 - #1928 (P2) — Keep CodeQL advisory for this release, or test on one low-stakes PR whether it reports on merge
 - #1931 (P2) — Can you confirm CLOUDFLARE_API_TOKEN and OPEN_ROUTER_KEY are set on Laticent/lattice, and appro
 - #2604 (P2) — Which TURN default (relay or none) for Live calls, given same-hotel-wifi devices cannot connect

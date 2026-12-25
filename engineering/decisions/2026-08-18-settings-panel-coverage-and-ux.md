@@ -64,7 +64,7 @@ editor autocomplete only · **—** = no control anywhere.
 
 | Key | Reader | S | P | Note |
 |---|---|:-:|:-:|---|
-| `title:` | `studio-store.ts:157` (app metadata, not LFM) | ✓ | — | "Deck name" |
+| `title:` | `studio-store.ts:157` (app metadata, not FFM) | ✓ | — | "Deck name" |
 | `theme:` | `lib/core/resolve-palette.js` | ✓ | ✓* | *P omitted it by profile — superseded, see below |
 | `lang:` | `lib/engine/directives.js` | ✓ | ✓ | |
 | `size:` | `lib/engine/directives.js` | ✓ | ✓ | |

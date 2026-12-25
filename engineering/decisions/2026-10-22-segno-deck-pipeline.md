@@ -47,9 +47,9 @@ and `examples/card-tags.md` (3 KB). P0 committed this as `npm run parser:bakeoff
 | Has that cost correctness? | Repeatedly. The headers of `slide-split.js`, `slide-boundaries.mjs`, `section-source-split.js` and `boundary-parser.mjs` each record a bug where one reader disagreed with the engine about where a slide starts (`***`, setext underlines, `---` in fences, empty sections). |
 | What does Segno's generated parser look like to a pipeline? | `parse(input, rule)` over a whole string, state at module scope, the tree written into one module-level `Int32Array` that the next call overwrites (lib/core/list-text.generated.js:658, docs/src/lib/segno/codegen.ts:397). Tokenizer speed on whole CSS/HTML/Markdown files: 150-210 MB/s in V8, faster in WebKit (2026-09-28 note, § Generated-parser speed). |
 
-**Three editing layers, three Markdown parsers.** The owner's stack is LFM at the foundation,
+**Three editing layers, three Markdown parsers.** The owner's stack is FFM at the foundation,
 with three layers on it: CodeMirror edits the source, ProseMirror (Compose) is the hybrid text and
-visual editor, and the engine renders. Today each reads LFM with its own parser and its own
+visual editor, and the engine renders. Today each reads FFM with its own parser and its own
 settings:
 
 | Layer | Parser | Settings |
@@ -254,13 +254,13 @@ the leaves in between. A keystroke in a 124-slide deck re-reads one slide.
 
 - **CodeMirror: incremental, with every position.** Highlighting, folding and lint need a tree
   updated per keystroke. The model feeds CodeMirror through an adapter from the tape to a Lezer
-  tree, so the source editor reads LFM the way the renderer does instead of with its own grammar.
+  tree, so the source editor reads FFM the way the renderer does instead of with its own grammar.
 - **Compose: lossless.** A visual edit must re-emit the author's spelling everywhere it did not
   touch: list markers, spacing, table pipes. The model keeps concrete syntax (the characters as
   typed), not only meaning, so Compose builds its document from the model and serializes back
   without reformatting the deck.
 - **All three: one coordinate system.** A cursor in the source, a selection in Compose and a click
-  on the rendered slide name the same range of LFM text. Every node on the tape already carries
+  on the rendered slide name the same range of FFM text. Every node on the tape already carries
   `from` and `to`, so the three sync through the model.
 
 ## What Segno has to gain
@@ -314,7 +314,7 @@ Each phase ships on its own and is worth having if the next never comes.
 | **P2. S0 + S1, CommonMark** | `deckModel(source)`: slides, boundaries, front matter, directive and fence ranges, leaf ranges, incremental re-parse | `slide-boundaries.mjs`, `boundary-parser.mjs`, `section-source-split.js` (`split-slides.js` had no caller and was deleted by #2923), and the Studio deck outline's markdown-it boundary reader (`docs/src/lib/deck-outline/deck-outline.ts`, through `boundary-parser.mjs`) |
 | **P3. S3 islands** | The directive grammar for HTML comments; inline code, fence records and chart rows read through the model | `lib/engine/directives.js`'s regexes, lint-core's own scanners, `mermaid-fences.js` |
 | **P4. S2, CommonMark** | Inline structure to spec | Compose's and the narrator's inline needs; a later token adapter that lets markdown-it render from the model |
-| **P4b. The editors on the model** | CodeMirror's tree from the tape; Compose's document built from the model and serialized losslessly | `@codemirror/lang-markdown`'s grammar and Compose's own markdown-it, so all three layers read LFM one way |
+| **P4b. The editors on the model** | CodeMirror's tree from the tape; Compose's document built from the model and serialized losslessly | `@codemirror/lang-markdown`'s grammar and Compose's own markdown-it, so all three layers read FFM one way |
 | **P5. CSS dialect** | One CSS tokenizer on the spine, as an island and as a whole stylesheet: `lib/core/remote-ref.js`'s `cssRefSpans` (#2871) is its first reader | Every hand-written CSS scan in `lib/`, one at a time, each held to the browser |
 | **P6. Djot** | Djot's S1 and S2, sharing S0 and S3 | Djot authoring, if chosen (2026-10-19 conformance probe) |
 | **P7. Render from the model** | A renderer that reads the document model; markdown-it removed | The dependency the owner cannot rely on long term. Held to byte-identical HTML on the corpus against today's renderer before the switch |
@@ -331,7 +331,7 @@ sibling package. The options as they were put follow.
 **Set by the owner on 2026-10-25:** the end state is P7, rendering without markdown-it; the
 priority order is shared parse, then consistency, then speed; CSS and Feybon's own semantics are
 dialects of the same spine. D1 stands as the first milestone, now on the way to P7 rather than
-the destination. "LFM" in the owner's list is Feybon-flavored Markdown: Markdown plus Feybon's
+the destination. "FFM" in the owner's list is Feybon-flavored Markdown: Markdown plus Feybon's
 own semantics, which is what P2-P4 parse. The owner would rather Feybon's semantics did not live
 inside Markdown at all; Djot (P6) is the candidate, because John MacFarlane, who wrote the
 CommonMark spec, designed it so that every input has one reading.

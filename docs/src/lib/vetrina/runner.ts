@@ -61,7 +61,7 @@ export interface RunContext<A> {
 	/** The run's duration model (./pacing) — where a beat's reading dwell and settle come from
 	 *  when the narrator supplies no measurement. */
 	pacing: Pacing;
-	/** OPTIONAL: the recorder writing this run down as a seekable LTT (./recorder). */
+	/** OPTIONAL: the recorder writing this run down as a seekable FTT (./recorder). */
 	recorder?: TourRecorder;
 }
 
@@ -93,8 +93,8 @@ export interface RunOptions<A> {
 	 *  lives outside the library, because these two are separately spin-off-able and the boundary
 	 *  gate is what keeps them that way. */
 	narrate?: Narrator;
-	/** OPTIONAL: record this run as a seekable LTT (./recorder, LTT step 4). The storyboard feeds
-	 *  it; the host reads `recorder.ltt(steps)` once the run ends. */
+	/** OPTIONAL: record this run as a seekable FTT (./recorder, FTT step 4). The storyboard feeds
+	 *  it; the host reads `recorder.ftt(steps)` once the run ends. */
 	record?: TourRecorder;
 	/** Called AFTER teardown (I7) - the host restores whatever it wants. */
 	onStop?: (reason: StopReason) => void;

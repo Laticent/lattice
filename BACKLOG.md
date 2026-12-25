@@ -352,7 +352,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 ## Ready (15)
 
 - [#1437](https://github.com/Laticent/lattice/issues/1437) Configure Release Pipeline — critical · infra
-- [#287](https://github.com/Laticent/lattice/issues/287) refactor(engine): LPM Phase 1 — manifest `render` block + `transformSection` adapter; migrate the chart kernels — high · engine
+- [#287](https://github.com/Laticent/lattice/issues/287) refactor(engine): FPM Phase 1 — manifest `render` block + `transformSection` adapter; migrate the chart kernels — high · engine
 - [#506](https://github.com/Laticent/lattice/issues/506) feat(runtime): live structural auto-split — the split as a preprocessor on every preview surface — high · engine
 - [#667](https://github.com/Laticent/lattice/issues/667) Verify + fix debug-overlay touch reveal on real iOS Safari (PR #658) — high · website
 - [#1605](https://github.com/Laticent/lattice/issues/1605) quadrant: one crowded slide sets the label size for every slide — and a name that doesn't fit is silently deleted — high · chart

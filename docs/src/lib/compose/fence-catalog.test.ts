@@ -28,7 +28,7 @@ describe('the Feybon group', () => {
 		}
 	});
 
-	it('covers every fence the LFM grammar registry declares', () => {
+	it('covers every fence the FFM grammar registry declares', () => {
 		// The direction that matters: a fourth engine fence cannot ship without the
 		// picker learning it. The reverse holds too since `anima` joined the registry —
 		// the body pin below asserts the two sets are equal.
@@ -62,7 +62,7 @@ describe('the Feybon group', () => {
 		expect(highlightLanguageFor('')).toBe('');
 	});
 
-	it('agrees with the LFM grammar registry about each fence body', () => {
+	it('agrees with the FFM grammar registry about each fence body', () => {
 		const grammarPath = path.resolve(__dirname, '../../../../dist/docs/grammar.json');
 		if (!fs.existsSync(grammarPath)) return;
 		const grammar = JSON.parse(fs.readFileSync(grammarPath, 'utf8')) as { fences?: Record<string, { body?: string }> };

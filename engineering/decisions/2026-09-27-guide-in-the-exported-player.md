@@ -77,7 +77,7 @@ hover hand-off stay in Present, because the player has none of them.
 that import to `lib/core/chart-values.js`, the dependency-free module the generated core itself
 inlines, so the function is the same and the bundle is 85 KB instead of 204 KB.
 
-**Sources, not dists.** Vetrina, Cadenza and `@laticent/ltt` resolve to their TypeScript sources in
+**Sources, not dists.** Vetrina, Cadenza and `@laticent/ftt` resolve to their TypeScript sources in
 this build, not to the `dist/` folders the docs site uses. `tools/build.js` builds those dists in
 the background, and this step runs ahead of the emulator, which inlines its output through
 `player-core.mjs`; reading a dist would race the process writing it.
@@ -173,7 +173,7 @@ the same position the Anima bundle is in.
 **The inversion pass**: the capture defect above (it found it first); the `delivery:` condition put
 to the owner as a fork (answered 2026-09-28: an export option, on by default, §4), with `--narrate`
 now saying whether the Guide is on;
-the stale lines in `base.registers.docs.md` and `ltt.md` corrected; one `guideStageTheme()` for
+the stale lines in `base.registers.docs.md` and `ftt.md` corrected; one `guideStageTheme()` for
 Present and the player; and the parity measurement in §5.
 
 **Not verified.** Safari and iOS playback of the export's Guide; PowerPoint and Keynote playback of

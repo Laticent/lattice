@@ -120,19 +120,19 @@ front of the human, and **signed off** (2026-07-29) before merge — the QUALITY
 makes it a hard stop, and the artifacts (both revisions, light and dark) were shown
 rather than described.
 
-### Why the LFM spec is not amended
+### Why the FFM spec is not amended
 
-Spec §2.3 states that `finish:` and `logo:` are "the complete LFM-added front-matter
+Spec §2.3 states that `finish:` and `logo:` are "the complete FFM-added front-matter
 surface in 1.0". That claim is left standing, deliberately: `title:` is **application**
 metadata, not a language extension. The engine renders nothing from it — it is not a
-`KNOWN_DIRECTIVE`, it produces no `<section>` attribute, and a third-party LFM
+`KNOWN_DIRECTIVE`, it produces no `<section>` attribute, and a third-party FFM
 implementer can ignore it entirely and still render a Feybon deck correctly. What
 consumes it is the Studio (deck naming) and the export wrapper (filename, HTML
 `<title>`), which are product surfaces rather than the document language. Amending a
 versioned, CC-BY-published spec is a governance act with its own process (§10), and
 spending it on a key the renderer ignores would widen the standard for no
 implementer's benefit. §2.3 carries a one-line note that app-level metadata keys
-exist outside the LFM surface, so the completeness claim cannot be read as "no other
+exist outside the FFM surface, so the completeness claim cannot be read as "no other
 key may appear in a Feybon deck's front matter."
 
 ## What the adversarial pass changed (HARD RULE #25)

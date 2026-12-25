@@ -52,7 +52,7 @@ second kind of note. This doc decides what a comment *is* in Feybon.
 ## The decision (short version)
 
 1. **Comments are a web-app (Studio) feature.** They are authored, shown, and
-   resolved in the app — not a Markdown/LFM construct and not something a
+   resolved in the app — not a Markdown/FFM construct and not something a
    presenter reads aloud.
 2. **The comments' home is the `.feybon` zip** — specifically the **document
    manifest** (see [`2026-06-16-feybon-export-format.md`](./2026-06-16-feybon-export-format.md)
@@ -96,7 +96,7 @@ presenter teleprompter or in a screen-reader's description).
 
 | Channel | Audience | Where it lives | Travels to… |
 |---|---|---|---|
-| **Speaker note** | the presenter | a slide's HTML comment (LFM); `lib/authoring/notes-core.js` is the boundary | PDF annotation, **PPTX notes** (shipped, #741), Present teleprompter, HTML sidecar |
+| **Speaker note** | the presenter | a slide's HTML comment (FFM); `lib/authoring/notes-core.js` is the boundary | PDF annotation, **PPTX notes** (shipped, #741), Present teleprompter, HTML sidecar |
 | **Accessibility description / alt-text** | the reader / assistive tech | *(proposed, separate — not this doc)* | exported into PPTX `descr`, tagged-PDF `/Alt`, HTML `aria` |
 | **Comment** *(this doc)* | the author / reviewer / collaborator | the **`.feybon` manifest** (app state), never the Markdown | the **`.feybon` file** + the app always; **PDF only if opted in at export** (sticky notes) |
 
@@ -157,7 +157,7 @@ pointers) must pressure-test `comments` when it lands:
 ```jsonc
 {
   "format": "1.0",
-  "source": "<base64 LFM>",       // the deck — the source of truth, unchanged
+  "source": "<base64 FFM>",       // the deck — the source of truth, unchanged
   "notes":  true,
   "comments": [                   // NEW — review layer, never in `source`
     {

@@ -21,11 +21,11 @@ const SITES = [
 	'docs/src/lib/cadenza/track.ts',
 	'docs/src/components/studio/read-aloud.ts',
 	'docs/src/components/studio/narration-bake.ts',
-	// The deck LTT producer: the breath after a slide's LAST cue (`tail`), which the track cannot
-	// carry because it ends at that cue's end (spec/LTT-1.0.md §Segments).
-	'lib/core/ltt-deck.mjs',
+	// The deck FTT producer: the breath after a slide's LAST cue (`tail`), which the track cannot
+	// carry because it ends at that cue's end (spec/FTT-1.0.md §Segments).
+	'lib/core/ftt-deck.mjs',
 	// The Battuta library page's demo (docs/src/pages/libraries/battuta/), which builds the same tail as
-	// ltt-deck.mjs so the file it shows is the file Feybon's export would write.
+	// ftt-deck.mjs so the file it shows is the file Feybon's export would write.
 	'docs/src/lib/battuta-demo.ts',
 ];
 

@@ -1923,7 +1923,7 @@ describe('check-ownership', () => {
         if (/\.test\.[tj]s$/.test(file)) continue;
         if (path.basename(file) === 'react.ts') continue; // the sanctioned peer-dep adapter
         for (const spec of scan(fs.readFileSync(file, 'utf8'))) {
-          assert.ok(spec.startsWith('./') || spec.startsWith('node:') || spec === '@laticent/battuta', `${path.relative(VETRINA_DIR, file)} imports '${spec}' — must be in-folder, or the LTT format by exact name`);
+          assert.ok(spec.startsWith('./') || spec.startsWith('node:') || spec === '@laticent/battuta', `${path.relative(VETRINA_DIR, file)} imports '${spec}' — must be in-folder, or the FTT format by exact name`);
         }
       }
     });
@@ -1935,7 +1935,7 @@ describe('check-ownership', () => {
       assert.ok('./stage'.startsWith('./'), 'the in-folder import passes');
     });
 
-    test('the LTT format is admitted by its exact name only (LTT step 4)', () => {
+    test('the FTT format is admitted by its exact name only (FTT step 4)', () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vetrina-gate-'));
       try {
         const gate = (src) => {
@@ -2002,12 +2002,12 @@ describe('check-ownership', () => {
     }
   });
 
-  // The LTT format package imports nothing, and Cadenza's one sanctioned dependency is that
+  // The FTT format package imports nothing, and Cadenza's one sanctioned dependency is that
   // package by exact name (engineering/decisions/2026-09-24-feybon-timing-track.md §6).
-  describe('LTT boundary gate + Cadenza\'s one sanctioned dependency', () => {
+  describe('FTT boundary gate + Cadenza\'s one sanctioned dependency', () => {
     /** Run `gate` over a scratch folder holding one source file (or several: `{ 'a/b.ts': src }`). */
     const run = (gate, src) => {
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ltt-gate-'));
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ftt-gate-'));
       try {
         const files = typeof src === 'string' ? { 'x.ts': src } : src;
         for (const [name, body] of Object.entries(files)) {
@@ -2029,7 +2029,7 @@ describe('check-ownership', () => {
       assert.deepEqual(errors, [], errors.join('\n'));
     });
 
-    test('LTT admits an in-folder import and nothing else — not even node:', () => {
+    test('FTT admits an in-folder import and nothing else — not even node:', () => {
       assert.deepEqual(run(checkBattutaBoundary, "import { validateTrack } from './track';"), []);
       for (const src of [
         "import { createHash } from 'node:crypto';",
@@ -2043,7 +2043,7 @@ describe('check-ownership', () => {
     });
 
     // The red team's evasions (PR #2347): each passed the old `startsWith('./')` gate with 0 errors.
-    test('LTT catches every evasion the red team found', () => {
+    test('FTT catches every evasion the red team found', () => {
       const evasions = {
         'a ./ specifier that climbs out': { 'x.ts': "export * from './../cadenza/index';" },
         'an .mts file': { 'helper.mts': "import x from 'lodash-es';" },
@@ -2065,7 +2065,7 @@ describe('check-ownership', () => {
       }
     });
 
-    test('LTT does not flag valid code that merely looks like a call', () => {
+    test('FTT does not flag valid code that merely looks like a call', () => {
       for (const src of [
         "const m = await import(\n\t'./x.js'\n);", // a formatter-wrapped dynamic import
         "const m = await import ( './x.js' );",
@@ -2081,9 +2081,9 @@ describe('check-ownership', () => {
       }
     });
 
-    // The fourth checker pass (PR #2347), followups.d/2347-p3-ltt-gate-edge-cases.md. Each case
+    // The fourth checker pass (PR #2347), followups.d/2347-p3-ftt-gate-edge-cases.md. Each case
     // below passed (a, c, g) or failed (b) the gate before the fix.
-    test('LTT catches a module load behind a property, eval / new Function, and a non-literal import-equals (a, c)', () => {
+    test('FTT catches a module load behind a property, eval / new Function, and a non-literal import-equals (a, c)', () => {
       for (const src of [
         'const m = module.require(spec);',
         'const m = globalThis.require(spec);',
@@ -2102,7 +2102,7 @@ describe('check-ownership', () => {
       }
     });
 
-    test('LTT does not count a use of require that loads nothing (b)', () => {
+    test('FTT does not count a use of require that loads nothing (b)', () => {
       for (const src of [
         "const hasRequire = typeof require === 'function';",
         'type R = typeof require;',
@@ -2157,7 +2157,7 @@ describe('check-ownership', () => {
       for (const src of [
         "import { x } from '@laticent/battuta/validate';",
         "import { x } from '../battuta/validate';",
-        "import { validateLtt } from './../battuta/validate';",
+        "import { validateFtt } from './../battuta/validate';",
         "import { x } from '@laticent/suono';",
       ]) {
         assert.equal(run(checkCadenzaBoundary, src).length, 1, `not caught: ${src}`);

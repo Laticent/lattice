@@ -75,7 +75,7 @@ const ROUTES = [
 	'/trust/accessibility/',
 	'/guides/authoring/',
 	'/model/concepts/',
-	'/spec/lfm/',
+	'/spec/ffm/',
 	'/story/',
 	'/playground/',
 	'/studio/',

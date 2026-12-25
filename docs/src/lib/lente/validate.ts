@@ -107,7 +107,7 @@ export function rebaseLensTags(slides: string[], reg: LensRegistry, lensId: stri
 	const lens = reg.lenses.find((l) => l.id === lensId);
 	if (from === to || !lens) return [...slides]; // unknown lens id => nothing to rebase
 	// Membership under the OLD base is the read path's own answer (memberOf), so a slide that names the lens both ways
-	// stays out after the flip, as it was before it (LFM-1.0 §6.1): one rule, not a second copy that can drift.
+	// stays out after the flip, as it was before it (FFM-1.0 §6.1): one rule, not a second copy that can drift.
 	const old = { ...lens, base: from };
 	return (Array.isArray(slides) ? slides : []).map((slide) => applyTag(slide, lensId, memberOf(slide, old), to));
 }

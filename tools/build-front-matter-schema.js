@@ -36,13 +36,13 @@ const OPEN_VALUES = new Set(['palette', 'finish']);
 const KINDS = new Set(['register', 'axis', 'flag', 'text', 'number', 'path', 'css', 'list', 'map', 'directive', 'marp']);
 
 /**
- * The LFM 1.0 part (spec/LFM-1.0.md §1) each key belongs to, published as `x-feybon-profile` so a reader that
+ * The FFM 1.0 part (spec/FFM-1.0.md §1) each key belongs to, published as `x-feybon-profile` so a reader that
  * implements only some parts knows which keys are its business. Core keys change how a deck is read; Lens and Timing
  * keys belong to those profiles; `application` keys are a host's own (the Studio, the Coach, Marp metadata), which a
  * conforming renderer ignores. Every other key is Presentation.
  */
 const PROFILE_BY_KEY = {
-  lfm: 'core', split: 'core', lang: 'core', 'inline-code': 'notation',
+  ffm: 'core', split: 'core', lang: 'core', 'inline-code': 'notation',
   lenses: 'lens', 'lens-default': 'lens', 'lens-defaults': 'lens',
   pace: 'timing', delivery: 'timing', greeting: 'timing', closing: 'timing', terms: 'timing', track: 'timing',
   title: 'application', 'ai-lang': 'application', profile: 'application', validate: 'application', description: 'application', author: 'application', keywords: 'application', url: 'application', image: 'application',
@@ -65,7 +65,7 @@ function propertyFor(row, lists) {
     case 'register':
       if (!names?.length) throw new Error(`${row.key}: a register with no value list`);
       if (OPEN_VALUES.has(row.key)) return { ...base, type: 'string', pattern: '^[A-Za-z0-9_-]+$', examples: [...names] };
-      // A register matches without regard to case (LFM 1.0 §4.2) — except `size:`, whose reader
+      // A register matches without regard to case (FFM 1.0 §4.2) — except `size:`, whose reader
       // is case-sensitive. An enum is exact, so the lower-case spellings are the ones offered.
       return { ...base, enum: row.key === 'size' ? [...names] : [...new Set(names.map((n) => String(n).toLowerCase()))] };
     case 'axis': {
@@ -97,26 +97,26 @@ function propertyFor(row, lists) {
 const REGISTRY_VERSION = '1.0';
 
 /**
- * Record fields that are not front-matter keys (LFM 1.0 §2.3): the slide's own settings. The rest of a record's fields
+ * Record fields that are not front-matter keys (FFM 1.0 §2.3): the slide's own settings. The rest of a record's fields
  * share their name with a front-matter key, which `properties` lists. A record writes a key in kebab case
  * (`focus-steps`, `background-image`).
  */
 const RECORD_ONLY_FIELDS = Object.freeze({
-  layout: 'The layout the slide uses (LFM §4.1).',
+  layout: 'The layout the slide uses (FFM §4.1).',
   class: 'The modifier tokens after the layout.',
   variant: 'A layout variant, written as a class word.',
   universal: 'A base modifier, written as a class word.',
   modifiers: 'Modifier tokens, written as class words.',
   carry: 'The record runs on to every later slide, as a front-matter key would from that slide on.',
   hide: 'The slide is left out of the rendered deck.',
-  lens: 'The reader lenses the slide is in or out of (LFM §6.1).',
+  lens: 'The reader lenses the slide is in or out of (FFM §6.1).',
   pane: 'The layout a pane of a `columns` or `rows` slide uses.',
   panes: 'The ratio of a `columns` or `rows` slide\'s panes.',
   'focus-steps': 'The focus walk the slide steps through.',
 });
 
 /**
- * THE NAME GATE (LFM 1.0 §2.3): a bare record word that names a layout IS the layout (`@meta{title}` is
+ * THE NAME GATE (FFM 1.0 §2.3): a bare record word that names a layout IS the layout (`@meta{title}` is
  * `@meta{layout=title}`), so a layout name and a field name may not be one word: `@meta{x}` could not say which it
  * means. Every name a record can hold as a field or a flag is checked against every layout in the stage catalog; the
  * eight front-matter keys that predate the rule (lib/core/layout-names.mjs `GRANDFATHERED_FIELD_CLASHES`) stay, and
@@ -139,7 +139,7 @@ function checkLayoutFieldNames(frontMatterKeys) {
   const added = clashes.filter((n) => !grandfathered.has(n));
   const gone = [...grandfathered].filter((n) => !clashes.includes(n));
   if (added.length) {
-    throw new Error(`a layout and a record field share a name: ${added.map((n) => `\`${n}\``).join(', ')}. A bare record word names a layout (LFM §2.3), so rename the layout or the field.`);
+    throw new Error(`a layout and a record field share a name: ${added.map((n) => `\`${n}\``).join(', ')}. A bare record word names a layout (FFM §2.3), so rename the layout or the field.`);
   }
   if (gone.length) {
     throw new Error(`${gone.map((n) => `\`${n}\``).join(', ')} no longer clashes: remove it from GRANDFATHERED_FIELD_CLASHES in lib/core/layout-names.mjs.`);

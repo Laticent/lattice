@@ -82,7 +82,7 @@ There is a 200-entry in-memory FIFO plus Suono's own 200, and an IndexedDB LRU w
 **The player** never synthesizes. It plays `data:` clips through one hidden `<audio>` element
 (`lib/export/player-core.mjs:2230`), and its CSP allows `media-src data:` only
 (`lib/export/player-seal.mjs:41-55`). Two pieces of code are shared with the Studio: the timing
-kernels (`@laticent/ltt`, `@laticent/cadenza`) and `lib/core/narration-encode.mjs` /
+kernels (`@laticent/ftt`, `@laticent/cadenza`) and `lib/core/narration-encode.mjs` /
 `speech-pcm.mjs`. Playback itself exists twice: Suono's `AudioContext` in the Studio and `<audio>`
 in the player.
 
@@ -194,7 +194,7 @@ today. "Self-contained means self-contained": no network call, no viewer key, no
 and the CSP stays `media-src data:`.
 
 The spine therefore serves the player only through the export. It makes the bake faster and more
-reliable and produces the same per-sentence clip shape, the same encoder output and the same LTT
+reliable and produces the same per-sentence clip shape, the same encoder output and the same FTT
 clip records. The player's code is out of this note's scope.
 
 This answers the "fetch alongside" and "regenerate" branches of #1935 with a no. Only the bake
@@ -203,7 +203,7 @@ branch stays open on that issue.
 ## 5. Packing sentences into one request, then cutting them apart
 
 The idea: send several sentences in one request, then cut the audio back into one clip per
-sentence, so the cache, the LTT (Feybon timing track) one-clip-per-cue rule and the per-sentence
+sentence, so the cache, the FTT (Feybon timing track) one-clip-per-cue rule and the per-sentence
 re-timing all hold.
 
 **What it could buy.**

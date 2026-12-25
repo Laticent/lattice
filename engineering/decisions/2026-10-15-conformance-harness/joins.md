@@ -76,7 +76,7 @@ NIGHTLY = `test:integration:nightly` or `integration-nightly.yml`; DEMAND = on-d
 | layout x capacity at soft | none rendered in CI; static lint tables full | `venue-capacity.test.js` (unit, 75/75); `tools/calibrate-capacity.js` | DEMAND |
 | layout x venue | static full (manifest numbers vs lint vs docs); rendered DEMAND only | `test/unit/components/venue-capacity.test.js:1-25` | PR static |
 | layout x slide modifier | full-ish (72/75; collage, columns, rows missing) x 198 tokens x 7 surfaces | `tools/check-modifier-effects.js:55`, `lib/core/modifier-effects.generated.json` | **DEMAND only** |
-| layout x deck register (rendered) | **none** in CI; registers tested at resolve level only | `resolve-*.test.js`, `lfm-conformance.test.js` | PR unit |
+| layout x deck register (rendered) | **none** in CI; registers tested at resolve level only | `resolve-*.test.js`, `ffm-conformance.test.js` | PR unit |
 | chart x chart-finish | source only | `test/unit/components/chart-finish-css.test.js` | PR unit |
 | chart x palette (no black paint) | hand 3/33 x 2 schemes | `tools/check-viz-render.js:71-72` | PR |
 | chart-family kernel x members | hand 3 fixture cases / 24 members | `lib/plugins/chart-family/chart-family.fixtures.md` | PR |

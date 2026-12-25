@@ -271,7 +271,7 @@ export function fenceAdvice(tag: string, body: string, manifest: HljsManifest | 
 	return null;
 }
 
-/** Every tag `dist/docs/grammar.json` registers as an LFM fence must have a row above.
+/** Every tag `dist/docs/grammar.json` registers as an FFM fence must have a row above.
  *  Exported for the test that pins it; nothing else calls it. */
 export function feybonFencesCovered(registryTags: string[]): string[] {
 	return registryTags.filter((t) => !isEngineFence(t));

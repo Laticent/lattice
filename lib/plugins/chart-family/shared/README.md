@@ -836,7 +836,7 @@ Full reasoning: `engineering/decisions/2026-09-06-cartesian-chart-expansion.md`.
 ## Kernel contract
 
 Every chart kernel exports ONE entrypoint, and this signature is the ratified
-one (LPM Phase 1):
+one (FPM Phase 1):
 
 ```js
 transformSection(html, ctx) -> html | { html, cls } | null

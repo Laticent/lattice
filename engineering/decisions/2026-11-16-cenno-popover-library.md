@@ -65,7 +65,7 @@ We have 18 `@laticent/*` packages in `docs/src/lib/`. Read together, they share 
 
 | Habit | Where it shows |
 |---|---|
-| **No third-party dependencies.** 16 of 18 depend on nothing. `cadenza` and `vetrina` depend only on `@laticent/ltt`, our own format. `tavola` lists four third-party packages (`yjs`, `y-protocols`, `lib0`, `trystero`) as **optional** peers, used only by its adapters | each `package.json` |
+| **No third-party dependencies.** 16 of 18 depend on nothing. `cadenza` and `vetrina` depend only on `@laticent/ftt`, our own format. `tavola` lists four third-party packages (`yjs`, `y-protocols`, `lib0`, `trystero`) as **optional** peers, used only by its adapters | each `package.json` |
 | **Framework-free core.** The core needs the DOM at most, often not even that. React is an optional `./react` entry with React as a peer | Vetrina, Fuoco |
 | **One package shape.** Source `index.ts`; `dist/` built with the in-tree esbuild, committed, and freshness-gated; `exports` points the docs toolchain at source; `sideEffects: false` | `2026-07-08-library-shape-cadenza-vetrina.md` |
 | **A refusal at the center.** Each library is defined by what it will not do. Squadra refuses a rule it cannot prove works; Segno refuses a grammar it cannot prove is linear; Trama refuses a line through a box | each README's first paragraph |

@@ -1,10 +1,10 @@
 ---
 import LibraryTheme from '../../../components/LibraryTheme.astro';
 // Battuta — a standalone showcase driven by the REAL library (docs/src/lib/battuta, the `@laticent/battuta`
-// workspace). A three-slide deck's narration is written as an LTT file by the steps Feybon's export
-// takes (docs/src/lib/battuta-demo.ts, after lib/core/ltt-deck.mjs): Cadenza estimates each slide's
+// workspace). A three-slide deck's narration is written as an FTT file by the steps Feybon's export
+// takes (docs/src/lib/battuta-demo.ts, after lib/core/ftt-deck.mjs): Cadenza estimates each slide's
 // track, and Battuta lays the file on one clock (`timeline`), answers what is lit at a moment
-// (`positionAt`), packs it, and checks it (`validateLtt`). Reached at /libraries/battuta/; its Learn page
+// (`positionAt`), packs it, and checks it (`validateFtt`). Reached at /libraries/battuta/; its Learn page
 // is /libraries/battuta/learn/ (src/content/catalog/).
 import DemoBar from '../../../components/catalog/DemoBar.astro';
 import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
@@ -212,7 +212,7 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 
 		<script>
 			import { buildDeck, clock, momentAt, sizes, validateWith } from '../../../lib/battuta-demo';
-			import { type Ltt, pack, positionAt, timeline } from '../../../lib/battuta/index';
+			import { type Ftt, pack, positionAt, timeline } from '../../../lib/battuta/index';
 
 			const $ = (id: string) => document.getElementById(id) as HTMLElement;
 			const cards = [...document.querySelectorAll<HTMLElement>('.slide')];
@@ -221,7 +221,7 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 			const play = $('play');
 			const bar = $('bar');
 			let pace = 'natural';
-			let ltt: Ltt | null = null;
+			let ftt: Ftt | null = null;
 			let duration = 0;
 			let now = 0;
 			let encoding: 'canonical' | 'packed' = 'canonical';
@@ -230,15 +230,15 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 			let built = 0;
 
 			function drawBar() {
-				if (!ltt) return;
+				if (!ftt) return;
 				for (const el of bar.querySelectorAll('.seg')) el.remove();
-				const line = timeline(ltt);
+				const line = timeline(ftt);
 				line.segments.forEach((entry, i) => {
 					const seg = document.createElement('div');
 					seg.className = 'seg';
 					seg.dataset.i = String(i);
 					seg.style.flex = `${entry.length} 1 0`;
-					const lay = positionAt(ltt!.segments[i], 0);
+					const lay = positionAt(ftt!.segments[i], 0);
 					const pct = (ms: number) => `${(ms / entry.length) * 100}%`;
 					if (lay.wait) {
 						const h = document.createElement('span');
@@ -262,10 +262,10 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 			}
 
 			function drawFile() {
-				if (!ltt) return;
-				const value = encoding === 'canonical' ? ltt : pack(ltt);
+				if (!ftt) return;
+				const value = encoding === 'canonical' ? ftt : pack(ftt);
 				$('json').textContent = JSON.stringify(value, null, 2);
-				const s = sizes(ltt);
+				const s = sizes(ftt);
 				$('bytes').textContent = `${(encoding === 'canonical' ? s.canonical : s.packed).toLocaleString('en-US')} bytes`;
 				$('s-canon').textContent = s.canonical.toLocaleString('en-US');
 				$('s-packed').textContent = s.packed.toLocaleString('en-US');
@@ -276,14 +276,14 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 			}
 
 			function drawVerdict() {
-				if (!ltt) return;
-				const problems = validateWith(ltt, breakId || null);
+				if (!ftt) return;
+				const problems = validateWith(ftt, breakId || null);
 				const v = $('verdict');
 				v.dataset.ok = String(problems.length === 0);
 				v.replaceChildren();
 				const b = document.createElement('b');
 				b.textContent = problems.length ? `${problems.length} problem${problems.length === 1 ? '' : 's'}` : 'Valid';
-				v.append(b, problems.length ? ' — validateLtt returned:' : ' — validateLtt returned an empty list.');
+				v.append(b, problems.length ? ' — validateFtt returned:' : ' — validateFtt returned an empty list.');
 				if (problems.length) {
 					const ul = document.createElement('ul');
 					for (const p of problems) {
@@ -297,9 +297,9 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 			}
 
 			function drawMoment() {
-				if (!ltt) return;
-				const m = momentAt(ltt, now);
-				const seg = ltt.segments[m.slide - 1];
+				if (!ftt) return;
+				const m = momentAt(ftt, now);
+				const seg = ftt.segments[m.slide - 1];
 				const phase = $('phase');
 				phase.dataset.phase = m.phase;
 				phase.textContent = m.phase;
@@ -333,8 +333,8 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 				const next = await buildDeck(areas.map((a) => a.value), pace as 'natural');
 				if (ticket !== built) return;
 				const fraction = duration ? now / duration : 0;
-				ltt = next;
-				duration = timeline(ltt).duration;
+				ftt = next;
+				duration = timeline(ftt).duration;
 				now = Math.min(duration, fraction * duration);
 				cards.forEach((c, i) => {
 					const s = next.segments[i];
@@ -401,8 +401,8 @@ import { BREAKS, DECK_PACES, SAMPLE_SLIDES } from '../../../lib/battuta-demo';
 			for (const c of document.querySelectorAll<HTMLElement>('.chip')) c.addEventListener('click', () => { breakId = c.dataset.break || ''; drawVerdict(); });
 			// Open on a moment that shows a word lit mid-sentence, not a blank start.
 			rebuild().then(() => {
-				if (!ltt) return;
-				const first = positionAt(ltt.segments[0], 0);
+				if (!ftt) return;
+				const first = positionAt(ftt.segments[0], 0);
 				now = first.onsets[0] + first.played[0] * 0.45;
 				drawMoment();
 			});

@@ -2,10 +2,10 @@
 //
 // They live here rather than inline in docs/src/pages/libraries/vetrina/index.astro so that a test can hash the
 // storyboard the page actually runs: `staleStretches` compares a recording against the steps as they
-// stand now (LTT step 4), and a copy of the steps in a test would compare the recording against the
+// stand now (FTT step 4), and a copy of the steps in a test would compare the recording against the
 // copy. The page imports these builders; page-scenes.test.ts imports the same ones.
 //
-// THE RECORDING. `deictic.ltt.json` is one run of `deicticScene`, recorded on the page by its Record
+// THE RECORDING. `deictic.ftt.json` is one run of `deicticScene`, recorded on the page by its Record
 // control (Chromium, 1440×900, full motion, the Cadenza narrator at `moderate`). The page's Replay
 // control, and `/vetrina?replay`, play it back through `replayNarrator`: every line is planned from
 // the recording, so each stroke lands on its word where it was recorded (the recording's `actions`),

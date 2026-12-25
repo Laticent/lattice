@@ -198,12 +198,12 @@ test('first envelope node wins when a decoy id="feybon-doc" precedes the real on
 // `version`, no `audioMode`, and one field that names a code path in this repository.
 describe('buildReadAlong — what narrated the deck, in a document format\'s own vocabulary', () => {
   test('2.0 points at the embedded timing track, and a captions-only file still gets a section', () => {
-    // LTT step 2 (2026-09-24-feybon-timing-track.md §9, fork D): the section names where the
-    // deck's LTT rides, by the MIME type of its one block. A captions-only export has no voice,
+    // FTT step 2 (2026-09-24-feybon-timing-track.md §9, fork D): the section names where the
+    // deck's FTT rides, by the MIME type of its one block. A captions-only export has no voice,
     // and it must not lose the pointer for lack of one.
-    const withVoice = buildReadAlong({ model: 'm', voice: 'v', speed: 1 }, { hasAudio: true, ltt: { version: '1.0' } });
-    assert.deepEqual(withVoice.timing, { format: 'ltt', version: '1.0', encoding: 'packed', mime: 'application/feybon+ltt' });
-    const captionsOnly = buildReadAlong(null, { ltt: { version: '1.0' } });
+    const withVoice = buildReadAlong({ model: 'm', voice: 'v', speed: 1 }, { hasAudio: true, ftt: { version: '1.0' } });
+    assert.deepEqual(withVoice.timing, { format: 'ftt', version: '1.0', encoding: 'packed', mime: 'application/feybon+ftt' });
+    const captionsOnly = buildReadAlong(null, { ftt: { version: '1.0' } });
     assert.equal(captionsOnly.version, '2.0');
     assert.equal(captionsOnly.audioMode, 'regenerate');
     assert.equal('voice' in captionsOnly, false, 'no voice is invented for a file nothing spoke');

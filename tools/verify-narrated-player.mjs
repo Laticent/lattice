@@ -259,13 +259,13 @@ check('no CSP refusal, page error, or network attempt', problems.length === 0, p
 // said otherwise, which is worse than having no evidence.
 //
 // So the sign-off is taken from a REAL committed demo deck, rendered by the REAL CLI, and — since
-// LTT step 2 — exported NARRATED, the way the Studio exports it: the deck's own captions timed by
-// Cadenza, a clip per sentence, the packed LTT in the file. The screenshots are taken mid-caption,
+// FTT step 2 — exported NARRATED, the way the Studio exports it: the deck's own captions timed by
+// Cadenza, a clip per sentence, the packed FTT in the file. The screenshots are taken mid-caption,
 // in both modes, and the two modes are ASSERTED to differ before either is offered as evidence.
 // The clips are tones, not a voice: there is no TTS here, and the timing path does not care what
 // the audio says. The dark file is then played end to end.
-const DEMO = 'examples/ltt-timing-track.md';
-const demoOut = path.resolve('.scratch/out/ltt-demo');
+const DEMO = 'examples/ftt-timing-track.md';
+const demoOut = path.resolve('.scratch/out/ftt-demo');
 execFileSync(process.execPath, ['feybon.js', DEMO, demoOut, '--quiet', '--keep-html'], { stdio: 'pipe' });
 // Folded like every deck read (#1349): a BOM or a CRLF would defeat the `^---` anchor below.
 const demoSource = (await import('node:fs')).readFileSync(DEMO, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -282,7 +282,7 @@ const ground = {};
 const shot = await ctx.newPage();
 for (const mode of ['light', 'dark']) {
   const { html: demoHtml } = await buildPlayerHtml({ docHtml: demoDoc, source: demoSource, title: 'One timing track for every player', now: 0, narration: demoNarration, theme: { name: 'indaco', mode } });
-  const f = path.resolve(`.scratch/out/ltt-timing-track-${mode}.html`);
+  const f = path.resolve(`.scratch/out/ftt-timing-track-${mode}.html`);
   writeFileSync(f, demoHtml);
   signoffFiles[mode] = f;
   await shot.goto(`file://${f}`);
@@ -293,7 +293,7 @@ for (const mode of ['light', 'dark']) {
   await shot.keyboard.press('ArrowRight');
   await shot.click('#lp-play');
   await shot.waitForFunction(() => document.querySelectorAll('#lp-caption .lp-cap-line.lp-now .lp-cap-w.lp-said').length >= 2, null, { timeout: 8000 });
-  await shot.screenshot({ path: `.scratch/out/ltt-timing-track-${mode}.png` });
+  await shot.screenshot({ path: `.scratch/out/ftt-timing-track-${mode}.png` });
   await shot.click('#lp-play');
 }
 check('the sign-off artifacts are genuinely two different modes', ground.light !== ground.dark, `light ${ground.light} vs dark ${ground.dark}`);
@@ -313,7 +313,7 @@ check('the sign-off artifacts are genuinely two different modes', ground.light !
   await p.close();
 }
 await shot.close();
-console.log(`wrote .scratch/out/ltt-timing-track-{light,dark}.{html,png} from ${DEMO}`);
+console.log(`wrote .scratch/out/ftt-timing-track-{light,dark}.{html,png} from ${DEMO}`);
 
 // ── the other two states the export panel's switches produce ──────────────────────────────
 //
@@ -362,13 +362,13 @@ await variant(
 
 // CAPTIONS ONLY — a teleprompter read-along on the player's own wall clock, no audio at all.
 // With no clip anywhere, every length is known before Play, so this is also where the player's
-// own timing is checked against the LTT's: each slide must ARRIVE when `timeline()` says it
-// starts (spec/LTT-1.0.md §The transport; the conformance fixtures pin the same arithmetic).
+// own timing is checked against the FTT's: each slide must ARRIVE when `timeline()` says it
+// starts (spec/FTT-1.0.md §The transport; the conformance fixtures pin the same arithmetic).
 const captionsOnly = { ...narration, voice: null, slides: narration.slides.map((s) => ({ ...s, clips: [] })) };
 await variant('captions-only', captionsOnly, async (p) => {
   check('captions-only: the band is there', (await p.locator('#lp-caption').count()) === 1);
-  const ltt = await p.evaluate(() => JSON.parse(document.querySelector('script[data-lp-ltt]').textContent));
-  const plan = timeline(unpack(ltt));
+  const ftt = await p.evaluate(() => JSON.parse(document.querySelector('script[data-lp-ftt]').textContent));
+  const plan = timeline(unpack(ftt));
   // Record when each slide arrives, measured in the page from the click that starts Play.
   await p.evaluate(() => {
     window.__arrivals = [];
@@ -399,14 +399,14 @@ await variant('captions-only', captionsOnly, async (p) => {
   const expected = plan.segments.slice(1).map((s) => Math.round(s.start));
   const drift = arrivals.slice(0, 2).map((a, i) => Math.round(a - expected[i]));
   // Timers only ever fire LATE, by a few ms each; this deck arms ~8 of them before slide 3.
-  check('captions-only: each slide arrives when the LTT timeline says', drift.every((d) => d >= -5 && d < 120), `expected ${expected.slice(0, 2).join(', ')} ms, arrived ${arrivals.slice(0, 2).map(Math.round).join(', ')} ms (drift ${drift.join(', ')} ms)`);
+  check('captions-only: each slide arrives when the FTT timeline says', drift.every((d) => d >= -5 && d < 120), `expected ${expected.slice(0, 2).join(', ')} ms, arrived ${arrivals.slice(0, 2).map(Math.round).join(', ')} ms (drift ${drift.join(', ')} ms)`);
 });
 
 // CLIPS THAT ARE NOT THE LENGTH THE ESTIMATE SAID. Every clip above is generated at exactly its
 // cue's estimate, which hides the one thing the voice path does that captions never do: re-time the
 // crawl to the clip it got (cursor.align) and advance when the clip ENDS (rule 3), not when the
 // estimate says. So these clips run 1.3x and 0.7x their estimate and each carries a 46 ms encoder
-// lead (rule 7). The expected arrivals are timeline() over the file's own LTT with each clip's real
+// lead (rule 7). The expected arrivals are timeline() over the file's own FTT with each clip's real
 // length filled in as `measured` — what a producer that decoded the clips would have written.
 {
   const factors = [1.3, 0.7, 1.3];
@@ -428,13 +428,13 @@ await variant('captions-only', captionsOnly, async (p) => {
     }),
   };
   await variant('measured-clips', odd, async (p) => {
-    const packed = await p.evaluate(() => JSON.parse(document.querySelector('script[data-lp-ltt]').textContent));
-    const ltt = unpack(structuredClone(packed)); // unpack copies shallowly: keep `packed` estimate-only
+    const packed = await p.evaluate(() => JSON.parse(document.querySelector('script[data-lp-ftt]').textContent));
+    const ftt = unpack(structuredClone(packed)); // unpack copies shallowly: keep `packed` estimate-only
     for (const { i, k, ms } of lengths) {
-      const clip = ltt.segments[i].audio.clips.find((c) => c.cue === k);
+      const clip = ftt.segments[i].audio.clips.find((c) => c.cue === k);
       clip.measured = ms;
     }
-    const plan = timeline(ltt);
+    const plan = timeline(ftt);
     await p.evaluate(() => {
       window.__arrivals = [];
       const count = document.querySelector('body > #lp-bar > #lp-count');
@@ -466,7 +466,7 @@ await variant('captions-only', captionsOnly, async (p) => {
   });
 }
 
-// A CLIP THAT WILL NOT DECODE (followups.d/2347-p2-…, spec/LTT-1.0.md transport rule 4). The
+// A CLIP THAT WILL NOT DECODE (followups.d/2347-p2-…, spec/FTT-1.0.md transport rule 4). The
 // PR #2347 checker's repro: the first cue carries a truncated WAV header. The player used to stop
 // on it — aria-pressed false from the first sample, caption empty, never leaving slide 1 — because
 // the rejected play() ran the autoplay-refusal branch and cleared the fallback. It must instead

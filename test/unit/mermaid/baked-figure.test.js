@@ -43,7 +43,7 @@ test('the figure-baked wrapper is the CLI shape, index right after the class', (
   assert.equal(stampFigureIndex('<div class="mermaid-svg" data-feybon-figure="mermaid"><svg/></div>', 0), '<div class="mermaid-svg" data-mmd-idx="0" data-feybon-figure="mermaid"><svg/></div>');
 });
 
-// The Studio's export bakes a live figure through the plugin's `figure` role (spec/LPM.md §4.9): the CLI's wrapper, pinned when the
+// The Studio's export bakes a live figure through the plugin's `figure` role (spec/FPM.md §4.9): the CLI's wrapper, pinned when the
 // author's own directive pins Mermaid's theme, and the root finished as the CLI's worker finishes it.
 test('figure: the wrapper the CLI writes, and the root finished as the worker finishes it', () => {
   const { figure } = require('../../../lib/plugins/mermaid/mermaid.figure.mjs');

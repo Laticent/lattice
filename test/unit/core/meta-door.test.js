@@ -405,7 +405,7 @@ describe('the first adversarial pass on step 2 (inversion, 2026-11-10)', () => {
     assert.deepEqual({ value: f.value, present: f.present, editable: f.editable, record: f.record }, { value: 'cards', present: true, editable: true, record: true });
     const out = writeMeta(src, { class: 'kpi', footer: 'y' });
     assert.equal(out, '<!-- @meta{kpi, footer=y} -->\n\n## A\n');
-    // A bare layout word is the record's layout (LFM §2.3): a swap replaces it in place and keeps the rest.
+    // A bare layout word is the record's layout (FFM §2.3): a swap replaces it in place and keeps the rest.
     const bare = '<!-- @meta{cards-grid, class=dark, footer=x} -->\n\n## A\n';
     assert.equal(readMetaField(bare, 'class').value, 'cards-grid dark');
     assert.equal(writeMeta(bare, { class: 'kpi dark' }), '<!-- @meta{kpi, footer=x, class=dark} -->\n\n## A\n');
@@ -615,7 +615,7 @@ describe('the cut: what the door blanks, and what it leaves as text (the red tea
   });
 });
 
-// LFM §2.3, the layout shorthand (the owner, 2026-12-05): a bare record word that names a registered layout IS the
+// FFM §2.3, the layout shorthand (the owner, 2026-12-05): a bare record word that names a registered layout IS the
 // layout. Every other bare word keeps its meaning, a `name=value` item is always a field, and two layout setters in one
 // record are a finding.
 test('a bare layout word is the layout: `@meta{title}` reads as `@meta{layout=title}`', async () => {

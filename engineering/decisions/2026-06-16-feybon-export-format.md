@@ -18,7 +18,7 @@ last-status-update: 2026-06-16
 > comments restored). This delivers the "comments travel with the deck" job
 > (`2026-07-04-comments-layer.md`). Still design-only: the self-contained **`.html`
 > player** (Decision 2), the full **theme/asset envelope** (fonts/images/CSS
-> inlining), and LFM `grammar.json` packaging. When this note and a shipped surface
+> inlining), and FFM `grammar.json` packaging. When this note and a shipped surface
 > disagree, the shipped surface wins.
 >
 > **Extended 2026-07-07** by
@@ -30,8 +30,8 @@ last-status-update: 2026-06-16
 > for the container/envelope/reuse-boundary.
 
 Related: [`2026-06-13-export-to-marp.md`](2026-06-13-export-to-marp.md) (the
-Marp bundle — the dev-render sibling this reframes), [`2026-06-13-lfm-standard.md`](2026-06-13-lfm-standard.md)
-(LFM — the dialect the envelope carries), [`2026-06-14-presentation-import.md`](2026-06-14-presentation-import.md)
+Marp bundle — the dev-render sibling this reframes), [`2026-06-13-ffm-standard.md`](2026-06-13-ffm-standard.md)
+(FFM — the dialect the envelope carries), [`2026-06-14-presentation-import.md`](2026-06-14-presentation-import.md)
 (the *foreign*-format import door — explicitly a different door from this one),
 [`2026-06-12-workbench-export-bridge.md`](2026-06-12-workbench-export-bridge.md)
 + [`2026-06-12-workbench-component-bridge.md`](2026-06-12-workbench-component-bridge.md)
@@ -66,7 +66,7 @@ whole design:
 | **Recipient** ("just let me see/present it") | double-click, no install, looks perfect, presents | single self-contained **`.html`** player |
 | **Author** ("keep working on it later, maybe elsewhere") | a file that re-opens *into Feybon* with palette + assets + settings intact | **`.feybon`** project (zip) |
 | **Developer / CI** ("render it in my pipeline") | `npx … --config` reproducible render | the existing Marp bundle (now inside `.feybon`) |
-| **LLM / agent** ("read or write Feybon decks") | plain-text LFM + a self-describing grammar | the **source envelope** + `grammar.json` |
+| **LLM / agent** ("read or write Feybon decks") | plain-text FFM + a self-describing grammar | the **source envelope** + `grammar.json` |
 
 The current export menu (Markdown · PDF · PowerPoint · Print · Export chart ·
 Marp bundle) serves rows piecemeal and nothing serves the emotional default —
@@ -81,10 +81,10 @@ Most of the raw material is built; the gap is naming and assembling it:
   splits + `feybon.css` + palette + minified engine/runtime/mermaid + config +
   README. It is "the dev-render row" — it gets **reframed/renamed** under
   `.feybon`, not rebuilt.
-- **LFM** (`spec/LFM-1.0.md`) is the named, versioned dialect + a generated
+- **FFM** (`spec/FFM-1.0.md`) is the named, versioned dialect + a generated
   `grammar.json` + a frozen diagnostic protocol — the LLM-facing asset already
   exists.
-- **Speaker notes are a first-class LFM construct** — `lib/authoring/notes-core.js`
+- **Speaker notes are a first-class FFM construct** — `lib/authoring/notes-core.js`
   (`notesFromHtml`): a non-directive HTML comment on a slide *is* its note,
   single-sourced (HARD RULE #1).
 - **The whole presenter transport** lives in `docs/src/playground/drawing-board-practice.js`:
@@ -201,7 +201,7 @@ zero-model, zero-loss**, because we control the format.
 ### 3a. The one rule: carry the source, never scrape the render
 
 Import **must not** reconstruct markdown from rendered `<section>` DOM (that *is*
-the lossy PDF problem). The exporter carries the **exact LFM source verbatim** in
+the lossy PDF problem). The exporter carries the **exact FFM source verbatim** in
 a known versioned slot; import reads *that*. Rendered slides + SVG + fonts are a
 *projection* for viewing; the embedded source is the *truth* for editing.
 Round-trip is lossless **by construction** — the truth was carried, not
@@ -215,10 +215,10 @@ project; both containers encode the same shape:
 ```jsonc
 {
   "format": "1.0",          // envelope version → migration / forward-compat
-  "lfm": "1.0",             // dialect version
+  "ffm": "1.0",             // dialect version
   "engine": "feybon-engine", "build": "…",  // provenance (already stamped today)
   "deck": "Q3 board review",
-  "source": "<base64 LFM>", // the source of truth — verbatim, base64'd
+  "source": "<base64 FFM>", // the source of truth — verbatim, base64'd
   "theme":  { "name": "indaco", "palette": "indaco", "mode": "dark", "css": null },
   "components": [ /* library layouts: {name, css} */ ],
   "assets":  { "img1": "data:image/…" },     // or file pointers in the zip

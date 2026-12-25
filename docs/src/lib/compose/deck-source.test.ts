@@ -12,7 +12,7 @@ describe('hasLossyConstruct — detects what Compose cannot round-trip', () => {
 	it('does NOT fire on a plain GFM table (Compose models tables as real nodes and round-trips them)', () => {
 		expect(hasLossyConstruct('## Data\n\n| A | B |\n| --- | --- |\n| 1 | 2 |')).toBe(false);
 	});
-	it('does NOT fire on a table with LFM state markers (they are literal cell text that round-trips)', () => {
+	it('does NOT fire on a table with FFM state markers (they are literal cell text that round-trips)', () => {
 		expect(hasLossyConstruct('| Regime | Access |\n| --- | :---: |\n| GDPR | [x] |\n| CCPA | [-] |')).toBe(false);
 	});
 	it('does NOT fire on a table whose cell holds inline math: the atom writes it back (raw-block.ts)', () => {

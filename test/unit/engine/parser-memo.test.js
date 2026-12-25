@@ -239,7 +239,7 @@ test('parser memo: many DIFFERENT documents through ONE parser match cold render
 	// a pane is classified by its own box). Those decks run LAST, so the single-parser count
 	// below covers every other document, and they still take the warm-vs-cold drift check.
 	// Either spelling: the directive comments, or a slide-metadata record (`<!-- {pane=list} -->`, `{layout=columns}`).
-	// A record may name the layout by its bare word (`<!-- @meta{columns} -->`, LFM §2.3).
+	// A record may name the layout by its bare word (`<!-- @meta{columns} -->`, FFM §2.3).
 	const PANE = /<!--\s*_?pane:|<!--\s*_class\s*:[^>]*\b(?:columns|rows)\b|<!--\s*(?:@meta)?\{[^>]*(?:\bpanes?\s*=|\b(?:layout|class)\s*=\s*"?(?:columns|rows)\b)|<!--\s*@meta\{\s*(?:columns|rows)\s*[,}]/;
 	const bodies = [...all.filter(([, s]) => !PANE.test(s)), ...all.filter(([, s]) => PANE.test(s))];
 	const plain = all.filter(([, s]) => !PANE.test(s)).length;

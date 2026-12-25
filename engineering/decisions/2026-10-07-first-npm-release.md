@@ -32,7 +32,7 @@ what the owner decided.
 | GitHub Release body cap | 125,000 characters, so the pending notes are 10× over it | `RELEASE.md` |
 | Root tarball | 1,350 files, **28.1 MB packed, 92.7 MB unpacked** | `npm pack --dry-run` |
 | Installed CLI | exits with `Cannot find module '@laticent/segno/read'` | `followups.d/2577-p1-installed-cli-misses-workspace-libs.md` |
-| Workspace libraries | 9 (ltt, cadenza, vetrina, segno, trama, calco, lente, suono, tavola), all `0.1.0`, all `AGPL-3.0-only`; `tavola` is not in `workspaces` and has no build | each `package.json` |
+| Workspace libraries | 9 (ftt, cadenza, vetrina, segno, trama, calco, lente, suono, tavola), all `0.1.0`, all `AGPL-3.0-only`; `tavola` is not in `workspaces` and has no build | each `package.json` |
 
 The largest files in the tarball: `dist/feybon-emulator.js` 18.9 MB,
 `dist/feybon-runtime.js` 9.1 MB, `dist/marp-kit/` 18.0 MB in total (it repeats
@@ -116,7 +116,7 @@ parallel; everything after them is sequential.
 | B | **Nine publishable libraries.** For each: `repository`, a LICENSE file, `publishConfig.access: public`, its own `prepack` build, `types` pointing at `.d.ts` before `.ts`, a README fit for npmjs.com (install line, no repo-relative links). `tavola` gets a build and joins `workspaces`. `docs/package.json` becomes `private`. (An earlier draft gave `trama` and `calco` a first test each; they have suites already, in `test/unit/trama/` and `test/unit/calco/`.) | agent; maker-checker | `npm publish --dry-run` is clean in every folder |
 | C | **Changesets in, fragments archived, notes split.** Slice 1 of the Changesets note, plus §3's notes contract: archive the 915 fragments; `release.yml` and `release-publish.yml` run `changeset version` / `changeset publish` in the existing PR-through-the-queue shape; per-package tags (`@laticent/feybon@1.0.0`); a gate that requires a changeset on a PR that touches published source (Dependabot exempt); rewrite HARD RULE #10, `RELEASE.md` and `changelog.d/README.md`. | agent; adversarial trio (release pipeline, irreversible output) | a dry-run release on a fork or a dry-run flag produces the right versions, tags and notes |
 | D | **Retire the August tag.** Tag its commit `v0.9.0`, re-label its GitHub Release as a pre-release preview, delete `v1.0.0`. | agent, after the owner confirms at the time (externally visible) | `v1.0.0` is free |
-| E | **Bootstrap publish = 1.0.0.** Put a short-lived granular npm token in the `automation` environment; the release workflow publishes `ltt` first, then the other libraries, then `@laticent/feybon@1.0.0` with the curated notes; attach a trusted publisher (OIDC) to each of the ten packages; revoke the token. | owner (token, npm UI); agent (the release PR) | all ten on npm with provenance; a clean-room `npx @laticent/feybon deck.md deck.pdf` works; no token left anywhere |
+| E | **Bootstrap publish = 1.0.0.** Put a short-lived granular npm token in the `automation` environment; the release workflow publishes `ftt` first, then the other libraries, then `@laticent/feybon@1.0.0` with the curated notes; attach a trusted publisher (OIDC) to each of the ten packages; revoke the token. | owner (token, npm UI); agent (the release PR) | all ten on npm with provenance; a clean-room `npx @laticent/feybon deck.md deck.pdf` works; no token left anywhere |
 | F | **Weekly automatic releases.** A `schedule` trigger on the prepare workflow (one fixed weekday), auto-merge on the version PR, a no-op when no changeset is pending, OIDC publish. Amend CLAUDE.md rule 7's list of PRs that merge themselves to include the scheduled release PR. | agent; maker-checker | two consecutive weekly runs: one that releases, one that no-ops |
 
 Slice E is the first and only manual publish. Before E, two items the Changesets
@@ -169,7 +169,7 @@ Measured before building slice C, on a replica of this repo's package layout (th
   `@laticent/feybon` (§5 C, and `2026-08-09-changesets-multi-package-release.md`) does not work as
   written. The 2026-08-09 note flagged two unproven points; this is a third, and it decides the slice.
 - **The libraries alone work.** With the engine moved into a workspace folder in the replica,
-  `changeset version` bumped it 1.0.0 → 1.1.0 and `@laticent/ltt` 0.1.0 → 0.1.1 from one changeset,
+  `changeset version` bumped it 1.0.0 → 1.1.0 and `@laticent/ftt` 0.1.0 → 0.1.1 from one changeset,
   and wrote a `CHANGELOG.md` for each.
 
 Three ways forward. Each is an architectural choice, and each changes how every later PR records a
@@ -191,8 +191,8 @@ rulings extend the 2026-11-22 table below; they do not reverse it.
 
 | Item | Ruling |
 |---|---|
-| Which packages 1.0.0 publishes | **The engine plus 12 libraries:** `segno`, `segno-languages`, `trama`, `cadenza`, `calco`, `ltt`, `mosaico`, `fluido`, `squadra`, `markup`, `lastra` and `lente`. The first eleven are the engine's `dependencies` that the 2026-11-22 row publishes. `segno-languages` is `segno-markdown` under its new name, with a `/markdown` subpath. `lente` is the one library on the list the engine does not depend on. |
-| Their standing | **Every published library is official** and joins the family on the docs site, with a page under `/libraries/`. None is plumbing-only. The owner plans to extend them. #3456 adds the LTT, Markup and Lastra pages; `segno-languages` gets its page after the rename, and until then `nav.test.ts` lists it as `unlisted`. |
+| Which packages 1.0.0 publishes | **The engine plus 12 libraries:** `segno`, `segno-languages`, `trama`, `cadenza`, `calco`, `ftt`, `mosaico`, `fluido`, `squadra`, `markup`, `lastra` and `lente`. The first eleven are the engine's `dependencies` that the 2026-11-22 row publishes. `segno-languages` is `segno-markdown` under its new name, with a `/markdown` subpath. `lente` is the one library on the list the engine does not depend on. |
+| Their standing | **Every published library is official** and joins the family on the docs site, with a page under `/libraries/`. None is plumbing-only. The owner plans to extend them. #3456 adds the FTT, Markup and Lastra pages; `segno-languages` gets its page after the rename, and until then `nav.test.ts` lists it as `unlisted`. |
 | Lastra's scope | **All image work belongs in `@laticent/lastra`**: in the owner's words, "all image work we do for example belongs lastra". Moving the image code that lives elsewhere today is post-1.0 work: `followups.d/3456-p1-consolidate-image-work-into-lastra.md`. |
 | Lente's scope | **Lente grows past reader lenses**: in the owner's words, "lente will become more than it is today including being able to host outline and slice and dice a deck into views logically and physically (we have had trouble with this and the export)". Post-1.0, and a design note comes before code: `followups.d/3456-p2-lente-outline-and-views.md` (retired 2026-12-13: answered by `2026-12-11-lente-deck-state-machine.md`). |
 
@@ -345,7 +345,7 @@ and the fix is a Release (publish) run.
 
 **Publish (constraint 3).** `changeset publish` (3.0.3) sorts the plan into dependency rounds with
 `@pnpm/deps.graph-sequencer` and publishes each round in parallel: the eleven libraries with no
-`@laticent/*` dependency (`ltt` among them), then `cadenza`, then the engine. A failure stops
+`@laticent/*` dependency (`ftt` among them), then `cadenza`, then the engine. A failure stops
 before the next round, so the engine publishes last or not at all. Provenance comes from
 `NPM_CONFIG_PROVENANCE=true`, which Changesets passes through to `npm publish`. Tags are
 Changesets' `<name>@<version>` plus `v<version>` for the engine's GitHub Release. Before anything

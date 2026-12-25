@@ -8,7 +8,7 @@
  * which is WCAG 2.1.1 (Keyboard). It is invisible at desktop width — the table
  * fits, so it does not scroll, so nothing scores — which is exactly why the
  * site axe gate runs at 390px as well as 1440px. Found on `/guides/authoring/`,
- * `/model/concepts/` and `/spec/lfm/`, mobile only.
+ * `/model/concepts/` and `/spec/ffm/`, mobile only.
  *
  * WHAT IT DOES, AND WHAT IT DELIBERATELY DOES NOT. It adds `tabindex="0"` and
  * nothing else. It does NOT add `role="region"`: a landmark per table would put

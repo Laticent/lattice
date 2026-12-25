@@ -89,14 +89,14 @@ describe('rebaseLinks', () => {
 });
 
 describe('pointLinksAtTwins', () => {
-	const twins = new Set(['/guides/cli/', '/spec/lfm/', '/layouts/']);
+	const twins = new Set(['/guides/cli/', '/spec/ffm/', '/layouts/']);
 
 	it('points a link at a page with a copy to the copy, keeping the anchor', () => {
 		expect(pointLinksAtTwins('[cli](/guides/cli/) and [b](/guides/cli/#flags)', twins)).toBe('[cli](/guides/cli.md) and [b](/guides/cli.md#flags)');
 	});
 
 	it('leaves a page with no copy, an image, code, and the whole layout reference alone', () => {
-		const md = '[p](/playground/) ![i](/spec/lfm/) `[c](/guides/cli/)` [r](/layouts/)\n```\n[c](/guides/cli/)\n```\n';
+		const md = '[p](/playground/) ![i](/spec/ffm/) `[c](/guides/cli/)` [r](/layouts/)\n```\n[c](/guides/cli/)\n```\n';
 		expect(pointLinksAtTwins(md, twins)).toBe(md);
 	});
 });

@@ -109,7 +109,7 @@ link and no notice.
   runs the kit's `marp.config.cjs` engine, which reads the records as Marp parses them, and the VS Code preview reads the saved
   file. Two consequences. In VS Code a record you have just typed draws when you save, not before. And a `@video{…}` that is on
   the page but not in your Markdown as a record (raw HTML, or a plugin's output) stays code: the address always comes from
-  what you wrote (spec/LPM.md §10). The poster needs the runtime, so it draws in `marp --pdf`, in a `marp --html` file opened
+  what you wrote (spec/FPM.md §10). The poster needs the runtime, so it draws in `marp --pdf`, in a `marp --html` file opened
   beside the kit's scripts, and in the VS Code preview at the *Disable* security level; elsewhere the record shows as code.
 
 ## What the linter says

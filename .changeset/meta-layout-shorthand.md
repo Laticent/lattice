@@ -8,4 +8,4 @@ A slide can now name its layout with one word: `<!-- @meta{title} -->` is short 
 - A record that names its layout twice (`@meta{title, closing}`, or `@meta{title, layout=closing}`) is a lint error, `meta-record` with `meta-layout-twice`; the last one still wins, as for any repeated field.
 - Every Feybon writer now emits the short form: the Studio's "This slide" drawer, its layout completion and chat figures, `feybon lint --fix`, `feybon migrate meta`, the fit-grace rewrite, the component skeletons, the agent kits, the skills and the docs.
 - Layout names and record field names stay disjoint from now on: the build fails when a new layout shares a field's name, or the reverse. Eight front-matter keys predate the rule (`agenda`, `closing`, `code`, `glossary`, `image`, `math`, `title`, `video`); as a bare word on a slide, the layout wins.
-- LFM 1.0 §2.3 states the rule, with the shared case `spec/conformance/lfm/layout-shorthand.json`.
+- FFM 1.0 §2.3 states the rule, with the shared case `spec/conformance/ffm/layout-shorthand.json`.

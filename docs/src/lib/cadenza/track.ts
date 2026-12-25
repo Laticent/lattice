@@ -201,6 +201,6 @@ export function buildTrack(text: string, opts: BuildOptions = {}): CaptionTrack 
   return { cues, duration: cues.length ? cues[cues.length - 1].end : 0 };
 }
 
-// The core check moved to `@laticent/battuta` with the types it checks; `validateLtt` runs it on
+// The core check moved to `@laticent/battuta` with the types it checks; `validateFtt` runs it on
 // every segment. Re-exported so `require('@laticent/cadenza').validateTrack` keeps working.
 export { validateTrack } from '@laticent/battuta';

@@ -67,7 +67,7 @@ async function untilTourSaved(page: import('@playwright/test').Page): Promise<vo
 
 /** The slide count in a source string, one class line per slide, in either spelling: the tours write a record
  *  (`<!-- @meta{title} -->`, record note §15), an older deck a `<!-- _class: … -->` comment. */
-// A slide record, whichever way it names the layout: `@meta{title}` (LFM §2.3), `layout=` or `class=`.
+// A slide record, whichever way it names the layout: `@meta{title}` (FFM §2.3), `layout=` or `class=`.
 const slideClasses = (src: string) => (src.match(/<!--\s*(?:_class:|@meta\{)/g) ?? []).length;
 
 /** The last line `first-look` types — the radar's final value. Its arrival means the whole deck,

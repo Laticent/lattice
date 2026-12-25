@@ -1,4 +1,4 @@
-// The plugin contract version check (spec/LPM-1.0.md §4.1, §13), shared by the build's resolver and both doors.
+// The plugin contract version check (spec/FPM-1.0.md §4.1, §13), shared by the build's resolver and both doors.
 // Failing arm: make apiRefusal return null for every value and the newer-minor and other-major rows fail.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

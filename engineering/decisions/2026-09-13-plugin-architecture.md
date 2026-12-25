@@ -8,7 +8,7 @@ summary: "Feybon never formalized a plugin architecture, but built most of one a
 **Date:** 2026-09-13
 **Decision owner:** Sharmarke
 **Supersedes nothing.** Continues [`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md)
-(LPM), whose dispatch half shipped and whose third-party half was deferred.
+(FPM), whose dispatch half shipped and whose third-party half was deferred.
 Bounded by two shipped decisions it does **not** reopen:
 [`2026-06-29-component-transformer-threat-model.md`](2026-06-29-component-transformer-threat-model.md)
 and [`2026-07-02-contribution-model.md`](2026-07-02-contribution-model.md).
@@ -32,7 +32,7 @@ consumers fail silently when nobody remembers.
 
 | Piece | State |
 |---|---|
-| Manifest as descriptor | 69 layout manifests, read by ~25 generators — CSS, docs, galleries, snippets, lint coverage, the LFM grammar, the agent kit |
+| Manifest as descriptor | 69 layout manifests, read by ~25 generators — CSS, docs, galleries, snippets, lint coverage, the FFM grammar, the agent kit |
 | Manifest-driven **code** dispatch | **Charts only.** `KERNEL_BUCKETS = ['chart']` (`lib/layouts/index.js:730`), one key (`kernel.figureClass`), 21 kernels on one entrypoint `transformSection(html, ctx)`, frozen into `chart-registry.generated.js`. Folder-drop proven by `test/unit/components/chart-folder-drop.test.js` |
 | Declarative transform DSL | **Built and adversarially reviewed** (`lib/core/transform-dsl/`). One interpreter serves both render paths (the string path parses with jsdom and runs the DOM interpreter), closed element and attribute allowlists, prototype-pollution defense, validated at manifest load. **Wired to nothing** |
 | Capability registry | The headroom hinge, exactly the right shape — `lib/core/transform-dsl/capabilities.js`. **One entry** (`panel-eyebrow`) |
@@ -195,7 +195,7 @@ note; see below.
 divergences (`exec`, render-path coverage, theming strategy, degradation) are
 declared rather than commented. This finally gives function-plot a home — its
 contract is now spread across **seven** files with its browser inflater written
-**twice**, and it is a silent no-op on the docs site. This is LPM's Phase 1
+**twice**, and it is a silent no-op on the docs site. This is FPM's Phase 1
 items 3–5 and Phase 2, with the dispatch half already proven.
 
 **Phase 4 — conditional payload.** Declared contributions carry declared
@@ -356,7 +356,7 @@ let a parity comparison be the evidence.
 
 ## References
 
-- [`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md) — LPM, the design this continues.
+- [`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md) — FPM, the design this continues.
 - [`2026-09-01-manifest-driven-chart-dispatch.md`](2026-09-01-manifest-driven-chart-dispatch.md) — the dispatch half, and the six-roster census.
 - [`2026-06-29-component-transformer-threat-model.md`](2026-06-29-component-transformer-threat-model.md) — declarative-only, and the six conditions.
 - [`2026-06-29-component-transform-dsl.md`](2026-06-29-component-transform-dsl.md) — the DSL and the capability registry.
@@ -365,4 +365,4 @@ let a parity comparison be the evidence.
 - [`2026-08-17-studio-dynamic-loading-audit.md`](2026-08-17-studio-dynamic-loading-audit.md) — what is already lazy, and the byte ledger.
 - [`2026-09-13-bundle-era-skew.md`](2026-09-13-bundle-era-skew.md) — why a build-time-frozen registry and a run-time-discovered set collide.
 - [`2026-07-02-video-component.md`](2026-07-02-video-component.md) · [`2026-07-02-video-overlay-playback.md`](2026-07-02-video-overlay-playback.md) — the layout this slice touches.
-- `spec/LFM-1.0.md` §10–11 — out-of-tree vocabulary registration, deferred by the standard.
+- `spec/FFM-1.0.md` §10–11 — out-of-tree vocabulary registration, deferred by the standard.

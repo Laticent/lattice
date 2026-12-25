@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHECKS, DECK, DECK_UNLISTED, PLUGIN } from '../../../../test/fixtures/fence-door-parity.mjs';
 import { approvalsInStamp, approvePlugin, codePackagesStamp, isPluginApproved, offeredIn, onCodePackagesStatus, pluginDigest, pluginDigests, renderWithCodePackages, revokePlugin, setCodePackages, setPlugins, studioPlugins, unapprovedIn } from './door';
 
-/** The shared deck's plugin blocks, every one of them drawn: no slide is shadowed (spec/LPM.md §10). */
+/** The shared deck's plugin blocks, every one of them drawn: no slide is shadowed (spec/FPM.md §10). */
 const DRAWN = 3;
 
 const require = createRequire(import.meta.url);

@@ -130,7 +130,7 @@ anima.
 
 **The kit is in-tree scaffolding, not yet phase G's public API.** The plugin-system contract
 (`2026-09-27-plugin-system.md` §4.6) says a plugin reaches the engine only through `ctx`, and
-`spec/LPM.md` does not mention the kit. The kit records exactly what plugins import today, so that
+`spec/FPM.md` does not mention the kit. The kit records exactly what plugins import today, so that
 lib/core can change behind it, but three parts of it are not fit to publish. `plugin-data.js` holds
 module-level state: two copies would silently disagree. `payload-path.js` assumes the repo's
 folder layout. And `charts.js` re-exports `_chart-family` internals, which serves only the in-tree

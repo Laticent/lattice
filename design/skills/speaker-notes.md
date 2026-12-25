@@ -216,7 +216,7 @@ that is **not** delivery content. It is not one of the four asides.
 **How it works (know these boundaries):**
 
 - It is a **Studio (web app) feature**, authored in the per-slide **Comments** tab
-  (add ⌘↵, resolve/reopen, delete) — **not** a Markdown/LFM construct and never
+  (add ⌘↵, resolve/reopen, delete) — **not** a Markdown/FFM construct and never
   spliced into the source.
 - Its home is the **`.feybon` zip manifest**, a block separate from the deck
   markdown, anchored to a **stable slide id** (not an ordinal — review is *what

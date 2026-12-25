@@ -4,7 +4,7 @@
  *
  * WHAT IT PROVES. The kit's `engine` reads the records from markdown-it's tokens (lib/plugins/video/shared/video-marp-engine.js)
  * and the runtime draws them with the video plugin's own kernels (video-marp-dom.js): the poster figure and, on a `video` slide,
- * the layout's card, the same output the engine gives. And it proves the address rule (spec/LPM.md §10) holds on this route: the
+ * the layout's card, the same output the engine gives. And it proves the address rule (spec/FPM.md §10) holds on this route: the
  * runtime draws a span only when its exact text is a record the MARKDOWN holds, so
  *   · a span inside `[data-feybon-plugin]` is never drawn, even when the same record is in the Markdown and still owed (slide 4
  *     holds it, and slide 3's plugin span comes first in the page, so only the plugin guard keeps it from taking that draw);

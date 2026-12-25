@@ -9,7 +9,7 @@ Status: proposed, revised the same day after the adversarial trio (§8), then ch
 
 Parent notes: `2026-09-28-segno-unified-inline-notation.md` (the inline notation), `2026-10-13-compose-inline-notation-editors.md`
 (the editors), `2026-10-14-compose-chart-series-grid.md` (the earlier phase 3 note, which this replaces as the plan),
-`2026-06-13-lfm-standard.md` (LFM, which this must join).
+`2026-06-13-ffm-standard.md` (FFM, which this must join).
 
 ## 1. The problem
 
@@ -70,7 +70,7 @@ transform owns what rows mean together (waterfall's running total, radar's share
 | 9 | **The container is `` `{…}` `` inside inline code**, not plain backticks and not bare braces (§4). Compose's custom editors and the editor's autocomplete carry the typing cost. |
 | 10 | **Numbers are ISO in, locale out.** See §5. |
 | 11 | **Scatter and quadrant stay list records** (Segno decision 10 stands), after the owner compared both forms written out. |
-| 12 | **LFM 1.1 §3.6 is amended before it is ratified**, in its own spec PR straight after this note, **and phase 4 is gated** (§6, §7). |
+| 12 | **FFM 1.1 §3.6 is amended before it is ratified**, in its own spec PR straight after this note, **and phase 4 is gated** (§6, §7). |
 
 ## 4. Why `` `{…}` `` and not `` `…` `` or bare `{…}`
 
@@ -117,21 +117,21 @@ comma-grouped value (funnel 64, hub-spoke 19, line 12, bar 1; 122 when `.docs.md
 - **A typed table cell is read strictly** with Segno's whole-value reader. A cell that is not wholly a number is an
   error, never a partial read (today a heatmap cell `$1.2M to $1.5M` is painted as 12,000,000).
 
-## 6. Where each piece belongs, and how it joins LFM
+## 6. Where each piece belongs, and how it joins FFM
 
 - **Segno** owns a general production: `>` after `{` makes the rest of the record prose (§9). Nothing in Segno names
   hover, speaker notes or charts (Segno decision 13).
 - **Feybon manifests** own each chart's schema, in the existing `segno` block, not a new `rows` key (`venueCapacity.rows` already
   means line geometry for capacity lint in 5 manifests, and `rows` is a slot name in 8, including bullet, heatmap,
   progress and roadmap). They also own what a description means.
-- **LFM** owns the shapes and how they degrade, and references the Segno notation; it never names a chart's fields
+- **FFM** owns the shapes and how they degrade, and references the Segno notation; it never names a chart's fields
   normatively.
-  - **Amend LFM 1.1 §3.6 before it is ratified:** a span in a declared data slot is read by that slot's schema, not
+  - **Amend FFM 1.1 §3.6 before it is ratified:** a span in a declared data slot is read by that slot's schema, not
     as a pill. As drafted, §3.6 makes `{4.2}` a pill wherever it sits.
-  - **An LFM 1.2 section** for the list-as-one-column-table rule, header binding, the grid shape, where descriptions
+  - **An FFM 1.2 section** for the list-as-one-column-table rule, header binding, the grid shape, where descriptions
     go and how they degrade, and a normative number grammar (§5), with conformance cases in the existing JSON shape
-    (`spec/conformance/lfm/`): L0 for `{4.2}`, `{> …}` and a `{>}` column; L1 for bound rows; L2 for a refused reshape.
-  - **Per-chart fields** stay generated in `grammar.json`, stamped with the LFM version; renaming a field is
+    (`spec/conformance/ffm/`): L0 for `{4.2}`, `{> …}` and a `{>}` column; L1 for bound rows; L2 for a refused reshape.
+  - **Per-chart fields** stay generated in `grammar.json`, stamped with the FFM version; renaming a field is
     `**Breaking:**`.
 - **One reader.** A `check-ownership` rule that chart transforms and narrators read rows only through the shared
   reader, as `checkSegnoBoundary` does for Segno, keeps private readers from coming back. It is a `build:check` rule,
@@ -181,7 +181,7 @@ comma-grouped value (funnel 64, hub-spoke 19, line 12, bar 1; 122 when `.docs.md
 The adversarial trio (red team, inversion, checker) reviewed the first draft. What it changed:
 
 - **`{4.2}` is a pill today**, and the chart did not render (verified by two lenses through `lib/engine`). Fixed by
-  §9's ownership step and the LFM amendment.
+  §9's ownership step and the FFM amendment.
 - **`{> …}` already parses**, as a record whose scalar starts with `>`, and on a bar slide it paints into the label.
   Fixed by §9's production.
 - **Comma numbers cannot be written in a record.** Fixed by §5.

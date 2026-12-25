@@ -395,7 +395,7 @@ plugin's row and the services a first-party row calls leave the render when the 
 the plugin. The runtime has no `off`, so the engine writes the answer into its markup, as #2525
 does for fences: a span left literal only because a plugin is not loaded (`^{database}`, and the icon-only
 pill `{icon=bucket}`, which has nothing to show without the drawing) is
-`<code data-feybon-off="<plugin>">` (`offPlugin`), and the runtime's pass skips it (spec/LPM.md
+`<code data-feybon-off="<plugin>">` (`offPlugin`), and the runtime's pass skips it (spec/FPM.md
 § 3.2.1). Marks, pills and sparks are byte-identical through the table over every inline-code
 span in the tracked corpus (`test/unit/core/inline-code-table.test.js`).
 

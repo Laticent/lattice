@@ -1,5 +1,5 @@
-// Vetrina — the TOUR RECORDER: one run of a storyboard, written down as a seekable LTT
-// (engineering/decisions/2026-09-24-feybon-timing-track.md §4.3–4.7, LTT step 4).
+// Vetrina — the TOUR RECORDER: one run of a storyboard, written down as a seekable FTT
+// (engineering/decisions/2026-09-24-feybon-timing-track.md §4.3–4.7, FTT step 4).
 //
 // A tour is not seekable before it runs: how long an `until` hold or an awaited `act` takes is
 // unknown until it happens, and a wait of unknown length has no place on a timeline. A recording
@@ -11,7 +11,7 @@
 //   - `after` + `waited` on every stretch that follows a wait: what it waited on, and how long,
 //     measured from the end of the previous stretch's last line to this stretch's first;
 //   - an ACTION for every word cue (`Step.at`) that resolved: `{cue, word, match}` from the
-//     narrator's own plan, so `validateLtt` fails if the narration later moves under it (§4.7);
+//     narrator's own plan, so `validateFtt` fails if the narration later moves under it (§4.7);
 //   - `inputs.viewport`, `inputs.motion` and `inputs.stagePace`, because the cursor's lead depends
 //     on all three (§4.6). A player at a different screen treats the file as a guide and
 //     recomputes the lead, which is exactly what the live storyboard does anyway.
@@ -26,16 +26,16 @@
 import {
 	type CaptionTrack,
 	canonicalJson,
+	type Ftt,
+	type FttAction,
+	type FttAfter,
+	type FttHash,
+	type FttInputs,
+	type FttMotion,
+	type FttStale,
+	type FttStretchSegment,
+	type FttViewport,
 	isStale,
-	type Ltt,
-	type LttAction,
-	type LttAfter,
-	type LttHash,
-	type LttInputs,
-	type LttMotion,
-	type LttStale,
-	type LttStretchSegment,
-	type LttViewport,
 	segmentHashInput,
 } from '@laticent/battuta';
 import type { CueWord, Narrator } from './narrate.js';
@@ -43,7 +43,7 @@ import type { Stage } from './stage.js';
 
 /** The file-wide timing inputs the HOST knows and the stage does not: the engine's content hash and
  *  Cadenza's pace, plus the deck registries a tour borrows. */
-export type RecorderInputs = Omit<LttInputs, 'viewport' | 'motion' | 'stagePace' | 'deckPace'>;
+export type RecorderInputs = Omit<FttInputs, 'viewport' | 'motion' | 'stagePace' | 'deckPace'>;
 
 /** The declarative part of a step: what a hash can see. Functions (`act`, `until`) hash as their
  *  presence, and an element target as `"<element>"`, because neither has a stable text form. */
@@ -69,12 +69,12 @@ export interface TourRecorderOptions {
 	inputs: RecorderInputs;
 	/** SHA-256 of a string, as `sha256:` + 64 lowercase hex. The package imports no digest, so the
 	 *  host brings its runtime's own (`crypto.subtle` in a browser, `node:crypto` in Node). */
-	digest(text: string): Promise<LttHash>;
+	digest(text: string): Promise<FttHash>;
 	/** Emphasis spans for a line — the same function the narrator was given, so the hash covers
 	 *  what the timing did. */
 	emphasis?(text: string): readonly unknown[] | undefined;
 	/** The screen the run plays on. Default: the window's inner size when there is one. */
-	viewport?: LttViewport;
+	viewport?: FttViewport;
 	/** Injected for tests. Default `performance.now`. */
 	now?(): number;
 }
@@ -103,22 +103,22 @@ export interface TourRecorder {
 	spoken(beat: number): void;
 	/** Storyboard hook: beat `beat` waited on `kind` (an `until` hold, or an awaited `act`). The next
 	 *  line starts a new stretch. */
-	waited(beat: number, kind: LttAfter): void;
+	waited(beat: number, kind: FttAfter): void;
 	/** Storyboard hook: the storyboard reached its last beat. A run that aborted never calls it,
-	 *  and `ltt()` refuses to write a file from one: its last line would be crushed to wherever the
+	 *  and `ftt()` refuses to write a file from one: its last line would be crushed to wherever the
 	 *  abort cut it, and a later wait would be missing. */
 	end(): void;
 	/** Lines that could not be recorded because the narrator had no plan for them. */
 	readonly unplanned: number;
-	/** The recording, as a seekable LTT. `steps` is the storyboard that ran, hashed per stretch.
+	/** The recording, as a seekable FTT. `steps` is the storyboard that ran, hashed per stretch.
 	 *  Rejects when the run did not finish. A wait on the LAST beat is not recorded: no stretch
 	 *  follows it to carry `waited`, so the timeline ends at the last line's end. */
-	ltt(steps: readonly StepShape[]): Promise<Ltt>;
+	ftt(steps: readonly StepShape[]): Promise<Ftt>;
 }
 
-/** Map a stage's motion flags onto the LTT's tier (§4.6: a reduced-motion device lands on
+/** Map a stage's motion flags onto the FTT's tier (§4.6: a reduced-motion device lands on
  *  `legible`). */
-function motionOf(stage: Pick<Stage, 'still' | 'reduced'>): LttMotion {
+function motionOf(stage: Pick<Stage, 'still' | 'reduced'>): FttMotion {
 	return stage.still ? 'still' : stage.reduced ? 'legible' : 'full';
 }
 
@@ -141,7 +141,7 @@ function shapeOf(step: StepShape): Record<string, unknown> {
 
 /** The string a stretch's hash is taken over: its lines and the steps it spans, with each line's
  *  emphasis (§4.5; emphasis goes with the text, not in `inputs`). */
-export function stretchHashInput(steps: readonly StepShape[], beats: readonly [number, number], inputs: LttInputs, emphasis?: (text: string) => readonly unknown[] | undefined): string {
+export function stretchHashInput(steps: readonly StepShape[], beats: readonly [number, number], inputs: FttInputs, emphasis?: (text: string) => readonly unknown[] | undefined): string {
 	const span = steps.slice(beats[0], beats[1] + 1);
 	const lines = span.filter((s) => !!s.say && !s.instant).map((s) => s.say as string);
 	const text = JSON.stringify({ lines, steps: span.map(shapeOf) });
@@ -166,8 +166,8 @@ function shifted(plan: CaptionTrack, by: number): CaptionTrack['cues'] {
 export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
 	const now = opts.now ?? (() => performance.now());
 	const lines: Line[] = [];
-	const waits = new Map<number, LttAfter>();
-	let motion: LttMotion = 'full';
+	const waits = new Map<number, FttAfter>();
+	let motion: FttMotion = 'full';
 	let stagePace = 1;
 	let unplanned = 0;
 	let finished = false;
@@ -201,15 +201,15 @@ export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
 		get unplanned() {
 			return unplanned;
 		},
-		async ltt(steps) {
+		async ftt(steps) {
 			if (!finished) throw new Error('vetrina: the run did not finish, so there is nothing whole to record (an aborted line and every wait after it are missing)');
 			const w = typeof window !== 'undefined' ? window : null;
 			const viewport = opts.viewport ?? (w ? { w: Math.max(1, Math.round(w.innerWidth)), h: Math.max(1, Math.round(w.innerHeight)) } : { w: 1, h: 1 });
-			const inputs: LttInputs = { ...opts.inputs, viewport, motion, stagePace };
+			const inputs: FttInputs = { ...opts.inputs, viewport, motion, stagePace };
 
 			// Group lines into stretches: a new one after any beat that waited.
-			const groups: { lines: Line[]; after?: LttAfter }[] = [];
-			let pending: LttAfter | undefined;
+			const groups: { lines: Line[]; after?: FttAfter }[] = [];
+			let pending: FttAfter | undefined;
 			let lastBeat = -1;
 			for (const line of lines) {
 				for (let b = lastBeat + 1; b < line.beat; b++) if (waits.has(b)) pending = waits.get(b);
@@ -223,13 +223,13 @@ export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
 				lastBeat = line.beat;
 			}
 
-			const segments: LttStretchSegment[] = [];
+			const segments: FttStretchSegment[] = [];
 			let prevEnd = 0;
 			for (let g = 0; g < groups.length; g++) {
 				const { lines: ls, after } = groups[g];
 				const t0 = ls[0].at;
 				const cues: CaptionTrack['cues'] = [];
-				const actions: LttAction[] = [];
+				const actions: FttAction[] = [];
 				let end = 0;
 				for (const l of ls) {
 					// A line never starts before the previous one ended: the storyboard awaits each line,
@@ -248,7 +248,7 @@ export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
 				if (g + 1 < groups.length) beats[1] = Math.max(beats[1], groups[g + 1].lines[0].beat - 1);
 				else beats[1] = Math.max(beats[1], steps.length - 1);
 				if (g === 0) beats[0] = 0;
-				const seg: LttStretchSegment = {
+				const seg: FttStretchSegment = {
 					id: `s${g}`,
 					kind: 'stretch',
 					at: { beats },
@@ -263,7 +263,7 @@ export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
 				segments.push(seg);
 				prevEnd = t0 + end;
 			}
-			return { format: 'ltt', version: '1.0', source: { kind: 'tour', id: opts.id }, inputs, seekable: true, segments };
+			return { format: 'ftt', version: '1.0', source: { kind: 'tour', id: opts.id }, inputs, seekable: true, segments };
 		},
 	};
 }
@@ -276,23 +276,23 @@ export function createTourRecorder(opts: TourRecorderOptions): TourRecorder {
  * engine or pace change flags every stretch.
  */
 export async function staleStretches(
-	ltt: Ltt,
+	ftt: Ftt,
 	steps: readonly StepShape[],
 	inputs: RecorderInputs,
-	digest: (text: string) => Promise<LttHash>,
+	digest: (text: string) => Promise<FttHash>,
 	emphasis?: (text: string) => readonly unknown[] | undefined,
-): Promise<LttStale[]> {
+): Promise<FttStale[]> {
 	// The HOST's inputs as they stand now (a new engine hash, another pace), with the screen the run
 	// was recorded on: a different screen makes the recording a guide, not stale (§4.6).
-	const now: LttInputs = { ...inputs, viewport: ltt.inputs.viewport, motion: ltt.inputs.motion, stagePace: ltt.inputs.stagePace };
-	const current: Record<string, LttHash> = {};
-	for (const seg of ltt.segments) {
+	const now: FttInputs = { ...inputs, viewport: ftt.inputs.viewport, motion: ftt.inputs.motion, stagePace: ftt.inputs.stagePace };
+	const current: Record<string, FttHash> = {};
+	for (const seg of ftt.segments) {
 		if (seg.kind !== 'stretch') continue;
 		const [a, b] = seg.at.beats;
 		if (b >= steps.length) continue; // the storyboard lost these beats: the stretch is gone
 		current[seg.id] = await digest(stretchHashInput(steps, [a, b], now, emphasis));
 	}
-	return isStale(ltt, current);
+	return isStale(ftt, current);
 }
 
 /** Whitespace folded, so a line and the cues it became compare equal. */
@@ -302,15 +302,15 @@ const fold = (s: string): string => s.replace(/\s+/g, ' ').trim();
  *  line, re-based to start at 0; `occurrence` picks the n-th time the recording said it. Null when
  *  the recording never spoke it (that often).
  *
- *  KNOWN LIMIT: the LTT keeps cue boundaries, not line boundaries, so a line that equals the TAIL
+ *  KNOWN LIMIT: the FTT keeps cue boundaries, not line boundaries, so a line that equals the TAIL
  *  of an earlier multi-sentence line ("Save." after "Open it. Save.") matches inside it. Such a
  *  line counts that earlier match as an occurrence, so replay stays in order, but reads its timing
  *  from inside the longer line. */
-export function recordedLine(ltt: Ltt, text: string, occurrence = 0): CaptionTrack | null {
+export function recordedLine(ftt: Ftt, text: string, occurrence = 0): CaptionTrack | null {
 	const want = fold(text);
 	if (!want) return null;
 	let seen = 0;
-	for (const seg of ltt.segments) {
+	for (const seg of ftt.segments) {
 		if (seg.kind !== 'stretch') continue;
 		const cues = seg.track.cues;
 		for (let a = 0; a < cues.length; a++) {
@@ -331,14 +331,14 @@ export function recordedLine(ltt: Ltt, text: string, occurrence = 0): CaptionTra
 }
 
 /**
- * Replay a recorded tour from its LTT: the same narrator, planning every line from the RECORDING.
+ * Replay a recorded tour from its FTT: the same narrator, planning every line from the RECORDING.
  *
  * A word cue then lands on the word where it was recorded. The cursor's lead is still asked of the
  * live stage (`stage.leadMs`), so at the recorded viewport the hand leaves when it left, and at any
  * other it recomputes how long the trip takes — the recording is a guide there, not a timeline
  * (§4.6). A line the recording never spoke falls back to the narrator's own plan.
  */
-export function replayNarrator(ltt: Ltt, inner: Narrator): Narrator {
+export function replayNarrator(ftt: Ftt, inner: Narrator): Narrator {
 	// Which time each line is being said. `plan` is asked BEFORE `speak` for the same beat, so the
 	// count of lines already spoken is the occurrence to plan: a line said twice replays each time
 	// with its own recorded timing.
@@ -351,7 +351,7 @@ export function replayNarrator(ltt: Ltt, inner: Narrator): Narrator {
 		},
 		...(inner.dispose ? { dispose: inner.dispose.bind(inner) } : {}),
 		plan(text: string) {
-			return recordedLine(ltt, text, said.get(fold(text)) ?? 0) ?? inner.plan?.(text) ?? null;
+			return recordedLine(ftt, text, said.get(fold(text)) ?? 0) ?? inner.plan?.(text) ?? null;
 		},
 	};
 }

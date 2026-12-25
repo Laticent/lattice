@@ -217,7 +217,7 @@ simplifies the plugin contract before user plugins ship (its D4, phases P2 and P
 
 ### 4.5 The address comes only from the author's block (added 2026-10-16, after #2725)
 
-**The rule now lives in `spec/LPM.md` §10 ("The address rule, on every channel")** and is held by
+**The rule now lives in `spec/FPM.md` §10 ("The address rule, on every channel")** and is held by
 `checkSlideTextAddressReaders` (landed 2026-11-09, branch `claude/slide-text-address-gate`; progress below). This
 section keeps the attack and the per-plugin consequences; the spec is the contract.
 
@@ -1056,7 +1056,7 @@ Slices 2 and 3 do not start until #2725's check is on `main`, because they delet
   parser out of the plugin's root into the author's list, and the live runtime's `qr` pass encoded it. The door now
   refuses an orphan `<li>`/`<dd>`/`<dt>` (`doorFinishFence`), and the spec names it as the rule's second leg. The readers mask `[data-feybon-plugin]` through `maskPluginSubtrees`, so
   `rebuilt-classes.js` and the door's shadow are deleted and a plugin draws on every slide. The rule moved into
-  `spec/LPM.md` §10; §4.5 above now points there. The video row this note expected to delete never existed: `video`
+  `spec/FPM.md` §10; §4.5 above now points there. The video row this note expected to delete never existed: `video`
   was already masked-by-design (§4.5 rule 3) when the gate landed, and it is sanctioned with guard `masks` because
   its QR and poster come from the stamped figure. Slice 3 (`image`) builds to the gate: it adds no row.
 - 2026-11-10: slice 3 (branch `claude/image-plugin-slice-3`, one PR, one commit per step). **Video catch-up:** `>{…}` is the
@@ -1140,7 +1140,7 @@ Slices 2 and 3 do not start until #2725's check is on `main`, because they delet
   `services`); the `video` layout's composer builds the card. Paired by identity rather than line, because VS Code's
   `data-line` follows the unsaved buffer: an edit above a video would otherwise have turned it back into code until a
   save. Measured in VS Code 1.145.2 / Marp for VS Code 3.6.1 at *Disable*: 0 of 1,094 frames showed the raw record while
-  slide 1 was edited, against 10 with the same-microtask redraw removed. `spec/LPM.md` §10 names the channel; the
+  slide 1 was edited, against 10 with the same-microtask redraw removed. `spec/FPM.md` §10 names the channel; the
   rule is unchanged. Pinned by test/unit/plugins/video-marp-records.test.js and test/integration/export/marp-kit-video.test.js
   (a plugin-subtree span with an owed record goes red with the guard removed).
 - 2026-11-11: **one placed-picture rule** (branch `claude/media-engine-break-cont-3ukhz8`; followups.d/3126-p2, now deleted).

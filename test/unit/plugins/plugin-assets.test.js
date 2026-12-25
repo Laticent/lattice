@@ -1,6 +1,6 @@
 /**
  * lib/plugins/plugin-assets.mjs: a plugin's document assets beside the runtime, read from the manifests' `assets`
- * (spec/LPM.md §12, 0.15-draft), so no page threads a plugin's stylesheet URL by hand.
+ * (spec/FPM.md §12, 0.15-draft), so no page threads a plugin's stylesheet URL by hand.
  */
 
 const { test, describe } = require('node:test');

@@ -14,7 +14,7 @@ Status: in progress. The owner decided on 2026-10-17 (§6); nothing is built yet
 
 Parents: `2026-09-13-plugin-architecture.md` (Axis 2, the trust channels),
 `2026-09-27-plugin-system.md` (§4.10 and phase G), `2026-09-24-code-package-contract.md` (the
-sandbox), `spec/LPM.md` (a draft until the npm door opens).
+sandbox), `spec/FPM.md` (a draft until the npm door opens).
 
 ## 1. The answer
 
@@ -392,7 +392,7 @@ Node-side, resolved at build time") no longer describes the plan. Superseding it
 
 ### 6.1 The returns surface, as built (decisions 11 and 12, 2026-10-19)
 
-A plugin opts in with `contributes.returns.fields` (`spec/LPM.md` §3.3, `lib/plugins/plugin.schema.json`). The gate
+A plugin opts in with `contributes.returns.fields` (`spec/FPM.md` §3.3, `lib/plugins/plugin.schema.json`). The gate
 (`returnsRefusal`, `lib/packages/code-shape.mjs`) admits only the five types of decision 11, at most 16 fields named
 `[a-z][a-z0-9-]{0,31}` with no `--` and no trailing hyphen, text capped at 256 characters and markdown at 2,000. The
 declaration is pinned into the consent digest and SHOWN in both approval prompts (`returnsConsent`: each field, its

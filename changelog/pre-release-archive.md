@@ -3776,7 +3776,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `engineering/decisions/2026-08-02-marp-reference-register.md` §5b.
 
 - **The Marp register's own central claim was wrong, and an adversarial pass caught it.** The
-  register shipped in #1296 asserting that the exporter passes LFM through "verbatim" and that a
+  register shipped in #1296 asserting that the exporter passes FFM through "verbatim" and that a
   lowering "does not exist." **Both are false.** `tools/export-marp.js` runs five transformation
   steps before `withRuntimeScripts` is reached — `appendAutoGlossary` → `localizeAssets` →
   `liftImageBgImages` → `bakeSplits` → `localizeFrontMatter` — and `lib/core/marp-fidelity.js`
@@ -3785,7 +3785,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `split: rule` with a literal `---` inserted. The conclusion survives — nothing lowers the
   *directive* vocabulary, so `_class` → `layout` still breaks the Marp render — but the reason is
   now true and the work is smaller: **finish the lowering that ships**, don't build a new one.
-  Also corrected: "LFM is not Marp-**parseable**" overstated it (`spec/LFM-1.0.md` specifies
+  Also corrected: "FFM is not Marp-**parseable**" overstated it (`spec/FFM-1.0.md` specifies
   graceful degradation and L0-clean directives) — the accurate claim is *not Marp-renderable at
   fidelity*; §5b's three carriers are not sufficient on their own (six `unmirrored` ledger rows,
   and baking is a fourth carrier already in use); the runtime mirror is **2,182** lines, not the
@@ -3850,7 +3850,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Every Marp reference in the repo is now classified by disposition, and the 18 that were
   factually wrong are fixed.** 686 tracked files mention Marp — but they mention it for four
   unrelated reasons, and only one is the export target: the Export-to-Marp channel (45 files),
-  vocabulary LFM **borrowed** from Marpit (203), the marp-vscode live-preview
+  vocabulary FFM **borrowed** from Marpit (203), the marp-vscode live-preview
   compatibility tax (293, incl. 237 decks' `marp: true` key), and frozen history plus porting
   provenance (126). Fixed: the shipped CLI's own header called itself a "Marp-faithful HTML
   renderer" for "feybon.css (**written for Marp**)" and told end users to run Marp CLI instead;
@@ -3880,8 +3880,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   foundation**. Every component, every render path, every slide assumes Marp" and
   described the deleted `marp.config.js` as live config.
   The register's own framing was then corrected by the owner and re-verified against the
-  repo: **LFM is proprietary and already NOT Marp-parseable** (`_focus`/`_build`/`_lens`
-  directives; 10 of 17 front-matter keys are ours), and the exporter passes LFM through
+  repo: **FFM is proprietary and already NOT Marp-parseable** (`_focus`/`_build`/`_lens`
+  directives; 10 of 17 front-matter keys are ours), and the exporter passes FFM through
   **verbatim** rather than transforming it — so `_class` → `layout` would break the export
   by construction. Direction recorded in §5b: Marp compatibility belongs in a
   transformation at the export boundary, never in the format, with a copy-paste Marp kit
@@ -6990,7 +6990,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   delete row/column/table) that keeps the bar compact on mobile. No separate floating toolbar. You can
   also **insert a fresh table** into any slide from the bar (a starter 2×2 grid at the caret), and on
   the stateful components (**obligation-matrix**, **roadmap**) a **state-marker picker** appears — click
-  the stoplight chips to set a cell's `[x]`/`[-]`/`[ ]`/`[/]` instead of typing the syntax. The LFM state
+  the stoplight chips to set a cell's `[x]`/`[-]`/`[ ]`/`[/]` instead of typing the syntax. The FFM state
   markers `[x] [-] [ ] [/]` show as tinted chips (green/amber/neutral/strikethrough) in those components'
   body cells while staying literal text — matching exactly where the export paints them — so
   obligation-matrix and roadmap tables read as themselves. The editor is deliberately clamped to
@@ -9099,7 +9099,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
     context and returns proposed edits as a reviewable **Apply/Discard diff
     card**; plus an editable **session budget cap** the architect honours.
   - **Speaker notes + Fabricate starters** — a per-slide speaker-notes field
-    (written as a real LFM note, exported to PDF/PPTX and read aloud in Present),
+    (written as a real FFM note, exported to PDF/PPTX and read aloud in Present),
     and curated **starter palettes** (Dusk/Ember/Pine/Slate) in Fabricate that
     reseed and re-derive the whole theme.
   - **Fabricate Theme Studio depth** — pick **all ten essentials** (the engine's
@@ -9812,7 +9812,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **Content-capacity contract — layouts declare how many elements they hold, and the linter warns before an overflow.** Each component manifest can now carry a `capacity` block (`{ axis, min, sweet, soft, hard, escalateTo, note }`) keyed to the collection it's built on (`item` / `row` / `col` / `cell` / `line` — a `focusAxes` member). The agent/author reads it from `components.json` to **pick a layout by content shape** (count first, then filter by capacity), and `lint:deck` emits an advisory warning — `capacity-crowd` past `soft`, `capacity-overflow` past `hard` — with an `escalateTo` fix, both live in the CLI and the Drawing Board. The count is approximate at authoring time (markdown, `lib/authoring/lint-core.js`), with a render-exact counting primitive (`lib/core/collections.js` `countAxis`) landed and tested for the staged render-time gate. The validator rejects an inert contract whose axis can't be measured in the component's own sample. Each component's generated `.docs.md` now shows a **Capacity** line. Seeded on the ten worst overflow offenders (`cards-grid`, `cards-stack`, `stats`, `list-steps`, `verdict-grid`, `compare-table`, `actors`, `agenda`, `checklist`, `kanban`); the rest backfill incrementally. Advisory only — never blocks, so galleries/`stressSample` stay free to push limits. See `engineering/decisions/2026-06-17-content-capacity-contract.md`.
 
-- **`design/concepts.md` — the one concept map.** A new top-of-stack doc that names every Feybon concept on both levels — the four axes (Function · Form · Substance · Finish) and the structural nouns (Frame · Cell · Tile) — and the relationships between them, including the join: a component *is-a* Function, *selects* a Frame, *binds* Substance into Cells, *receives* Finish. Closes the gap where the axes were documented in `design-system.md` and the nouns in `forms.md` with nothing showing they are one system at two scales. Includes a Mermaid concept-map diagram and an honest encoded-vs-prose status. Registered in the `CLAUDE.md` canonical-doc table and cross-linked from both docs it joins. Also published to the docs site as **`/model/concepts/`** (a new "The model" sidebar group) with a responsive HTML/CSS `ConceptFeybon` diagram; the existing **Form model page moved `/spec/form-model/` → `/model/form-model/`** (redirected) so that group holds the engine's design model and "Specification" reads purely as the LFM standard.
+- **`design/concepts.md` — the one concept map.** A new top-of-stack doc that names every Feybon concept on both levels — the four axes (Function · Form · Substance · Finish) and the structural nouns (Frame · Cell · Tile) — and the relationships between them, including the join: a component *is-a* Function, *selects* a Frame, *binds* Substance into Cells, *receives* Finish. Closes the gap where the axes were documented in `design-system.md` and the nouns in `forms.md` with nothing showing they are one system at two scales. Includes a Mermaid concept-map diagram and an honest encoded-vs-prose status. Registered in the `CLAUDE.md` canonical-doc table and cross-linked from both docs it joins. Also published to the docs site as **`/model/concepts/`** (a new "The model" sidebar group) with a responsive HTML/CSS `ConceptFeybon` diagram; the existing **Form model page moved `/spec/form-model/` → `/model/form-model/`** (redirected) so that group holds the engine's design model and "Specification" reads purely as the FFM standard.
 
 - **Portrait "great" pass — stats reflow, de-ballooned cards, hero-number emphasis.** Social/mobile decks now command the tall frame instead of merely fitting it: `stats` stacks its numbers vertically and enlarges them (a new per-geometry `--stat-emphasis` param the engine emits alongside `--canvas-scale`); `list` / `cards-grid` / `cards-stack` keep each card content-height and distribute them to fill (no more one-line cards ballooning to ~600px); `content` prose caps its measure so lines don't sprawl; and the `square` canvas-scale rises 1.5 → 1.65 so square body clears the legibility floor. All keyed on `data-orientation` — landscape stays byte-identical. `kpi` already reflowed (#407) and keeps its variant hierarchy, so it is left as-is.
 
@@ -10070,11 +10070,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   where Feybon is the wrong tool. Linked from the primary nav and footer;
   research source-of-truth in `engineering/decisions/2026-06-14-competitive-analysis.md`.
 
-- **The LFM standard is now published on the docs site.** The owned standards
-  that previously lived only as repo files (`spec/LFM-1.0.md`, `spec/diagnostics.md`)
+- **The FFM standard is now published on the docs site.** The owned standards
+  that previously lived only as repo files (`spec/FFM-1.0.md`, `spec/diagnostics.md`)
   now have a web home: a new **Specification** section taught in two registers —
-  a plain-words *Understanding LFM* front door for everyone, and the normative
-  *LFM 1.0* spec + *Diagnostic Protocol* for implementers. The normative pages
+  a plain-words *Understanding FFM* front door for everyone, and the normative
+  *FFM 1.0* spec + *Diagnostic Protocol* for implementers. The normative pages
   are generated from `spec/*.md` by `tools/build-spec-docs.js` (npm `docs:spec`,
   with a `docs:spec:check` freshness gate wired into the build), so the site can
   never drift from the canonical spec; repo-relative links are rewritten to site
@@ -10191,7 +10191,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   the per-turn tail so it never invalidates the cached primer. See
   `engineering/decisions/2026-06-13-coach-canon-knowledge-pack.md`.
 - **Speaker notes — a non-directive HTML comment is that slide's note
-  (Marp-faithful, LFM §3.5).** Any `<!-- … -->` that isn't a directive or a
+  (Marp-faithful, FFM §3.5).** Any `<!-- … -->` that isn't a directive or a
   tooling pragma (`markdownlint`/`prettier`) becomes the slide's speaker note,
   matching Marp exactly. The emulator now embeds each note as a per-page **PDF
   text annotation** and a hidden **HTML presenter-notes channel**
@@ -10221,24 +10221,24 @@ headings each fold appended. A correction belongs in a new entry, never here.
   the deck linter. Demo: `examples/split-headings.md`. Note: stock Marp (incl.
   the marp-vscode preview) doesn't run the divider — Marp portability is served
   by a planned Export-to-Marp bundle; the Feybon engine is the source of truth.
-- **LFM — Feybon-Flavored Markdown, named and specified.** Feybon's authoring
-  dialect now has a name and a versioned spec (`LFM 1.0-draft`) under `spec/`.
-  LFM is defined as a **profile of Markdown** (`CommonMark + GFM task lists + the
+- **FFM — Feybon-Flavored Markdown, named and specified.** Feybon's authoring
+  dialect now has a name and a versioned spec (`FFM 1.0-draft`) under `spec/`.
+  FFM is defined as a **profile of Markdown** (`CommonMark + GFM task lists + the
   Feybon extension set`), with **graceful degradation** as its governing rule:
-  every extension renders as readable Markdown in an LFM-unaware host. Ships
-  `spec/LFM-1.0.md` — the extension set, three conformance levels, the
+  every extension renders as readable Markdown in an FFM-unaware host. Ships
+  `spec/FFM-1.0.md` — the extension set, three conformance levels, the
   degradation table (including the one known non-GFM-clean construct, the
   `[-]`/`[/]` state markers), conformance-test shapes per level, security
   considerations for the embedded sub-language fences, governance under a
   **CC-BY-4.0** spec license, and a worked end-to-end example. Also ships
-  `spec/diagnostics.md` (the LFM Diagnostic Protocol — the stable finding shape
+  `spec/diagnostics.md` (the FFM Diagnostic Protocol — the stable finding shape
   and frozen rule registry the deck linter already emits) and a new generated
   artifact `dist/docs/grammar.json`: the machine-readable per-component grammar
   (each `_class` token, its slots + required slots, the modifiers it accepts,
   and the shared state-marker / fence sub-grammars), projected from the
   manifests by `tools/build-docs-portal.js` alongside `components.json`.
   Rationale and the embedding endgame:
-  `engineering/decisions/2026-06-13-lfm-standard.md`.
+  `engineering/decisions/2026-06-13-ffm-standard.md`.
 - **Contracts + Layout-swapping — the `inventory` contract (first slice).** A new
   sibling tier (`lib/contracts/`) makes the **Function** layer first-class: a
   *contract* names a Purpose's content shape (slots + cardinalities + one
@@ -13802,9 +13802,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   Completes #560 on top of #561/#563: the author-facing docs-site prose that still called a
   component a "layout" (the landing/getting-started/principles pages and the authoring + spec
   guides — `introduction.md`, `getting-started.md`, `principles.md`, `guides/authoring.md`,
-  `guides/themes.md`, `404.md`, `spec/understanding-lfm.md`) now says **component**; the
+  `guides/themes.md`, `404.md`, `spec/understanding-ffm.md`) now says **component**; the
   legitimate architectural senses (the Forms "Layout" axis, "layout CSS", grid/geometry, the
-  LFM "stable surfaces" contract term) are deliberately left. Reconciled the post-#563 count
+  FFM "stable surfaces" contract term) are deliberately left. Reconciled the post-#563 count
   to **53** everywhere it had drifted (`design-system.gallery.md`'s rendered deck still read
   "52 components"; `introduction.md` read "Fifty-two"), and added the `inventory` component to
   the Inventory-bucket example list in `design/design-system.md`. (Repo description is a
@@ -16342,7 +16342,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Canonical docs no longer frame Feybon as fundamentally "Marp emulation."**
   Closes out most of the Marp-legacy audit's §6 doc-framing backlog.
   `architecture.md`'s opening reframed from "Why Marp emulation, not Marp
-  itself" to "Why the owned engine, not a Marp CLI wrapper"; the LFM spec's
+  itself" to "Why the owned engine, not a Marp CLI wrapper"; the FFM spec's
   "Feybon is a Marp-based engine" corrected to name the native
   re-implementation; `cascade.md` and `marp-independence.md`'s seemingly
   contradicting `!important`-scaffold claims reconciled (both true, scoped
@@ -16806,7 +16806,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   contact SlideWright for commercial terms. `CONTRIBUTING.md` (new) covers
   the contribution terms. Versions published before this change remain
   MIT. The README, docs-site copy (landing/features/comparison/introduction,
-  footers), and the LFM spec's governance section now say AGPL instead of MIT
+  footers), and the FFM spec's governance section now say AGPL instead of MIT
   (the spec prose itself stays CC-BY-4.0). A red-team pass stamped the dist
   JS/CSS bundles with SPDX + copyright banners and rewrote the
   license-adjacent marketing copy to promise only what the AGPL actually
@@ -17500,9 +17500,9 @@ headings each fold appended. A correction belongs in a new entry, never here.
   function-plot's schema verbatim); the old name implied an abstraction that
   doesn't exist, so it was corrected for honesty. Rendered output is unchanged.
   Internal: the placeholder is now `<div class="functionplot">` (was
-  `feybonplot`), and the LFM spec (`spec/LFM-1.0.md` §3.3) documents fences as
+  `feybonplot`), and the FFM spec (`spec/FFM-1.0.md` §3.3) documents fences as
   renderer-named, third-party sub-languages. See
-  `engineering/decisions/2026-06-13-lfm-standard.md`.
+  `engineering/decisions/2026-06-13-ffm-standard.md`.
 
 - **The docs zone now reads as part of one website, not a bolted-on subsite.**
   The Starlight docs header is reskinned into the same topbar the landing,
@@ -19272,12 +19272,12 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **In the Studio,** importing a code package through the Library keeps its `transform.js`, and a slide that uses it shows the author's content with a note until you approve the code from the notice above the preview, which shows what the code is and what contains it. The approval is kept in this browser only, never in a deck or a backup. The code runs in a hidden sandboxed frame with no access to the page, your saved work or the network, and exports carry what it drew.
 - In both, the transform runs in a worker, where it can't navigate, reach the network or see a page; a package gets the slide, `kit.measure`, and a worker's globals, and no `document`. Every class in what it returns must be one the slide already carried or in the package's own name (`<name>`, `<name>-…`); others are dropped, so nothing after it can be steered by a class it invented.
 
-- **`@laticent/ltt`, the Feybon Timing Track format package.** One JSON shape for when each word of a narration is spoken, for decks and tours: the types (`Word`, `Cue` and `CaptionTrack` now live here, and Cadenza re-exports them), a JSON Schema generated from those types, `validateLtt`, and lossless canonical ↔ packed encodings. The spec is `engineering/ltt.md`. Nothing a viewer sees changes: exports are byte-identical.
+- **`@laticent/ftt`, the Feybon Timing Track format package.** One JSON shape for when each word of a narration is spoken, for decks and tours: the types (`Word`, `Cue` and `CaptionTrack` now live here, and Cadenza re-exports them), a JSON Schema generated from those types, `validateFtt`, and lossless canonical ↔ packed encodings. The spec is `engineering/ftt.md`. Nothing a viewer sees changes: exports are byte-identical.
 - **Tour narrators can now time a sentence the way the deck does.** Vetrina's silent and voiced Cadenza narrators accept `acronyms`, `lexicon`, `lang` and `emphasis` from the host. They used to pass only `pace` to Cadenza, so a line with a registered acronym or an emphasized phrase could not be timed as its slide times it. No shipped tour passes the new options yet; a host that does gets the deck's timing, and a test holds the three producers to identical timings.
 
-- **Breaking:** for a host that implements Vetrina's `Narrator` port, `Narrator.plan(text)` now returns the LTT core's `CaptionTrack` rather than a flat word list, and `findCueWord` answers with `{cue, word, match, text, startMs, endMs}`. Cadenza's narrators already return the new shape.
-- Vetrina records a run as a seekable timing track. Pass `record: createTourRecorder({...})` to `run()`, and the storyboard writes one stretch per run of lines between waits. It records how long each `until` hold or awaited `act` took, turns each word cue into an action that `validateLtt` checks, and captures the screen, motion tier and pace the run played at. `replayNarrator(ltt, narrator)` plays a recording back, with the cursor's lead recomputed on a different screen.
-- `@laticent/ltt` gains `isStale(ltt, hashes)`. Its first caller is Vetrina's `staleStretches`, which flags a recorded stretch whose storyboard changed and keeps its measured data. `segmentHashInput` takes a segment's emphasis spans, so a re-weighted line hashes differently.
+- **Breaking:** for a host that implements Vetrina's `Narrator` port, `Narrator.plan(text)` now returns the FTT core's `CaptionTrack` rather than a flat word list, and `findCueWord` answers with `{cue, word, match, text, startMs, endMs}`. Cadenza's narrators already return the new shape.
+- Vetrina records a run as a seekable timing track. Pass `record: createTourRecorder({...})` to `run()`, and the storyboard writes one stretch per run of lines between waits. It records how long each `until` hold or awaited `act` took, turns each word cue into an action that `validateFtt` checks, and captures the screen, motion tier and pace the run played at. `replayNarrator(ftt, narrator)` plays a recording back, with the cursor's lead recomputed on a different screen.
+- `@laticent/ftt` gains `isStale(ftt, hashes)`. Its first caller is Vetrina's `staleStretches`, which flags a recorded stretch whose storyboard changed and keeps its measured data. `segmentHashInput` takes a segment's emphasis spans, so a re-weighted line hashes differently.
 
 - **Fixed: the Studio's webpage export keeps pictures referenced by URL.** An `![bg](/images/x.jpg)`
   panel, an `![](…)` image and a video `poster` on the site's own origin came out blank in the
@@ -19291,13 +19291,13 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   each site. The exported file loads nothing from the web when opened, either way.
 
 - **Added: a narrated HTML export now plays from its Feybon Timing Track.** The Studio's webpage
-  export embeds the deck's LTT (engineering/ltt.md) as one packed block: every slide's arrival
+  export embeds the deck's FTT (engineering/ftt.md) as one packed block: every slide's arrival
   hold, every sentence, every breath. The player times every hold, silent sentence and breath,
   and its caption crawl, through `positionAt` — the function video export will use — so the
   player restates no timing rule of its own. The clips still ride in one block per slide, parsed
   only when that slide speaks. A narrated 7-slide export grows by 7–10 KB (3 KB gzipped),
   most of it the inlined timing code; a deck without narration is byte-identical.
-- **Added: `positionAt`, `timeline` and `makeCursor` in `@laticent/ltt`,** with conformance
+- **Added: `positionAt`, `timeline` and `makeCursor` in `@laticent/ftt`,** with conformance
   fixtures that run against the source, the copy the exported player inlines, that copy after
   esbuild's and rolldown's minifiers, and the exported player itself on a fake clock. `makeCursor`
   moved from Cadenza, which still re-exports it. Cadenza also exports `ENGINE_HASH`, the timing
@@ -19378,7 +19378,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   `data-feybon-off="chart-family"`, and the render reports `plugin/component-needs-plugin`. On a
   host that narrowed its default set, a chart slide class loads the family. Default renders are
   byte-identical.
-- Plugin manifests gain `contributes.extensionPoints` (spec/LPM.md §3.3): a slot a plugin offers and
+- Plugin manifests gain `contributes.extensionPoints` (spec/FPM.md §3.3): a slot a plugin offers and
   components fill. Filling a slot is requiring the plugin.
 
 - **A zip plugin runs through the CLI.** `feybon packages add <plugin folder or .zip>` installs a plugin that arrives as data (one fence, one `render.js`, its CSS), `feybon packages trust plugin/<name>` approves its code at its SHA-256, and a deck that lists it under `plugins:` draws its fence in the PDF, the HTML and the other exports. A deck that uses it before approval fails with the digest and the command to run. A plugin whose fence is a code language or a shipped plugin's, or that declares `render.exec`, `payload` or `vendor`, is refused at `add`.
@@ -19551,7 +19551,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `lint:deck` now warns on a `tint-*` or `mark-*` class that paints nothing (`unknown-treatment`), and on `tint-corner` or `tint-edge` without a placement it accepts (`treatment-placement`).
 - Every front-matter key now lives in one engine table, `lib/core/deck-settings.js`. The Studio editor completes from it, so `icon:`, `avatar:`, `plugins:`, `greeting:`, `closing:` and `code:` now complete, and hovering a key shows what it does, its values and its default.
 - `npm run build` writes `dist/schemas/front-matter.schema.json`, a JSON Schema of the same table, for editors outside the Studio.
-- LFM 1.1 §2.3 now lists `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:` and `avatar:`, each with a shared conformance case.
+- FFM 1.1 §2.3 now lists `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:` and `avatar:`, each with a shared conformance case.
 - `dist/engineering/conformance.md` is the generated checklist of what each kind of thing owes, starting with deck settings; `npm test` runs its clauses.
 
 - A component contract runs in `npm test`: every folder under `lib/components/` must have its manifest and stylesheet, its shared sheets wired into the build, every variant drawn in its gallery and known to `lint:deck`, coherent `variantAxes` and `capacity`, a label in the card-row corpus, and `cards` declared if the corpus says it has a card row. `stats`, `actors` and `kpi` are recorded as debt with a reason.
@@ -19576,7 +19576,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - Pill interface property `--fey-pill-cap`: how much of the surrounding text a pill may fill (0.85 by default). A component whose pill sits beside a caption sets it to 1 so the pill matches the caption instead of undercutting it.
 - Pill interface properties `--fey-pill-case` (uppercase labels) and `--fey-pill-tracking` (letter spacing, with the optical-centering indent following it), for components whose pills read as stamps.
 - Pill interface property `--fey-pill-size`: a component whose type follows something other than the surrounding text (a chart label sized from its grid cell) states the pill's font size outright.
-- Plugin classes have names: **embedded** (always on), **essential** (comes with Feybon; what the docs called a "shipped plugin"), **external** (from an author). `lib/plugins/README.md` and `spec/LPM.md` §3.1a say what each can do. The pill's full contract moves from `base.docs.md` to `lib/plugins/pills/pills.docs.md`.
+- Plugin classes have names: **embedded** (always on), **essential** (comes with Feybon; what the docs called a "shipped plugin"), **external** (from an author). `lib/plugins/README.md` and `spec/FPM.md` §3.1a say what each can do. The pill's full contract moves from `base.docs.md` to `lib/plugins/pills/pills.docs.md`.
 - The demo deck `examples/pills-plugin.md` replaces `examples/universal-pill.md` (which described the removed universal trailing-code rule): one pill, placed and tinted by cards, a KPI tile, an owner row, a legal update, a roadmap header and a glossary.
 
 - Share → Webpage now says when a deck's fences will ship as source because their plugin is off ("1 mermaid fence will ship as source: the Mermaid diagrams plugin is off for this deck"), in the options panel before the export and in the completion message after it. Nothing shows when the plugin is on or the deck has no such fence.
@@ -19601,7 +19601,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Added: notes in a record, and a reader note.** Long text goes on `key: |` lines inside the same comment. `note` is the speaker note; the new `reader` field is a note for whoever opens the exported file: PDF note annotations, PowerPoint notes and the notes sidecar carry it as a paragraph labeled `Reader:` after the speaker note, and the HTML player keeps it as its own hidden channel. `--strip-notes` removes a record's `note` and keeps its `reader`; `--strip-say` removes its `say`. A comment cannot hold `-->`, so a note writes `--\>` (and `--!\>` for `--!>`).
 - **Breaking:** a comment whose first line opens with `{` or `@meta{` is now a slide record, not a speaker note: `<!-- {TODO} check the numbers -->` used to be the slide's note and now reports `meta/record` and sets nothing. Write such a note without the leading brace, or put the brace on the line after `<!--`, which stays a note. None of the shipped decks has one.
 - A record that does not read, sets a deck-only key (`theme`, `lang`, `size`), names an unknown field, or a comment written in the engine's internal form (`fey-meta`, `fey-note`, `fey-pane`) is reported in the render's diagnostics (`meta/record`, `meta/forged`) and applies nothing; it never falls through to the speaker note. `lint:deck` reports a record inside a list item or blockquote (`meta-not-own-line`), including one indented under a list item with no marker on its line.
-- **Added for plugin authors: the `source` contribution** (spec/LPM.md §3.3, 0.13-draft): an embedded, in-tree plugin's pure transform of the deck at engine entry, before plugin admission. Additive under `api: 1`; a zip plugin may not declare it, so existing plugin approvals are unchanged.
+- **Added for plugin authors: the `source` contribution** (spec/FPM.md §3.3, 0.13-draft): an embedded, in-tree plugin's pure transform of the deck at engine entry, before plugin admission. Additive under `api: 1`; a zip plugin may not declare it, so existing plugin approvals are unchanged.
 - **Export to Marp keeps records working.** The Marp bundle (CLI and Studio) writes each record back as the directive comments Marp reads, quoting values Marp would read as YAML, with the speaker note as a plain comment and the reader note labeled `Reader:`. Checked with `@marp-team/marp-core` on the exported demo deck.
 - **Fixed:** a speaker note reading `$100` in a Studio-shared HTML player no longer corrupts the slide markup (the note was injected with a replacement string, where `$1` is a backreference; the CLI had the same fix).
 - **Fixed:** the Studio's code-package notice now offers a package used only inside a `_pane:` pane (its marker reader matched only the `pane:` alias).
@@ -20075,7 +20075,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   one-line purpose cut at a sentence boundary so every row is a complete claim. One line per component also means `grep -i comparison`
   returns rows instead of a walk through a JSON document.
 - **`components.json` is unchanged** — it stays the full machine record that the Studio's slide
-  picker, deck export, the playground bundle and the LFM spec read, and it is still where
+  picker, deck export, the playground bundle and the FFM spec read, and it is still where
   `whenToUse` / `antiPatterns` / `slots` / `density` live. `AGENTS.md` and `CLAUDE.md` now route
   *picking* to the pick list and say plainly not to load the full catalog to choose; the detail
   you need after choosing is in the component's own `.docs.md`, where HARD RULE #6 already sends
@@ -20717,10 +20717,10 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   (`lib/plugins/legend/legend.docs.md`,
   `engineering/decisions/2026-10-19-universal-legend.md`).
 
-- LFM 1.0 is ratified, with an owner. Its shared test cases live in `spec/conformance/lfm/`: small decks, each with what a Markdown viewer, a Feybon renderer and a linter must produce from it, so another tool can check itself against the same cases. `node tools/lfm-conformance.js` runs them against Feybon.
-- LFM 1.0 §2.3 now matches the engine: `boardroom`, `sketch` and `sketch-clean` are `mode:` values, and `finish:` names a backdrop such as `halo`. §3.3 lists the `math` fence, and §2.2 says when splitting at headings changes a deck's slides.
+- FFM 1.0 is ratified, with an owner. Its shared test cases live in `spec/conformance/ffm/`: small decks, each with what a Markdown viewer, a Feybon renderer and a linter must produce from it, so another tool can check itself against the same cases. `node tools/ffm-conformance.js` runs them against Feybon.
+- FFM 1.0 §2.3 now matches the engine: `boardroom`, `sketch` and `sketch-clean` are `mode:` values, and `finish:` names a backdrop such as `halo`. §3.3 lists the `math` fence, and §2.2 says when splitting at headings changes a deck's slides.
 
-- LFM 1.1 is drafted for the owner's sign-off in `spec/LFM-1.1.md`. It specifies every front-matter setting a deck can use (26 of them, each with its values and the warning an unknown value gets), how slides divide at headings, the `_lens` tag, and the inline notation for pills, marks, sparks and icons. Each part has shared test cases in `spec/conformance/lfm/`.
+- FFM 1.1 is drafted for the owner's sign-off in `spec/FFM-1.1.md`. It specifies every front-matter setting a deck can use (26 of them, each with its values and the warning an unknown value gets), how slides divide at headings, the `_lens` tag, and the inline notation for pills, marks, sparks and icons. Each part has shared test cases in `spec/conformance/ffm/`.
 
 - The Library's Images tab now opens a detail view for each photo: the picture large, with its description, credit, date taken and name editable. The description shows on the card, and the chat reads it too.
 - Renaming a photo keeps its old name as an alias, so `asset:<old-name>` in a deck keeps showing the same photo with no deck edited. Names and aliases share one namespace, so a new upload cannot take a name that is an alias of another photo. Removing an alias frees the name.
@@ -20753,7 +20753,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Libraries and Plugins hubs on the website.** `/libraries/` introduces all nine libraries, grouped by the job each one does, and `/plugins/` introduces the six plugins an author writes: Math, Mermaid, Icons, Avatars, Function plots and Code. It also explains how plugins load, how a plugin differs from a component or a library, and how to write your own. Each library and plugin has a live demo and a Learn page beside it. The Learn page covers the problem it solves, the idea, how to use it, where else it fits, how Feybon uses it and what it doesn't do, and ends with links to the repository docs.
 - **Plugin demos.** Each plugin has a live, editable slide at `/plugins/<name>/`, with captioned examples that open in the Playground.
-- **A plugin manifest can carry its icon.** The new optional `icon` field holds path data tagged `line`, `accent` or `fill`, and the website's Plugins hub draws it in the active theme's colors, so a plugin's mark keeps its contrast on every palette and can't carry a color or markup of its own (spec/LPM.md §3.1, `lib/plugins/plugin-icon.mjs`). Math, Mermaid, Icons, Avatars, Function plots and Code ship one.
+- **A plugin manifest can carry its icon.** The new optional `icon` field holds path data tagged `line`, `accent` or `fill`, and the website's Plugins hub draws it in the active theme's colors, so a plugin's mark keeps its contrast on every palette and can't carry a color or markup of its own (spec/FPM.md §3.1, `lib/plugins/plugin-icon.mjs`). Math, Mermaid, Icons, Avatars, Function plots and Code ship one.
 
 - The Studio's Library has a **Plugins** pill. An imported zip plugin is listed there with what it draws (its fence and `@kind{…}` spans), whether this browser has approved its code, and whether the open deck lists it, with a Remove button. A plugin-only zip opens on the pill, the empty state no longer shows beside an installed plugin, and the status line counts plugins. Plugin cards have no select box and no Share: a plugin's code never leaves the browser.
 - The import toast names only what landed ("Imported 1 plugin(s)…"), not "0 theme(s) + 0 component(s) + 1 plugin(s)".
@@ -20791,10 +20791,10 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `logo-finish:` styles the deck logo on one line, one word per axis, autocompleted in the editor: a placement (`top-left` … `bottom-right`), a color (`auto`, `accent`, `ink`, `muted`, `canvas`, `inverse`, `brand`, or the blends `accent-ink`, `accent-canvas`, `ink-canvas`), a size (`sm`, `md`, `lg`) and a scope (`all`, `title`). Naming a placement hides the header, footer or page number in that band, since the logo wins. Colors follow light and dark mode. `_class: no-logo` hides the logo on one slide.
 - Studio → Chrome → Logo has a Position, Color, Size and Show on control, all writing that one line.
 
-- The Feybon Timing Track spec is published at `/spec/ltt/`, from its new home `spec/LTT-1.0.md`, and the home page has a Specs group listing LFM 1.0, the Diagnostic Protocol and LTT 1.0. LTT's card moved there from the Libraries group; `@laticent/ltt` is named as its reference implementation.
+- The Feybon Timing Track spec is published at `/spec/ftt/`, from its new home `spec/FTT-1.0.md`, and the home page has a Specs group listing FFM 1.0, the Diagnostic Protocol and FTT 1.0. FTT's card moved there from the Libraries group; `@laticent/ftt` is named as its reference implementation.
 
 - **The Vetrina page records and replays a tour.** `/vetrina` gains Record, which writes its
-  "Point at a thing" beat down as a seekable timing track (`.ltt.json`), and Replay, which plays the
+  "Point at a thing" beat down as a seekable timing track (`.ftt.json`), and Replay, which plays the
   committed recording back so each stroke lands on the word that names it, as recorded;
   `/vetrina?replay` starts the replay on load. The beat's four strokes now land on their words
   ("rule", "boundary", "swept", "tapped") when it plays live too. A test checks the recording against the page's own storyboard, so an edited line
@@ -20916,7 +20916,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   and padding and a control for alignment.
 
 - **A narrated deck can open with a greeting and end with a closing.** Set `greeting:` and `closing:` in front matter, as `true` or custom text. `{greeting}` in the text becomes "Good morning", "Good afternoon" or "Good evening" from the listener's own clock (04:00, 12:00 and 17:00 boundaries, never "good night"). The greeting plays before slide 1 when narration starts there. The closing plays after the last slide when narration reaches the end by itself, including autoplay onto a silent "Thank you" slide. Each plays at most once, and pausing or going back never repeats it. Both work in the Studio's Present view and in an exported player, which carries all three greetings and picks one when Play is pressed. A video export and a downloaded `.vtt` say "Hello", because they have no listener clock. A line the deck already says is not repeated: when slide 1 already opens with a greeting ("Welcome…", "Good morning…"), the greeting is skipped, and when the last slide already says "thank you", the closing is skipped. The linter warns about a greeting that hard-codes the time of day (`greeting-hardcoded-period`), a `{…}` that would be read aloud (`unknown-bookend-placeholder`), and an English salutation in a non-English deck (`greeting-not-english`).
-- **The timing track (LTT) gains an optional `bookends` section** beside `segments`, holding the greeting's four variants and the closing, each laid out like a narrated slide. `timeline()` takes a `greeting` variant and returns `greeting` and `closing` entries, with `segments[i]` still slide i + 1. An export's audio blocks for them are keyed by name (`greeting-morning` … `closing`).
+- **The timing track (FTT) gains an optional `bookends` section** beside `segments`, holding the greeting's four variants and the closing, each laid out like a narrated slide. `timeline()` takes a `greeting` variant and returns `greeting` and `closing` entries, with `segments[i]` still slide i + 1. An export's audio blocks for them are keyed by name (`greeting-morning` … `closing`).
 
 - **Added: charts are now explained, not just read.** A chart whose substance lives
   in an `<svg>` used to reach the caption voice as a list of labelled numbers with
@@ -23082,10 +23082,10 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   Cadenza track and one clip per sentence. The old array of per-slide cue lists is refused with
   an error rather than exported silent. The Studio's webpage export is the only caller in this
   repository.
-- **Changed: the LTT audio layer holds one clip per sentence** (`audio.clips[]`, each naming its
+- **Changed: the FTT audio layer holds one clip per sentence** (`audio.clips[]`, each naming its
   cue), not one per slide, matching how every producer records and how the player advances.
 - **Changed: the manifest's `readAlong` section is version 2.0.** It carries `timing`, which names
-  the embedded LTT block, and a captions-only export now gets the section too.
+  the embedded FTT block, and a captions-only export now gets the section too.
 
 - `venue:` and `scale-l` / `scale-xl` / `scale-2xl` are fixed sizes, like desktop zoom. Every slide renders at the size the deck asks for on every surface — the PDF, the exported `.html`, the Studio preview and Present — and nothing steps a too-full slide, or the deck, down to fit. A slide too full for its venue clips, and three places name it: `lint:deck` (`capacity-scale`), the Studio's ring and clip notice, and the export's `⚠ OVERFLOW` line. (An automatic step-down, with a `↓ SCALE` report and a hidden whole-deck measuring frame in the Studio, was on `main` from #2378 to this change and never released.)
 - The Studio's deck settings have a **Venue** menu (Look → Venue: Default, Laptop, Huddle, Conference, Hall) that writes `venue:`.
@@ -23155,7 +23155,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   `lib/components/chart/_chart-family/chart-registry.generated.js` is now
   `lib/plugins/chart-family/shared/chart-registry.generated.js`.
 - A plugin that offers an extension point ships `<name>.dispatch.js`, the module that calls its
-  fillers (spec/LPM.md §2); the build fails a slot with no dispatch, and a dispatch with no slot.
+  fillers (spec/FPM.md §2); the build fails a slot with no dispatch, and a dispatch with no slot.
 
 - **Mermaid's browser half runs on the plugin host.** The Studio, the Playground, the landing previews and the Stage load the diagram library as the Mermaid plugin's declared payload, which the runtime's plugin host fetches from beside `feybon-runtime.js` (`mermaid.min.js`, preloaded by the frame that needs it), instead of a URL each page threaded into every frame. The runtime can now also draw a fence patched into a live document without a rebuild (the docs site's frames still rebuild when a deck gains its first diagram). A library that fails to load hands every fence back to its source before the page's `load`, as before, and Mermaid's own on-load pass no longer paints its error graphic into an empty diagram slot.
 - **Breaking:** a diagram fence's `<pre>` carries the plugin host's settle markup — `data-feybon-hydrate="mermaid"` and `data-feybon-settle` (`pending` · `hydrating` · `rendered` · `error` · `unavailable`, plus `data-feybon-final`) — instead of `data-mermaid-state` and `data-mermaid-final`. CSS or scripts that read the old attributes (a custom theme, an integration waiting on diagrams) should read the new ones; the old `rendering` state is now `hydrating`. A page that serves `feybon-runtime.js` and wants diagrams must now either serve `mermaid.min.js` beside it or write its own Mermaid `<script src>` before the runtime (the old shape, still honored); `buildSrcdoc` and the single-slide renderer no longer take a `mermaidUrl`. Exports are unchanged: the CLI's PDFs are byte-identical, and the Studio's PDF export of the diagram gallery is pixel-identical.
@@ -23191,9 +23191,9 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The diagram gallery's and `examples/gallery-jargon.md`'s `<script>` tags load the plugin's copy.
   For the diagram gallery that also fixes its VS Code preview: its two paths had pointed at files
   that did not exist since the galleries moved into bucket folders.
-- Plugin manifests gain `payload.vendored` and plugin folders an in-tree `vendor/` (spec/LPM.md §2, §3.4).
+- Plugin manifests gain `payload.vendored` and plugin folders an in-tree `vendor/` (spec/FPM.md §2, §3.4).
 
-- A drawn plugin figure now carries the host's marker, `data-feybon-figure="<plugin>"`, on its container on every surface (the Mermaid pass's `div.mermaid` in a browser, the CLI bake's `div.mermaid-svg`). The Studio's exports, the CLI player capture, Anima's diagram host, the Guide, the diagram layout's CSS and the fit and label gates select it instead of Mermaid's own classes; diagrams look and export exactly as before. A plugin manifest may declare its own output classes as `render.figureClasses` (LPM 0.5-draft), and `checkPluginMigration` keeps every selector outside the plugin off them.
+- A drawn plugin figure now carries the host's marker, `data-feybon-figure="<plugin>"`, on its container on every surface (the Mermaid pass's `div.mermaid` in a browser, the CLI bake's `div.mermaid-svg`). The Studio's exports, the CLI player capture, Anima's diagram host, the Guide, the diagram layout's CSS and the fit and label gates select it instead of Mermaid's own classes; diagrams look and export exactly as before. A plugin manifest may declare its own output classes as `render.figureClasses` (FPM 0.5-draft), and `checkPluginMigration` keeps every selector outside the plugin off them.
 - The CLI has a `--disable-plugin <names>` flag (comma-separated). It switches the plugins off for the engine **and** their CLI bakes, which until now ignored a switched-off plugin and baked its figures anyway; an unknown name fails the run.
 - The Studio's and the docs site's previews take a generic `drawn` prop where they took `mermaid` (the sample holds a fence a runtime draws).
 
@@ -23206,7 +23206,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   the build fails a copy that drifts. Gallery PDFs are byte-identical.
 - Each vendored library's MIT `LICENSE` now ships beside its copy, Mermaid's included.
 - Plugin manifests gain `vendor` for owned copies that are not the browser payload; a copy may be a
-  file, a directory or one directory's files of one extension (spec/LPM.md §3.4).
+  file, a directory or one directory's files of one extension (spec/FPM.md §3.4).
 - The CLI's warning for a plot whose library is missing now names the file and says to reinstall
   Feybon, since `npm install` no longer provides it.
 - Fixed: the installed `feybon` command (the `dist/` bundle) exported every function plot showing
@@ -23236,7 +23236,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - Playground: the 16 curated Galleries decks (4 showcases, 12 families) load when you pick one instead of shipping inside the page, so the Playground HTML drops from 555.5 KB to 429.9 KB.
 
-- `spec/LPM.md` §3.3.1 documents what a zip plugin's inline kind is handed as `fields` for each field type, and a test pins it across the CLI's and the Studio's record readers. The zip half of `inline` stays provisional: the section names the changes #2686's reader is planned to make.
+- `spec/FPM.md` §3.3.1 documents what a zip plugin's inline kind is handed as `fields` for each field type, and a test pins it across the CLI's and the Studio's record readers. The zip half of `inline` stays provisional: the section names the changes #2686's reader is planned to make.
 
 - The plugin consent text is versioned. Today's text is version 1, unchanged byte for byte, so every approval you already hold still counts; the CLI and the Studio accept a plugin approved under any version they still accept. An approval covers what its own version pinned, so a later version that pins more takes full effect once the older version is retired.
 
@@ -23489,7 +23489,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Added: `feybon packages new plugin <name>`** writes a plugin package — a manifest, a fence
   renderer, a token-only stylesheet, docs and two fixtures — into `lib/plugins/<name>/` (or
   `--dir`), refusing a name a plugin, a plugin fence or a code language already owns. It builds and
-  passes the conformance harness unedited. **`spec/LPM.md`** is the first draft of the plugin
+  passes the conformance harness unedited. **`spec/FPM.md`** is the first draft of the plugin
   contract: the package, the manifest, the module shapes, the `api: 1` host API and the settle
   protocol.
 - The plugin conformance harness now also parses every fixture with the engine's own parser, and
@@ -24490,7 +24490,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The export to Marp writes `@note` as a Marp speaker note and `@handout` as a `Handout:` note, and drops `@say`, `@alt` and plain comments, which Marp would otherwise show as speaker notes.
 - `list-steps-inline-body` also flags a step written as one whole sentence on its `1.` line with no nested body, which renders as a single bold block; `examples/meta.md` had three such slides.
 - A deck written the old way (no named note, two or more plain comments) gets an info finding, `plain-comment-notes`, whose fix migrates the whole deck, so the Studio's quick fix converts it in one step; every CLI export with a notes channel says so once. `feybon migrate notes` lists converted comments that read like a TODO or a draft, for review.
-- `feybon migrate notes --back` writes the four notes back in the LFM 1.x forms (a plain comment, `say:`, `describe:`, `reader:`), so a deck can go back to 1.x with one command, and lists what 1.x reads differently.
+- `feybon migrate notes --back` writes the four notes back in the FFM 1.x forms (a plain comment, `say:`, `describe:`, `reader:`), so a deck can go back to 1.x with one command, and lists what 1.x reads differently.
 
 - The Studio's markdown editor, slide rail, slide counter and live preview now stay in step
   through one focus hub (Fuoco, `docs/src/lib/fuoco`) instead of eight hand-written guards in
@@ -24660,7 +24660,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   gzipped). Each has a soft target and a 10% ceiling, so a kernel or the lint
   core growing past it fails the docs build.
 
-- LFM 1.1 §3.6 gains rule 4: an inline-code span in a component's declared data slot (today the list rows of flowchart, hub-spoke and state-chart) belongs to that slot and never renders as a pill, mark, spark or icon. `dist/docs/grammar.json` now lists each component's slots as `dataSlots`, and `spec/conformance/lfm/data-slots.json` pins the rule. The engine already behaved this way; the spec now says so before ratification.
+- FFM 1.1 §3.6 gains rule 4: an inline-code span in a component's declared data slot (today the list rows of flowchart, hub-spoke and state-chart) belongs to that slot and never renders as a pill, mark, spark or icon. `dist/docs/grammar.json` now lists each component's slots as `dataSlots`, and `spec/conformance/ffm/data-slots.json` pins the rule. The engine already behaved this way; the spec now says so before ratification.
 
 - The Library now keeps a photo as you added it by default: **Keep original** is preselected when you add photos, instead of JPEG. Location and camera details are still removed. A `.feybon` project then carries your originals, and each other export still offers **Smaller file** or **Original quality**. A choice you made before is remembered and still wins.
 
@@ -24737,7 +24737,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   set byte-identical under both waits (20 assets compared).
 
 - **A narrated export's timing track now notices an emphasis-only edit.** The Studio's bake passes
-  each slide's emphasis spans into the deck's LTT, which hashes them with the slide's text, so
+  each slide's emphasis spans into the deck's FTT, which hashes them with the slide's text, so
   re-weighting a phrase changes that slide's segment `hash`. A deck with no emphasis exports
   exactly the hashes it did before.
 
@@ -25212,11 +25212,11 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
   finish, motion), where it used to pass unseen.
 
 - Mermaid's browser half belongs to the Mermaid plugin now. The diagram pass that draws every ` ```mermaid ` fence in the Studio, the Playground and `--fluid` moved out of `lib/runtime/index.js` into `lib/plugins/mermaid/mermaid.hydrate.js`. The runtime drives it through the plugin registry and no longer names Mermaid in its code. Diagrams draw exactly as before.
-- The plugin model replaces `render.exec.hydrate: "runtime"` with `"pass"` and adds a `highlight` contribution (LPM 0.4-draft). A pass is a `hydrate.js` that exports `createPass(ctx)`, a document pass the runtime bundles and drives. A `highlight.js` exports a highlight.js grammar, which the host registers under the plugin's code fences. Mermaid's stylesheet (`mermaid.styles.css`) and grammar (`mermaid.highlight.js`) moved into the plugin. The stylesheet now sits in the plugin slot of `dist/feybon.css`, after the math and function-plot sheets; no selector of theirs matches Mermaid's output.
+- The plugin model replaces `render.exec.hydrate: "runtime"` with `"pass"` and adds a `highlight` contribution (FPM 0.4-draft). A pass is a `hydrate.js` that exports `createPass(ctx)`, a document pass the runtime bundles and drives. A `highlight.js` exports a highlight.js grammar, which the host registers under the plugin's code fences. Mermaid's stylesheet (`mermaid.styles.css`) and grammar (`mermaid.highlight.js`) moved into the plugin. The stylesheet now sits in the plugin slot of `dist/feybon.css`, after the math and function-plot sheets; no selector of theirs matches Mermaid's output.
 - A CLI bake's context carries only the generic services in `BAKE_SERVICES` (`lib/plugins/host-bake.js`), and `bakeDeck` refuses any other. `diagramTheme` is gone. `paletteReader` replaces it, and Mermaid's bake builds its own theme variables with it. The image-set export's cross-scheme look reads the bake's generic re-bake hook (`state.rebake`) instead of Mermaid's record.
 
 - Mermaid is a plugin now (`lib/plugins/mermaid/`): its ` ```mermaid ` fence is declared by the plugin, and the CLI's diagram bake moved out of `feybon-emulator.js` into the plugin's `mermaid.bake.js`, run by the plugin host before the deck renders. Exports are unchanged: the engine's HTML is byte-identical, and the CLI's HTML for every tracked diagram deck matches `main`.
-- The plugin model gains three contribution points (LPM 0.2-draft): `bake` with `render.exec.bake`, a fence rendered `as: "code"`, and `render.exec.hydrate: "runtime"`. `mermaid` is no longer a host-reserved fence name; `feybon packages new plugin mermaid` is refused because the plugin exists.
+- The plugin model gains three contribution points (FPM 0.2-draft): `bake` with `render.exec.bake`, a fence rendered `as: "code"`, and `render.exec.hydrate: "runtime"`. `mermaid` is no longer a host-reserved fence name; `feybon packages new plugin mermaid` is refused because the plugin exists.
 
 - The plugin manifest has one "always on" flag, `embedded: true`. The `meta` plugin, which used to be always on through a separate flag the registry derived from `contributes.meta`, is now embedded like `pills`, and a plugin that contributes `meta` must be embedded.
 - The Studio's Plugins tab lists every embedded plugin on its one quiet line: "Always on: Slide metadata, Pills". The line used to name only Pills, and `meta` had no mention at all.
@@ -25308,7 +25308,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - Reference PDFs in the Library are now stored as the file's own bytes instead of base64 text, a third smaller on disk, and the Library no longer loads every PDF into memory as a string when it opens. PDFs saved before this change are converted the next time you open the Library. Backups still carry PDFs as text, so a backup restores in any version.
 
-- **Breaking:** the `etching` look is now `etch`, in all three places it was a value: `marks: etch` (and the `marks-etch` slide class), `icon: … etch`, and `spark: … etch`. `etching` is no longer accepted: front matter reports `unknown-marks`, `unknown-icon` or `unknown-spark`, the `marks-etching` and old `chart-finish-etching` slide classes report `unknown-class`, and an inline `^{shield, etching}` or `~{1 2 3, etching}` stops being an icon or a spark and renders as plain code (`icon-literal` / `spark-literal`). There is no alias because the language is not GA. The LFM 1.1 spec table and its conformance fixtures are updated to match. Decks that wrote `etching` need a find-and-replace.
+- **Breaking:** the `etching` look is now `etch`, in all three places it was a value: `marks: etch` (and the `marks-etch` slide class), `icon: … etch`, and `spark: … etch`. `etching` is no longer accepted: front matter reports `unknown-marks`, `unknown-icon` or `unknown-spark`, the `marks-etching` and old `chart-finish-etching` slide classes report `unknown-class`, and an inline `^{shield, etching}` or `~{1 2 3, etching}` stops being an icon or a spark and renders as plain code (`icon-literal` / `spark-literal`). There is no alias because the language is not GA. The FFM 1.1 spec table and its conformance fixtures are updated to match. Decks that wrote `etching` need a find-and-replace.
 
 - **Every PDF / PNG / PPTX / HTML export is faster — the render no longer idles after each
   navigation.** The export navigated with `waitUntil: 'networkidle0'`, which waits for the
@@ -29129,17 +29129,17 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Fixed: Cadenza, Suono, Lente and Vetrina now typecheck in a TypeScript consumer using
   `moduleResolution: nodenext`.** Their published types are their source, whose relative imports
   had no file extension, which nodenext rejects (56 TS2835 errors across the four packed
-  packages; now 0). Every relative import names its `.js` file, as `@laticent/ltt`'s already
+  packages; now 0). Every relative import names its `.js` file, as `@laticent/ftt`'s already
   did, and a test packs all five libraries and typechecks them in a nodenext consumer. The
-  Cadenza README no longer says it publishes in lockstep with `@laticent/ltt`: nothing
+  Cadenza README no longer says it publishes in lockstep with `@laticent/ftt`: nothing
   publishes the libraries yet.
 
-- **Fixed: the LTT and Cadenza import gates read seven edge cases correctly** (the last #2347
+- **Fixed: the FTT and Cadenza import gates read seven edge cases correctly** (the last #2347
   checker's list). They now refuse a module load behind a property (`module.require(x)`), `eval`,
   `new Function` and a non-literal `import fs = require(x)`. They no longer flag uses of `require`
   that load nothing (`typeof require`, `require.resolve`, `require.main`). Their comment stripper
-  no longer erases code after a `/*` inside a string. `validateLtt` and `validateTrack` keep what
-  they found before an unreadable value and never throw, and the LTT schema generator refuses a
+  no longer erases code after a `/*` inside a string. `validateFtt` and `validateTrack` keep what
+  they found before an unreadable value and never throw, and the FTT schema generator refuses a
   doc comment that documents nothing instead of dropping its tags.
 
 - **Fixed: a clip that fails to decode no longer stops the exported deck's narration.** The
@@ -29159,7 +29159,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Fixed: Vetrina's word lookup (`findCueWord`) no longer stalls on a long run of punctuation
   inside a word.** Its trailing trim was a regex that retried the run from every position: 2 s
   for a 40,000-character run. It is now a linear scan (~2 ms), the same rule as
-  `@laticent/ltt`'s `normalizeMatch`, and a test pins that the two agree.
+  `@laticent/ftt`'s `normalizeMatch`, and a test pins that the two agree.
 
 - `lint:deck` at a venue now charges a trailing `> …` callout on a `list takeaway` slide and on a `code` slide by measured rows. Before, a `list takeaway` slide with a callout at `venue: hall` paid nothing for it, and a code pane was judged as if the callout were not there. On the agentic-practices talk, lint now names 26 of 31 clipped pages at conference (was 25) and 40 of 47 at hall (was 38), with no new false warnings.
 
@@ -30581,7 +30581,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - Compose now reads a fenced code block's closing line the way CommonMark does. A line indented four spaces (or a tab) inside a ``` fence is code, not the fence's end — so the math or table after such a fence still locks the slide in Compose, instead of unlocking it and letting the next edit corrupt it. A fence nested in a list item still closes where markdown-it closes it.
 
-- `dist/docs/grammar.json` now lists the `anima` fence (`body: "json"`, used by `scene`) beside `functionplot` and `mermaid`, and LFM 1.0 §3.3 documents it. The engine already rendered it; the registry and the spec now say so.
+- `dist/docs/grammar.json` now lists the `anima` fence (`body: "json"`, used by `scene`) beside `functionplot` and `mermaid`, and FFM 1.0 §3.3 documents it. The engine already rendered it; the registry and the spec now say so.
 - Compose: the language chip's picker now stays on its code block when the editor scrolls, instead of staying where the chip was when you clicked it.
 - Compose: a `~~~` fence keeps its tildes (and a four-backtick fence its four backticks) when you edit its slide. Before, Compose rewrote every fence it re-serialized with three backticks.
 
@@ -31448,7 +31448,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - A `.feybon` project file now carries the Library photos the deck names, so it looks the same when opened on another device. "Feybon project" in the Share sheet opens an options step with an "Include photos" switch, on by default. Opening a `.feybon` adds its photos to your Library without overwriting a different photo that already has the same name.
 
-- The website's home page now has a Libraries section with a card for each of the nine libraries, and the footer links to it. The header's Libraries menu now lists LTT and Tavola, which it had left out.
+- The website's home page now has a Libraries section with a card for each of the nine libraries, and the footer links to it. The header's Libraries menu now lists FTT and Tavola, which it had left out.
 
 - A workspace backup now carries the one-line caption the chat writes for each Library photo, and a restore brings it back, so a restore no longer makes the chat look at every photo (and pay for it) a second time. Captions in a backup file are cleaned on the way in: invisible and blank-looking characters, look-alike separators and curly quotes are removed, and a long caption is cut on a whole character instead of through the middle of an emoji.
 - The chat no longer stores the text "[object Object]" as a photo's caption, and a caption that is empty once cleaned (only zero-width or blank-looking characters, for example) is refused instead of silently clearing the caption the photo already has.
@@ -31463,7 +31463,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The strip that asks you to approve a plugin's code (and the one that offers to add a plugin to the deck) now flashes its background twice and pulses the button's ring when it appears, then settles. It is a short highlight flash, not a loop, and it is off when the device asks for reduced motion.
 
 - The nine `@laticent/*` libraries now point TypeScript at their built `.d.ts` files. Before, a project with strict settings such as `noUncheckedIndexedAccess` got hundreds of type errors inside our packages.
-- `@laticent/ltt` reads every `1.x` timing file, as its spec's version rule says, instead of refusing anything but `1.0`. Its JSON Schema is served at its own `$id`, and its hash input follows `JSON.stringify` for sparse arrays and dates.
+- `@laticent/ftt` reads every `1.x` timing file, as its spec's version rule says, instead of refusing anything but `1.0`. Its JSON Schema is served at its own `$id`, and its hash input follows `JSON.stringify` for sparse arrays and dates.
 - `@laticent/segno` refuses a character set built from an emoji (use `lit()`), marks a stack-exhausted parse with `code: 'stack'`, keeps `instanceof SchemaError` working across its entry points, and lints a very wide alternation in milliseconds instead of seconds.
 - `@laticent/trama` returns the same layout from its cache as fresh, reports input `solveStar` cannot solve, and loads dagre into its worker only from a script the page actually ran.
 

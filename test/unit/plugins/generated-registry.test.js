@@ -64,7 +64,7 @@ describe('the generated registries on a multi-plugin tree', () => {
     // shared record reader (lib/core/meta-door.mjs), which needs the vocabulary, the internal form, the fence scan and
     // Segno (resolved through the repo's node_modules). meta-keys.mjs reads a directive's scalar value through
     // directive-scalar.mjs.
-    // The door reads a bare layout word as the layout (LFM §2.3), so it reads the layout names, from the stage catalog.
+    // The door reads a bare layout word as the layout (FFM §2.3), so it reads the layout names, from the stage catalog.
     for (const f of ['meta-door.mjs', 'meta-internal.mjs', 'meta-memo.mjs', 'meta-keys.mjs', 'directive-scalar.mjs', 'fence-ranges.mjs', 'fence-opener.js', 'layout-names.mjs']) {
       fs.copyFileSync(path.join(ROOT, 'lib/core', f), path.join(root, 'lib/core', f));
     }

@@ -17,7 +17,7 @@ import { commentBlockRule } from './comment-block';
 // (engineering/decisions/2026-10-21-compose-point-and-click.md §7). A prose editor cannot round-trip them (it escapes `_`
 // and `*` in `a_1`, and turns `<div>` into literal text), so the node is an atom: nothing inside it is prose.
 //
-// THE GRAMMAR IS THE ENGINE'S. Every rule a plugin declares `atomic` (math's `$…$` and `$$…$$`; spec/LPM.md §3.5) is installed
+// THE GRAMMAR IS THE ENGINE'S. Every rule a plugin declares `atomic` (math's `$…$` and `$$…$$`; spec/FPM.md §3.5) is installed
 // by the HOST (lib/plugins/host-grammar.mjs `installGrammar`), at each rule's declared anchor and in the host's order, so
 // Compose and the render draw the same boundary (HARD RULE #1) and this file names no plugin. Compose wraps each rule only to
 // keep the source bytes and to retype the token: `feybon_typed_block` / `feybon_typed_inline`, with the plugin in

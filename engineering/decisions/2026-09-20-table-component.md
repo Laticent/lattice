@@ -135,7 +135,7 @@ name is the key of four generated catalogs, the stem of a runtime-stamped DOM
 class (`split-cover-<layout>`, `lib/core/split-envelope.js:988`), and a literal
 in ~40 CSS selectors.
 
-**Per `spec/LFM-1.0.md` §7 this is a MAJOR LFM bump** — "removing or breaking an
+**Per `spec/FFM-1.0.md` §7 this is a MAJOR FFM bump** — "removing or breaking an
 extension".
 
 **What an unmigrated deck does.** It degrades; it does not break.

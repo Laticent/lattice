@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: The plugin system, designed whole and hardened by the adversarial trio before any code. A plugin is a package (`type: "plugin"`) — one folder, one manifest that declares WHAT it contributes and whom it depends on, and role-named modules that say HOW — so the in-tree folder, the exported zip and the Studio record hold the same files. In-tree plugins are resolved at build time into one frozen code registry every render path reads; installed plugins join at render time as an interpreted data layer. Plugins stand alone or declare `requires` / `optional` on others. Math and function-plot are the pilots; Mermaid and the chart family are mapped onto the contract so it is designed for them, not retro-fitted. Reconciles LPM (2026-06-14), the plugin architecture (2026-09-13) and portable packages (2026-09-23), and amends the last one's "no dependency resolver".
+summary: The plugin system, designed whole and hardened by the adversarial trio before any code. A plugin is a package (`type: "plugin"`) — one folder, one manifest that declares WHAT it contributes and whom it depends on, and role-named modules that say HOW — so the in-tree folder, the exported zip and the Studio record hold the same files. In-tree plugins are resolved at build time into one frozen code registry every render path reads; installed plugins join at render time as an interpreted data layer. Plugins stand alone or declare `requires` / `optional` on others. Math and function-plot are the pilots; Mermaid and the chart family are mapped onto the contract so it is designed for them, not retro-fitted. Reconciles FPM (2026-06-14), the plugin architecture (2026-09-13) and portable packages (2026-09-23), and amends the last one's "no dependency resolver".
 ---
 
 # The plugin system — one package shape, declared dependencies, two registry layers
@@ -9,7 +9,7 @@ summary: The plugin system, designed whole and hardened by the adversarial trio 
 2026-09-27; phase A is being built.
 
 **Continues** three notes and replaces none of their shipped parts:
-[`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md) (**LPM**, the
+[`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md) (**FPM**, the
 Feybon Plugin Model — the render contract: render paths, parity, fail-soft adapters),
 [`2026-09-13-plugin-architecture.md`](2026-09-13-plugin-architecture.md) (contribution **tiers** —
 T0 provider table, T1 leaf renderer, T2 section transform, T3 deck-wide pass — and trust set by the
@@ -139,7 +139,7 @@ would also have to be added by hand, silently:
 docs); math appears on nearly every math-bearing deck. The pilot order in §7 follows from that.
 
 Open issues this design absorbs: **#299** (function-plot's home and honest render paths). **#287**
-(LPM Phase 1 — a uniform chart kernel adapter) is related but independent (§5).
+(FPM Phase 1 — a uniform chart kernel adapter) is related but independent (§5).
 
 ### 3.4 Doc drift found by the audit
 
@@ -179,7 +179,7 @@ The kind row requires `manifest.json`, `docs.md` and `fixtures.md`: docs because
 author's contract, fixtures because a plugin with no case cannot show it works. Role modules are
 CommonJS like the rest of `lib/`.
 
-**Why a new kind rather than a bigger layout manifest.** LPM put a `render` block on the
+**Why a new kind rather than a bigger layout manifest.** FPM put a `render` block on the
 layout manifest. That fits one slide class with one transform — a chart — and does not fit
 math, whose syntax works on *every* slide: `$$…$$` on a plain content slide typesets exactly as it
 does on a `math` slide. So a plugin is the unit of **capability**, and a layout is a **layout**.
@@ -269,12 +269,12 @@ The schema, `lib/plugins/plugin.schema.json`, is closed at every level (`additio
 false`). A field a later plugin needs is a reviewed schema change, and adding one is **additive**:
 no v1 plugin changes when v2 grows a field.
 
-**Relation to LPM's fields.** LPM's `renderPaths` array becomes `render.surfaces`, an object of
+**Relation to FPM's fields.** FPM's `renderPaths` array becomes `render.surfaces`, an object of
 **products** (what each surface emits: `placeholder | figure | figure-baked | source | none`),
-because a list of path names could not say *what* each path produces. LPM's single `exec` enum
+because a list of path names could not say *what* each path produces. FPM's single `exec` enum
 (`sync-node | subprocess | browser-inflate`) becomes **per contribution** (`render.exec.hydrate`,
 later `render.exec.bake`), because Mermaid runs in two places. `parity` (`equivalent |
-progressive`) and `degradesTo` keep LPM's meaning. `tokens` moves to the top level because it is
+progressive`) and `degradesTo` keep FPM's meaning. `tokens` moves to the top level because it is
 about the whole plugin's CSS, not one render path.
 
 ### 4.3 Contribution points — five in v1
@@ -331,8 +331,8 @@ about the whole plugin's CSS, not one render path.
   cannot `require` the code registry, so the build writes a data-only vocabulary projection and `lint-core`
   reads that.
 
-This table replaces LPM's five one-per-plugin `kind`s. A real plugin has several surfaces — math has
-inline syntax and block syntax — so the surface belongs to each *contribution*. (LPM's `component`
+This table replaces FPM's five one-per-plugin `kind`s. A real plugin has several surfaces — math has
+inline syntax and block syntax — so the surface belongs to each *contribution*. (FPM's `component`
 kind is gone from the plugin side entirely: a layout is its own package that depends on
 plugins, §4.1.)
 
@@ -551,9 +551,9 @@ required `manifest.json`, `docs.md`, `fixtures.md`; code roles `syntax.mjs`, `re
 - **`api` names the host contract a plugin was written for.** An `api` the host does not know is an
   error that names the plugin and the Feybon version that supports it. A compatibility promise
   across majors waits for the first out-of-tree plugin; before that there is nobody to keep it for.
-- **The contract is a spec**, `spec/LPM.md`, next to `spec/LFM-1.0.md`, and it stays a **draft
+- **The contract is a spec**, `spec/FPM.md`, next to `spec/FFM-1.0.md`, and it stays a **draft
   (0.x) until Mermaid and the chart family run on it** (phases D and F). Freezing it after two
-  plugins would freeze a contract two easy cases shaped. LFM §10–11 deferred out-of-tree
+  plugins would freeze a contract two easy cases shaped. FFM §10–11 deferred out-of-tree
   vocabulary "to a registration path"; this is that path.
 - **One harness runs every plugin's `fixtures.md`**: input → expected markup; malformed input →
   the declared fallback and diagnostic; `detect` ⊇ parser. The engine surface runs in the unit
@@ -649,7 +649,7 @@ recording exactly what is left.
   four rosters derived, function-plot CSS moved out of the math layout. **Closes #299.** The
   settle barrier changes when the PDF is captured, so this phase carries **export sign-off**: the
   math gallery rendered in dark and light, sent before merge (QUALITY BAR).
-- **C. `feybon packages new plugin`**, the draft `spec/LPM.md`, and the author docs.
+- **C. `feybon packages new plugin`**, the draft `spec/FPM.md`, and the author docs.
 - **D. Mermaid** — adds `bake` and `exec.bake`. **Done for the engine and the CLI** (§11), and
   **the browser half since** (§11): the library loads through the host's `payload`, the settle
   state is the host's, and no browser code names Mermaid by any of the three hand idioms the
@@ -667,7 +667,7 @@ recording exactly what is left.
   family's code"): the dispatch is the plugin's `chart-family.dispatch.js` and the chart frame is
   its `styles` contribution. The renderer-library step has nothing to move: chart kernels import
   only the in-repo workspace libraries (`@laticent/trama`, `@laticent/segno`), no npm dependency.
-- **G. The npm door**, after the legal grant; version ranges switch on. `spec/LPM.md` → 1.0.
+- **G. The npm door**, after the legal grant; version ranges switch on. `spec/FPM.md` → 1.0.
 
 ## 8. Adversarial review of this note (HARD RULE #25)
 
@@ -853,7 +853,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
     **Superseded 2026-11-09:** the shadow, `rebuilt-classes.js`, `GENERIC` and `readsText` are deleted. Every pass
     that turns slide text into an address now reads through `maskPluginSubtrees` or skips
     `[data-feybon-plugin]`, the door refuses an `<li>`/`<dd>`/`<dt>` that would leave its root once parsed, and
-    `checkSlideTextAddressReaders` holds the readers; so the door draws on every slide (`spec/LPM.md` §10,
+    `checkSlideTextAddressReaders` holds the readers; so the door draws on every slide (`spec/FPM.md` §10,
     `2026-10-16-media-plugins.md` §4.5). Do not rebuild the shadow.
 
 ## 10. Non-goals
@@ -1006,7 +1006,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
 - **Phase C (partial): the scaffold, the draft spec, and the harness's two known limits.**
   `feybon packages new plugin <name>` (`lib/packages/new-plugin.js`) writes a package that builds
   and passes the harness unedited — proven on a clean tree: scaffold, `npm run build`,
-  `build:check`, `test:plugins` (121 of 121, the new plugin's six cases among them). `spec/LPM.md`
+  `build:check`, `test:plugins` (121 of 121, the new plugin's six cases among them). `spec/FPM.md`
   is the contract as a draft (0.1). The harness closes both limits recorded under phase A: the
   detect-superset arm now takes the UNION of the bare plugin-only parse and the engine's own parser
   (`createEngine()._tokens`, a test seam) — neither alone suffices, measured both ways: a glossary
@@ -1020,7 +1020,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `test:plugins` but failed the full `npm test` (the Marp fidelity ledger demanded a row for every
   fence plugin — now derived from the manifest for any plugin without a hand row); the first
   `npm run build` after scaffolding shipped `feybon.css` without the new plugin's CSS (the registry
-  step ran after `build-css`; it now runs before); LPM promised plugin-reported diagnostics api 1
+  step ran after `build-css`; it now runs before); FPM promised plugin-reported diagnostics api 1
   cannot emit (the spec now says only the host reports, and only `deprecated-alias`); the trigger
   arm let through a rule opening on `%%`, `##`, `€`, one mutating `parentType`, and one firing only
   mid-text (now seven shapes, two positions, non-ASCII characters and a state check — all five
@@ -1053,7 +1053,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   carried a no-break space exported source while the preview drew it — a regression this phase
   made, fixed and pinned by a superset test over ten whitespace kinds (red then green); a bake that
   throws fails the CLI export again (`strict`), as it did before, rather than exiting green with
-  source where the diagrams go; LPM marks `"runtime"` in-tree and transitional, splits the bake
+  source where the diagrams go; FPM marks `"runtime"` in-tree and transitional, splits the bake
   `ctx` into stable and in-tree members, and refuses `bake` in the zip channel (§4.10); the docs'
   blockquote claim corrected (the CLI does not draw a blockquoted fence — a known gap).
   **Left, with their reason** (`followups.d/2417-p5-plugin-phase-d-browser-half.md`): the
@@ -1376,7 +1376,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   - **`tools/diagram-oracle.mjs` captures before and after #2509 differ** by the figure marker: a
     one-time boundary, accepted — re-capture both sides with the current tool.
   - **The diagram layout's slot named `mermaid`:** kept until the manifest schema is next revised
-    as a whole (phase G freezes LPM 1.0); renaming a slot changes every reader of slots for a word,
+    as a whole (phase G freezes FPM 1.0); renaming a slot changes every reader of slots for a word,
     and its selector already reads the host's marker.
   - **Moved, open:** retiring the committed `mermaid-v11-min.js` touches `lefthook.yml`, a hook
     contract, so it is the owner's pick (`followups.d/2509-p5-mermaid-library-copies.md`); an
@@ -1395,7 +1395,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `shared/chart-registry.generated.js` (`tools/build-chart-registry.js` writes it into whichever
   plugin offers the slot), and the chart-frame stylesheet is `chart-family.styles.css`, the plugin's
   `styles` contribution, whose 104 token reads the manifest's `tokens` lists (the resolver checks
-  the two agree). `dispatch.js` is a new plugin ROLE (`lib/packages/kinds.js`, spec/LPM.md §2): a
+  the two agree). `dispatch.js` is a new plugin ROLE (`lib/packages/kinds.js`, spec/FPM.md §2): a
   plugin ships one exactly when it offers an extension point, and the resolver fails either half
   of that alone. The section transformer `lib/transformers/chart-family.js` stays where it is
   (§4.3: section transforms stay first-party and hand-ordered) and requires the plugin's module.
@@ -1426,11 +1426,11 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   edge-ownership test and the `:is([data-family` guard now walk `lib/plugins` too (the section-box
   arm mutation-proved), and `tools/affected-tests.js` routes a plugin stylesheet to
   `test:components` and `test:plugins`. (3) The old module paths were importable through the package's `./lib/*` export; the owner (2026-10-06): pre-GA, no compatibility shims and no **Breaking:** marker — the changelog records the move. The INVERSION lens: the
-  `dispatch.js` role is in-tree only and no host contract in api 1 (LPM §2 says so); stale
+  `dispatch.js` role is in-tree only and no host contract in api 1 (FPM §2 says so); stale
   `chart-family.js §X` pointers the rename had re-stamped now name the kernels that hold those
   symbols; and `tokens` listing the sheet's own custom properties is recorded for the 1.0 freeze
-  (`followups.d/2417-p5-lpm-tokens-own-declarations.md`). The CHECKER: wrong historical rewrites
-  restored, LPM's "draft until F" line moved to G.
+  (`followups.d/2417-p5-fpm-tokens-own-declarations.md`). The CHECKER: wrong historical rewrites
+  restored, FPM's "draft until F" line moved to G.
   **Evidence.** Engine byte identity: 505 tracked Markdown files × the default and `defaults: []`
   engines, against a clean `origin/main` worktree at `281e9e0` — 1,010 renders, every deck
   identical; the only differences are Markdown docs this phase edits. `checkPluginMigration` stays
@@ -1497,7 +1497,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `node_modules` is only its source. The three builds §11 "Phase D's residue" left (the repo-root
   `mermaid-v11-min.js`, the npm payload, the bake's unminified `mermaid.js`) are one:
   `lib/plugins/mermaid/vendor/mermaid.min.js`, recorded in the manifest's new `payload.vendored`
-  (file, version, SHA-256; spec/LPM.md §3.4) and in a new in-tree plugin folder, `vendor/`
+  (file, version, SHA-256; spec/FPM.md §3.4) and in a new in-tree plugin folder, `vendor/`
   (`lib/packages/kinds.js`). Node readers resolve a plugin's library through one helper,
   `lib/plugins/payload-path.js` — the CLI export page's hydrators, the docs site's staging, the bake's
   render worker — and the Marp kit and Export-to-Marp bundle copy it (still named
@@ -1524,7 +1524,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
 - **Every plugin library owned (`2509-p5`, the owner's hosting rule of 2026-10-06, finished).** The
   rest of the libraries get Mermaid's treatment, so no surface reads a plugin library from
   `node_modules`. **The shape, decided first** because KaTeX is not a `payload`: a new manifest map,
-  `vendor` (spec/LPM.md §3.4), holds every owned copy that is not the browser payload, with the same
+  `vendor` (spec/FPM.md §3.4), holds every owned copy that is not the browser payload, with the same
   record as `payload.vendored` (`from`, `file`, `version`, `sha256`). A copy may be one file, a whole
   directory (`from`/`file` end in `/`) or one directory's files of one extension (`/*.<ext>`); a
   directory is hashed as a tree, one `<path> <sha256>` line per file, sorted
@@ -1614,7 +1614,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   slides with math off and 2 with it on follows each switch with no keystroke. With the listener
   removed, the case fails (expected 3, received 2).
 
-- **The emulator bundle waits for the background library builds.** #2595 inlined LTT and Cadenza
+- **The emulator bundle waits for the background library builds.** #2595 inlined FTT and Cadenza
   into `dist/feybon-emulator.js` (`tools/build-emulator.js` `INLINE_PACKAGES`), but both dists
   build as BACKGROUND steps in `tools/build.js`, joined only at player-core, which runs after the
   emulator. So the emulator could bundle a dist a live child process was still writing: the race
@@ -1794,7 +1794,7 @@ reduced, 1 to 999), remembered in this browser by the code's digest (`feybon-plu
 in a deck or a backup), override the declared `aspect`. `placeholderHint` reduces every value at import and again where the markup is made, so an attribute or a style never holds anything but a known placement, a `W/H` ratio or a size.
 Seen in the real Studio with five plugins (two chips, a wide and a default figure, a stage). A `stage` placeholder
 shows only on a slide the door draws on: a `diagram` slide is rebuilt by a shipped pass, so a fence there stays code
-(until 2026-11-09; the door now draws on every slide, `spec/LPM.md` §10).
+(until 2026-11-09; the door now draws on every slide, `spec/FPM.md` §10).
 A `chip` is still a block (a fence is block syntax). **Amended 2026-10-14 (owner):** inline syntax such as `!{Ada Okafor}` is
 not a parser rule but an inline-code kind, and a zip plugin may now bring one, written `@kind{…}`, through this same door:
 `2026-10-14-plugin-inline-door.md`.
@@ -1827,7 +1827,7 @@ action through to an export that draws.
 
 ## References
 
-- [`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md) — LPM.
+- [`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md) — FPM.
 - [`2026-09-13-plugin-architecture.md`](2026-09-13-plugin-architecture.md) — tiers, trust by channel, dynamic loading.
 - [`2026-09-13-projected-rosters.md`](2026-09-13-projected-rosters.md) — the "declare once, derive the rosters" precedent.
 - [`2026-09-23-portable-packages.md`](2026-09-23-portable-packages.md) — the spine; §7 amended here.
@@ -1835,5 +1835,5 @@ action through to an export that draws.
 - [`2026-06-29-component-transformer-threat-model.md`](2026-06-29-component-transformer-threat-model.md) — declarative-only for untrusted channels.
 - [`2026-07-10-landing-perf-katex-defer.md`](2026-07-10-landing-perf-katex-defer.md) — why math's pre-scan exists.
 - [`2026-07-02-contribution-model.md`](2026-07-02-contribution-model.md) — the legal door that gates npm.
-- `spec/LFM-1.0.md` §10–11 — the deferred out-of-tree registration path.
+- `spec/FFM-1.0.md` §10–11 — the deferred out-of-tree registration path.
 - Issues **#287**, **#299**.

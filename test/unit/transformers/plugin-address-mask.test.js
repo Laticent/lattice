@@ -1,5 +1,5 @@
 /**
- * No built-in pass reads a plugin's output as an address (spec/LPM.md §10;
+ * No built-in pass reads a plugin's output as an address (spec/FPM.md §10;
  * engineering/decisions/2026-10-16-media-plugins.md §4.5).
  *
  * The fence door draws a plugin's output inside `<div data-feybon-plugin>` / `<span data-feybon-plugin>`. A pass that

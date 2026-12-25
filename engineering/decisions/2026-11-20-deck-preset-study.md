@@ -218,7 +218,7 @@ corrections are listed at the end.
   recipes built by the generator (`checkFinishPackages`).
 - **One package, one branch from `main`, one PR** (HARD RULE #17). Every engine step gets an
   independent checker, a demo deck in dark and light (#9), a `changelog.d/` fragment (#10), its
-  docs (including `lib/base/base.registers.docs.md` and `spec/LFM-1.1.md` §2.3 with the
+  docs (including `lib/base/base.registers.docs.md` and `spec/FFM-1.1.md` §2.3 with the
   conformance JSON when it adds a register), and the HARD RULE #34 evidence for every new or
   changed test.
 - **Existing renders do not move unless the step says so.** New tokens default to today's

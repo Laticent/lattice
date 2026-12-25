@@ -4,7 +4,7 @@
 // shared vocabulary (lib/core/meta-keys.mjs, derived from the `meta` plugin's manifest), so a key
 // added there is completable the day it lands; the rest are closed token sets the editor owns. These are the closed token sets the editor itself
 // defines (Marp slide directives, the fence languages it highlights) — distinct from the build-time catalog/theme
-// handoff. complete.js consumes them. A plugin's fence keywords live in its own `editor.mjs` (spec/LPM.md §4.11).
+// handoff. complete.js consumes them. A plugin's fence keywords live in its own `editor.mjs` (spec/FPM.md §4.11).
 
 import { COMPLETE_KEYS, enumValues, HOST_REGISTERS, kebab, NOTE_NAMES, REGISTERS } from '../../../lib/core/meta-keys.mjs';
 

@@ -2217,7 +2217,7 @@ const NARRATION_DOC = `<!DOCTYPE html>
 /** One narrated slide as the Studio's bake hands it over: the narration text, the Cadenza track
  *  built from it, and one clip per cue (null for a cue with no audio). */
 const { buildTrack } = require('@laticent/cadenza');
-const { unpack, validateLtt } = require('@laticent/battuta');
+const { unpack, validateFtt } = require('@laticent/battuta');
 const CLIP_HASH = `sha256:${'ab'.repeat(32)}`;
 const VOICE = { model: 'm', voice: 'v', speed: 1 };
 const said = (text, clips = []) => ({ text, track: buildTrack(text), clips });
@@ -2236,30 +2236,30 @@ async function narratedPlayer(extra = {}) {
 	return buildPlayerHtml({ docHtml: NARRATION_DOC, source: '---\npalette: indaco\n---\n\n# One\n', title: 'Spoken', now: 0, narration: NARRATION, ...extra });
 }
 
-/** The embedded LTT, unpacked, and each audio block's clip list, keyed by block index. */
+/** The embedded FTT, unpacked, and each audio block's clip list, keyed by block index. */
 function carriers(html) {
 	const { JSDOM } = require('jsdom');
 	const doc = new JSDOM(html).window.document;
-	const lttBlock = doc.querySelector('script[type="application/feybon+ltt"]');
+	const fttBlock = doc.querySelector('script[type="application/feybon+ftt"]');
 	const audio = Object.fromEntries([...doc.querySelectorAll('script[type="application/feybon+audio"]')].map((b) => [b.getAttribute('data-lp-audio'), JSON.parse(b.textContent)]));
-	return { doc, lttBlock, packed: lttBlock && JSON.parse(lttBlock.textContent), ltt: lttBlock && unpack(JSON.parse(lttBlock.textContent)), audio };
+	return { doc, fttBlock, packed: fttBlock && JSON.parse(fttBlock.textContent), ftt: fttBlock && unpack(JSON.parse(fttBlock.textContent)), audio };
 }
 
-test('narration: the deck ships ONE packed LTT that validates, and one clip block per slide with audio', async () => {
+test('narration: the deck ships ONE packed FTT that validates, and one clip block per slide with audio', async () => {
 	const { html } = await narratedPlayer();
-	const { packed, ltt, audio } = carriers(html);
-	assert.equal(packed.encoding, 'packed', 'the HTML export embeds the packed encoding (spec/LTT-1.0.md §Encodings)');
-	assert.deepEqual(validateLtt(ltt), [], 'and it is a valid LTT once unpacked');
-	assert.deepEqual(ltt.segments.map((s) => [s.kind, s.at.slide, s.hold]), [
+	const { packed, ftt, audio } = carriers(html);
+	assert.equal(packed.encoding, 'packed', 'the HTML export embeds the packed encoding (spec/FTT-1.0.md §Encodings)');
+	assert.deepEqual(validateFtt(ftt), [], 'and it is a valid FTT once unpacked');
+	assert.deepEqual(ftt.segments.map((s) => [s.kind, s.at.slide, s.hold]), [
 		['slide', 1, 0],
 		['slide', 2, 2600],
 	], 'one segment per slide: no hold on slide 1, and the divider waits the section hold on arrival');
-	assert.equal(ltt.segments[0].track.cues.length, 2);
-	assert.deepEqual(ltt.segments[0].audio.clips, [{ cue: 0, src: '#lp-audio/0/0', clip: CLIP_HASH }], 'one clip per CUE; the silent sentence has none');
+	assert.equal(ftt.segments[0].track.cues.length, 2);
+	assert.deepEqual(ftt.segments[0].audio.clips, [{ cue: 0, src: '#lp-audio/0/0', clip: CLIP_HASH }], 'one clip per CUE; the silent sentence has none');
 	assert.deepEqual(audio, { 0: ['data:audio/mpeg;base64,AAAA'], 1: ['data:audio/mpeg;base64,BBBB'] }, 'each src names its place in the clip blocks');
-	assert.ok(ltt.segments[0].tail > 0, 'the breath after the last sentence rides as `tail`');
-	assert.match(ltt.segments[0].hash, /^sha256:[0-9a-f]{64}$/);
-	assert.equal(ltt.inputs.engine, require('@laticent/cadenza').ENGINE_HASH, 'inputs.engine is the timing engine hash');
+	assert.ok(ftt.segments[0].tail > 0, 'the breath after the last sentence rides as `tail`');
+	assert.match(ftt.segments[0].hash, /^sha256:[0-9a-f]{64}$/);
+	assert.equal(ftt.inputs.engine, require('@laticent/cadenza').ENGINE_HASH, 'inputs.engine is the timing engine hash');
 });
 
 test('narration: a slide holds at least the pace\'s leave beat after its last sentence', async () => {
@@ -2268,12 +2268,12 @@ test('narration: a slide holds at least the pace\'s leave beat after its last se
 	const { PACE_BEATS } = await import('../../../lib/core/resolve-pace.mjs');
 	for (const pace of ['brisk', 'natural', 'deliberate']) {
 		const { html } = await buildPlayerHtml({ docHtml: NARRATION_DOC, source: `---\npace: ${pace}\n---\n\n# x`, now: 0, narration: { voice: VOICE, slides: [said('Growth held.', []), said('Spend stayed flat.', [])] } });
-		const { ltt } = carriers(html);
-		for (const seg of ltt.segments) assert.ok(seg.tail >= PACE_BEATS[pace].leave, `${pace}: tail ${seg.tail} < leave ${PACE_BEATS[pace].leave}`);
+		const { ftt } = carriers(html);
+		for (const seg of ftt.segments) assert.ok(seg.tail >= PACE_BEATS[pace].leave, `${pace}: tail ${seg.tail} < leave ${PACE_BEATS[pace].leave}`);
 	}
 });
 
-test('narration: the pre-LTT array shape fails loudly instead of shipping a mute deck', async () => {
+test('narration: the pre-FTT array shape fails loudly instead of shipping a mute deck', async () => {
 	await assert.rejects(
 		buildPlayerHtml({ docHtml: NARRATION_DOC, source: '# x', now: 0, narration: [[{ text: 'Old.', estimateMs: 900, gapMs: 100, audio: null, words: [] }]] }),
 		/an array of cue lists is the old shape/,
@@ -2282,29 +2282,29 @@ test('narration: the pre-LTT array shape fails loudly instead of shipping a mute
 
 test('narration: a slide with no narration is a hold segment and gets no clip block', async () => {
 	const { html } = await buildPlayerHtml({ docHtml: NARRATION_DOC, source: '# x', now: 0, narration: { voice: VOICE, slides: [null, said('Only this.', [clip('data:audio/mpeg;base64,CC')])] } });
-	const { ltt, audio } = carriers(html);
-	assert.deepEqual(ltt.segments.map((s) => s.kind), ['hold', 'slide']);
+	const { ftt, audio } = carriers(html);
+	assert.deepEqual(ftt.segments.map((s) => s.kind), ['hold', 'slide']);
 	assert.deepEqual(Object.keys(audio), ['1'], 'the surviving block keeps its ORIGINAL slide index');
-	assert.equal(ltt.segments[1].audio.clips[0].src, '#lp-audio/1/0');
+	assert.equal(ftt.segments[1].audio.clips[0].src, '#lp-audio/1/0');
 });
 
 test('narration: hostile caption text cannot break out of its block', async () => {
 	// The manifest envelope buys this property with whole-payload base64 (feybon-doc.js
-	// §Security). The LTT carries deck TEXT, so it buys the same property by emitting every `<`
+	// §Security). The FTT carries deck TEXT, so it buys the same property by emitting every `<`
 	// as the JSON escape — the HTML parser never sees one, and JSON.parse gives the original
 	// characters back.
 	const nasty = '</script><script>alert(1)</script> and <!-- a comment --> & an ampersand.';
 	const { html } = await buildPlayerHtml({ docHtml: NARRATION_DOC, source: '# x', now: 0, narration: { voice: VOICE, slides: [said(nasty, [clip('data:audio/mpeg;base64,AA')])] } });
-	const { doc, lttBlock, ltt } = carriers(html);
-	// Exactly four script elements: the one hashed player script, the LTT, the clip block, and
+	const { doc, fttBlock, ftt } = carriers(html);
+	// Exactly four script elements: the one hashed player script, the FTT, the clip block, and
 	// the manifest envelope. Critically, only ONE of them is executable — an injected
 	// `<script>alert(1)</script>` would show up as a second type-less script.
 	const scripts = [...doc.querySelectorAll('script')];
 	assert.equal(scripts.length, 4, 'no injected extra script element');
 	assert.equal(scripts.filter((s) => !s.getAttribute('type')).length, 1, 'exactly one executable script');
 	assert.doesNotMatch(html, /alert\(1\)<\/script>/, 'the payload never reaches the parser as markup');
-	assert.equal(ltt.segments[0].track.cues.map((c) => c.display).join(' '), buildTrack(nasty).cues.map((c) => c.display).join(' '), 'the caption survives verbatim — including its ampersand');
-	assert.doesNotMatch(lttBlock.textContent, /</, 'not one raw `<` inside the block');
+	assert.equal(ftt.segments[0].track.cues.map((c) => c.display).join(' '), buildTrack(nasty).cues.map((c) => c.display).join(' '), 'the caption survives verbatim — including its ampersand');
+	assert.doesNotMatch(fttBlock.textContent, /</, 'not one raw `<` inside the block');
 });
 
 test('narration: each clip src names its own place in the block, whatever cue it speaks', async () => {
@@ -2315,8 +2315,8 @@ test('narration: each clip src names its own place in the block, whatever cue it
 		now: 0,
 		narration: { voice: VOICE, slides: [said('A. B. C.', [null, clip('data:audio/mpeg;base64,BB'), clip('data:audio/mpeg;base64,CC')])] },
 	});
-	const { ltt, audio } = carriers(html);
-	assert.deepEqual(ltt.segments[0].audio.clips.map((c) => [c.cue, c.src]), [
+	const { ftt, audio } = carriers(html);
+	assert.deepEqual(ftt.segments[0].audio.clips.map((c) => [c.cue, c.src]), [
 		[1, '#lp-audio/0/0'],
 		[2, '#lp-audio/0/1'],
 	]);
@@ -2325,7 +2325,7 @@ test('narration: each clip src names its own place in the block, whatever cue it
 	assert.match(html, /function clipUri\(src,i,uris\)/);
 });
 
-test('narration: audio the LTT cannot place does not ship', async () => {
+test('narration: audio the FTT cannot place does not ship', async () => {
 	// A bake one slide longer than the rendered deck, and a clip past its track's last cue: both
 	// used to ship their bytes (and a media-src grant) with nothing to play them.
 	const { html } = await buildPlayerHtml({
@@ -2343,7 +2343,7 @@ test('narration: audio the LTT cannot place does not ship', async () => {
 	});
 	assert.doesNotMatch(html, /ORPHAN/);
 	assert.doesNotMatch(html, /media-src/);
-	assert.equal(carriers(html).ltt.segments.length, 2);
+	assert.equal(carriers(html).ftt.segments.length, 2);
 });
 
 test('narration: only a data: URI is allowed through — the file stays network-free', async () => {
@@ -2355,9 +2355,9 @@ test('narration: only a data: URI is allowed through — the file stays network-
 		now: 0,
 		narration: { voice: VOICE, slides: [said('A. B. C.', [clip('https://example.com/a.mp3'), clip('blob:http://x/y'), clip('data:audio/mpeg;base64,AA')])] },
 	});
-	const { ltt, audio } = carriers(html);
+	const { ftt, audio } = carriers(html);
 	assert.deepEqual(audio, { 0: ['data:audio/mpeg;base64,AA'] });
-	assert.deepEqual(ltt.segments[0].audio.clips.map((c) => c.cue), [2], 'the two refused clips play as silent cues');
+	assert.deepEqual(ftt.segments[0].audio.clips.map((c) => c.cue), [2], 'the two refused clips play as silent cues');
 	assert.doesNotMatch(html, /example\.com|blob:/);
 });
 
@@ -2394,7 +2394,7 @@ test('narration: audio with captions OFF ships the voice and no band at all', as
 	assert.doesNotMatch(html, /id="lp-caption"/, 'but no band element');
 	assert.doesNotMatch(html, /#lp-caption\{/, 'and no stylesheet for one');
 	assert.doesNotMatch(html, /\.lp-cap-track\{/, 'nor any of the crawl’s own rules');
-	// The LTT kernels ship anyway. The transport times every cue, breath and hold through
+	// The FTT kernels ship anyway. The transport times every cue, breath and hold through
 	// positionAt, so an audio-only export needs them as much as one with a band: the alternative
 	// was a second, hand-written copy of the timing rules for this one case, which is exactly the
 	// copy that drifts (the step-2 inversion pass).
@@ -2830,24 +2830,24 @@ test('narration: an encoded clip carries its lead, and the player seeks past it'
 	// clip WE compress and no decoder trims it. Left in, audio starts after its own caption on
 	// every sentence and the tuned breath grows ~28% — the defect that drove compression off the
 	// live reading path, delivered instead to the recipient's copy. So the bake ships the figure
-	// and the player skips it (spec/LTT-1.0.md §The transport, rule 7).
+	// and the player skips it (spec/FTT-1.0.md §The transport, rule 7).
 	const withLead = { ...NARRATION, slides: NARRATION.slides.map((s) => ({ ...s, clips: s.clips.map((c) => c && { ...c, leadMs: 46 }) })) };
 	const { html } = await narratedPlayer({ narration: withLead });
-	assert.equal(carriers(html).ltt.segments[0].audio.clips[0].lead, 46, 'the lead travels in the audio layer');
+	assert.equal(carriers(html).ftt.segments[0].audio.clips[0].lead, 46, 'the lead travels in the audio layer');
 	assert.match(html, /a\.currentTime=lead\/1000/, 'and the player seeks past it before playing');
 	assert.match(html, /a\.duration\*1000-lead/, 'and re-anchors the crawl to the real speech duration, not the padded one');
 	assert.match(html, /au\.currentTime\*1000-cueLead/, 'and its crawl clock subtracts the silent head it skipped');
 
 	// A clip that arrived already compressed carries none, and must not pay for a key.
-	assert.equal('lead' in carriers((await narratedPlayer()).html).ltt.segments[0].audio.clips[0], false, 'no lead key when there is no encoder silence');
+	assert.equal('lead' in carriers((await narratedPlayer()).html).ftt.segments[0].audio.clips[0], false, 'no lead key when there is no encoder silence');
 });
 
 test('narration: the deck’s own pace is baked into the holds, because the player cannot read front matter', async () => {
 	// The assembler strips every non-envelope <script>, so the baked
 	// `application/feybon-front-matter` block never reaches the player — and a shared file
 	// has no workspace preset to fall back on. The number has to be resolved here, and it rides
-	// in the LTT as the arriving slide's `hold` (slide 2 of the fixture is a divider).
-	const holdOf = async (source) => carriers((await narratedPlayer({ source })).html).ltt;
+	// in the FTT as the arriving slide's `hold` (slide 2 of the fixture is a divider).
+	const holdOf = async (source) => carriers((await narratedPlayer({ source })).html).ftt;
 	const deliberate = await holdOf('---\npace: deliberate\n---\n\n# One\n');
 	assert.equal(deliberate.segments[1].hold, 4000, 'the author’s declared rhythm travels');
 	assert.equal(deliberate.inputs.deckPace, 'deliberate');
@@ -2874,7 +2874,7 @@ test('narration: the manifest carries the read-along track, and NOT the audio by
 		audioMode: 'embedded',
 		voice: { engine: 'cloud', model: 'hexgrad/kokoro-82m', voice: 'af_heart', speed: 1 },
 		// It points at the deck's timing track, which rides beside the envelope, not in it.
-		timing: { format: 'ltt', version: '1.0', encoding: 'packed', mime: 'application/feybon+ltt' },
+		timing: { format: 'ftt', version: '1.0', encoding: 'packed', mime: 'application/feybon+ftt' },
 	});
 	assert.doesNotMatch(JSON.stringify(manifest), /base64/, 'no audio payload inside the envelope');
 });

@@ -136,12 +136,12 @@ requirements:
   # ------------------------------------------------------------------ FR-AUTH
   - id: FR-AUTH-001
     title: Decks are plain Markdown
-    guarantee: A deck is one Markdown file in Feybon Flavored Markdown (LFM). LFM is published as a spec, and conformance cases cover ten of its sections (2.1 to 2.4, 3.1 to 3.3, 4.2, 5.1 and 6.1).
-    value: "{{count:spec/conformance/lfm/*.json}} conformance case files"
+    guarantee: A deck is one Markdown file in Feybon Flavored Markdown (FFM). FFM is published as a spec, and conformance cases cover ten of its sections (2.1 to 2.4, 3.1 to 3.3, 4.2, 5.1 and 6.1).
+    value: "{{count:spec/conformance/ffm/*.json}} conformance case files"
     tests:
-      - file: test/unit/spec/lfm-conformance.test.js
-        name: the folder holds cases for every section of LFM
-    sources: [/spec/lfm/]
+      - file: test/unit/spec/ffm-conformance.test.js
+        name: the folder holds cases for every section of FFM
+    sources: [/spec/ffm/]
   - id: FR-AUTH-002
     title: Slides use a fixed catalog of layouts
     guarantee: Each slide picks a layout or a chart type from a fixed catalog. Every sample of every layout passes the linter.
@@ -153,7 +153,7 @@ requirements:
   - id: FR-AUTH-003
     title: The linter reports in one published format
     guarantee: The linter reports its findings in one published format, so editors and other tools can show them.
-    value: Findings follow the LFM Diagnostic Protocol.
+    value: Findings follow the FFM Diagnostic Protocol.
     tests:
       - file: test/unit/authoring/diagnostics-schema.test.js
         name: the reference CLI report validates, and front-matter findings sit on slide 0

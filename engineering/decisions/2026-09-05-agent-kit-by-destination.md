@@ -132,7 +132,7 @@ deleted its whole llms.txt family in 2026 for lack of traffic.
 
 **Amended 2026-12-01 (owner, via the command center, #3522).** `/llms-full.txt` now ships beside
 the router, scoped to the authoring contract: `start.md`, `layouts.md`, the authoring guide, front
-matter and the LFM spec, about 120 KB, joined from files the build already writes. The 80
+matter and the FFM spec, about 120 KB, joined from files the build already writes. The 80
 per-layout files stay one link each; all of them together are about 1 MB, the trap named above.
 `docs/src/lib/discovery.mjs` `LLMS_FULL_PARTS` holds the scope, and `check-discovery.mjs` holds the
 size to 200 KB.

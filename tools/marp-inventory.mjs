@@ -18,7 +18,7 @@
  *               the CLI/Studio export commands). KEEP — this is the product.
  *   interop     Marp/Marpit vocabulary Feybon BORROWED, plus the genuine
  *               boundary machinery (`--marp-slide-*` chrome tokens, the plain
- *               `:root` Marpit-scoper constraint). NOT a shared format — LFM is
+ *               `:root` Marpit-scoper constraint). NOT a shared format — FFM is
  *               proprietary and ALREADY un-parseable by Marp (`_focus`,
  *               `_build`, `_lens`; 10 of 17 front-matter keys are ours).
  *               SHRINKS as an export-boundary lowering takes over the compat
@@ -68,7 +68,7 @@ const CLASSES = [
 
 const BLURB = {
   export: 'KEEP — the Export-to-Marp channel. This is the product surface.',
-  interop: 'SHRINKS — vocabulary LFM borrowed, plus real boundary machinery.',
+  interop: 'SHRINKS — vocabulary FFM borrowed, plus real boundary machinery.',
   provenance: 'KEEP — porting attribution in the owned engine.',
   history: 'KEEP FROZEN — dated records, accurate as of their date.',
   preview: 'CONTINGENT — the marp-vscode preview tax; retires only as a block.',
@@ -129,11 +129,11 @@ const OVERRIDES = {
     'interop',
     'Defines the `--marp-slide-*` chrome bridge tokens by their Marp-core names so a Marp-rendered surface picks up the palette. A Marp-vocabulary name in the public token API, deliberately.',
   ],
-  'spec/LFM-1.0.md': [
+  'spec/FFM-1.0.md': [
     'interop',
-    'Reconciled 2026-12-05 (#3830): §8 says only that LFM\'s slide model comes from Marpit, that LFM is not a Marp dialect, and that an LFM reader needs no Marp. No Marp mechanism is normative text any more; the Marp export rules live beside the bridge code.',
+    'Reconciled 2026-12-05 (#3830): §8 says only that FFM\'s slide model comes from Marpit, that FFM is not a Marp dialect, and that an FFM reader needs no Marp. No Marp mechanism is normative text any more; the Marp export rules live beside the bridge code.',
   ],
-  'docs/src/content/docs/spec/lfm.md': ['interop', 'Docs-site copy of the LFM spec.'],
+  'docs/src/content/docs/spec/ffm.md': ['interop', 'Docs-site copy of the FFM spec.'],
   '.claude/settings.json': [
     'export',
     'Allows `marp`/`npx marp`. NOTHING records why — the entries landed in an unrelated theming commit (c186442) with no annotation, and JSON carries no comments. Rendering an exported bundle to check it is the plausible purpose and the reason for this placement, but it is inference, not evidence.',

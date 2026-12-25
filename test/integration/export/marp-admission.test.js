@@ -1,5 +1,5 @@
 /**
- * Integration: an Export-to-Marp bundle follows the producer's plugin admission (spec/LPM.md §3.2.1).
+ * Integration: an Export-to-Marp bundle follows the producer's plugin admission (spec/FPM.md §3.2.1).
  *
  * The engine marks what belongs to a plugin a deck did not load, and every browser pass skips the
  * mark. A Marp bundle is rendered by MARP, so nothing marks it; the bundle records the plugins its

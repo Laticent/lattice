@@ -47,7 +47,7 @@ hyphens, starting with a letter (`^[a-z][a-z0-9-]*$`). A renderer MUST resolve t
 whose name it is (§3); how it stores its palettes is its own.
 
 A renderer MUST render a name it does not know with the default palette, `cuoio`, and a linter SHOULD report it as a
-warning. A renderer MUST NOT refuse a deck over its palette name (LFM 1.0 §4.2).
+warning. A renderer MUST NOT refuse a deck over its palette name (FFM 1.0 §4.2).
 
 ## 3. The palette file
 
@@ -294,4 +294,4 @@ and check only the contract fields.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-05 | First published version. |
-| 1.0 | 2026-12-20 | Renamed from the theme contract before it is published: a palette is the colors; a theme is now the whole look (LFM 1.0 §4.2). Meaning unchanged. Record: `engineering/decisions/2026-12-16-vocabulary-rename.md`. |
+| 1.0 | 2026-12-20 | Renamed from the theme contract before it is published: a palette is the colors; a theme is now the whole look (FFM 1.0 §4.2). Meaning unchanged. Record: `engineering/decisions/2026-12-16-vocabulary-rename.md`. |

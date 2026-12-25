@@ -36,14 +36,14 @@ pattern of plugins we want to make sure has a contract and is secure."
    | S5 | after #3562 merges | size and faces only: Mermaid's colors come from core tokens on #3562 |
    | S6, S7 | after rc.1 | they move exported bytes, so they stay out of release week |
    | Loading-state contract | after rc.1 | a design round only (#3666, comment 7275798123) |
-   | LPM | — | stays a 0.x draft, outside 1.0; this line's fields are recorded in `spec/LPM.md` §12 |
+   | FPM | — | stays a 0.x draft, outside 1.0; this line's fields are recorded in `spec/FPM.md` §12 |
 
    Since the draft, #3663 and #3664 merged: S5's gate on #3663 is met, and #3664's d3 axis-font fix is done, so it
    leaves S5.
 3. **2026-12-06, re-planned: Plugin 1.0 before GA.** The owner picked it in the command center (event
    `ce3be0a5-c0ff-4b29-bc64-1a1f2a03c5d7`); the plan is #3666 comment 7450321187, and the owner approved it (event
    `7df8b98a-1a8e-48d8-95b2-eb9b15005e24`, recorded on comment 7450343781). S8 is added for Mermaid's remaining names,
-   and S9 ratifies LPM 1.0. Shipped so far:
+   and S9 ratifies FPM 1.0. Shipped so far:
 
    | Step | PR |
    |---|---|
@@ -242,7 +242,7 @@ DeckPreview and PlaygroundApp stop mounting it by name. This is the largest slic
 **Amended 2026-12-06 (§0 item 4): the source stays a workspace library; the plugin imports it.** Anima is about
 2,300 lines of TypeScript, and two rules decide where TypeScript can live:
 
-- **LPM §2:** a plugin's `shared/` holds `.js`, `.cjs` and `.mjs` modules only, enforced by the package-identity gate.
+- **FPM §2:** a plugin's `shared/` holds `.js`, `.cjs` and `.mjs` modules only, enforced by the package-identity gate.
   The same section lets a plugin import the workspace libraries (`@laticent/*`).
 - **npm:** `lib/` ships to npm as is, and Node will not strip types from a file under `node_modules`. A `.ts` file
   under `lib/` that Node ever loads breaks every installed copy.
@@ -250,7 +250,7 @@ DeckPreview and PlaygroundApp stop mounting it by name. This is the largest slic
 So `docs/src/lib/anima` becomes the private workspace library `@laticent/anima`, with no build of its own: its entry
 is `index.ts`, and each consumer compiles it from source. A built `dist/` was tried and dropped: the site resolved the
 folder through it beside the source and carried two copies of the core (+646 B gzipped on the Studio's eager JS).
-LPM §2 lets `lib/plugins/anima` import it, but a private library is never on npm, so nothing under `lib/` may
+FPM §2 lets `lib/plugins/anima` import it, but a private library is never on npm, so nothing under `lib/` may
 `require` it at run time: an installed engine could not resolve it. The plugin's `hydrate` pass, `styles` and `draw`
 entry are generated JavaScript that a build step bundles from the library, the way `lib/export/anima-player-bundle.generated.mjs`
 and Cenno's chart-reveal bundle already reach `lib/`. Publishing anima as its own package would be the owner's call. Moving the TypeScript into the plugin folder was weighed and dropped: it needed a spec change, a
@@ -472,7 +472,7 @@ As designed in §3.1, with three changes found while building it:
 8. **The zip door takes an allowlist of fence keys** (`body`, `aliases`, `placeholder`, `as`), as it already did for
    inline kinds, so a field added for in-tree plugins is refused until it is named on purpose.
 
-Each field is in-tree only (`spec/LPM.md` §3.3, 0.14-draft): `lib/core/code-shape.mjs` refuses a zip plugin's fence that
+Each field is in-tree only (`spec/FPM.md` §3.3, 0.14-draft): `lib/core/code-shape.mjs` refuses a zip plugin's fence that
 carries one.
 
 ### 8.3 What S2 replaced
@@ -654,7 +654,7 @@ As §3.3 now says, with these as-built details.
 
 ### 8.9 S6: the inline contract, and security as the host's
 
-As §4 and §4.1 say, with one design point changed and these as-built details. Spec: `spec/LPM.md` 0.18-draft, §3.5 and §3.6.
+As §4 and §4.1 say, with one design point changed and these as-built details. Spec: `spec/FPM.md` 0.18-draft, §3.5 and §3.6.
 
 1. **No `sanitize` field.** §4.1 point 2's draft let a manifest declare a tag and attribute allowlist. That RELAXES the
    sanitizer, which the Hollywood note forbids ("walls and sanitizers belong to the host, and they only narrow") and the
@@ -734,7 +734,7 @@ would grow every preview's runtime and move pixels. Moving it into the contract 
    (`@laticent/anima/live`). The module exports `createLiveHost(options)` and returns `{ sync, pause, dispose, watch }`.
    The registry build checks that the module is a private library's listed export. It writes
    `docs/src/lib/plugin-live.generated.ts`, in the site, because no file under `lib/` may import a private library
-   (§3.5). LPM §3.4 and §12 record the field (0.18-draft).
+   (§3.5). FPM §3.4 and §12 record the field (0.18-draft).
 2. **One reader.** `docs/src/lib/frame-hosts.ts` runs every plugin's live host over one frame and names no plugin.
    DeckPreview, PlaygroundApp and `landing/baked-slides.tsx` call `createFrameHosts`, and none of them names anima.
    The page reads a deck's front matter for the hosts (`getSetting`) and lends them its services: the slide sanitizer
@@ -774,4 +774,4 @@ builds on.
 - #3666, the line's issue: the plan, the draft of this note and the owner's answers.
 - `engineering/decisions/2026-09-27-plugin-system.md` (the spine and the migration ratchet, §7).
 - `engineering/decisions/2026-11-01-plugin-contract-hollywood.md` (the host calls; the plugin owns its dependencies).
-- `spec/LPM.md` §3.3 and §12; `lib/plugins/README.md`.
+- `spec/FPM.md` §3.3 and §12; `lib/plugins/README.md`.

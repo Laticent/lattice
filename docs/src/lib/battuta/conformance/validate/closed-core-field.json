@@ -1,8 +1,8 @@
 {
   "name": "a field inside the closed core is refused",
-  "why": "spec/LTT-1.0.md §The core: the core is closed, because the packed encoding carries its fields by name and would drop any other; a new core field is a new major version.",
-  "ltt": {
-    "format": "ltt",
+  "why": "spec/FTT-1.0.md §The core: the core is closed, because the packed encoding carries its fields by name and would drop any other; a new core field is a new major version.",
+  "ftt": {
+    "format": "ftt",
     "version": "1.0",
     "source": {
       "kind": "deck",

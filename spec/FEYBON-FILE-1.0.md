@@ -42,7 +42,7 @@ A `.feybon` file is a ZIP archive. Its media type is `application/vnd.feybon+zip
 
 | Entry | Required | Holds |
 |---|---|---|
-| `deck.md` | yes | The deck's LFM source (see `spec/LFM-1.0.md`), UTF-8, exactly as written. |
+| `deck.md` | yes | The deck's FFM source (see `spec/FFM-1.0.md`), UTF-8, exactly as written. |
 | `manifest.json` | yes | The manifest (§3), UTF-8 JSON. |
 | `packages/<type>/<name>/<file>` | no | The saved packages the deck uses (§4). |
 
@@ -50,7 +50,7 @@ A writer MUST store `deck.md` byte for byte: no normalized line endings, no adde
 trailing newline. A reader MUST return those bytes as the deck. A writer SHOULD write the entries in the
 order above and sort each package's files by name, so one deck written twice produces the same
 bytes. A reader MUST ignore any other entry. An upgrade (EXTENDING §8) MUST rewrite only the embedded
-`deck.md` and its `lfm:` line, and MUST NOT change anything else in the file.
+`deck.md` and its `ffm:` line, and MUST NOT change anything else in the file.
 
 ## 3. The manifest
 

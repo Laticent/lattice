@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A plugin of a newer minor is refused as needing a newer host, not as an unknown field",
   "section": "13",
   "manifest": {

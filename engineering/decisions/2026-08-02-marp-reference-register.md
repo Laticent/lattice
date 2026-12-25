@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Every Marp reference in the tracked tree, classified by disposition and made regenerable. 687 files carry one — 3,420 prose/code lines plus 254 `marp: true` front-matter keys. The answer to "why does Marp linger beyond being an export target" is that it lingers in four separate ways, and only one of them is the export target: the export channel (45 files, intended), BORROWED VOCABULARY (203 files — LFM is PROPRIETARY and not Marp-RENDERABLE at fidelity; Marp compatibility belongs in a transformation at the export boundary, and that lowering ALREADY EXISTS — five steps in tools/export-marp.js that already rewrite a Feybon-only front-matter key. It just does not cover directives yet, which is why `_class` → `layout` breaks the Marp render today), the marp-vscode live-preview compatibility tax (293 files, the largest bucket, and the ONLY genuinely optional one — it exists solely because the 2026-07-09 audit's §5(b) decided on 2026-07-10 to keep marp-vscode as a first-party preview surface), and frozen history plus porting provenance (127). Actual drift: 18 files fixed here — 12 found by hand, then 7 more (four sibling resolvers, lib/engine/css.js, design/forms.md again, and lib/integrations/markdown-it/markdown-it.docs.md) surfaced only after an independent checker found the tool's rewrite detector was near-inert and its OVERRIDES were suppressing the very signal the register promised would catch a regression. `node tools/marp-inventory.mjs` regenerates the whole register, which is the point — the two prior audits were hand-written and stale within days.
+summary: Every Marp reference in the tracked tree, classified by disposition and made regenerable. 687 files carry one — 3,420 prose/code lines plus 254 `marp: true` front-matter keys. The answer to "why does Marp linger beyond being an export target" is that it lingers in four separate ways, and only one of them is the export target: the export channel (45 files, intended), BORROWED VOCABULARY (203 files — FFM is PROPRIETARY and not Marp-RENDERABLE at fidelity; Marp compatibility belongs in a transformation at the export boundary, and that lowering ALREADY EXISTS — five steps in tools/export-marp.js that already rewrite a Feybon-only front-matter key. It just does not cover directives yet, which is why `_class` → `layout` breaks the Marp render today), the marp-vscode live-preview compatibility tax (293 files, the largest bucket, and the ONLY genuinely optional one — it exists solely because the 2026-07-09 audit's §5(b) decided on 2026-07-10 to keep marp-vscode as a first-party preview surface), and frozen history plus porting provenance (127). Actual drift: 18 files fixed here — 12 found by hand, then 7 more (four sibling resolvers, lib/engine/css.js, design/forms.md again, and lib/integrations/markdown-it/markdown-it.docs.md) surfaced only after an independent checker found the tool's rewrite detector was near-inert and its OVERRIDES were suppressing the very signal the register promised would catch a regression. `node tools/marp-inventory.mjs` regenerates the whole register, which is the point — the two prior audits were hand-written and stale within days.
 ---
 
 # The Marp reference register — what is left, and what each piece is for
@@ -25,7 +25,7 @@ tree stands **after** this change's fixes — re-run the tool to confirm:
 | What | Files | Can it go? |
 |---|---:|---|
 | **The export channel** | 45 | No — it *is* the product surface |
-| **Borrowed vocabulary** | 203 | Shrinks — LFM is proprietary; compat moves into the export transform |
+| **Borrowed vocabulary** | 203 | Shrinks — FFM is proprietary; compat moves into the export transform |
 | **The marp-vscode preview tax** | 293 | **Yes — but only as a block, and only by revisiting one decision** |
 | **Frozen history + porting provenance** | 127 | No — dated records and attribution |
 | **Actual drift** | *(18, fixed here)* | **Gone — 0 actionable files remain** |
@@ -37,8 +37,8 @@ VS Code" extension shows something recognizable. That surface runs raw
 `marp-core`, not our engine.
 
 **The direction set on 2026-08-02 changes what that bucket even means.** Marp
-becomes a pure export target reached by an explicit transformation, and LFM is
-free to evolve — starting with `_class` → `layout`. As LFM diverges, previewing
+becomes a pure export target reached by an explicit transformation, and FFM is
+free to evolve — starting with `_class` → `layout`. As FFM diverges, previewing
 *our source* in marp-vscode degrades toward useless, so the bucket's center of
 gravity moves to "preview the **exported** bundle" — where the UNVERIFIED
 webview question of §5 still matters, because the lowering leans on the runtime
@@ -125,9 +125,9 @@ self-contained.
 > confusion this register was supposed to end.** The correction came from the
 > owner, and the repo backs it up.
 
-**LFM is a proprietary format, and Marp cannot RENDER it at fidelity.** Be
+**FFM is a proprietary format, and Marp cannot RENDER it at fidelity.** Be
 precise about the claim, because an earlier draft overstated it as "not
-Marp-parseable" and `spec/LFM-1.0.md` refutes that on its own terms: the spec's
+Marp-parseable" and `spec/FFM-1.0.md` refutes that on its own terms: the spec's
 governing rule is **graceful degradation** (`:12-15`), every conformant document
 is valid CommonMark (`:31`), and a `_class` directive is specified to degrade to
 an inert HTML comment (`:56`). An unknown directive *parses*; it just does
@@ -148,7 +148,7 @@ inheritance in a comment is honest. Calling it *compatibility* is not.
 boundary**, never in the format.
 
 > **Corrected 2026-08-03.** An earlier version of this section said the exporter
-> passes LFM through "verbatim" and that a lowering "does not live there at
+> passes FFM through "verbatim" and that a lowering "does not live there at
 > all." **Both are false**, and a red-team refuted them by running the exporter.
 > The corrected version is a *stronger* argument, not a weaker one.
 
@@ -262,7 +262,7 @@ stopped *growing*, but the existing 293 files stayed by design.
 
 **That question is now answered from a different direction (2026-08-02).** It is
 not being reopened on its own merits and not on a timer — it is **decided as a
-consequence** of the format decoupling in §2. When LFM stops being
+consequence** of the format decoupling in §2. When FFM stops being
 Marp-parseable, live-previewing our source in marp-vscode cannot work no matter
 what we do about it. So this bucket is not a standing cost to re-litigate; it is
 a thing the decoupling retires. What replaces it: **preview the exported
@@ -320,7 +320,7 @@ open, and the `dist/` template deck (§5b) is the natural thing to run it on.
 **Set by the owner, 2026-08-02**, in response to this register's first draft:
 
 > "so want full independence from marp, it is export target. i want to be free to
-> change `_class` to `layout` and freedom to have custom front matter. LFM and
+> change `_class` to `layout` and freedom to have custom front matter. FFM and
 > `.feybon` are not marp compatible. We transform our proprietary format to a
 > format compatible with marp… keeping marp around poisons our codebase and
 > confuses other llms and you!"
@@ -330,7 +330,7 @@ The one rule, which everything below follows from:
 > **Marp compatibility is a property of the TRANSFORMATION, never of the format.**
 
 ```
-.feybon / LFM  →  [owned engine]      →  PDF / PPTX / HTML   (first-party, no Marp)
+.feybon / FFM  →  [owned engine]      →  PDF / PPTX / HTML   (first-party, no Marp)
                 →  [to-marp lowering]  →  Marp-safe .md + dist/marp assets
 ```
 
@@ -419,7 +419,7 @@ one that makes the kit self-demonstrating. It must be a *well-formed, working*
 deck, not a stub:
 
 - **front matter** carrying what Marp needs (`marp: true`, `palette: cuoio`,
-  `paginate`, `size`) — the seven-key Marp-legal subset, not LFM's seventeen;
+  `paginate`, `size`) — the seven-key Marp-legal subset, not FFM's seventeen;
 - **explicit `<script>` imports** for the runtime *and* every third-party
   resource it depends on (`mermaid-v11.min.js`), because a recipient copying
   files into their own folder has no build step to wire them;
@@ -440,7 +440,7 @@ verified; it is unobserved"*). It is the artifact the proposed gate renders — 
 `engineering/decisions/2026-08-03-export-fidelity-gate-scoping.md`.
 
 **Why this is an increment, not a new architecture.** *(Corrected 2026-08-03 —
-this paragraph previously claimed the export passes LFM through "verbatim" and
+this paragraph previously claimed the export passes FFM through "verbatim" and
 that the format "cannot move until the transformation exists." A red-team
 refuted both by running the exporter; see §2.)* The lowering **already ships** —
 five steps in `tools/export-marp.js`, one of which already rewrites a

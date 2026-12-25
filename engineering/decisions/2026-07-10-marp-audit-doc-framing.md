@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Closed out most of the Marp-legacy audit's §6 doc-framing backlog (2026-07-09-marp-legacy-audit.md). Rewrote architecture.md's opening ("Why Marp emulation, not Marp itself" → "Why the owned engine, not a Marp CLI wrapper") and two smaller factual corrections in the same file; corrected the LFM spec's "Feybon is a Marp-based engine" and an overclaimed live marp-core parity test; reconciled cascade.md's !important framing against marp-independence.md's (both true, scoped to different render paths — not a contradiction once qualified); replaced engineering/pipeline.md's ~400 obsolete pre-engine lines with an accurate operational how-to; fixed 7 test files' phantom "marp-cli third render path" comments, surfacing one adjacent finding (an unwired kernel helper) logged but not touched. design/theming.md and design/design-system.md's Marp mentions turned out to already be accurate on inspection — left untouched, avoiding unnecessary churn.
+summary: Closed out most of the Marp-legacy audit's §6 doc-framing backlog (2026-07-09-marp-legacy-audit.md). Rewrote architecture.md's opening ("Why Marp emulation, not Marp itself" → "Why the owned engine, not a Marp CLI wrapper") and two smaller factual corrections in the same file; corrected the FFM spec's "Feybon is a Marp-based engine" and an overclaimed live marp-core parity test; reconciled cascade.md's !important framing against marp-independence.md's (both true, scoped to different render paths — not a contradiction once qualified); replaced engineering/pipeline.md's ~400 obsolete pre-engine lines with an accurate operational how-to; fixed 7 test files' phantom "marp-cli third render path" comments, surfacing one adjacent finding (an unwired kernel helper) logged but not touched. design/theming.md and design/design-system.md's Marp mentions turned out to already be accurate on inspection — left untouched, avoiding unnecessary churn.
 ---
 
 # Marp-legacy audit §6 — doc-framing cleanup
@@ -28,11 +28,11 @@ overclaiming problem:
   fixes in the same file: an ASCII diagram label ("HTML emulating Marp" →
   "HTML (Marpit-compatible structure)") and "markdown that Marp emits" (there
   is no Marp in this code path — it's the engine's own markdown-it output).
-- **`spec/LFM-1.0.md`** — literally stated "Feybon is a Marp-based engine."
+- **`spec/FFM-1.0.md`** — literally stated "Feybon is a Marp-based engine."
   Corrected to name the native re-implementation (zero `@marp-team` runtime
-  dependency) while keeping the true, useful part: LFM's slide model is
+  dependency) while keeping the true, useful part: FFM's slide model is
   still Marpit-*compatible*, which is a real and load-bearing fact (the
-  Export-to-Marp bundle, LFM's degradation guarantee). Also corrected a
+  Export-to-Marp bundle, FFM's degradation guarantee). Also corrected a
   precision overclaim: "the reference implementation locks them to marp-core
   with a parity test" implied a live comparison; the actual test
   (`test/unit/authoring/notes-core.test.js`) pins hardcoded expected outputs
@@ -107,10 +107,10 @@ radius).
 
 ## What changed
 
-- `engineering/architecture.md`, `spec/LFM-1.0.md`, `engineering/cascade.md`,
+- `engineering/architecture.md`, `spec/FFM-1.0.md`, `engineering/cascade.md`,
   `engineering/marp-independence.md`, `engineering/pipeline.md` (full
   rewrite) — prose corrections, no behavior change.
-- `docs/src/content/docs/spec/lfm.md` — regenerated from `spec/LFM-1.0.md`
+- `docs/src/content/docs/spec/ffm.md` — regenerated from `spec/FFM-1.0.md`
   (`npm run docs:spec`).
 - 7 test files' header comments — prose only, zero assertion changes; all
   114 tests in the affected files still pass unchanged.

@@ -78,7 +78,7 @@ standing in CONTRIBUTING.
 4. **The official palette path is born-derivative.** `npm run new:theme`
    stamps the starter from `indaco.css`, so every community palette begins as
    a copy of AGPL code. For authors to genuinely own their palettes, publish
-   the token contract as a spec (CC-BY-4.0, like LFM) plus one MIT/CC0
+   the token contract as a spec (CC-BY-4.0, like FFM) plus one MIT/CC0
    starter palette, and rewire `new:theme` to copy that starter.
 
 5. **Legal drafting rules for any plugin/theme exception** (from the

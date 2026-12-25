@@ -993,7 +993,7 @@ async function slideChannelRecord(html) {
 }
 
 // EVERY DRAWN FIGURE OF A PLUGIN THAT BAKES (`figure-baked`) LEAVES IN THE CLI'S SHAPE, built by the plugin's own
-// `figure` role (lib/plugins/figures.generated.mjs; spec/LPM.md §4.9): one wrapper holding the baked svg (the
+// `figure` role (lib/plugins/figures.generated.mjs; spec/FPM.md §4.9): one wrapper holding the baked svg (the
 // diagram plugin's `div.mermaid-svg[data-feybon-figure][data-mmd-idx]`), in place of the live pair the browser pass
 // draws into (the source `<pre>`, tagged with the host's `data-feybon-hydrate`, and its sibling
 // `[data-feybon-figure]`). The pair shipped here until 2026-10-17, and it was the only difference left between the two

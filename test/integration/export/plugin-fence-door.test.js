@@ -256,7 +256,7 @@ describe('the fence door through the real sandbox', () => {
   test('A SLIDE A SHIPPED PASS REBUILDS FROM ITS TEXT: the plugin DRAWS there, and nothing reads its text as an address', { timeout: TIMEOUT }, async () => {
     hits = [];
     // Flipped from "the fence stays code" (2026-11-09): the door used to keep a plugin off a slide a shipped pass rebuilds
-    // (`qr` turns a bullet into a code). Every reader now masks `[data-feybon-plugin]` (spec/LPM.md §10), so the plugin
+    // (`qr` turns a bullet into a code). Every reader now masks `[data-feybon-plugin]` (spec/FPM.md §10), so the plugin
     // draws, and its `qr`- and `url`-keyed bullets aimed at the listener are text. Slide 2 has no link of the author's:
     // a pass that read plugin text would encode the plugin's.
     const md = '---\npalette: indaco\n---\n\n<!-- @meta{layout=closing, class=qr} -->\n\n## Clip\n\n- https://www.youtube.com/watch?v=dQw4w9WgXcQ\n\n```gantt\nSECRET-Q3-NUMBERS\n```\n\n---\n\n<!-- @meta{layout=closing, class=qr} -->\n\n## No link of the author\'s\n\n```gantt\nSECRET-Q4\n```\n';
@@ -365,7 +365,7 @@ describe('the same fixture as the Studio’s door (HARD RULE #1)', () => {
   });
 });
 
-describe('the attack through the REAL CLI export, with a network log (spec/LPM.md §10)', () => {
+describe('the attack through the REAL CLI export, with a network log (spec/FPM.md §10)', () => {
   // The same plugin and deck as "A SLIDE A SHIPPED PASS REBUILDS FROM ITS TEXT", installed and approved the way an author
   // does it, exported by `feybon` itself. The plugin's bullets aim at this process's listener, so ANY request a pass built
   // from them, in the export or in a browser opening it, is in `hits`. The PDF is rendered with `--allow-remote`, which turns

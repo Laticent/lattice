@@ -234,7 +234,7 @@ test('Ctrl-Space on a blank body line offers what a line starts with, and a `@me
 	await watchMenuOpen(page);
 	await page.keyboard.press('Control+Space');
 	// The layout insert is the `@meta` record (the one spelling, owner 2026-11-22), first in the list; inside it the
-	// layouts come first, each written as its bare word (LFM §2.3).
+	// layouts come first, each written as its bare word (FFM §2.3).
 	await expect(menu(page).getByRole('option', { name: /^<!-- @meta\{\} -->/ })).toBeVisible();
 	await expect(menu(page).getByRole('option', { name: /^<!-- @meta{class=""} -->/ })).toHaveCount(0);
 	await expect(menu(page).getByRole('option', { name: /^<!-- @say\{\} -->/ })).toBeVisible();

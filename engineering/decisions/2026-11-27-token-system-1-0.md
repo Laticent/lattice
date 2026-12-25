@@ -243,9 +243,9 @@ explicitly.
   an alias. What remains is (a) the 13 CSS mixes in `mermaid.styles.css` (the mindmap lines among them) and (b) the
   settings Mermaid fills itself, to be measured.
 - **The chart family is the real work.** It declares 274 tokens; 167 declaration lines are formulas or engine hex.
-- **The manifest cannot carry it yet.** `contributes.tokens` (`plugin.schema.json:485`, LPM §3.4) lists the tokens a
+- **The manifest cannot carry it yet.** `contributes.tokens` (`plugin.schema.json:485`, FPM §3.4) lists the tokens a
   plugin's CSS READS; it has no place for a token the plugin DEFINES with a default. The proposal needs a new field
-  (for example `defines: { "--mermaid-edge": "--rule" }`), a schema change, an LPM change and a generator. LPM is a
+  (for example `defines: { "--mermaid-edge": "--rule" }`), a schema change, an FPM change and a generator. FPM is a
   draft, so this is allowed, but it is new work.
 - **What an alias cannot do.** §7.2's mock-up is the counterexample: an alias to an existing role gave the wrong
   color, because no role was picked for that job. Under the proposal the palette would need a role for it, or the
@@ -340,7 +340,7 @@ and ramp jobs.
 for that palette to it. Every render path (preview, PDF, PPTX, the player, the Marp export) already loads the palette's
 file, so the plugin's colors arrive with no runtime lookup and no second code path (HARD RULE #1). A `-dark` palette that
 composes a light one gets the light one's plugin file, because the values are light/dark pairs. Needs: a manifest
-field, `plugin.schema.json`, LPM §3.3, and the bundler step. A zip plugin's palette files are a stylesheet channel, so
+field, `plugin.schema.json`, FPM §3.3, and the bundler step. A zip plugin's palette files are a stylesheet channel, so
 they pass `sanitizeStyleText` (HARD RULE #22) before they join a palette file. The runtime alternative (the plugin's
 browser half fetches its file by palette name) is rejected: the CLI export has no browser half to run it.
 
@@ -446,7 +446,7 @@ the THEME PR's, under the trio.
 
 - **THEME 1.0** describes the core of §8.2: the jobs, their names, and the two contrast rules. It cites a token
   registry (EXTENDING §3) for the list. It no longer lists `--syntax-*`, `--diagram-*`, `--c-*` or `--chart-*`.
-- **LPM** gains `contributes.themes` and the contrast-pair declaration. LPM stays a draft at 1.0.
+- **FPM** gains `contributes.themes` and the contrast-pair declaration. FPM stays a draft at 1.0.
 - **EXTENDING §4** already reserves prefixed names for plugins; a plugin's token prefix is its name.
 
 ### 8.6 Still open
@@ -509,7 +509,7 @@ on the gallery and the example decks) on Monday 30; round 2 (T6, the export name
   Saturday; T3 and T5 Saturday and Sunday; T6 and T7 Monday. This desk coordinates and does T1 itself.
 - **Agents:** 0 used so far of the 12. This plan needs: 5 worker sessions (T2–T6; T7 is this desk's); 3 trios (T5,
   T6, T7) = 9; maker-checker for T2, T3, T4 = 3; a card grader per merge ask, 6 = 6. **Total 23 for the token work.**
-  The spec PRs already planned (EXTENDING, LFM, Diagnostics, LTT, FEYBON-FILE, each with its pre-approved trio and a
+  The spec PRs already planned (EXTENDING, FFM, Diagnostics, FTT, FEYBON-FILE, each with its pre-approved trio and a
   grader) are 20 more. **New ceiling needed: about 43, against today's 12.**
 
 ### 9.4 What slips the release if a slice misses
@@ -571,7 +571,7 @@ starts last (§9.5), and building waits for the owner's typed go.
 
 | PR | Commits, in order | Review |
 |---|---|---|
-| **A, the specs** (#3554, this branch) | the design notes; EXTENDING 1.0; LFM 1.0 consolidated (after @meta E merges); Diagnostics 1.0 with the finding schema; LTT 1.0 with its added cases; FEYBON-FILE 1.0 | one adversarial trio over everything A ships, one card grader |
+| **A, the specs** (#3554, this branch) | the design notes; EXTENDING 1.0; FFM 1.0 consolidated (after @meta E merges); Diagnostics 1.0 with the finding schema; FTT 1.0 with its added cases; FEYBON-FILE 1.0 | one adversarial trio over everything A ships, one card grader |
 | **B, the token system** (one branch, one worker session for its whole life) | T1 registry and names; T2 plumbing; T3 move plugin colors; T4 categories and ramps; T5 rewire renderers; T6 rename sweep; T7 THEME 1.0 | one adversarial trio over the renames and the rewiring (T3, T5, T6) and THEME, one card grader |
 
 **Agents, against 12.** PR A: trio 3 + grader 1. PR B: trio 3 + grader 1, plus 1 worker session. That is 9. The

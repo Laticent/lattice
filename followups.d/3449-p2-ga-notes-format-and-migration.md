@@ -23,4 +23,4 @@ verify    — a prose-checker pass on the notes.
 
 ## Draft text
 
-> **Your deck is a written format.** A deck is LFM 1.0 (Feybon-flavored Markdown), specified in `spec/LFM-1.0.md`. Put `lfm: 1.0` in the front matter to pin it. If a deck was written for a major version this Feybon can't read, Feybon shows a notice instead of rendering it wrong. A deck with no `lfm:` line reads as 1.0.
+> **Your deck is a written format.** A deck is FFM 1.0 (Feybon-flavored Markdown), specified in `spec/FFM-1.0.md`. Put `ffm: 1.0` in the front matter to pin it. If a deck was written for a major version this Feybon can't read, Feybon shows a notice instead of rendering it wrong. A deck with no `ffm:` line reads as 1.0.

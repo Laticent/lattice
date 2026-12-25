@@ -233,7 +233,7 @@ cat docs/src/pages/index.astro docs/src/components/landing/HeroCopy.tsx \
   ten sections instead of eleven.
 - **The developer door is the first Next-steps card** ("For developers"), replacing the
   plain "Get started" card, whose job the hero's Get started button already does. It links
-  the libraries index and the LFM spec, and the footer's Libraries link now goes to
+  the libraries index and the FFM spec, and the footer's Libraries link now goes to
   `/libraries/` instead of the removed `#libraries` anchor. The library count in that card
   comes from `librariesNav`, so it updates itself (July §7.3 counts policy).
 - **The room slides are authored for their rooms** (`docs/src/components/landing/room-decks.ts`),

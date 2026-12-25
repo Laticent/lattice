@@ -7,7 +7,7 @@ Every deck, gallery and sample in the repo is written in `<!-- @meta{…} -->` r
 
 - `feybon migrate meta` rewrote the examples, the exemplars, the test decks, the galleries and the manifest samples
   they are built from; every swept deck renders the same HTML and CSS as before. A new test fails when a shipped deck
-  holds an old directive comment (`<!-- _class: … -->`) or a bare `<!-- {…} -->` record; the Marp sample, the LFM-1.0
+  holds an old directive comment (`<!-- _class: … -->`) or a bare `<!-- {…} -->` record; the Marp sample, the FFM-1.0
   conformance cases and two decks that show the comment forms are listed with their reasons.
 - `lint:deck --strict` (the pre-commit hook and `lint:deck:all`) fails on an old spelling, and the Coach's Contract
   score counts it; until now both set `legacy-directive-comment` aside. `lint:deck --fix` or `feybon migrate meta`

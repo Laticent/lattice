@@ -292,7 +292,7 @@ h1#_top {
 }
 
 /* GitHub-flavored task lists (`- [ ] …`) — used by the Craft checklists and the
- * LFM spec pages. Starlight styles the <li> as an ordinary list item, so every
+ * FFM spec pages. Starlight styles the <li> as an ordinary list item, so every
  * row rendered with BOTH a disc marker and a checkbox: `• ☐ The file declares
  * no @size`. GFM's own styling drops the marker, because the checkbox IS the
  * marker; without that the artifact a reader is meant to work down reads as a

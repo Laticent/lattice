@@ -85,7 +85,7 @@ Narration runs differently on each surface:
   the Studio's only narration transport. `ReadAloudOverlay.tsx` is a debug panel
   rendered inside it, and it plays nothing.
 - **Player (`lib/export/player-core.mjs`).** It replays MP3 clips and a timing track
-  (the Feybon Timing Track, LTT) that the Studio baked at export (`narration-bake.ts`
+  (the Feybon Timing Track, FTT) that the Studio baked at export (`narration-bake.ts`
   `bakeNarration`, called from `share-export.ts`, and then `narrationPayload`). Its CSP
   is `default-src 'none'` with `media-src data:`, so it has no network and no
   text-to-speech (TTS). It cannot produce "Good afternoon" on the viewer's machine.
@@ -104,8 +104,8 @@ Narration runs differently on each surface:
 
 ## 6. Timing-track format
 
-`validateLtt` (`docs/src/lib/ltt/validate.ts` ~:303-307) and `deckLtt`
-(`lib/core/ltt-deck.mjs` ~:86-125) require exactly one segment per slide, in order,
+`validateFtt` (`docs/src/lib/ftt/validate.ts` ~:303-307) and `deckFtt`
+(`lib/core/ftt-deck.mjs` ~:86-125) require exactly one segment per slide, in order,
 with slide 0 at hold 0. Bookends are not slides, and making them fake segments would
 break that rule and every consumer that indexes `segments[i]` by slide number.
 
@@ -133,27 +133,27 @@ So the track gains an optional top-level `bookends` object next to `segments`:
 **No backward compatibility is needed.** Feybon has not reached general availability
 (GA), so no exported file in the wild has to keep playing. The owner confirmed this on
 2026-09-27. `bookends` is a first-class part of the track, not an optional add-on an
-old reader skips: `types.ts` declares it, `validateLtt` checks its cues, and every
+old reader skips: `types.ts` declares it, `validateFtt` checks its cues, and every
 reader in this change learns it. `version` stays `"1.0"` (the schema pins it as a
 constant, ~:228), because a bump would buy nothing without old readers to protect.
 
-**Where it sits under `ltt.md` G4 (§Layers).** G4 says a new *layer* changes what
+**Where it sits under `ftt.md` G4 (§Layers).** G4 says a new *layer* changes what
 `positionAt` returns and needs its own record and owner sign-off, and that anything
 else is metadata. `bookends` is neither a layer nor metadata. It is a separate timing
 section outside `segments`, and it changes the *deck* timeline (`timeline()`), not any
 segment's `positionAt`. This note is its record, and the owner approved the design on
-2026-09-27. `ltt.md` gains a §Bookends section that says this.
+2026-09-27. `ftt.md` gains a §Bookends section that says this.
 
 Files this touches:
-- `docs/src/lib/ltt/types.ts`. The schema is **generated** from it
-  (`npm run ltt-schema:build`, which `build:check` enforces), so the schema is never
+- `docs/src/lib/ftt/types.ts`. The schema is **generated** from it
+  (`npm run ftt-schema:build`, which `build:check` enforces), so the schema is never
   hand-edited.
 - `validate.ts`, which validates the section's cues.
 - `encode.ts` `pack`/`unpack` (~:98-116). Today they pass `...rest` through, so without
   a change `bookends` survives but its cues are not packed.
 - `position.ts` `timeline()` (~:143), which gains a lead-in for the greeting and a
   tail for the closing.
-- The `@laticent/ltt` package's built output.
+- The `@laticent/ftt` package's built output.
 
 **Audio blocks.** Bookend clips ride in the existing `AUDIO_BLOCK_MIME` blocks under
 the non-numeric keys `greeting-morning`, `greeting-afternoon`, `greeting-evening`,
@@ -212,7 +212,7 @@ Hook points, checked against the code on 2026-09-27:
     **The second is the empty-slide auto-skip (~:733-744)**, which ends autoplay on a
     silent last slide without calling `onFinish`.
 - **Video (`video.mjs`). This is the largest change, and without it video export
-  breaks.** `video.mjs` builds its own timeline from `ltt.segments` only (~:84-98). It
+  breaks.** `video.mjs` builds its own timeline from `ftt.segments` only (~:84-98). It
   then throws in three cases (~:474-490):
   - the render log's length differs from the number of voiced clips;
   - a logged cue start drifts from `timeline()` by more than half a frame;
@@ -239,7 +239,7 @@ reader, the export bake, and the CLI captions path. That gives one reading of th
 | Area | Files |
 |---|---|
 | Kernels | `lib/core/resolve-bookends.mjs` (the parse and `greetingPeriod`) + unit tests |
-| Timing track | `lib/core/ltt-deck.mjs`, `docs/src/lib/ltt/{types,validate,encode,position}.ts`, the generated schema (`npm run ltt-schema:build`), the `@laticent/ltt` built output, `engineering/ltt.md` §Bookends |
+| Timing track | `lib/core/ftt-deck.mjs`, `docs/src/lib/ftt/{types,validate,encode,position}.ts`, the generated schema (`npm run ftt-schema:build`), the `@laticent/ftt` built output, `engineering/ftt.md` §Bookends |
 | Studio | `PresentOverlay.tsx` (both end-of-deck paths), `read-aloud.ts`, `narration-bake.ts` (four greeting clips + closing), `share-export.ts` |
 | Player | `player-core.mjs`: `narrationPayload` (keyed bookend blocks), `narrationJs` (hooks, `clipUri`, neutral under `__lpRender`), the kernel inlined by `.toString()`; rerun `tools/build-player-core.js`, since its `--check` is a freshness gate. The CSP hash needs no step, because `caps.sha256(js)` computes it at every export (~:2857) |
 | Video | `video.mjs`: block-key regexes, `timeline()`/`cueTimes`, the `RENDER.log` shape, the `silentFirst` lead-in, `toVtt` |

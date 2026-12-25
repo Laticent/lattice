@@ -52,7 +52,7 @@ test('voiceDeck speaks each distinct sentence once and ships clips the way the S
 		// The encoder's delay (46 ms at 24 kHz) plus the voice's own ~190 ms before its first sample.
 		assert.ok(c.leadMs > 200 && c.leadMs < 300, `leadMs ${c.leadMs}`);
 	}
-	assert.deepEqual(slides[0].emphasis, emphasis[0], 'the emphasis the track was built with rides to the LTT');
+	assert.deepEqual(slides[0].emphasis, emphasis[0], 'the emphasis the track was built with rides to the FTT');
 	assert.equal('emphasis' in slides[2], false);
 	// The binding rides to the player the same way (storyboards step 5): the Guide plays it.
 	assert.deepEqual(slides[0].refs, refs[0]);

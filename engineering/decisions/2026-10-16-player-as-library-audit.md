@@ -53,7 +53,7 @@ on either side of it:
 - **The core imports about 20 Feybon modules.** Static imports include `feybon-doc`,
   `resolve-color-mode`, `resolve-delivery` (and three delivery styles), `resolve-motion`,
   `resolve-pace`, `sanitize-style-text` and `slide-frame`, plus two generated bundles (Anima,
-  Guide). Dynamic imports include `present-transport`, `@laticent/ltt`, `resolve-bookends`,
+  Guide). Dynamic imports include `present-transport`, `@laticent/ftt`, `resolve-bookends`,
   the collage and code-copy kernels, and `prose-projection`, which pulls in the generated
   layout catalog.
 - **The CSS is Feybon's.** The chrome reads `--accent`, `--bg`, `--border` and the
@@ -252,7 +252,7 @@ Article view is a real prose projection.
 
 @laticent/<player>   slide document  →  packer input
   views · transport (present-transport kernel) · no-JS floor · notes
-  captions (LTT) · print sheet · deep links · a11y chrome · extension API
+  captions (FTT) · print sheet · deep links · a11y chrome · extension API
 
 Feybon adapter       rendered deck  →  slide document + extensions
   Guide · Anima · collage lightbox · code copy · delivery / pace / motion
@@ -302,7 +302,7 @@ HTML. The player never knows what is inside a page.
 | `toc` | optional; the player builds it from each frame's title when left empty | the slide list, and deep links (`#intro`) |
 | `stage` | the frames: one `<section>` per page, at a declared size (1280×720) | fits a frame to any screen; Present, the Slides strip, keyboard, wheel, swipe, the no-JavaScript strip |
 | `notes` | an `<aside>` inside a frame | the notes panel |
-| `captions` | an optional timed track (LTT or WebVTT) and audio | the caption band, narration |
+| `captions` | an optional timed track (FTT or WebVTT) and audio | the caption band, narration |
 | `article` | an optional flowing version of the same content | the Article view, reader mode, search engines |
 
 **The input is plain HTML with a few attributes**, which is the owner's "neutral HTML"

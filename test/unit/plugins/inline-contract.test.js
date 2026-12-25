@@ -1,5 +1,5 @@
 /**
- * lib/plugins/inline-contract.mjs — the ranges an editing surface treats as one unit (spec/LPM.md §3.5, `atomic`). They come
+ * lib/plugins/inline-contract.mjs — the ranges an editing surface treats as one unit (spec/FPM.md §3.5, `atomic`). They come
  * from the plugins' own rules on the host's parser, so they must agree with the render: every span the engine typesets is
  * a range, and nothing else is (HARD RULE #1). Held against the engine over every line of the shipped decks.
  */

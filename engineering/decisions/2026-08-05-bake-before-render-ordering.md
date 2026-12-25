@@ -43,7 +43,7 @@ their call site rather than by line, because these move:
 | Read | Wants the baked form? |
 |---|---|
 | `engine.render(…)` | **yes** — this is the consumer, and the only one |
-| `stripSharedSource(rawMd, …)` → the player envelope's `source`, documented in `lib/export/player-core.mjs` as *"verbatim LFM source"* | **actively harmed** — it ships baked SVG where a re-importer expects fences |
+| `stripSharedSource(rawMd, …)` → the player envelope's `source`, documented in `lib/export/player-core.mjs` as *"verbatim FFM source"* | **actively harmed** — it ships baked SVG where a re-importer expects fences |
 | `applyDeckLogoToHtml`, `parseFm`, `acronymSpokenMap`, `lexiconMap`, `frontMatterCaptions`, `frontMatterLang`, the `fmMatch` front-matter slice | **no** — front matter (one of them, `parseFm`, also reads the BODY, for the document title off the first `#` heading; a baked `<svg>` yields no heading, so it does not care either) |
 
 So: **1 for, 1 actively against, 7 indifferent.**
@@ -87,7 +87,7 @@ points.
   workaround can go with it.
 - The lossy "lossless" bundle. The emulator ships `stripSharedSource(rawMd, …)`
   as the player envelope's `source` — documented in `lib/export/player-core.mjs`
-  as **"verbatim LFM source"** — and `rawMd` has
+  as **"verbatim FFM source"** — and `rawMd` has
   every ` ```mermaid ` fence already replaced by baked SVG. A recipient
   re-importing a shared deck gets frozen diagrams, not diagram source.
 - The chart-narration workaround, which re-derives a fence-intact source

@@ -115,7 +115,7 @@ Verdict column: was the epic's claim right, not whether the thing it describes i
 | Peers: Fuoco and Vetrina React; Tavola lib0, Trystero, y-protocols, Yjs (E2) | ✅ right | manifests |
 | MediaBunny to review (E2) | ✅ right | 1.60.0, **MPL-2.0**, an engine dependency only (`lib/export/video*.mjs`); no library depends on it |
 | "Reconcile 13 catalog entries and in-tree Meta/Legend" (E2) | ⚠️ recount | `docs/src/content/catalog/plugins/` has 11 files (also at the epic's pin `e0598ab`); 11 + meta + legend = 13; `lib/plugins/` has 16 plugin folders |
-| LTT spec is CC-BY-4.0 (E2) | ✅ right | `spec/LTT-1.0.md` line 10. The packed `@laticent/ltt` carries `ltt.schema.json` and no CC-BY notice; whether the schema counts as spec is open |
+| FTT spec is CC-BY-4.0 (E2) | ✅ right | `spec/FTT-1.0.md` line 10. The packed `@laticent/ftt` carries `ftt.schema.json` and no CC-BY notice; whether the schema counts as spec is open |
 | Every source path cited in E3, E4, E5 exists | ✅ right | all resolve; `GuideStage` is a type in `docs/src/components/studio/guide-conductor.ts` line 70 |
 | `player-core.mjs` imports semantic resolvers (E3) | ✅ right | lines 27–39: delivery, typography, motion, pace, font and image policy, chart finish, color mode |
 | Venue scale 1/1.15/1.3/1.5, meta lift 1/1/1.15/1.3, compact lift 1/1/1.15/1.14 (E4) | ✅ right for 16:9 | `lib/core/resolve-venue.js` lines 70, 144, 147 |
@@ -134,7 +134,7 @@ imposes nothing on you") and `/comparison` (`docs/src/pages/comparison.astro` li
 v1") is false until 1.0.0. The AGPL lines on the home page (`index.astro` lines 208, 439) and
 `features.astro` are accurate. No page claims Apache, freeware or a Desktop license.
 
-Not checked (UNVERIFIED, HARD RULE #23): the LPM signing implementation (E2); npm's `latest` behavior on a
+Not checked (UNVERIFIED, HARD RULE #23): the FPM signing implementation (E2); npm's `latest` behavior on a
 first `next` publish; anything on a real device (iOS and Windows suites are dispatch-only, #3580).
 
 ### Open PRs that already touch the initiative
@@ -198,7 +198,7 @@ blockers", and A-1 waits on the owner, not on work.
 | A-2 | Owner hands over the archive; land the three memoranda as canonical records | every "rev 1.1" reference | 🔒 ⚖️ |
 | A-3 | Engage counsel on the E1 rights model and terms: the longest lead time in the initiative | A-9, A-10, E6 grants | 🔒 ⚖️ |
 | A-4 | **Artifact license gate** in CI: every packed tarball carries its LICENSE and notices. Needs no counsel; protects the weekly releases from Tue Dec 1 | E2, E5, E7 public-artifact gates | 🔒 CI |
-| A-5 | E3 runtime inventory (player-core's semantic imports, loaders, CSS closure, the `./runtime` / `./engine` / `./css` exports with a "breaks semver?" column), with the E4 baseline matrix (six venue rungs, narration, Guide, motion, pagination). E2 per-library audit (Calco, Trama, Fluido, Lente, Squadra first; LTT first in cutover). E5 byte inventory (read #3362, #2007 first) | A1 provisional contract | none |
+| A-5 | E3 runtime inventory (player-core's semantic imports, loaders, CSS closure, the `./runtime` / `./engine` / `./css` exports with a "breaks semver?" column), with the E4 baseline matrix (six venue rungs, narration, Guide, motion, pagination). E2 per-library audit (Calco, Trama, Fluido, Lente, Squadra first; FTT first in cutover). E5 byte inventory (read #3362, #2007 first) | A1 provisional contract | none |
 | A-6 | E6 host and edition ADR, reconciling #2354 | G1 Desktop architecture, E7 plan | 🔒 ⚖️ |
 | A-7 | E7 evidence schema and SBOM format; scanner access (Black Duck, Xray) recorded as a blocker | E7 gates | 🔒 paid tooling |
 | A-8 | A1 provisional contract and budgets (E3 + E4) | A2 slice | budgets 🔒 |

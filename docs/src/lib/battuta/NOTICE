@@ -5,5 +5,5 @@ Licensed under the Apache License, Version 2.0. The full text ships in this
 package as LICENSE.
 
 This package is the reference implementation of the Feybon Timing Track
-format. The format's specification, spec/LTT-1.0.md in the Feybon
+format. The format's specification, spec/FTT-1.0.md in the Feybon
 repository, is licensed separately under CC-BY-4.0.

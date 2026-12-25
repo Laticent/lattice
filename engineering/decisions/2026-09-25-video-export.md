@@ -1,9 +1,9 @@
 ---
 status: in-progress
-summary: How a narrated deck becomes an MP4 plus a .vtt (LTT step 3). The owner's rule, 2026-09-25 - video is an export path over the Studio's own spine, like the HTML player, never a second renderer. So the video is the narrated HTML export itself, played by its own transport on a clock the capture owns and captured frame by frame, with the audio muxed from the same clips at the times that transport logged; captions ride as a track a viewer's player can switch on. WebCodecs encodes H.264, FFmpeg's AAC encoder compiled to WebAssembly encodes the audio the owner's audience needs, mediabunny muxes, 30 fps. Built 2026-09-26 as `feybon video`: the 17-slide fixture deck, voiced by the Studio's Kokoro, renders 5:06 of video in about a minute, with all 62 captions within a frame of the voice and every slide on time.
+summary: How a narrated deck becomes an MP4 plus a .vtt (FTT step 3). The owner's rule, 2026-09-25 - video is an export path over the Studio's own spine, like the HTML player, never a second renderer. So the video is the narrated HTML export itself, played by its own transport on a clock the capture owns and captured frame by frame, with the audio muxed from the same clips at the times that transport logged; captions ride as a track a viewer's player can switch on. WebCodecs encodes H.264, FFmpeg's AAC encoder compiled to WebAssembly encodes the audio the owner's audience needs, mediabunny muxes, 30 fps. Built 2026-09-26 as `feybon video`: the 17-slide fixture deck, voiced by the Studio's Kokoro, renders 5:06 of video in about a minute, with all 62 captions within a frame of the voice and every slide on time.
 ---
 
-# Video export — a narrated deck to MP4 plus `.vtt` (LTT step 3)
+# Video export — a narrated deck to MP4 plus `.vtt` (FTT step 3)
 
 > **Built** (2026-09-26): `lib/export/video.mjs`, run by `feybon video` (§9). The
 > measuring spike, `tools/spike-video-export.mjs`, stays committed so its numbers can be
@@ -14,7 +14,7 @@ summary: How a narrated deck becomes an MP4 plus a .vtt (LTT step 3). The owner'
 
 **What the spike is, and is not.** It is the experiment ahead of the build slice: it exists
 to pick the encoder, muxer and frame rate and to prove the audio, captions and slides stay in
-step. It is not the video feature (`followups.d/2372-p1-ltt-video-export-build.md`), and no MP4
+step. It is not the video feature (`followups.d/2372-p1-ftt-video-export-build.md`), and no MP4
 it writes is committed: they go to `.scratch/`, which git ignores.
 
 ## 0. The rule: video is an export of the same spine, not a renderer of its own
@@ -27,7 +27,7 @@ to the player."*
 
 So the video is the narrated HTML export, captured. Whatever the export does, the video shows:
 the same narration resolved by the same ladder (inline caption, front-matter caption, the
-slide's content projected to speech), the same transport (engineering/ltt.md §The transport),
+slide's content projected to speech), the same transport (engineering/ftt.md §The transport),
 the same caption crawl when the author turned captions on, and the same gestures once the
 player carries the Guide (fork 8). The video adds exactly three things the export does not
 have: a clock it controls, a frame grabber, and an encoder and muxer. **Nothing in the video
@@ -51,7 +51,7 @@ frames on the virtual clock and every screenshot hung. The capture owns the page
 | Frame rate | **30 fps**, constant | slides are still between changes, and 30 is what players and editors expect |
 | Size | **1920×1080**: the 1280×720 canvas at device scale 1.5 | the canvas the player and the PDF already use, sharp on a 1080p screen |
 | Clip lengths | **decode every clip and fill `measuredMs`** before laying out the timeline | the export records none, and without them the video drifts from its own audio |
-| Input | **a narrated HTML export**: its embedded LTT, its audio blocks, its slides and its own player | the export is the spine; the video is a capture of it (§0) |
+| Input | **a narrated HTML export**: its embedded FTT, its audio blocks, its slides and its own player | the export is the spine; the video is a capture of it (§0) |
 | Frames | **the export's own player, on a virtual clock**, one capture per frame | nothing in the video path decides what is on screen (§3) |
 | Captions | **a caption track** a viewer's player switches on, plus the `.vtt` sidecar; the player's own crawl appears in the frames only when the author exported with captions on | the owner: "captions if someone enables it" (fork 3) |
 
@@ -69,7 +69,7 @@ PowerPoint, Keynote or QuickTime, Opus audio is a risk that no one has checked (
 
 `tools/spike-video-export.mjs` builds a narrated HTML export of
 `test/fixtures/q3-board-review.md` in dark mode. The deck has 17 slides, and the 8 with an
-inline `caption:` are narrated: 36 sentences, 313 words. The spike then reads the LTT and
+inline `caption:` are narrated: 36 sentences, 313 words. The spike then reads the FTT and
 the clips back **out of that exported file**, renders the MP4 and the `.vtt`, decodes the
 MP4 again, checks it, and exits non-zero when a check fails. The sandbox has no TTS voice,
 so each clip is a 330 Hz tone lasting 0.8 to 1.25 times its sentence's estimate
@@ -98,7 +98,7 @@ lead trim fails both caption checks. **The checks cannot prove that the layout i
 right**, because the audio, the captions and the frames all come from one `positionAt`
 layout. If `positionAt` got a rule wrong, all three would move together and pass. The
 layout is pinned elsewhere: the conformance fixtures, and
-`test/unit/export/ltt-player-transport.test.js`, which runs the real exported player on a
+`test/unit/export/ftt-player-transport.test.js`, which runs the real exported player on a
 fake clock and finds every slide arriving when `timeline()` says, to the millisecond. So
 the video is correct to the extent that those two already hold.
 
@@ -116,7 +116,7 @@ the video is correct to the extent that those two already hold.
   room for its navigation row. A capture that pins the scale once gets 16 of 17 frames at
   1226×690 and upscales them. The spike now pins the scale on every slide and asserts that
   every capture is the same size.
-- **A silent first slide lasts 0 ms** (found by the red team). The LTT gives the first
+- **A silent first slide lasts 0 ms** (found by the red team). The FTT gives the first
   slide no hold, which is right for a live player, where the viewer sees slide 1 before
   pressing Play. A video has no "before Play", so a deck whose title slide has no
   narration would open on slide 2. The last slide ends `tailMs` (165 ms here) after its
@@ -166,13 +166,13 @@ See §7.
 2. **Open it in headless Chromium, render mode on** (built as `window.__lpRender`; the clock is
    the capture's own, §9). One hook in the player, and only one:
    in render mode a voiced cue lasts its clip's measured length (`measuredMs − leadMs`, from
-   the LTT) instead of waiting for the audio element's `ended`, because media does not play
+   the FTT) instead of waiting for the audio element's `ended`, because media does not play
    on a virtual clock. It is the same `silentCue` timer path the player already uses for a
    clip that fails to decode, timed by the same `positionAt` layout, so no transport rule is
    restated. The player's chrome (toolbar, navigation row) is hidden and the stage fit is
    pinned to 1 for the capture.
 3. **Fill `measuredMs` first.** The export records none today, so the capture decodes every
-   clip and writes its length into the LTT before pressing Play (fork 4: the bake could
+   clip and writes its length into the FTT before pressing Play (fork 4: the bake could
    record it instead). A clip that fails to decode is dropped from its segment, as the live
    player does.
 4. **Press Play, then step the clock one frame at a time** (1/30 s), capturing the stage
@@ -182,8 +182,8 @@ See §7.
 5. **Mux the audio from the same clips at the same times.** The player's `timeline()` is the
    schedule its render-mode timers follow, so placing each clip at its segment start plus
    `onsets[k] − leadMs` puts the sound where the player showed its words. This is not a
-   second model: it is the LTT the player itself read.
-6. **Write the caption track** from the same LTT: a `.vtt` sidecar, and the same cues muxed
+   second model: it is the FTT the player itself read.
+6. **Write the caption track** from the same FTT: a `.vtt` sidecar, and the same cues muxed
    into the MP4 as a subtitle track a viewer's player can switch on (fork 3).
 
 This is the first production caller of `timeline()`, which closes guardrail G2 for it.
@@ -197,7 +197,7 @@ player includes whatever the player draws, so the spec's G5 paragraph should be 
 the build lands.
 
 **A live viewing runs about 100 ms per clip behind the video.** The live player advances on
-the audio element's `ended`, which Chromium fires 90–110 ms after the sound stops (LTT note
+the audio element's `ended`, which Chromium fires 90–110 ms after the sound stops (FTT note
 §8); in render mode it advances at the measured length. The video is the timeline
 `timeline()` computes. Fork 6 decides whether the live player should also advance at the
 measured length when it knows it.
@@ -219,7 +219,7 @@ measured length when it knows it.
 - A test carrying the spike's checks (caption start and end against the speech, slide
   changes against `timeline()`, the right slide in each segment) on the fixture deck voiced
   by Kokoro, plus a silent title slide, a cue with no clip, and a corrupt clip.
-- `engineering/ltt.md`: §What video export guarantees and G5 amended (§4), rule 7's
+- `engineering/ftt.md`: §What video export guarantees and G5 amended (§4), rule 7's
   negative-start case, and the render-mode hook named beside rule 3.
 
 ## 6. Forks for the owner
@@ -280,7 +280,7 @@ measured length when it knows it.
 7. **Lead-in and outro.** *(**Decided by the owner, 2026-09-26: one second each**, the built
    defaults.)* *(Was recommended: a fixed lead-in on slide 1 whenever slide 1 has
    no narration, and a fixed outro after the last slide, both in the video only.)* The
-   live player needs neither, so the LTT's own holds stay as they are. The lengths are
+   live player needs neither, so the FTT's own holds stay as they are. The lengths are
    the owner's number; one second each is a starting point, not a measurement.
 8. **The Guide's gestures.** *(**Decided by the owner, 2026-09-27: bring the Guide into the exported
    player**; the build needs its own decision record and the adversarial trio.)* The
@@ -320,14 +320,14 @@ measured length when it knows it.
   appears; the first build showed it unasked, and the track is now flagged off until picked (§10).
 - **Other voices and encoders.** The third run used the Studio's Kokoro through its own
   constant-bitrate MP3 encoder. A hosted voice returning variable-bitrate MP3 can decode to
-  different lengths in different decoders (the LTT note §5), and each voice has its own leading
+  different lengths in different decoders (the FTT note §5), and each voice has its own leading
   silence (Kokoro's is 290–390 ms). Only Kokoro and espeak-ng were measured.
 - **Memory on a long deck.** The spike holds the whole MP4 in memory and hands it to Node
   as base64. On a one-hour deck the 48 kHz mono float mix alone is about 690 MB, and every
   decoded clip and every slide PNG are held besides. The build mixes in chunks and streams
   the MP4 to disk.
 - **Anima motion and burned-in captions.** Each would be a new capture mode with its own
-  frame count, and Anima would be a new LTT layer under G4.
+  frame count, and Anima would be a new FTT layer under G4.
 - **Tours.** A tour becomes a video once step 4 writes a seekable recording; the same
   renderer then plays the actions layer.
 

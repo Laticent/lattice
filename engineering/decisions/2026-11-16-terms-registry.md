@@ -139,7 +139,7 @@ sets, so `terms: CRO: { definition: … }` beside `acronyms: CRO: …` adds the 
 
 ### Format note
 
-LTT 1.0 declares `inputs.lexicon` and `inputs.acronyms` as hashes that say whether an input changed. Both
+FTT 1.0 declares `inputs.lexicon` and `inputs.acronyms` as hashes that say whether an input changed. Both
 producers now write the merged registry's hash under `acronyms` and no longer write `lexicon`. A reader that
 compares hashes sees one change per deck, once; nothing reads the hashes back as data.
 

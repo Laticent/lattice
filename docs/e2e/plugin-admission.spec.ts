@@ -6,7 +6,7 @@ import { expect, gotoStudio, livePreview, persistedSource, SHARE_EXPORTS, setEdi
 
 // ── A deck that does not load a plugin draws none of it in the real Studio ─────────────
 //
-// spec/LPM.md §3.2.1: the engine marks the code fence of a plugin the deck did not load
+// spec/FPM.md §3.2.1: the engine marks the code fence of a plugin the deck did not load
 // (`<pre data-feybon-off="mermaid">`), and the runtime's pass skips it. The unit tests pin the
 // marker and the selectors over jsdom; this pins what only the real Studio has — its preview frame
 // runs the real runtime with the real Mermaid library, and its PDF export captures that frame. The
@@ -150,7 +150,7 @@ test('a slide rendered alone takes the whole deck\'s admission (defaults: [])', 
 	await setDefaults(page, null);
 });
 
-// THE STUDIO'S OWN READERS follow the deck (followups.d/2509-p3, spec/LPM.md §3.2.1). The rail and the
+// THE STUDIO'S OWN READERS follow the deck (followups.d/2509-p3, spec/FPM.md §3.2.1). The rail and the
 // editor↔preview mapping read the boundary parser, not the engine; with math not loaded, a `---`
 // inside `$$` is a slide break in the engine, so it must be one in the rail too — and a deck that
 // lists math keeps the block whole. The Export-to-Marp bundle carries what the deck left off.

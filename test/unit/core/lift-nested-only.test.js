@@ -1,4 +1,4 @@
-// LFM 1.0 §3.1: on a NESTED_ONLY layout (lib/core/slot-label-lift.js) the engine sets an item's lead as its
+// FFM 1.0 §3.1: on a NESTED_ONLY layout (lib/core/slot-label-lift.js) the engine sets an item's lead as its
 // title only when a body is nested under it. A one-line item keeps the weight its author wrote. Both render paths
 // hold it: the engine's markdown-it plugin and the runtime (which a Marp render runs instead).
 // Failing arm: drop the nested-only check from the plugin (or the runtime's `nestedOnly` line) and the

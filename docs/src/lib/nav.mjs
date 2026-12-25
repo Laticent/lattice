@@ -39,7 +39,7 @@ export function contentNav(url) {
 			href: url('overview/'),
 			// Every top-level entry under src/content/docs/ (nav.test.ts holds the list to the folder).
 			match: ['overview', 'introduction', 'principles', 'pentimento', 'story', 'getting-started', 'guides', 'craft', 'typography', 'model', 'spec', 'reference', 'faq', 'privacy', 'trust'],
-			desc: 'Guides, the model, the LFM spec',
+			desc: 'Guides, the model, the FFM spec',
 		},
 		{ label: 'Layouts', href: url('layouts/'), match: ['layouts'], desc: 'Every layout, live' },
 		{ label: 'Features', href: url('features/'), match: ['features'], desc: 'What the engine does' },
@@ -82,10 +82,10 @@ export function catalogNav(url) {
 // published to npm as `pkg` (engineering/decisions/2026-10-08-library-audit.md). Each has a demo
 // at /libraries/<slug>/ and a Learn page beside it; the hub and both pages are built from
 // src/content/catalog/libraries/<slug>.md, in the same order as this list (nav.test.ts holds
-// both lines). Battuta is listed here and LTT under specsNav: the format comes first, and Battuta
+// both lines). Battuta is listed here and FTT under specsNav: the format comes first, and Battuta
 // (@laticent/battuta) is its reference implementation (spec audit §8.5), and every published library joins the family
 // (owner ruling 2026-11-23, first-npm-release §9). nav.test.ts fails when a workspace package is
-// missing from both lists, which is how LTT and Tavola once went unlisted. Anima is internal (no
+// missing from both lists, which is how FTT and Tavola once went unlisted. Anima is internal (no
 // package, no build), so it is not listed. Every published library has a page, so nav.test.ts's
 // `unlisted` is empty. The slug is the label in lower case unless an entry names it: a two-word
 // label ("Segno Languages") needs one.
@@ -139,13 +139,13 @@ export function pluginsNav(url) {
 
 // The public SPECS published on the site (spec/*.md, projected by tools/build-spec-docs.js), drawn
 // as the home page's Specs group. `pkg` is each spec's reference implementation, so the workspace
-// check in nav.test.ts counts @laticent/battuta here. A spec still in draft (LPM) is not
+// check in nav.test.ts counts @laticent/battuta here. A spec still in draft (FPM) is not
 // listed until it is ratified and published.
 export function specsNav(url) {
 	return [
-		{ label: 'LFM 1.0', href: url('spec/lfm/'), match: ['spec/lfm'], pkg: '@laticent/feybon', desc: 'The Markdown dialect decks are written in', cta: 'Read the spec' },
+		{ label: 'FFM 1.0', href: url('spec/ffm/'), match: ['spec/ffm'], pkg: '@laticent/feybon', desc: 'The Markdown dialect decks are written in', cta: 'Read the spec' },
 		{ label: 'Diagnostic Protocol', href: url('spec/diagnostics/'), match: ['spec/diagnostics'], pkg: '@laticent/feybon', desc: 'Findings and fixes a linter reports', cta: 'Read the spec' },
-		{ label: 'LTT 1.0', href: url('spec/ltt/'), match: ['spec/ltt'], pkg: '@laticent/battuta', desc: 'When each word of a narration is spoken', cta: 'Read the spec' },
+		{ label: 'FTT 1.0', href: url('spec/ftt/'), match: ['spec/ftt'], pkg: '@laticent/battuta', desc: 'When each word of a narration is spoken', cta: 'Read the spec' },
 	];
 }
 

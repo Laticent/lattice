@@ -1,14 +1,14 @@
 ---
 status: in-progress
-summary: Make LFM tables editable in the Compose rich editor instead of locking them. Today any slide with a `|…|` table is locked read-only ("edit in Markdown") because Compose's round-trip runs on prosemirror-markdown's CommonMark-only serializer, which cannot emit a table. This is the future work the compose-prosemirror doc named (§"editable-and-lossless real schema nodes"). The design: adopt the official `prosemirror-tables` module CONSTRAINED to what GFM can serialize losslessly (rectangular grid + per-column alignment; NO merge/split, NO column-resize — GFM stores neither), keep the table node `_class`-agnostic (the compare-table/obligation-matrix/roadmap binding already lives in the slide's `directives` attr, not the table), carry LFM state markers (`[x] [-] [ ] [/]`) as literal cell text that round-trips byte-stable with an OPTIONAL view-only decoration painting badge chips, and add a dedicated GFM table serializer + a tables-enabled markdown-it parser for Compose — guarded by a round-trip fixture suite drawn from the real gallery decks and a maker-checker pass (round-trip kernel = real blast radius). Only the pipe-row trigger leaves `LOSSY_CONSTRUCTS`; math/HTML/strikethrough/footnote in a cell still lock the slide, so the guard degrades safely. glossary and list-tabular are OUT of scope — they are authored as nested lists, already round-trip losslessly, and are already editable in Compose today.
+summary: Make FFM tables editable in the Compose rich editor instead of locking them. Today any slide with a `|…|` table is locked read-only ("edit in Markdown") because Compose's round-trip runs on prosemirror-markdown's CommonMark-only serializer, which cannot emit a table. This is the future work the compose-prosemirror doc named (§"editable-and-lossless real schema nodes"). The design: adopt the official `prosemirror-tables` module CONSTRAINED to what GFM can serialize losslessly (rectangular grid + per-column alignment; NO merge/split, NO column-resize — GFM stores neither), keep the table node `_class`-agnostic (the compare-table/obligation-matrix/roadmap binding already lives in the slide's `directives` attr, not the table), carry FFM state markers (`[x] [-] [ ] [/]`) as literal cell text that round-trips byte-stable with an OPTIONAL view-only decoration painting badge chips, and add a dedicated GFM table serializer + a tables-enabled markdown-it parser for Compose — guarded by a round-trip fixture suite drawn from the real gallery decks and a maker-checker pass (round-trip kernel = real blast radius). Only the pipe-row trigger leaves `LOSSY_CONSTRUCTS`; math/HTML/strikethrough/footnote in a cell still lock the slide, so the guard degrades safely. glossary and list-tabular are OUT of scope — they are authored as nested lists, already round-trip losslessly, and are already editable in Compose today.
 ---
 
-# Compose table editing — LFM tables become editable, not locked (2026-07-19)
+# Compose table editing — FFM tables become editable, not locked (2026-07-19)
 
 > Status: **implemented** (2026-07-19). The design model below was confirmed
-> (GFM-plain-plus-LFM scope; state-marker badge decoration in; column-resize
+> (GFM-plain-plus-FFM scope; state-marker badge decoration in; column-resize
 > out; one incremental PR) and then built in three phases — the lossless
-> round-trip kernel, the editing chrome, and the LFM badge polish — verified on
+> round-trip kernel, the editing chrome, and the FFM badge polish — verified on
 > the real Studio surface. This doc names the axes, the candidate moves, and the
 > recommendation that shipped. Parent:
 > `2026-07-18-compose-prosemirror.md` — this is the "future work" its Known
@@ -44,12 +44,12 @@ entire reason tables are on the `LOSSY_CONSTRUCTS` list and locked
 letting a table through the round-trip would destroy it.
 
 So "support tables" is really: **teach the round-trip to model a table as real
-schema nodes and serialize it back to GFM losslessly** — including the LFM extras
+schema nodes and serialize it back to GFM losslessly** — including the FFM extras
 the render engine reads. Everything below serves that.
 
 ## What makes a Feybon table a Feybon table (the inventory we must preserve)
 
-From `spec/LFM-1.0.md` §3.2/§5.1/§6, `lib/integrations/markdown-it/plugins.js`
+From `spec/FFM-1.0.md` §3.2/§5.1/§6, `lib/integrations/markdown-it/plugins.js`
 (lines 634–1078), `lib/layouts/chart/roadmap/roadmap.transform.js`,
 `lib/core/below-note.js`, and the four table-component `.docs.md`/`.styles.css`:
 
@@ -63,7 +63,7 @@ From `spec/LFM-1.0.md` §3.2/§5.1/§6, `lib/integrations/markdown-it/plugins.js
    `directives` attr** (`deckToDoc`), edited through the existing per-slide
    settings UI — *not* inside the table.
 3. **State markers in cells** — `[x] [-] [ ] [/]`, optionally with trailing text
-   (`[x] Signal taxonomy`). `[-]`/`[/]` are LFM's *only* non-GFM-clean syntax
+   (`[x] Signal taxonomy`). `[-]`/`[/]` are FFM's *only* non-GFM-clean syntax
    (§5.1). The engine turns them into stoplight spans at render time
    (`obligationMatrixBadges`, `roadmap` status cells) — in the *source* they are
    just literal characters at the start of a cell.
@@ -112,7 +112,7 @@ per-column alignment only. Disable merge/split; do NOT enable `columnResizing`.*
 This is the central design decision — the editor's capabilities are clamped to
 what markdown can store, so what you see always survives the trip.
 
-**Axis C — Where do LFM state markers live?**
+**Axis C — Where do FFM state markers live?**
 The cell text is `[x] Signal taxonomy`. Two moves:
 - **(v1, recommended) Literal inline text.** The cell holds plain inline
   content; `[x]` is just characters the author types. Round-trips trivially
@@ -272,7 +272,7 @@ render never diverge — the two editors stay perfectly in sync.
 2. **Editing chrome** — table toolbar (row/col/align/delete), Tab keymap, the
    insert-table register/affordance, portrait-safe styling parity with the
    rendered `compare-table`.
-3. **LFM polish** — the state-marker badge decoration; a class-aware toolbar
+3. **FFM polish** — the state-marker badge decoration; a class-aware toolbar
    (a marker picker on obligation-matrix/roadmap). *(No caption affordance — see
    Axis E: captions ride on the universal below-note / key-insight vocabulary,
    not a table-specific control.)*
@@ -341,7 +341,7 @@ is render-equivalent (matches how the engine itself parses).
 - Parent: `engineering/decisions/2026-07-18-compose-prosemirror.md` (lines 147–152)
 - Round-trip core: `docs/src/lib/compose/deck-markdown.ts`, `deck-doc.ts`, `deck-source.ts`
 - Editor UI: `docs/src/components/studio/ComposeView.tsx`
-- LFM standard: `spec/LFM-1.0.md` §3.2 (state markers), §5.1 (non-GFM-clean), §6
+- FFM standard: `spec/FFM-1.0.md` §3.2 (state markers), §5.1 (non-GFM-clean), §6
 - Table transforms: `lib/integrations/markdown-it/plugins.js` (634–1078),
   `lib/layouts/chart/roadmap/roadmap.transform.js`, `lib/core/below-note.js`
 - Table layouts: `compare-table`, `obligation-matrix`, `roadmap` `.docs.md` / `.styles.css`

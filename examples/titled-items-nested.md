@@ -9,7 +9,7 @@ footer: "Feybon · titled items, nested"
 
 # A title is the item's own text.
 
-`LFM 1.0 · §3.1 and §3.4`
+`FFM 1.0 · §3.1 and §3.4`
 
 The bullet is the title, its body nests under it, and bold is only emphasis.
 
@@ -17,7 +17,7 @@ The bullet is the title, its body nests under it, and bold is only emphasis.
 
 <!-- @meta{layout=inventory} -->
 
-`inventory · nested since LFM 1.0`
+`inventory · nested since FFM 1.0`
 
 ## The inventory takes the nested form.
 

@@ -71,8 +71,8 @@ stays "no slower than comments, within the variance band" (HARD RULE #19) until 
 
 **What it costs:**
 
-- **A Major spec change.** LFM 1.0 is ratified and specifies `_class` as a comment; removing it is Major under
-  `spec/LFM-1.1.md` §7. We are not GA, and the owner accepts this (§2).
+- **A Major spec change.** FFM 1.0 is ratified and specifies `_class` as a comment; removing it is Major under
+  `spec/FFM-1.1.md` §7. We are not GA, and the owner accepts this (§2).
 - **Real Marp reads the record comment as a speaker note.** Measured with `@marp-team/marp-core`: an uncompiled
   `<!-- @meta{…} -->` leaks about 111 characters per slide into the notes that `--pdf-notes` and `--pptx` carry. The
   bridge must compile it in both producers (§7).
@@ -264,7 +264,7 @@ provides data. The plugin system already has the pieces, so the design follows t
 
 **`meta` can never be disabled.** The loader has no "always on" concept: `admitPlugins` (`host-grammar.mjs:67-100`) puts any
 name in `disabled` into `off`, and `service()` returns null for a plugin that is off (`services.js:27-31`), which would leave
-the deck unreadable. The host must refuse to disable `meta`, with a test. `spec/LPM.md` (contribution list §3.3, trust table
+the deck unreadable. The host must refuse to disable `meta`, with a test. `spec/FPM.md` (contribution list §3.3, trust table
 :434) gains the data-provider contribution in the same change.
 
 So the "door" of §5.1 is not outside the plugin system: it is `meta`'s source hook. It must be a hook, not an ordinary
@@ -530,11 +530,11 @@ because VS Code runs no engine plugin (bridges note §4.2).
 
 ## 8. The spec
 
-`spec/LFM-1.1.md` is a draft, so it changes in place; LFM 1.0 stays as ratified history. `spec/LPM.md` gains the data-provider contribution (contribution list §3.3, trust table :434). The changes: §2.1 and §2.4
+`spec/FFM-1.1.md` is a draft, so it changes in place; FFM 1.0 stays as ratified history. `spec/FPM.md` gains the data-provider contribution (contribution list §3.3, trust table :434). The changes: §2.1 and §2.4
 (directive syntax becomes the record comment), §3.5 (the note boundary: `note`, `reader`, `say`, `describe`, and plain
 comments as speaker notes), §5 (degradation: a record comment shows nothing in a non-Feybon renderer, so the "nothing
 visible" claim holds; Marp reads it as a speaker note, and the spec says so), §7 (this is Major, so the draft number
-moves to 2.0). `tools/lfm-conformance.js` and `spec/conformance` gain cases for the record, the `|` blocks, scope, the
+moves to 2.0). `tools/ffm-conformance.js` and `spec/conformance` gain cases for the record, the `|` blocks, scope, the
 pane line and the `--\>` escape.
 
 ## 9. Migration and order of work
@@ -550,7 +550,7 @@ per step (HARD RULE #17).
 | 4 | **The bridge**, both producers, one pass list | a real marp-cli render and the VS Code preview of a compiled demo deck; `-->` and `: ` value tests; the reader note shows labeled in PPTX notes |
 | 5 | **The codemod** (`feybon migrate meta`) over `examples/`, galleries, layout docs, `design/`, fixtures, writing one record per scope. The galleries go in a **separate post-review commit** (HARD RULE #8) | all 276 decks render with identical class sets and pixels; page counts unchanged |
 | 6 | **The cut.** The engine stops reading authored directive comments; the lint warning and its autofix (D3) are the safety net. The changelog fragment leads with `**Breaking:**` (HARD RULE #10); a per-feature demo deck `examples/meta.md` (HARD RULE #9) | `build:check` |
-| 7 | Spec 2.0 draft, `spec/LPM.md`, and conformance cases | `tools/lfm-conformance.js` |
+| 7 | Spec 2.0 draft, `spec/FPM.md`, and conformance cases | `tools/ffm-conformance.js` |
 
 **Status, 2026-10-18.** Step 1 is built (PR for this branch). What exists: the `meta` plugin
 (`lib/plugins/meta/`, `contributes.meta` in `plugin.schema.json`, always on, refused by `disabled`), the generated
@@ -763,7 +763,7 @@ Marp output; I will render the demo deck in dark and light mode and send both fo
   (`notes-core.js:816`) must also strip `note` fields from source records, or private notes ship verbatim in exported source.
 - **`note` is not an applied directive** *(built: `note` and `reader` reach only the notes channel; a record note is never read as a directive, whatever its words)* (`directives.js:96`). It must not become a `data-note` attribute; the door
   routes `note` and `reader` to the note channel only.
-- **The `contributes.meta` schema and the source hook.** *(Built: `contributes.source`, spec/LPM.md 0.13-draft.)* Define the data-provider contribution in `plugin.schema.json` as an
+- **The `contributes.meta` schema and the source hook.** *(Built: `contributes.source`, spec/FPM.md 0.13-draft.)* Define the data-provider contribution in `plugin.schema.json` as an
   additive contribution (no api bump, §5.0) and the in-tree-only source hook with its ordering guarantee (before admission).
 - **Opt-in versus automatic registers.** `contributes.registers` makes every plugin register a record field. No register key
   collides with a core field today (measured, §5.7) and a collision becomes a build error. Decide whether every register is
@@ -863,7 +863,7 @@ The red team, an inversion and a checker ran again, on the comment-carrier and p
 | "Always on" is not a loader concept; `admitPlugins` can disable any plugin | checker | `meta` can never be disabled, with a test (§5.0) |
 | Wrong cross-references and stale wording (§13.2 for §13.1, "Phase 4", the fence leftover, `-- >` against `--\>`, D8 order, `slides.js:533-541`) | checker | Fixed |
 | 1,789 ns is the inline-code directive dataset, not comment directives; "6,460" had no stated method; 9 of 9 was extrapolated | checker | Restated with their limits (§1, §10) |
-| `spec/LPM.md` and the export sign-off at step 2 were missing from the plan | checker | Added (§5.0, §8, §9) |
+| `spec/FPM.md` and the export sign-off at step 2 were missing from the plan | checker | Added (§5.0, §8, §9) |
 | New lints belong in `lint-core.js` (HARD RULE #7) | checker | Stated in step 1 |
 | Plugin registers collide: `corners`, `frame`, `look` | inversion | Measured: no register **key** collides with a core field today; axis names and words repeat but are scoped by the register key. A future collision is a build error (§5.7) |
 | `meta` as a plugin is "costume": always on, in-tree, owns a hook no one else may use; the api bump | inversion | The owner asked for a plugin (D9); with no api bump the cost is the one hook and the `contributes.meta` schema. Recorded, not changed |
@@ -997,7 +997,7 @@ and the lint error names it.
   deck rules are on `main` but no consumer reads them yet, so `lint-core.js` is still the live linter and a new autofix
   lands there (`2026-11-13-squadra-replaces-lint-core.md` §12).
 - **There is no Marp importer.** D3 said "only the Marp importer reads the old form"; no such importer exists
-  (`2026-11-20-four-notes.md` §5: "a Marp deck opens as LFM"). `migrateMetaSource` has one caller, the CLI.
+  (`2026-11-20-four-notes.md` §5: "a Marp deck opens as FFM"). `migrateMetaSource` has one caller, the CLI.
 
 ### 15.2 The model after the break
 
@@ -1024,7 +1024,7 @@ to D; F runs on E's branch before its merge ask.
 | B | **Lint and autocomplete, on by default, with the fix button.** `legacy-directive-comment` and `meta-opener-bare` turn on (warning until E, then error) with `autofixable` and `rewrite: 'migrate-meta'`, lazy-loaded like `migrate-notes` to stay inside `lintCoreGz`; `feybon migrate meta` writes `@meta{`; completion offers `@meta{` fields and values in both editors; the six lint-core fix strings name the record | `lint:deck --fix` on a legacy deck renders the same HTML; the Studio fix button converts a deck on the real Studio (screenshot); completion on the real Studio; route budget green | maker-checker |
 | C | **Writers, and Compose's layout editor writing `@meta`.** `writeMeta` and `setCommentField` write `@meta{`; the 80 manifest skeletons, `skeletonInvokes`, the generators, Studio templates and presets, motion and tour kits, starters, the AI prompts; Compose's layout editor reads and changes a slide's `@meta` record | every skeleton passes the gate in record form; generated galleries render byte-identical HTML (the galleries regenerate in their own commit, HARD RULE #8); the layout editor changes a record on the real Studio | maker-checker |
 | D | **One sweep of the repo to `@meta`.** `feybon migrate meta` over `examples/`, `exemplars/`, `design/`, layout and chart docs, skills and test fixtures; galleries in their own commit (#8); a `.git-blame-ignore-revs` entry. `kit/Sample-Deck.md` stays (it is Marp's sample). D also migrates Lente's `_lens` writer and the reader paired with it (`followups.d/3426-p2-lente-lens-writer-to-meta.md`) | `meta-record-identity.test.js`; same HTML and CSS per deck; lint findings unchanged; `tools/pixel-check.js` on the gallery PDFs; page counts | self-review + gates |
-| E | **The cut.** The door stops reading authored directive comments and the bare form; `design/skill.md`, `README.md` and the skills stop promising that Feybon source opens in Marp unchanged and teach the record; `examples/meta.md` extended as the demo deck (#9); a `**Breaking:**` fragment (#10); the LFM 2.0 draft records it | a legacy deck renders the default layout with the lint error and its fix; `build:check`; a tree test that no shipped deck holds a legacy comment | adversarial trio (#25) |
+| E | **The cut.** The door stops reading authored directive comments and the bare form; `design/skill.md`, `README.md` and the skills stop promising that Feybon source opens in Marp unchanged and teach the record; `examples/meta.md` extended as the demo deck (#9); a `**Breaking:**` fragment (#10); the FFM 2.0 draft records it | a legacy deck renders the default layout with the lint error and its fix; `build:check`; a tree test that no shipped deck holds a legacy comment | adversarial trio (#25) |
 | F | **Every export, on its real surface, with dark and light sign-off.** Export to Marp then marp-cli (PDF with notes, PPTX); Calco/PPTX; PDF and `--embed-source`; the HTML player's speaker and read views; `.feybon`; the Studio Markdown share; the VS Code preview (UNVERIFIED unless VS Code can run here) | the demo deck rendered dark and light, sent to the owner for sign-off before E merges (Quality Bar, export exception) | part of E's trio |
 
 **Field names.** D6 makes record fields the front-matter register names, and `META_HOST_REGISTERS` is generated from

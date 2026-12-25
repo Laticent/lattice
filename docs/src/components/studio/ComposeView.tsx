@@ -370,7 +370,7 @@ export function collapsePlugin() {
 	});
 }
 
-// View-only badge chips for the six LFM state markers at the START of a table cell — the
+// View-only badge chips for the six FFM state markers at the START of a table cell — the
 // signature obligation-matrix / roadmap grammar. The underlying text stays the literal marker
 // (so the round-trip is untouched and the marker is still editable); an inline decoration just
 // tints it to the engine's semantics. The marker is read by the engine's list-text grammar
@@ -379,8 +379,8 @@ export function collapsePlugin() {
 // Recomputed from the doc each update (tables are small), the same view-only pattern as the
 // collapse decoration.
 
-// The PIPE-TABLE components whose BODY cells carry LFM state markers the engine paints as stoplight
-// chips (`obligationMatrixBadges` / roadmap gate on `<td>`, spec LFM-1.0 §3.2). The other stateful
+// The PIPE-TABLE components whose BODY cells carry FFM state markers the engine paints as stoplight
+// chips (`obligationMatrixBadges` / roadmap gate on `<td>`, spec FFM-1.0 §3.2). The other stateful
 // components (checklist / verdict-grid / pricing) carry markers in LIST items, not table cells, so
 // they are correctly out of a table picker's scope. This is the single source of truth for BOTH the
 // marker picker (which classes offer it) AND the badge decoration below (which cells get painted) —
@@ -5426,7 +5426,7 @@ function ComposeStyles() {
 				.cs-host td:first-child{font-weight:600;color:var(--text-heading,#0a1628)}
 				.cs-host table p{margin:0}
 				.cs-host .selectedCell{background:color-mix(in oklab,var(--accent,#006fa8),transparent 86%)}
-				/* view-only badge chips for the four LFM state markers in a cell — literal text, just tinted */
+				/* view-only badge chips for the four FFM state markers in a cell — literal text, just tinted */
 				.cs-host .cs-cellmark{font-family:var(--font-mono,ui-monospace,monospace);font-size:.82em;font-weight:700;padding:.04em .34em;border-radius:5px;letter-spacing:-.02em}
 				.cs-host .cs-cellmark-pass{color:var(--pass);background:color-mix(in oklab,var(--pass),transparent 88%)}
 				.cs-host .cs-cellmark-warn{color:var(--warn,#b7791f);background:color-mix(in oklab,var(--warn,#b7791f),transparent 86%)}

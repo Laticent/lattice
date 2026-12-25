@@ -13,8 +13,8 @@ Every Feybon spec follows the eight rules on this page. Each spec cites this pag
 add a rule of its own; it MUST NOT weaken one of these. Design record:
 `engineering/decisions/2026-11-27-specs-1-0.md`.
 
-The specs this page governs: [LFM](./LFM-1.0.md) (what a deck means), [the Diagnostic Protocol](./diagnostics.md)
-(what a finding looks like), [LTT](./LTT-1.0.md) (when each word of a narration is spoken) and
+The specs this page governs: [FFM](./FFM-1.0.md) (what a deck means), [the Diagnostic Protocol](./diagnostics.md)
+(what a finding looks like), [FTT](./FTT-1.0.md) (when each word of a narration is spoken) and
 [the `.feybon` project file](./FEYBON-FILE-1.0.md) (how a project is packed).
 <!-- PENDING the owner's token-system answer: PALETTE-1.0.md (what a palette supplies). -->
 
@@ -30,12 +30,12 @@ version, and then only by renaming or removing a construct (§7). Anything a rea
 
 ## 2. Profiles are parts a reader opts into
 
-A **profile** is a named part of a spec that a reader MAY implement. A profile carries its spec's version: LFM 1.1
-is LFM 1.1 Core and every LFM 1.1 profile. A reader SHOULD state the spec version and the profiles it implements: "LFM 1.0
+A **profile** is a named part of a spec that a reader MAY implement. A profile carries its spec's version: FFM 1.1
+is FFM 1.1 Core and every FFM 1.1 profile. A reader SHOULD state the spec version and the profiles it implements: "FFM 1.0
 Core and Presentation, Diagnostics 1.0". A profile MUST NOT change
 what the core means; it only adds.
 
-LFM 1.0 defines these profiles:
+FFM 1.0 defines these profiles:
 
 | Profile | What it adds | Who needs it |
 |---|---|---|
@@ -43,9 +43,9 @@ LFM 1.0 defines these profiles:
 | Presentation | the front-matter registers and the layout and modifier vocabulary | a renderer that draws slides |
 | Notation | the inline notation: pills, sparks, icons | a renderer that draws them |
 | Lens | reader lenses: which slides an audience sees | a tool that projects a deck for an audience |
-| Timing | how `@say` is voiced and timed, and the delivery keys; specified by LTT | a narrator or a video export |
+| Timing | how `@say` is voiced and timed, and the delivery keys; specified by FTT | a narrator or a video export |
 
-A search indexer that implements LFM Core alone reads every slide, every record and every note correctly. It has
+A search indexer that implements FFM Core alone reads every slide, every record and every note correctly. It has
 nothing to do with charts, palettes or timing.
 
 ## 3. Vocabulary lives in registries
@@ -141,16 +141,16 @@ A linter SHOULD report an unknown name with no prefix as a warning, because that
 
 ## 6. A document MAY state its version
 
-A deck MAY state the LFM version it was written for in its front matter: `lfm: 1.0`. A file in a JSON format states
-its version in the field that format defines (`version` in LTT and in a `.feybon` manifest). A reader MUST read a deck
-that states no version as LFM 1.0. A format whose version field is a whole number (the `.feybon` manifest's `version: 1`)
+A deck MAY state the FFM version it was written for in its front matter: `ffm: 1.0`. A file in a JSON format states
+its version in the field that format defines (`version` in FTT and in a `.feybon` manifest). A reader MUST read a deck
+that states no version as FFM 1.0. A format whose version field is a whole number (the `.feybon` manifest's `version: 1`)
 counts majors only: the number is the major, and what a minor would add (§7) needs no new number.
 
 A reader MUST read a document of any minor version of a major version it implements, applying rule 5 to whatever it
 does not know. A reader *implements* an older major when it first upgrades the document with a conforming upgrade
 library (§8) and reads the result. A reader MUST refuse a document of a newer major version, with a message that says
 a newer reader is needed, rather than render it wrong; it MUST refuse a document of an older major it cannot upgrade,
-with a message that names the upgrade. A version line that is not a version (`lfm: two`) MUST be refused, with a
+with a message that names the upgrade. A version line that is not a version (`ffm: two`) MUST be refused, with a
 message naming the line; it MUST NOT be read as a default. Every later reader MUST read a document that states no
 version as version 1.0.
 
@@ -165,8 +165,8 @@ version as version 1.0.
 A minor version MUST NOT add a MUST rule except for the constructs that minor adds. For a construct an earlier
 minor already had, a new rule MUST be a SHOULD or a MAY, so a reader that conformed to the earlier minor still conforms.
 
-Every construct a minor version adds to LFM MUST still have its row in the degradation table: what a reader that knows
-nothing of Feybon shows (LFM §7).
+Every construct a minor version adds to FFM MUST still have its row in the degradation table: what a reader that knows
+nothing of Feybon shows (FFM §7).
 
 **No version changes what existing text means.** A major, minor, patch or registry change MUST NOT keep a spelling and
 change what a conforming reader shows for it. A construct MUST be renamed or removed instead, and its old spelling MUST be
@@ -205,5 +205,5 @@ section adds none.
 
 | Version | Date | Change |
 |---|---|---|
-| 1.0 | 2026-12-02 | First published version. Decision records: `engineering/decisions/2026-11-27-specs-1-0.md`, `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |
+| 1.0 | 2026-12-02 | First published version. Decision records: `engineering/decisions/2026-11-27-specs-1-0.md`, `engineering/decisions/2026-12-02-ffm-versions-migrate-dont-emulate.md`. |
 | 1.0 | 2026-12-20 | Words only: theme → palette, layout → layout (the vocabulary rename, `engineering/decisions/2026-12-16-vocabulary-rename.md`). |

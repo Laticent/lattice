@@ -1,10 +1,10 @@
-// Real-surface verification for the Vetrina tour recorder (LTT step 4).
+// Real-surface verification for the Vetrina tour recorder (FTT step 4).
 //
-// HARD RULE #23: the claim is "a tour recorded at one screen replays from its LTT, and the click
+// HARD RULE #23: the claim is "a tour recorded at one screen replays from its FTT, and the click
 // still lands on its word at other screens, because the cursor's lead is recomputed there". Unit
 // tests hold the arithmetic on a fake stage; only a real browser has a real cursor whose trip
 // length depends on where the button actually is. So this runs the REAL `run()` and `createStage`
-// in Chromium: it records a tour at 1440 px, then replays it from the LTT it wrote at 1440, 820
+// in Chromium: it records a tour at 1440 px, then replays it from the FTT it wrote at 1440, 820
 // and 390 px, and measures when the click lands against when the narration reaches the word.
 //
 // Run: node tools/verify-tour-recorder.mjs   (writes .scratch/out/tour-recorder/, exits non-zero on a failed check)
@@ -17,7 +17,7 @@ import esbuild from 'esbuild';
 const require = createRequire(import.meta.url);
 const puppeteer = require('puppeteer-core');
 const { resolveChrome } = require('./lib/resolve-chrome');
-const { validateLtt } = require('@laticent/battuta');
+const { validateFtt } = require('@laticent/battuta');
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, '.scratch/out/tour-recorder');
@@ -55,8 +55,8 @@ body{margin:0;font:18px/1.4 system-ui,sans-serif;background:#f6f7f9;color:#111}
 const page0 = path.join(OUT, 'app.html');
 writeFileSync(page0, html);
 
-/** One run in the page. `ltt` absent: record. Present: replay from it. Resolves with the timings. */
-const runInPage = (ltt) =>
+/** One run in the page. `ftt` absent: record. Present: replay from it. Resolves with the timings. */
+const runInPage = (ftt) =>
 	new Promise((resolve) => {
 		const { createTourRecorder, run, storyboard, cadenzaNarrator, replayNarrator } = window.V;
 		const LINE = 'Now click Publish to send it to the board.';
@@ -72,7 +72,7 @@ const runInPage = (ltt) =>
 			const ms = inner.plan(text)?.duration ?? 0;
 			return { cancel: h.cancel, done: h.done.then(() => new Promise((r) => setTimeout(r, ms * 0.3))) };
 		};
-		const narrate = ltt ? replayNarrator(ltt, inner) : inner;
+		const narrate = ftt ? replayNarrator(ftt, inner) : inner;
 		let actedAt = 0;
 		const steps = [
 			{ say: 'This is the quarterly report.', settle: 200 },
@@ -105,10 +105,10 @@ const runInPage = (ltt) =>
 				// The plan this run aligned to: the recording's line when replaying (its FIRST
 				// occurrence: asking `narrate.plan` now, after the line was spoken, would ask for the
 				// second), the live plan when recording.
-				const plan = ltt ? window.V.recordedLine(ltt, LINE, 0) : inner.plan(LINE);
+				const plan = ftt ? window.V.recordedLine(ftt, LINE, 0) : inner.plan(LINE);
 				const word = window.V.findCueWord(plan, 'Publish');
 				const live = window.V.findCueWord(inner.plan(LINE), 'Publish');
-				resolve({ reason, ltt: ltt ? null : await record.ltt(steps), lineAt: line?.at ?? 0, wordMs: word?.startMs ?? 0, liveMs: live?.startMs ?? 0, actedAt, button: { x: Math.round(btn.x), y: Math.round(btn.y) } });
+				resolve({ reason, ftt: ftt ? null : await record.ftt(steps), lineAt: line?.at ?? 0, wordMs: word?.startMs ?? 0, liveMs: live?.startMs ?? 0, actedAt, button: { x: Math.round(btn.x), y: Math.round(btn.y) } });
 			},
 		});
 	});
@@ -124,7 +124,7 @@ const check = (label, ok, detail = '') => {
 	if (!ok) process.exitCode = 1;
 };
 
-async function once(viewport, ltt, shot) {
+async function once(viewport, ftt, shot) {
 	const page = await browser.newPage();
 	await page.setViewport(viewport);
 	const errors = [];
@@ -136,7 +136,7 @@ async function once(viewport, ltt, shot) {
 		shotDone = page.screenshot({ path: shot });
 	});
 	await page.goto(`file://${page0}`);
-	const r = await page.evaluate(runInPage, ltt);
+	const r = await page.evaluate(runInPage, ftt);
 	await shotDone;
 	await page.close();
 	return { ...r, errors };
@@ -144,13 +144,13 @@ async function once(viewport, ltt, shot) {
 
 const REC = { width: 1440, height: 900 };
 const rec = await once(REC, null, path.join(OUT, 'record-1440.png'));
-writeFileSync(path.join(OUT, 'publish-demo.ltt.json'), `${JSON.stringify(rec.ltt, null, 2)}\n`);
+writeFileSync(path.join(OUT, 'publish-demo.ftt.json'), `${JSON.stringify(rec.ftt, null, 2)}\n`);
 check('the recording ran to the end', rec.reason === 'complete', rec.reason);
-check('validateLtt accepts the recording', validateLtt(rec.ltt).length === 0, validateLtt(rec.ltt).join('; '));
-check('the recording is seekable and carries its screen', rec.ltt.seekable === true && rec.ltt.inputs.viewport?.w === 1440, JSON.stringify(rec.ltt.inputs.viewport));
-const acts = rec.ltt.segments.flatMap((s) => s.actions ?? []);
+check('validateFtt accepts the recording', validateFtt(rec.ftt).length === 0, validateFtt(rec.ftt).join('; '));
+check('the recording is seekable and carries its screen', rec.ftt.seekable === true && rec.ftt.inputs.viewport?.w === 1440, JSON.stringify(rec.ftt.inputs.viewport));
+const acts = rec.ftt.segments.flatMap((s) => s.actions ?? []);
 check('the word cue became an action with its word', acts.length === 1 && acts[0].match === 'publish' && acts[0].target === '#publish', JSON.stringify(acts));
-check('the awaited act split the tour, and its wait was recorded', rec.ltt.segments.length === 2 && rec.ltt.segments[1].after === 'act' && rec.ltt.segments[1].waited >= 390, `waited ${rec.ltt.segments[1]?.waited}`);
+check('the awaited act split the tour, and its wait was recorded', rec.ftt.segments.length === 2 && rec.ftt.segments[1].after === 'act' && rec.ftt.segments[1].waited >= 390, `waited ${rec.ftt.segments[1]?.waited}`);
 
 // The storyboard aligns the cursor's ARRIVAL with the word; the press follows, and the action runs
 // when the press is done. `stage.ts` `press` holds 480 ms at full motion, so the arrival is the
@@ -159,7 +159,7 @@ const PRESS_MS = 480;
 const offset = (r) => Math.round(r.actedAt - PRESS_MS - (r.lineAt + r.wordMs));
 const rows = [['record', 1440, rec]];
 for (const vp of [REC, { width: 820, height: 1180 }, { width: 390, height: 844 }]) {
-	const r = await once(vp, rec.ltt, path.join(OUT, `replay-${vp.width}.png`));
+	const r = await once(vp, rec.ftt, path.join(OUT, `replay-${vp.width}.png`));
 	rows.push(['replay', vp.width, r]);
 	check(`replay at ${vp.width}px ran without errors`, r.reason === 'complete' && !r.errors.length, `${r.reason} ${r.errors.join('; ')}`);
 	// The recording stretched the line ~1.3x, so a replay that planned from the LIVE narrator

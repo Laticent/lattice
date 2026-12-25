@@ -1,5 +1,5 @@
 /**
- * The Mermaid plugin's `check` role (lib/plugins/mermaid/mermaid.check.mjs; spec/LPM.md §4.8): Mermaid's own verdict on
+ * The Mermaid plugin's `check` role (lib/plugins/mermaid/mermaid.check.mjs; spec/FPM.md §4.8): Mermaid's own verdict on
  * one diagram, drawn through the host's `ctx.draw`. The Studio's runner over a whole deck is tested beside it
  * (docs/src/components/studio/plugin-checks-run.test.ts).
  */

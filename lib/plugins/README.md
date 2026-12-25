@@ -4,7 +4,7 @@ A **plugin** teaches Feybon something new — a syntax, a fence — that works o
 folder with a manifest. A **layout** (a slide class) may be designed around a plugin; the
 layout declares that dependency, and a plugin never names a layout. The design, the decisions behind it and the order the rest of the integrations move in
 are `engineering/decisions/2026-09-27-plugin-system.md`; the contract a plugin from
-outside the tree is written against is `spec/LPM-1.0.md`; this file is the working guide, and its last section,
+outside the tree is written against is `spec/FPM-1.0.md`; this file is the working guide, and its last section,
 "Reference: the built-in plugin API", is the API the plugins in this folder use. Start a new plugin with
 `feybon packages new plugin <name>`, which writes a folder that builds and passes the harness.
 
@@ -26,7 +26,7 @@ spelling that is not a record and opens with one character no other kind claims,
 author writes at /plugins/, from `docs/src/content/catalog/plugins/`.
 
 **A plugin's mark** is its manifest's optional `icon`: path data tagged `line`, `accent` or `fill`,
-drawn by `plugin-icon.mjs` in the active palette's colors (spec/LPM.md §3.1). It is data rather than
+drawn by `plugin-icon.mjs` in the active palette's colors (spec/FPM.md §3.1). It is data rather than
 an SVG file, so a mark can carry no color, element or script of its own and travels on every
 channel unchanged. The website's Plugins hub draws it from here.
 
@@ -161,7 +161,7 @@ A renderer is `(token, ctx) → string`. `token` is a frozen view of the markdow
 `content`, `markup`, `info`, `map`, `block`, `hidden`), never the token array or `env`. `ctx` is
 frozen and carries everything the host offers: `ctx.name`, `ctx.options` (this plugin's
 `createEngine({ plugins: { options: { <name>: … } } })`), `ctx.family` (the deck's box family),
-`ctx.report`, `ctx.service`, `ctx.data()` and the rest (`spec/LPM.md` §5.1). Keep no state in
+`ctx.report`, `ctx.service`, `ctx.data()` and the rest (`spec/FPM.md` §5.1). Keep no state in
 closures — the engine reuses its parser across renders; `ctx.scratch()` is the per-render memo.
 
 ## Fences
@@ -400,7 +400,7 @@ committed files — never edit them:
 - `studio.generated.mjs` — what the Studio and the site show of each plugin: every fence, its
   plugin, body grammar, aliases, whether a browser draws it, and its in-tree Studio fields
   (`label`, `editor`, `insert`); and every inline kind's Insert entry (plain data; a surface reads
-  it instead of naming a plugin; spec/LPM.md §12, 0.14-draft)
+  it instead of naming a plugin; spec/FPM.md §12, 0.14-draft)
 - `assets.generated.mjs` — every plugin's document `assets` (0.15-draft), its own module because the
   preview builders import it eagerly; `plugin-assets.mjs` is its reader: a page hands its runtime URL
   and the markup it will show, and gets the stylesheets and font directory beside the runtime
@@ -449,7 +449,7 @@ The contributions below run code with more reach than a sandbox allows: in the h
 the command line's own process. Only a plugin that ships inside the host MAY declare one. A door MUST refuse each of
 them from a plugin on the zip or npm channel.
 
-This is the host's own API: `api` does not version it, and it changes with the host. [`spec/LPM-1.0.md`](../../spec/LPM-1.0.md) is the contract a
+This is the host's own API: `api` does not version it, and it changes with the host. [`spec/FPM-1.0.md`](../../spec/FPM-1.0.md) is the contract a
 plugin from outside the tree is held to; a door refuses every contribution below from a zip or npm plugin.
 
 ### The host API: `ctx`
@@ -478,7 +478,7 @@ A renderer's `ctx` adds the render's members. Each reads the render in progress:
 | `family` | the deck's box family: `wide`, `square`, `tall` or `strip` |
 | `encodeConfig(text)` | a text packed for an attribute (base64 of UTF-8) |
 | `hydrateAttrs(text)` | the placeholder attributes ("The settle protocol" below) |
-| `report(id, detail)` | report a finding the manifest declares (LPM-1.0 §6.2); an undeclared ID throws |
+| `report(id, detail)` | report a finding the manifest declares (FPM-1.0 §6.2); an undeclared ID throws |
 | `deck.frontMatter(key)` | the deck's top-level front-matter value, or `null` |
 | `deck.plainFences()` | the fence names sandboxed plugins own in this render, or `null` |
 | `scratch()` | this plugin's object for this render, for a memo that is not to outlive it |
@@ -698,9 +698,9 @@ back-reference.
 **`extensionPoints`** declares a slot a plugin offers and layouts fill: `{ "<slot>": { block?, bucket, role, entry,
 description } }`, at most one per plugin in `api: 1`. A layout in `bucket` that declares the slot's block (`block`,
 default the slot's name, an object block of the layout schema) fills the slot: it ships `<layout>.<role>.js`
-exporting `entry`, and by filling it, requires the plugin (LPM-1.0 §5). The plugin's `<name>.dispatch.js` calls the fillers; the
+exporting `entry`, and by filling it, requires the plugin (FPM-1.0 §5). The plugin's `<name>.dispatch.js` calls the fillers; the
 entry's signature is the offering plugin's to document. With the plugin off, every filler's section is passed through as
-written and marked `data-feybon-off="<plugin>"` (LPM-1.0 §5.1). In `api: 1` only built-in layouts fill a slot.
+written and marked `data-feybon-off="<plugin>"` (FPM-1.0 §5.1). In `api: 1` only built-in layouts fill a slot.
 
 ### Failure, for the built-in halves
 

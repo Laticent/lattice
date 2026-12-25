@@ -10,7 +10,7 @@ studio: true
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Build a complete, boardroom-grade presentation from a blank `.md` file, in
-> Feybon-Flavored Markdown (LFM), that renders 10/10 the first time.
+> Feybon-Flavored Markdown (FFM), that renders 10/10 the first time.
 
 **Read this when** you are asked to write a presentation, pitch, board update,
 review, or any multi-slide deck. **You'll produce** a single `.md` file that the
@@ -299,7 +299,7 @@ A 12-slide board update:
   (`drawing:` `finish:` `split:` `stamp-shape:`/`status-shape:` `spectrum:` `heading-rule:` `eyebrow:`
   `headline-align:` `card-lift:` `slide-corners:`) and the per-slide tokens they resolve to.
 <!-- repo-only -->
-- `spec/LFM-1.0.md` — the markdown dialect and front-matter surface.
+- `spec/FFM-1.0.md` — the markdown dialect and front-matter surface.
 <!-- /repo-only -->
 <!-- repo-only -->
 - `AGENTS.md` — the agent authoring loop (count → capacity → density → lint →
