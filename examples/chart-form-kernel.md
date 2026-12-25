@@ -7,7 +7,7 @@ header: "Feybon · the chart form kernel"
 
 <!-- @meta{layout=title, class=silent} -->
 
-# A chart is a Feybon
+# A chart is a layout
 
 `Chart form kernel · bar, quadrant, risk-matrix, radar`
 
