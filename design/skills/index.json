@@ -89,7 +89,7 @@
       "description": "Use when creating or choosing a finish: the layered, palette-blind atmosphere painted behind slide content.",
       "kind": "make",
       "studio": true,
-      "tokens": 4005
+      "tokens": 4002
     },
     {
       "name": "fix-findings",
