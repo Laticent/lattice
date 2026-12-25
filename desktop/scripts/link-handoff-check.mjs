@@ -132,12 +132,13 @@ try {
 		dialogs.push(d.message());
 		d.dismiss().catch(() => {});
 	});
-	const start = page.url();
-	console.log(`attached: ${start}`);
+	console.log(`attached: ${page.url()}`);
 
 	// The settings a returning reader has (no first-run tour over the editor), as every iOS probe seeds them.
 	await page.evaluate(fs.readFileSync(path.join(repo, 'docs/scripts/ios-safari/seed-settings.js'), 'utf8'));
 	await page.reload({ waitUntil: 'domcontentloaded' });
+	// Where the Studio is once it has its settings: the page must still be here at the end.
+	const start = page.url();
 
 	// 3. The deck, through the Studio's own editor view (link-tap-probe.js `ltStudioPrepare`, the same path).
 	// A wide window opens the rich editor (Compose); the deck's text is in Markdown source.
@@ -202,8 +203,10 @@ try {
 			if (!shown) await sleep(250);
 		}
 		const openShown = await page.evaluate(() => document.querySelectorAll('[data-link-open]').length);
+		// Nothing handed off yet, read in the page (link-open.mjs sets `__linkHandingOff` for a second at a hand-off) and in
+		// the stand-in's record. Not by the chooser: killing one can make Windows start it again (run 51739665355).
+		const early = (await page.evaluate(() => window.__linkHandingOff === true)) ? 1 : handed().length;
 		const since = new Date(Date.now() - 500);
-		const early = handed().length + startedSince(since).length;
 		await page.screenshot({ path: path.join(out, `2-preview-${kind}-bubble.png`) });
 		// The bubble labels the address without its scheme for a phone number (content-policy.js `linkAddressLabel`).
 		add(`preview ${kind}: a click shows the address with Open, and hands nothing off yet`, shown?.includes(href.replace(/^tel:/, '')) && openShown === 1 && early === 0, `bubble "${shown}", already opened ${early}`);
