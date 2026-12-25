@@ -315,9 +315,19 @@ knocks.
 | `files.feybon.com` | user files from R2. It is a different site from the Studio, so the Studio's cookies never reach it (§7). `feybon.com` must never set a cookie for all its subdomains |
 | `feybon.org` | redirects to `feybon.com` (to be confirmed at the rename's PR 2) |
 
-This is the owner's mapping (2026-12-25, via the command center). The Studio, its API and its rooms share one site,
+This mapping comes from the command center's message of 2026-12-25 (notification
+`3c778ca1-65a9-4a4f-99fc-ded0416c105f`), which gives it as the owner's and says the rename's PR 2 confirms it. No
+owner turn for it was checked here, so treat it as the plan of record until that PR confirms it. The Studio, its API and its rooms share one site,
 so sign-in cookies stay first-party (the Drive note found the same need, §4.2 there). User files sit on the other
-site on purpose. A Worker custom domain needs its zone on Cloudflare, so the zones move from Squarespace to the
+site on purpose.
+
+**Moving the Studio to `feybon.studio` changes its origin, and the rename's plan owns that move.** Three things
+follow from it. The vault, chats and settings live in storage tied to the old origin (OPFS, IndexedDB,
+localStorage), so people's local decks need a migration across the move. The Drive OAuth client needs the new
+origin in its allowed JavaScript origins. And one GitHub Pages site serves one custom domain, so the site on
+`feybon.com` and the Studio on `feybon.studio` need a hosting plan.
+
+A Worker custom domain needs its zone on Cloudflare, so the zones move from Squarespace to the
 Laticent account first.
 
 ### 6.5 Per-tenant limits
@@ -471,8 +481,11 @@ The command center put the questions to the owner in one dialog (command center 
 | Q10: when does building start? | "After 1.0 and the rename" | No build session until 1.0 and the Feybon rename are done |
 
 - **Q1** was not asked separately. The note keeps "WebRTC" as the reading of "WTC", and the owner can correct it.
-- **Q3, Q5, Q6, Q7 and Q8** stand as the defaults below; the owner did not object.
-- **Q7's hosts changed** to the owner's domain mapping (§6.4): user files moved from `feybon.org` to `files.feybon.com`.
+- **Q3, Q5, Q6, Q7 and Q8 were not in the owner's dialog.** This session sent them to the command center as
+  defaults, and the command center reports no objection. They stay **defaults not yet put to the owner**: the first
+  build session puts them to the owner before it relies on them.
+- **Q7's hosts changed** to the mapping the command center relayed (§6.4): user files moved from `feybon.org` to
+  `files.feybon.com`.
 
 ### 11.1 The questions as asked
 
