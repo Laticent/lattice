@@ -28,8 +28,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 
 /**
- * Allowlisted files beyond the codemod's four names, each with its reason. S2 adds the one saved-data migration file
- * here once it names it (plan v2 question 7); S8 removes every entry.
+ * Allowlisted files beyond the codemod's four names, each with its reason. None today: saved data does not move, so no
+ * file needs to spell the old name.
  */
 export const EXTRA_ALLOW_FILES = [];
 

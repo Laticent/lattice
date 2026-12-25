@@ -455,12 +455,6 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			// bytes. A compare-and-swap, so a doc saved over or deleted meanwhile is left alone; a failure keeps
 			// the text record, which every build reads.
 			void migrateLegacyRefDocs().catch(() => {});
-			// And a project file kept under the format tag from before the rename gets the new one (rename-move.ts; the
-			// one-time move, which S8 deletes). Idempotent and a compare-and-swap, like the rewrite above.
-			void import('./rename-move')
-				.then((m) => m.convertLibraryDecks())
-				.then((n) => n && reload())
-				.catch(() => {});
 			if (initialFilter) setFilter(initialFilter);
 		} else {
 			setSel(new Set());

@@ -15,7 +15,6 @@ import { makeLastmod } from './src/lib/lastmod.mjs';
 import { assetVersion } from './src/playground/asset-version.mjs';
 import { oldBrowserCheck } from './src/plugins/old-browser-check.mjs';
 import rehypeScrollableTables from './src/plugins/rehype-scrollable-tables.mjs';
-import { storageMove } from './src/plugins/storage-move.mjs';
 import viteCjsLibDev from './src/plugins/vite-cjs-lib-dev.mjs';
 import drawFrameCors from './src/plugins/vite-draw-frame-cors.mjs';
 import vitePublicEsmDev from './src/plugins/vite-public-esm-dev.mjs';
@@ -203,8 +202,6 @@ export default defineConfig({
 		processor: unified({ rehypePlugins: [rehypeScrollableTables] }),
 	},
 	integrations: [
-		// The one-time move of saved data to the new names, in the <head> of every page (src/plugins/storage-move.mjs).
-		storageMove(),
 		// The old-browser check in the <head> of every page (src/plugins/old-browser-check.mjs).
 		oldBrowserCheck(),
 		// Our own sitemap, declared so Starlight does not add its unfiltered one (it adds

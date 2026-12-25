@@ -140,8 +140,8 @@ export class DriveApi {
 	}
 
 	/** The oldest live folder Feybon made as its root (§6.3: chosen deterministically), or null. */
-	async findRoot(prop: string = ROOT_PROP): Promise<DriveFile | null> {
-		const query = `appProperties has { key='${prop}' and value='1' } and trashed = false`;
+	async findRoot(): Promise<DriveFile | null> {
+		const query = `appProperties has { key='${ROOT_PROP}' and value='1' } and trashed = false`;
 		const r = await this.json<{ files: DriveFile[] }>(`/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=createdTime&pageSize=10&fields=${encodeURIComponent(`files(${FILE_FIELDS})`)}`);
 		return r.files[0] ?? null;
 	}
@@ -199,11 +199,6 @@ export class DriveApi {
 	/** Set `appProperties` on a file or folder, metadata only (one write): the format mark and the compaction lease. */
 	setProps(id: string, props: Record<string, string>): Promise<DriveFile> {
 		return this.json<DriveFile>(`/drive/v3/files/${encodeURIComponent(id)}?fields=${encodeURIComponent(FILE_FIELDS)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appProperties: props }) });
-	}
-
-	/** Rename a file or folder and change its `appProperties` (a null value removes one), metadata only (one write). */
-	patch(id: string, meta: { name?: string; appProperties?: Record<string, string | null> }): Promise<DriveFile> {
-		return this.json<DriveFile>(`/drive/v3/files/${encodeURIComponent(id)}?fields=${encodeURIComponent(FILE_FIELDS)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(meta) });
 	}
 
 	/** A file's revisions, oldest first (Drive keeps them; §6.4 walks every one since the last Feybon wrote). */

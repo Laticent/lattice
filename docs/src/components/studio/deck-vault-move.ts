@@ -240,9 +240,6 @@ export async function settleStorage(): Promise<void> {
 	try {
 		await settleDeckStorage();
 	} finally {
-		// The one-time move's Studio half (rename-move.ts, which S8 deletes): every deck's version line and the backup's
-		// format tag, once the decks are where they will stay.
-		await import('./rename-move').then((m) => m.settleRenameMove()).catch(() => {});
 		await import('./narration-vault-move').then((m) => m.settleNarrationStorage()).catch(() => {});
 	}
 }

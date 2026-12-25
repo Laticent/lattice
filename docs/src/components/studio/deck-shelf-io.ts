@@ -655,35 +655,6 @@ function rehydrateSoon(): void {
 		});
 }
 
-/**
- * For the one-time move to the Feybon names (rename-move.ts, which S8 deletes with this): rewrite vault deck `id`'s text
- * with `fix`, as an outside change. In the deck's save chain, after any save queued before it, and only when this tab
- * holds no unsaved edit of it (its shelf text is the vault's text, no save failed or waits): the change then reaches
- * the shelf, the boot cache and an open editor the way another tab's change does (`heardDeck`; the shell takes it as
- * one undo step), and the doc's history and Drive carry it. Resolves 'changed', 'same', or 'busy' (try again later).
- */
-export function fixVaultDeck(id: string, fix: (text: string) => string): Promise<'changed' | 'same' | 'busy'> {
-	let out: 'changed' | 'same' | 'busy' = 'busy';
-	return queue(id, async (dv) => {
-		const was = shelfOf().vaultText.get(id);
-		if (was == null || shelfOf().shelf.get(id)?.text !== was || waiting.has(id) || failedBase.has(id) || held.has(id)) return;
-		const next = fix(was);
-		if (next === was) {
-			out = 'same';
-			return;
-		}
-		const { merged } = await dv.save(id, was, next);
-		out = 'changed';
-		// An edit typed while the save ran moved the shelf on: its own queued save (based on `was`) merges onto this
-		// change and announces the result (`queueSave`), so the shelf and the boot cache never drop that edit.
-		if (shelfOf().shelf.get(id)?.text !== was) {
-			shelfOf().vaultText.set(id, merged);
-			return;
-		}
-		heardDeck(id, merged, was);
-	}).then(() => out);
-}
-
 // For the move (deck-vault-move.ts).
 /** The index's decks whose text is still in its `SRC_PREFIX` key, with that key's raw value. */
 export function legacyDecks(): { id: string; raw: string }[] {

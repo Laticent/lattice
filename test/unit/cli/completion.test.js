@@ -218,9 +218,6 @@ describe('robustness', () => {
   test('the store Tab reads is the store packagesRoot resolves', () => {
     const { packagesRoot } = require('../../../lib/packages/home.js');
     const saved = process.env.FEYBON_HOME;
-    // A temp HOME, so the unset case resolves (and would move) a home of its own, never the real one (#32).
-    const savedHome = process.env.HOME;
-    process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'tab-home-'));
     try {
       for (const home of [undefined, '/tmp/lh']) {
         if (home === undefined) delete process.env.FEYBON_HOME;
@@ -233,8 +230,6 @@ describe('robustness', () => {
     } finally {
       if (saved === undefined) delete process.env.FEYBON_HOME;
       else process.env.FEYBON_HOME = saved;
-      fs.rmSync(process.env.HOME, { recursive: true, force: true });
-      process.env.HOME = savedHome;
     }
   });
 });
