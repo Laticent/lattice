@@ -468,4 +468,19 @@ describe('content drift — re-recorded, never held', () => {
     assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/pricing\.pdf`: Creator: "Lattice" → "Feybon"; Producer: /);
     assert.doesNotMatch(md, /\| `examples\/pricing\.pdf` \| 0\.00%/, 'not also a 0% row under "Moved most"');
   });
+
+  test('a page moved under the floor is not "moved": a content change lists the golden once', async () => {
+    // Measured on the data-viz showcase with a renamed Creator: its worst page moved 0.11%, under the
+    // chart floor of 1%, so no page drifted and only the Creator changed. It was listed twice.
+    await load();
+    const showcase = row('examples/data-viz-gallery.light.pdf', { worstFraction: 0.0011, drifted: [], contentDrift: ['Creator: "Lattice" → "Feybon"'] });
+    const moved = row('examples/q.pdf', { worstFraction: 0.004, drifted: [[2, 900]], contentDrift: ['Creator: "Lattice" → "Feybon"'] });
+    const shape = row('examples/s.pdf', { worstFraction: 0, drifted: [], pageShapeChanged: true, contentDrift: ['text: page 4'] });
+    const rows = [showcase, moved, shape];
+    const md = m.digestMarkdown({ bless: rows.map((r) => r.golden), held: [] }, rows, {});
+    assert.doesNotMatch(md, /\| `examples\/data-viz-gallery\.light\.pdf` \|/, 'listed under "Moved most"');
+    assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/data-viz-gallery\.light\.pdf`: Creator/);
+    assert.match(md, /\| `examples\/q\.pdf` \| 0\.40% \|/, 'a page past the floor still leads under "Moved most"');
+    assert.match(md, /\| `examples\/s\.pdf` \| 0\.00%; pages added, removed or resized \|/, 'a page-shape change stays under "Moved most"');
+  });
 });

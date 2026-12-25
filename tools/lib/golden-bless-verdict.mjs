@@ -324,7 +324,7 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
   const moved = recorded
     .map((g) => ({ g, f: byGolden.get(g)?.worstFraction ?? 0, shape: !!byGolden.get(g)?.pageShapeChanged }))
     // A page added or removed is the biggest change a golden can make: it leads, whatever its pixels.
-    .filter((m) => m.shape || m.f > 0 || !byGolden.get(m.g)?.contentDrift?.length)
+    .filter((m) => !isContentOnly(byGolden.get(m.g)))
     .sort((a, b) => Number(b.shape) - Number(a.shape) || b.f - a.f)
     .slice(0, worst);
   const lines = [
@@ -354,12 +354,19 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
 }
 
 /**
+ * Content changed and no page moved past the floor or changed shape. A page can move a little under
+ * the floor (0.11% under the chart floor of 1%) and still not have moved, so this reads `drifted`,
+ * the pages past the floor, never the worst fraction: one rule, so no golden lands in both lists.
+ */
+const isContentOnly = (r) => !!r?.contentDrift?.length && !r?.drifted?.length && !r?.pageShapeChanged;
+
+/**
  * The digest's "Changed content only" list. A content-only drift scores 0% and would sink below every
  * pixel drift in "Moved most", so it gets its own list: what each golden says now that it did not.
  * @returns {string[]} lines to append, empty when there is none
  */
 function contentOnlyLines(recorded, byGolden, worst) {
-  const contentOnly = recorded.filter((g) => byGolden.get(g)?.contentDrift?.length && !byGolden.get(g)?.drifted?.length);
+  const contentOnly = recorded.filter((g) => isContentOnly(byGolden.get(g)));
   if (!contentOnly.length) return [];
   return [
     '', `**Changed content only** (no page moved; ${Math.min(contentOnly.length, worst)} of ${contentOnly.length}):`, '',
