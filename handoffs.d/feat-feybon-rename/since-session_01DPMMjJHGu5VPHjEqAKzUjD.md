@@ -11,3 +11,9 @@ Signed: John Luke Picard (picard), session_01DPMMjJHGu5VPHjEqAKzUjD
   rounds; its last findings fixed in 2d965363.
 - Session A: allowlist entry for `storage-move.js` (sent). S7: changesets; S8: delete the three Q7 files.
 - Gates: lint clean; docs vitest red only in the 5 known lesson-voice tests; touched Studio specs green.
+
+## Round 3 (desk-routed fixes)
+- Merged feat/feybon-rename (04ee7936, the allowlist entry) in; the rename gate on `docs/**` is clean.
+- Texture word → `weave` on the docs side; Buttondown list name restored (allowlisted until S8).
+- `ConceptFeybon.astro` → `ConceptMap.astro`; `fig="concept-map"` (nothing in CSS reads `fig`); astro.config base-path wording.
+- Waiting on session A: the engine half of `weave` (lib/finishes/finish-generate.js:39,292, loom.recipe.json:9, design/skills/finish.md:54). Until it lands, docs `finish-system-vocab.test.ts` has 2 red.
