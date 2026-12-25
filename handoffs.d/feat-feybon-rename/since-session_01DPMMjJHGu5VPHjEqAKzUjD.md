@@ -22,3 +22,14 @@ Signed: John Luke Picard (picard), session_01DPMMjJHGu5VPHjEqAKzUjD
 - e6682d18: the move renames the vault's own `.<old>/…` record paths in IndexedDB rows and keys and in JSON Web Storage values (deck history was kept but unread before).
 - db454d4e: the spec runs on WebKit (`webkit-tablet`, persistent profile, OPFS granted) as well as Chromium. Fixes it found: IDB Blobs are copied into their own bytes (WebKit lost them when the old DB was deleted); a blocked DB waits on every engine; old DB deletes finish before the reload. 80/80 under CPU load on both engines.
 - Waiting on the desk: Drive move and old-format conversion (owner decision), then the iOS Simulator run through the warm harness on PR 1 (`/harness sh` with a new PROBE=storage-move; no registry entry needed).
+
+## Round 5 (owner's A on Drive, old-format files and the deck key)
+- 82f25ed7: Drive. `ensureRoot` adopts a root folder made before the rename IN PLACE, once: renames its hidden `.<old>` child, the root (if it still has the default name) and its appProperties tags. Stub-Drive tests, failing arm all red.
+- e9cefad4: the content pass (`docs/src/components/studio/rename-move.ts`):
+  - deck version line `lfm:` → `ffm:` (`fixVersionKey` in storage-move.js: the default 1.0 line is deleted, other values renamed). localStorage decks are fixed in the head move; vault decks through deck-shelf-io `fixVaultDeck` (save chain, skip while unsaved, announced like another tab's change);
+  - Library project files under the old format tag: tag, deck line and extension, on Library open (`swapRefDocDeck`, compare-and-swap);
+  - the vault's undo backup: workspace format tag, once.
+- 0ddd9d89: the deck pass runs at every start (a deck pulled from Drive after the first start is fixed too).
+- f3a92b00: `docs/scripts/ios-safari/storage-move-probe.js` (PROBE=storage-move, warm harness; names read from storage-move.js). Local WebKit and Chromium 7/7 with the service worker live; no-move arm 7/7 red.
+- Proof: unit tests 15/15 with an old-format fixture shaped like main's exporter; e2e 14 tests × Chromium + WebKit, each mechanism's failing arm red, 70/70 repeated, 70/70 under 4-core load. Real Drive account and the iOS Simulator run: UNVERIFIED until the harness runs on PR 1.
+- Residuals (not in scope): PDF/PPTX re-openable embeds still named `deck.<old>`; old deck versions in history or the Trash keep `lfm:`; a backup restored from a file keeps `lfm:` decks until the next start.
