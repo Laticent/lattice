@@ -386,6 +386,16 @@ function shelfHold(): Promise<void> | undefined {
  * TEST-ONLY (e2e builds): `window.__latticeDropFromShelf(id)` takes a deck's text off this tab's built shelf, as the
  * still-unexplained drop behind studio-deleted:361 did, so a test can show the list reading it again (`readLostDecks`).
  */
+/**
+ * TEST-ONLY (e2e builds): when a page sets `window.__studioReadGate`, the watch's read of a deck waits on it after the read
+ * returns (with the text it read) and before it is handled, so a test picks the order two reads land in (typed-text-invariant.spec.ts, the two
+ * saves read out of order). Production never calls it: the minifier drops the body.
+ */
+function readGate(id: string, text: string | null): Promise<void> | undefined {
+	if (!E2E_HOOKS) return undefined;
+	const gate = (window as unknown as { __studioReadGate?: (id: string, text: string | null) => Promise<void> | undefined }).__studioReadGate;
+	return gate?.(id, text);
+}
 function exposeShelfDrop(): void {
 	if (!E2E_HOOKS) return;
 	(window as unknown as { __latticeDropFromShelf?: (id: string) => void }).__latticeDropFromShelf = (id) => {
@@ -461,25 +471,30 @@ export async function hydrate(): Promise<void> {
 		// that lists it again before the read settles must not let a sync removal delete it, Version history and all.
 		const listed = shelfOf().loadIndex().some((x) => x.id === id);
 		const n = startRead(id);
+		const land = (t: string | null) => {
+			// A newer read of this deck is out, or returned already: it lands instead, whichever order they finish in.
+			if (!settleRead(id, n, true) || chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
+			if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
+			// Deleted on another device (sync's tombstone) or in another tab: off the list, here too, with no reload. Not a
+			// deck the move-back took to its key (it has a legacy source by then), and not one this shelf never listed.
+			else if (t === null && op === 'remove' && listed && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id) && shelfOf().loadIndex().some((x) => x.id === id)) {
+				// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here. A deck
+				// file that left the desktop folder keeps its history until it comes back or a week passes (`awayDeck`).
+				if (!listChanged(id, outside)) {
+					if (outside) shelfOf().awayDeck(id);
+					else shelfOf().deleteDeck(id, { files: false });
+				}
+			}
+			// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
+			// which gives it an index entry.
+			else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
+		};
 		void dv
 			.readDeck(id)
 			.then((t) => {
-				// A newer read of this deck is out, or returned already: it lands instead, whichever order they finish in.
-				if (!settleRead(id, n, true) || chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
-				if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
-				// Deleted on another device (sync's tombstone) or in another tab: off the list, here too, with no reload. Not a
-				// deck the move-back took to its key (it has a legacy source by then), and not one this shelf never listed.
-				else if (t === null && op === 'remove' && listed && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id) && shelfOf().loadIndex().some((x) => x.id === id)) {
-					// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here. A deck
-					// file that left the desktop folder keeps its history until it comes back or a week passes (`awayDeck`).
-					if (!listChanged(id, outside)) {
-						if (outside) shelfOf().awayDeck(id);
-						else shelfOf().deleteDeck(id, { files: false });
-					}
-				}
-				// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
-				// which gives it an index entry.
-				else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
+				const gate = readGate(id, t);
+				if (gate) return gate.then(() => land(t));
+				land(t);
 			})
 			.catch(() => settleRead(id, n, false));
 	};
