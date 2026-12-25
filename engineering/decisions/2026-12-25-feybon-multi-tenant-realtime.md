@@ -1,12 +1,13 @@
 ---
 status: blocked
 # blocked: the owner decided on 2026-12-25 that building starts after 1.0 and the Feybon rename (§11)
-summary: Feybon goes multi-tenant on Cloudflare and Neon and keeps local-first and the no-account mode. Every hosted room is one Durable Object that holds the deck's Yjs document as one more replica beside the vault and Drive, after the Studio binds Live to the vault's own document. Hosted calls use the Cloudflare Realtime SFU, with TURN on 443. Neon keeps tenants, members and roles in one shared database with row-level security, and Neon Auth signs people in. Decks and assets stay out of Postgres. Peer Live stays free and gains our own relay and TURN. The owner answered on 2026-12-25; building waits for 1.0 and the rename. Published prices give about $5 a month at 10 users, $130 at 1,000 and $19,200 at 100,000. Nine phases, one PR each. Design only; nothing is built or bought.
+summary: Feybon goes multi-tenant on Cloudflare and Neon and keeps local-first and the no-account mode. Every hosted room is one Durable Object that holds the deck's Yjs document as one more replica beside the vault and Drive, after the Studio binds Live to the vault's own document. Hosted calls use the Cloudflare Realtime SFU, with TURN on 443. Neon keeps tenants, members and roles in one shared database with row-level security, and Neon Auth signs people in. Decks and assets stay out of Postgres. Peer Live stays free and gains our own relay and TURN. The owner gave four answers on 2026-12-25; building waits for 1.0 and the rename. Published prices give about $5 a month at 10 users, $130 at 1,000 and $19,200 at 100,000. Nine phases, one PR each. Design only; nothing is built or bought.
 ---
 
 # Feybon multi-tenant, with a real-time server: rooms, calls and tenants on Cloudflare and Neon
 
-**Date:** 2026-12-25 · **Status:** decided by the owner on 2026-12-25 (§11); building starts after 1.0 and the Feybon rename · **Written by:** a worker for
+**Date:** 2026-12-25 · **Status:** four answers from the owner on 2026-12-25 (§11: Q2, Q4, Q9, Q10); Q3 and Q5 to Q8 and the host
+mapping are defaults not yet put to the owner; building starts after 1.0 and the Feybon rename · **Written by:** a worker for
 the command center (`session_01DPMMjHboqSrg81guj7AHeg`), signed `picard` · **Reviewed by:** one `checker` and one
 `fact-checker`, 2026-12-25. This version includes their fixes.
 
