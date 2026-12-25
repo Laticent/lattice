@@ -51,6 +51,7 @@ describe('fixVersionKey: the deck version line moves to the new key', () => {
 		['another major is renamed, so the deck stays refused', '---\nlfm: 2.0\ntitle: Q3\n---\n# A\n', '---\nffm: 2.0\ntitle: Q3\n---\n# A\n'],
 		['a key two devices both renamed is repaired', '---\nfffm: 2.0\n---\n# A\n', '---\nffm: 2.0\n---\n# A\n'],
 		['line endings and a BOM are kept', '\uFEFF---\r\ntitle: Q3\r\nlfm: 2.1\r\n---\r\n# A\r\n', '\uFEFF---\r\ntitle: Q3\r\nffm: 2.1\r\n---\r\n# A\r\n'],
+		['a block whose body opens with a slide break stays, renamed, so no slide becomes front matter', '---\nlfm: 1.0\n---\n\n---\n\n# A\n', '---\nffm: 1.0\n---\n\n---\n\n# A\n'],
 		['a BOM stays when the block goes', '\uFEFF---\r\nlfm: 1\r\n---\r\n\r\n# A\r\n', '\uFEFF# A\r\n'],
 	])('%s', (_name, text, want) => {
 		expect(fixVersionKey(text)).toBe(want);
@@ -212,9 +213,12 @@ describe('a deck whose default version line is deleted renders exactly as before
 		['a minor of major 1', '---\nlfm: 1.1\n---\n\n# A\n\n---\n\n# B\n'],
 		['CRLF and a BOM', '\uFEFF---\r\nlfm: 1\r\n---\r\n\r\n# A\r\n\r\n---\r\n\r\n# B\r\n'],
 		['slides close up after the block', '---\nlfm: 1.0\n---\n# A\n---\n# B\n'],
+		['the body opens with a slide break', '---\nlfm: 1.0\n---\n\n---\n\n# A\n\n---\n\n# B\n'],
+		['the body opens with a slide break, no blank line', '---\nlfm: 1.0\n---\n---\n# A\n---\n# B\n'],
 	])('%s', (_name, old) => {
+		// The engine still reads `lfm:`, so a kept line is read here as it will be once it reads `ffm:`: renamed back.
 		const fixed = fixVersionKey(old);
 		expect(fixed).not.toMatch(/^lfm/m);
-		expect(engine.render(fixed)).toEqual(engine.render(old));
+		expect(engine.render(fixed.replace(/^ffm:/m, 'lfm:'))).toEqual(engine.render(old));
 	});
 });

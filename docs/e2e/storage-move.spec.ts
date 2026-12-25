@@ -550,6 +550,61 @@ const suite = (project: string) => () => {
 		expect(await read(`${OLD}-x`)).toBeNull();
 	});
 
+	test("Continue in a second, stale tab deletes nothing saved after the first tab's Continue", async ({ profile }) => {
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await seedSmall(page);
+		const holder = await profile.newPage();
+		await lockFile(holder, `${NEW}-x`, 'f.txt');
+		await page.goto('/getting-started/', { waitUntil: 'commit' });
+		const stale = await profile.newPage();
+		await stale.goto('/getting-started/', { waitUntil: 'commit' });
+		await expect(stale.getByRole('button', { name: 'Continue without them' })).toBeVisible();
+		await page.getByRole('button', { name: 'Continue without them' }).click();
+		await expect(page.locator('main')).toBeVisible();
+		// The app saves under the new name after the first Continue.
+		await page.evaluate(async (n) => {
+			const db = await new Promise<IDBDatabase>((res, rej) => {
+				const r = indexedDB.open(n, 1);
+				r.onupgradeneeded = () => r.result.createObjectStore('rows', { autoIncrement: true });
+				r.onsuccess = () => res(r.result);
+				r.onerror = () => rej(r.error);
+			});
+			const t = db.transaction('rows', 'readwrite');
+			t.objectStore('rows').put('saved after Continue');
+			await new Promise((res) => {
+				t.oncomplete = res;
+			});
+			db.close();
+		}, `${NEW}-a`);
+		await stale.getByRole('button', { name: 'Continue without them' }).click();
+		await expect(stale.locator('main')).toBeVisible();
+		expect(await dbRows(page, `${NEW}-a`)).toEqual(['saved after Continue']);
+		await holder.close();
+	});
+
+	test('a file-copy worker the browser kills ends in the notice, not a page stuck on Moving', async ({ profile }) => {
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await seedSmall(page);
+		await page.addInitScript(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: removing a method the DOM types declare.
+			delete (FileSystemFileHandle.prototype as any).createWritable;
+			// A worker that dies on its first message, as a killed one does: only an `error` event says so.
+			window.Worker = class extends EventTarget {
+				postMessage() {
+					setTimeout(() => this.dispatchEvent(new Event('error')), 0);
+				}
+				terminate() {}
+			} as unknown as typeof Worker;
+		});
+		await page.goto('/getting-started/', { waitUntil: 'commit' });
+		await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 15_000 });
+		// Nothing was lost: the old file is still there, and the move is not marked done.
+		expect(await page.evaluate((k) => localStorage.getItem(k), MOVED_KEY)).toBeNull();
+		expect(await page.evaluate(async (d) => (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(d)).getFileHandle('f.txt')).getFile().then((f) => f.text()), `${OLD}-x`)).toBe('old file bytes');
+	});
+
 	test('decks in the vault get the new version key through their own history, an open editor shows it, and an old Library file opens again', async ({ profile }) => {
 		const page = await profile.newPage();
 		await openVaultStudio(page);

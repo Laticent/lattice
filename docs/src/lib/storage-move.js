@@ -88,6 +88,11 @@ export function fixVersionKey(text, key) {
 	if (!changed) return text;
 	if (head.every((l) => /^[ \t]*\r?$/.test(l))) {
 		const rest = lines.slice(end + 1);
+		// A body that opens with a slide break would read its first slide as front matter once the block goes: keep a
+		// block, with the line renamed (major 1 reads the same under either key).
+		if (/^---[ \t]*\r?$/.test(rest.find((l) => !/^[ \t]*\r?$/.test(l)) ?? '')) {
+			return [lines[0], ...lines.slice(1, end).map((l) => l.replace(/^lfm([ \t]*:)/, `${key}$1`).replace(twice, `${key}$1`)), ...lines.slice(end)].join('\n');
+		}
 		if (rest.length && /^[ \t]*\r?$/.test(rest[0])) rest.shift();
 		return open[1] + rest.join('\n');
 	}
@@ -179,7 +184,6 @@ export function moveSavedData(win, o) {
 			else win[store].setItem(k, v);
 		} catch {}
 	};
-	if (get('localStorage', o.movedKey) !== null) return Promise.resolve();
 	/** A deck's text kept in localStorage (a JSON string under the Studio's source key) with its version line fixed. */
 	const srcKey = `${o.newName}-studio-src-`;
 	const fixDeck = (k, v) => {
@@ -194,6 +198,22 @@ export function moveSavedData(win, o) {
 		return v;
 	};
 
+	// Decks already under the new name get the version fix once per key the engine reads: a browser that moved before the
+	// engine read the new key (versionKey null then) still has decks in localStorage to fix, before the app runs.
+	const keyDone = `${o.newName}-deck-key-done`;
+	if (o.versionKey && typeof o.fixDeck === 'function' && get('localStorage', keyDone) !== o.versionKey) {
+		try {
+			for (let i = 0; i < win.localStorage.length; i++) {
+				const k = win.localStorage.key(i);
+				if (!k?.startsWith(srcKey)) continue;
+				const v = get('localStorage', k);
+				const f = fixDeck(k, v);
+				if (f !== v) set('localStorage', k, f);
+			}
+			set('localStorage', keyDone, o.versionKey);
+		} catch {}
+	}
+	if (get('localStorage', o.movedKey) !== null) return Promise.resolve();
 	// 1. Web Storage, synchronously: each old key is copied to its new name (old wins) and kept until phase 2. A full
 	// quota moves the key instead (the old entry freed first, and put back if the new one still does not fit).
 	let found = false;
@@ -366,10 +386,10 @@ export function moveSavedData(win, o) {
 			const step = 8 * 1024 * 1024;
 			for (let at = 0; at < file.size; at += step) h.write(new Uint8Array(await file.slice(at, at + step).arrayBuffer()), { at });
 			h.flush();
+			postMessage({ id, size: h.getSize() });
 		} finally {
 			h.close();
 		}
-		postMessage({ id });
 	} catch (e) {
 		postMessage({ id, error: String(e) });
 	}
@@ -378,15 +398,30 @@ export function moveSavedData(win, o) {
 			worker = new win.Worker(workerUrl);
 		}
 		const id = ++calls;
+		const w = worker;
 		return new Promise((res, rej) => {
+			// A worker the browser refuses or kills says so only through `error` (lib/preview-image-scale.ts): fail the
+			// copy then, so the owner gets the notice instead of a page that stays on "Moving…".
+			const done = () => {
+				w.removeEventListener('message', on);
+				w.removeEventListener('error', dead);
+				w.removeEventListener('messageerror', dead);
+			};
+			const dead = () => {
+				done();
+				rej(new Error('the file-copy worker stopped'));
+			};
 			const on = ({ data }) => {
 				if (data?.id !== id) return;
-				worker.removeEventListener('message', on);
+				done();
 				if (data.error) rej(new Error(data.error));
+				else if (data.size !== file.size) rej(new Error(`copied ${data.size} of ${file.size} bytes of ${name}`));
 				else res();
 			};
-			worker.addEventListener('message', on);
-			worker.postMessage({ id, path, name, file });
+			w.addEventListener('message', on);
+			w.addEventListener('error', dead);
+			w.addEventListener('messageerror', dead);
+			w.postMessage({ id, path, name, file });
 		});
 	};
 	const putFile = async (h, path, name) => {
@@ -400,6 +435,9 @@ export function moveSavedData(win, o) {
 		const w = await (await dst.getFileHandle(name, { create: true })).createWritable();
 		await w.write(file);
 		await w.close();
+		// Phase 2 deletes the original: a short copy must fail here, never reach it.
+		const size = (await (await dst.getFileHandle(name)).getFile()).size;
+		if (size !== file.size) throw new Error(`copied ${size} of ${file.size} bytes of ${name}`);
 	};
 	const copyEntries = async (src, path) => {
 		// Listed first: changing a folder while iterating it can skip entries.
@@ -423,6 +461,8 @@ export function moveSavedData(win, o) {
 		} else await putFile(await root.getFileHandle(from), [], rename(from));
 	};
 	const moveAll = async () => {
+		// Another tab finished (or continued without the move) while this one waited for the lock: its new data stays.
+		if (get('localStorage', o.movedKey) !== null) return;
 		const all = idb?.databases ? (await idb.databases()).map((d) => d.name) : [];
 		const dbs = await dbNames();
 		const cs = await cacheNames();
@@ -501,14 +541,19 @@ export function moveSavedData(win, o) {
 					'Continue without them',
 					async () => {
 						// A move a reload cut off can leave new-named copies half made. While their old names are still here,
-						// nothing under the new name is whole (old wins), so they go before the app ever opens them.
+						// nothing under the new name is whole (old wins), so they go before the app ever opens them. Under the
+						// move's lock, and only while nothing has marked it done: a stale tab's Continue, after another tab
+						// moved or continued and the app saved under the new names, must delete none of that.
 						moving();
-						try {
-							for (const n of await dbNames()) await drop(rename(n)).catch(() => {});
-							for (const n of await cacheNames()) await win.caches.delete(rename(n)).catch(() => {});
-						} catch {}
-						set('localStorage', o.movedKey, '1');
-						set('localStorage', o.pendingKey, null);
+						await locked(async () => {
+							if (get('localStorage', o.movedKey) !== null) return;
+							try {
+								for (const n of await dbNames()) await drop(rename(n)).catch(() => {});
+								for (const n of await cacheNames()) await win.caches.delete(rename(n)).catch(() => {});
+							} catch {}
+							set('localStorage', o.movedKey, '1');
+							set('localStorage', o.pendingKey, null);
+						}).catch(() => {});
 						win.location.reload();
 					},
 				],
