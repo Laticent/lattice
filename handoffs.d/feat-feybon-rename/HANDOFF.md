@@ -9,7 +9,7 @@ tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: done
-updated: 2026-12-25T07:38:53Z
+updated: 2026-12-25T07:46:25Z
 budget: 4 agent runs (Opus) used of 4, 2 readers + checker + prose-checker
 goal: S5a's files hold 0 old-name lines outside the allowlist, with every note still saying what it said
 waits_on: none
