@@ -3,7 +3,11 @@
 // The product rename gave every storage name a new spelling: localStorage and sessionStorage keys, IndexedDB
 // databases, Cache Storage caches and the OPFS vault folder with its deck files. Nothing in the app reads an old
 // name, so data saved under one would be orphaned. This script moves it, once: every name that holds the old
-// word takes the new one, with its bytes unchanged, and the old name is deleted.
+// word takes the new one, and the old name is deleted. Inside the data one thing changes: the vault keeps its own
+// records (deck history, media records, reviews, chats, backups, settings) in a dot folder named for the product,
+// and those paths are keys and values in its index and in the Drive sync state. Every string that IS that folder or
+// a path under it takes the new folder name, in IndexedDB rows and keys and in JSON Web Storage values. Every other
+// byte is unchanged.
 //
 // WHERE IT RUNS. plugins/storage-move.mjs puts it inline in the <head> of every page the site builds, ahead of
 // the app's modules (a few earlier inline scripts only read defaults, and the move replaces whatever they write).
@@ -51,6 +55,32 @@ export function moveSavedData(win, o) {
 	/** The new spelling of a name: its first old word only (a runtime suffix is data), in the same case. */
 	const rename = (n) => n.replace(re, (m) => (m === m.toUpperCase() ? o.newName.toUpperCase() : m[0] === m[0].toUpperCase() ? Cap : o.newName));
 	const reload = o.reload !== false;
+	// The vault's own dot folder: exactly `.<old>`, lowercase, as the app wrote it.
+	const dot = `.${o.oldName}`;
+	const fixPath = (s) => (s === dot || s.startsWith(`${dot}/`) ? `.${o.newName}${s.slice(dot.length)}` : s);
+	/** A stored value with each vault path renamed: strings, and the keys and items of plain objects, arrays, maps and sets. */
+	const fixPaths = (v) => {
+		if (typeof v === 'string') return fixPath(v);
+		if (Array.isArray(v)) return v.map(fixPaths);
+		if (v instanceof win.Map) return new win.Map(Array.from(v, ([k, x]) => [fixPaths(k), fixPaths(x)]));
+		if (v instanceof win.Set) return new win.Set(Array.from(v, fixPaths));
+		if (v && typeof v === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(v))) {
+			const out = {};
+			for (const k of Object.keys(v)) out[fixPath(k)] = fixPaths(v[k]);
+			return out;
+		}
+		return v; // a Blob, a buffer, a date: bytes, not paths
+	};
+	/** A Web Storage value: a JSON one with its vault paths renamed (kept byte for byte when it holds none), else the whole string. */
+	const fixText = (v) => {
+		if (v === null || !v.includes(dot)) return v;
+		try {
+			const p = JSON.parse(v);
+			const t = JSON.stringify(fixPaths(p));
+			if (t !== JSON.stringify(p)) return t;
+		} catch {}
+		return fixPath(v);
+	};
 	const get = (store, k) => {
 		try {
 			return win[store].getItem(k);
@@ -79,7 +109,8 @@ export function moveSavedData(win, o) {
 			for (const k of keys) {
 				if (k === null || !re.test(k)) continue;
 				found = true;
-				const v = s.getItem(k);
+				const raw = s.getItem(k);
+				const v = fixText(raw);
 				try {
 					s.setItem(rename(k), v);
 					oldKeys.push([kind, k]);
@@ -88,7 +119,7 @@ export function moveSavedData(win, o) {
 					try {
 						s.setItem(rename(k), v);
 					} catch {
-						s.setItem(k, v);
+						s.setItem(k, raw);
 					}
 				}
 			}
@@ -172,8 +203,8 @@ export function moveSavedData(win, o) {
 					const wt = dst.transaction(s.name, 'readwrite');
 					const ws = wt.objectStore(s.name);
 					for (let i = 0; i < keys.length; i++) {
-						if (s.keyPath === null) ws.put(values[i], keys[i]);
-						else ws.put(values[i]);
+						if (s.keyPath === null) ws.put(fixPaths(values[i]), fixPaths(keys[i]));
+						else ws.put(fixPaths(values[i]));
 					}
 					await new Promise((res, rej) => {
 						wt.oncomplete = res;
