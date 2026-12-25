@@ -1,35 +1,32 @@
 ---
-title: 🏷️ Feybon rename · session A (S0, S7)
-owner: John Luke Picard · session_01DPMMjJUZYjsuhoGiAXj7sJ
-branch: feat/feybon-rename
+title: 🏷️ Feybon rename · session F (S5a, history A–M)
+owner: John Luke Picard · session_01DPMMjJNKW775k2ibQT57H6
+branch: feat/feybon-rename--history-a
 pr: 4534
 role: worker
 desk: none
 tags:
   - line:feybon-rename
 line: feat-feybon-rename
-state: working
-updated: 2026-12-25T06:50:42Z
-budget: 5 agent runs (Opus) used of 6, checker + scout + trio
-goal: 0 old-name lines outside the allowlist on PR 1
+state: done
+updated: 2026-12-25T07:23:03Z
+budget: 4 agent runs (Opus) used of 4, 2 readers + checker + prose-checker
+goal: S5a's files hold 0 old-name lines outside the allowlist, with every note still saying what it said
 waits_on: none
-unblocks: wave-1 slices S1-S6; npm release
+unblocks: S7, the integration
 ---
 
 ## Where it stands
-Steps 1-5 done: codemod + map, report-only gate, brand constant, old fence rule deleted, 716 baseline PDFs (manifest sha256 ddd211bd) and the OCR list. The trio's fixes (4d342103) and the desk's D5-D8 (b8826279: double-t prefix, camelCase globals, npx scoped, reasoned allowlist, one branch command) are in. origin/main merged at 3c1883e0.
+S5a done on feat/feybon-rename--history-a (cut from 91cef3bf). Every line S0 changed in this slice's files was read; the meaning flips, name-to-itself collisions, common-noun swaps, garbled render quotes and broken alignment are fixed. `rename-feybon --check` on the slice's globs finds 0; lint and build:check are green. One checker and one prose-checker reviewed it; their findings are fixed. This folder is session A's; the desk OK'd this one rewrite so the slice can push. Session A keeps its own copy at the S7 merge.
 
 ## Open questions
-- None for the owner. The apply waits for the desk's word that #4524 has merged.
+- None for the owner. Off-path findings are on #4532; out-of-slice fixes went to session A.
 
 ## Next steps, in order
-1. **P1 · merge main after #4524**, then the whole-tree apply (`--apply`)
-2. **P2 · regenerate in the same commit**: role-card stamps, icon font, coverage, biome import order, every deterministic `*.generated.*`, the html-player golden, consent and lens digests
-3. **P3 · build, lint, `npm test` green**; second apply changes 0 bytes
-4. **P4 · push, checkpoint, send the desk `S0 done <sha>`**; sign with `FEYBON_ACTOR="$FEYBON_ACTOR"` after the apply
+1. **P1 · session A merges this branch at S7**, keeping its own copy of this folder
 
 ## Gotchas met
-- Session start: `build-ui-kit.mjs` SIGBUS from a half-installed `docs/node_modules`; `cd docs && npm ci` fixes it (engineering/gotchas/docs-site.md).
+- One handoff folder per branch: a slice branch inherits session A's folder, so build:check's freshness check fails until it is rewritten.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
