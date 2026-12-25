@@ -24,6 +24,7 @@
 //                     it was saved (another tab, another device), so an old slide never stays up.
 
 import { sanitizeStyleText } from '../../../../lib/core/sanitize-style-text.mjs';
+import { showCss } from '../../../../lib/runtime/glow-apply.mjs';
 import { SAVED_SLIDE_KEY, SAVED_SLIDE_MAX, type SavedSlide } from './saved-slide-core';
 
 export * from './saved-slide-core';
@@ -136,11 +137,16 @@ export async function captureSavedSlide(frame: HTMLIFrameElement, meta: { deckId
 		(head ?? root).insertBefore(style, head ? head.firstChild : root.firstChild);
 	}
 	for (const el of Array.from(root.querySelectorAll('script, link[rel="stylesheet"], link[rel="preload"], link[rel="modulepreload"]'))) el.remove();
+	// A baked finish glow (lib/runtime/glow-apply.mjs) is a blob URL too, but only a faster picture of the CSS glow: the
+	// copy goes back to the CSS glow, which the next visit's live slide also shows until its own bake. Without this, a
+	// slide whose bake landed before the save was never saved (the 12-25 nightly's webkit-tablet red).
+	for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-glow-baked]'))) showCss(el);
 	const html = `<!doctype html>${root.outerHTML}`;
 	// A Library photo reaches the slide as a `blob:` URL that dies with this session: the copy would show a broken
 	// image, then the live slide would put the photo back in one paint. Such a slide is not saved. (Not the stylesheet
-	// links: the shared preview sheet is itself a blob, and the copy carries its rules instead.)
-	if (html.length > SAVED_SLIDE_MAX || doc.querySelector(SESSION_URL_SELECTOR) || css.includes('blob:')) return null;
+	// links: the shared preview sheet is itself a blob, and the copy carries its rules instead.) Read on the copy, so a
+	// baked glow dropped above does not count.
+	if (html.length > SAVED_SLIDE_MAX || root.querySelector(SESSION_URL_SELECTOR) || css.includes('blob:')) return null;
 	return { v: 1, ...meta, w: Number.parseFloat(frame.style.width) || 1280, h: Number.parseFloat(frame.style.height) || 720, bg: slideBackground(frame, doc), html };
 }
 

@@ -131,6 +131,27 @@ describe('captureSavedSlide', () => {
 		expect(await captureSavedSlide(frame, { deckId: 'd', slideIndex: 0, sig: 's' })).toBeNull();
 		frame.remove();
 	});
+	// A baked finish glow (lib/runtime/glow-apply.mjs, #4437) sits on the finish layer as a blob URL that dies with the
+	// page. It is a faster picture of the CSS glow, not content: the copy goes back to the CSS glow, which is also what
+	// the next visit's live slide shows until its own bake, and the slide is still saved.
+	const BAKED = '<div class="finish-layer" data-glow-baked="w 60" data-glow-baked-edge="" style="--fin-wash-baked: url(&quot;blob:https://x/glow&quot;); --fin-edge-baked: url(&quot;blob:https://x/edge&quot;); opacity: 1"></div>';
+	it('saves a slide whose finish glow is baked, with the CSS glow in the copy', async () => {
+		const frame = frameWith(`<!doctype html><html><head></head><body><section>${BAKED}<h2>T</h2></section></body></html>`);
+		const r = await captureSavedSlide(frame, { deckId: 'd', slideIndex: 0, sig: 's' });
+		expect(r).not.toBeNull();
+		expect(r?.html).not.toContain('blob:');
+		expect(r?.html).not.toContain('data-glow-baked');
+		expect(r?.html).toContain('class="finish-layer"');
+		expect(r?.html).toContain('opacity: 1');
+		// The live slide keeps its baked glow: only the copy changes.
+		expect(frame.contentDocument?.querySelector('.finish-layer')?.getAttribute('data-glow-baked')).toBe('w 60');
+		frame.remove();
+	});
+	it('still refuses a session-only photo on a slide whose finish glow is baked', async () => {
+		const frame = frameWith(`<!doctype html><html><head></head><body><section>${BAKED}<img src="blob:https://x/1"><h2>T</h2></section></body></html>`);
+		expect(await captureSavedSlide(frame, { deckId: 'd', slideIndex: 0, sig: 's' })).toBeNull();
+		frame.remove();
+	});
 });
 
 describe('saveSavedSlide', () => {
