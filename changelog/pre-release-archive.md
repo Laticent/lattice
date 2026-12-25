@@ -1718,7 +1718,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 ### Changed
 
-- **All five packages move to the `@workwel` npm scope.** `@slidewright/lattice`, `cadenza`,
+- **All five packages move to the `@workwel` npm scope.** The engine package (its former name under `@slidewright`), `cadenza`,
   `lente`, `suono` and `vetrina` become `@workwel/*` ahead of the first publish. **Not a breaking
   change, and only because of timing** — none of the five has ever been published, so no consumer
   is pinned to the old names and nothing needs a deprecation path. Renaming after the first
@@ -8774,7 +8774,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   tunable + movable layers.** Adds `finish: nimbus` (a new **mesh** wash — 3–4
   soft overlapping radial accent blooms summed into an organic gradient-mesh
   atmosphere, seated by a vignette; the wash intensity tunes the bloom strength),
-  `loom` (a new **feybon** texture — a woven ±45° diagonal cross-hatch, on-brand
+  `loom` (a new **weave** texture — a woven ±45° diagonal cross-hatch, on-brand
   for the product, with a *movable* corner glow; tune the weave scale, move the
   glow), `savile` (a new **pinstripe** texture — fine vertical lines whose pitch
   the scale tunes — plus a *movable* monogram mark), and `gallery` (a new
@@ -10526,7 +10526,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   required. This is what lets the owned CSS emitter reach math parity; it also
   means any drop-in `dist/feybon.css` consumer now renders `$…$` math correctly.
 
-- **`@slidewright/lattice/engine`** — an experimental, owned markdown→slide
+- **The `/engine` export of the package's former name under `@slidewright`** — an experimental, owned markdown→slide
   engine (`lib/engine/`), the P1 core of the Marp-replacement effort
   (`engineering/decisions/2026-06-10-marp-replacement-proposal.md`). Built on
   `markdown-it` 14, it reproduces Marpit's slide/directive token contract so the
@@ -11004,7 +11004,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 - **Minified `.min` variants of every shipped CSS and JS artifact, with named
   export subpaths.** `dist/` now also carries `feybon.min.css`,
   `feybon-default.min.css`, `feybon-runtime.min.js`, and
-  `feybon-emulator.min.js`, reachable via `@slidewright/lattice/css/min`,
+  `feybon-emulator.min.js`, reachable via the package's `/css/min` export (under its former `@slidewright` name),
   `/default/min`, `/runtime/min`, and `/min` respectively. The CSS minifier
   preserves Marp's `@theme`/`@size` directive comments, so a minified bundle
   still registers as a theme — the `.min` files are render-faithful to their
@@ -14100,7 +14100,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   valid markdown that matches what the CSS supports.
 
 - **The export-to-Marp bundle's `npm install` no longer 404s.** The generated
-  `package.json` listed `@slidewright/lattice` as a dependency, but that package
+  `package.json` listed the package's former name under `@slidewright` as a dependency, but that package
   is unpublished — so a recipient following the README's marp-cli route
   (`npm install` → `npm run pdf`) hit `E404` and never even got marp-cli. The
   engine ships pre-bundled as `dist/feybon-emulator.js` (the README's
@@ -18221,8 +18221,8 @@ headings each fold appended. A correction belongs in a new entry, never here.
   `engineering/decisions/2026-06-16-focus-highlighting.md`.
 
 - **Breaking: the BYO marp-cli render path is retired — `marp.config.js` is
-  deleted**, along with the `@slidewright/lattice/config` and
-  `@slidewright/lattice/marp.config.js` package exports. Feybon's own engine
+  deleted**, along with the `/config` and `/marp.config.js` exports of the
+  package's former name under `@slidewright`. Feybon's own engine
   (`lib/engine`, the `feybon` CLI/emulator + docs playground) and the browser
   runtime (`dist/feybon-runtime.js`) are the only render paths. The shared
   markdown-it plugin kernel moved from `lib/integrations/marp/` to
@@ -18292,7 +18292,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   package is marp-free.** Nothing in the shipped runtime ever imported marp (the
   emulator renders via its own Puppeteer path); marp-cli was pulled only for the
   internal parity gate, the old test oracle, and the benchmark baseline, so
-  `npm install @slidewright/lattice` now skips ~42M of marp packages. **If you
+  installing the package (its former name under `@slidewright`) now skips ~42M of marp packages. **If you
   render via the shipped `marp.config.js` (the BYO `npx marp --config-file …`
   path), install marp-cli yourself** (`npm i @marp-team/marp-cli`) — the config
   and the marp-vscode CSS shims still ship, and the Export-to-Marp bundles are
