@@ -107,6 +107,10 @@ Asked of the command center: delete probe/4508-no-wait, probe/4511-forced-stall,
 Watch: studio-deleted:108's next red, then read stalled-move.json from the shard report zip.
 Witness claims unchanged: lens-export:98, compose-layout-button:85 gecko, studio-deleted:379, vitest studio under extreme load.
 
+12-25 ~03:50Z (since 97%). Merged: #4527 a640fcd, #4530 ebbcbe2, #4531 673830a, #4524 a889228. #4536 carded VERY HIGH, waits on the Feybon-rename merge freeze (owner event f2f079c0).
+Closed, no fix: Present/preview e2e timeouts under CPU load (bakeoff report). Measured on main a8892286 by session_01DPMMjJazVnEciNptWpgdwC: CI shape 93/93; #34's load (4 workers x5, load average 16.6) 155/155, worst 67% of 60 s; nightly worst 29%; only the bakeoff's 6 workers + 4 burners (load average 28.7 on 4 cores) fails, 7 tests. Traces: budget out under 7x oversubscription, nothing stalled. Re-open only on a nightly red or a red at #34's load.
+Witness: quick-scroll:665 [webkit-tablet] 1 in 80 (51693489637), 0 in 400+ since; recorder probe on fix/quick-scroll-tall-last-slide (keep). Witness: quick-scroll webkit-phone setup stall (51650794152, 3 workers at once).
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
