@@ -57,7 +57,7 @@
     },
     {
       "pattern": "(?<=OLD_NAME = ')l[a]ttice(?=';)",
-      "why": "The old name, once, in the one-time move of saved data (Q7), until S8 deletes docs/src/lib/storage-move.js."
+      "why": "The old name, once, in each one-time move of saved data: the Studio's (Q7, docs/src/lib/storage-move.js) and the CLI home's (lib/packages/home-dir.js), until S8 deletes both."
     },
     {
       "pattern": "(?<=const OLD: &str = \")l[a]ttice(?=\";)",

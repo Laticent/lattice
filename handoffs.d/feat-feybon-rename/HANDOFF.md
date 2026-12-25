@@ -31,14 +31,15 @@ S3b ef509b04, S2 4dc73d7f, S3a 314619bd, S4 963ee8fe, S5a 6e663329, S5b 70fa532f
 - Every slice reports 0 old-name lines in its files, and lint green.
 
 ## Open questions
-- Answered (event c3d441a4): record the 7 voice clips, spend for this only, `OPENROUTER_ALLOW_SPEND=1`, `--limit 1` first; the key never in logs, commits or tests (#24). The acronyms became FFM, FPM, FTT.
-- The desk: re-render `examples/ftt-timing-track.pdf` (only moved; pages say the old acronym) in regen (1), or leave it to golden-bless?
+- Answered (event c3d441a4): record the 7 voice clips, spend for this only; the acronyms became FFM, FPM, FTT. Done.
+- Answered (event 9547191a): delete the 4 frozen evidence PDFs and link them at main 2ac09abf. Done; the two empty sanctions went with them (desk A).
+- Answered (desk): `examples/ftt-timing-track.pdf` is left to the golden bless.
 
 ## Next steps, in order
-1. **Regen (1), now**: everything from the engine (fonts, `*.generated.*`, goldens and the player-host re-bless, the 5 PDFs with the three checks, the og card, lockfiles) and the 7 voice clips
-2. **Merge S2's last commits**; re-run the codemod; then regen (2): the Studio retakes and whatever those commits made stale
-3. **S7 · regenerate and prove**: lockfiles, `*.generated.*`, fonts, re-render against the 3895f381 baseline, the 5 hand-committed PDFs (three checks, each 0: raw grep, grep after qpdf decompression, pdftotext; desk 2026-12-25; the ~713 goldens are covered by #4535's content compare at the first bless after merge), `builtin-finishes.generated.js`, `docs/public/og/feybon.png` (`node tools/make-og-card.js`), re-bless `test/integration/export/player-host-parity.test.js:123-124` (GOLDEN_SHA/BYTES, after the font rebuild; export bytes, owner list), retakes of `examples/media/studio-craft.png` and `examples/media/getting-started/keys-dialog.jpg` (the old Studio brand), the gate blocking, the major changeset; send the desk "ready for workflows"
-4. Sign with `FEYBON_ACTOR`, set from the former name's actor variable (D4)
+1. **CLI home move** (desk, 2026-12-25): `lib/packages/home-dir.js` moves the former home to `~/.feybon` once; the three home readers resolve through `homeDir()`. Tests `test/unit/cli/home-dir-move.test.js` (every arm proven red). Its real run on the built CLI goes on the card. One checker before the commit. S8 deletes the move.
+2. **Full CI on the final head, then the 🚦 card** (desk). Card items: the iOS passes, the desktop native `cargo test` run, the PDF line, Sample-Deck before/after, the studio-craft strips, the CLI move's real run, S2's and S6's residuals, the owner's board-update renders, TRADEMARKS and LICENSE-EXCEPTIONS sign-offs.
+3. **D9 after #4534 merges** (plan v2 §220): the codemod over the 7 issue titles and 100 bodies (dry run 2026-12-25), then regenerate `backlog.d/`.
+4. Sign with `FEYBON_ACTOR`, set from the former name's actor variable (D4).
 
 ## Gotchas met
 - Session start: `build-ui-kit.mjs` SIGBUS from a half-installed `docs/node_modules`; `cd docs && npm ci` fixes it (engineering/gotchas/docs-site.md).

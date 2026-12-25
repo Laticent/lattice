@@ -43,8 +43,10 @@ URLs. Each also matches regex-escaped, with one backslash or with the two a rege
 literal needs (`\/`, `\\.`). All of them follow the repository's name or its domains, which move in S8.
 
 The one-time saved-data moves keep the old names they convert, until S8 deletes them with the moves. The Studio's
-move (`docs/src/lib/storage-move.js`) holds the old name in one `OLD_NAME` constant, and the desktop app's
-(`desktop/src-tauri/src/name_move.rs`) in one `const OLD`. Each has an `allow` entry matching only that literal. The
+move (`docs/src/lib/storage-move.js`) holds the old name in one `OLD_NAME` constant, the desktop app's
+(`desktop/src-tauri/src/name_move.rs`) in one `const OLD`, and the CLI home's (`lib/packages/home-dir.js`, added at S7
+with `test/unit/cli/home-dir-move.test.js`: the home holds the owner's approvals and locally installed packages) in
+one `OLD_NAME` too. S8 deletes all of them; the CLI's three home readers then resolve `~/.feybon` with no move. Each has an `allow` entry matching only that literal. The
 old deck key is kept another way: the `acronym-markdown` rule excludes the move files (the Studio's move code, its
 tests, the iOS probe, its changeset, and `name_move.rs` with its changeset). Re-running the codemod after the acronym rules arrived had
 rewritten `storage-move.js`'s deck-key regex to look for the new key instead of the old one. No old deck would have converted, and the move's tests, rewritten
