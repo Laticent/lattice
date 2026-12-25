@@ -19,6 +19,6 @@ the handoff without editing session A's HANDOFF.md (`engineering/decisions/2026-
   `examples/media/getting-started/keys-dialog.jpg` show the old Studio brand (retake).
 - **Owner sign-off at the card:** TRADEMARKS.md now claims "Feybon" and "Laticent" only, and
   LICENSE-EXCEPTIONS is the "FEYBON OUTPUT EXCEPTION, version 1.2" with no version bump.
-- **Open:** when S1 renames the `feybon` texture id, `docs/src/content/docs/craft/finishes/layers.mdx:15`
-  and `examples/finish-showcase.md:143` follow it (the owner's call on LFM/LTT acronyms, raised by S4,
-  touches `docs/src/content/docs/spec/*` and the library pages).
+- **Texture:** layers.mdx and finish-showcase use `weave`, the id S1 renames in lib/.
+- **Open:** the owner's call on the LFM/LTT acronyms (raised by S4)
+  touches `docs/src/content/docs/spec/*` and the library pages.
