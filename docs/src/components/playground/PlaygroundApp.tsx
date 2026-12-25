@@ -659,8 +659,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			let ready = false;
 			try {
 				const win = frame.contentWindow;
-				const lat = frame.contentDocument?.querySelector('.feybon') as HTMLElement | null;
-				ready = !!(lat && win && win.getComputedStyle(lat).visibility === 'visible');
+				const fey = frame.contentDocument?.querySelector('.feybon') as HTMLElement | null;
+				ready = !!(fey && win && win.getComputedStyle(fey).visibility === 'visible');
 			} catch {
 				ready = true; // a same-origin srcdoc shouldn't throw; if it does, don't get stuck
 			}
@@ -2079,8 +2079,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (!frame || !walkRef.current || viewRef.current !== 'read' || preempted()) return done();
 				const bands = frameBands(frame, walkRef.current?.kind === 'plan');
 				const win = frame.contentWindow;
-				const lat = frame.contentDocument?.querySelector('.feybon') as HTMLElement | null;
-				const revealed = !!(lat && win && win.getComputedStyle(lat).visibility === 'visible');
+				const fey = frame.contentDocument?.querySelector('.feybon') as HTMLElement | null;
+				const revealed = !!(fey && win && win.getComputedStyle(fey).visibility === 'visible');
 				const key = bands.length ? `${bands.length}:${bands[0].height}:${bands[bands.length - 1].top}` : '';
 				stable = key !== '' && key === lastKey ? stable + 1 : 0;
 				lastKey = key;

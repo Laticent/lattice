@@ -6,8 +6,8 @@ const rec = (over: Record<string, unknown>) => ({ id: 'x', name: 'a.md', docKind
 
 describe('Decks section membership (followups.d/3356-p1)', () => {
 	it('lists a kept deck file whatever its kind', async () => {
-		const ids = await deckIdsOf([rec({ id: 'lat', name: 'q3.feybon', deck: new Blob(['zip']) }), rec({ id: 'pdf', name: 'q3.pdf', docKind: 'pdf', deck: new Blob(['%PDF-']) })]);
-		expect([...ids].sort()).toEqual(['lat', 'pdf']);
+		const ids = await deckIdsOf([rec({ id: 'fey', name: 'q3.feybon', deck: new Blob(['zip']) }), rec({ id: 'pdf', name: 'q3.pdf', docKind: 'pdf', deck: new Blob(['%PDF-']) })]);
+		expect([...ids].sort()).toEqual(['fey', 'pdf']);
 	});
 
 	it('lists a byte-exact Markdown file only when it has slides, using the import rule', async () => {
@@ -31,13 +31,13 @@ describe('Decks section membership (followups.d/3356-p1)', () => {
 	});
 
 	it('keeps Markdown under Files when the slide test cannot load', async () => {
-		const ids = await deckIdsOf([rec({ id: 'md', sourceExact: true, text: '# A\n\n---\n\n# B' }), rec({ id: 'lat', name: 'q.feybon', deck: new Blob(['z']) })], () => Promise.reject(new Error('stale chunk')));
-		expect([...ids]).toEqual(['lat']);
+		const ids = await deckIdsOf([rec({ id: 'md', sourceExact: true, text: '# A\n\n---\n\n# B' }), rec({ id: 'fey', name: 'q.feybon', deck: new Blob(['z']) })], () => Promise.reject(new Error('stale chunk')));
+		expect([...ids]).toEqual(['fey']);
 	});
 
 	it('loads the slide test only when a Markdown file needs it', async () => {
 		let loads = 0;
-		await deckIdsOf([rec({ id: 'lat', name: 'q.feybon', deck: new Blob(['z']) })], async () => {
+		await deckIdsOf([rec({ id: 'fey', name: 'q.feybon', deck: new Blob(['z']) })], async () => {
 			loads++;
 			return { hasSlides: async () => true };
 		});

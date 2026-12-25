@@ -1038,11 +1038,11 @@ test.describe('the newcomer bake', () => {
 				// flag, which the app can clear within a frame of it being set, leaving nothing armed.
 				const arm = () => {
 					const doc = (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument;
-					const lat = doc?.documentElement.hasAttribute('data-pg-bake') ? doc.querySelector('.feybon') : null;
-					if (!lat) return void requestAnimationFrame(arm);
+					const fey = doc?.documentElement.hasAttribute('data-pg-bake') ? doc.querySelector('.feybon') : null;
+					if (!fey) return void requestAnimationFrame(arm);
 					new MutationObserver((rs) => {
 						for (const r of rs) for (const n of Array.from(r.removedNodes)) if ((n as Element).tagName === 'SECTION') w.__bakeReplaced++;
-					}).observe(lat, { childList: true });
+					}).observe(fey, { childList: true });
 				};
 				requestAnimationFrame(arm);
 			});
