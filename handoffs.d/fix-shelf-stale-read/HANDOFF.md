@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-shelf-stale-read
 state: working
-updated: 2026-12-25T22:55:57Z
+updated: 2026-12-25T22:58:25Z
 budget: 1 agent run (Opus checker, plan + code review)
-goal: fix at root the two-tab stale shelf read behind typed-text-invariant:216 (red on
+goal: fix the two-tab stale shelf read behind typed-text-invariant:216
 waits_on: none
 unblocks: none
 ---
