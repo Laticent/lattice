@@ -687,3 +687,17 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Fix:** gate in the runtime, which can read `document.documentElement`, and mark the slide instead
   (the glow bake sets `data-glow-baked` on the finish layer). Seen on #4437, 2026-12-21.
 - **Removable when:** the packer stops rewriting `:root`.
+
+## Playwright WebKit's tap reaches a link inside a `pointer-events-none` preview frame; a real iPhone's does not
+
+- **Symptom:** a touch e2e on `webkit-phone` or `webkit-tablet` taps a link on the Studio preview or Present slide
+  and the link's own click runs, inside the frame. The box around the frame is `pointer-events-none`, so on a real
+  iPhone, and on Chromium with a touchscreen, the tap reaches the pane under it and never the frame (#4533).
+- **Cause:** Playwright's WebKit delivers `touchscreen.tap` to the frame's element under the point and does not
+  apply the parent's `pointer-events: none` to it (seen while building #4533, December 2026). Not seen on a real device.
+- **Fix:** handle a link tap on both paths so they reach the same result: the pane hit-tests the tap
+  (`docs/src/playground/link-press.ts`), and the frame's guard (`lib/core/frame-agents.mjs` `linkGuardAgent`) asks
+  the page for the same bubble, held to one rule by `tapShowsAddress` and its 32-case table in
+  `test/unit/core/link-open.test.js`. Assert the result (the bubble, nothing opened before Open), never which path
+  took the tap. A WebKit pass then still says nothing about the iPhone's own path: that stays UNVERIFIED (#23).
+- **Removable when:** Playwright's WebKit honors a parent's `pointer-events: none` for a tap into a frame.
