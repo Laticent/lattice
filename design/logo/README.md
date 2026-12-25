@@ -4,7 +4,7 @@ A crystallographic **unit cell** (the structure) whose nodes are lit by the
 brand **spectrum ribbon**, swept left→right and anchored by a single gold
 core. The rule the whole mark obeys: **structure is ink, color is signal.**
 
-- The **bonds** are navy ink — the feybon skeleton. They never carry color.
+- The **bonds** are navy ink — the cell's skeleton. They never carry color.
 - The **nodes** carry the spectrum, in palette order (cool → warm), so the
   color reads as *Feybon's own `--spectrum`* rather than decoration.
 - One **gold core** is the focal "atom" and the brand anchor.
@@ -23,7 +23,7 @@ Web copies live in `docs/public/` (`favicon.svg`, `feybon-mark*.svg`,
 `feybon-lockup*.svg`). The site uses the adaptive SVGs everywhere: the
 browser-tab favicon is `favicon.svg` and the in-page header/footer logo is an
 `<img>` pointing at `feybon-mark-min.svg`. Both adapt to light/dark via
-`@media (prefers-color-scheme: dark)`. (The former `docs/public/feybon-logo.png`
+`@media (prefers-color-scheme: dark)`. (The former PNG logo
 — a 512² raster downscaled to a ~30px header logo, ~20× the bytes of the vector
 and unable to palette — was retired.)
 

@@ -2,9 +2,8 @@
 
 **Feybon** is the product (the slide-deck engine, its Studio and its
 site, [lattice.style](https://lattice.style/)); **Laticent** is the brand
-that publishes it, and the npm scope `@laticent`. "Feybon," "Feybon"
-(as the name of this slide-deck engine) and "Laticent," together with the
-project logos, are trademarks of Sharmarke
+that publishes it, and the npm scope `@laticent`. "Feybon" and
+"Laticent," together with the project logos, are trademarks of Sharmarke
 Aden, doing business as Laticent. The licenses cover the code (AGPL-3.0 for
 the engine, Apache-2.0 for most libraries; see LICENSING.md); neither grants
 any right to use these names or logos (see AGPL-3.0 §7(e) and Apache-2.0 §6).
@@ -20,7 +19,7 @@ any right to use these names or logos (see AGPL-3.0 §7(e) and Apache-2.0 §6).
 
 ## You may not, without written permission
 
-- Ship a fork or modified version under the names "Feybon," "Feybon" or "Laticent"
+- Ship a fork or modified version under the names "Feybon" or "Laticent"
   or a confusingly similar name. Forks must be renamed.
 - Offer a hosted or commercial service under the names, or imply sponsorship,
   endorsement, or official status by Laticent.

@@ -13,13 +13,13 @@ npx @laticent/feybon --help
 npx @laticent/feybon --help all
 ```
 
-The command is `feybon`; the package is `@laticent/feybon`. Every `npx @laticent/feybon`
-below runs the copy installed in your project. Outside one, write
-`npx @laticent/feybon`, because the unscoped `feybon` package on npm is unrelated.
+The command is `feybon`; the package is `@laticent/feybon`. Inside your project, each
+`npx @laticent/feybon` below runs the copy you installed. Outside a project, npx fetches
+the package first (once it is published).
 
-`fey` is the same command, shorter: `fey deck.md deck.pdf`. It exists once the package is
-installed (globally, or in your project's scripts). Never run it through `npx` outside a
-project: the unscoped `fey` package on npm is someone else's, just like `feybon`.
+`fey` is the same command, shorter: `fey deck.md deck.pdf`. It exists after a global
+install, or inside your `package.json` scripts after a local one. Never run it through
+`npx`: the unscoped `fey` package on npm is someone else's.
 
 ## Command shapes
 

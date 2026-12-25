@@ -137,11 +137,11 @@ air, set per-slide with `class=finish finish-nimbus`.
 
 <!-- @meta{class=finish finish-loom list-tabular} -->
 
-## Loom — a woven feybon, a movable glow.
+## Loom — a woven grid, a movable glow.
 
 1. Texture
-   - A new `feybon` cross-hatch — two diagonal weaves at ±45° — on-brand for the
-    product, with the weave pitch tunable by scale.
+   - A new `weave` cross-hatch — two diagonal weaves at ±45° — with the
+    weave pitch tunable by scale.
 2. Wash
    - A corner glow, here moved to the top-left to show the placement axis at work.
 3. Tunable

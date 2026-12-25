@@ -37,15 +37,13 @@ npm install
 Either way, `npm install` downloads the headless Chromium that Feybon renders
 with. The render itself needs no network and no account.
 
-Every command on this page runs the copy installed in your project, which is
-what `npx @laticent/feybon` finds. Outside a project, use `npx @laticent/feybon` (or
-install it globally with `npm install -g @laticent/feybon` and type `feybon`):
-the unscoped `feybon` package on npm belongs to someone else, so a bare
-`npx @laticent/feybon` in an empty folder downloads that package instead.
+Every command on this page starts with `npx @laticent/feybon`. Inside your
+project it runs the copy you installed; outside a project, npx fetches the
+package first (once it is published). To type `feybon` alone, install it globally with
+`npm install -g @laticent/feybon`.
 
-Installed, the command also answers to `fey`, for less typing: `fey deck.md deck.pdf`.
-The same caution applies, since `fey` on npm is someone else's package too. Type `fey`
-after an install, never `npx @laticent/feybon` in a folder without Feybon.
+A global install also gives you `fey`, a shorter name: `fey deck.md deck.pdf`.
+Never run `fey` through `npx`: the unscoped `fey` package on npm is someone else's.
 
 To check it works, ask for the version:
 

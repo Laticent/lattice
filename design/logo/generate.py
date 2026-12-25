@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Feybon brand mark generator — "Spectrum Cell".
 
-A crystal-lattice unit cell (the structure) whose nodes are lit by the
+A crystal-grid unit cell (the structure) whose nodes are lit by the
 brand spectrum ribbon swept left->right (the color), anchored by a single
 gold core. Structure is ink, color is signal.
 
