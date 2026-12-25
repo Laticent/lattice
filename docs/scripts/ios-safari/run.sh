@@ -9,6 +9,8 @@
 # across a reload, and measures the localStorage allowance (chat-storage-probe.js), against the site in both simulators. PROBE=font-cache checks that the Studio's warmed fonts are read from Safari's
 # cache, against font-cache-server.mjs on two ports (font-cache-probe.js). PROBE=present-memory imports a deck of eighteen phone
 # photos into the Studio, opens Present and steps it, reading the WebKit footprint (present-memory.mjs). PROBE=codec-support decodes and round-trips the narration codec fixtures on a blank page (codec-probe.js).
+# PROBE=storage-move plants data under the old product name in every store, opens a page so the one-time move runs, and checks
+# every store after it (storage-move-probe.js, #4223; run through the warm harness, not a registered suite).
 # PROBE=menu-open opens the ☰ menu the moment its trigger is live on a first visit, on the iPad, and keeps a timeline (menu-open-probe.js).
 # PROBE=present-landscape presents a 4K photo deck on an iPad Pro 13-inch and an iPhone turned sideways: the canvas, captions, memory.
 # PROBE=present-narration plays a 4K deck in Present with Guide on, voice on and then off, reading the WebKit footprint as it plays (present-narration.mjs).
