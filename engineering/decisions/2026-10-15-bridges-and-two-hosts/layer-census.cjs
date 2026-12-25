@@ -15,7 +15,7 @@ const { chromium } = need('playwright-core');
 const REPO = process.cwd(), W = path.join(S, 'matrix'); fs.mkdirSync(W, { recursive: true });
 const MARP = path.join(S, 'node_modules/.bin/marp');
 const ORDER = ['root', 'base', 'scaffold', 'components', 'semi-universal', 'universal', 'diagram-overrides', 'theme'];
-const lat = fs.readFileSync(path.join(REPO, 'dist/feybon.css'), 'utf8').replace(/@theme feybon/g, 'theme-feybon').replace(/@size /g, 'size ');
+const fey = fs.readFileSync(path.join(REPO, 'dist/feybon.css'), 'utf8').replace(/@theme feybon/g, 'theme-feybon').replace(/@size /g, 'size ');
 function layerFor(name, cur) {
   let want;
   if (name === '(preamble)' || /_theme\.css|text-faces|base\.tokens|scale\.js/.test(name)) want = 'root';
@@ -31,14 +31,14 @@ let latLayered = null;
 let latFlat = null;
 function latUnlayered() {
   if (latFlat) return latFlat;
-  const root = postcss.parse(lat);
+  const root = postcss.parse(fey);
   root.walkAtRules('layer', (a) => { if (!a.nodes) a.remove(); });
   return (latFlat = root.toString());
 }
 function layeredFeybon() {
   if (latLayered) return latLayered;
   let cur = 'root', hoisted = '', body = '';
-  for (const p of lat.split(/(?=\/\* === [^*]*? === \*\/)/)) {
+  for (const p of fey.split(/(?=\/\* === [^*]*? === \*\/)/)) {
     const m = p.match(/^\/\* === ([^*]*?) === \*\//); cur = layerFor(m ? m[1] : '(preamble)', cur);
     const root = postcss.parse(p);
     root.walkAtRules((a) => { if (/^(font-face|property)$/.test(a.name)) { hoisted += a.toString() + '\n'; a.remove(); } });
