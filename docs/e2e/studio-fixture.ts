@@ -622,28 +622,36 @@ export { countNotices, expectNotice, forgetKeptNotices, keepNotices, keptNotices
  * React commits it, and the wait reads that record. The same shape as the toasts' log (e2e/notices.ts).
  */
 export async function expectAddedNote(page: Page, text: string, act: () => Promise<unknown>, { timeout }: { timeout?: number } = {}): Promise<void> {
+	type Watch = { seen: string[]; read: () => void; mo: MutationObserver };
 	await page.evaluate(() => {
-		const w = window as unknown as { __e2eAddedNotes?: string[]; __e2eAddedNotesWatch?: MutationObserver };
-		w.__e2eAddedNotesWatch?.disconnect();
+		const w = window as unknown as { __e2eAddedNotes?: Watch };
+		w.__e2eAddedNotes?.mo.disconnect();
+		// A door already saying something when the watch starts is an earlier add's note: it never counts.
+		const earlier = new WeakSet(document.querySelectorAll('[data-new-slide][data-confirming]'));
 		const seen: string[] = [];
-		w.__e2eAddedNotes = seen;
 		const read = () => {
 			for (const door of document.querySelectorAll<HTMLElement>('[data-new-slide][data-confirming]')) {
 				const words = door.textContent?.trim() ?? '';
 				// A door the posture hides (display: none on it or an ancestor) has no boxes, and a reader never saw it.
-				if (words && door.getClientRects().length > 0 && !seen.includes(words)) seen.push(words);
+				if (words && !earlier.has(door) && door.getClientRects().length > 0 && !seen.includes(words)) seen.push(words);
 			}
 		};
-		w.__e2eAddedNotesWatch = new MutationObserver(read);
-		w.__e2eAddedNotesWatch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-confirming'] });
+		const mo = new MutationObserver(read);
+		mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-confirming'] });
+		w.__e2eAddedNotes = { seen, read, mo };
 	});
 	try {
 		await act();
-		await expect
-			.poll(() => page.evaluate(() => (window as unknown as { __e2eAddedNotes?: string[] }).__e2eAddedNotes ?? []), { message: `the New slide door said "${text}"`, timeout })
-			.toContainEqual(expect.stringContaining(text));
+		// Each poll reads the doors once more, so a door that CSS alone reveals (no mutation to wake the observer) counts too.
+		const record = () =>
+			page.evaluate(() => {
+				const watch = (window as unknown as { __e2eAddedNotes?: Watch }).__e2eAddedNotes;
+				watch?.read();
+				return watch?.seen ?? [];
+			});
+		await expect.poll(record, { message: `the New slide door said "${text}"`, timeout }).toContainEqual(expect.stringContaining(text));
 	} finally {
-		await page.evaluate(() => (window as unknown as { __e2eAddedNotesWatch?: MutationObserver }).__e2eAddedNotesWatch?.disconnect()).catch(() => {});
+		await page.evaluate(() => (window as unknown as { __e2eAddedNotes?: Watch }).__e2eAddedNotes?.mo.disconnect()).catch(() => {});
 	}
 }
 
