@@ -3,7 +3,7 @@
  * Generate dist/docs/concepts.json — the machine-readable catalog of Feybon's
  * concept ontology: the nodes (the four decisions Purpose · Layout · Content ·
  * Theme, with Layout as the join, the structural nouns Frame · Cell · Tile, and the
- * Bucket grouping) and the typed relationships between them — the §2 diagram and
+ * Bucket grouping) and the typed relationships between them — the §2 concept map and
  * §7 edge table of design/concepts.md, encoded as data beside layouts.json
  * and forms.json. Also runs the **ontology drift gate** (via lib/concepts): every
  * node that claims a live catalog encodes it must resolve to a real, non-empty
