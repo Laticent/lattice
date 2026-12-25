@@ -14,7 +14,7 @@
 //!      deleted and re-added;
 //!   4. deletes leftover temporary files (`.~<old>-tmp-*`, a write a crash cut short), which the
 //!      listing would now show as files;
-//!   5. renames a deck's `lfm:` front-matter line to `ffm:` in `Decks/**/*.md`. The page's startup
+//!   5. renames a deck's former front-matter key (`OLD_KEY`) to `NEW_KEY` in `Decks/**/*.md`. The page's startup
 //!      reconcile reads the changed file as an outside edit, so the deck's history takes it in.
 //!
 //! When the new name already exists beside the old one, the new one wins: the old folder is left
@@ -37,6 +37,10 @@ use crate::vault::{folder_key, write_atomic};
 const OLD: &str = "lattice";
 /// The product name now.
 const NEW: &str = "feybon";
+/// The deck front-matter key under the former name.
+const OLD_KEY: &str = "lfm";
+/// The deck front-matter key now.
+const NEW_KEY: &str = "ffm";
 
 fn capitalized(s: &str) -> String {
     let mut c = s.chars();
@@ -108,10 +112,10 @@ pub fn move_once(documents: Option<&Path>, root: &Path, data: &Path) -> Result<V
         if removed > 0 {
             notes.push(format!("deleted {removed} leftover temporary file(s)"));
         }
-        // 5. `lfm:` → `ffm:` in the decks' front matter.
+        // 5. The former front-matter key, renamed in the decks.
         let renamed = rename_front_matter_key(&root.join("Decks"));
         if renamed > 0 {
-            notes.push(format!("renamed lfm: to ffm: in {renamed} deck(s)"));
+            notes.push(format!("renamed {OLD_KEY}: to {NEW_KEY}: in {renamed} deck(s)"));
         }
     }
 
@@ -219,7 +223,7 @@ fn rename_front_matter_key(decks: &Path) -> usize {
         .count()
 }
 
-/// The deck with its front matter's `lfm:` line renamed to `ffm:`, or `None` when it has none.
+/// The deck with its front matter's `OLD_KEY` line renamed to `NEW_KEY`, or `None` when it has none.
 /// Only the front matter (the `---` block the file opens with) is read; the body is the author's.
 fn renamed_front_matter(text: &str) -> Option<String> {
     let bom = if text.starts_with('\u{feff}') { "\u{feff}" } else { "" };
@@ -240,9 +244,10 @@ fn renamed_front_matter(text: &str) -> Option<String> {
             closed = true;
             break;
         }
-        match line.strip_prefix("lfm:") {
+        match line.strip_prefix(OLD_KEY).and_then(|r| r.strip_prefix(':')) {
             Some(rest) => {
-                out.push_str("ffm:");
+                out.push_str(NEW_KEY);
+                out.push(':');
                 out.push_str(rest);
                 changed = true;
             }
@@ -280,13 +285,18 @@ mod tests {
         }
     }
 
+    /// A test text with `@k` standing for the former front-matter key.
+    fn old(s: &str) -> String {
+        s.replace("@k", OLD_KEY)
+    }
+
     fn put(path: &Path, bytes: &str) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, bytes).unwrap();
     }
 
     /// A vault as the app left it under the former name: the default folder, its hidden folder,
-    /// a deck with `lfm:`, a cut-short temporary file and the folder's index.
+    /// a deck with the former key, a cut-short temporary file and the folder's index.
     struct OldVault {
         docs: Dir,
         data: Dir,
@@ -298,7 +308,7 @@ mod tests {
         let data = Dir::new(&format!("{tag}-data"));
         let old_root = docs.0.join(capitalized(OLD));
         let new_root = docs.0.join(capitalized(NEW));
-        put(&old_root.join("Decks/q3.md"), "---\r\ntitle: Q3\r\nlfm: 1.0\r\n---\r\n\r\nlfm: stays in the body\r\n");
+        put(&old_root.join("Decks/q3.md"), &old("---\r\ntitle: Q3\r\n@k: 1.0\r\n---\r\n\r\n@k: stays in the body\r\n"));
         put(&old_root.join(format!(".{OLD}/decks/q3/head.json")), "{\"seq\":4}");
         put(&old_root.join(format!(".{OLD}/decks/q3/updates/d-1.yjsu")), "u");
         put(&old_root.join(format!("Decks/.~{OLD}-tmp-1-2-q4.md")), "half");
@@ -331,7 +341,7 @@ mod tests {
 
         // The front matter says ffm:, the body is the author's, the line endings hold.
         let deck = fs::read_to_string(v.new_root.join("Decks/q3.md")).unwrap();
-        assert_eq!(deck, "---\r\ntitle: Q3\r\nffm: 1.0\r\n---\r\n\r\nlfm: stays in the body\r\n");
+        assert_eq!(deck, old("---\r\ntitle: Q3\r\nffm: 1.0\r\n---\r\n\r\n@k: stays in the body\r\n"));
 
         // The cut-short write is gone.
         assert!(!v.new_root.join(format!("Decks/.~{OLD}-tmp-1-2-q4.md")).exists());
@@ -340,14 +350,14 @@ mod tests {
     #[test]
     fn when_both_names_exist_the_new_folder_wins_and_the_old_one_is_left_alone() {
         let v = old_vault("both");
-        put(&v.new_root.join("Decks/new.md"), "---\nlfm: 1.0\n---\n");
+        put(&v.new_root.join("Decks/new.md"), &old("---\n@k: 1.0\n---\n"));
         let notes = move_once(Some(&v.docs.0), &v.new_root, &v.data.0).unwrap();
         assert_eq!(notes.len(), 1, "{notes:?}");
         assert!(notes[0].contains("(both exist)") && notes[0].starts_with("kept "), "{notes:?}");
         assert!(v.old_root.join("Decks/q3.md").exists());
         assert!(v.old_root.join(format!(".{OLD}/decks/q3/head.json")).exists());
         // Nothing moved, so nothing in the new folder was touched either.
-        assert_eq!(fs::read_to_string(v.new_root.join("Decks/new.md")).unwrap(), "---\nlfm: 1.0\n---\n");
+        assert_eq!(fs::read_to_string(v.new_root.join("Decks/new.md")).unwrap(), old("---\n@k: 1.0\n---\n"));
     }
 
     #[test]
@@ -367,9 +377,9 @@ mod tests {
         let v = old_vault("twice");
         assert!(!move_once(Some(&v.docs.0), &v.new_root, &v.data.0).unwrap().is_empty());
         // A deck written after the move keeps what it says: the move ran once, and is no fallback.
-        put(&v.new_root.join("Decks/later.md"), "---\nlfm: 1.0\n---\n");
+        put(&v.new_root.join("Decks/later.md"), &old("---\n@k: 1.0\n---\n"));
         assert!(move_once(Some(&v.docs.0), &v.new_root, &v.data.0).unwrap().is_empty());
-        assert_eq!(fs::read_to_string(v.new_root.join("Decks/later.md")).unwrap(), "---\nlfm: 1.0\n---\n");
+        assert_eq!(fs::read_to_string(v.new_root.join("Decks/later.md")).unwrap(), old("---\n@k: 1.0\n---\n"));
     }
 
     #[test]
@@ -386,10 +396,10 @@ mod tests {
 
     #[test]
     fn only_the_front_matter_line_is_renamed() {
-        assert_eq!(renamed_front_matter("---\nlfm: 1.0\n---\nlfm: x\n").as_deref(), Some("---\nffm: 1.0\n---\nlfm: x\n"));
-        assert_eq!(renamed_front_matter("\u{feff}---\nlfm: 1.0\n---\n").as_deref(), Some("\u{feff}---\nffm: 1.0\n---\n"));
-        assert_eq!(renamed_front_matter("# No front matter\nlfm: 1.0\n"), None);
-        assert_eq!(renamed_front_matter("---\ntitle: open\nlfm: 1.0\n"), None);
-        assert_eq!(renamed_front_matter("---\nlfmx: 1\n---\n").as_deref(), None);
+        assert_eq!(renamed_front_matter(&old("---\n@k: 1.0\n---\n@k: x\n")).as_deref(), Some(old("---\nffm: 1.0\n---\n@k: x\n").as_str()));
+        assert_eq!(renamed_front_matter(&old("\u{feff}---\n@k: 1.0\n---\n")).as_deref(), Some("\u{feff}---\nffm: 1.0\n---\n"));
+        assert_eq!(renamed_front_matter(&old("# No front matter\n@k: 1.0\n")), None);
+        assert_eq!(renamed_front_matter(&old("---\ntitle: open\n@k: 1.0\n")), None);
+        assert_eq!(renamed_front_matter(&old("---\n@kx: 1\n---\n")).as_deref(), None);
     }
 }
