@@ -561,7 +561,7 @@ chat's model: moving it would change what every chat turn costs, which is a deci
   one lets it commit early) and write that. `media-store.test.ts` pins that no Blob IndexedDB handed out is ever put back, and checks
   the stored bytes after a caption, a rename, an alias removal and a scope flip; the e2e decodes the STORED pixels after each edit and
   a reload, in Chromium, WebKit and Firefox. A photo already broken this way on someone's device cannot be repaired (the file is gone);
-  it now shows `PhotoPlaceholder` (the product's own feybon with one cracked tile) instead of the browser's mark, with a line saying
+  it now shows `PhotoPlaceholder` (the product's own grid with one cracked tile) instead of the browser's mark, with a line saying
   the file may be missing, so the author knows to add it again.
 - **Left as is, deliberately.** The chat can replace a description the person typed, but only when the person asks it to look
   again (`view_asset … again`), and it is the same field by design. A HEIC photo gives no credit, date or location flag (the reader

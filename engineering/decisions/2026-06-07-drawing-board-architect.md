@@ -139,7 +139,7 @@ metaphor is self-explaining and needs no gloss: **Feybon is the structural
 framework; the Architect designs what goes in it** — narrative structure,
 load-bearing slides, flow. Recommendations surface as "the Architect suggests:"
 / "the Architect flags:". **Frame** is the reserved fallback (the tightest pun on
-the feybon metaphor — *framing an argument* = *the structural frame*); the
+the structural metaphor — *framing an argument* = *the structural frame*); the
 formal *The Architect* (capitalised, *Economist*-style) is available if a heavier
 register is ever wanted, at the cost of a faint *Matrix* echo.
 

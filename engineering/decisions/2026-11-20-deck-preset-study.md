@@ -71,7 +71,7 @@ Classic stays the default under all ten. "Today" is Judge A's latest OVERALL.
 | Keynote | both | 6 | `palette: crepuscolo` (dark) · `typography: poster` · `headline: center` · `finish: halo` · `backdrop: 40` · `lift: on` · `marks: vivid` | Today it is Brand-forward in purple | 1, 2 |
 | Field Notes | crafty | 8 | `palette: cuoio` · `mode: sketch-clean` · `finish: ledger` · `spectrum: off` · `rule: short` · `eyebrow: underline` | Hand-written titles over machine-drawn bars | 1, 3 |
 | Blueprint | crafty | 7 | `palette: laguna` (dark) · `finish: atrium` · `typography: poster` · `marks: vivid` · `rule: full` · `eyebrow: bar` · `spectrum: mono` | In light mode it is a cream sheet, not a blueprint | 1, 2 |
-| Riso Zine | crafty | 5 | `palette: mustard` · `typography: poster` · `finish: strata` · `backdrop: 80` · `marks: pigment vivid` · `spectrum-card: solid` · `rule: full` | The dots form a regular feybon, not a halftone, and nothing overprints | 5 |
+| Riso Zine | crafty | 5 | `palette: mustard` · `typography: poster` · `finish: strata` · `backdrop: 80` · `marks: pigment vivid` · `spectrum-card: solid` · `rule: full` | The dots form a regular grid, not a halftone, and nothing overprints | 5 |
 
 **Cut, with the reason.**
 - Board Pack: Minimal plus a ledger serif.

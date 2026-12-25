@@ -28,12 +28,12 @@ on it in the fan-out. Anima staged (WIP).
 
 ## The bar — what the Feybon mark establishes
 
-`docs/public/feybon-mark.svg` is a **crystal lattice**: a 45°-rotated bond grid with jewel-tone
+`docs/public/feybon-mark.svg` is a **crystal structure**: a 45°-rotated bond grid with jewel-tone
 "atom" nodes, each ringed by a pale halo, a larger **ringed center node**, on the palette's categorical
 palette, dark-mode-aware via an inline `<style>` `@media` swap. It is a *literal name → precise
-geometry* mark: calm, exact, and meaningful. That is the bar. The system also ships a **min** variant
-(fewer, chunkier elements for favicon scale — `feybon-mark-min.svg`) and a **lockup** (mark + a
-Fraunces serif wordmark — `feybon-lockup.svg`).
+geometry* mark (literal for the product's former name): calm, exact, and meaningful. That is the bar.
+The system also ships a **min** variant (fewer, chunkier elements for favicon scale —
+`feybon-mark-min.svg`) and a **lockup** (mark + a Fraunces serif wordmark — `feybon-lockup.svg`).
 
 ## The system — shared DNA + a per-library metaphor
 
@@ -55,7 +55,7 @@ Every sibling mark MUST share the family DNA, so the five read as one house:
   `<name>-lockup.svg`.
 
 And every mark MUST earn its own **relevance** — the metaphor has to *be* the library, the way the
-feybon is a crystal lattice. Uniform DNA, five distinct stories.
+Feybon mark is a crystal structure. Uniform DNA, five distinct stories.
 
 ## Suono — the reference (built)
 
