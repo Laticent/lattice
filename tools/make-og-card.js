@@ -119,7 +119,7 @@ html,body{margin:0;width:${WIDTH}px;height:${HEIGHT}px;background:${CREAM};overf
 .copy{position:relative;z-index:1;padding:52px 0 48px 64px;display:flex;flex-direction:column;gap:22px}
 .lockup{height:62px;width:auto;display:block;align-self:flex-start}
 h1{font:700 60px/1.05 'Playfair Display',serif;color:${INK};letter-spacing:-0.015em;margin:auto 0 0}
-p{font:400 28px/1.35 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:24ch}
+p{font:400 28px/1.35 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:26ch}
 .url{font:500 22px/1 'Outfit',sans-serif;color:${INK};letter-spacing:0.02em;padding-top:18px;border-top:1px solid ${RULE};margin-top:8px}
 .stack{position:relative;perspective:1400px}
 .glow{position:absolute;left:-40px;right:-120px;top:40px;bottom:40px;background:radial-gradient(closest-side,color-mix(in srgb,${ACCENT} 55%,transparent),transparent 80%)}
