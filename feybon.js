@@ -511,7 +511,7 @@ VIDEO
                      .vtt sidecar. See feybon video --help
 
 MCP
-  feybon mcp        Reserved for the MCP server, which is not available in this
+  feybon mcp         Reserved for the MCP server, which is not available in this
                      version: it says so and exits 1. A deck file named mcp
                      renders as feybon ./mcp
 

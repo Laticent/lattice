@@ -87,7 +87,7 @@ The chain:
 ```
 palettes/indaco/indaco.css   declares @theme indaco; imports 'feybon' (which is registered as feybon.css)
                                                   ↓
-feybon.css         (bundled output) declares @theme feybon via lib/_theme.css
+feybon.css          (bundled output) declares @theme feybon via lib/_theme.css
                                                   ↓
                     contains all of: lib/base/, lib/shared/,
                                      lib/integrations/{mermaid,highlight-js,marp}/,

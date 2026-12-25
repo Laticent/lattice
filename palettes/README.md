@@ -30,7 +30,7 @@ of a palette, which is what makes the rules in the deep reference
 ### The mental model in one picture
 
 ```
- your palette                  feybon.css                rendered slide
+ your palette                  feybon.css                 rendered slide
  ─────────────────             ─────────────────          ───────────────────
                             ╭─ var(--bg) ──────────────→  canvas background
  :root {                    │
@@ -62,7 +62,7 @@ The engine reads the file once. Authors edit one file.
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │ /* @theme <name> */         ← Marp registration, must match file                   │
-│ @import 'feybon';          ← pulls in layouts + universal                         │
+│ @import 'feybon';           ← pulls in layouts + universal                         │
 │                               semantic palette + structural vars                   │
 │                                                                                    │
 │ :where(:root){ color-scheme:light; }   ← zero-spec default                         │
