@@ -472,7 +472,7 @@ feybon.css       (passed as argv[2])
 ```
 
 The palette file is resolved as `path.join(__dirname, 'themes', name + '.css')`.
-The Feybon engine palette is whatever path argv[2] points to. Examples and
+The engine stylesheet (`feybon.css`) is whatever path argv[2] points to. Examples and
 other files have no fixed location requirement.
 
 ## Packages: one shape for palettes, layouts, finishes, motion and plugins
