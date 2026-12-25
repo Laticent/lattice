@@ -1,7 +1,7 @@
 ---
-title: 🏷️ Feybon rename · session A (S0, S7)
-owner: John Luke Picard · session_01DPMMjJUZYjsuhoGiAXj7sJ
-branch: feat/feybon-rename
+title: 🏷️ Feybon rename · session J (S3b, tools, CI and env vars)
+owner: John Luke Picard · session_01DPMMjFEcpnAhFFCxAtNgt8
+branch: feat/feybon-rename--tooling
 pr: 4534
 role: worker
 desk: none
@@ -9,27 +9,25 @@ tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-25T06:50:42Z
-budget: 5 agent runs (Opus) used of 6, checker + scout + trio
-goal: 0 old-name lines outside the allowlist on PR 1
+updated: 2026-12-25T07:53:59Z
+budget: 1 agent run (Opus) used of 3, one checker
+goal: S3b's files hold 0 old-name lines outside the allowlist, and no CI behavior changes
 waits_on: none
-unblocks: wave-1 slices S1-S6; npm release
+unblocks: S7, the integration
 ---
 
 ## Where it stands
-Steps 1-5 done: codemod + map, report-only gate, brand constant, old fence rule deleted, 716 baseline PDFs (manifest sha256 ddd211bd) and the OCR list. The trio's fixes (4d342103) and the desk's D5-D8 (b8826279: double-t prefix, camelCase globals, npx scoped, reasoned allowlist, one branch command) are in. origin/main merged at 3c1883e0.
+S3b is done on feat/feybon-rename--tooling, cut from 91cef3bf. I read every line S0 changed in S3b's files and fixed five meaning flips (56f429d2, e47c9497, 68b647fa): the 7x7 grid, the §2 concept-map diagram, branch-prune's phrase-search example, the skillspector npm comment and "every clone of this repository". `rename-feybon --check` over S3b's globs finds 0 matches. lint, build and the full unit suite are green. actionlint parses every workflow; its only finding is a pre-existing macos-26 label warning. One checker reviewed the slice and graded it correct; its one finding is fixed. Session A keeps its own copy of this file at the S7 merge.
 
 ## Open questions
-- None for the owner. The apply waits for the desk's word that #4524 has merged.
+- None for the owner. The LFM/LTT acronyms are logged in #4532 for S1 or the desk.
 
 ## Next steps, in order
-1. **P1 · merge main after #4524**, then the whole-tree apply (`--apply`)
-2. **P2 · regenerate in the same commit**: role-card stamps, icon font, coverage, biome import order, every deterministic `*.generated.*`, the html-player golden, consent and lens digests
-3. **P3 · build, lint, `npm test` green**; second apply changes 0 bytes
-4. **P4 · push, checkpoint, send the desk `S0 done <sha>`**; sign with `FEYBON_ACTOR="$FEYBON_ACTOR"` after the apply
+1. **Session A merges this branch into feat/feybon-rename** at S7.
 
 ## Gotchas met
-- Session start: `build-ui-kit.mjs` SIGBUS from a half-installed `docs/node_modules`; `cd docs && npm ci` fixes it (engineering/gotchas/docs-site.md).
+- A stale dist/ from before the rename fails about 40 unit tests: run `npm run build` first.
+- The brand gate refuses a bare npx command for the unscoped names, even in a comment.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
