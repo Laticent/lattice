@@ -15,9 +15,9 @@ why now   — `fey` ships as a short command, but only after an install: npm's u
             A second, unscoped package would give a short no-install command. The short name
             first proposed here, a cut of the former name, was free on npm on 2026-11-11 (so
             were `laticent` and `create-laticent`); unscoped `feybon` is free as of 2026-12-25.
-how       — If the owner says yes: publish an unscoped package (`feybon` is the obvious name)
-            whose bins include `fey` and one named after the package: npx runs the bin that
-            matches the package name, so that bin is required. Have it depend on `@laticent/feybon` and point every bin at that
+how       — If the owner says yes: publish an unscoped package whose `bin` carries its own
+            name, `feybon` and `fey`. npx runs the bin named after the package, so it must
+            carry that name. Have it depend on `@laticent/feybon` and point every bin at that
             package's `dist/feybon.js`.
             Either way: confirm Laticent owns the `@laticent` scope on npm.
 done when — the owner has decided; if yes, `npx <name> --help` works from an empty folder.

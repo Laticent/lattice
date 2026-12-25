@@ -627,12 +627,12 @@ while the features-page footer includes both — one footer nav, shared.
 1. **`feybon-emulator.js` is the newcomer's first command.** The name says
    "stand-in." The `bin` alias already exists — `package.json` maps
    `feybon` → `dist/feybon-emulator.js`, and the README's "Use as a
-   package" section documents `npx feybon …` (checker correction to an
-   earlier draft of this flag). The actual gaps are that getting-started
+   package" section documents running the bare `feybon` bin through npx
+   (checker correction to an earlier draft of this flag). The actual gaps are that getting-started
    teaches the raw filename instead of the alias, and the package isn't on
    npm yet (verified: the registry returned 404 for the package's
    then-name under the `@slidewright` scope),
-   so `npx feybon` only works inside a clone. Fix the docs today; publish
+   so that npx call only works inside a clone. Fix the docs today; publish
    when ready.
 2. **`marp: true` is the first line of front-matter a newcomer writes.**
    Whatever the engine needs for compatibility, the *authored* example
@@ -854,7 +854,7 @@ deviates from the doc, the deviation and its reason:
    Sharmarke Aden, who builds Feybon*, the name on the repo's commits).
    README's duplicated brand-story sections collapsed to one short
    paragraph linking lattice.style/story per §5.12.
-5. **Getting-started teaches `npx feybon …`** (the existing bin alias)
+5. **Getting-started teaches the bare `feybon` bin through npx** (the existing bin alias)
    instead of `node feybon-emulator.js …` — verified by running it against
    the real gallery fixture (87 slides rendered). The emulator filename
    itself (§8.1) is unchanged; npm publish stays pending.
@@ -867,7 +867,7 @@ deviates from the doc, the deviation and its reason:
 ### §12b — inversion round on the implementation (third check round)
 
 A final red-team pass ran against the *shipped* implementation (real dev
-server, the real `npx feybon` render, the committed PDF rasterized and
+server, the real bare-bin npx render, the committed PDF rasterized and
 inspected). Its two HIGH findings were fixed before the PR opened:
 
 1. **The promoted gallery PDF clipped text on two slides** (pages 48 and
