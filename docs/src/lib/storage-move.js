@@ -23,7 +23,8 @@
 // name is replaced by the old one (any new one was written moments before, by a boot that ran ahead of the move); the
 // OPFS vault folder is merged, because its files are named by their hash. While old data is pending the app never
 // runs: a move that fails takes its database and cache copies away and asks the owner to try again or to continue
-// without it. Bounded: a failure never reloads on its own, every marker counts only once it reads back, and a tab
+// without it. A database another tab holds open is waited for, never a failure: the page says to close the other
+// tabs, and the move goes on once they let go. Bounded: a failure never reloads on its own, every marker counts only once it reads back, and a tab
 // holds its page for a move at most once a session before it asks, so a refused storage can never loop.
 //
 // THE OLD NAME. OLD_NAME below is the ONE place in the tree that spells it; the rename gate allowlists this file.
@@ -58,18 +59,43 @@ export function moveSavedData(win, o) {
 	// The vault's own dot folder: exactly `.<old>`, lowercase, as the app wrote it.
 	const dot = `.${o.oldName}`;
 	const fixPath = (s) => (s === dot || s.startsWith(`${dot}/`) ? `.${o.newName}${s.slice(dot.length)}` : s);
-	/** A stored value with each vault path renamed: strings, and the keys and items of plain objects, arrays, maps and sets. */
-	const fixPaths = (v) => {
+	const plain = (v) => v && typeof v === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(v));
+	/**
+	 * A stored value with each vault path renamed: strings, and the keys and items of plain objects, arrays, maps and
+	 * sets. `fresh` maps each Blob to the copy that holds its own bytes (see `ownBlobs`).
+	 */
+	const fixPaths = (v, fresh) => {
 		if (typeof v === 'string') return fixPath(v);
-		if (Array.isArray(v)) return v.map(fixPaths);
-		if (v instanceof win.Map) return new win.Map(Array.from(v, ([k, x]) => [fixPaths(k), fixPaths(x)]));
-		if (v instanceof win.Set) return new win.Set(Array.from(v, fixPaths));
-		if (v && typeof v === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(v))) {
+		if (v instanceof win.Blob) return fresh?.get(v) ?? v;
+		if (Array.isArray(v)) return v.map((x) => fixPaths(x, fresh));
+		if (v instanceof win.Map) return new win.Map(Array.from(v, ([k, x]) => [fixPaths(k, fresh), fixPaths(x, fresh)]));
+		if (v instanceof win.Set) return new win.Set(Array.from(v, (x) => fixPaths(x, fresh)));
+		if (plain(v)) {
 			const out = {};
-			for (const k of Object.keys(v)) out[fixPath(k)] = fixPaths(v[k]);
+			for (const k of Object.keys(v)) out[fixPath(k)] = fixPaths(v[k], fresh);
 			return out;
 		}
-		return v; // a Blob, a buffer, a date: bytes, not paths
+		return v; // a buffer, a date: bytes, not paths
+	};
+	/**
+	 * Each Blob in some stored values, read into a Blob of its own. WebKit can store a Blob copied from one database as
+	 * a reference to the first database's file, so deleting the old database would take the copy's bytes with it.
+	 */
+	const ownBlobs = async (values) => {
+		const found = [];
+		const scan = (v) => {
+			if (v instanceof win.Blob) found.push(v);
+			else if (Array.isArray(v) || v instanceof win.Set) for (const x of v) scan(x);
+			else if (v instanceof win.Map) for (const x of v.values()) scan(x);
+			else if (plain(v)) for (const x of Object.values(v)) scan(x);
+		};
+		scan(values);
+		const fresh = new win.Map();
+		for (const b of found) {
+			const bytes = await b.arrayBuffer();
+			fresh.set(b, b instanceof win.File ? new win.File([bytes], b.name, { type: b.type, lastModified: b.lastModified }) : new win.Blob([bytes], { type: b.type }));
+		}
+		return fresh;
 	};
 	/** A Web Storage value: a JSON one with its vault paths renamed (kept byte for byte when it holds none), else the whole string. */
 	const fixText = (v) => {
@@ -156,7 +182,7 @@ export function moveSavedData(win, o) {
 			r.onupgradeneeded = () => upgrade?.(r.result, r.transaction);
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
-			r.onblocked = () => rej(new Error(`${name} is open in another tab`));
+			// Blocked: another tab holds the database. Wait, as the status on the page says; it goes on once that tab lets go.
 		});
 	const shape = (db) => {
 		const names = Array.from(db.objectStoreNames);
@@ -172,7 +198,7 @@ export function moveSavedData(win, o) {
 			const d = idb.deleteDatabase(name);
 			d.onsuccess = res;
 			d.onerror = () => rej(d.error);
-			d.onblocked = () => rej(new Error(`${name} is open in another tab`));
+			// Blocked: wait for the other tab, as for an open.
 		});
 	// PHASE 1 copies; nothing old is touched until every copy is whole (phase 2). So a failure never leaves the app
 	// half-moved data: the old names still hold everything, and the new copies are taken away again.
@@ -200,11 +226,12 @@ export function moveSavedData(win, o) {
 					const rt = src.transaction(s.name, 'readonly').objectStore(s.name);
 					const [keys, values] = await Promise.all([req(rt.getAllKeys(range, 64)), req(rt.getAll(range, 64))]);
 					if (!keys.length) break;
+					const fresh = await ownBlobs(values);
 					const wt = dst.transaction(s.name, 'readwrite');
 					const ws = wt.objectStore(s.name);
 					for (let i = 0; i < keys.length; i++) {
-						if (s.keyPath === null) ws.put(fixPaths(values[i]), fixPaths(keys[i]));
-						else ws.put(fixPaths(values[i]));
+						if (s.keyPath === null) ws.put(fixPaths(values[i], fresh), fixPaths(keys[i]));
+						else ws.put(fixPaths(values[i], fresh));
 					}
 					await new Promise((res, rej) => {
 						wt.oncomplete = res;
@@ -266,19 +293,19 @@ export function moveSavedData(win, o) {
 			for (const n of cs) await copyCache(n);
 			for (const n of files) await copyOpfs(root, n);
 		} catch (e) {
-			// Take the new copies away (the OPFS folder stays: hash-named files a retry keeps), then report.
-			// Only what this move made: it closed those itself, so their delete is never blocked. (A delete of a database
-			// another tab holds would queue, and a second delete queued behind it never settles.)
+			// Take the new copies away (the OPFS folder stays: hash-named files a retry keeps), then report. Only what this
+			// move made: it closed those itself, so no other tab can hold their delete up.
 			for (const n of made) await drop(n).catch(() => {});
 			for (const n of cs) await win.caches.delete(rename(n)).catch(() => {});
 			throw e;
 		}
-		// PHASE 2: everything is whole under the new names. Mark it done, then delete the old names. A delete another
-		// tab blocks completes when that tab lets go; one that fails leaves an orphan no code reads, never a loss.
+		// PHASE 2: everything is whole under the new names. Mark it done, then delete the old names, and only then
+		// reload, so the next page never meets an old database half deleted. A delete another tab blocks waits for it,
+		// under the same "close your other tabs" status; one that fails leaves an orphan no code reads, never a loss.
 		set('localStorage', o.movedKey, '1');
 		set('localStorage', o.pendingKey, null);
 		for (const [kind, k] of oldKeys) set(kind, k, null);
-		for (const n of dbs) idb.deleteDatabase(n);
+		for (const n of dbs) await drop(n).catch(() => {});
 		for (const n of cs) await win.caches.delete(n).catch(() => {});
 		for (const n of files) await root.removeEntry(n, { recursive: true }).catch(() => {});
 	};
