@@ -118,55 +118,51 @@ test('the Reading view fetches none of a deck’s web references until the reade
 // the address is not requested before the click (the diagram is held back until the reader allows
 // it, then drawn), that the click reaches it, and it pins WHERE the browser goes: the Studio's own
 // tab, not a new one. A host that started intercepting the click, or opening a tab, fails here.
+//
+// The address is `https:` because a deck links only to a slide, an https page, an email or a phone
+// (content-policy.js `linkHrefKind`, #4352, owner decision 2026-12-18): an `http:` address draws as
+// plain text, and an earlier loopback `http://127.0.0.1` link here stopped being a link at all. The
+// page is this spec's own: the context answers the example host and logs each request, as
+// link-safety.spec.ts does, so nothing leaves the machine.
+const DIAGRAM_LINK = 'https://example.com/diagram-link';
 const diagramLinkNavigatesOnClick = async ({ page }: { page: import('@playwright/test').Page }) => {
 	const hits: string[] = [];
-	const server = http.createServer((req, res) => {
-		hits.push((req.url || '').slice(1).split('?')[0]);
-		res.writeHead(200, { 'Content-Type': 'text/html' });
-		res.end('<!doctype html><title>clicked</title><p>the diagram link landed here</p>');
+	await page.context().route(/^https:\/\/example\.com\//, (route) => {
+		hits.push(new URL(route.request().url()).pathname.slice(1));
+		return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>clicked</title><p>the diagram link landed here</p>' });
 	});
-	await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
-	const { port } = server.address() as { port: number };
-	const origin = `http://127.0.0.1:${port}`;
-	const deck = ['# A diagram with a link', '', '```mermaid', 'flowchart LR', '  A[Open the report] --> B[Done]', `  click A href "${origin}/diagram-link"`, '```'].join('\n');
-	try {
-		await gotoStudio(page);
-		await setEditorContent(page, deck);
-		const notice = page.locator('[data-slot="web-images"]');
-		// The link's address is a web reference, so the diagram is held back until it is allowed.
-		await expect(notice).toHaveAttribute('data-state', 'blocked', { timeout: 60_000 });
-		await notice.getByRole('button', { name: /^Import \d+ pictures? from/ }).click();
-		await expect(notice).toHaveAttribute('data-state', 'loaded');
-		await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
-		await page.getByRole('button', { name: CHROME.readArticle }).click();
-		const article = page.locator('article.st-read-article');
-		await expect(article).toBeVisible({ timeout: 60_000 });
-		const link = article.locator('svg a').first();
-		await expect(link, 'the Reading view drew no anchor for the click link').toBeAttached({ timeout: 60_000 });
-		// An absence again: a drawn link must not fetch its address. Same barriers: the article has
-		// settled, and a witness has landed.
-		await documentSettled(page, 'article.st-read-article');
-		await witnessLanded(page.context(), { udp: false });
-		expect(hits, 'the diagram link was requested before anyone clicked it').toEqual([]);
+	const deck = ['# A diagram with a link', '', '```mermaid', 'flowchart LR', '  A[Open the report] --> B[Done]', `  click A href "${DIAGRAM_LINK}"`, '```'].join('\n');
+	await gotoStudio(page);
+	await setEditorContent(page, deck);
+	const notice = page.locator('[data-slot="web-images"]');
+	// The link's address is a web reference, so the diagram is held back until it is allowed.
+	await expect(notice).toHaveAttribute('data-state', 'blocked', { timeout: 60_000 });
+	await notice.getByRole('button', { name: /^Import \d+ pictures? from/ }).click();
+	await expect(notice).toHaveAttribute('data-state', 'loaded');
+	await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
+	await page.getByRole('button', { name: CHROME.readArticle }).click();
+	const article = page.locator('article.st-read-article');
+	await expect(article).toBeVisible({ timeout: 60_000 });
+	const link = article.locator('svg a').first();
+	await expect(link, 'the Reading view drew no anchor for the click link').toBeAttached({ timeout: 60_000 });
+	// An absence again: a drawn link must not fetch its address. Same barriers: the article has
+	// settled, and a witness has landed.
+	await documentSettled(page, 'article.st-read-article');
+	await witnessLanded(page.context(), { udp: false });
+	expect(hits, 'the diagram link was requested before anyone clicked it').toEqual([]);
 
-		const studioUrl = page.url();
-		await link.click();
-		await expect.poll(() => hits.includes('diagram-link'), { message: 'the click did not reach the link address', timeout: 20_000 }).toBe(true);
-		// A tab that made the request exists by the time the server saw it.
-		const opened = page.context().pages().find((p) => p !== page) ?? null;
-		const where = opened ? `a new tab (${opened.url()})` : page.url().startsWith(origin) ? `the same tab (${page.url()})` : `nowhere visible (the tab stayed on ${page.url()})`;
-		test.info().annotations.push({ type: 'a diagram link click goes to', description: where });
-		console.log(`diagram link click: ${where}`);
-		expect(opened, `the click opened ${where}; the bare-page measurement navigates the same tab`).toBeNull();
-		await expect(page).toHaveURL(`${origin}/diagram-link`);
-		expect(page.url()).not.toBe(studioUrl);
-		expect(hits.filter((h) => h === 'diagram-link')).toHaveLength(1);
-	} finally {
-		// `close` waits for every open connection to end, and the browser keeps its keep-alive connections to this
-		// server open: without `closeAllConnections` the test hung here until its 300 s cap (2 of 10 runs under load).
-		server.closeAllConnections();
-		await new Promise<void>((r) => server.close(() => r()));
-	}
+	const studioUrl = page.url();
+	await link.click();
+	await expect.poll(() => hits.includes('diagram-link'), { message: 'the click did not reach the link address', timeout: 20_000 }).toBe(true);
+	// A tab that made the request exists by the time the route saw it.
+	const opened = page.context().pages().find((p) => p !== page) ?? null;
+	const where = opened ? `a new tab (${opened.url()})` : page.url() === DIAGRAM_LINK ? `the same tab (${page.url()})` : `nowhere visible (the tab stayed on ${page.url()})`;
+	test.info().annotations.push({ type: 'a diagram link click goes to', description: where });
+	console.log(`diagram link click: ${where}`);
+	expect(opened, `the click opened ${where}; the bare-page measurement navigates the same tab`).toBeNull();
+	await expect(page).toHaveURL(DIAGRAM_LINK);
+	expect(page.url()).not.toBe(studioUrl);
+	expect(hits.filter((h) => h === 'diagram-link')).toHaveLength(1);
 };
 
 test('a Mermaid click link in the Reading view fetches nothing until clicked, then navigates the same tab @gecko', diagramLinkNavigatesOnClick);
