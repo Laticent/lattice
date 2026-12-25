@@ -62,18 +62,33 @@ for (const scheme of ['tel', 'mailto']) {
 	}
 }
 const handed = () => fs.readFileSync(record, 'utf8').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-/** Wait for the record to hold `n` lines, up to `ms`. */
-async function handedCount(n, ms = 15000) {
-	for (let waited = 0; waited < ms && handed().length < n; waited += 250) await sleep(250);
-	return handed();
+/**
+ * The processes whose command line names `address`, other than this check's own. Windows answers an address it has no
+ * app for with its "How do you want to open this?" chooser (OpenWith.exe), whose command line carries the address: so
+ * a process here means Windows was asked to open it, the stand-in's record aside (harness run 51731959315: the control
+ * `start tel:` reached no stand-in on this image).
+ */
+function openers(address) {
+	const ps = `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${address}*' -and $_.Name -notin @('powershell.exe','node.exe','cmd.exe','bash.exe') } | ForEach-Object { $_.Name + ' ' + $_.CommandLine }`;
+	return spawnSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8' }).stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+}
+/** Whether Windows was asked to open `address`: the stand-in wrote it, or a process opened for it. Waits up to `ms`. */
+async function reached(address, ms = 15000) {
+	for (let waited = 0; waited <= ms; waited += 500) {
+		if (handed().includes(address)) return `the stand-in handler got ${address}`;
+		const procs = openers(address);
+		if (procs.length) return `Windows started ${procs.map((p) => p.slice(0, 160)).join(' | ')}`;
+		await sleep(500);
+	}
+	return '';
 }
 
 // The control: Windows' own `start` reaches the stand-in, so a missing line later is the app's, not the stand-in's.
 {
 	const CONTROL = 'tel:+15550199';
-	spawnSync('cmd.exe', ['/d', '/c', 'start', '""', CONTROL], { encoding: 'utf8' });
-	const lines = await handedCount(1, 10000);
-	add("control: Windows' own start hands a tel: address to the stand-in", lines[0] === CONTROL, `handler got ${JSON.stringify(lines)}`);
+	spawnSync('powershell', ['-NoProfile', '-Command', `Start-Process '${CONTROL}'`], { encoding: 'utf8' });
+	const how = await reached(CONTROL, 10000);
+	add("control: Windows' own Start-Process of a tel: address is seen", !!how, how || 'no stand-in line and no process for it');
 	fs.writeFileSync(record, '');
 }
 
@@ -166,36 +181,41 @@ try {
 	};
 
 	// 4. The preview: a click shows the address with Open; Open hands it to the system.
-	for (const [href, n] of [
-		[TEL, 1],
-		[MAIL, 2],
-	]) {
+	for (const href of [TEL, MAIL]) {
 		const kind = href.split(':')[0];
 		const p = await waitLink(PREVIEW, href);
 		await page.mouse.click(p.x, p.y);
 		const tip = page.locator('[data-lat-link-tip]');
 		await tip.waitFor({ timeout: 10000 }).catch(() => {});
 		const shown = (await tip.count()) ? await tip.textContent() : null;
-		const early = handed().length;
+		const early = handed().length + openers(href).length;
 		await page.screenshot({ path: path.join(out, `2-preview-${kind}-bubble.png`) });
 		// The bubble labels the address without its scheme for a phone number (content-policy.js `linkAddressLabel`).
-		add(`preview ${kind}: a click shows the address with Open, and hands nothing off yet`, shown?.includes(href.replace(/^tel:/, '')) && (await page.locator('[data-link-open]').count()) === 1 && early === n - 1, `bubble "${shown}", handed off so far ${early}`);
-		const openErr = await page.locator('[data-link-open]').click({ timeout: 5000 }).then(() => null, (e) => String(e.message).split('\n')[0]);
-		const got = await handedCount(n);
+		add(`preview ${kind}: a click shows the address with Open, and hands nothing off yet`, shown?.includes(href.replace(/^tel:/, '')) && (await page.locator('[data-link-open]').count()) === 1 && early === 0, `bubble "${shown}", already opened ${early}`);
+		// A mouse click, not locator.click: the hand-off starts a navigation the app cancels on purpose (it hands the
+		// address to Windows instead), and locator.click waits for that navigation to finish (run 51731959315).
+		const box = await page.locator('[data-link-open]').boundingBox();
+		const openErr = box ? null : 'no Open button';
+		if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+		const how = await reached(href);
 		await page.screenshot({ path: path.join(out, `2-preview-${kind}-after-open.png`) }).catch(() => {});
 		console.log(`after Open on ${kind}: ${await afterState(openErr)}`);
-		add(`preview ${kind}: Open hands ${href} to the system's handler`, got[n - 1] === href, `handler got ${JSON.stringify(got)}`);
+		add(`preview ${kind}: Open asks Windows to open ${href}`, !!how, how || `no stand-in line and no process for it (stand-in got ${JSON.stringify(handed())})`);
 	}
 
 	// 5. Present: one click on the link hands it off at once.
-	await page.getByRole('button', { name: 'Present', exact: true }).first().click();
+	// Close what the preview's hand-offs opened, so the Present tap's own opener is the one seen.
+	spawnSync('taskkill', ['/IM', 'OpenWith.exe', '/F']);
+	const pbox = await page.getByRole('button', { name: 'Present', exact: true }).first().boundingBox();
+	if (!pbox) throw new Error('no Present button');
+	await page.mouse.click(pbox.x + pbox.width / 2, pbox.y + pbox.height / 2);
 	await waitLink(PRESENTED, TEL);
 	await sleep(1500);
 	const pt = await linkAt(PRESENTED, TEL);
 	await page.mouse.click(pt.x, pt.y);
-	const got = await handedCount(3);
+	const howP = await reached(TEL);
 	await page.screenshot({ path: path.join(out, '3-present-tel.png') });
-	add('present tel: one click hands the number to the system\'s handler', got[2] === TEL, `handler got ${JSON.stringify(got)}`);
+	add('present tel: one click asks Windows to open the number', !!howP, howP || 'no stand-in line and no process for it');
 
 	// 6. The Studio never left, and nothing asked "leave this page?".
 	add('the Studio stays where it was, with no leave prompt', page.url() === start && dialogs.length === 0 && exited === null, `page ${page.url()}, dialogs ${JSON.stringify(dialogs)}, app ${exited === null ? 'running' : `exited ${exited}`}`);
