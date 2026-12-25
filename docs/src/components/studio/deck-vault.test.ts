@@ -262,6 +262,198 @@ describe('a read that was out while the person typed does not roll the editor ba
 	});
 });
 
+describe('another tab\'s saves read out of order: the newest read lands (typed-text-invariant:216)', () => {
+	// Two tabs: two handles on one store, joined by a BroadcastChannel, so tab B's writes reach tab A as `remote` changes.
+	// Each of tab A's reads of deck `n` is a step the test holds and lets go of, so it picks the order the reads finish in.
+	type Step = { hold: boolean; fail?: boolean; started: Promise<void>; release: () => void; returned?: Promise<string | null> };
+	const cut = '# Made in tab B\n\n-';
+	const whole = `${cut} the whole line\n`;
+	async function twoTabs(name: string, plan: { hold: boolean; fail?: boolean }[]) {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const ch = `${name}-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(ch) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(ch) });
+		const tabB = new DeckVault({ vault: b, slot: 1 });
+		pinStudioVault(a as never);
+		reload();
+		await decksReady();
+		const steps: Step[] = plan.map((p) => {
+			let release!: () => void;
+			let start!: () => void;
+			const held = new Promise<void>((r) => {
+				release = r;
+			});
+			const started = new Promise<void>((r) => {
+				start = r;
+			});
+			return Object.assign({ ...p, started, release }, { held, start });
+		}) as (Step & { held: Promise<void>; start: () => void })[];
+		let calls = 0;
+		const readDeck = DeckVault.prototype.readDeck;
+		const spy = vi.spyOn(DeckVault.prototype, 'readDeck').mockImplementation(function (this: DeckVault, id: string) {
+			const step = this === tabB || id !== 'n' ? undefined : (steps[calls++] as (typeof steps)[number] & { held: Promise<void>; start: () => void } | undefined);
+			const p = (async () => {
+				const out = await readDeck.call(this, id);
+				if (!step) return out;
+				step.start();
+				if (step.hold) await step.held;
+				// A read that failed: the shelf's callers read a throw as "nothing found".
+				if (step.fail) throw new Error('injected read failure');
+				return out;
+			})();
+			// The promise the shelf's handler is chained on: awaiting it runs after that handler, which registered first.
+			if (step) step.returned = p.catch(() => null);
+			return p;
+		});
+		/** The deck index both tabs share lists `n` as a vault deck, as tab B's first save marks it before it writes. */
+		const listN = () => {
+			const index = JSON.parse((mem.get(INDEX) as string) ?? '[]');
+			mem.set(INDEX, JSON.stringify([...index, { id: 'n', title: 'Made in tab B', builtin: false, vault: true }]));
+		};
+		const done = async () => {
+			spy.mockRestore();
+			await a.close?.();
+			await b.close?.();
+		};
+		return { tabB, steps, listN, done };
+	}
+
+	it('two saves heard before the first read lands: this tab ends on the last save', async () => {
+		// Tab A's watch hears two of tab B's quick saves before its read of the first lands, so both reads start from
+		// the same shelf. The first lands first. Its text once made the last read fail the shelf check, and the tab kept a
+		// copy cut off mid-typing (studio-smoke run 51852033083: "# Made in tab A", a blank line and "-").
+		const t = await twoTabs('deck-vault-two-reads', [{ hold: true }, { hold: true }]);
+		try {
+			t.listN();
+			await t.tabB.save('n', '', cut);
+			await t.steps[0].started; // the watch's read of the first save holds the cut-off text
+			await t.tabB.save('n', cut, whole);
+			await t.steps[1].started; // and the last save, read from the same shelf
+			t.steps[0].release();
+			await t.steps[0].returned; // the first read has returned and its handler has run
+			t.steps[1].release();
+			await deckVaultSettled();
+			await vi.waitFor(() => expect(loadSource('n')).toBe(whole));
+		} finally {
+			await t.done();
+		}
+	});
+
+	it("the list's read of a lost deck, overtaken by the watch's read of a later save: this tab ends on the later save", async () => {
+		// Tab A's shelf has lost the deck (the drop studio-deleted:361 names), so its list reads it again
+		// (`readLostDecks`) while tab B is still typing; tab B's last save reaches tab A's watch, which reads again. The
+		// list's read lands first with the cut-off text.
+		const t = await twoTabs('deck-vault-lost-read', [{ hold: false }, { hold: true }, { hold: true }]);
+		try {
+			t.listN();
+			await t.tabB.save('n', '', cut);
+			await t.steps[0].started; // the watch's read of the first save lands
+			await t.steps[0].returned;
+			shelfInternals.shelf.delete('n');
+			shelfInternals.noteShelfDrop('n', 'this test');
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			loadDeckList(); // listed, not on this shelf: the list reads it
+			await t.steps[1].started;
+			await t.tabB.save('n', cut, whole);
+			await t.steps[2].started; // the watch reads the last save
+			t.steps[1].release();
+			await t.steps[1].returned;
+			t.steps[2].release();
+			await deckVaultSettled();
+			await vi.waitFor(() => expect(loadSource('n')).toBe(whole));
+			warn.mockRestore();
+		} finally {
+			await t.done();
+		}
+	});
+
+	it('a newer read that fails, with two older reads still out: the newer of the two lands, not the first back', async () => {
+		// Three reads of one deck: the watch's of two quick saves, and the list's, which fails. The list's read gives up its
+		// place to the newest read still out, not to every older one: the first back must not land before it.
+		const t = await twoTabs('deck-vault-three-reads', [{ hold: true }, { hold: true }, { hold: false, fail: true }]);
+		try {
+			t.listN();
+			await t.tabB.save('n', '', cut);
+			await t.steps[0].started; // the watch reads the first save
+			await t.tabB.save('n', cut, whole);
+			await t.steps[1].started; // and the last
+			loadDeckList(); // not on this shelf: the list reads it, and that read fails
+			await t.steps[2].started;
+			await t.steps[2].returned;
+			await deckVaultSettled();
+			t.steps[0].release();
+			await t.steps[0].returned; // the first read back
+			t.steps[1].release();
+			await t.steps[1].returned;
+			expect(loadSource('n')).toBe(whole);
+		} finally {
+			await t.done();
+		}
+	});
+
+	it('a newer read that fails after the older one returned: the deck is read again, not left unread', async () => {
+		// The order the code review named: the older read returns first and is dropped for the newer one, which then fails.
+		// The tab reads the deck again rather than keep no text for it until the next change.
+		const t = await twoTabs('deck-vault-read-again', [{ hold: true }, { hold: true, fail: true }, { hold: false }]);
+		try {
+			t.listN();
+			await t.tabB.save('n', '', cut);
+			await t.steps[0].started; // the watch reads the first save
+			await t.tabB.save('n', cut, whole);
+			await t.steps[1].started; // and the last; this read will fail
+			t.steps[0].release();
+			await t.steps[0].returned; // the older read returned: dropped, a newer read is out
+			t.steps[1].release();
+			await t.steps[2].started; // the failure starts the read again
+			await t.steps[2].returned;
+			expect(loadSource('n')).toBe(whole);
+		} finally {
+			await t.done();
+		}
+	});
+
+	it("a save typed on an older copy keeps the other tab's later lines: a stale copy never deletes words", async () => {
+		// The worst case of the stale copy this fixes: tab A holds tab B's deck cut off mid-typing, and the person types
+		// there. The save merges three ways from the text tab A's editor holds, so tab B's last line stays in the vault.
+		const t = await twoTabs('deck-vault-stale-save', []);
+		try {
+			t.listN();
+			await t.tabB.save('n', '', cut);
+			await t.tabB.save('n', cut, whole);
+			shelfInternals.shelf.set('n', { text: cut, base: cut }); // the copy tab A kept before this fix
+			const typed = `${cut}\n- typed on the older copy\n`;
+			expect(saveSource('n', typed)).toBe(true);
+			await deckVaultSettled();
+			const stored = await t.tabB.readDeck('n');
+			expect(stored).toContain('the whole line');
+			expect(stored).toContain('typed on the older copy');
+			await vi.waitFor(() => expect(loadSource('n')).toBe(stored));
+		} finally {
+			await t.done();
+		}
+	});
+
+	it("a newer read that fails gives the older read its place: the deck is not left unread", async () => {
+		// The watch's read of tab B's save is out when the list's read of the same deck starts and fails. The older read
+		// is then the newest text this tab can get, so it lands; dropping both left the deck with no text on the shelf.
+		const t = await twoTabs('deck-vault-failed-read', [{ hold: true }, { hold: false, fail: true }]);
+		try {
+			t.listN();
+			await t.tabB.save('n', '', cut);
+			await t.steps[0].started; // the watch's read holds the saved text
+			loadDeckList(); // not on this shelf: the list reads it, and that read fails
+			await t.steps[1].started;
+			await t.steps[1].returned;
+			await deckVaultSettled(); // the list's read has been handled
+			t.steps[0].release();
+			await t.steps[0].returned;
+			expect(loadSource('n')).toBe(cut);
+		} finally {
+			await t.done();
+		}
+	});
+});
+
 describe('a move that leaves decks behind says why (#33)', () => {
 	// deck-vault.spec.ts "pre-slice-3" (:148 then) failed once in moved(): the key stayed with no record of why. Each way
 	// a deck stays in its key now names itself in the warning, so the next red explains itself.
