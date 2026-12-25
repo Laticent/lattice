@@ -377,6 +377,7 @@ test('the one-time saved-data moves keep the old deck key and folder name they c
     'docs/e2e/storage-move.spec.ts',
     'docs/scripts/ios-safari/storage-move-probe.js',
     '.changeset/feybon-saved-data-moves-once.md',
+    '.changeset/desktop-vault-moves-to-feybon.md',
   ];
   const rust = 'desktop/src-tauri/src/name_move.rs';
   const consts = `const OLD: &str = "${OLD}";\nconst OLD_KEY: &str = "${key}";\n`;

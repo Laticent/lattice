@@ -201,7 +201,7 @@
         "from": "l[f]m",
         "to": "ffm"
       },
-      "note": "A spec acronym that took its L from the former name; the owner renamed it FFM (Feybon-Flavored Markdown) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them. Also excluded: the one-time saved-data moves (S2's storage-move and rename-move code, their tests, the iOS probe and the changeset; S6's desktop name_move.rs). They read the old `l[f]m:` deck key to convert it, so renaming it would leave every old deck unconverted while their tests still pass. S8 deletes them with the moves.",
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FFM (Feybon-Flavored Markdown) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them. Also excluded: the one-time saved-data moves (S2's storage-move and rename-move code, their tests, the iOS probe and the changeset; S6's desktop name_move.rs and its changeset). They read the old `l[f]m:` deck key to convert it, so renaming it would leave every old deck unconverted while their tests still pass. S8 deletes them with the moves.",
       "exclude": [
         "**/vendor/**",
         "docs/src/lib/published-routes.txt",
@@ -213,6 +213,7 @@
         "docs/e2e/storage-move.spec.ts",
         "docs/scripts/ios-safari/storage-move-probe.js",
         ".changeset/feybon-saved-data-moves-once.md",
+        ".changeset/desktop-vault-moves-to-feybon.md",
         "desktop/src-tauri/src/name_move.rs"
       ]
     },
