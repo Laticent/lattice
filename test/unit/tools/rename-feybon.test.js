@@ -112,6 +112,7 @@ test('the four allowlisted names stay, in any case, and nothing near them is spa
       `--project-name=${OLD}-docs; https://x.${OLD}-docs-5ji.pages.dev; ${UP}-DOCS.PAGES.DEV`,
       `localStorage['${OLD}-docs-mode']; "name": "${OLD}-docs"`,
       `cd /home/user/${OLD} && npm i @laticent/${OLD}`,
+      `at /home/runner/work/${OLD}/${OLD}/lib/core/${OLD}-doc.js:1`,
     ].join('\n'),
   );
   assert.equal(
@@ -122,6 +123,7 @@ test('the four allowlisted names stay, in any case, and nothing near them is spa
       `--project-name=${OLD}-docs; https://x.${OLD}-docs-5ji.pages.dev; ${UP}-DOCS.PAGES.DEV`,
       `localStorage['feybon-docs-mode']; "name": "feybon-docs"`,
       `cd /home/user/${OLD} && npm i @laticent/feybon`,
+      `at /home/runner/work/${OLD}/${OLD}/lib/core/feybon-doc.js:1`,
     ].join('\n'),
   );
 });

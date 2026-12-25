@@ -32,6 +32,10 @@
       "why": "The clone path, until the repository renames (S8)."
     },
     {
+      "pattern": "/home/runner/work/l[a]ttice/l[a]ttice(?![\\w-])",
+      "why": "A GitHub Actions runner's checkout path, in a quoted CI log (an issue, a backlog.d copy of one): it follows the repository name until S8."
+    },
+    {
       "pattern": "laticent\\\\{0,2}\\.github\\\\{0,2}\\.io\\\\{0,2}/l[a]ttice(?![\\w-])",
       "why": "Retired GitHub Pages URLs of the repository: part of its name until S8, which removes or renames them."
     },
