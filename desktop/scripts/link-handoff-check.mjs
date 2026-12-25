@@ -4,7 +4,7 @@
 //
 // The app is the real debug build (`cargo build --features tauri/custom-protocol`, serving docs/dist) with the real
 // Studio in it. Nothing in it is stubbed. Two things stand in for the person and the phone:
-//   - WebView2's DevTools port (WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS), which Playwright attaches to, to place the deck
+//   - WebView2's DevTools port (opened by the test build's window config, below), which Playwright attaches to, to place the deck
 //     and to click like a mouse does;
 //   - a stand-in handler for `tel:` and `mailto:`, registered for this user only (HKCU\Software\Classes), that writes
 //     every address Windows hands it to a file. The verdict is that file: the click reached the system's handler.
@@ -20,6 +20,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
+const PORT = 9333;
+if (process.argv[2] === '--config') {
+	// The shipped window, plus the DevTools port, and wry's own defaults kept (setting the list replaces them).
+	const conf = JSON.parse(fs.readFileSync(path.join(repo, 'desktop/src-tauri/tauri.conf.json'), 'utf8'));
+	const windows = conf.app.windows.map((w) => ({ ...w, additionalBrowserArgs: `--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port=${PORT}` }));
+	console.log(JSON.stringify({ build: { beforeBuildCommand: '' }, app: { windows } }));
+	process.exit(0);
+}
 const [exe, outArg] = process.argv.slice(2);
 if (!exe || process.platform !== 'win32') {
 	console.error('usage (Windows only): node desktop/scripts/link-handoff-check.mjs <lattice-studio.exe> [artifact folder]');
@@ -32,7 +40,6 @@ const { chromium } = await import(pathToFileURL(path.join(repo, 'docs/node_modul
 const TEL = 'tel:+15550100';
 const MAIL = 'mailto:team@example.com';
 const DECK = ['---', 'marp: true', '---', '', `## [Call us](${TEL})`, '', `## [Write to us](${MAIL})`, ''].join('\n');
-const PORT = 9333;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const steps = [];
 const add = (name, pass, detail) => {
@@ -60,19 +67,22 @@ async function handedCount(n, ms = 15000) {
 	return handed();
 }
 
-// 2. The app, with its DevTools port open and a vault folder of its own. The port goes in through WebView2's per-app
-//    policy (HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments, value named after the exe):
-//    the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS variable is ignored here, because wry passes arguments of its own
-//    (harness run 51718475547, #3: the webview's command line had no port).
-const POLICY = 'HKCU\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments';
-const exeName = path.basename(exe);
-const pol = spawnSync('reg', ['add', POLICY, '/v', exeName, '/d', `--remote-debugging-port=${PORT}`, '/f'], { encoding: 'utf8' });
-if (pol.status !== 0) {
-	console.error(`could not set the WebView2 policy: ${pol.stderr || pol.stdout}`);
-	process.exit(2);
+// The control: Windows' own `start` reaches the stand-in, so a missing line later is the app's, not the stand-in's.
+{
+	const CONTROL = 'tel:+15550199';
+	spawnSync('cmd.exe', ['/d', '/c', 'start', '""', CONTROL], { encoding: 'utf8' });
+	const lines = await handedCount(1, 10000);
+	add("control: Windows' own start hands a tel: address to the stand-in", lines[0] === CONTROL, `handler got ${JSON.stringify(lines)}`);
+	fs.writeFileSync(record, '');
 }
+
+// 2. The app, with its DevTools port open and a vault folder of its own. The port comes from the build: the main
+//    window's `additionalBrowserArgs` in TAURI_CONFIG (see the run line below). Neither WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+//    nor WebView2's AdditionalBrowserArguments policy reached it, because wry passes arguments of its own (harness run
+//    51718475547, #3 and #7). Build it, from desktop/src-tauri:
+//      TAURI_CONFIG="$(node ../scripts/link-handoff-check.mjs --config)" cargo build --locked --features tauri/custom-protocol
 const vault = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-vault-'));
-const app = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`, LATTICE_VAULT_DIR: vault }, stdio: ['ignore', 'pipe', 'pipe'] });
+const app = spawn(exe, [], { env: { ...process.env, LATTICE_VAULT_DIR: vault }, stdio: ['ignore', 'pipe', 'pipe'] });
 app.stdout.on('data', (d) => fs.appendFileSync(path.join(out, 'app.log'), d));
 app.stderr.on('data', (d) => fs.appendFileSync(path.join(out, 'app.log'), d));
 let exited = null;
@@ -84,7 +94,10 @@ let failed = false;
 try {
 	for (let waited = 0; !browser; waited += 1000) {
 		if (exited !== null) throw new Error(`the app exited (${exited}) before its DevTools port opened`);
-		if (waited > 120000) throw new Error('no DevTools port after 120 s');
+		if (waited > 120000) {
+			const cmd = spawnSync('powershell', ['-NoProfile', '-Command', "(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Select-Object -First 1).CommandLine"], { encoding: 'utf8' }).stdout.trim();
+			throw new Error(`no DevTools port after 120 s; the webview started with: ${cmd.slice(0, 400)}`);
+		}
 		browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`).catch(() => null);
 		if (!browser) await sleep(1000);
 	}
@@ -106,7 +119,8 @@ try {
 	await page.reload({ waitUntil: 'domcontentloaded' });
 
 	// 3. The deck, through the Studio's own editor view (link-tap-probe.js `ltStudioPrepare`, the same path).
-	await page.evaluate(fs.readFileSync(path.join(repo, 'docs/scripts/ios-safari/show-editor.js'), 'utf8') + '\nlatticeShowDeckEditor()');
+	// A wide window opens the rich editor (Compose); the deck's text is in Markdown source.
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).click({ timeout: 60000 });
 	await page.waitForFunction(() => document.querySelector('.cm-content')?.cmTile?.root?.view, null, { timeout: 60000 });
 	await page.evaluate((deck) => {
 		const view = (document.querySelector('[aria-label="Deck source"]') ?? document.querySelector('.cm-content')).cmTile.root.view;
@@ -139,6 +153,16 @@ try {
 	await waitLink(PREVIEW, TEL);
 	await sleep(1500);
 	await page.screenshot({ path: path.join(out, '1-deck.png') });
+	/** What the app shows after an Open: where the page is, its frames, any other page, and the app's last log lines. */
+	const afterState = async (openErr) => {
+		const pages = browser.contexts().flatMap((c) => c.pages()).map((p) => p.url());
+		const here = await page.evaluate(() => ({ url: location.href, frames: document.querySelectorAll('iframe').length, preview: !!document.querySelector('[data-slide-frame] iframe.live'), tip: document.querySelector('[data-lat-link-tip]')?.textContent ?? null, marks: window.__linkHandingOff ?? null })).catch((e) => `no answer: ${e.message}`);
+		let log = '';
+		try {
+			log = fs.readFileSync(path.join(out, 'app.log'), 'utf8').trim().split(/\r?\n/).slice(-6).join(' | ');
+		} catch {}
+		return JSON.stringify({ openErr, pages, here, log });
+	};
 
 	// 4. The preview: a click shows the address with Open; Open hands it to the system.
 	for (const [href, n] of [
@@ -153,9 +177,12 @@ try {
 		const shown = (await tip.count()) ? await tip.textContent() : null;
 		const early = handed().length;
 		await page.screenshot({ path: path.join(out, `2-preview-${kind}-bubble.png`) });
-		add(`preview ${kind}: a click shows the address with Open, and hands nothing off yet`, shown?.includes(href) && (await page.locator('[data-link-open]').count()) === 1 && early === n - 1, `bubble "${shown}", handed off so far ${early}`);
-		await page.locator('[data-link-open]').click().catch(() => {});
+		// The bubble labels the address without its scheme for a phone number (content-policy.js `linkAddressLabel`).
+		add(`preview ${kind}: a click shows the address with Open, and hands nothing off yet`, shown?.includes(href.replace(/^tel:/, '')) && (await page.locator('[data-link-open]').count()) === 1 && early === n - 1, `bubble "${shown}", handed off so far ${early}`);
+		const openErr = await page.locator('[data-link-open]').click({ timeout: 5000 }).then(() => null, (e) => String(e.message).split('\n')[0]);
 		const got = await handedCount(n);
+		await page.screenshot({ path: path.join(out, `2-preview-${kind}-after-open.png`) }).catch(() => {});
+		console.log(`after Open on ${kind}: ${await afterState(openErr)}`);
 		add(`preview ${kind}: Open hands ${href} to the system's handler`, got[n - 1] === href, `handler got ${JSON.stringify(got)}`);
 	}
 
@@ -180,7 +207,6 @@ try {
 	await browser?.close().catch(() => {});
 	app.kill();
 	for (const scheme of ['tel', 'mailto']) spawnSync('reg', ['delete', `HKCU\\Software\\Classes\\${scheme}`, '/f']);
-	spawnSync('reg', ['delete', POLICY, '/v', exeName, '/f']);
 }
 const ok = !failed && steps.length > 0 && steps.every((s) => s.pass);
 console.log(`link hand-off check: ${ok ? 'PASSED' : 'FAILED'} (${steps.filter((s) => s.pass).length}/${steps.length} steps)`);
