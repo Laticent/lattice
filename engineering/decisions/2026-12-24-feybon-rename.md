@@ -36,10 +36,10 @@ Counted on 6e8e678e, the tree the apply ran on. `reword` (6 hits, plain English 
 ## What stays
 
 The map's `allow` list names each kept form with its reason: the repository, the domain, the Cloudflare Pages
-project, the clone path, the repository's retired GitHub Pages URLs and its earlier owner's URL, the folder a clone
+project, the clone path, a GitHub Actions runner's checkout path in a quoted CI log, the repository's retired GitHub Pages URLs and its earlier owner's URL, the folder a clone
 makes, the Buttondown list the landing waitlist posts to (an outside account), the old `.dev` domain and its subdomains (an origin fallback, and the attribution header
 outside services see), the repository's name as a GitHub API field (`repo: '…'`) and its short name passed right after one of its
-URLs. Each also matches regex-escaped, with one backslash or with the two a regex built in a template
+URLs. The repository, the domains, the GitHub Pages URLs and the earlier owner's URL also match regex-escaped, with one backslash or with the two a regex built in a template
 literal needs (`\/`, `\\.`). All of them follow the repository's name or its domains, which move in S8.
 
 Saved data does not move (the owner, 2026-12-25, command center events 512ee08f and e4153447: Feybon is not yet

@@ -4,8 +4,8 @@
 // Three checks:
 //   1. The desktop app keeps its own name; no live file gives it the company's (engineering/decisions/2026-12-06-brand-names.md). Blocking.
 //   2. No old name outside the allowlist: the old product name in any case or compound, its short prefixes (`l[a]t-`,
-//      `l[a]tt-`, `__l[a]tX`), in file contents and in tracked paths. The allowlist is the codemod's (tools/rename-feybon.map.json `allow`: the
-//      repository, the domain, the Cloudflare Pages project and the clone path) plus `EXTRA_ALLOW` below.
+//      `l[a]tt-`, `__l[a]tX`), in file contents and in tracked paths. The allowlist is the codemod's (tools/rename-feybon.map.json `allow`, each entry
+//      with its reason) plus `EXTRA_ALLOW_FILES` below.
 //      Blocking since S7 of the rename (2026-12-25).
 //   3. No file tells a user to run the bare command through npx (`npx feybon`, `npx fey`): the unscoped npm names are
 //      not ours (owner, 2026-12-24). npx names the scoped package, `npx @laticent/feybon`. Blocking.
@@ -28,7 +28,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 
 /**
- * Allowlisted files beyond the codemod's four names, each with its reason. None today: saved data does not move, so no
+ * Allowlisted files beyond the codemod's `allow` list, each with its reason. None today: saved data does not move, so no
  * file needs to spell the old name.
  */
 export const EXTRA_ALLOW_FILES = [];
