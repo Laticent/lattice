@@ -91,7 +91,7 @@ const PREFLIGHT = [
   // in build:check (pre-push and CI) and not in a plain build, which generates nothing it gates.
   { label: 'structure (part loops, layers, plugin boundary)', script: 'check-structure.js', checkOnly: true },
   // The brand gate (#4223): the desktop app keeps its own name, never the company's (blocking), and no old product name outside
-  // the rename's allowlist (report-only until the rename's S7 makes it blocking). Reads only, so checkOnly.
+  // the rename's allowlist (blocking since the rename's S7). Reads only, so checkOnly.
   { label: 'brand gate (desktop name, old product name)', script: 'rename-feybon-gate.mjs', checkOnly: true },
 ];
 

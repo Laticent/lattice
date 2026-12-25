@@ -83,8 +83,8 @@ Four rename defects the codemod cannot see were fixed by hand:
 ## The brand gate
 
 `tools/rename-feybon-gate.mjs` runs in `build:check`. It blocks the desktop app being given the company's name, and npx
-followed by a bare command name instead of `@laticent/feybon`: the unscoped npm names are not ours. The old-name check is report-only
-until S7 makes it blocking.
+followed by a bare command name instead of `@laticent/feybon`: the unscoped npm names are not ours. The old-name check was report-only
+until S7, and has blocked since (2026-12-25): an old name outside the allowlist fails `build:check`.
 
 ## A branch cut before the rename
 

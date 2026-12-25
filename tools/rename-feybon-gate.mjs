@@ -1,19 +1,18 @@
 #!/usr/bin/env node
 // The brand gate (#4223, plan v2 §3 and §5), run by `build:check` (tools/build.js, checkOnly).
 //
-// Two checks:
+// Three checks:
 //   1. The desktop app keeps its own name; no live file gives it the company's (engineering/decisions/2026-12-06-brand-names.md). Blocking.
 //   2. No old name outside the allowlist: the old product name in any case or compound, its short prefixes (`l[a]t-`,
 //      `l[a]tt-`, `__l[a]tX`), in file contents and in tracked paths. The allowlist is the codemod's (tools/rename-feybon.map.json `allow`: the
 //      repository, the domain, the Cloudflare Pages project and the clone path) plus `EXTRA_ALLOW` below.
-//      REPORT-ONLY until S7 of the rename sets BLOCKING to true; `--blocking` forces it now.
+//      Blocking since S7 of the rename (2026-12-25).
 //   3. No file tells a user to run the bare command through npx (`npx feybon`, `npx fey`): the unscoped npm names are
 //      not ours (owner, 2026-12-24). npx names the scoped package, `npx @laticent/feybon`. Blocking.
 //
-//   node tools/rename-feybon-gate.mjs                 both checks; exit 1 only on a blocking failure
+//   node tools/rename-feybon-gate.mjs                 every check; exit 1 on any failure
 //   node tools/rename-feybon-gate.mjs --list          every old-name line, file:line
 //   node tools/rename-feybon-gate.mjs --no-ignore     scan every file on disk (ignored build output too), not only tracked ones
-//   node tools/rename-feybon-gate.mjs --blocking      fail on an old name now
 //   --root <dir>                                      run on another tree (the tests')
 //
 // The old name is spelled l[a]ttice here, so this file never matches itself.
@@ -26,8 +25,6 @@ import { allowedSpans, isTextFile, listFiles, loadMap, trackedFiles } from './re
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-/** S7 flips this to true; from then on an old name fails `build:check`. */
-export const BLOCKING = false;
 
 /**
  * Allowlisted files beyond the codemod's four names, each with its reason. S2 adds the one saved-data migration file
@@ -144,7 +141,6 @@ export function main(argv) {
     return i === -1 ? undefined : argv[i + 1];
   };
   const root = path.resolve(arg('--root') ?? path.join(HERE, '..'));
-  const blocking = BLOCKING || argv.includes('--blocking');
   const { claims, oldNames, oldPaths, bareNpx } = gate(root, { noIgnore: argv.includes('--no-ignore') });
   if (claims.length) {
     console.error(`brand gate: Laticent is the company; the desktop app has its own name (engineering/decisions/2026-12-06-brand-names.md). Fix these lines:\n${claims.join('\n')}`);
@@ -155,12 +151,12 @@ export function main(argv) {
   if (argv.includes('--list')) for (const line of [...oldNames, ...oldPaths.map((p) => `${p}: (path)`)]) console.log(line);
   const files = new Set(oldNames.map((l) => l.slice(0, l.indexOf(':'))));
   const total = oldNames.length + oldPaths.length;
-  const verdict = total ? (blocking ? 'FAIL' : 'report-only') : 'clean';
+  const verdict = total ? 'FAIL' : 'clean';
   console.log(`brand gate: old name on ${oldNames.length} lines in ${files.size} files, and in ${oldPaths.length} paths (${verdict}; --list names each)`);
-  if (blocking && total) {
+  if (total) {
     console.error(`brand gate: a branch cut before the rename renames its own changes with one command, run at its root:\n  ${BRANCH_COMMAND}`);
   }
-  return claims.length || bareNpx.length || (blocking && total) ? 1 : 0;
+  return claims.length || bareNpx.length || total ? 1 : 0;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

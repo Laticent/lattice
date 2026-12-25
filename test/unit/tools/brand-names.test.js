@@ -97,8 +97,7 @@ test('failing arm: one added old-name line, one old prefix and one old path are 
 		const log = console.log;
 		console.log = () => {};
 		try {
-			assert.equal(main(['--root', dir]), 0, 'report-only: the gate exits 0 while BLOCKING is false');
-			assert.equal(main(['--root', dir, '--blocking']), 1, '--blocking fails on an old name');
+			assert.equal(main(['--root', dir]), 1, 'an old name fails the gate (blocking since S7)');
 		} finally {
 			console.log = log;
 		}
