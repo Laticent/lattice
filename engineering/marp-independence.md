@@ -188,7 +188,7 @@ no prose line. The ledger was green throughout.
 
 **A claim is now a comparison** — `test/unit/core/marp-fidelity-render.test.js`.
 Each `mirrored` row registers a probe: a deck, the marp-core-shaped markup the
-same content arrives as before any feybon transform has run, and a projection
+same content arrives as before any Feybon transform has run, and a projection
 of the thing that row is responsible for. The deck goes through `lib/engine`,
 the markup is booted through the real **bundle** in jsdom, and the two
 projections must be equal. Four points of the design are worth knowing before

@@ -143,7 +143,7 @@ diverges in its own ways: html-to-image inlines computed styles onto
 HTMLElements only, so anything styled from the document stylesheet inside an
 `<svg>` needs explicit baking (see `engineering/gotchas.md` § "Charts export
 black/unstyled"). A change that renders perfectly in the live preview and
-through feybon can still export corrupted — the black-chart jargon
+through Feybon can still export corrupted — the black-chart jargon
 export shipped exactly that way.
 
 So for ANY export-pipeline change (the capture frame, the rasterizers, the

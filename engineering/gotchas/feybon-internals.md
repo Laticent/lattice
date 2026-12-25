@@ -490,7 +490,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   Currently only `kanban` (column → card → meta/body).
 - **Commits:** `277a2c3` (feat(kanban): structured authoring convention and card layout redesign)
 
-## feybon doesn't auto-load `style:` from front matter
+## Feybon doesn't auto-load `style:` from front matter
 
 - **Symptom:** Same `style: ":root{…}"` works in the VS Code Marp
   preview but was silently ignored by `feybon.js`.

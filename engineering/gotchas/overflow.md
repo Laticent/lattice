@@ -99,7 +99,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `startOverflowWatcher()` tags the class on every section whose
   scrollHeight/Width exceeds clientHeight/Width by more than 12px
   (the tolerance filters sub-pixel rounding noise from nested flex/
-  grid). The feybon does the same check in the rendered
+  grid). Feybon's engine does the same check in the rendered
   HTML AND via `page.evaluate()` before `page.pdf()`, so the ring
   is burned into the printed deck.
 - **Triggered by:** Any slide with content past the 720px height (or
