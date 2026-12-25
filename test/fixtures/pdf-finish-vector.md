@@ -28,7 +28,7 @@ The gallery finish paints one radial wash.
 
 ## A glow under a weave.
 
-The loom finish: a corner glow with a diagonal grid over it.
+The loom finish: a corner glow with a diagonal weave over it.
 
 ---
 

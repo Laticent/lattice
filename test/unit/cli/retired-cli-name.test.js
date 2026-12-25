@@ -4,7 +4,7 @@
  * The CLI was once the product name plus `-emulator`, and took the bare product name for 1.0.0
  * (#2601): feybon.js, dist/feybon.js, tools/build-cli.js, the `cli:*` scripts. The CLI stopped
  * emulating Marp long before the name caught up. The product rename (#4223) spells that old
- * name `feybon-emulator`. Branches that were open across the rename still say the old name,
+ * name `feybon-emulator`. Branches that were open across the #2601 rename still say the old name,
  * and a path to a file that no longer exists fails loudly, but PROSE with the old name merges
  * silently and teaches the next reader a command that is gone. This scan keeps it out of
  * every live file.

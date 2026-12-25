@@ -193,16 +193,15 @@ test('neither emission site re-implements the reference matcher', () => {
     const code = src
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .split('\n').map((l) => l.replace(/^\s*\/\/.*$/, '')).join('\n');
-    // Both short prefixes became `fey-` in the rename (#4223), so the prefix alone no longer marks a texture id
-    // (`#fey-read` is the reading view's article). Count the bare prefix the attribute selectors use, plus every id of a set
-    // the kernel names.
+    // Both short prefixes became `fey-` in the rename (#4223); the one id of the other prefix in these sites is
+    // `#fey-read`, the reading view's article. Every other `#fey-` is a texture id.
     const sets = TEXTURE_SET_PREFIXES.join('|');
-    const all = (code.match(new RegExp(`#fey-(?=["'\`$])|#(?:${sets})\\b`, 'g')) || []).length;
+    const all = (code.match(/#fey-(?!read\b)/g) || []).length;
     const inSelector = (code.match(/\[(?:fill|stroke|style)\*="#fey-"\]/g) || []).length;
     assert.equal(all, inSelector,
       `${site} mentions a texture id ${all - inSelector} time(s) outside a CSS attribute `
       + 'selector — the matching rules live in the kernel only');
-    assert.doesNotMatch(code, new RegExp(`(?:${sets})-\\\\d|(?:${sets})-\\$\\{|'(?:${sets})'`),
+    assert.doesNotMatch(code, new RegExp(`(?:${sets})-\\\\d|(?:${sets})-\\$\\{|fey-[a-z0-9-]*tex[a-z0-9-]*-\\$\\{|'(?:${sets})'`),
       `${site} appears to build or match a texture id itself`);
   }
 });

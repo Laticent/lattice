@@ -1464,9 +1464,9 @@ describe('export-formats', () => {
     // sets); the color as-slides chart does not. The bare `fey-` prefix is no test since the
     // rename (#4223): layout classes share it.
     const { TEXTURE_SET_PREFIXES } = require('../../../lib/core/accessibility-textures.js');
-    const textureRef = new RegExp(`#(?:${TEXTURE_SET_PREFIXES.join('|')})-\\d`);
-    assert.match(printLook.svg, textureRef, 'print-look chart should carry the B&W texture refs');
-    assert.doesNotMatch(inheritLook.svg, textureRef, 'the as-slides (color) chart has no print textures');
+    const textureId = new RegExp(`(?:${TEXTURE_SET_PREFIXES.join('|')})-\\d`);
+    assert.match(printLook.svg, new RegExp(`#${textureId.source}`), 'print-look chart should carry the B&W texture refs');
+    assert.doesNotMatch(inheritLook.svg, textureId, 'the as-slides (color) chart has no print textures');
     // Print bakes the white paper canvas; inherit bakes none.
     assert.match(printLook.svg, /<rect [^>]*fill="#ffffff"\/>/);
     assert.doesNotMatch(inheritLook.svg, /<rect [^>]*width="100%"[^>]*fill=/);
