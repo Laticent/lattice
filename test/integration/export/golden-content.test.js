@@ -48,7 +48,7 @@ describe('golden content compare on real renders', () => {
     const b = render('b');
     assert.deepEqual(await m.goldenContentDrift(a, b), []);
     const c = await m.readContent(a);
-    assert.equal(c.info.Creator, 'Lattice');
+    assert.ok(c.info.Creator && c.info.Producer, 'the writer names itself'); // not the name: a rename must not break this
     assert.ok(c.text.length >= 1 && c.text[0].includes('Glossary'), 'pdftotext read the slide');
   });
 

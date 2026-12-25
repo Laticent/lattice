@@ -322,8 +322,9 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
   const fresh = part.bless.filter((g) => createdSet.has(g));
   const recorded = part.bless.filter((g) => !createdSet.has(g));
   const moved = recorded
-    .map((g) => ({ g, f: byGolden.get(g)?.worstFraction ?? 0, shape: !!byGolden.get(g)?.pageShapeChanged, content: byGolden.get(g)?.contentDrift || [] }))
+    .map((g) => ({ g, f: byGolden.get(g)?.worstFraction ?? 0, shape: !!byGolden.get(g)?.pageShapeChanged }))
     // A page added or removed is the biggest change a golden can make: it leads, whatever its pixels.
+    .filter((m) => m.shape || m.f > 0 || !byGolden.get(m.g)?.contentDrift?.length)
     .sort((a, b) => Number(b.shape) - Number(a.shape) || b.f - a.f)
     .slice(0, worst);
   const lines = [
@@ -336,10 +337,16 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
   if (moved.length) {
     lines.push('', `**Moved most** (worst page of each, ${moved.length} of ${recorded.length}):`, '', '| Golden | Worst page moved |', '|---|---|');
     for (const m of moved) {
-      const note = m.shape ? (explainedSet.has(m.g) ? 'pages added or removed, matching its slides' : 'pages added, removed or resized')
-        : m.content.length ? `content only: ${m.content.join('; ').replace(/\|/g, '\\|').replace(/`/g, "'")}` : '';
+      const note = m.shape ? (explainedSet.has(m.g) ? 'pages added or removed, matching its slides' : 'pages added, removed or resized') : '';
       lines.push(`| \`${m.g}\` | ${note ? `${pct(m.f)}; ${note}` : pct(m.f)} |`);
     }
+  }
+  // A content-only drift scores 0% and would sink below every pixel drift in "Moved most", so it gets
+  // its own list: what each one says now that its golden did not.
+  const contentOnly = recorded.filter((g) => byGolden.get(g)?.contentDrift?.length && !byGolden.get(g)?.drifted?.length);
+  if (contentOnly.length) {
+    lines.push('', `**Changed content only** (no page moved; ${Math.min(contentOnly.length, worst)} of ${contentOnly.length}):`, '');
+    for (const g of contentOnly.slice(0, worst)) lines.push(`- \`${g}\`: ${byGolden.get(g).contentDrift.join('; ').replace(/`/g, "'")}`);
   }
   if (fresh.length) lines.push('', `**Rendered for the first time** (${fresh.length}): ${fresh.map((g) => `\`${g}\``).join(', ')}.`);
   if (part.held.length) {

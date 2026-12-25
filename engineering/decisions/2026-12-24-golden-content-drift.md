@@ -25,7 +25,7 @@ looks (`tools/lib/golden-content.mjs`):
 
 - every key of the document Info dictionary (Creator, Producer, Title, Subject, Keywords, Author,
   and any other), except the clock;
-- the XMP packet, except the clock;
+- the XMP packet, except the clock and its IDs;
 - the catalog's language;
 - the names of the embedded fonts, without the six-letter subset tag and pdf-lib's object serial;
 - the words of each page, as poppler's `pdftotext` reads them, sorted (see below).
@@ -36,7 +36,8 @@ drifted on pixels, since a pixel drift is promoted anyway and its content rides 
 ## What is volatile, and how we know
 
 Ignored: Info `/CreationDate` and `/ModDate`; the trailer `/ID` (never read); in XMP, every
-`*Date` field and the `xmpMM` IDs (`InstanceID`, `DocumentID`, `OriginalDocumentID`).
+`*Date` field, every ID (`InstanceID`, `DocumentID`, `OriginalDocumentID`, and the `stEvt:`/`stRef:`
+`instanceID` and `documentID` in a History or DerivedFrom), and `stEvt:when`.
 
 Measured 2026-12-24 in the cloud sandbox, at `ebbcbe2`:
 
@@ -88,3 +89,9 @@ them is the source, never the cross-machine band.
 them: four Chrome-printed renders kept in `engineering/decisions/`, `kit/Sample-Deck.pdf`, and the two
 `examples/data-viz-gallery` showcase PDFs, which the bless re-renders only when their sources change.
 The other six, Marp-era chart renders, do not carry the name.
+
+One more limit, on the rename itself rather than on this gate: 95 goldens carry the Producer
+`pdf-lib (https://github.com/Hopding/pdf-lib)`, because three post-passes in `lattice.js` re-save the
+PDF through pdf-lib with its default `updateMetadata: true`, which overwrites the Producer. A rename of
+`write-pdf.mjs`'s Producer string does not change theirs. Their Creator does change, so the bless still
+re-records them once (logged in #4532).

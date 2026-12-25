@@ -478,7 +478,7 @@ async function checkDeck(md, opts) {
   // run of the SAME deck went from 7.7s to ~3 minutes. Measured, after chasing it as
   // a regression in this tool. A DRIFTED deck keeps its directory — the report points
   // reviewers at those PNGs.
-  if (tr?.status !== 'DRIFT' && tr?.tmpDir) {
+  if ((tr?.status !== 'DRIFT' || !tr.drifted.length) && tr?.tmpDir) {
     try { rmSync(tr.tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
     tr.tmpDir = undefined;
   }
@@ -596,7 +596,13 @@ async function controlOne(treeRoot, item) {
     cleanup.push(...base.cleanup);
     const diff = pixelDiff(base.outPdf, head.outPdf, `regr-control-${item.golden.replace(/[^a-z0-9]+/gi, '_')}`, { fuzz: FUZZ });
     try { rmSync(diff.tmpDir, { recursive: true, force: true }); } catch { /* ignore */ }
-    return controlVerdict(diff.perPage, 0, await goldenContentDrift(base.outPdf, head.outPdf));
+    let content;
+    try {
+      content = await goldenContentDrift(base.outPdf, head.outPdf);
+    } catch (err) {
+      return { verdict: 'unavailable', error: `content compare failed: ${String(err.message || err).split('\n')[0]}` };
+    }
+    return controlVerdict(diff.perPage, 0, content);
   } catch (err) {
     return { verdict: 'unavailable', error: `render failed: ${String(err.message || err).split('\n')[0]}` };
   } finally {

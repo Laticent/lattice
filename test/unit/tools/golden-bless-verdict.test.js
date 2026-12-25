@@ -460,10 +460,12 @@ describe('content drift — re-recorded, never held', () => {
     assert.deepEqual(m.writtenProblems(rows, [P]).unchecked, ['examples/broken.pdf']);
   });
 
-  test('the digest says what changed when no pixel did', async () => {
+  test('the digest says what changed when no pixel did, even under a dozen pixel drifts', async () => {
     await load();
-    const rows = m.goldenRows([content()]);
-    const md = m.digestMarkdown(m.partition(rows, [P]), rows, {});
-    assert.match(md, /\| `examples\/pricing\.pdf` \| 0\.00%; content only: Creator: "Lattice" → "Feybon"; Producer: /);
+    const pixel = Array.from({ length: 14 }, (_, i) => row(`examples/p${i}.pdf`, { drifted: [[1, 900]], contentDrift: [] }));
+    const rows = [...m.goldenRows([content()]), ...pixel];
+    const md = m.digestMarkdown(m.partition(rows, rows.map((r) => r.golden)), rows, {});
+    assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/pricing\.pdf`: Creator: "Lattice" → "Feybon"; Producer: /);
+    assert.doesNotMatch(md, /\| `examples\/pricing\.pdf` \| 0\.00%/, 'not also a 0% row under "Moved most"');
   });
 });

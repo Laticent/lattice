@@ -10,7 +10,8 @@
 //   - Info /CreationDate and /ModDate (pinned to 1970 today, lib/core/pdf-timestamps.js, but a
 //     release may stamp SOURCE_DATE_EPOCH, which is not a change to the deck);
 //   - the trailer /ID, which this module never reads;
-//   - in XMP: every *Date field and every xmpMM ID (InstanceID, DocumentID, OriginalDocumentID).
+//   - in XMP: every *Date field, every ID (InstanceID, DocumentID, OriginalDocumentID, and the
+//     stEvt:/stRef: instanceID and documentID in a History or DerivedFrom), and stEvt:when.
 //     No golden carries XMP today (0 of 726, 2026-12-24); the rule is here so the first writer that
 //     adds a packet is compared on what it says, not on when it said it.
 // Everything else is compared exactly.
@@ -32,7 +33,8 @@ const require = createRequire(import.meta.url);
 export const VOLATILE_INFO_KEYS = Object.freeze(['CreationDate', 'ModDate']);
 
 // XMP: an element or attribute whose local name ends in Date, or is one of the xmpMM IDs.
-const VOLATILE_XMP = /(?:[A-Za-z]*Date|InstanceID|DocumentID|OriginalDocumentID)$/;
+// Also the nested stEvt:/stRef: forms in xmpMM:History and DerivedFrom (instanceID, documentID, when).
+const VOLATILE_XMP = /(?:date|instanceid|documentid)$|^when$/i;
 
 /**
  * Strip the volatile fields from an XMP packet, as elements (`<xmp:ModifyDate>…</xmp:ModifyDate>`)

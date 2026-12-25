@@ -7,7 +7,7 @@
  * matter: a metadata, XMP, font or text change IS drift; a clock-only change (dates, XMP
  * timestamps and IDs) is NOT; and a pixel change still is, with or without content.
  *
- * The fixtures are real PDFs written by pdf-lib (the writer of every Lattice golden). Text
+ * The fixtures are real PDFs written by pdf-lib (the library behind every gate-checked golden). Text
  * extraction is stubbed: the unit tier has no poppler, and the real `pdftotext` path is covered
  * by test/integration/export/golden-content.test.js.
  */
@@ -164,6 +164,12 @@ describe('a file that cannot be read is never "unchanged"', () => {
 });
 
 describe('normalizeXmp', () => {
+  test('drops the nested History and DerivedFrom IDs and timestamps, in any case', () => {
+    const hist = (id, when) => `<xmpMM:History><rdf:Seq><rdf:li stEvt:action="saved" stEvt:instanceID="${id}" stEvt:when="${when}"/></rdf:Seq></xmpMM:History><xmpMM:DerivedFrom stRef:documentID="${id}"/>`;
+    assert.equal(m.normalizeXmp(hist('xmp.iid:1', '2026-01-01T00:00:00Z')), m.normalizeXmp(hist('xmp.iid:2', '2027-02-02T00:00:00Z')));
+    assert.notEqual(m.normalizeXmp(hist('xmp.iid:1', '2026').replace('saved', 'converted')), m.normalizeXmp(hist('xmp.iid:1', '2026')));
+  });
+
   test('keeps what the packet says, drops when it said it', () => {
     const n = m.normalizeXmp(XMP());
     assert.doesNotMatch(n, /CreateDate|ModifyDate|MetadataDate|InstanceID|DocumentID/);

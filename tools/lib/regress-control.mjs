@@ -157,7 +157,7 @@ export function controlPasses(c) {
 // The line printed under a drifting row.
 export function controlLine(c) {
   const at = c.sha ? c.sha.slice(0, 8) : '—';
-  if (c.verdict === 'source' && c.content && !c.moved?.length) return `   ↳ control @${at}: content changed since this bless (${c.content.join('; ')}) → source drift; on a branch, look at it`;
+  if (c.verdict === 'source' && c.content) return `   ↳ control @${at}: ${c.moved?.length ? `render moved since this bless (worst ${(c.worst * 100).toFixed(2)}%) and ` : ''}content changed (${c.content.join('; ')}) → source drift; on a branch, look at it`;
   if (c.verdict === 'machine' && c.nightly && c.depsChanged) return `   ↳ control @${at}: same render here, but dependencies changed since @${at} and the control cannot see them; not counted as a pass`;
   if (c.verdict === 'machine' && c.nightly) return `   ↳ control @${at}: same render here → cross-machine band (no pixel past the anti-aliasing fuzz), not a source change`;
   if (c.verdict === 'machine') return `   ↳ control @${at}: same render here, but no nightly bless wrote this golden, so @${at} is a guess; not counted as a pass`;
