@@ -245,6 +245,19 @@ test('the repository family stays: retired Pages URLs, the earlier owner, and th
   for (const entry of map.allow) assert.ok(typeof entry.why === 'string' && entry.why.length > 10, `allow ${entry.pattern} gives its reason`);
 });
 
+test('the repository name stays in its regex-escaped and API-field forms, and the package beside it renames', async () => {
+  const kept = [
+    `assert.match(s, /not Laticent\\/${OLD}/); /\\(https:\\/\\/${OLD}\\.style\\/x\\)/; /laticent\\.github\\.io\\/${OLD}/`,
+    `{ owner: 'Laticent', repo: '${OLD}', pullNumber: 1 }; { "repo": "${OLD}" }`,
+    `linksTo('https://github.com/Laticent/${OLD}/tree/fix/x', '${OLD}', 'fix/x')`,
+  ].join('\n');
+  assert.equal(await renamed(kept, 'x.js'), kept);
+  assert.equal(
+    await renamed(`{ name: '${OLD}', pkg: '@laticent/${OLD}' }; linksTo(url, '${OLD}')`, 'y.js'),
+    "{ name: 'feybon', pkg: '@laticent/feybon' }; linksTo(url, 'feybon')",
+  );
+});
+
 test('the branch command renames an old branch\'s own changes with the codemod from origin/main, then merges main cleanly', async () => {
   const { BRANCH_COMMAND } = await import('../../../tools/rename-feybon-gate.mjs');
   const { scratchEnv } = require('../../helpers/scratch-git.js');
