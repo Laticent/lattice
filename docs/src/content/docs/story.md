@@ -39,11 +39,11 @@ building around it.
 
 ## The name
 
-A *feybon* is a frame of crossed members that holds everything it carries
-in alignment — rigid where it must be, open everywhere else. That's the
-engine: a structural frame for an argument, where every slide sits on the
-same grid, the same palette, the same deliberate layouts. You bring the
-meaning; the feybon keeps it straight.
+Inspired by *il fait bon*. The French say it when the air is just right:
+not too warm, not too cold, nothing to adjust. That's the engine's job: a
+structural frame for an argument, where every slide sits on the same grid,
+the same palette, the same deliberate layouts, so the deck feels right
+without a fight. You bring the meaning; Feybon keeps it straight.
 
 *Style* is the other half of the address this project lives at,
 [lattice.style](https://lattice.style), and it means two things at once. The literal
