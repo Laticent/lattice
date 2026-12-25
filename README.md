@@ -419,7 +419,7 @@ drift, so they're not duplicated here. The canonical maps are generated or
 indexed elsewhere; follow the pointers.
 
 ```text
-feybon/
+./
 ├── feybon.js            # the `feybon` command's source (bundled to dist/feybon.js)
 ├── dist/                 # GENERATED, NOT committed — built by `npm install` / `npm run build`
 │                         #   (feybon.css, the runtime and CLI bundles, docs/).
@@ -477,7 +477,7 @@ publishes tools for crafting deck-quality documents. The repositories
 (current and planned) live at
 [github.com/Laticent](https://github.com/Laticent):
 
-- **feybon** — this repo. The deck rendering engine + default palette,
+- **This repo** ([Laticent/lattice](https://github.com/Laticent/lattice)). The deck rendering engine + default palette,
   and the home of **Feybon Studio Desktop** (Tauri, `desktop/`), which
   wraps the Studio (markdown editor, live preview, palette picker, and PDF,
   PowerPoint and HTML export) for people who don't run `node` from a

@@ -39,7 +39,7 @@ with. The render itself needs no network and no account.
 
 Every command on this page starts with `npx @laticent/feybon`. Inside your
 project it runs the copy you installed; outside a project, npx fetches the
-package first. To type `feybon` alone, install it globally with
+package first (once it is published). To type `feybon` alone, install it globally with
 `npm install -g @laticent/feybon`.
 
 A global install also gives you `fey`, a shorter name: `fey deck.md deck.pdf`.

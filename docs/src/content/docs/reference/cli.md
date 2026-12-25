@@ -15,7 +15,7 @@ npx @laticent/feybon --help all
 
 The command is `feybon`; the package is `@laticent/feybon`. Inside your project, each
 `npx @laticent/feybon` below runs the copy you installed. Outside a project, npx fetches
-the package first.
+the package first (once it is published).
 
 `fey` is the same command, shorter: `fey deck.md deck.pdf`. It exists after a global
 install, or inside your `package.json` scripts after a local one. Never run it through
