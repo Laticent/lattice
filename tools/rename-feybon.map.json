@@ -20,6 +20,10 @@
       "why": "The old .dev domain, its subdomains too: an origin fallback and the attribution header outside services see. Domains move with the owner's legal word (D6), in S8; nothing points an outside service at a domain we do not hold."
     },
     {
+      "pattern": "l[a]ttice(?=style(?![\\w-]))",
+      "why": "The Buttondown list the landing waitlist posts to: an outside account's name, which moves only when the owner renames the list (S8). A renamed URL posts to a list that does not exist."
+    },
+    {
       "pattern": "(?<!\"name\":\\s*\")l[a]ttice-docs(?=-5ji\\b|[^\\w-]|$)",
       "why": "The Cloudflare Pages project and its host, until S8; the docs package itself renames."
     },
@@ -32,7 +36,7 @@
       "why": "Retired GitHub Pages URLs of the repository: part of its name until S8, which removes or renames them."
     },
     {
-      "pattern": "SlideWright\\\\{0,2}/l[a]ttice(?![\\w-])",
+      "pattern": "(?<!@)SlideWright\\\\{0,2}/l[a]ttice(?![\\w-])",
       "why": "The repository's earlier owner and name, an outside URL: S8 removes or renames it."
     },
     {
@@ -46,6 +50,10 @@
     {
       "pattern": "(?<=(?:Laticent|SlideWright)\\\\{0,2}/l[a]ttice[^'\"\\n]*['\"],\\s*['\"])l[a]ttice(?=['\"])",
       "why": "The repository's short name passed right after one of its URLs (branch-prune's `linksTo`)."
+    },
+    {
+      "pattern": "(?<=OLD_NAME = ')l[a]ttice(?=';)",
+      "why": "The old name, once, in the one-time move of saved data (Q7), until S8 deletes docs/src/lib/storage-move.js."
     }
   ],
   "sets": {},
@@ -56,7 +64,7 @@
       "kind": "census",
       "retired": true,
       "flags": "i",
-      "pattern": "crystal[ -]l[a]ttice|l[a]ttice the HR|l[a]ttice\\.com\\b|l[a]ttice semiconductor",
+      "pattern": "crystal[ -]l[a]ttice|l[a]ttice the HR|l[a]ttice\\.com\\b|l[a]ttice semiconductor|@slidewright/l[a]ttice",
       "note": "Another firm's name or plain English: the owner of the file rewords it by hand."
     },
     {
@@ -161,7 +169,7 @@
       "kind": "regex",
       "retired": true,
       "flags": "i",
-      "pattern": "(?<!crystal[ -])l[a]ttice(?! the HR)(?!\\.com\\b)(?! semiconductor)",
+      "pattern": "(?<!crystal[ -])(?<!@slidewright/)l[a]ttice(?! the HR)(?!\\.com\\b)(?! semiconductor)",
       "case": {
         "from": "l[a]ttice",
         "to": "feybon"

@@ -52,7 +52,9 @@ export function nightRow({ date, runUrl, verdict: v, check, seen, deltaSeen = se
   const problems = v.problems ?? full.problems;
 
   const inWindow = prev && prev.windowFrom === v.windowFrom;
-  const sig = (r) => JSON.stringify([r?.status, r?.worstFraction, r?.pageShapeChanged, r?.drifted]);
+  // contentDrift too: two content-only drifts both score 0% with no page, and are the same only if
+  // the same fields changed (tools/lib/golden-content.mjs).
+  const sig = (r) => JSON.stringify([r?.status, r?.worstFraction, r?.pageShapeChanged, r?.drifted, r?.contentDrift ?? []]);
   const carried = [];
   const uncertain = [];
   const delta = [];

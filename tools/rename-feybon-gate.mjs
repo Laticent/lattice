@@ -36,7 +36,12 @@ export const BLOCKING = false;
 export const EXTRA_ALLOW_FILES = [];
 
 /** The old name in file contents: the word in any case or compound, and the short prefix after a non-letter. */
-export const OLD_NAME = [/l[a]ttice/gi, /(?:(?<![A-Za-z])|(?<=\\[A-Za-z]))l[a]tt?(?:-|&#x2d;)/gi, /__l[a]t(?=[A-Z])/g];
+export const OLD_NAME = [
+  /l[a]ttice/gi,
+  /(?:(?<![A-Za-z])|(?<=\\[A-Za-z]))l[a]tt?(?:-|&#x2d;)/gi,
+  /__l[a]t(?=[A-Z])/g,
+  /l[a]tti(?=…|\.\.\.)/gi, // the name cut short, as a truncated label prints it
+];
 
 /** Check 3: npx with the bare command, which would fetch whatever package holds that unscoped name. */
 export const BARE_NPX = /(?:\b|(?<=\\[a-z]))npx\s+(?:feybon|fey)(?![\w@/.-])/;
@@ -128,7 +133,8 @@ export function gate(root, { noIgnore = false, map = loadMap(MAP_PATH) } = {}) {
       });
     }
   }
-  const oldPaths = paths.filter((f) => /l[a]ttice/i.test(f) && !extra.has(f));
+  // A path holds the old name or one of its short prefixes (`followups.d/…-l[a]tt-npx-alias.md`).
+  const oldPaths = paths.filter((f) => OLD_NAME.some((re) => new RegExp(re.source, re.flags.replace('g', '')).test(f)) && !extra.has(f));
   return { claims, oldNames, oldPaths, bareNpx };
 }
 

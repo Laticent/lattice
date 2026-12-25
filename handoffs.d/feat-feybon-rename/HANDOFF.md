@@ -9,24 +9,25 @@ tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-25T06:50:42Z
+updated: 2026-12-25T08:09:40Z
 budget: 5 agent runs (Opus) used of 6, checker + scout + trio
-goal: 0 old-name lines outside the allowlist on PR 1
+goal: 0 old-name lines outside the allowlist on PR 1 (S7 next)
 waits_on: none
 unblocks: wave-1 slices S1-S6; npm release
 ---
 
 ## Where it stands
-Steps 1-5 done: codemod + map, report-only gate, brand constant, old fence rule deleted, 716 baseline PDFs (manifest sha256 ddd211bd) and the OCR list. The trio's fixes (4d342103) and the desk's D5-D8 (b8826279: double-t prefix, camelCase globals, npx scoped, reasoned allowlist, one branch command) are in. origin/main merged at 3c1883e0.
+S0 is done: the mechanical commit e940d511, reported to the desk at 91cef3bf, and wave 1 (S1-S6) branches from it. Main's #4535 is merged in (81f0a530). `npm test` is green. In the docs suite, 5 lesson-voice tests are red on purpose: their clips await the owner's spend decision. Since then, slice fixes to the codemod, map and gate land here.
 
 ## Open questions
-- None for the owner. The apply waits for the desk's word that #4524 has merged.
+- The owner, through the command center: record the 7 tour-voice clips (OpenRouter spend)? If yes, S7 records them, `--limit 1` first.
+- The desk: LFM/LPM/LTT acronyms, now expanded with the new name (keep the letters, or rename the specs).
 
 ## Next steps, in order
-1. **P1 · merge main after #4524**, then the whole-tree apply (`--apply`)
-2. **P2 · regenerate in the same commit**: role-card stamps, icon font, coverage, biome import order, every deterministic `*.generated.*`, the html-player golden, consent and lens digests
-3. **P3 · build, lint, `npm test` green**; second apply changes 0 bytes
-4. **P4 · push, checkpoint, send the desk `S0 done <sha>`**; sign with `FEYBON_ACTOR="$FEYBON_ACTOR"` after the apply
+1. **Land each slice's map, allowlist or gate fix** as it comes; tell the desk when one touches a slice's files
+2. **S7 · merge the slices** in order S1, S3b, S2, S3a, S4, S5a, S5b, S6; keep this HANDOFF (`--ours`) on each merge; fold each slice's `since-*.md` note here and delete it (S4 and S6 add one)
+3. **S7 · regenerate and prove**: lockfiles, `*.generated.*`, fonts, re-render against the 3895f381 baseline, the 5 hand-committed PDFs (qpdf + grep, 0 old-name bytes), `builtin-finishes.generated.js`, `docs/public/og/feybon.png` (`node tools/make-og-card.js`), retakes of `examples/media/studio-craft.png` and `examples/media/getting-started/keys-dialog.jpg` (the old Studio brand), the gate blocking, the major changeset; send the desk "ready for workflows"
+4. Sign with `FEYBON_ACTOR`, set from the former name's actor variable (D4)
 
 ## Gotchas met
 - Session start: `build-ui-kit.mjs` SIGBUS from a half-installed `docs/node_modules`; `cd docs && npm ci` fixes it (engineering/gotchas/docs-site.md).
