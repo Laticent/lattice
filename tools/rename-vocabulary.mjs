@@ -223,58 +223,57 @@ export function census(root, map, { only, scope = {} } = {}) {
   for (const rule of map.rules) {
     if (only && rule.id !== only) continue;
     const entry = { id: rule.id, slice: rule.slice, kind: rule.kind, retired: !!rule.retired, hits: 0, files: 0, byTop: {}, distinct: {}, list: [], kept: [], quoted: 0, allowed: 0 };
-    if (rule.kind === 'path-pattern') {
-      for (const [from, to] of patternMoves(root, rule, scope)) {
-        entry.hits++;
-        entry.files++;
-        entry.byTop[topOf(from)] = (entry.byTop[topOf(from)] ?? 0) + 1;
-        if (only) entry.list.push(`${from} -> ${to}`);
-      }
-      report.push(entry);
-      continue;
-    }
-    if (rule.kind === 'path') {
-      for (const [from] of rule.moves) {
-        const n = from.endsWith('/') ? listAll(root, from).length : fs.existsSync(path.join(root, from)) ? 1 : 0;
-        entry.hits += n;
-        entry.files += n;
-        if (n) entry.byTop[topOf(from)] = (entry.byTop[topOf(from)] ?? 0) + n;
-      }
-      report.push(entry);
-      continue;
-    }
-    for (const file of files) {
-      if (!ruleApplies(rule, file)) continue;
-      const { re } = compile(rule, sets, file);
-      const src = fs.readFileSync(path.join(root, file), 'utf8');
-      const spans = allowedSpans(src, map);
-      let n = 0;
-      for (const m of src.matchAll(re)) {
-        if (inSpans(spans, m.index, m.index + m[0].length)) {
-          entry.allowed++;
-          continue;
-        }
-        if (quotedAt(src, m.index, file, map)) {
-          entry.quoted++;
-          continue;
-        }
-        if (keptAt(src, m.index, marker)) {
-          entry.kept.push(`${file}:${src.slice(0, m.index).split('\n').length}`);
-          continue;
-        }
-        n++;
-        if (rule.distinct) entry.distinct[m[0]] = (entry.distinct[m[0]] ?? 0) + 1;
-        if (only) entry.list.push(`${file}:${src.slice(0, m.index).split('\n').length}: ${m[0].trim()}`);
-      }
-      if (n) {
-        entry.hits += n;
-        entry.files++;
-        entry.byTop[topOf(file)] = (entry.byTop[topOf(file)] ?? 0) + n;
-      }
-    }
+    if (rule.kind === 'path-pattern') censusPatternMoves(entry, root, rule, scope, only);
+    else if (rule.kind === 'path') censusPathMoves(entry, root, rule);
+    else for (const file of files) if (ruleApplies(rule, file)) censusFile(entry, { root, map, sets, marker, rule, file, only });
     report.push(entry);
   }
   return report;
+}
+
+/** Count one file's matches of a text rule into `entry`: allowed, quoted and kept matches apart from the hits. */
+function censusFile(entry, { root, map, sets, marker, rule, file, only }) {
+  const { re } = compile(rule, sets, file);
+  const src = fs.readFileSync(path.join(root, file), 'utf8');
+  const spans = allowedSpans(src, map);
+  const lineOf = (i) => src.slice(0, i).split('\n').length;
+  let n = 0;
+  for (const m of src.matchAll(re)) {
+    if (inSpans(spans, m.index, m.index + m[0].length)) entry.allowed++;
+    else if (quotedAt(src, m.index, file, map)) entry.quoted++;
+    else if (keptAt(src, m.index, marker)) entry.kept.push(`${file}:${lineOf(m.index)}`);
+    else {
+      n++;
+      if (rule.distinct) entry.distinct[m[0]] = (entry.distinct[m[0]] ?? 0) + 1;
+      if (only) entry.list.push(`${file}:${lineOf(m.index)}: ${m[0].trim()}`);
+    }
+  }
+  if (n) addHits(entry, file, n);
+}
+
+/** Count a `path-pattern` rule's moves into `entry`. */
+function censusPatternMoves(entry, root, rule, scope, only) {
+  for (const [from, to] of patternMoves(root, rule, scope)) {
+    addHits(entry, from, 1);
+    if (only) entry.list.push(`${from} -> ${to}`);
+  }
+}
+
+/** Count a `path` rule's moves into `entry`: a folder counts each file under it. */
+function censusPathMoves(entry, root, rule) {
+  for (const [from] of rule.moves) {
+    const n = from.endsWith('/') ? listAll(root, from).length : fs.existsSync(path.join(root, from)) ? 1 : 0;
+    entry.hits += n;
+    entry.files += n;
+    if (n) entry.byTop[topOf(from)] = (entry.byTop[topOf(from)] ?? 0) + n;
+  }
+}
+
+/** `n` hits in one file (or one moved path). */
+function addHits(entry, file, n) {
+  entry.hits += n;
+  entry.files++;
+  entry.byTop[topOf(file)] = (entry.byTop[topOf(file)] ?? 0) + n;
 }
 
 function listAll(root, prefix) {
@@ -411,11 +410,31 @@ function printReport(report) {
 }
 
 /** The command line. Another rename passes its own map and name (tools/rename-feybon.mjs). */
+/** The value after `flag` in `argv`, or undefined. */
+export function flagValue(argv, flag) {
+  const i = argv.indexOf(flag);
+  return i === -1 ? undefined : argv[i + 1];
+}
+
+/** `--check`: report what a retired rule still matches, the kept and quoted lines, and finish-name collisions. */
+function checkRetired(root, map, scope, name) {
+  const report = census(root, map, { scope });
+  const left = report.filter((e) => e.retired && e.hits > 0);
+  // A kept line is visible, never silent: every --check names each line the KEEP marker holds back.
+  for (const e of report.filter((r) => r.retired && r.kept.length)) {
+    console.log(`kept: ${e.id} (${e.slice}) ${e.kept.length} line(s) marked "${KEEP}": ${e.kept.join(', ')}`);
+  }
+  const quoted = report.filter((r) => r.retired && r.quoted);
+  if (quoted.length) console.log(`kept as quotes (map quotesKept): ${quoted.map((e) => `${e.id} ${e.quoted}`).join(', ')}`);
+  for (const e of left) console.log(`retired: ${e.id} (${e.slice}) still matches ${e.hits} times in ${e.files} files`);
+  const clash = finishNameCollisions(root, map);
+  for (const finish of clash) console.log(`collision: lib/finishes/${finish}/ is named for a finish strength or mask word`);
+  if (!left.length && !clash.length) console.log(`${name}: no retired word left`);
+  return left.length || clash.length ? 1 : 0;
+}
+
 export function main(argv, { mapPath, name = 'rename-vocabulary' } = {}) {
-  const arg = (flag) => {
-    const i = argv.indexOf(flag);
-    return i === -1 ? undefined : argv[i + 1];
-  };
+  const arg = (flag) => flagValue(argv, flag);
   const root = path.resolve(arg('--root') ?? path.join(HERE, '..'));
   const map = loadMap(mapPath);
   const scope = {};
@@ -429,21 +448,7 @@ export function main(argv, { mapPath, name = 'rename-vocabulary' } = {}) {
     console.log(`changed ${apply(root, map, { slice: arg('--slice'), scope })} files or paths`);
     return 0;
   }
-  if (argv.includes('--check')) {
-    const report = census(root, map, { scope });
-    const left = report.filter((e) => e.retired && e.hits > 0);
-    // A kept line is visible, never silent: every --check names each line the KEEP marker holds back.
-    for (const e of report.filter((r) => r.retired && r.kept.length)) {
-      console.log(`kept: ${e.id} (${e.slice}) ${e.kept.length} line(s) marked "${KEEP}": ${e.kept.join(', ')}`);
-    }
-    const quoted = report.filter((r) => r.retired && r.quoted);
-    if (quoted.length) console.log(`kept as quotes (map quotesKept): ${quoted.map((e) => `${e.id} ${e.quoted}`).join(', ')}`);
-    for (const e of left) console.log(`retired: ${e.id} (${e.slice}) still matches ${e.hits} times in ${e.files} files`);
-    const clash = finishNameCollisions(root, map);
-    for (const finish of clash) console.log(`collision: lib/finishes/${finish}/ is named for a finish strength or mask word`);
-    if (!left.length && !clash.length) console.log(`${name}: no retired word left`);
-    return left.length || clash.length ? 1 : 0;
-  }
+  if (argv.includes('--check')) return checkRetired(root, map, scope, name);
   const only = arg('--list');
   const report = census(root, map, { only, scope });
   if (only) console.log(report[0]?.list.join('\n') ?? `no rule ${only}`);

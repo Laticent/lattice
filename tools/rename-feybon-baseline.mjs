@@ -21,6 +21,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runAsScript } from '../lib/cli/run-as-script.mjs';
 import { galleryDecks, goldenForGallery, renderDeck, renderGallery, THEMES } from './lib/golden-render.mjs';
 import { deckGoldenPdfs } from './lib/golden-set.mjs';
 
@@ -83,6 +84,4 @@ function main(argv) {
   return failed ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  process.exitCode = main(process.argv.slice(2));
-}
+if (runAsScript(import.meta.url)) process.exitCode = main(process.argv.slice(2));

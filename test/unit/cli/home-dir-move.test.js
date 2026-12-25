@@ -143,15 +143,8 @@ test('Tab completion reads the store through readHome, so it offers what the old
 
 test('no file in lib/ or the CLI entry builds the home path itself, so no reader can skip the move', () => {
   const root = path.join(__dirname, '../../..');
-  const files = [path.join(root, 'feybon.js')];
-  const walk = (d) => {
-    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (/\.(c|m)?js$/.test(e.name)) files.push(p);
-    }
-  };
-  walk(path.join(root, 'lib'));
+  const lib = path.join(root, 'lib');
+  const files = [path.join(root, 'feybon.js'), ...fs.readdirSync(lib, { recursive: true }).filter((f) => /\.(c|m)?js$/.test(f)).map((f) => path.join(lib, f))];
   const own = [];
   for (const f of files) {
     if (f.endsWith(path.join('lib', 'packages', 'home-dir.js'))) continue;

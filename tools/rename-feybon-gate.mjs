@@ -20,8 +20,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runAsScript } from '../lib/cli/run-as-script.mjs';
 import { MAP_PATH } from './rename-feybon.mjs';
-import { allowedSpans, isTextFile, listFiles, loadMap, trackedFiles } from './rename-vocabulary.mjs';
+import { allowedSpans, flagValue, isTextFile, listFiles, loadMap, trackedFiles } from './rename-vocabulary.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -136,11 +137,7 @@ export function gate(root, { noIgnore = false, map = loadMap(MAP_PATH) } = {}) {
 }
 
 export function main(argv) {
-  const arg = (flag) => {
-    const i = argv.indexOf(flag);
-    return i === -1 ? undefined : argv[i + 1];
-  };
-  const root = path.resolve(arg('--root') ?? path.join(HERE, '..'));
+  const root = path.resolve(flagValue(argv, '--root') ?? path.join(HERE, '..'));
   const { claims, oldNames, oldPaths, bareNpx } = gate(root, { noIgnore: argv.includes('--no-ignore') });
   if (claims.length) {
     console.error(`brand gate: Laticent is the company; the desktop app has its own name (engineering/decisions/2026-12-06-brand-names.md). Fix these lines:\n${claims.join('\n')}`);
@@ -159,6 +156,4 @@ export function main(argv) {
   return claims.length || bareNpx.length || total ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  process.exitCode = main(process.argv.slice(2));
-}
+if (runAsScript(import.meta.url)) process.exitCode = main(process.argv.slice(2));
