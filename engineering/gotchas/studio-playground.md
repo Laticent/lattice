@@ -566,7 +566,7 @@ never turn "passed in headless" into "works on iOS."
 
 ## Playground renders broken in mobile Safari/WebKit (counters "00", chart text overlaps, marks drop)
 
-- **Symptom:** On the live docs playground (`/feybon/playground/`) in mobile
+- **Symptom:** On the live docs playground (`/playground/` under the project-page base) in mobile
   Safari / iOS / any WebKit browser: numbered layouts (`list principles`,
   `list takeaway numbered`) show `00` for every counter instead of `01 02 03…`; charts
   (`state-chart` etc.) render with giant labels overlapping each other; SVG

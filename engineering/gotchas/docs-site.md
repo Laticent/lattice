@@ -379,7 +379,7 @@ owe nothing here. See
 - **Mitigation:** Install docs deps once, then invoke the binary directly:
   `cd docs && ./node_modules/.bin/astro dev --host 127.0.0.1 --port 4321`
   (run `npm run sync:portal && npm run sync:playground` first if you need
-  fresh portal/playground assets). Pages serve under the `/feybon` base.
+  fresh portal/playground assets). Pages serve under the project-page base (the repository's name).
 - **Triggered by:** Starting the docs site for a preview/screenshot.
 - **Removable when:** docs becomes a real workspace AND the script PATH
   resolves — until then, the direct-bin invocation is the reliable path.

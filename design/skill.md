@@ -66,7 +66,7 @@ npx @laticent/feybon examples/gallery-jargon.md output.pdf cuoio
 npx @laticent/feybon -o output.pdf -p cuoio examples/gallery-jargon.md
 # named flags: -o/--output, -p/--palette, -c/--css, -q/--quiet (positional still works)
 ```
-Always name the scope: the unscoped `feybon` package on npm is an unrelated project.
+Always name the scope: the unscoped `feybon` name on npm is not ours.
 
 Palette resolution precedence: CLI flag > positional palette > `FEYBON_PALETTE` env > deck front matter `palette:` > default `cuoio`. Run `npx @laticent/feybon --help` for the full reference. Exit codes: `0` success, `1` usage/file/render error.
 

@@ -32,7 +32,7 @@ finish:
   lines) — with **identical layer counts**.
 - Is **palette-blind**: every color is `color-mix()` of `var(--accent)` /
   `var(--fin-canvas)` / `var(--text-heading)`. A palette swap or `dark` recolors it automatically.
-- Has a **point of view** — a signature layer type (a mesh, a feybon, a pinstripe,
+- Has a **point of view** — a signature layer type (a mesh, a trellis, a pinstripe,
   a frame) — not just "a gradient wash of the accent the palette already paints."
 
 Bad looks like: a loud accent cloud that fights the text; a full-bleed fade that
@@ -219,7 +219,7 @@ with `<!-- @meta{class=no-finish} -->`.
 
 - `atrium`: a faint corner glow + a fine dissolving grid + a left margin rule — you
   barely notice it, which is the point.
-- A finish with a **signature layer** — `loom`'s woven ±45° feybon, `savile`'s
+- A finish with a **signature layer** — `loom`'s woven ±45° trellis, `savile`'s
   tailored pinstripe, `gallery`'s museum keyline frame — so it has identity beyond
   "accent wash."
 - Every full-bleed layer opaque-mirrored; the PDF looks identical to the screen,

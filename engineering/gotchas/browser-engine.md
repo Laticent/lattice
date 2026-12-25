@@ -113,7 +113,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   When pattern fills are involved, use a tile size that's a power of
   2 (or at least an integer that divides evenly into the slide
   dimensions) so the tile origin always lands on integer pixels. See
-  the rhombic-cell pattern at `--feybon-pattern` (`80×80` SVG).
+  the rhombic-cell pattern (an `80×80` SVG tile).
 - **Triggered by:** Layouts with sub-pixel `calc()` results, especially
   those with background patterns or hairline rules.
 - **Removable when:** Never reliably — keep sizes integer-friendly.

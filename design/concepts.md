@@ -2,7 +2,7 @@
 
 **Purpose · Layout · Content · Theme, and the Frame / Cell / Tile a layout
 resolves into.** This is the top-of-stack map: it names *every* concept Feybon
-ships, on *both* levels, and the relationships between them — the feybon they
+ships, on *both* levels, and the relationships between them — the graph they
 form. Read it first; then drop into the canonical doc that owns each piece in
 depth.
 
@@ -30,7 +30,7 @@ Frame produces, and it *receives* the Theme.
 
 ---
 
-## 2. The feybon
+## 2. The concept graph
 
 ```mermaid
 graph TD
@@ -195,7 +195,7 @@ explicit.
 
 ---
 
-## 8. What the feybon answers
+## 8. What the graph answers
 
 Because the concepts and their edges are cataloged, an author or agent can
 *navigate* the model instead of scrolling a gallery:
@@ -229,4 +229,4 @@ lives in `engineering/architecture.md` (*The concept model in code*).
   + typed edges), generated from `lib/concepts/concepts.json` and drift-gated
   against the catalogs below.
 - `dist/docs/layouts.json`, `dist/docs/forms.json` — the machine catalogs the
-  feybon is navigated through.
+  graph is navigated through.
