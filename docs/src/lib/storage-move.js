@@ -41,7 +41,7 @@ export const MOVED_KEY = 'feybon-storage-moved';
 export const PENDING_KEY = 'feybon-storage-move-pending';
 /** Per tab session (sessionStorage): set when this session has stopped its page for the move once. */
 export const TRIED_KEY = 'feybon-storage-move-tried';
-/** Set once the Studio has fixed this device's vault decks and backup (components/studio/rename-move.ts). */
+/** Set once the Studio has re-tagged this device's undo backup (components/studio/rename-move.ts). */
 export const RENAME_PASS_KEY = 'feybon-rename-pass-done';
 
 /**

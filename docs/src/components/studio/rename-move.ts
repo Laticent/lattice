@@ -7,8 +7,8 @@
 //   1. THE DECKS. A deck's version line moved from the `lfm:` key to `ffm:` (storage-move.js `fixVersionKey`: the
 //      default value's line is deleted, any other renamed). Each vault deck is fixed as an outside change through the
 //      deck engine (deck-shelf-io `fixVaultDeck`), so its history stays whole, an open editor takes it as one undo
-//      step, and Drive gets it as an ordinary synced edit. Once per device (`RENAME_PASS_KEY`), after the deck move. The
-//      head move already fixed decks kept in localStorage.
+//      step, and Drive gets it as an ordinary synced edit. At every start, after the deck move, so a deck pulled from
+//      Drive later is fixed too. The head move already fixed decks kept in localStorage.
 //   2. THE LIBRARY'S DECK FILES. A project file kept in the Library (library-deck-ref.ts) carries the old format tag
 //      and extension, which the reader refuses. Each is rewritten: its manifest tag, its deck's version line and its
 //      name. On every Library open, beside `migrateLegacyRefDocs`, so a restored backup's files are caught too.
@@ -91,32 +91,34 @@ export async function retagBackup(): Promise<boolean> {
 
 /**
  * Fix every vault deck's version line (decks in localStorage were fixed by the head move, before any app code ran:
- * their editor saves whole texts, with no merge, so a later fix would be overwritten). True when every deck is done; a
- * deck with an unsaved edit is left for the next start.
+ * their editor saves whole texts, with no merge, so a later fix would be overwritten). Only decks whose text still has
+ * the old key are queued, so a start with nothing to fix costs one string scan per deck. A deck with an unsaved edit is
+ * left for the next start.
  */
-async function fixDecks(): Promise<boolean> {
+async function fixDecks(): Promise<void> {
 	const store = await import('./studio-store');
 	await store.decksReady();
-	if (store.deckDirection() !== 'vault') return true;
+	if (store.deckDirection() !== 'vault') return;
 	const io = await import('./deck-shelf-io');
-	let done = true;
-	for (const { id } of io.vaultDecks()) if ((await io.fixVaultDeck(id, fixVersionKey)) === 'busy') done = false;
-	return done;
+	for (const { id, text } of io.vaultDecks()) if (text != null && fixVersionKey(text) !== text) await io.fixVaultDeck(id, fixVersionKey);
 }
 
-/** The deck pass and the backup re-tag, once per device. Called from deck-vault-move `settleStorage`, after the deck move. */
+/**
+ * Called from deck-vault-move `settleStorage`, after the deck move. The deck pass runs at EVERY start, not once: a deck
+ * this device pulls from Drive after its first start (a new phone joining the owner's Drive) arrives with the old key,
+ * and is fixed at the next start here, whichever device wrote it. The backup re-tag runs once (`RENAME_PASS_KEY`).
+ */
 export async function settleRenameMove(): Promise<void> {
+	await fixDecks();
 	try {
 		if (localStorage.getItem(RENAME_PASS_KEY) === '1') return;
 	} catch {
 		return;
 	}
-	const done = await fixDecks();
 	await retagBackup();
-	if (!done) return;
 	try {
 		localStorage.setItem(RENAME_PASS_KEY, '1');
 	} catch {
-		/* the pass runs again next start; it is idempotent */
+		/* the re-tag runs again next start; it is idempotent */
 	}
 }

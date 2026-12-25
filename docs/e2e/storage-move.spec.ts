@@ -214,12 +214,13 @@ async function oldProjectBytes(): Promise<number[]> {
 	return [...(await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }))];
 }
 
-/** The Studio's data turned back into the old names (test 1's seed), with the rename pass's marker cleared first. */
+/** The Studio's data turned back into the old names (test 1's seed). The rename pass's marker stays: its deck pass runs
+ *  at every start, so a deck that arrives after the first one (a Drive pull) is fixed too. */
 async function reverseMove(page: import('@playwright/test').Page): Promise<void> {
 	await page.goto('/robots.txt');
 	await page.evaluate((keys) => {
 		for (const k of keys) localStorage.removeItem(k);
-	}, [MOVED_KEY, PENDING_KEY, RENAME_PASS_KEY]);
+	}, [MOVED_KEY, PENDING_KEY]);
 	await page.evaluate(`(${moveSavedData})(window, ${JSON.stringify(REVERSE)})`);
 }
 
@@ -465,6 +466,8 @@ const suite = (project: string) => () => {
 		await openVaultStudio(page);
 		const a = await oldKeyDeck(page, 'Default version', 'lfm: 1.0');
 		const b = await oldKeyDeck(page, 'Pinned version', 'lfm: 2.0');
+		// The first start already ran the pass (it found nothing): these decks came after it, as a Drive pull's would.
+		expect(await page.evaluate((k) => localStorage.getItem(k), RENAME_PASS_KEY)).toBe('1');
 		await reverseMove(page);
 		// A project file the Library kept before the rename, in the Library's database under its old name.
 		await page.evaluate(
