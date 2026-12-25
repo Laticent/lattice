@@ -139,9 +139,9 @@ Pages viewed: light p01-p15 (+dark p11); right-edge region crops of p05 and p09
   **BUG 1 (p05, spec variant) — CONFIRM, mechanism clarified:** The right column
   mono keys (`FEYBON_THEME`, `FEYBON_CACHE`, `FEYBON_TRACE`) overflow the slide
   right edge. At the region crop, the last characters render as garbled/corrupted
-  glyphs (each key's last characters mangled) — this is not simple
-  clipping but character-level glyph corruption at the slide boundary (adjacent
-  character bitmaps overprint at the pixel boundary). Root cause confirmed in CSS
+  glyphs (the end of each key is mangled) — this is not simple clipping but
+  character-level glyph corruption at the slide boundary (adjacent character
+  bitmaps overprint at the pixel boundary). Root cause confirmed in CSS
   L218: `grid-template-columns:3.4375cqi 20.3125cqi 1fr auto` — the `auto` 4th
   column expands unconstrained.  The maker's root cause is correct; `minmax(0,
   <bound>)` is the fix.

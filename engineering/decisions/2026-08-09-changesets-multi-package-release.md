@@ -27,7 +27,7 @@ declares **npm workspaces**, and every one of them is shaped to publish:
 | `@laticent/vetrina` | 0.1.0 | **no** | same, plus a `react >=18` peer |
 
 None is `private`. **None has ever been published** — npm returned *Not found*
-for the engine package under its `@workwel` scope, the name at the time.
+for the engine package under its then-current `@workwel` scope.
 
 Two consequences follow immediately:
 

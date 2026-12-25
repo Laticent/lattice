@@ -24,8 +24,8 @@ companion:
 | **Feybon Studio Desktop** | The desktop app: Feybon Studio in a Tauri window, to be built in this repo under `desktop/` (on #2354). |
 | **Laticent** | The company. It publishes Feybon. |
 
-The product's name is also the engine's name in code and engineering docs
-(`feybon.css`, `lib/engine`, the `feybon` command). Whether public text names the engine,
+The product's name is also the engine's name in code and engineering docs (`feybon.css`, the
+engine in `lib/engine`, the `feybon` command). Whether public text names the engine,
 and how, is open (§4).
 
 ## 2 · Why this note exists
@@ -66,9 +66,9 @@ unaffected.
 - **"Feybon by Laticent".** The owner is considering it as a way to name the company beside
   the product. Not decided.
 - **Search.** An HR platform that shares the product's former name, at that name's `.com`, wins
-  searches for it. Every name a search engine reads on lattice.style gives the short name, not the
-  full product name: the site title, the `og:site_name`, the schema.org `WebSite` name, the home
-  page title and the web app's short name.
+  searches for that name. Every name a search engine reads on lattice.style gives that former name
+  alone, not the full product name: the site title, the `og:site_name`, the schema.org `WebSite`
+  name, the home page title and the web app's manifest `short_name`.
   The owner wants this worked through with care, starting from the home page messaging, so
   people find Feybon when they look for it. Markdown is not the focus. That work builds
   on this note, and nothing in it ships without the owner's sign-off.

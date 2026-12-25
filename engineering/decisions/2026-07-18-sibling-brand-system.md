@@ -3,7 +3,7 @@ status: shipped
 summary: >
   A shared BRAND SYSTEM for the spin-off sibling libraries (Vetrina, Cadenza, Lente, Suono, Anima),
   locked against the FEYBON mark as the quality bar. Each library gets its own SVG mark + Fraunces
-  lockup that (1) shares the feybon family DNA — a 128 viewBox, precise geometry, a ringed center
+  lockup that (1) shares the Feybon family DNA — a 128 viewBox, precise geometry, a ringed center
   "hub" node with a pale halo, rounded caps, ONE palette, dark-mode-aware via an inline
   `@media(prefers-color-scheme)` swap, and the Fraunces wordmark — and (2) tells that library's OWN
   relevant story through the mark's metaphor. SUONO is the first one built to the bar and is the
@@ -30,8 +30,8 @@ on it in the fan-out. Anima staged (WIP).
 
 `docs/public/feybon-mark.svg` is a **crystal structure**: a 45°-rotated bond grid with jewel-tone
 "atom" nodes, each ringed by a pale halo, a larger **ringed center node**, on the palette's categorical
-palette, dark-mode-aware via an inline `<style>` `@media` swap. It is a *literal name → precise
-geometry* mark (literal for the product's former name): calm, exact, and meaningful. That is the bar.
+palette, dark-mode-aware via an inline `<style>` `@media` swap. It draws the product's former
+name literally, as precise geometry: calm, exact, and meaningful. That is the bar.
 The system also ships a **min** variant (fewer, chunkier elements for favicon scale —
 `feybon-mark-min.svg`) and a **lockup** (mark + a Fraunces serif wordmark — `feybon-lockup.svg`).
 
@@ -41,7 +41,7 @@ Every sibling mark MUST share the family DNA, so the five read as one house:
 
 - **Canvas:** `viewBox="0 0 128 128"`, `fill="none"`.
 - **The hub:** a filled center **node** with a **pale halo** (the paper color) behind it and a faint
-  concentric **inner ring** — the direct echo of feybon's ringed center atom. This is the single
+  concentric **inner ring** — the direct echo of the Feybon mark's ringed center atom. This is the single
   strongest family tie; every sibling keeps it.
 - **Geometry:** precise, computed coordinates; `stroke-linecap="round"`; restraint over decoration.
 - **One palette, dark-mode-aware:** an inline `<style>` with an `@media(prefers-color-scheme:dark)`
@@ -68,7 +68,7 @@ encodes exactly that:
 - **the centered gap at the base** = the **tuned breath** between phrases;
 - **the opacity falloff** from crown into the gap = amplitude fading to silence (the family's
   "halo depth", expressed as tonal gradient);
-- **the ringed hub** = the **owned WebAudio clock**, and the family tie to feybon's center atom.
+- **the ringed hub** = the **owned WebAudio clock**, and the family tie to the Feybon mark's center atom.
 
 **Locked palette** (one system with the `/suono` demo page):
 
