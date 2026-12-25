@@ -8,20 +8,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { DeckVault, PROMOTE_MS } from '../../components/studio/deck-vault';
 import { DRIVE_FILE_SCOPE } from '../drive-auth/protocol';
 import { TokenCore } from '../drive-auth/token-core';
+import { OLD_NAME } from '../storage-move.js';
 import { type FakeDrive, fakeDrive } from '../vault/fake-drive.test-helper';
 import { openMemoryVault } from '../vault/memory';
 import type { VaultHandle } from '../vault/types';
 import { BACKOFF_CAP_MS, backoffMs, seeded } from './drive-api';
 import { ACTIVE_WINDOW_MS, COMPACT_AT, FORMAT, LEASE_PROP, type LibraryHooks, POLL_ACTIVE_MS, POLL_IDLE_MS, ROOT_SETTLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
 import { deckEngines, engines, manualClock, run, settle } from './engine.test-helper';
-import { memoryStore } from './store';
+import { memoryStore, type SyncStore } from './store';
 
 type Dev = { name: string; vault: VaultHandle; decks: DeckVault; engine: SyncEngine; core: TokenCore };
 
-async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string; library?: LibraryHooks; visible?: () => boolean } = {}): Promise<Dev> {
+async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string; library?: LibraryHooks; visible?: () => boolean; vault?: VaultHandle; store?: SyncStore } = {}): Promise<Dev> {
 	// Seeded ids (#32): a device's id feeds its Yjs client ids, so a failing seed must replay with the same ones.
 	let n = 0;
-	const vault = await openMemoryVault({ randomId: () => `${name}-${String(++n).padStart(6, '0')}` });
+	const vault = opts.vault ?? (await openMemoryVault({ randomId: () => `${name}-${String(++n).padStart(6, '0')}` }));
 	const visible = opts.visible ?? (() => true);
 	const decks = new DeckVault({ vault, slot: 0, now: clock.now, timers: clock, hidden: () => !visible() });
 	deckEngines.add(decks);
@@ -33,7 +34,7 @@ async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, n
 		vault,
 		call: (p, i) => core.drive(p, i),
 		token: async () => core.status(),
-		store: memoryStore(),
+		store: opts.store ?? memoryStore(),
 		decks: decks.syncHooks(),
 		clock,
 		seed: opts.seed ?? 1,
@@ -1355,3 +1356,77 @@ describe('sync engine: a Library file a photo record still names (the checker on
 	}
 });
 
+describe('sync engine: the one-time move of a Drive folder made before the product rename (#4223, question 7)', () => {
+	const Old = OLD_NAME[0].toUpperCase() + OLD_NAME.slice(1);
+	/** A device synced deck `d`; then the folder is turned back into what a build before the rename made. */
+	async function oldDrive() {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const store = memoryStore();
+		const a = await device(drive, clock, 'a', { store });
+		a.engine.start();
+		await a.decks.save('d', '', lines('Q3 board update'));
+		await a.decks.promoteAll();
+		await run(clock, a);
+		const root = drive.files().find((f) => f.path === 'Feybon');
+		const res = await a.core.drive(`/drive/v3/files/${root?.id}`, {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ name: Old, appProperties: { feybonRoot: null, feybonFormat: null, [`${OLD_NAME}Root`]: '1', [`${OLD_NAME}Format`]: String(FORMAT) } }),
+		});
+		expect(res.ok).toBe(true);
+		drive.web().rename(drive.files().find((f) => f.path === `${Old}/.feybon`)?.id as string, `.${OLD_NAME}`);
+		a.engine.stop();
+		engines.delete(a.engine);
+		// The seed took: the folder, its tags and its hidden records folder all carry the old name.
+		expect(drive.files().filter((f) => f.path === `${Old}/.${OLD_NAME}`)).toHaveLength(1);
+		expect(drive.files().some((f) => f.path.startsWith('Feybon'))).toBe(false);
+		return { drive, clock, store, a, rootId: root?.id as string };
+	}
+	const moved = (drive: FakeDrive, rootId: string) => {
+		const roots = drive.files().filter((f) => !f.trashed && f.parents.length && f.mimeType === 'application/vnd.google-apps.folder' && (f.appProperties.feybonRoot || f.appProperties[`${OLD_NAME}Root`]));
+		expect(roots.map((f) => [f.id, f.path, f.appProperties])).toEqual([[rootId, 'Feybon', { feybonRoot: '1', feybonFormat: String(FORMAT) }]]);
+		expect(drive.files().some((f) => f.path === 'Feybon/.feybon')).toBe(true);
+		expect(drive.files().filter((f) => !f.trashed && new RegExp(OLD_NAME, 'i').test(f.path))).toEqual([]);
+	};
+
+	it('a new device adopts the old folder in place: one folder, renamed, with every deck', async () => {
+		const { drive, clock, rootId } = await oldDrive();
+		const made = drive.calls.filter((c) => c.method === 'POST').length;
+		const b = await device(drive, clock, 'b');
+		b.engine.start();
+		await run(clock, b);
+		await run(clock, b);
+		moved(drive, rootId);
+		expect(await b.decks.fullText('d')).toBe(lines('Q3 board update'));
+		// Nothing was copied: no folder or file was made for the move.
+		expect(drive.calls.filter((c) => c.method === 'POST').length).toBe(made);
+	});
+
+	it('the device that made the folder finishes the move on its next start, keeping its sync state', async () => {
+		const { drive, clock, store, a, rootId } = await oldDrive();
+		const again = await device(drive, clock, 'a', { store, vault: a.vault });
+		again.engine.start();
+		await run(clock, again);
+		moved(drive, rootId);
+		// It kept its sync state on the renamed folder: still one root (`moved` above), and an edit goes up into it.
+		expect((await store.get(drive.permissionId('me')))?.root).toBe(rootId);
+		await edit(again, 'd', (t) => `${t}revenue up 12%\n`);
+		await clock.advance(PROMOTE_MS + WRITE_DEBOUNCE_MS);
+		await run(clock, again);
+		expect(new TextDecoder().decode(drive.files().find((f) => f.path === 'Feybon/Decks/d.md')?.bytes ?? new Uint8Array())).toBe(lines('Q3 board update', 'revenue up 12%'));
+		expect(drive.files().some((f) => f.path.startsWith('Feybon/.feybon/deleted'))).toBe(false);
+		moved(drive, rootId);
+	});
+
+	it('keeps a root the owner renamed under its own name', async () => {
+		const { drive, clock, rootId } = await oldDrive();
+		drive.web().rename(rootId, 'My decks');
+		const b = await device(drive, clock, 'b');
+		b.engine.start();
+		await run(clock, b);
+		expect(drive.files().find((f) => f.id === rootId)?.path).toBe('My decks');
+		expect(drive.files().find((f) => f.id === rootId)?.appProperties).toEqual({ feybonRoot: '1', feybonFormat: String(FORMAT) });
+		expect(drive.files().some((f) => f.path === 'My decks/.feybon')).toBe(true);
+	});
+});

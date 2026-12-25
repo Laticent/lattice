@@ -22,6 +22,7 @@
  * focus.
  */
 import type { TokenStatus } from '../drive-auth/protocol';
+import { OLD_NAME } from '../storage-move.js';
 import type { Entry, VaultHandle } from '../vault/types';
 import { DriveApi, type DriveCall, type DriveChange, type DriveFile, FOLDER_MIME, FORMAT_PROP, ROOT_PROP, SyncError, seeded } from './drive-api';
 import { byRank, DECK_FILE_RE, DECK_MD_RE, dirOf, HEADS_RE, mergeable, nameOf, PENDING_RE, REVIEW_RE, syncs, TOMB_RE, tombPath, triggers } from './scope';
@@ -142,6 +143,9 @@ export const COMPACT_AT = 32;
  *  costs a second base, never an edit, because compaction is lossless and keeps whatever it cannot confirm. */
 export const LEASE_MS = 10 * 60_000;
 export const LEASE_PROP = 'feybonLease';
+/** The root's tags as builds before the product rename wrote them (the one-time move, `adoptOldRoot`). */
+const OLD_ROOT_PROP = `${OLD_NAME}Root`;
+const OLD_FORMAT_PROP = `${OLD_NAME}Format`;
 /** For this long after a root is chosen, a cycle checks Drive still names it the oldest. */
 export const ROOT_SETTLE_MS = 10 * 60_000;
 /** At most once this often (a search costs 100 units): with S6c's faster cycles, every cycle would be 6 times the cost. */
@@ -198,6 +202,8 @@ export class SyncEngine {
 	private formatChecked = false;
 	/** When a young root was last checked against Drive's oldest (ROOT_CHECK_MS). */
 	private rootCheckedAt = Number.NEGATIVE_INFINITY;
+	/** Whether this engine has looked once for a root still under the old product name (`adoptOldRoot`). */
+	private oldRootChecked = false;
 	/** Decks whose compaction removed nothing, by the update-file count then: tried again once the count changes. */
 	private readonly stuck = new Map<string, number>();
 
@@ -458,6 +464,13 @@ export class SyncEngine {
 
 	/** The `Feybon/` root: the stored one, else the oldest Feybon made, else a new one (§6.3). */
 	private async ensureRoot(state: SyncState): Promise<void> {
+		if (!this.oldRootChecked && state.root) {
+			// A device that synced before the rename keeps its root's id (the one-time move renamed its local state), so
+			// finish that root's move here, once per engine: one read, and nothing more unless it still has the old tags.
+			const known = await this.api.get(state.root).catch(() => null);
+			if (known?.appProperties?.[OLD_ROOT_PROP] === '1') await this.adoptOldRoot(known);
+			this.oldRootChecked = true;
+		}
 		if (state.root && this.clock.now() - (state.rootAt ?? 0) >= ROOT_SETTLE_MS) return;
 		if (state.root) {
 			if (this.clock.now() - this.rootCheckedAt < ROOT_CHECK_MS) return;
@@ -476,6 +489,10 @@ export class SyncEngine {
 		}
 		let root = await this.api.findRoot();
 		if (!root) {
+			const old = await this.api.findRoot(OLD_ROOT_PROP);
+			if (old) root = await this.adoptOldRoot(old);
+		}
+		if (!root) {
 			const made = await this.api.createFolder('Feybon', null, { [ROOT_PROP]: '1', [FORMAT_PROP]: String(FORMAT) });
 			// Two devices connecting at once each make one. Both look again, and both keep the oldest (ties by id), so
 			// they agree; the one that lost moves its empty folder to the trash.
@@ -487,6 +504,23 @@ export class SyncEngine {
 		state.root = root.id;
 		state.rootAt = this.clock.now();
 		state.folders[''] = root.id;
+	}
+
+	/**
+	 * The one-time move of the owner's saved data (#4223, question 7), in Drive: a root an older build made under the
+	 * product's old name becomes this one, in place, with nothing copied. Its hidden records folder takes the new name,
+	 * then the root its new tags (and its new name, unless the owner renamed it). The root goes last, so a move cut off
+	 * halfway is found and finished by the next device that looks. Both steps are idempotent: two devices may run them
+	 * at once. S8 deletes this with the rest of the move.
+	 */
+	private async adoptOldRoot(old: DriveFile): Promise<DriveFile> {
+		const hidden = (await this.api.children(old.id)).find((f) => f.mimeType === FOLDER_MIME && f.name === `.${OLD_NAME}`);
+		if (hidden) await this.api.patch(hidden.id, { name: '.feybon' });
+		const oldCap = OLD_NAME[0].toUpperCase() + OLD_NAME.slice(1);
+		return this.api.patch(old.id, {
+			...(old.name === oldCap ? { name: 'Feybon' } : {}),
+			appProperties: { [ROOT_PROP]: '1', [FORMAT_PROP]: old.appProperties?.[OLD_FORMAT_PROP] ?? '1', [OLD_ROOT_PROP]: null, [OLD_FORMAT_PROP]: null },
+		});
 	}
 
 	/** Mark a root an older Feybon made with this format, before any compaction: a v1 device would send compacted files
