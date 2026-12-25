@@ -5,7 +5,7 @@ the handoff without editing session A's HANDOFF.md (`engineering/decisions/2026-
 §since-<session>.md).
 
 - **Done:** read all 1,348 lines S0 changed in S4's files. Fixed the plain-noun and fact flips
-  (concept graph, trellis, the project-page base, npm's unscoped name), the doubled names
+  (concept map, trellis, the project-page base, npm's unscoped name), the doubled names
   (CLAUDE.md, RELEASE.md), a 13 → 12 count, five diagram columns, and lowercase "feybon" in
   prose that names the engine.
 - **Census:** 0 `short-bare` and 0 `reword` hits in S4's files. Every hit is in
