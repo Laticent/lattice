@@ -7,19 +7,20 @@
 //
 // WHERE IT RUNS. plugins/storage-move.mjs puts it inline in the <head> of every page the site builds, ahead of
 // the app's modules (a few earlier inline scripts only read defaults, and the move replaces whatever they write).
-// Web Storage moves synchronously, there and then. The other three stores are async, so when the page holds old
-// data the script stops the page (`window.stop()`, so the app's modules never run), moves everything under a Web
-// Lock, and reloads. A profile with old data only in the async stores is found by a one-time background scan,
+// Web Storage is copied synchronously, there and then. The other three stores are async, so when the page holds old
+// data the script stops the page (`window.stop()`, so the app's modules never run), says it is moving, moves
+// everything under a Web Lock, and reloads. A profile with old data only in the async stores is found by a one-time background scan,
 // which marks the move pending and reloads into the blocking path.
 //
-// RULES. Copy, then commit: every store is copied whole under its new name before any old name is deleted, so a
-// failure never leaves the app half-moved data. Once: after a move, or a scan that finds nothing, a marker says so
-// and the script does nothing again. Old wins: an IndexedDB database or cache under the new name is replaced by the
-// old one (any new one was written moments before, by a boot that ran ahead of the move); the OPFS vault folder is
-// merged, because its files are named by their hash. If a move fails, the new copies are taken away and the app
-// does not run: a notice tells the owner their data is still where it was, and offers to try again or to continue
-// without it. Bounded: every marker counts only once it reads back, and a tab holds its page for the move at most
-// once a session unless the owner asks to try again, so a refused storage can never hold the site in a reload loop.
+// RULES. Copy, then commit: every key, database, cache and file is copied whole under its new name before any old
+// name is deleted (never a file move: an engine that cannot copy a file on the page fails the move before it
+// changes anything), so a failure never leaves the app half-moved data. Once: after a move, or a scan that finds
+// nothing, a marker says so and the script does nothing again. Old wins: an IndexedDB database or cache under the new
+// name is replaced by the old one (any new one was written moments before, by a boot that ran ahead of the move); the
+// OPFS vault folder is merged, because its files are named by their hash. While old data is pending the app never
+// runs: a move that fails takes its database and cache copies away and asks the owner to try again or to continue
+// without it. Bounded: a failure never reloads on its own, every marker counts only once it reads back, and a tab
+// holds its page for a move at most once a session before it asks, so a refused storage can never loop.
 //
 // THE OLD NAME. OLD_NAME below is the ONE place in the tree that spells it; the rename gate allowlists this file.
 // S8 deletes this file, plugins/storage-move.mjs and e2e/storage-move.spec.ts once the owner confirms the move.
@@ -65,12 +66,14 @@ export function moveSavedData(win, o) {
 	};
 	if (get('localStorage', o.movedKey) !== null) return Promise.resolve();
 
-	// 1. Web Storage, synchronously. Old wins; a full quota frees the old entry first and puts it back on failure.
+	// 1. Web Storage, synchronously: each old key is copied to its new name (old wins) and kept until phase 2. A full
+	// quota moves the key instead (the old entry freed first, and put back if the new one still does not fit).
 	let found = false;
+	/** The old keys phase 2 deletes: [storage, key]. */
+	const oldKeys = [];
 	for (const kind of ['localStorage', 'sessionStorage']) {
-		let s;
 		try {
-			s = win[kind];
+			const s = win[kind];
 			const keys = [];
 			for (let i = 0; i < s.length; i++) keys.push(s.key(i));
 			for (const k of keys) {
@@ -79,16 +82,15 @@ export function moveSavedData(win, o) {
 				const v = s.getItem(k);
 				try {
 					s.setItem(rename(k), v);
+					oldKeys.push([kind, k]);
 				} catch {
 					s.removeItem(k);
 					try {
 						s.setItem(rename(k), v);
 					} catch {
 						s.setItem(k, v);
-						continue;
 					}
 				}
-				s.removeItem(k);
 			}
 		} catch {}
 	}
@@ -196,22 +198,17 @@ export function moveSavedData(win, o) {
 		}
 	};
 	/**
-	 * Puts file `h` into `dst` as `name`, old winning file by file. A copy where the engine writes files on the main
-	 * thread; else a move, which empties the old folder as it goes (a retry still finishes: the folder is merged).
+	 * Copies file `h` into `dst` as `name`, old winning file by file. Never a move: until phase 2 the old folder keeps
+	 * every file. An engine that cannot write a file on the main thread fails the move here, before it changes anything.
 	 */
 	const putFile = async (h, dst, name) => {
+		if (typeof win.FileSystemFileHandle?.prototype?.createWritable !== 'function') throw new Error('this browser cannot copy files on the page');
 		try {
 			await dst.removeEntry(name);
 		} catch {}
-		const f = await dst.getFileHandle(name, { create: true });
-		if (typeof f.createWritable === 'function') {
-			const w = await f.createWritable();
-			await w.write(await h.getFile());
-			await w.close();
-		} else {
-			await dst.removeEntry(name);
-			await h.move(dst, name);
-		}
+		const w = await (await dst.getFileHandle(name, { create: true })).createWritable();
+		await w.write(await h.getFile());
+		await w.close();
 	};
 	const copyEntries = async (src, dst) => {
 		// Listed first: changing a folder while iterating it can skip entries.
@@ -249,6 +246,7 @@ export function moveSavedData(win, o) {
 		// tab blocks completes when that tab lets go; one that fails leaves an orphan no code reads, never a loss.
 		set('localStorage', o.movedKey, '1');
 		set('localStorage', o.pendingKey, null);
+		for (const [kind, k] of oldKeys) set(kind, k, null);
 		for (const n of dbs) idb.deleteDatabase(n);
 		for (const n of cs) await win.caches.delete(n).catch(() => {});
 		for (const n of files) await root.removeEntry(n, { recursive: true }).catch(() => {});
@@ -260,55 +258,73 @@ export function moveSavedData(win, o) {
 		return get(store, k) === '1';
 	};
 
-	/** The move failed: the app does not run on data that has not moved. The owner chooses. */
-	const notice = (e) => {
-		win.console?.error?.('Feybon: the one-time move of saved data failed.', e);
+	/** Draws a message into the stopped page (its parser stopped in the <head>, so there may be no body yet). */
+	let shown = null;
+	const show = (lines, buttons = []) => {
 		const doc = win.document;
 		const body = doc.body ?? doc.documentElement.appendChild(doc.createElement('body'));
+		shown?.remove();
 		const box = doc.createElement('div');
-		box.setAttribute('role', 'alert');
+		box.setAttribute('role', buttons.length ? 'alert' : 'status');
 		box.style.cssText = 'display:flex;flex-direction:column;gap:1rem;max-width:34rem;margin:15vh auto;padding:0 1.5rem;font:1rem/1.5 system-ui,sans-serif';
-		const row = doc.createElement('div');
+		for (const text of lines) box.appendChild(doc.createElement('p')).textContent = text;
+		const row = box.appendChild(doc.createElement('div'));
 		row.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.75rem';
-		const p = (text) => box.appendChild(doc.createElement('p')).appendChild(doc.createTextNode(text));
-		p('Feybon could not move your saved decks and settings to its new name.');
-		p('Nothing is lost: they are still in this browser, under the old name. Try again, or continue without them. If you continue, the Studio opens empty and will not try to move them again.');
-		const button = (text, act) => {
+		const made = buttons.map(([text, act]) => {
 			const b = row.appendChild(doc.createElement('button'));
 			b.type = 'button';
 			b.textContent = text;
 			b.style.cssText = 'font:inherit;padding:0.5rem 1rem';
 			b.addEventListener('click', act);
 			return b;
-		};
-		const retry = button('Try again', () => {
-			set('sessionStorage', o.triedKey, null);
-			win.location.reload();
 		});
-		button('Continue without them', () => {
-			set('localStorage', o.movedKey, '1');
-			set('localStorage', o.pendingKey, null);
-			win.location.reload();
-		});
-		box.appendChild(row);
 		body.appendChild(box);
-		retry.focus();
+		shown = box;
+		made[0]?.focus();
+	};
+	const moving = () => show(['Moving your saved decks and settings to Feybon\'s new name.', 'If this page stays here, close Feybon in your other tabs.']);
+	/** The move failed: the app does not run on data that has not moved. The owner chooses. */
+	const notice = (e) => {
+		if (e) win.console?.error?.('Feybon: the one-time move of saved data failed.', e);
+		show(
+			['Feybon could not move your saved decks and settings to its new name.', 'Nothing is lost: they are still in this browser. Try again, or continue without them. If you continue, the Studio opens without what it could not move and will not try again.'],
+			[
+				['Try again', () => win.location.reload()],
+				[
+					'Continue without them',
+					() => {
+						set('localStorage', o.movedKey, '1');
+						set('localStorage', o.pendingKey, null);
+						win.location.reload();
+					},
+				],
+			],
+		);
 	};
 
 	const pending = found || get('localStorage', o.pendingKey) !== null;
-	if (pending && get('sessionStorage', o.triedKey) === null && mark('localStorage', o.pendingKey) && mark('sessionStorage', o.triedKey)) {
-		// Old data is here: hold the app back until it has moved.
+	if (pending) {
+		// Old data is here: the app does not run until it has moved.
 		try {
 			win.stop();
 		} catch {}
+		// A boot that already held its page this session and still finds the move pending (its "moved" marker did not
+		// stick) asks the owner rather than reload again.
+		if (get('sessionStorage', o.triedKey) !== null || !mark('localStorage', o.pendingKey) || !mark('sessionStorage', o.triedKey)) {
+			notice(null);
+			return Promise.resolve();
+		}
+		moving();
 		return locked(moveAll).then(
 			() => {
 				if (reload) win.location.reload();
 			},
-			(e) => notice(e),
+			(e) => {
+				set('sessionStorage', o.triedKey, null); // a failure never reloads, so Try again may hold the page again
+				notice(e);
+			},
 		);
 	}
-	if (pending) return Promise.resolve();
 	// No old Web Storage: look once for old data in the async stores, without holding the page up.
 	return (async () => {
 		try {

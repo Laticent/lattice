@@ -32,11 +32,12 @@ const REVERSE = { oldName: NEW, newName: OLD, movedKey: 'reverse-moved', pending
 
 /**
  * Settled: the move is marked done, and the page showing is one that ran to its end. The page the move stopped
- * also reads `readyState === 'complete'`, but its parser stopped in the <head>, so it never has a body.
+ * also reads `readyState === 'complete'`, and it can hold a body (the move draws its notices there), but its parser
+ * stopped in the <head>, so it never reaches the page's <main>.
  */
 async function settled(page: import('@playwright/test').Page): Promise<void> {
 	await expect
-		.poll(() => page.evaluate((k) => document.readyState === 'complete' && localStorage.getItem(k) === '1' && (document.body?.children.length ?? 0) > 0, MOVED_KEY).catch(() => false), { timeout: 30_000 })
+		.poll(() => page.evaluate((k) => document.readyState === 'complete' && localStorage.getItem(k) === '1' && !!document.querySelector('main'), MOVED_KEY).catch(() => false), { timeout: 30_000 })
 		.toBe(true);
 }
 
@@ -240,7 +241,7 @@ test.describe('the one-time move of saved data to the new names', () => {
 		expect(names.filter((k) => new RegExp(OLD, 'i').test(k))).toEqual([]);
 	});
 
-	test('a move that fails keeps every old byte, takes its copies away, runs no app, and finishes on Try again', async ({ profile }, testInfo) => {
+	test('a move that fails keeps every old byte, takes its copies away, runs no app, and finishes once the other tab lets go', async ({ profile }, testInfo) => {
 		test.skip(testInfo.project.name !== 'desktop', 'one Chromium project is enough: the move does not depend on the viewport');
 		const page = await profile.newPage();
 		await page.goto('/robots.txt');
@@ -295,11 +296,15 @@ test.describe('the one-time move of saved data to the new names', () => {
 		expect(failed.dbs[`${NEW}-a`]).toBeUndefined();
 		expect(failed.caches[`${OLD}-v1-pages`]).toEqual(before.caches[`${OLD}-v1-pages`]);
 		expect(failed.caches[`${NEW}-v1-pages`]).toBeUndefined();
+		expect(failed.local[`${OLD}-studio-settings`]).toBe('{"palette":"indaco"}');
 		expect(await page.evaluate(() => document.querySelector('main'))).toBeNull();
 
-		// The other tab lets go, and the owner tries again: the move finishes.
-		await holder.close();
+		// The owner tries again while the other tab still holds on: the page says it is moving, and no app runs.
 		await page.getByRole('button', { name: 'Try again' }).click();
+		await expect(page.getByRole('status')).toContainText('close Feybon in your other tabs');
+		expect(await page.evaluate(() => document.querySelector('main'))).toBeNull();
+		// The other tab lets go: the waiting move finishes on its own.
+		await holder.close();
 		await settled(page);
 		const after = await dump(page);
 		expect(after.dbs[`${NEW}-a`]).toEqual(before.dbs[`${OLD}-a`]);
@@ -308,5 +313,39 @@ test.describe('the one-time move of saved data to the new names', () => {
 		expect(after.local[`${NEW}-studio-settings`]).toBe('{"palette":"indaco"}');
 		const names = [...Object.keys(after.local), ...Object.keys(after.dbs), ...Object.keys(after.caches), ...Object.keys(after.opfs)];
 		expect(names.filter((k) => new RegExp(OLD, 'i').test(k))).toEqual([]);
+	});
+
+	test('Continue without them opens the site, keeps every old byte, and never tries the move again', async ({ profile }, testInfo) => {
+		test.skip(testInfo.project.name !== 'desktop', 'one Chromium project is enough: the move does not depend on the viewport');
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await page.evaluate(
+			async ({ OLD, NEW }) => {
+				localStorage.setItem(`${OLD}-studio-settings`, '{"palette":"indaco"}');
+				for (const name of [`${OLD}-a`, `${NEW}-a`]) {
+					await new Promise<void>((res) => {
+						const r = indexedDB.open(name, 1);
+						r.onupgradeneeded = () => r.result.createObjectStore('rows');
+						r.onsuccess = () => {
+							r.result.close();
+							res();
+						};
+					});
+				}
+			},
+			{ OLD, NEW },
+		);
+		const holder = await profile.newPage();
+		await holder.goto('/robots.txt');
+		await holder.evaluate((name) => new Promise<void>((res) => (indexedDB.open(name).onsuccess = () => res())), `${NEW}-a`);
+		await page.goto('/getting-started/', { waitUntil: 'commit' });
+		await page.getByRole('button', { name: 'Continue without them' }).click();
+		await expect(page.locator('main')).toBeVisible();
+		expect(await page.evaluate((k) => localStorage.getItem(k), MOVED_KEY)).toBe('1');
+		// The old data stays where it was, and the next page load does not hold the page for it.
+		expect(await page.evaluate(async (n) => (await indexedDB.databases()).some((d) => d.name === n), `${OLD}-a`)).toBe(true);
+		await page.goto('/getting-started/');
+		await expect(page.locator('main')).toBeVisible();
+		await holder.close();
 	});
 });
