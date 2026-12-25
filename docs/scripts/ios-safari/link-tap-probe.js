@@ -182,7 +182,7 @@ function ltOpenTarget() {
  *    is caught by the holder and the bubble is drawn in the page (docs/src/playground/link-hold-host.js). The owner's
  *    iPhone selected the whole slide there (2026-12-23). ─────────────────────────────────────────────────────────── */
 
-const LT_STUDIO_DECK = ['---', 'marp: true', '---', '', `## [A web page](${LT_HREF.web})`, '', '---', '', '## The second slide', ''].join('\n');
+const LT_STUDIO_DECK = ['---', 'marp: true', '---', '', `## [A web page](${LT_HREF.web})`, '', '---', '', `## [The second slide](${LT_HREF.web})`, ''].join('\n');
 
 /** The frame a Studio surface shows: the editor's preview, or Present's card. */
 function ltStudioFrame(where) {
@@ -383,4 +383,32 @@ function ltHandOffWatch() {
 // biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
 function ltHandOffs() {
 	return window.__ltHandOffs ?? 0;
+}
+
+/** The Studio preview's Next button, where a finger taps it. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltPreviewNextAt() {
+	const b = [...document.querySelectorAll('button')].find((x) => /^Next slide/i.test(x.getAttribute('aria-label') || '') && x.getBoundingClientRect().width && !x.closest('[inert]') && !x.closest('[role="dialog"]'));
+	if (!b) return { error: 'no Next slide button by the preview' };
+	const r = b.getBoundingClientRect();
+	return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+}
+
+/** What sits under a point, and every touch, pointer and click the page sees from now on, with its target. */
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltEventsArm(x, y) {
+	const name = (el) => (el ? `${el.tagName.toLowerCase()}${el.getAttribute?.('aria-label') ? `[${el.getAttribute('aria-label')}]` : ''}${el.dataset?.presentChrome ? `{${el.dataset.presentChrome}}` : ''}` : '-');
+	window.__ltEv = [];
+	if (!window.__ltEvHook) {
+		window.__ltEvHook = true;
+		for (const type of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'click']) addEventListener(type, (e) => window.__ltEv?.push(`${type}@${Math.round(e.timeStamp)}:${name(e.target)}>${name(e.target?.closest?.('button'))}`), true);
+	}
+	const at = document.elementFromPoint(x, y);
+	const top = document.querySelector('[data-present-chrome="top"]');
+	return { at: name(at), button: name(at?.closest('button')), topPE: top ? getComputedStyle(top).pointerEvents : null, topOpacity: top ? getComputedStyle(top).opacity : null };
+}
+// biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
+function ltEvents() {
+	const overview = !!document.querySelector('button[aria-label="Slides"][aria-pressed="true"]');
+	return { overview, events: window.__ltEv ?? [] };
 }
