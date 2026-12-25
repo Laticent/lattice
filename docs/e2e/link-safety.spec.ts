@@ -129,15 +129,30 @@ async function presentLinksSlide(page: Page) {
 	return enterPresent(page);
 }
 
-/** No click of any kind on `link` opens a page, and `page` stays where it is. */
+/**
+ * No click of any kind on `link` opens a page, and `page` stays where it is. ONE watch covers every click: armed
+ * before the first, held 2 s past the last, and it names the click a page opened on. A 2 s wait after each click
+ * spent 12 s of the 60 s budget on waiting alone, and the Stage test ran 57 to 60 s at 6 workers on webkit-tablet
+ * (2 runs in 10 timed out, 2026-12-24): the fixed waits and the slow steps shared one total (HARD RULE #32).
+ */
 async function expectNothingOpens(context: BrowserContext, page: Page, link: ReturnType<Page['locator']>) {
 	const at = page.url();
-	for (const click of CLICKS) {
-		const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
-		await link.click({ ...click.opts, force: true });
-		expect(await opened, `a ${click.name} click opened a page`).toBeNull();
-		expect(page.url()).toBe(at);
+	const opened: string[] = [];
+	let on = '';
+	const onPage = () => opened.push(on);
+	context.on('page', onPage);
+	try {
+		for (const click of CLICKS) {
+			on = `the ${click.name} click`;
+			await link.click({ ...click.opts, force: true });
+			expect(page.url()).toBe(at);
+		}
+		on = 'the 2 s after the last click';
+		await context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
+	} finally {
+		context.off('page', onPage);
 	}
+	expect(opened, 'a page opened').toEqual([]);
 }
 
 test.describe('deck links', () => {
