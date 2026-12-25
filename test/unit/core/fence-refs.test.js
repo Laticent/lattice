@@ -1,5 +1,5 @@
 /**
- * The host's scan of a drawn fence's text (HARD RULE #22) and what a plugin's `remoteRefs` may do to it (spec/LPM.md
+ * The host's scan of a drawn fence's text (HARD RULE #22) and what a plugin's `remoteRefs` may do to it (spec/FPM.md
  * §3.4; engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.3). Three guarantees, each
  * pinned here (2026-11-01-plugin-contract-hollywood.md: walls and sanitizers belong to the host, and they only narrow):
  *   1. CORE OWNS ENFORCEMENT: the floor (lib/core/web-ref-readers.js `BASE_FENCE_FORBIDDEN`) runs for every block a

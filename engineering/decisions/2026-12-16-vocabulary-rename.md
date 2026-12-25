@@ -136,16 +136,16 @@ item 2): the prose `purpose` folds into `whenToUse` as its lead line, then `func
 after the script and before any code (guidance from the command center, 2026-12-20).
 
 - **Counts today:** "theme" in 90 files under `spec/` (97 times in `THEME-1.0.md`), "component" 87
-  times in 16 (34 in `LFM-1.0.md`), "backdrop" in 4, "preset" in 2, "cover-layout" in 1.
+  times in 16 (34 in `FFM-1.0.md`), "backdrop" in 4, "preset" in 2, "cover-layout" in 1.
 - **`THEME-1.0.md` → `PALETTE-1.0.md`**, and `spec/conformance/theme/` → `spec/conformance/palette/`,
   with `test/unit/spec/theme-conformance.test.js` following.
-- **The new "theme" (the whole look) is specified in `LFM-1.0.md`**, as a front-matter key with its
-  registry entry, not in a new spec. A theme is a named set of front-matter keys, and LFM already
+- **The new "theme" (the whole look) is specified in `FFM-1.0.md`**, as a front-matter key with its
+  registry entry, not in a new spec. A theme is a named set of front-matter keys, and FFM already
   specifies those keys and their registry (`spec/conformance/registry/1.0.json`); a separate spec would
   split one contract in two.
 - **The 1.0 text changes directly: no deprecated entries and no aliases in the spec.** EXTENDING-1.0
   §3 reserves a deprecated name for good: "a later entry, plugin or host key MUST NOT take it". If
-  `theme` were marked deprecated, `theme:` could never name the whole look in 1.x. LFM is still a
+  `theme` were marked deprecated, `theme:` could never name the whole look in 1.x. FFM is still a
   release candidate and no package is on npm, so the 1.0 registry is edited in place: `theme` changes
   meaning, `palette` is added, and `preset` and `backdrop` are removed. The registry is held to the
   code's built registries (`test/unit/tools/registry-names.test.js`), so each entry changes in the
@@ -153,9 +153,9 @@ after the script and before any code (guidance from the command center, 2026-12-
   `tombstones.json` stay empty**: nothing was retired from a published 1.0, and tombstones are for a
   major's removals (§8). Old decks are handled by the stale-key lint `--fix` and the Studio rewrite on
   open (R5), outside the spec.
-- **Ratified specs only swap words.** `LPM-1.0.md` (ratified 2026-12-07) holds "theme" 4 times and
+- **Ratified specs only swap words.** `FPM-1.0.md` (ratified 2026-12-07) holds "theme" 4 times and
   "component" 3 times; each becomes "palette" or "layout" with no change in meaning. The PR states this
-  in one line per spec, so the owner re-confirms the ratification on the card. `LTT-1.0.md` holds none
+  in one line per spec, so the owner re-confirms the ratification on the card. `FTT-1.0.md` holds none
   of the words.
 - `spec/` is in the script's paths, so `--check` in CI covers it too.
 - **The spec's site page moves** from `/spec/theme/` to `/spec/palette/`, with a redirect in

@@ -23,7 +23,7 @@ mine, and the weights were not changed afterwards to hide it. What the bake-off 
 | 4 authoring size (10) | 6.7 | 9.6 | 10.0 | 5.3 | 5.1 | 9.6 | 5.5 |
 | 5 authoring correctness (15) | 15.0 | 15.0 | 15.0 | 15.0 | 15.0 | 15.0 | 15.0 |
 | 6 validation and completion (10) | 6.0 | 9.0 | 9.0 | 10.0 | 8.0 | 9.0 | 9.0 |
-| 7 house style and LFM fit (5) | 4.0 | 4.0 | 2.0 | 5.0 | 2.0 | 3.0 | 3.0 |
+| 7 house style and FFM fit (5) | 4.0 | 4.0 | 2.0 | 5.0 | 2.0 | 3.0 | 3.0 |
 | 8 Marp bridge (5) | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 |
 | 9 speed (5) | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 |
 | **Total (100)** | **90.1** | **92.6** | **91.0** | **89.0** | **89.1** | **93.0** | **88.0** |

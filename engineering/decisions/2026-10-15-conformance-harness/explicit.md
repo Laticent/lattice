@@ -235,18 +235,18 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | kind | expectation | source | enforced by | enrollment |
 |---|---|---|---|---|
 | plugin | manifest, docs.md, fixtures.md present | lib/plugins/README.md:20-22 | `test/unit/plugins/conformance.test.js:151` | auto |
-| plugin | never names a layout | spec/LPM.md:40; lib/plugins/README.md:5 | UNVERIFIED | UNVERIFIED |
-| plugin | name = folder = manifest name, kebab | spec/LPM.md:65 | `checkPackageIdentity` CO:978 (UNVERIFIED scope) | auto |
-| plugin | inline rule returns false without consuming unless trigger | spec/LPM.md:207-208 | conformance.test.js:233-267 | auto |
-| plugin | renderer keeps no closure state | spec/LPM.md:221 | NONE found | none |
-| plugin | renderer escapes author text it writes | spec/LPM.md:222 | NONE per plugin (fail-soft degrade path tested, :292) | none |
-| plugin | hydrator self-contained (no require/import/module helper) | lib/plugins/README.md:214-217; spec/LPM.md:230 | build refusal + `test/unit/plugins/hydrate-host.test.js` | auto |
-| plugin | hydrator emits sanitizer-allowed SVG/HTML; no `<canvas>` | spec/LPM.md:236 | UNVERIFIED | UNVERIFIED |
-| plugin | hydrator shows reason + `settle('error')` on failure (SHOULD) | spec/LPM.md:235 | UNVERIFIED | UNVERIFIED |
-| plugin | figure writes `data-feybon-figure`; library global is a function | lib/plugins/README.md:243-247,217; spec/LPM.md:194,324 | `checkPluginMigration` CO:8120 (classes); fn check UNVERIFIED | auto (partial) |
-| plugin | `styles.css` passes every component-CSS gate | spec/LPM.md:263-265 | CO gates scan lib/** (UNVERIFIED that plugins dir is in each arm) | UNVERIFIED |
-| plugin | `styles.css` type sizes use `--fs-*` | spec/LPM.md:265-266 | NONE ("no gate enforces that yet") | none |
-| plugin | second pass SHOULD prefix its `describe()` keys | spec/LPM.md:257 | NONE | none |
+| plugin | never names a layout | spec/FPM.md:40; lib/plugins/README.md:5 | UNVERIFIED | UNVERIFIED |
+| plugin | name = folder = manifest name, kebab | spec/FPM.md:65 | `checkPackageIdentity` CO:978 (UNVERIFIED scope) | auto |
+| plugin | inline rule returns false without consuming unless trigger | spec/FPM.md:207-208 | conformance.test.js:233-267 | auto |
+| plugin | renderer keeps no closure state | spec/FPM.md:221 | NONE found | none |
+| plugin | renderer escapes author text it writes | spec/FPM.md:222 | NONE per plugin (fail-soft degrade path tested, :292) | none |
+| plugin | hydrator self-contained (no require/import/module helper) | lib/plugins/README.md:214-217; spec/FPM.md:230 | build refusal + `test/unit/plugins/hydrate-host.test.js` | auto |
+| plugin | hydrator emits sanitizer-allowed SVG/HTML; no `<canvas>` | spec/FPM.md:236 | UNVERIFIED | UNVERIFIED |
+| plugin | hydrator shows reason + `settle('error')` on failure (SHOULD) | spec/FPM.md:235 | UNVERIFIED | UNVERIFIED |
+| plugin | figure writes `data-feybon-figure`; library global is a function | lib/plugins/README.md:243-247,217; spec/FPM.md:194,324 | `checkPluginMigration` CO:8120 (classes); fn check UNVERIFIED | auto (partial) |
+| plugin | `styles.css` passes every component-CSS gate | spec/FPM.md:263-265 | CO gates scan lib/** (UNVERIFIED that plugins dir is in each arm) | UNVERIFIED |
+| plugin | `styles.css` type sizes use `--fs-*` | spec/FPM.md:265-266 | NONE ("no gate enforces that yet") | none |
+| plugin | second pass SHOULD prefix its `describe()` keys | spec/FPM.md:257 | NONE | none |
 | plugin | collisions fail by name; fail-soft; boundary parser agrees | lib/plugins/README.md:265-271 | host + conformance.test.js | auto |
 
 ## Lens
@@ -313,7 +313,7 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | ingest | normalize `\r\n?` + BOM at ingest; listed in `SANCTIONED_EOL_BOUNDARIES` with justification + a watched-fail case | 2026-08-04-line-endings-lf-boundaries.md:129-138 | `checkLineEndingBoundaries` CO:7360 — finds known shapes; "an ingest that parses front matter some other way" not seen | hand-list (+partial discovery) |
 | front-matter reader | reads through the shared reader | — | `checkFrontMatterReaders` CO:7006 | auto |
 
-## Spin-off library (Cadenza, Trama, Calco, Tavola, Fuoco, Suono, LTT, Anima, Lente, Segno, Vetrina)
+## Spin-off library (Cadenza, Trama, Calco, Tavola, Fuoco, Suono, FTT, Anima, Lente, Segno, Vetrina)
 
 | kind | expectation | source | enforced by | enrollment |
 |---|---|---|---|---|
@@ -333,7 +333,7 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | skill doc | checklist rosters/instructions current | design/skills/palette.md:337 (stale THEMES instruction) | NONE | none |
 | tool / script | registered in capabilities before building | CLAUDE.md:358-360 | `capabilities:check` | auto |
 | spec part | spec file parts valid | — | `checkSpecParts` CO:12506 | auto |
-| spec | LFM / THEME / FEYBON-FILE have conformance case folders; LPM via plugin test; LTT via `test/unit/export/ltt-conformance.test.js` | spec/README.md | per-spec tests | auto |
+| spec | FFM / THEME / FEYBON-FILE have conformance case folders; FPM via plugin test; FTT via `test/unit/export/ftt-conformance.test.js` | spec/README.md | per-spec tests | auto |
 | perf change | before/after bench + ratcheted baseline + scenario covering the path | CLAUDE.md:440-450 | NONE blocking (`bench:check` on demand) | none |
 | e2e spec | no hard sleeps | — | `checkE2ESleeps` CO:6694 | auto |
 | committed PDF | none in a PR | workflow.md:187-189 | `tools/check-no-pdf-in-pr.mjs`, `checkCommittedPdfs` CO:11412 | auto |

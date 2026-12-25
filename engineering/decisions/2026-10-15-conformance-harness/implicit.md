@@ -490,7 +490,7 @@ Defects by kind: Studio-app 22 · Exporter 16 · Gate/CI 13 (+Gate 3) · Layout 
 | 2341-p2-tour-walkunits-browser-test | D | Render-surface (tour) | tour over split slide tested |
 | 2343-p3-reconcile-premise-declared-capacity-with | D | Layout (premise) | declared capacity == measured |
 | 2348-p1-author-reference-docs | T | Docs | author features documented |
-| 2348-p2-lfm-spec-front-matter-stale | D | Deck-setting (spec) | spec lists current values |
+| 2348-p2-ffm-spec-front-matter-stale | D | Deck-setting (spec) | spec lists current values |
 | 2348-p2-lint-unchecked-front-matter-values | D | Deck-setting (lint) | size/theme/motion values linted |
 | 2348-p2-lint-unknown-status-word | D | Chart (lint) | unknown status word warns |
 | 2348-p2-obligation-matrix-label-set-narration | D | Narration × layout | obligation-matrix narration uses label set |
@@ -562,7 +562,7 @@ Defects by kind: Studio-app 22 · Exporter 16 · Gate/CI 13 (+Gate 3) · Layout 
 | 2415-p2-hook-test-clobbers-worktree-index | D | Gate/CI | hook test doesn't clobber index |
 | 2415-p2-scene-gaps | F | Narration (scenes) | — |
 | 2415-p2-stage-window-palette-blink | D | Studio-app × palette | stage window doesn't blink |
-| 2417-p5-lpm-tokens-own-declarations | D | Plugin | tokens list host-supplied, not self-declared |
+| 2417-p5-fpm-tokens-own-declarations | D | Plugin | tokens list host-supplied, not self-declared |
 | 2417-p5-plugin-roadmap-phases-e-to-g | F | Plugin | — |
 | 2422-p3-flowchart-worker-burst-arm-flaky | D | Gate/CI | flowchart burst arm not fixed-timer |
 | 2422-p4-bracket-list-linear-arm-single-sample | D | Gate/CI | bracket-list arm noise guard |

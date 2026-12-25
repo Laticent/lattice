@@ -55,13 +55,13 @@ and for license files, across all 19 folders):
 
 | Library | Kind | Package | License |
 |---|---|---|---|
-| `cadenza`, `vetrina` | runtime | `@laticent/ltt` | Apache-2.0 (this change) |
+| `cadenza`, `vetrina` | runtime | `@laticent/ftt` | Apache-2.0 (this change) |
 | `fuoco`, `vetrina` | optional peer | `react` 19.3.1 | MIT |
 | `tavola` | optional peer | `yjs` 13.6.33, `y-protocols` 1.0.7, `lib0` 0.2.119, `trystero` 0.26.0 (and its `@trystero-p2p/nostr` 0.26.0) | MIT |
 
 No library imports the engine, the Studio or Lente: every bare import in their non-test sources is
 one of the packages above, `node:` built-ins in a test helper, or the library itself. No library
-bundles third-party code into its `dist/` (Cadenza and Vetrina inline parts of `@laticent/ltt`, itself
+bundles third-party code into its `dist/` (Cadenza and Vetrina inline parts of `@laticent/ftt`, itself
 Apache-2.0), and no builder writes a license banner. MediaBunny (MPL-2.0)
 is an engine dependency only.
 
@@ -93,14 +93,14 @@ Cenno is private and stays AGPL-3.0-only, as E2 says.
   `test/unit/tools/library-prepack.test.js` pins the set (Calco, Cenno, Fluido, Lente and Trama AGPL, 14 Apache) and each
   refusal.
 - `LICENSING.md` at the root says which part is Apache, AGPL or CC-BY.
-- `spec/` keeps CC-BY-4.0. `spec/LTT-1.0.md` line 11 now says its reference implementation is
+- `spec/` keeps CC-BY-4.0. `spec/FTT-1.0.md` line 11 now says its reference implementation is
   Apache-2.0, a fact about the package, not a change to the spec.
 
 ## 5. Open
 
 - **Lente** stays AGPL (owner, 03:47 UTC). Opening it later means moving `SUGGESTERS` into the
   engine first (the host already injects the catalog and the class reader).
-- **`ltt.schema.json`.** It is generated from `@laticent/ltt`'s types, so it ships under the
+- **`ftt.schema.json`.** It is generated from `@laticent/ftt`'s types, so it ships under the
   package's Apache-2.0. The map (§3) asked whether the schema counts as spec (CC-BY-4.0); this
   change treats it as code.
 - **Six libraries cannot take a changeset** (filo, fuoco, suono, tavola, veduta, vetrina): they are

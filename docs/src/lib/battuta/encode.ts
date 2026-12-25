@@ -1,7 +1,7 @@
-// The two encodings of one data model (spec/LTT-1.0.md §Encodings).
+// The two encodings of one data model (spec/FTT-1.0.md §Encodings).
 //
 // CANONICAL is what tools read and write: named keys, every field `buildTrack` produced. It is
-// exactly the `Ltt` type, and a segment's `track` is exactly a Cadenza `CaptionTrack` — so
+// exactly the `Ftt` type, and a segment's `track` is exactly a Cadenza `CaptionTrack` — so
 // "CaptionTrack → canonical" is no conversion at all, and a producer drops its track in as-is.
 //
 // PACKED is what the HTML export embeds, where every byte is paid by the recipient. It changes
@@ -19,10 +19,10 @@
 //   PackedWord  = [display, start - cue.start, end - cue.start, charOffset - cue.charOffset, extra?]
 //                  extra = { s?: spoken, w?: weight }; `s` only when spoken differs from display
 //
-// Relative times are exact because every time in an LTT is an integer (validateLtt checks it), so
+// Relative times are exact because every time in an FTT is an integer (validateFtt checks it), so
 // subtracting and adding back cannot round.
 
-import type { CaptionTrack, Cue, Ltt, Word } from './types.js';
+import type { CaptionTrack, Cue, Ftt, Word } from './types.js';
 
 export type PackedWordExtra = { s?: string; w?: number };
 export type PackedWord = [string, number, number, number] | [string, number, number, number, PackedWordExtra];
@@ -30,9 +30,9 @@ export type PackedCueExtra = { e?: boolean; w?: number };
 export type PackedCue = [string, number, number, number, PackedWord[]] | [string, number, number, number, PackedWord[], PackedCueExtra];
 export type PackedTrack = [number, PackedCue[]];
 
-/** An LTT in the packed encoding: the canonical file with `encoding: "packed"` and every
+/** An FTT in the packed encoding: the canonical file with `encoding: "packed"` and every
  *  segment's `track` in tuples. */
-export type PackedLtt = Omit<Ltt, 'segments' | 'bookends'> & {
+export type PackedFtt = Omit<Ftt, 'segments' | 'bookends'> & {
 	encoding: 'packed';
 	segments: Array<Record<string, unknown>>;
 	bookends?: BookendMap;
@@ -113,8 +113,8 @@ export function unpackTrack(packed: PackedTrack): CaptionTrack {
 }
 
 /** Canonical → packed. Every key but `track` passes through unchanged. */
-export function pack(ltt: Ltt): PackedLtt {
-	const { segments, bookends, ...rest } = ltt;
+export function pack(ftt: Ftt): PackedFtt {
+	const { segments, bookends, ...rest } = ftt;
 	return {
 		...rest,
 		encoding: 'packed',
@@ -125,7 +125,7 @@ export function pack(ltt: Ltt): PackedLtt {
 
 /** Packed → canonical. Throws on a file that does not say it is packed: guessing the encoding
  *  from a track's shape would turn a corrupt canonical file into a wrong one. */
-export function unpack(packed: PackedLtt): Ltt {
+export function unpack(packed: PackedFtt): Ftt {
 	if (!packed || packed.encoding !== 'packed') throw new TypeError('unpack: this file is not in the packed encoding (encoding !== "packed")');
 	if (!Array.isArray(packed.segments)) throw new TypeError('unpack: segments is not an array');
 	packed.segments.forEach((seg, i) => {
@@ -137,5 +137,5 @@ export function unpack(packed: PackedLtt): Ltt {
 		...rest,
 		segments: segments.map((seg) => ('track' in seg ? { ...seg, track: unpackTrack(seg.track as PackedTrack) } : { ...seg })),
 		...(bookends ? { bookends: mapBookends(bookends, (t) => unpackTrack(t as PackedTrack)) } : {}),
-	} as Ltt;
+	} as Ftt;
 }

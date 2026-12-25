@@ -397,7 +397,7 @@ describe('lint-core: lintTextWith rules', () => {
     assert.equal(ruleFor(steps('1. Find the record.\n2. Check it.\n'), 'list-steps-inline-body'), undefined, 'a short label ending in a period is a title');
   });
 
-  // The inversion on PR 3351: an LFM 1.x deck loses every speaker note to the four notes, silently.
+  // The inversion on PR 3351: an FFM 1.x deck loses every speaker note to the four notes, silently.
   test('plain-comment-notes: a deck with no named note and two plain comments is told, and its fix migrates it', () => {
     const src = `${FM}# A\n\n<!-- Open cold. -->\n\n---\n\n# B\n\n<!-- Land it. -->\n`;
     const f = ruleFor(src, 'plain-comment-notes');

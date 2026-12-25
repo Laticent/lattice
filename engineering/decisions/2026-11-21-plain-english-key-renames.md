@@ -193,7 +193,7 @@ the key):
   `SlideContext.tsx`, `docs/src/lib/marks-words.ts`, `docs/src/playground/snapshot-cache.js`. D3 relabels later; here
   only the key and classes they write.
 - **Decks and docs.** `examples/marks-tone-source.md` (the only deck setting `marks:`), `lib/base/base.registers.docs.md`,
-  `lib/base/base.modifiers.docs.md`, `engineering/chart-styling.md`, and the LFM 1.1 draft row for `marks:`.
+  `lib/base/base.modifiers.docs.md`, `engineering/chart-styling.md`, and the FFM 1.1 draft row for `marks:`.
 - **Tests.** About 20 files, including `test/unit/parsing/resolve-marks.test.js`,
   `test/unit/components/marks-css.test.js`, `marks-finish-contrast.test.js`,
   `test/integration/parity/runtime-marks.test.js` and `test/unit/shard-weights.json` (its file names).

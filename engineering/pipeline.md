@@ -1077,7 +1077,7 @@ what the export shows and nothing `lib/export/video.mjs` decides, the Guide's fo
 included unless the export was made with `--no-guide`
 ([`decisions/2026-09-27-guide-in-the-exported-player.md`](decisions/2026-09-27-guide-in-the-exported-player.md)):
 
-1. It decodes every clip and writes each length into the export's LTT as `measuredMs`.
+1. It decodes every clip and writes each length into the export's FTT as `measuredMs`.
 2. It opens the export in headless Chromium with the player's render mode on
    (`window.__lpRender`): a voiced cue lasts its clip's measured length minus its `leadMs`, and
    the player logs when each cue starts.
@@ -1110,7 +1110,7 @@ timers, so it runs a wait of 0 at once instead of arming a timer for it: a sente
 past its estimate leaves the next one a gap of 0, and as a timer that gap cost 4 ms and moved every
 later slide off `timeline()`. That is why the spike's tone-voiced Q3 export used to be refused
 (the last two slides 35 ms late, against a bound of one frame plus 0.5 ms);
-`test/unit/export/ltt-player-transport.test.js` runs the player on a clock with the same rule.
+`test/unit/export/ftt-player-transport.test.js` runs the player on a clock with the same rule.
 
 **Needs a Chromium that encodes H.264 through WebCodecs** (Chrome or Chrome for Testing; a
 distribution `chromium` may lack it). A probe runs before any capture and stops with an error

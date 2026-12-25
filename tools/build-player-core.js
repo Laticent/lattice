@@ -108,7 +108,7 @@ async function verbatimKernels() {
     const [head, tail] = name.split('.');
     let spec;
     if (tail) {
-      // `ltt.makeCursor`: a namespace bound by `const ltt = … await import('<spec>')`.
+      // `ftt.makeCursor`: a namespace bound by `const ftt = … await import('<spec>')`.
       spec = src.match(new RegExp(`\\b${head}\\s*=[^;\\n]*?await import\\('([^']+)'\\)`))?.[1];
     } else {
       spec = src.match(new RegExp(`const \\{[^}]*\\b${head}\\b[^}]*\\}\\s*=[^;\\n]*?await import\\('([^']+)'\\)`))?.[1];

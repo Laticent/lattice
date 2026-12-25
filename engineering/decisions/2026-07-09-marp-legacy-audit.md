@@ -57,7 +57,7 @@ at once, all confirmed against the actual repo:
    `architecture.md` ("Why Marp emulation, not Marp itself"), `cascade.md`
    (documents live `!important` rules whose *stated purpose* is defeating
    Marp's scaffold — directly contradicting `marp-independence.md`'s own "no
-   fighting marp's `!important` scaffold" line), the LFM spec ("Feybon is a
+   fighting marp's `!important` scaffold" line), the FFM spec ("Feybon is a
    Marp-based engine"), `design/theming.md` (Marp-first "anatomy of a
    palette"), and `engineering/pipeline.md` (~400 lines of stale pre-engine
    marp-cli bootstrap instructions). A reader gets a different story
@@ -287,7 +287,7 @@ in its own pass, not folded into an unrelated audit PR. Logged in §6.
 it isn't silently dropped):
 
 - `engineering/architecture.md`'s "Why Marp emulation, not Marp itself"
-  framing, the LFM spec's "Feybon is a Marp-based engine" line,
+  framing, the FFM spec's "Feybon is a Marp-based engine" line,
   `design/theming.md` and `design/design-system.md`'s Marp-first framing of
   the theme/directive vocabulary, `engineering/cascade.md`'s contradiction of
   `marp-independence.md`'s `!important`-scaffold claim, and
@@ -396,7 +396,7 @@ recipe, or making existing decks that rely on it stop rendering. Whatever
 
 ## §6 — Backlog (logged per HARD RULE #18, not pulled into this diff)
 
-- ~~Rewrite `architecture.md`, the LFM spec, `design/theming.md`,
+- ~~Rewrite `architecture.md`, the FFM spec, `design/theming.md`,
   `design/design-system.md`'s directive-naming rationale, and
   `engineering/cascade.md`'s framing~~ — **DONE, 2026-07-10.** Most of
   `design/theming.md` and `design/design-system.md`'s Marp mentions turned
@@ -404,7 +404,7 @@ recipe, or making existing decks that rely on it stop rendering. Whatever
   overclaiming — left untouched. Real fixes: `architecture.md`'s opening
   section reframed from "Why Marp emulation, not Marp itself" to "Why the
   owned engine, not a Marp CLI wrapper" (plus two smaller factual
-  corrections in the same file); the LFM spec's "Feybon is a Marp-based
+  corrections in the same file); the FFM spec's "Feybon is a Marp-based
   engine" corrected to name the native re-implementation, and its
   "locks them to marp-core with a parity test" corrected to state plainly
   it's hardcoded expected outputs, not a live comparison. `cascade.md`'s

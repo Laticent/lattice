@@ -1,7 +1,7 @@
 ---
 // The Plugins hub — what a plugin is, the ones an author writes, how they load, and how to
 // write one. The cards come from src/content/catalog/plugins/; the explainer below them is the
-// author's view of lib/plugins/README.md and spec/LPM.md, without the internals. Two shipped
+// author's view of lib/plugins/README.md and spec/FPM.md, without the internals. Two shipped
 // plugins get a note rather than a card (chart-family is plumbing; anima's format is not
 // settled), so the cards list only what an author can usefully write today.
 import { getCollection } from 'astro:content';
@@ -138,7 +138,7 @@ const count = WORDS[plugins.length] ?? String(plugins.length);
 			</p>
 			<div class="cat-actions">
 				<a class="cat-btn" href={`${GH}lib/plugins/README.md`}>The plugin guide <span class="ico ico-arrow-right" aria-hidden="true"></span></a>
-				<a class="cat-btn" href={`${GH}spec/LPM.md`}>The plugin contract (draft) <span class="ico ico-arrow-right" aria-hidden="true"></span></a>
+				<a class="cat-btn" href={`${GH}spec/FPM.md`}>The plugin contract (draft) <span class="ico ico-arrow-right" aria-hidden="true"></span></a>
 			</div>
 		</div>
 	</section>

@@ -161,7 +161,7 @@ of the attribute the renderer stamped. For example:
 - a `visit` of the point Feb 2026 in series 0 is `{act:'visit', unit:'point', id:{series:0, cat:'Feb 2026'}}`;
 - the funnel's second stage is `{act:'visit', unit:'stage', id:{mark:1}}`.
 
-The LTT track carries the refs beside each cue. The Studio and the exported player then resolve a
+The FTT track carries the refs beside each cue. The Studio and the exported player then resolve a
 ref with one attribute selector, the same way on both surfaces. There is no text matching. Three
 rules:
 
@@ -251,7 +251,7 @@ sentence → act → resolved unit → expression. For example:
 
 Each step is one commit and stands on its own.
 
-1. **Binding.** Add `refs` to every narrator, carry them in the LTT, and resolve them by
+1. **Binding.** Add `refs` to every narrator, carry them in the FTT, and resolve them by
    selector. Gate: every generated sentence that names a unit resolves on the corpus.
 2. **Scenes.** Add the `scene` manifest field, the schema, the projection and the
    `build:check` gate, plus the stamp gaps in §6 (`data-cat`, `data-row`/`data-col`, `data-lane`).

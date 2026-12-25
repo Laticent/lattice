@@ -138,20 +138,20 @@ describe('absoluteLinks', () => {
 describe('llmsFullTxt', () => {
 	const parts = [
 		{ path: '/agents/start.md', text: '# Write a deck\n\n<!-- @meta{layout=title} -->\n\n' },
-		{ path: '/spec/lfm.md', text: '# LFM\n' },
+		{ path: '/spec/ffm.md', text: '# FFM\n' },
 	];
 	it('joins the parts whole and in order, each under its source URL', () => {
 		const txt = llmsFullTxt({ site: SITE, version: '9.8.7', parts });
 		expect(txt.startsWith('# Feybon: the authoring contract in one file\n')).toBe(true);
 		expect(txt).toContain('for engine 9.8.7');
 		const a = txt.indexOf('Source: https://lattice.style/agents/start.md\n\n# Write a deck\n\n<!-- @meta{layout=title} -->\n');
-		const b = txt.indexOf('Source: https://lattice.style/spec/lfm.md\n\n# LFM\n');
+		const b = txt.indexOf('Source: https://lattice.style/spec/ffm.md\n\n# FFM\n');
 		expect(a).toBeGreaterThan(0);
 		expect(b).toBeGreaterThan(a);
-		expect(txt.endsWith('# LFM\n')).toBe(true);
+		expect(txt.endsWith('# FFM\n')).toBe(true);
 	});
 	it('is scoped to the authoring contract the owner chose, and the router links it', () => {
-		expect(LLMS_FULL_PARTS).toEqual(['/agents/start.md', '/agents/layouts.md', '/guides/authoring.md', '/reference/front-matter.md', '/spec/lfm.md']);
+		expect(LLMS_FULL_PARTS).toEqual(['/agents/start.md', '/agents/layouts.md', '/guides/authoring.md', '/reference/front-matter.md', '/spec/ffm.md']);
 		expect(llmsTxt({ site: SITE })).toContain('(https://lattice.style/llms-full.txt)');
 	});
 });

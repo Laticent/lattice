@@ -113,14 +113,14 @@ describe('constraint 1: a changelog.d fragment releases with no change to the PR
   test('fragments and changesets release together; a library bump patches its dependents', (t) => {
     const f = fixture(t);
     f.write('changelog.d/3502-x.fixed.md', '- A fix.\n');
-    f.write('.changeset/ltt-schema.md', '---\n"@laticent/battuta": minor\n---\n\nLTT files can now declare a schema version.\n');
+    f.write('.changeset/ftt-schema.md', '---\n"@laticent/battuta": minor\n---\n\nFTT files can now declare a schema version.\n');
     assert.deepEqual(changesetProblems(path.join(f.dir, '.changeset')), []);
     release.versionPrepare(f.dir, { dry: false, date: '2026-12-01', engine: { version: '1.0.0' }, lock: false });
     assert.equal(f.version('@laticent/battuta'), '0.2.0');
     assert.equal(f.version('@laticent/cadenza'), '0.1.1', 'cadenza depends on battuta ^0.1.0, which 0.2.0 leaves');
     assert.equal(f.version(ENGINE), '1.0.1', 'the fragment (patch) plus the dependency update');
     assert.equal(f.version('@laticent/vetrina'), '0.1.0', 'an ignored library never moves');
-    assert.match(f.read('libs/battuta/CHANGELOG.md'), /^- LTT files can now declare a schema version\.$/m);
+    assert.match(f.read('libs/battuta/CHANGELOG.md'), /^- FTT files can now declare a schema version\.$/m);
   });
 
   test('nothing pending is refused, not released empty', (t) => {
@@ -486,7 +486,7 @@ describe('the publish set', () => {
     f.write('.changeset/bad.md', '---\n"@laticent/vetrina": minor\n---\n\nVetrina tours can loop.\n');
     f.write('.changeset/bullet.md', '---\n"@laticent/battuta": patch\n---\n\n- A bullet first line.\n');
     f.write('.changeset/unquoted.md', '---\n@laticent/feybon: minor\n---\n\nUnquoted scope.\n');
-    f.write('.changeset/zero-major.md', '---\n"@laticent/battuta": major\n---\n\nLTT drops the packed encoding.\n');
+    f.write('.changeset/zero-major.md', '---\n"@laticent/battuta": major\n---\n\nFTT drops the packed encoding.\n');
     const problems = changesetProblems(path.join(f.dir, '.changeset')).join('\n');
     assert.match(problems, /zero-major\.md: `major` for @laticent\/battuta \(0\.1\.0\) would release it as 1\.0\.0/);
     assert.match(problems, /bad\.md: names @laticent\/vetrina, which does not publish/);

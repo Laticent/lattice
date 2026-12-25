@@ -87,16 +87,16 @@ test('the Captions (.vtt) download carries the emphasis hold', async ({ page }) 
 
 /**
  * Every breath the exported player will hold, in play order: the gap after each cue, and after a
- * slide's last cue its `tail`. Read from the deck's timing track — the packed LTT the player
- * plays from since LTT step 2 (spec/LTT-1.0.md §Encodings) — where a packed cue is
+ * slide's last cue its `tail`. Read from the deck's timing track — the packed FTT the player
+ * plays from since FTT step 2 (spec/FTT-1.0.md §Encodings) — where a packed cue is
  * `[display, start, end − start, charOffset, words, extra?]`.
  */
 function gapsOf(html: string): number[] {
-	const block = /<script type="application\/feybon\+ltt"[^>]*>([\s\S]*?)<\/script>/.exec(html);
+	const block = /<script type="application\/feybon\+ftt"[^>]*>([\s\S]*?)<\/script>/.exec(html);
 	if (!block) return [];
-	const ltt = JSON.parse(block[1]) as { segments: { track?: [number, [string, number, number, ...unknown[]][]]; tail?: number }[] };
+	const ftt = JSON.parse(block[1]) as { segments: { track?: [number, [string, number, number, ...unknown[]][]]; tail?: number }[] };
 	const out: number[] = [];
-	for (const seg of ltt.segments) {
+	for (const seg of ftt.segments) {
 		if (!seg.track) continue;
 		const cues = seg.track[1];
 		cues.forEach((c, k) => {

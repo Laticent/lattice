@@ -1,7 +1,7 @@
 /**
  * lib/plugins/mark-off.mjs — the runtime's door for a page the ENGINE did not render (an
  * Export-to-Marp bundle): it writes the engine's `data-feybon-off` marker from a list of plugins,
- * so every browser pass skips what the producer's admission left off (spec/LPM.md §3.2.1).
+ * so every browser pass skips what the producer's admission left off (spec/FPM.md §3.2.1).
  */
 
 const { test, describe } = require('node:test');

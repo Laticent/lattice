@@ -1,4 +1,4 @@
-// THE DECK'S PLUGIN ADMISSION, for the Studio's own readers (spec/LPM.md §3.2.1).
+// THE DECK'S PLUGIN ADMISSION, for the Studio's own readers (spec/FPM.md §3.2.1).
 //
 // The engine admits plugins per deck and marks what it left off, so every frame that shows its
 // render follows a host that narrowed its default set (`FeybonPlayground.setPluginDefaults`). Two

@@ -52,7 +52,7 @@ import { tourChromeMargin } from './tour-chrome';
 // CodeMirror can't construct (e.g. jsdom), so it never breaks tests.
 
 // The slide's component is the record's first item when that names the layout: the bare word (`<!-- @meta{kpi, …} -->`,
-// LFM §2.3), `layout=kpi`, or the first word of `class=`. A field (`footer=…`) and a flag (`build`, `carry`, …) are not
+// FFM §2.3), `layout=kpi`, or the first word of `class=`. A field (`footer=…`) and a flag (`build`, `carry`, …) are not
 // a component. Since the cut an old `<!-- _class: kpi -->` comment sets nothing (record note §15), and the lint core
 // names it with its own fix.
 const CLASS_RE = /<!--\s*@meta\{\s*(?:(?:layout|class)\s*=\s*"?)?(?!(?:carry|hide|build|debug|lens|stress-slide)(?![A-Za-z0-9-]))([A-Za-z0-9-]+)(?![A-Za-z0-9-]*\s*=)/g;

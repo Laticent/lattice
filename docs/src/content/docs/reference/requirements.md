@@ -64,11 +64,11 @@ Writing a deck in Markdown.
 
 #### <span id="fr-auth-001">FR-AUTH-001</span> Decks are plain Markdown
 
-A deck is one Markdown file in Feybon Flavored Markdown (LFM). LFM is published as a spec, and conformance cases cover ten of its sections (2.1 to 2.4, 3.1 to 3.3, 4.2, 5.1 and 6.1).
+A deck is one Markdown file in Feybon Flavored Markdown (FFM). FFM is published as a spec, and conformance cases cover ten of its sections (2.1 to 2.4, 3.1 to 3.3, 4.2, 5.1 and 6.1).
 
 - **Value:** 21 conformance case files
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [lfm-conformance.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/spec/lfm-conformance.test.js); Source: [spec/lfm](/spec/lfm/)
+- **Evidence:** Test (`unit` job): [ffm-conformance.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/spec/ffm-conformance.test.js); Source: [spec/ffm](/spec/ffm/)
 
 #### <span id="fr-auth-002">FR-AUTH-002</span> Slides use a fixed catalog of layouts
 
@@ -82,7 +82,7 @@ Each slide picks a layout or a chart type from a fixed catalog. Every sample of 
 
 The linter reports its findings in one published format, so editors and other tools can show them.
 
-- **Value:** Findings follow the LFM Diagnostic Protocol.
+- **Value:** Findings follow the FFM Diagnostic Protocol.
 - **Enforced:** Gated
 - **Evidence:** Test (`unit` job): [diagnostics-schema.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/authoring/diagnostics-schema.test.js); Source: [spec/diagnostics](/spec/diagnostics/)
 

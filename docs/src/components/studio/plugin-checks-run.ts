@@ -1,4 +1,4 @@
-// Each plugin's own check over a deck's fences (spec/LPM.md §4.8): the half of plugin-checks.ts that runs the checks,
+// Each plugin's own check over a deck's fences (spec/FPM.md §4.8): the half of plugin-checks.ts that runs the checks,
 // split out so the Studio loads it on demand (StudioShell's check effect imports it lazily). Why it exists, and why the
 // return type is the contract: plugin-checks.ts and the docblock on `pluginChecks` below. It names no plugin: the
 // registry's PLUGIN_CHECKS table says which plugins check, and each check module comes in lazily from there.
@@ -32,7 +32,7 @@ function drawFor(kind: string): ((job: Record<string, unknown>) => Promise<strin
  * A check's answer, or null when it is not one: anything but an array of `{ id: "<plugin>/…", message }`. Each message
  * is UNTRUSTED (a library quotes the author's text back) and lands in the model's SYSTEM turn, JSON-quoted. JSON quoting
  * leaves U+2028, U+2029 and U+0085 raw, and they would break a bullet onto a forged line (red team), so the host
- * neutralizes them, and CR, here, and caps the length, whatever the plugin did (spec/LPM.md §4.8).
+ * neutralizes them, and CR, here, and caps the length, whatever the plugin did (spec/FPM.md §4.8).
  */
 function wellFormed(plugin: string, out: unknown): Diagnostic[] | null {
 	if (!Array.isArray(out)) return null;

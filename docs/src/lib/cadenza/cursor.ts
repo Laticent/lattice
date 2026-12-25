@@ -1,4 +1,4 @@
-// Cadenza — the cursor. It lives in `@laticent/battuta` since LTT step 2, so the word lookup has one
+// Cadenza — the cursor. It lives in `@laticent/battuta` since FTT step 2, so the word lookup has one
 // home (2026-09-24-feybon-timing-track.md §5). Re-exported here so every existing importer
 // keeps working unchanged.
 

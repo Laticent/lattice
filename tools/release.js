@@ -41,7 +41,7 @@
  *        nothing half-published.
  *     4. `changeset publish` (`--tag next` when the engine ships a pre-release, so npm's `latest`
  *        is never moved to a candidate by us): npm publish in each package folder, in dependency order (it sorts
- *        the plan into rounds with @pnpm/deps.graph-sequencer, so ltt and the other leaf
+ *        the plan into rounds with @pnpm/deps.graph-sequencer, so ftt and the other leaf
  *        libraries go before cadenza, and the engine goes last). Provenance comes from
  *        NPM_CONFIG_PROVENANCE, which release-publish.yml sets.
  *     5. Tag each package npm now has, plus `v<version>` for the engine; with --push, push only

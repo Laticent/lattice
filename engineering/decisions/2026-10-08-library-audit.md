@@ -5,7 +5,7 @@ summary: Audit of every library in the repo — which nine publish to npm, which
 
 # Library audit (2026-10-08)
 
-**The answer.** Nine libraries are built to publish to npm on their own: LTT, Cadenza,
+**The answer.** Nine libraries are built to publish to npm on their own: FTT, Cadenza,
 Vetrina, Segno, Trama, Calco, Lente, Suono and Tavola. The owner ruled on 2026-10-07 that all
 nine ship with `@laticent/feybon` 1.0.0 (`2026-10-07-first-npm-release.md` §2). A tenth,
 **Anima**, is fenced off like a library but has no package and no build, so it is internal
@@ -13,8 +13,8 @@ today. Everything else under `docs/src/lib/` is Studio or website code, not a li
 
 The nine all clear the **mechanical** bar since #2595: each builds, packs and typechecks as an
 outside project would install it. Before they publish, three items are still open: independent
-versioning (Changesets, slice C), the license call, and a public page for LTT and Tavola. Before
-this audit, the home page linked none of the nine, and the header's Libraries menu missed LTT
+versioning (Changesets, slice C), the license call, and a public page for FTT and Tavola. Before
+this audit, the home page linked none of the nine, and the header's Libraries menu missed FTT
 and Tavola. This change fixes both and adds a test so a new library cannot go unlisted again.
 
 ## 1. The inventory
@@ -25,7 +25,7 @@ folder. Ten folders meet that definition.
 
 | Library | Package | What it does | Who uses it inside Feybon | Public page |
 |---|---|---|---|---|
-| LTT | `@laticent/ltt` | The word-timing track format: types, schema, validator, cursor | `lib/core`, HTML and video export, Cadenza, Vetrina | README only |
+| FTT | `@laticent/ftt` | The word-timing track format: types, schema, validator, cursor | `lib/core`, HTML and video export, Cadenza, Vetrina | README only |
 | Cadenza | `@laticent/cadenza` | Turns narration text into timed caption words | `lib/core`, Studio, Playground | `/cadenza` |
 | Segno | `@laticent/segno` | Grammar engine that refuses non-linear grammars; the inline notation | `lib/core`, the linter, the QR card | `/segno` |
 | Trama | `@laticent/trama` | Graph layout and elbow line routing | flowchart, state chart, hub-spoke | `/trama` |
@@ -37,7 +37,7 @@ folder. Ten folders meet that definition.
 | Anima | none | Motion scenes as data, compiled for anime.js | Studio motion, `lib/export`, the anima plugin | none |
 
 **Two groups among the nine, and the order of publishing depends on them.** The first five
-(LTT, Cadenza, Segno, Trama, Calco) are `dependencies` of `@laticent/feybon` and are inlined
+(FTT, Cadenza, Segno, Trama, Calco) are `dependencies` of `@laticent/feybon` and are inlined
 into its CLI bundle (`tools/build-emulator.js` `INLINE_PACKAGES`). They must reach npm before or
 with Feybon, or `./engine` fails to resolve them. The other four (Vetrina, Lente, Suono,
 Tavola) only power the website and the Studio. Feybon's npm package does not need them, so they
@@ -82,7 +82,7 @@ nothing more.
 The bar collects what the existing contracts already ask of a published library. Each line
 names the check that enforces it.
 
-| # | A published library owes | Enforced by | LTT | Cad | Seg | Tra | Cal | Vet | Len | Suo | Tav | Anima |
+| # | A published library owes | Enforced by | FTT | Cad | Seg | Tra | Cal | Vet | Len | Suo | Tav | Anima |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | Imports nothing outside its folder | boundary gate, `build:check` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 2 | Builds ESM + CJS + `.d.ts` from the packed source | `prepack` → `tools/library-prepack.js` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ |
@@ -109,7 +109,7 @@ How to read the gaps:
   the whole library (`2026-10-06-calco-office-export-library.md`,
   `2026-10-06-studio-live-collaboration.md`). The four July libraries got it together
   (`2026-07-18-library-adversarial-trio-backlog.md`). The other three have reviews of a part:
-  - **LTT** — a trio on the design note's draft, not on the code
+  - **FTT** — a trio on the design note's draft, not on the code
     (`2026-09-24-feybon-timing-track.md`).
   - **Segno** — a red team and four checkers on the engine, with no inversion
     (`2026-09-28-segno-unified-inline-notation.md`).
@@ -119,10 +119,10 @@ How to read the gaps:
     (`2026-09-27-trama-graph-chart-library.md` §review tier) has no record of running.
 
   A library published for strangers to build on is "high blast radius" under HARD RULE #25, so
-  the publish slice gives LTT, Segno and Trama a whole-library trio before their first version.
+  the publish slice gives FTT, Segno and Trama a whole-library trio before their first version.
   (An earlier draft of this row said "not found" for all three. The fact-checker on #2609 found
   the partial reviews above.)
-- **Row 8 for LTT and Tavola** is a README link, not a demo page. That is honest: LTT is a data
+- **Row 8 for FTT and Tavola** is a README link, not a demo page. That is honest: FTT is a data
   format, and Tavola needs two browsers to show anything. None of the nine has a section in the
   Starlight docs. Vetrina's is followup `2371-p2-vetrina-demo-and-docs-section.md`.
 - **Types point at source on purpose.** Each package's `exports` names `./index.ts` first, so
@@ -133,7 +133,7 @@ How to read the gaps:
 
 ## 4. What this change fixes
 
-- **`docs/src/lib/nav.mjs` lists all nine.** LTT and Tavola join the Libraries menu, the mobile
+- **`docs/src/lib/nav.mjs` lists all nine.** FTT and Tavola join the Libraries menu, the mobile
   menu, the command palette and the Starlight sidebar. Both link to their README on GitHub and
   carry an empty `match`, so no route of ours lights them up. Each entry now carries its `pkg`
   name.
@@ -141,7 +141,7 @@ How to read the gaps:
   per library, rendered from the same `librariesNav` list, so the page and the menu cannot
   disagree. The footer links to it.
 - **`nav.test.ts` fails when the nav and the root `workspaces` disagree**, by package name. That
-  drift is how LTT and Tavola, both workspaces with packages, went unlisted.
+  drift is how FTT and Tavola, both workspaces with packages, went unlisted.
 
 Screenshots at 1440, 820 and 390 px, plus 820 px in dark mode, are on the PR.
 
@@ -163,9 +163,9 @@ so this PR stays one change.
 1. **Anima stays internal for 1.0.** It does not publish. Its boundary gate stays, so it can
    still be split out later.
 2. **Tavola gets a demo page** before it publishes
-   (`followups.d/2609-p2-tavola-demo-page.md`). **LTT is still open:** the owner asked for a
-   plain explanation first. Until then, LTT's card links to its README.
-3. **LTT, Segno and Trama get the adversarial trio before their first npm version**
+   (`followups.d/2609-p2-tavola-demo-page.md`). **FTT is still open:** the owner asked for a
+   plain explanation first. Until then, FTT's card links to its README.
+3. **FTT, Segno and Trama get the adversarial trio before their first npm version**
    (`followups.d/2609-p1-library-trio-before-publish.md`). That is three libraries, three agents
    each: nine agents.
 4. **License** stays open as the release plan's §4 default. The call applies to all nine at once.

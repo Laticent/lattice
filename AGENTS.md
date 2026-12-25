@@ -3,7 +3,7 @@
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 Feybon renders boardroom-quality PDFs from Markdown. A deck is a Feybon
-Flavored Markdown (LFM) file, rendered by Feybon's own engine, and each
+Flavored Markdown (FFM) file, rendered by Feybon's own engine, and each
 slide opts into a **layout** with a `<!-- @meta{<name>} -->` record
 and fills its slots with ordinary Markdown. The engine reads only `@meta`
 records: an old `<!-- _class: <name> -->` comment is a lint error, and

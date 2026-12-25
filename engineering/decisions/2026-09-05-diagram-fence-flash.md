@@ -800,7 +800,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   `\n---\n` split, every tracked `.md`: **6656 blocks compared, 0 changed, on both.** That
   zero is not vacuous — 748 of those blocks carry a blockquote line and 747 still narrate, so
   the corpus does exercise the strip in the over-blanking direction. It carries no real
-  blockquoted fence; the two blocks that a naive scan reports as one (`spec/LFM-1.0.md` and
+  blockquoted fence; the two blocks that a naive scan reports as one (`spec/FFM-1.0.md` and
   its docs copy) are FOUR-backtick inline code spans, which both readers correctly decline
   because a ``` fence's info string may not contain a backtick. That is the nearest miss in
   the tree, and it stays a miss.

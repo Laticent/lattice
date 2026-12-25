@@ -2123,7 +2123,7 @@ test('obligation-matrix: a label set renames the spoken answer as it renames the
 	assert.match(plain, /GDPR — Notice: in force; Consent: partial\./);
 });
 
-test('a plugin\'s drawing reaches the article whole, root included: its text is never the author\'s (spec/LPM.md §10)', () => {
+test('a plugin\'s drawing reaches the article whole, root included: its text is never the author\'s (spec/FPM.md §10)', () => {
 	// PR #3110's attack spec (Share → Webpage): lifting the plugin's <ul> alone dropped `[data-feybon-plugin]`, so the
 	// article held the plugin's bullets as if the author had written them.
 	const secs = sections(

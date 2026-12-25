@@ -1,0 +1,13 @@
+{
+ "title": "A register value matches without regard to case, and an unknown single-word value changes nothing",
+ "spec": "FFM-1.0",
+ "section": "4.2",
+ "rows": [
+  { "name": "drawing: Sketch is sketch", "source": "---\ndrawing: Sketch\n---\n\n## A\n\nText.\n", "L1": { "deck": { "drawing": "sketch" } } },
+  { "name": "finish: Halo is halo", "source": "---\nfinish: Halo\n---\n\n## A\n\nText.\n", "L1": { "deck": { "finish": "halo" } } },
+  { "name": "an unknown drawing renders the default", "source": "---\ndrawing: woodcut\n---\n\n## A\n\nText.\n", "L1": { "deck": { "drawing": "clean" } } },
+  { "name": "an unknown finish draws none", "source": "---\nfinish: marble\n---\n\n## A\n\nText.\n", "L1": { "deck": { "finish": "none" } } },
+  { "name": "finish: takes a name, a strength and a mask", "source": "---\nfinish: Atrium 40 clear\n---\n\n## A\n\nText.\n", "L1": { "deck": { "finish": "atrium" } } },
+  { "name": "an axis-only finish: keeps the theme's finish", "source": "---\ntheme: editorial\nfinish: 40\n---\n\n## A\n\nText.\n", "L1": { "deck": { "finish": "ledger" } } }
+ ]
+}

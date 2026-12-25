@@ -6,7 +6,7 @@ import { stripFrontMatter } from './front-matter';
 import { deckPluginsOff, followDeckAdmission } from './plugin-admission';
 
 // The Studio's source-side readers follow the deck's admission under a host that narrowed its
-// default set (spec/LPM.md §3.2.1): with math off, a `---` inside `$$` is a slide break, as in the
+// default set (spec/FPM.md §3.2.1): with math off, a `---` inside `$$` is a slide break, as in the
 // engine. The playground bundle is stood in by its one method this module reads.
 // What the Studio shell does: decide admission on the WHOLE deck, then read the body (which has
 // lost the front matter, and with it the deck's `plugins:` list).

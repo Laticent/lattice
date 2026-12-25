@@ -181,7 +181,7 @@ gain; revisit only if one of them starts churning.
   stays. (`2026-06-11-emulator-on-engine-p2.md` §"Not in scope" — marp-vscode is
   Scope 2, a separate, larger effort.)
 - The behaviour-sibling unification (see §5, "not moved").
-- LPM / manifest-driven `transformSection` (#287) — orthogonal.
+- FPM / manifest-driven `transformSection` (#287) — orthogonal.
 
 ## 8. Tracking
 

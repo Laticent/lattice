@@ -297,14 +297,14 @@ const STEPS = [
   { label: 'a11y-textures bundle (docs site)', script: 'build-a11y-textures.js', uncommitted: true },
   { label: 'player-core bundle (docs site)', script: 'build-player-core.js', uncommitted: true },
   { label: 'player-prune bundle (docs site)', script: 'build-player-prune.js', uncommitted: true },
-  // The LTT format package (2026-09-24-feybon-timing-track.md §6). Ordered before Cadenza,
+  // The FTT format package (2026-09-24-feybon-timing-track.md §6). Ordered before Cadenza,
   // which depends on it — though Cadenza's build inlines it from SOURCE (build-cadenza-lib.js),
   // so the two run in parallel with no join between them. What reads this dist/ is root CJS
   // (`require('@laticent/battuta')` from lib/core/), the emulator bundle, which inlines it, and an
   // npm publish.
-  // Guardrail G1: the LTT JSON Schema is GENERATED from docs/src/lib/battuta/types.ts and
+  // Guardrail G1: the FTT JSON Schema is GENERATED from docs/src/lib/battuta/types.ts and
   // committed, so build:check fails when a type changes without it. Reads source only.
-  { label: 'LTT JSON Schema (docs/src/lib/battuta/ltt.schema.json)', script: 'build-ltt-schema.js' },
+  { label: 'FTT JSON Schema (docs/src/lib/battuta/ftt.schema.json)', script: 'build-ftt-schema.js' },
   { label: 'Battuta library dist (ESM + .d.ts)', script: 'build-battuta-lib.js', uncommitted: true },
   // Cadenza's dist/ must exist on disk BEFORE read-along-core bundles it in.
   { label: 'Cadenza library dist (ESM + .d.ts)', script: 'build-cadenza-lib.js', uncommitted: true },

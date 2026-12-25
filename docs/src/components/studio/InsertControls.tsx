@@ -49,7 +49,7 @@ const fenceStarter = (tag: string) => FEYBON_FENCES.find((f) => f.tag === tag)?.
 
 const byOrder = (a: { order: number; label: string }, b: { order: number; label: string }) => a.order - b.order || a.label.localeCompare(b.label);
 
-/** The fences plugins offer in the Insert menu (`insert`, spec/LPM.md §3.3), in their order. */
+/** The fences plugins offer in the Insert menu (`insert`, spec/FPM.md §3.3), in their order. */
 const PLUGIN_FENCE_INSERTS = STUDIO_FENCES.flatMap((f) => (f.insert && f.label ? [{ tag: f.tag, label: f.label, ...f.insert }] : [])).sort(byOrder);
 
 /** The inline kinds plugins offer in the Insert menu, in their order: those Compose can start from a sample of its own. */

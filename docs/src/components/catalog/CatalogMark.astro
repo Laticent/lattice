@@ -26,7 +26,7 @@ if (d.kind === 'plugin') {
 	const file = join(process.cwd(), '..', 'lib', 'plugins', slug, `${slug}.manifest.json`);
 	if (!existsSync(file)) throw new Error(`catalog/plugins/${slug}: no manifest at ${file}`);
 	svg = pluginIconSvg(JSON.parse(readFileSync(file, 'utf8')).icon, { size });
-	if (!svg) throw new Error(`catalog/plugins/${slug}: its manifest has no well-formed \`icon\` (spec/LPM.md §3.1)`);
+	if (!svg) throw new Error(`catalog/plugins/${slug}: its manifest has no well-formed \`icon\` (spec/FPM.md §3.1)`);
 }
 ---
 

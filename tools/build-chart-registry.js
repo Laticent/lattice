@@ -4,7 +4,7 @@
  * the frozen dispatch table the chart family runs on.
  *
  * WHY A GENERATED FILE AND NOT A DIRECTORY SCAN. Discovery is an authoring-time
- * convenience, never a render-time cost (LPM § Performance): chart-family.dispatch.js is
+ * convenience, never a render-time cost (FPM § Performance): chart-family.dispatch.js is
  * bundled by esbuild into dist/feybon-runtime.js, dist/feybon.js and
  * five docs-site bundles, and a bundler cannot resolve `require(templateLiteral)`
  * — a scan would leave every kernel out of every bundle. So the scan runs HERE,

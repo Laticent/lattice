@@ -188,6 +188,93 @@
       }
     },
     {
+      "id": "acronym-markdown",
+      "slice": "S1",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[F]M|l[f]m)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[f]m(?![a-z])",
+      "case": {
+        "from": "l[f]m",
+        "to": "ffm"
+      },
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FFM (Feybon-Flavored Markdown) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "exclude": [
+        "**/vendor/**",
+        "docs/src/lib/published-routes.txt",
+        "docs/src/lib/discovery.mjs",
+        "changelog.d/site-moved-routes.fixed.md"
+      ]
+    },
+    {
+      "id": "acronym-markdown-paths",
+      "slice": "S1",
+      "kind": "path-pattern",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[F]M|l[f]m)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[f]m(?![a-z])",
+      "case": {
+        "from": "l[f]m",
+        "to": "ffm"
+      }
+    },
+    {
+      "id": "acronym-plugin-model",
+      "slice": "S1",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[P]M|l[p]m)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[p]m(?![a-z])",
+      "case": {
+        "from": "l[p]m",
+        "to": "fpm"
+      },
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FPM (Feybon Plugin Model) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "exclude": [
+        "**/vendor/**",
+        "docs/src/lib/published-routes.txt",
+        "docs/src/lib/discovery.mjs",
+        "changelog.d/site-moved-routes.fixed.md"
+      ]
+    },
+    {
+      "id": "acronym-plugin-model-paths",
+      "slice": "S1",
+      "kind": "path-pattern",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[P]M|l[p]m)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[p]m(?![a-z])",
+      "case": {
+        "from": "l[p]m",
+        "to": "fpm"
+      }
+    },
+    {
+      "id": "acronym-timing-track",
+      "slice": "S1",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[T]T|l[t]t)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[t]t(?![a-z])",
+      "case": {
+        "from": "l[t]t",
+        "to": "ftt"
+      },
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FTT (Feybon Timing Track) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "exclude": [
+        "**/vendor/**",
+        "docs/src/lib/published-routes.txt",
+        "docs/src/lib/discovery.mjs",
+        "changelog.d/site-moved-routes.fixed.md"
+      ]
+    },
+    {
+      "id": "acronym-timing-track-paths",
+      "slice": "S1",
+      "kind": "path-pattern",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[T]T|l[t]t)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[t]t(?![a-z])",
+      "case": {
+        "from": "l[t]t",
+        "to": "ftt"
+      }
+    },
+    {
       "id": "short-bare",
       "slice": "hand",
       "kind": "census",

@@ -16,7 +16,7 @@ builds-on:
 
 # Four notes, named for where they show up (2026-11-20)
 
-**Status:** shipped in #3351 (2026-11-21); the LFM 2.0 draft awaits the owner's sign-off (`followups.d/3351-p1-ratify-lfm-2.md`). **Owner decisions:** 2026-11-20, one `AskUserQuestion` round, every recommendation taken (§2).
+**Status:** shipped in #3351 (2026-11-21); the FFM 2.0 draft awaits the owner's sign-off (`followups.d/3351-p1-ratify-ffm-2.md`). **Owner decisions:** 2026-11-20, one `AskUserQuestion` round, every recommendation taken (§2).
 This note amends `2026-10-17-meta-record.md` D7 (plain comments stay speaker notes) and §4.2/§4.4 (notes as record
 fields).
 
@@ -59,7 +59,7 @@ and says so on the console, and `--strip-notes` removes it (N5). A markdown file
 | N4 | Record fields `note=`, `say=`, `describe=`, `reader=` | **Retired and removed** ("we are not GA"). The record holds settings only. |
 | N5 | A plain comment in an export that carries the source | **Travels with the source, like a code comment; `--strip-notes` removes it.** Five exports carry the raw markdown: the HTML player, PDF `--embed-source`, the reopenable `.feybon` inside a PDF or PPTX, the Studio Markdown share, and the Marp bundle. A plain comment never renders, speaks or annotates, but it rides in that source unless `--strip-notes` is set. The Marp bundle always strips it, because Marp would show it as a speaker note. |
 | N6 | The front-matter `say:` map | **Removed.** It was a second spelling of `@say` (3 files), with a renumbering writer (`lib/core/renumber-say.mjs`), a remap across split and hidden slides, its own scrub, and an open numbering defect (`followups.d/3287-p2-front-matter-say-map-numbering.md`). The codemod moves each entry onto its slide as `@say{…}`. |
-| N7 | The LFM spec | **Folded into the LFM 2.0 draft** that `2026-10-17-meta-record.md` §9 step 7 already plans, with conformance cases, in this PR. §3.5 of LFM 1.0 and 1.1 stays as ratified. |
+| N7 | The FFM spec | **Folded into the FFM 2.0 draft** that `2026-10-17-meta-record.md` §9 step 7 already plans, with conformance cases, in this PR. §3.5 of FFM 1.0 and 1.1 stays as ratified. |
 
 **Decided by the maker, inside this branch:**
 
@@ -107,7 +107,7 @@ plain-comment speaker notes, the front-matter `say:` map, and the record fields 
 `reader=`. The engine reads none of them. `lint:deck` reports each old KEY with its replacement (`note-key-retired`, as
 `caption-key-retired` did, `2026-09-28-say-not-caption.md`); `note:` is a warning, because "note: check this" is also
 how an author opens a comment to themselves. One plain comment is not reported: it is legitimate now, and lint cannot tell it from an old note. The SHAPE of an
-LFM 1.x deck is reported (the inversion on PR 3351): no named note and two or more plain comments is `plain-comment-notes`,
+FFM 1.x deck is reported (the inversion on PR 3351): no named note and two or more plain comments is `plain-comment-notes`,
 an info finding whose fix runs the migration over the whole deck, so the Studio's quick fix and `lint --fix` convert an
 old deck in one step. Every CLI export with a notes channel (PDF, PowerPoint, ODP, the player, `--notes`) prints the same
 hint once. `feybon migrate notes` lists each converted comment that reads like a TODO or a commented-out draft, because
@@ -118,7 +118,7 @@ migrated deck: notes sidecar, `.vtt`, PPTX notes and alt text, page counts): a p
 retired `caption:` becomes `@note` too, because it has been a plain speaker note since 2026-09-28; a slide that held
 several old say lines keeps only the last, the one the engine spoke; and a `captions:` map stays where it is, silent
 as it has been since 2026-09-28. The visible differences are the `Reader:` label (now `Handout:`) and a Studio
-`note:` prefix that no longer prints. There is no Marp importer: a Marp deck opens as LFM, and `feybon migrate notes`
+`note:` prefix that no longer prints. There is no Marp importer: a Marp deck opens as FFM, and `feybon migrate notes`
 turns its plain-comment notes into `@note`. Export to Marp writes `@note` and `@handout` back as Marp's plain note
 comments.
 
@@ -137,9 +137,9 @@ comments.
   render and match them back against the source; every leak it had was a way for the two to disagree. A note is
   named now, so `stripChannelsFromSource` classifies each comment where it stands. The cut measurement (render both
   candidate cuts, keep the one that reproduces the deck) is unchanged.
-- **LFM 2.0 starts here.** No 2.0 draft existed; `spec/LFM-2.0.md` is written as changes against 1.1, with §3.5 in
-  full and the shared case `spec/conformance/lfm/four-notes`. A case pinning 1.x behavior that 2.0 changed carries
-  `until: LFM-2.0`, and the reference runner skips it.
+- **FFM 2.0 starts here.** No 2.0 draft existed; `spec/FFM-2.0.md` is written as changes against 1.1, with §3.5 in
+  full and the shared case `spec/conformance/ffm/four-notes`. A case pinning 1.x behavior that 2.0 changed carries
+  `until: FFM-2.0`, and the reference runner skips it.
 - **The adversarial trio (PR 3351).** The red team found four shapes that did not match main: prose shaped like a pane
   marker (`<!-- pane: needs a better chart -->`, `<!-- panes: remember … -->`) was neither scrubbed nor migrated, because
   every pane-shaped comment counted as structure; now only what the carve reads does (`isPaneStructure`). An

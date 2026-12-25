@@ -1,23 +1,23 @@
 ---
 status: in-progress
-summary: One timing format for every Feybon surface that speaks, captions or moves — the Feybon Timing Track (LTT). Today the same word timeline exists in five shapes (Cadenza's CaptionTrack, the manifest's readAlong 1.1, the HTML player's compact payload, Vetrina's NarratedWord list and the .vtt sidecar), each with its own converter, and the tour narrator already times the same sentence differently from the deck. The LTT is a versioned JSON contract with a required core (the CaptionTrack, unchanged), optional layers owned by one library each (audio, actions), segments that let a deck and a tour share one shape, and a `seekable` property that holds when every segment's length is known. Two pure functions share the timing math: positionAt(segment, localMs) for any file, and timeline(ltt) for a seekable one; the player's transport stays an explicit, specified state machine. The .vtt becomes a derived view. Steps 1 and 2 are built: the package, the spec, the timing functions, and the HTML player playing from an embedded LTT. The owner settled the four forks on 2026-09-24: *.ltt.json, two encodings, embedded in the HTML export, and a shared @laticent/ltt package the libraries may import. The adversarial trio's findings are folded in (§12).
+summary: One timing format for every Feybon surface that speaks, captions or moves — the Feybon Timing Track (FTT). Today the same word timeline exists in five shapes (Cadenza's CaptionTrack, the manifest's readAlong 1.1, the HTML player's compact payload, Vetrina's NarratedWord list and the .vtt sidecar), each with its own converter, and the tour narrator already times the same sentence differently from the deck. The FTT is a versioned JSON contract with a required core (the CaptionTrack, unchanged), optional layers owned by one library each (audio, actions), segments that let a deck and a tour share one shape, and a `seekable` property that holds when every segment's length is known. Two pure functions share the timing math: positionAt(segment, localMs) for any file, and timeline(ftt) for a seekable one; the player's transport stays an explicit, specified state machine. The .vtt becomes a derived view. Steps 1 and 2 are built: the package, the spec, the timing functions, and the HTML player playing from an embedded FTT. The owner settled the four forks on 2026-09-24: *.ftt.json, two encodings, embedded in the HTML export, and a shared @laticent/ftt package the libraries may import. The adversarial trio's findings are folded in (§12).
 ---
 
-# The Feybon Timing Track (LTT) — one timing contract for decks, tours and video
+# The Feybon Timing Track (FTT) — one timing contract for decks, tours and video
 
-> **Steps 1, 2 and 4 are built** (step 4 on 2026-09-25: Vetrina's gate admits `@laticent/ltt`,
-> `Narrator.plan()` returns the core's `CaptionTrack`, the tour recorder writes a seekable LTT,
-> and `isStale` lands with the recorder as its first caller; `engineering/ltt.md` §What is built).
+> **Steps 1, 2 and 4 are built** (step 4 on 2026-09-25: Vetrina's gate admits `@laticent/ftt`,
+> `Narrator.plan()` returns the core's `CaptionTrack`, the tour recorder writes a seekable FTT,
+> and `isStale` lands with the recorder as its first caller; `engineering/ftt.md` §What is built).
 > Step 3 is proposed in [`2026-09-25-video-export.md`](2026-09-25-video-export.md).
 >
-> **Steps 1 and 2** (2026-09-24). Step 1: `@laticent/ltt`, the spec at
-> [`engineering/ltt.md`](../ltt.md), the generated schema, `validateLtt`, both
+> **Steps 1 and 2** (2026-09-24). Step 1: `@laticent/ftt`, the spec at
+> [`engineering/ftt.md`](../ftt.md), the generated schema, `validateFtt`, both
 > encodings and the narrator drift fix. Step 2: `positionAt`, `timeline` and
 > `makeCursor` in the package, the conformance fixtures, and the HTML player
-> playing from an embedded LTT (see "Amendments in step 2" under §8). Steps 3–4
+> playing from an embedded FTT (see "Amendments in step 2" under §8). Steps 3–4
 > are not. The legacy converter
 > (§8 step 1) and the `legacy` basis were dropped: Feybon is not generally
-> available, so no pre-LTT export needs converting (owner ruling, 2026-09-24).
+> available, so no pre-FTT export needs converting (owner ruling, 2026-09-24).
 >
 > **Proposed.** Nothing else here is built. The owner settled all four forks on
 > 2026-09-24 (§9). The adversarial trio (red team, inversion, checker) ran on
@@ -35,8 +35,8 @@ five shapes:
 | Shape | Where | Carries |
 |---|---|---|
 | `CaptionTrack` | `docs/src/lib/cadenza/track.ts` | Everything: cues, words, `display` and `spoken`, times, `charOffset`, `weight`, `endsParagraph` |
-| `readAlong` 1.1 | `lib/core/feybon-doc.js` (manifest) | The voice and the audio mode. **No timings and no text** — see `READ_ALONG_VERSION`'s comment. *(2.0 since step 2, pointing at the embedded LTT.)* |
-| Compact per-slide payload | `lib/export/player-core.mjs` `narrationBlocks` | `{t, d, g, a, l, w: [[word, start, end]]}` per cue. Drops `spoken`, `charOffset` and `weight`, and rebases word times on the cue's first word. *(Retired in step 2: the player plays from the packed LTT.)* |
+| `readAlong` 1.1 | `lib/core/feybon-doc.js` (manifest) | The voice and the audio mode. **No timings and no text** — see `READ_ALONG_VERSION`'s comment. *(2.0 since step 2, pointing at the embedded FTT.)* |
+| Compact per-slide payload | `lib/export/player-core.mjs` `narrationBlocks` | `{t, d, g, a, l, w: [[word, start, end]]}` per cue. Drops `spoken`, `charOffset` and `weight`, and rebases word times on the cue's first word. *(Retired in step 2: the player plays from the packed FTT.)* |
 | `NarratedWord[]` | `docs/src/lib/vetrina/narrate.ts` | `{index, text, startMs, endMs}`, flattened — no cues, no emphasis, no spoken form |
 | `.vtt` | `lib/core/read-along-vtt.js` via Cadenza `toVtt` | Display text and times only |
 
@@ -91,27 +91,27 @@ that every new piece ships with a production caller (§8, guardrail G2).
 **Adopt one timing contract, the Feybon Timing Track, and make every other
 shape a view of it.**
 
-- The LTT is **derived, never authored.** The deck's Markdown and a tour's
+- The FTT is **derived, never authored.** The deck's Markdown and a tour's
   storyboard stay the source. The one exception is measured data that cannot be
   rebuilt from source — a clip's measured length, a recorded tour wait — which
   the file carries and a reader must never throw away (§4.5).
 - It is **JSON.** Every reader is code, the manifest beside it is JSON, and a
   `CaptionTrack` already serializes to JSON exactly. A human who wants to read
   it opens the `.vtt` generated from it.
-- Its **core is Cadenza's `CaptionTrack`, unchanged.** The LTT wraps the word
-  model that exists; it does not extend it. Everything the LTT adds (`basis`,
+- Its **core is Cadenza's `CaptionTrack`, unchanged.** The FTT wraps the word
+  model that exists; it does not extend it. Everything the FTT adds (`basis`,
   hashes, audio, actions) lives on the segment, beside the track, never inside it.
 
 ## 4. The shape
 
 ### 4.1 An example — one stretch of a tour, and one slide of a deck
 
-The example uses LTT 1.0's names (2026-12-06, #3878): a file names its time `unit`, and the time
+The example uses FTT 1.0's names (2026-12-06, #3878): a file names its time `unit`, and the time
 fields carry no unit in their names. The prose below keeps the `…Ms` names this note was written with.
 
 ```jsonc
 {
-  "format": "ltt",
+  "format": "ftt",
   "version": "1.0",
   "unit": "ms",                    // every time below is in this unit: ms, us or ns; ms when absent
 
@@ -245,7 +245,7 @@ can never be "resolved" at all (§12). So the states are replaced by one propert
 
 `basis` on each segment says how far to trust its numbers: `estimate`
 (Cadenza's text-only calculation), `measured` (re-timed to a real clip), or
-`legacy` (converted from a deck exported before the LTT, §8 step 1).
+`legacy` (converted from a deck exported before the FTT, §8 step 1).
 
 ### 4.5 Staleness, and the data a reader must never throw away
 
@@ -267,7 +267,7 @@ rebuilt. The rules now:
 - **On a mismatch, mark stale; never auto-rebuild measured data.** An
   estimated segment may be rebuilt freely. A measured segment or a recorded wait
   is flagged stale and kept until a producer re-measures it.
-- **One named function, `isStale(ltt, source)`, with callers from day one**:
+- **One named function, `isStale(ftt, source)`, with callers from day one**:
   the export pipeline and the Studio (guardrail G3, §8).
 
 ### 4.6 Tours: what a recording depends on
@@ -290,14 +290,14 @@ recording as a guide, not a timeline: it recomputes the hand's lead per run.
 and Vetrina resolves it by first match (`findCueWord`, `narrate.ts:94`). A text
 edit earlier in the stretch, or a segmenter change, shifts the indices, and
 nothing could tell. So each action also carries `match`, the normalized word
-the author named, and `validateLtt` fails when the word at `{cue, word}` no
+the author named, and `validateFtt` fails when the word at `{cue, word}` no
 longer matches it. (A lexicon edit alone does not shift indices: words are
 display tokens, so `$4.2M` stays one word. The red team checked this against
 `buildTrack`.)
 
 ## 5. The timing functions, and the transport they do not replace
 
-The first draft proposed one function, `stateAt(ltt, t)`, and claimed the HTML
+The first draft proposed one function, `stateAt(ftt, t)`, and claimed the HTML
 player and the video "cannot disagree" because both would call it. The red team
 showed the claim was false for the player as it exists (§12):
 
@@ -316,12 +316,12 @@ showed the claim was false for the player as it exists (§12):
 So the design splits the job in two.
 
 **`positionAt(segment, localMs)`** — a pure function that works on any segment
-of any LTT, seekable or not. Given a time inside the segment, it returns the
+of any FTT, seekable or not. Given a time inside the segment, it returns the
 cue, the word, the caption line and the actions due. This is the math the
 player's crawl, Present's highlight, Vetrina's word cue and the video renderer
 all need, and today each re-implements it or reaches for `makeCursor`.
 
-**`timeline(ltt)`** — for a seekable file only, lays the segments end to end
+**`timeline(ftt)`** — for a seekable file only, lays the segments end to end
 and returns each one's absolute start. With it, `timeline` plus `positionAt`
 answers "what is on screen at 0:42.300", which is what video export needs.
 
@@ -356,7 +356,7 @@ inlined kernel through minifier renames before, `player-core.mjs` `playerJs`);
 and the word lookup is **one** implementation. `makeCursor` keeps its lookup
 inside the function on purpose, because an inlined copy can reach no module
 scope (`cursor.ts`), so the lookup cannot move out of it on its own. Instead
-`makeCursor` moves **whole and unchanged** into `ltt` in step 2, the step that
+`makeCursor` moves **whole and unchanged** into `ftt` in step 2, the step that
 changes export bytes anyway; `positionAt` calls it, the player inlines both, and
 Cadenza re-exports it. There are never two lookups to drift.
 
@@ -368,37 +368,37 @@ allows different things:
 | Library | Gate | Allows beyond in-folder imports |
 |---|---|---|
 | Cadenza | `checkCadenzaBoundary` | `node:` built-ins; static `from` imports only are matched |
-| Vetrina | `checkVetrinaBoundary` | `node:` built-ins; `react` / `react-dom` in `react.ts` only; `@laticent/ltt` by exact name; same pattern set as Suono since followup 2462-p3 (before it, static `from` imports only were matched) |
+| Vetrina | `checkVetrinaBoundary` | `node:` built-ins; `react` / `react-dom` in `react.ts` only; `@laticent/ftt` by exact name; same pattern set as Suono since followup 2462-p3 (before it, static `from` imports only were matched) |
 | Suono | `checkSuonoBoundary` | also catches side-effect, dynamic `import()` and `require()` imports |
 | Lente | `checkLenteBoundary` | same pattern set as Suono |
 | Anima | `checkAnimaBoundary` | intra-library `../` imports; sanctioned engine dependencies (`zdog`, `animejs`, `animejs/svg`) per backend file |
 
 Fork B settled the home (§9.1): the format gets its own package,
-`@laticent/ltt`, and the libraries may import it. The owner's ruling is that a
+`@laticent/ftt`, and the libraries may import it. The owner's ruling is that a
 shared library we own, carrying a contract this critical, is a sanctioned
 dependency rather than a breach of the spin-off promise. Each library stays free
-of every OTHER outside dependency, and `ltt` itself imports nothing.
+of every OTHER outside dependency, and `ftt` itself imports nothing.
 
 | Piece | Home | Why |
 |---|---|---|
-| The LTT types (core, envelope, layers), `validateLtt`, `isStale`, `positionAt`, `timeline`, and (from step 2) `makeCursor` | **`@laticent/ltt`**, at `docs/src/lib/ltt/`, gated to in-folder imports with the **Suono pattern set** (the strictest) | A format someone else adopts needs a reference implementation that is only the format. Every type is defined once, here. |
-| `Word`, `Cue`, `CaptionTrack` | **moved into `ltt`**; Cadenza's `index.ts` re-exports them | So every existing importer keeps working unchanged: `PresentCaption.tsx`, `read-aloud.ts`, `cadenza-narrator.ts`, and Cadenza's own `builder.ts`, `cursor.ts`, `reader.ts`, `vtt.ts`. |
+| The FTT types (core, envelope, layers), `validateFtt`, `isStale`, `positionAt`, `timeline`, and (from step 2) `makeCursor` | **`@laticent/ftt`**, at `docs/src/lib/ftt/`, gated to in-folder imports with the **Suono pattern set** (the strictest) | A format someone else adopts needs a reference implementation that is only the format. Every type is defined once, here. |
+| `Word`, `Cue`, `CaptionTrack` | **moved into `ftt`**; Cadenza's `index.ts` re-exports them | So every existing importer keeps working unchanged: `PresentCaption.tsx`, `read-aloud.ts`, `cadenza-narrator.ts`, and Cadenza's own `builder.ts`, `cursor.ts`, `reader.ts`, `vtt.ts`. |
 | `buildTrack`, `BuildOptions`, `EmphasisSpan` | **stay in Cadenza** | They are the engine, not the format. |
-| `validateTrack` | **becomes the core check inside `validateLtt`**; Cadenza re-exports it | One structural validator, not two. |
-| Producers: deck → LTT, player payload ↔ LTT, legacy → LTT | **`lib/core/`** | Beside `read-along-build.js` and `read-along-vtt.js`, which already consume the built packages from Node. |
-| The actions layer | **defined in `ltt`, used by Vetrina** | No mirror and no parity test. |
-| Tour recorder (writes a seekable LTT) | **`docs/src/lib/vetrina-narration/`** | It sits above the libraries, where `cadenzaNarrator` already lives. |
+| `validateTrack` | **becomes the core check inside `validateFtt`**; Cadenza re-exports it | One structural validator, not two. |
+| Producers: deck → FTT, player payload ↔ FTT, legacy → FTT | **`lib/core/`** | Beside `read-along-build.js` and `read-along-vtt.js`, which already consume the built packages from Node. |
+| The actions layer | **defined in `ftt`, used by Vetrina** | No mirror and no parity test. |
+| Tour recorder (writes a seekable FTT) | **`docs/src/lib/vetrina-narration/`** | It sits above the libraries, where `cadenzaNarrator` already lives. |
 
 **A gate opens only in the step that adds its first import.** Cadenza's opens in
 step 1 (it imports the moved types). Vetrina's opens in step 4 (the actions
-layer). Suono imports nothing from `ltt` today (0 references to `CaptionTrack`),
+layer). Suono imports nothing from `ftt` today (0 references to `CaptionTrack`),
 so its gate stays closed until a step needs it. No new CI step: these are rule
 changes inside `build:check`.
 
 **Publishing.** Cadenza's `package.json` publishes `types: ./index.ts`, so once
-it imports `ltt`, Cadenza's npm consumers need `@laticent/ltt` too, and the two
+it imports `ftt`, Cadenza's npm consumers need `@laticent/ftt` too, and the two
 publish in lockstep. Cadenza's description ("Zero-dependency") changes to "no
-dependency except `@laticent/ltt`". *(Step 2: no workflow publishes the workspace libraries yet, so "lockstep"
+dependency except `@laticent/ftt`". *(Step 2: no workflow publishes the workspace libraries yet, so "lockstep"
 is a requirement on the publish path when it is built, not something that
 happens today — `followups.d/2360-p3-publish-workspace-libraries.md`.)*
 
@@ -450,7 +450,7 @@ caller, which is how a diagnostic rots" — `read-along-vtt.js`). Each guardrail
 lands in the step named.
 
 - **G1 — one source for the schema** (step 1). The JSON Schema is generated from
-  the `ltt` TypeScript types, and a `build:check` arm fails when they differ.
+  the `ftt` TypeScript types, and a `build:check` arm fails when they differ.
   The round-trip test is generated from the schema.
 - **G2 — no function ships without a production caller** (step 2). `positionAt`
   and `timeline` land in the same step as the HTML player calling them.
@@ -459,9 +459,9 @@ lands in the step named.
   *Originally: step 2, with the first production producer.* `isStale` is called by the export pipeline and the
   Studio from the day it lands, with a test that edits the source and asserts
   the stale segment is flagged and the measured data is kept. It cannot land in
-  step 1: nothing in production writes an LTT until step 2.
+  step 1: nothing in production writes an FTT until step 2.
 - **G4 — a rule for what may become a layer, with an owner** (step 1).
-  `engineering/ltt.md` names the spec's owner; a new layer must change what
+  `engineering/ftt.md` names the spec's owner; a new layer must change what
   `positionAt` returns and needs its own decision record.
 - **G5 — scope is stated, not implied** (step 1). The spec says what video
   export guarantees: narration, captions, slide and hold timing, and tour
@@ -474,18 +474,18 @@ lands in the step named.
 first that does, and it stops for the owner's sign-off.
 
 1. **The package, the spec, and the fixes.**
-   - Wiring: `docs/src/lib/ltt/` as a workspace in the root `package.json`;
-     `tools/build-ltt-lib.js` with `ltt-lib:build` and `ltt-lib:check` scripts;
+   - Wiring: `docs/src/lib/ftt/` as a workspace in the root `package.json`;
+     `tools/build-ftt-lib.js` with `ftt-lib:build` and `ftt-lib:check` scripts;
      a step in `tools/build.js` ordered before the Cadenza build; rows in
-     `tools/build-capabilities.js` (HARD RULE #15); `@laticent/ltt` in Cadenza's
-     `package.json` dependencies; the `ltt` boundary gate; Cadenza's gate widened
-     to admit `@laticent/ltt` and nothing else.
-   - Move the TYPES `Word`, `Cue` and `CaptionTrack` into `ltt`; Cadenza
+     `tools/build-capabilities.js` (HARD RULE #15); `@laticent/ftt` in Cadenza's
+     `package.json` dependencies; the `ftt` boundary gate; Cadenza's gate widened
+     to admit `@laticent/ftt` and nothing else.
+   - Move the TYPES `Word`, `Cue` and `CaptionTrack` into `ftt`; Cadenza
      re-exports them (§6). Types only: `makeCursor` stays put until step 2, so
      the function the export inlines is untouched and no export byte moves.
-   - `engineering/ltt.md` (the spec, with its owner and the transport rules of
-     §5), the generated JSON Schema, `validateLtt`, and G1, G4 and G5.
-   - Converters: `CaptionTrack` ↔ canonical ↔ packed, and **legacy → LTT from the
+   - `engineering/ftt.md` (the spec, with its owner and the transport rules of
+     §5), the generated JSON Schema, `validateFtt`, and G1, G4 and G5.
+   - Converters: `CaptionTrack` ↔ canonical ↔ packed, and **legacy → FTT from the
      packed blocks already in exported decks**, marked `basis: "legacy"`. Not
      re-derived from source: `readAlong` 1.1 carries no text, no track and no
      pace, and re-running today's Cadenza could produce cue boundaries that no
@@ -503,12 +503,12 @@ first that does, and it stops for the owner's sign-off.
      parity test that pushes one sentence through the deck producer and both
      narrators and asserts identical timings.
 2. **The timing functions and the HTML player, together** (G2, G3).
-   `positionAt` and `timeline` with **conformance fixtures**: sample `.ltt.json`
+   `positionAt` and `timeline` with **conformance fixtures**: sample `.ftt.json`
    files and the expected result at chosen times, written against the HTML
    player's current behavior (no hold on the first slide, one arrival hold on
    every later slide, `hold` segments, breaths including the one after a slide's
    last sentence, silent-cue holds, lead trim). `makeCursor` moves whole and
-   unchanged into `ltt`. The HTML player reads the packed LTT and drives its crawl
+   unchanged into `ftt`. The HTML player reads the packed FTT and drives its crawl
    from `positionAt`, with the transport following the specified rules; the
    fixtures run against the **inlined, minified** copy. `isStale` lands with its
    callers. **This changes export bytes, so it stops for the owner's sign-off**
@@ -516,12 +516,12 @@ first that does, and it stops for the owner's sign-off.
    Decks already exported keep playing: each carries its own player.
 3. **Video export.** A simulated transport over `timeline` and `positionAt`,
    headless Chromium stepping frame by frame, the measured audio on the same
-   timeline, and a `.vtt` from the same LTT. Its own decision note, because it
+   timeline, and a `.vtt` from the same FTT. Its own decision note, because it
    brings a muxer: [`2026-09-25-video-export.md`](2026-09-25-video-export.md)
    (proposed, with a measured spike).
 4. **Vetrina.** Its gate opens; the actions layer; `Narrator.plan()` returns the
    core's cue and word shape instead of a flat list; the tour recorder writes a
-   seekable LTT with `viewport`, `motion` and `stagePace`.
+   seekable FTT with `viewport`, `motion` and `stagePace`.
 
 What each step does **not** do: none of them changes what a viewer sees on the
 deck path today. That path already passes every input and already looks right.
@@ -534,12 +534,12 @@ deck path today. That path already passes every input and already looks right.
   meant joining clips with the breaths recorded as silence: on a 13-slide,
   87-sentence deck, 14.2 s of encoded silence (~113 KB at 64 kbps), 4 s of encoder
   lead at the joins, and a transport that could no longer advance or re-time per
-  sentence (transport rules 3 and 7). `engineering/ltt.md` §Layers.
-- **`isStale` moves to step 4.** Step 2's only producer builds the LTT fresh from
+  sentence (transport rules 3 and 7). `engineering/ftt.md` §Layers.
+- **`isStale` moves to step 4.** Step 2's only producer builds the FTT fresh from
   source at the moment of export, so a caller in the export pipeline or the
   Studio could never see a stale segment: a kernel with no real caller, which is
   what G2 and G3 exist to prevent. It lands with the tour recorder, the first
-  producer that keeps an LTT and holds measured waits that cannot be rebuilt.
+  producer that keeps an FTT and holds measured waits that cannot be rebuilt.
 - **`inputs.engine` hashes the engine's source, not its bundle**
   (`tools/lib/timing-engine-hash.js`): `buildTrack`'s own file and its import
   closure, because the Studio runs Cadenza from source and never sees the
@@ -555,16 +555,16 @@ deck path today. That path already passes every input and already looks right.
   `ended`. The HTML export also records no `measuredMs`, so its `timeline()` is
   an estimate for voiced cues. Both belong to step 3's decision note.
 - **Fork D is built:** the manifest's `readAlong` moves to 2.0 and carries
-  `timing`, naming the LTT block by its MIME type.
+  `timing`, naming the FTT block by its MIME type.
 
 ## 9. Forks for the owner
 
 The owner settled all four on 2026-09-24.
 
-- **A. Name and extension — settled: `*.ltt.json`.** "Feybon Timing Track".
-  Editors, `JSON.parse` and schema validators work with no setup. A bare `.ltt`
+- **A. Name and extension — settled: `*.ftt.json`.** "Feybon Timing Track".
+  Editors, `JSON.parse` and schema validators work with no setup. A bare `.ftt`
   was declined because every tool would need to be told it is JSON.
-- **B. Where the code lives — settled: a shared `@laticent/ltt` package the
+- **B. Where the code lives — settled: a shared `@laticent/ftt` package the
   libraries may import.** §9.1 records the options and the ruling.
 - **C. One encoding or two — settled: two (§7).** Canonical for tools, lossless
   packed for the HTML export.
@@ -581,12 +581,12 @@ Cadenza's built bundle is 44,582 bytes (15,116 gzipped), most of it text
 normalization, segmentation and the lexicon. `makeCursor`, the function the
 player copies today, is 2,326 bytes of source.
 
-| | 1. Inside Cadenza | 2. A format-only `ltt` package the libraries import | 3. A format-only `ltt` package nothing imports |
+| | 1. Inside Cadenza | 2. A format-only `ftt` package the libraries import | 3. A format-only `ftt` package nothing imports |
 |---|---|---|---|
-| Gate changes | none | each importing library's gate admits `@laticent/ltt` | none; the new package gets its own gate |
+| Gate changes | none | each importing library's gate admits `@laticent/ftt` | none; the new package gets its own gate |
 | Copies of each type | one | one | two, pinned equal by tests |
 | What a third-party player must take | all of Cadenza | only the format | only the format |
-| Libraries stay zero-dependency | yes | no; "no dependency except `ltt`" | yes |
+| Libraries stay zero-dependency | yes | no; "no dependency except `ftt`" | yes |
 
 **The ruling (2026-09-24): option 2.** The owner chose a format-only package and
 ruled that the libraries may import it: a library we own, carrying a contract
@@ -594,13 +594,13 @@ this critical, is a sanctioned dependency, so there is no reason to keep a
 second copy of each type. (The owner's words picked "option 3"; the checker
 pointed out that a format-only package the libraries import is option 2 in this
 table, and the note records it by its content.) A third-party player still takes
-only `ltt`. What changes is the spin-off promise: each importing library becomes
-"no outside dependency except `@laticent/ltt`", enforced by its gate admitting
+only `ftt`. What changes is the spin-off promise: each importing library becomes
+"no outside dependency except `@laticent/ftt`", enforced by its gate admitting
 exactly that one import.
 
 ## 10. What "playable anywhere" does and does not mean
 
-Being a standard means someone can implement the LTT without reading our code:
+Being a standard means someone can implement the FTT without reading our code:
 a spec document versioned apart from the implementation, a published JSON
 Schema, conformance fixtures every player must pass (ours included), and a
 reference player.
@@ -608,16 +608,16 @@ reference player.
 What that reference player covers, stated plainly: the HTML export plays
 **decks** — the packed encoding, slides and holds, audio and captions. It
 ignores `actions` and `after`, so it is **not** a reference player for tours,
-and it reads the packed form only, so a tool writing canonical `.ltt.json`
+and it reads the packed form only, so a tool writing canonical `.ftt.json`
 converts first. A reference tour player is future work.
 
-It does **not** mean other tools read `.ltt.json` on day one. Nobody outside
+It does **not** mean other tools read `.ftt.json` on day one. Nobody outside
 Feybon will at first. Portability starts with every Feybon export carrying its
 own player and degrading to formats that already play everywhere: MP4 plus
 `.vtt` for video, `.vtt` for screen readers and generic players, PDF for print.
 Those fallbacks need absolute times, so they exist only for a **seekable** file:
 any deck, and a tour once a run is recorded. A tour with unrecorded waits has no
-MP4 or `.vtt` form. Adoption by other tools is what makes the LTT a standard, and
+MP4 or `.vtt` form. Adoption by other tools is what makes the FTT a standard, and
 that is earned, not declared.
 
 ## 11. What this note does not decide
@@ -625,7 +625,7 @@ that is earned, not declared.
 - The video export's encoder, muxer and frame rate (step 3's own note,
   [`2026-09-25-video-export.md`](2026-09-25-video-export.md)).
 - Whether Vetrina's default pacing flips to `'grounded'`. That is still the open
-  follow-up in `2026-09-13-vetrina-cursor-caption-narration.md`; the LTT neither
+  follow-up in `2026-09-13-vetrina-cursor-caption-narration.md`; the FTT neither
   requires nor blocks it.
 - Finer-than-hybrid word timing (`2026-07-08-word-level-sync.md`). A finer track
   carries finer numbers in the same schema. The inversion pass notes the cost of
@@ -640,7 +640,7 @@ The trio ran on the first full draft (branch head `725ff70`), after an earlier
 fact-check of the note's claims about the current code.
 
 **Red team — eight findings, all taken.**
-1. *Critical:* a single `stateAt(ltt, t)` cannot replace the player's
+1. *Critical:* a single `stateAt(ftt, t)` cannot replace the player's
    event-driven transport — no deck-wide clock, run-time truth, invisible state.
    → §5 splits the job into `positionAt` / `timeline` and a specified transport;
    `hold` segments added (§4.3).
@@ -698,7 +698,7 @@ smaller gaps:
 
 - `2026-07-07-cadenza-caption-timeline.md` — the `CaptionTrack` model this wraps.
 - `2026-07-08-read-along-export-manifest.md` — specified the full track inside the
-  manifest (`readAlong` 1.0); what shipped as 1.1 moved it out. The LTT puts the
+  manifest (`readAlong` 1.0); what shipped as 1.1 moved it out. The FTT puts the
   pieces back together.
 - `2026-07-12-suono-audio-library.md` — the audio layer's owner.
 - `2026-09-13-vetrina-cursor-caption-narration.md` — the `Narrator` port and the

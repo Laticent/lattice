@@ -104,7 +104,7 @@ test('@webkit-tablet @gecko Fix all fixes every live line in one click and leave
 	await expect(fixAll(page)).toBeDisabled();
 });
 
-// An LFM 1.x deck wrote its speaker notes as plain comments; under the four notes they reach nothing
+// An FFM 1.x deck wrote its speaker notes as plain comments; under the four notes they reach nothing
 // (engineering/decisions/2026-11-20-four-notes.md §5). Lint says so once (`plain-comment-notes`), and its fix
 // runs the whole-deck migration, so "Fix all" turns the old notes into `@note{…}` in one click.
 const OLD_NOTES_DECK = [

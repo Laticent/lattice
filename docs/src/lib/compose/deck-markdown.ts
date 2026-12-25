@@ -31,7 +31,7 @@ import { createTokenizer, mathInlineSpec, rawBlockSpec, serializeMathInline, ser
 //  - thematic breaks serialize as `***` (a bare `---` is the slide separator);
 //  - GFM TABLES are modeled as real schema nodes and round-tripped to pipe syntax
 //    (2026-07-19-compose-table-editing.md), so a table slide is edited in place
-//    instead of being locked read-only. LFM state markers (`[x] [-] [ ] [/]`) and
+//    instead of being locked read-only. FFM state markers (`[x] [-] [ ] [/]`) and
 //    literal pipes inside cells survive byte-stable.
 
 /** `unescapeLeadingMarker`, except where the bare text would stop being text: `[x](/u)` and `[x][ref]` are links, and in a list item
@@ -270,7 +270,7 @@ function serializeCell(state: SerializerState, cell: PMNode): string {
 	const sub = new SubState(state.nodes, state.marks, state.options);
 	sub.renderInline(cell);
 	let out = sub.out.replace(/\n+/g, ' ').trim();
-	// Un-escape ONLY a leading LFM state marker's brackets — one of the six, read by the engine's
+	// Un-escape ONLY a leading FFM state marker's brackets — one of the six, read by the engine's
 	// list-text grammar (lib/core/cell-marker-edit.mjs) — so all six markers survive verbatim. Every
 	// OTHER escaped bracket stays escaped: a user's `\[literal\]` or an escaped `\[text\](url)` must NOT
 	// silently become a live link/image (checker Bug 2).
@@ -507,7 +507,7 @@ const feybonNodes = {
 		state.write(`![${state.esc(oneLine(node.attrs.alt))}](${src.replace(/[\\()]/g, '\\$&')}${title ? ` "${title.replace(/[\\"]/g, '\\$&')}"` : ''})`);
 	},
 	// Every paragraph's lines after a break go through `guardParagraphLines`. A list item's first paragraph also gets the table
-	// cell's treatment (serializeCell): a leading LFM state marker keeps its brackets, so `- [x] done` writes back as it was read
+	// cell's treatment (serializeCell): a leading FFM state marker keeps its brackets, so `- [x] done` writes back as it was read
 	// and not as `- \\[x\\] done`. Otherwise the inline Markdown is the upstream serializer's, byte for byte.
 	paragraph(state: SerializerState, node: PMNode, parent: PMNode, index: number) {
 		// An empty paragraph writes nothing of its own, as upstream does; `state.text('')` would still write a line.

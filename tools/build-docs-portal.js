@@ -16,11 +16,11 @@
  *                           and when/anti/related prose, plus the controlled
  *                           vocabularies, in one flat deterministic document.
  *   dist/docs/grammar.json — the machine-readable per-layout grammar for
- *                           LFM (Feybon-Flavored Markdown): each layout's
+ *                           FFM (Feybon-Flavored Markdown): each layout's
  *                           _class token, slots (selector + required), the
  *                           modifier tokens it accepts, and the shared state-
  *                           marker / fence sub-grammars. A third projection of
- *                           the same manifest source. See spec/LFM-1.0.md.
+ *                           the same manifest source. See spec/FFM-1.0.md.
  *
  * The browsable, themable HTML edition is no longer a single generated blob
  * here — it is the docs site's per-layout pages (docs/src/pages/layouts/
@@ -1155,7 +1155,7 @@ function renderPortalJson(manifests) {
       familyModifiers: Object.fromEntries(
         Object.entries(FAMILY_MODIFIERS).map(([k, g]) => [k, [...g.modifiers]]),
       ),
-      // The prefix families a modifier word may start with (LFM 1.0 §4.1), from lint-core's MODIFIER_PREFIXES: the
+      // The prefix families a modifier word may start with (FFM 1.0 §4.1), from lint-core's MODIFIER_PREFIXES: the
       // spec cites this field, not the source constant.
       modifierPrefixes: [...require('../lib/authoring/lint-core').MODIFIER_PREFIXES],
     },
@@ -1175,7 +1175,7 @@ function renderPortalJson(manifests) {
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
 
-// ── LFM grammar projection ───────────────────────────────────────────────
+// ── FFM grammar projection ───────────────────────────────────────────────
 // The shared cross-layout grammars. These mirror the canonical handlers in
 // lib/integrations/markdown-it/plugins.js (stateClassesFor + the verdict-grid /
 // obligation-matrix / checklist / roadmap state plugins) and the plugin packages' fences
@@ -1184,7 +1184,7 @@ function renderPortalJson(manifests) {
 // module exports the behavior, not these vocabularies. Keep in sync if the
 // plugin set changes; the grammar.json --check gate makes drift loud.
 
-// The shared state-marker grammar (LFM-1.0 §3.2), DERIVED from the kernel that
+// The shared state-marker grammar (FFM-1.0 §3.2), DERIVED from the kernel that
 // renders it (lib/core/checks-registry.js) so grammar.json cannot disagree with the
 // engine: the semantic and shape classes are `stateClassesFor`'s, the answer is the
 // kernel's universal word. Each marker has ONE meaning in every layout; only
@@ -1206,10 +1206,10 @@ const STATE_MARKERS_NOTE = 'One meaning per marker in every layout; a layout nam
 // markers via its own transform.
 const STATE_MARKER_LAYOUTS = ['checklist', 'verdict-grid', 'obligation-matrix', 'pricing', 'roadmap'];
 
-// Fenced sub-languages LFM recognizes (info string → degraded form). The fence
+// Fenced sub-languages FFM recognizes (info string → degraded form). The fence
 // body is NOT Markdown — it is the config language of the library that renders
-// it, owned by that library, not by LFM. Each degrades to a plain code block in
-// an LFM-unaware renderer. DERIVED from the plugin packages (lib/plugins/) that
+// it, owned by that library, not by FFM. Each degrades to a plain code block in
+// an FFM-unaware renderer. DERIVED from the plugin packages (lib/plugins/) that
 // render them — `sublanguage` is the plugin, `usedBy` the layouts whose
 // manifests declare it — so a new fence plugin reaches grammar.json without an
 // edit here. Mermaid's row is derived like the rest since plugin-system phase D.
@@ -1236,7 +1236,7 @@ function renderFences(manifests) {
 }
 
 /**
- * The layout's DATA SLOTS (LFM 1.0 §5.1, rule 4): each Segno slot its manifest declares with
+ * The layout's DATA SLOTS (FFM 1.0 §5.1, rule 4): each Segno slot its manifest declares with
  * `sits: "list-rows"`. An inline-code span on such a layout's list rows is read by the slot,
  * never by the slide-wide pill / mark / spark pass. `rowDepth` (when declared) bounds the list
  * depth the slot reads, and a slot with it reads only the slide's first list. The engine reads
@@ -1249,12 +1249,12 @@ function dataSlotsOf(m) {
 }
 
 /**
- * The TITLED-ITEMS rule (LFM 1.0 §3.1): a layout whose top-level list items are each a
+ * The TITLED-ITEMS rule (FFM 1.0 §3.1): a layout whose top-level list items are each a
  * title with a body nested under it. `liftsTitle` says the engine wraps the title in
  * its label element itself (lib/core/slot-label-lift.js), `needsBody` that it does so only for an item with a body
  * nested under it, and `liftVariants` names the variants that lift when only they do. Either way an author's `**` around the whole title is
  * redundant, and `- **Title.** body` on one line is an error: `card-style-inline-title` on a card-style layout,
- * `bold-lead` elsewhere (LFM 1.0 §3.1).
+ * `bold-lead` elsewhere (FFM 1.0 §3.1).
  * Read from the same lists the engine and the lint use, so the three cannot disagree.
  */
 function titledItemsOf(name) {
@@ -1272,13 +1272,13 @@ function titledItemsOf(name) {
 
 /**
  * Project the layout manifests into dist/docs/grammar.json — the
- * machine-readable per-layout grammar for LFM (Feybon-Flavored Markdown).
+ * machine-readable per-layout grammar for FFM (Feybon-Flavored Markdown).
  * A third projection of the same manifest source that backs layouts.json
  * (catalog) and the linter vocabulary. For each layout it records the
  * `_class` token, its slots (selector + required + description), which slots
  * are required, the modifier tokens it accepts, whether it reads the shared
  * state-marker / fence sub-grammars, and the data slots that own its list rows. Deterministic and idempotent.
- * See spec/LFM-1.0.md §4 and spec/diagnostics.md.
+ * See spec/FFM-1.0.md §4 and spec/diagnostics.md.
  */
 function renderGrammarJson(manifests) {
   const stateSet = new Set(STATE_MARKER_LAYOUTS);
@@ -1299,7 +1299,7 @@ function renderGrammarJson(manifests) {
       familyModifiers: familyModifiersFor(m),
       readsStateMarkers: stateSet.has(m.name),
       dataSlots: dataSlotsOf(m),
-      // The structural reads of ordinary Markdown (LFM 1.0 §3.4): the list contract
+      // The structural reads of ordinary Markdown (FFM 1.0 §3.4): the list contract
       // (`1.` vs `-`), the titled items, the trailing beats this layout renders, and
       // where it reads bold or italic as structure.
       lists: m.lists || null,
@@ -1312,12 +1312,12 @@ function renderGrammarJson(manifests) {
     };
   });
   const doc = {
-    $comment: 'Generated by tools/build-docs-portal.js from the layout manifests — do not edit by hand. The machine-readable per-layout grammar for LFM (Feybon-Flavored Markdown). See spec/LFM-1.0.md and spec/diagnostics.md.',
-    spec: 'LFM 1.0',
+    $comment: 'Generated by tools/build-docs-portal.js from the layout manifests — do not edit by hand. The machine-readable per-layout grammar for FFM (Feybon-Flavored Markdown). See spec/FFM-1.0.md and spec/diagnostics.md.',
+    spec: 'FFM 1.0',
     // The registry's version (EXTENDING §3); test/unit/tools/registry-names.test.js holds 1.0's names.
     version: '1.0',
-    specHref: 'https://github.com/Laticent/lattice/blob/main/spec/LFM-1.0.md',
-    // The slide record (LFM §2.3): how a slide names its layout and modifiers.
+    specHref: 'https://github.com/Laticent/lattice/blob/main/spec/FFM-1.0.md',
+    // The slide record (FFM §2.3): how a slide names its layout and modifiers.
     slideRecord: '<!-- @meta{<name>, class="<modifier …>"} -->',
     stateMarkers: STATE_MARKERS,
     stateMarkersNote: STATE_MARKERS_NOTE,
@@ -1363,7 +1363,7 @@ function pluginsCell(m) {
  * was a pick biased toward `actors`…`code` rather than an expensive-but-correct one.
  *
  * Nothing is dropped: layouts.json keeps every field (the Studio's SlidePicker,
- * deck-export, the playground bundle and the LFM spec all read it), and the authoring
+ * deck-export, the playground bundle and the FFM spec all read it), and the authoring
  * detail is in the per-layout docs.md that HARD RULE #6 already sends you to.
  */
 function renderPickMd(manifests) {

@@ -22,7 +22,7 @@ why now   — the rest of `engineering/decisions/2026-09-27-plugin-system.md` §
                chart frame is the plugin's `styles` contribution. Kept in
                `lib/plugins/chart-family/shared/`: the kernels' shared helpers and the generated
                `marks.generated.css` (built from the members' manifests, not the family's).
-            G: the npm door, after the LICENSE-EXCEPTIONS grant; `spec/LPM.md` goes to 1.0.
+            G: the npm door, after the LICENSE-EXCEPTIONS grant; `spec/FPM.md` goes to 1.0.
             PHASE E's FOUR DECISIONS ARE SETTLED (owner, 2026-10-04 — the plugin note §9, decisions
             6–8). Asked because they are trust calls, hard to reverse:
             1. What loads a plugin → EXPLICIT, for every plugin: the shipped default set, a deck's
@@ -39,7 +39,7 @@ why now   — the rest of `engineering/decisions/2026-09-27-plugin-system.md` §
                Studio, with declared CSS targets.
             ACCEPTANCE CRITERION added 2026-10-04 (HARD RULE #25 inversion lens, phase D's browser
             half): the zip channel's resolver must REFUSE `highlight` and
-            `render.exec.hydrate: "pass"` by rule, not by prose — LPM §10 says zips never carry
+            `render.exec.hydrate: "pass"` by rule, not by prose — FPM §10 says zips never carry
             them, and nothing enforces it until phase E builds the channel. A highlight grammar is
             registered even for a switched-off plugin, so a zip grammar would run on author input
             the user cannot switch off.
@@ -92,7 +92,7 @@ zip with no word; both doors now refuse a plugin by name with one string (`PLUGI
 owner's answers are §9 decisions 10 to 14 of the plugin-system note; the build log is its §11. Left in step 1:
 1. **The Studio's door.** It must carry every rule the CLI door learned from the checker on the
    hardening (the rebuilt-slide skip this line once named is SUPERSEDED, 2026-11-09: no pass reads a plugin's
-   output as an address, so the door draws on every slide; `spec/LPM.md` §10, do not rebuild the shadow), the render-wide 400-fence allowance (`budget`), the host-side output cap applied
+   output as an address, so the door draws on every slide; `spec/FPM.md` §10, do not rebuild the shadow), the render-wide 400-fence allowance (`budget`), the host-side output cap applied
    in claim order, the `lp-<name>` id and class namespace and the prefix-overlap refusal
    (`pluginNameConflicts`), the fence-name pattern (`FENCE_NAME_RE`), and `pluginDigest` over BYTES. `docs/src/lib/code-packages/door.ts` / `door-run.ts` / `runner.ts` run
    layout packages only. They need the fence path, and it has rules the CLI door already learned
@@ -141,5 +141,5 @@ reporting, and the `lint:deck` warning. See the plugin note's §11. **Still open
    hand a plugin they imported to someone else from the Studio.
 5. **Marp export** ships the raw code block for a plugin fence, as for a code package.
 status    — narrowed 2026-12-18 (backlog pass 4): `package-gate.js` admits zip plugins through `refusePlugin`, and
-            `lib/packages/npm-plugin-admission.js` exists. Left: LPM 1.0 at the npm door (`spec/LPM.md` is still
+            `lib/packages/npm-plugin-admission.js` exists. Left: FPM 1.0 at the npm door (`spec/FPM.md` is still
             0.19-draft), and confirm the zip resolver refuses `highlight`/`hydrate: "pass"` and reports subfolders.

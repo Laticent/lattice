@@ -43,7 +43,7 @@ type Hook = (html: string, ctx: { slideIndex: (i: number) => number; idPrefix: s
 const ENGINE_CLAIMS: readonly string[] = engineClaimsOf(SHIPPED);
 // The fence names and inline kinds a shipped plugin owns: generated from the manifests, and pinned to the CLI
 // door's live reads by test/unit/cli/fence-door-data.test.js. (No slide is off-limits: no pass reads a plugin's
-// output as an address, spec/LPM.md §10.)
+// output as an address, spec/FPM.md §10.)
 const SHIPPED_FENCES: readonly string[] = FENCE_DOOR.shippedFences;
 const SHIPPED_KINDS: readonly string[] = FENCE_DOOR.shippedKinds;
 const HIGHLIGHT_LANGUAGES = new Set<string>(FENCE_DOOR.highlightLanguages);

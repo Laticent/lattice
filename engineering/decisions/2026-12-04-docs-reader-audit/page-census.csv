@@ -142,8 +142,8 @@ page,shell today,words,phone screens (390),H1,what it shows,closing section,top 
 /libraries/lastra/learn/,Catalog,1090,8.5,Lastra,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
 /libraries/lente/,Library demo (stands alone),301,2.3,Lente,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
 /libraries/lente/learn/,Catalog,1125,8.7,Lente,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
-/libraries/ltt/,Library demo (stands alone),993,3,LTT,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
-/libraries/ltt/learn/,Catalog,1103,8.6,LTT,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
+/libraries/ftt/,Library demo (stands alone),993,3,FTT,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
+/libraries/ftt/learn/,Catalog,1103,8.6,FTT,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
 /libraries/markup/,Library demo (stands alone),348,3,Markup,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
 /libraries/markup/learn/,Catalog,1056,8.4,Markup,none,Go deeper,Libraries,no,0,0,Build with code,show and tell,Keep; enter site search
 /libraries/mosaico/,Library demo (stands alone),829,4.7,Mosaico,bespoke demo,,(no site header),no,0,0,Build with code,show and tell,Keep: stands alone by design
@@ -195,10 +195,10 @@ page,shell today,words,phone screens (390),H1,what it shows,closing section,top 
 /reference/cli/,Docs (Starlight),3809,29.7,CLI reference,none,,(none),yes,0,0,Look it up,reference,Keep
 /reference/front-matter/,Docs (Starlight),3621,34.8,Front-matter reference,none,,(none),yes,0,0,Look it up,reference,Keep
 /reference/switches/,Docs (Starlight),744,8.5,Switches,none,,(none),yes,0,0,Look it up,reference,Keep
-/spec/diagnostics/,Docs (Starlight),10772,83.7,LFM Diagnostic Protocol,none,,Docs,yes,0,0,Build with code,reference,Keep
-/spec/lfm/,Docs (Starlight),7891,52,LFM 1.0 — the specification,none,,Docs,yes,0,0,Build with code,reference,Keep
-/spec/ltt/,Docs (Starlight),4998,30,LTT 1.0 — the Feybon Timing Track,none,,Docs,yes,0,0,Build with code,reference,Keep
-/spec/understanding-lfm/,Docs (Starlight),841,5.3,Understanding LFM,none,Where to go next,Docs,yes,0,0,Build with code,concept,Keep; linked from Write in Markdown
+/spec/diagnostics/,Docs (Starlight),10772,83.7,FFM Diagnostic Protocol,none,,Docs,yes,0,0,Build with code,reference,Keep
+/spec/ffm/,Docs (Starlight),7891,52,FFM 1.0 — the specification,none,,Docs,yes,0,0,Build with code,reference,Keep
+/spec/ftt/,Docs (Starlight),4998,30,FTT 1.0 — the Feybon Timing Track,none,,Docs,yes,0,0,Build with code,reference,Keep
+/spec/understanding-ffm/,Docs (Starlight),841,5.3,Understanding FFM,none,Where to go next,Docs,yes,0,0,Build with code,concept,Keep; linked from Write in Markdown
 /story/,Docs (Starlight),561,3.3,The story,none,,Docs,yes,0,0,Why Feybon,story,Keep; add the opening and the close
 /typography/,Docs (Starlight),599,4.7,Typography,live slide (CraftLab),Learn more,(none),yes,0,0,Make it yours,guide,Keep; also a step on Make a deck
 /typography/anywhere/,Docs (Starlight),443,2.9,Typography anywhere,none,,(none),yes,0,0,Make it yours,concept,Keep

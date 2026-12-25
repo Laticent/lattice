@@ -102,7 +102,7 @@ Three places refuse this today and change with it, found by the fact-check:
 - The dispatcher appends plugin rows after the first-party rows, and gives a row with no sigil the `ANY` lead. The
   pill row must keep its place in the order, so the table needs a rule that an embedded plugin's row is placed where
   the first-party pill row sits now.
-- `spec/LPM.md` §3.3 (`inline`), `plugin.schema.json` (which is `additionalProperties: false` at the top level) and the
+- `spec/FPM.md` §3.3 (`inline`), `plugin.schema.json` (which is `additionalProperties: false` at the top level) and the
   generator `tools/build-plugin-registry.js` change in the same commit.
 
 ### 4.3 The layout contract
@@ -209,11 +209,11 @@ baselines and a visual review (QUALITY BAR), not an export-pipeline sign-off: no
 
 1. This note.
 2. The `pills` plugin folder with the kernel and styles moved, the untagged-kind and `embedded` support in the
-   schema, the generator, `admitPlugins` and `spec/LPM.md`, and the dispatcher row. Byte-identical output.
+   schema, the generator, `admitPlugins` and `spec/FPM.md`, and the dispatcher row. Byte-identical output.
 3. Move the four kernel importers, and regenerate the two playground bundles, to the services layer; delete the re-export.
 4. Embedded admission on every surface (§4.5), with the tests in §7.
 5. `docs/src/content/catalog/plugins/pills.md`, the hub entry, and the `lib/plugins/README.md` and `base.docs.md` edits.
-   The same commit replaces "shipped plugin" with "essential plugin" in `spec/LPM.md`, the README and the catalog, and adds the
+   The same commit replaces "shipped plugin" with "essential plugin" in `spec/FPM.md`, the README and the catalog, and adds the
    three-class table to `lib/plugins/README.md`, so the vocabulary lives in the canonical docs and not only in this note.
 6. The plugin gaps from §5 that no layout needs first: `--fey-pill-case`, `--fey-pill-tracking`, `--fey-pill-edge-w`,
    the `tone` axis, the `pill-tag` pass.

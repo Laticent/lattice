@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A zip plugin may declare the values its renderer hands back",
   "section": "7.4",
   "manifest": {

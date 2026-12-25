@@ -98,7 +98,7 @@ audit cross-checked every counts/status claim against ground truth.
   landscape program (#508–514) merged; the four `examples/*-portrait.md` + PDFs
   are still missing (HARD RULE #9 debt). **Now doable here** (Chrome via
   `CHROME_PATH`).
-- **#287** LPM Phase 1 — *med.* Unbuilt (0 manifests carry a `render` block).
+- **#287** FPM Phase 1 — *med.* Unbuilt (0 manifests carry a `render` block).
   Converts chart authoring + #299 + part of #288 from kernel edits to folder-
   drops. The unlock several smaller issues sit behind.
 

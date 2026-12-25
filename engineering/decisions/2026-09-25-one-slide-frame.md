@@ -188,7 +188,7 @@ out when the real one lands (`engineering/gotchas/fonts.md`).
 ## Measured
 
 - **PDFs are untouched.** `examples/slide-corners.md` (rounded) and
-  `examples/ltt-timing-track.md` (square) render byte-identical PDFs on this branch and on
+  `examples/ftt-timing-track.md` (square) render byte-identical PDFs on this branch and on
   `origin/main` built from its own source (md5 `990a2b85…` and `0d7e871d…` on both). The
   `.slide-edge` berth is in every document and paints nothing without a host scale. HTML
   artifacts DO change: every `.html` sidecar carries one empty berth per slide, and the player

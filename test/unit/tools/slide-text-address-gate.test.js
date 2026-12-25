@@ -1,6 +1,6 @@
 /**
  * `checkSlideTextAddressReaders` — an address the viewer loads or scans comes only from the author's own block, never
- * from slide text and never from inside `[data-feybon-plugin]` (spec/LPM.md §10). Every arm here is a deliberate
+ * from slide text and never from inside `[data-feybon-plugin]` (spec/FPM.md §10). Every arm here is a deliberate
  * violation the gate must catch, run in a TEMP tree (a probe written into the real `lib/` would be seen by
  * check-ownership.test.js scanning it concurrently), plus the live tree, which must be clean.
  */

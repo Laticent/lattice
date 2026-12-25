@@ -217,7 +217,7 @@ Each finding says what is wrong, the evidence, who it hurts and its priority in 
   with "Two ways to use it": a terminal, and a desktop app "under active development".
 - "Getting started" opens with `git clone` and Node 22.17. The command-line guide two pages later installs with
   `npm install @laticent/feybon` "or clone the repository". Two pages, two install stories.
-- The pages a newcomer meets first are the hardest to read. Of the 61 docs pages only the LFM specification
+- The pages a newcomer meets first are the hardest to read. Of the 61 docs pages only the FFM specification
   scores harder than "Getting started" (grade 8.4, level with the concept map). The FAQ, added with the home
   redesign (#3765) for the same newcomer, scores 4.9.
 - The pager runs one line through all 61 pages for every reader: Overview → What is Feybon? → Principles → The
@@ -225,7 +225,7 @@ Each finding says what is wrong, the evidence, who it hurts and its priority in 
 - On a 1440 × 900 laptop the sidebar shows 22 of its 61 links before it scrolls. Reference, Craft, The model and
   Specification start below that line.
 - No page carries a line saying who it is for. A few say it in passing, and they are the best openings on the
-  site: the Craft hub ("if you want the deck in your brand's colors") and Understanding LFM ("Just want to write
+  site: the Craft hub ("if you want the deck in your brand's colors") and Understanding FFM ("Just want to write
   decks? … Building tooling?").
 
 **Who it hurts.** Every reader pays for the missing sentence. The non-technical author pays most, because the
@@ -283,9 +283,9 @@ site:
 | Query | First results | Missing |
 |---|---|---|
 | `verdict-grid` | Upgrading an older deck · Marks in layouts · The six answers | The verdict-grid layout page |
-| `waterfall` | LTT 1.0, the timing-track specification | The waterfall layout page |
-| `karaoke captions` | LFM 1.0, the specification | Cadenza, whose hub card says "karaoke-style captions" |
-| `KaTeX` | What is Feybon? · LFM 1.0 | The Math plugin's pages |
+| `waterfall` | FTT 1.0, the timing-track specification | The waterfall layout page |
+| `karaoke captions` | FFM 1.0, the specification | Cadenza, whose hub card says "karaoke-style captions" |
+| `KaTeX` | What is Feybon? · FFM 1.0 | The Math plugin's pages |
 | `present` | A lesson: "How do I present?", then five docs pages | A page about presenting (none exists) |
 
 ![Figure 4. Three searches on the built site. None returns the page the reader wants.](2026-12-04-docs-reader-audit/fig-04-search.jpg)
@@ -528,7 +528,7 @@ You asked whether every concept should have a page, and who would care. A census
   what to do if you would rather click than type.
 - **The status-and-labels track and the cheat sheets.** A learning track read in order, with its lookup page
   kept apart.
-- **Understanding LFM.** One subject in two registers: "the gentle tour" and "the exact, lawyer-proof rules",
+- **Understanding FFM.** One subject in two registers: "the gentle tour" and "the exact, lawyer-proof rules",
   with a close that routes three readers three ways.
 - **The FAQ.** Plain words, the reader's own questions, grade 5.
 - **The agent pack**, for the reasons in §4.2.
@@ -894,9 +894,9 @@ holds it, and the proposed path, kind and change.
 | `/reference/front-matter/` | 3,621 | text only | (none) | Look it up | reference | Keep |
 | `/reference/switches/` | 744 | text only | (none) | Look it up | reference | Keep |
 | `/spec/diagnostics/` | 10,772 | text only | Docs | Build with code | reference | Keep |
-| `/spec/lfm/` | 7,891 | text only | Docs | Build with code | reference | Keep |
-| `/spec/ltt/` | 4,998 | text only | Docs | Build with code | reference | Keep |
-| `/spec/understanding-lfm/` | 841 | text only | Docs | Build with code | concept | Keep; linked from Write in Markdown |
+| `/spec/ffm/` | 7,891 | text only | Docs | Build with code | reference | Keep |
+| `/spec/ftt/` | 4,998 | text only | Docs | Build with code | reference | Keep |
+| `/spec/understanding-ffm/` | 841 | text only | Docs | Build with code | concept | Keep; linked from Write in Markdown |
 | `/story/` | 561 | text only | Docs | Why Feybon | story | Keep; add the opening and the close |
 | `/typography/` | 599 | live lab | (none) | Make it yours | guide | Keep; also a step on Make a deck |
 | `/typography/anywhere/` | 443 | text only | (none) | Make it yours | concept | Keep |

@@ -80,7 +80,7 @@ describe('icons — both render paths', () => {
   });
   test('the glyph is never document text: a pill\'s label, a title or a copy reads only what the author wrote', () => {
     // It is the `::before` of a span (`content: attr(data-glyph)`), as the <svg> was no text either. A text node made
-    // the bucket's private-use codepoint part of the pill's label (LFM conformance, `inline-notation`).
+    // the bucket's private-use codepoint part of the pill's label (FFM conformance, `inline-notation`).
     // Parsed, not tag-stripped: the parser decodes the entity in `data-glyph`, so a glyph in any text node would show.
     for (const html of [icons.iconHtml('^{bucket}'), pills.pillHtml('{S3, icon=bucket, c4}')]) {
       const text = doc.createRange().createContextualFragment(html).textContent;
@@ -173,7 +173,7 @@ describe('icons — a pill whose icon= names no icon (lint, beside #2537\'s pill
   });
 });
 
-describe('icons — admission reaches the runtime (spec/LPM.md § 3.2.1)', () => {
+describe('icons — admission reaches the runtime (spec/FPM.md § 3.2.1)', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const { createEngine } = require('../../../lib/engine/index.js');

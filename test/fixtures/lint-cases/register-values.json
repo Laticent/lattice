@@ -1,6 +1,6 @@
 {
  "title": "A register value matches without regard to case, and an unknown single-word value changes nothing",
- "spec": "LFM-1.0",
+ "spec": "FFM-1.0",
  "section": "4.2",
  "rows": [
   {

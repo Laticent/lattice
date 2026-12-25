@@ -1,5 +1,5 @@
 /**
- * The inline contract's security, as data (#3666 S6; spec/LPM.md §3.6;
+ * The inline contract's security, as data (#3666 S6; spec/FPM.md §3.6;
  * engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §4.1 and §8.9).
  *
  * A plugin DECLARES what its renderers emit (`render.output`) and may ask for TIGHTER bounds (`limits`). The HOST owns

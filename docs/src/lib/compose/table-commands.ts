@@ -79,8 +79,8 @@ export const tabToNextCellOrAddRow: Command = (state, dispatch, view) => {
 	return true;
 };
 
-// ── LFM state markers (obligation-matrix / roadmap cells) ───────────────────────
-// The six markers the engine renders as state chips (LFM-1.0 §3.2): `[x]` yes, `[-]` partly,
+// ── FFM state markers (obligation-matrix / roadmap cells) ───────────────────────
+// The six markers the engine renders as state chips (FFM-1.0 §3.2): `[x]` yes, `[-]` partly,
 // `[!]` no, `[?]` unknown, `[ ]` open, `[/]` does not apply. The picker sets them so authors
 // don't type the syntax. The marker is read by the engine's list-text grammar (readEditMarker,
 // lib/core/cell-marker-edit.mjs), never by a pattern of the editor's own.
@@ -96,7 +96,7 @@ export function currentCellMarker(state: EditorState): string | null {
 	return first?.isText ? (readEditMarker(first.text ?? '')?.marker ?? null) : null;
 }
 
-/** Set (or clear, with null) the LFM state marker at the START of the caret's cell, preserving any
+/** Set (or clear, with null) the FFM state marker at the START of the caret's cell, preserving any
  *  trailing text (`[x] Signal taxonomy`). `marker` is the full token, e.g. `[x]`. */
 export function setCellMarker(marker: string | null): Command {
 	return (state, dispatch) => {

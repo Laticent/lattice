@@ -82,7 +82,7 @@ prose, which is why 59 edits move the living column by 54. One cluster carries m
 `modelling` across the contrast oracles (`tools/composed-contrast.js`,
 `check-player-contrast.js`, `check-slide-contrast.js`), their tests, two changelog fragments
 and four exemplar decks. The rest are `catalogued`/`cataloguing` in `design/concepts.md`,
-`design/forms.md`, `spec/LFM-1.0.md` and three tools; `signalled` in `lib/core/relationship.js`
+`design/forms.md`, `spec/FFM-1.0.md` and three tools; `signalled` in `lib/core/relationship.js`
 and `docs/src/pages/suono.astro`; `minimisation` in the state-chart tests; `behaviourally` in
 a docs script; and `organisations` in two decks. The exemplar decks are US-set — a wildfire
 policy briefing already writes "30-meter" — so nothing there was in-voice British.

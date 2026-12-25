@@ -34,7 +34,7 @@ const pts = {
   '4 authoring size (10)': sizeScore(),
   '5 authoring correctness (15)': W?.writers.length ? prop((i) => W.candidates[i].exact / W.candidates[i].of, true, 15) : Object.fromEntries(ids.map((i) => [i, null])),
   '6 validation and completion (10)': Object.fromEntries(ids.map((i) => [i, RUBRIC[i].c6.filter((x) => x.yes).length])),
-  '7 house style and LFM fit (5)': Object.fromEntries(ids.map((i) => [i, RUBRIC[i].c7.filter((x) => x.yes).length])),
+  '7 house style and FFM fit (5)': Object.fromEntries(ids.map((i) => [i, RUBRIC[i].c7.filter((x) => x.yes).length])),
   '8 Marp bridge (5)': prop((i) => R[i].c8_marp.passed / R[i].c8_marp.of, true, 5),
   '9 speed (5)': Object.fromEntries(ids.map((i) => [i, R[i].c9_speed.medianMs > 2 * speedBase ? 5 * (speedBase / R[i].c9_speed.medianMs) : 5])),
 };

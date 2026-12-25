@@ -2400,7 +2400,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// The position is part of the key: two BYTE-IDENTICAL slides at different
 					// deck positions render differently now (they print different numbers), so a
 					// key over source alone would serve slide 7 the number it cached for slide 3.
-					// PLUGIN ADMISSION IS DECK-WIDE (spec/LPM.md §3.2.1): a `diagram` slide anywhere loads
+					// PLUGIN ADMISSION IS DECK-WIDE (spec/FPM.md §3.2.1): a `diagram` slide anywhere loads
 					// Mermaid for every slide. A slide rendered alone would admit on itself, so under a host
 					// that narrowed its default set it hands the slice the WHOLE deck's answer. `undefined` on
 					// the shipped default set, where every plugin loads. Both are part of the key, with the

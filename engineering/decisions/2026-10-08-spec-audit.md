@@ -8,28 +8,28 @@ summary: Audit of every spec in the repo — what counts as one, the four parts 
 **The answer.** Feybon has **at least thirteen** contracts that another program could implement
 or produce, and only **three** live in `spec/`. **None has all four parts** a spec owes: a
 versioned document, a schema, a reference implementation, and shared test cases that any
-implementation must pass. Two come close. **LTT** has the schema, the implementation and the test
+implementation must pass. Two come close. **FTT** has the schema, the implementation and the test
 cases, but its document sits outside `spec/` with no status or change log, and it is filed as a
-library. **LPM** has all four but names no owner. The two most important specs have drifted from
+library. **FPM** has all four but names no owner. The two most important specs have drifted from
 the code with nothing to catch it:
 
 - **The Diagnostic Protocol** registers **13** rule IDs and calls the list frozen. The linter
   emits **at least 157**, so at least 144 rule IDs (over 90%) exist only in code.
-- **LFM 1.0** says its two front-matter keys (`finish:` and `logo:`) are "the complete
-  LFM-added front-matter surface". The engine reads about two dozen deck-wide settings
+- **FFM 1.0** says its two front-matter keys (`finish:` and `logo:`) are "the complete
+  FFM-added front-matter surface". The engine reads about two dozen deck-wide settings
   (`lib/base/base.registers.docs.md`). The spec does not mention the inline notation (pills,
   sparks, icons) or the `_lens` tag either.
 
 This note proposes treating specs as their own category, beside libraries, with one contract
 for all of them, and an order of work. The owner asked for it on 2026-10-08, after the library
-audit (`2026-10-08-library-audit.md`) showed LTT to be a spec, not a library.
+audit (`2026-10-08-library-audit.md`) showed FTT to be a spec, not a library.
 
 ## 1. What counts as a spec
 
 A **spec** is a contract written so that someone else could build a second implementation
 without reading our code. It defines a file format, a syntax, or a protocol between two
-programs. A **library** is code. The two often travel together: `@laticent/ltt` is the code
-that implements the LTT spec. The difference matters because they owe different things. A
+programs. A **library** is code. The two often travel together: `@laticent/ftt` is the code
+that implements the FTT spec. The difference matters because they owe different things. A
 library owes a working, tested package. A spec owes a document a stranger can follow, and a way
 to prove an implementation follows it.
 
@@ -46,8 +46,8 @@ never leaves one process: no.
 | 3 | **A reference implementation** | The code we name as correct, with its path | Disagreements between the document and the code get settled one way, on record |
 | 4 | **Shared test cases** | Input files plus expected results, which every implementation, ours included, must pass | This is the only part that catches drift. Without it, the document and the code diverge quietly, as §4 shows |
 
-Plus one gate: **a check that fails when the parts disagree.** LTT already has one: `npm run
-build:check` fails when `ltt.schema.json` differs from the types it is generated from.
+Plus one gate: **a check that fails when the parts disagree.** FTT already has one: `npm run
+build:check` fails when `ftt.schema.json` differs from the types it is generated from.
 
 ## 3. The inventory
 
@@ -56,10 +56,10 @@ that merely use it.
 
 | Spec | Defines | 1. Document | 2. Schema | 3. Implementation | 4. Shared test cases |
 |---|---|---|---|---|---|
-| **LFM** (Feybon-Flavored Markdown) | The deck format | `spec/LFM-1.0.md`, "1.0-draft (pre-ratification)" since 2026-06-13; published at `/spec/lfm/` | `dist/docs/grammar.json`, generated per layout | the engine | ✗ none; `build-grammar.test.js` checks the generated grammar, not documents against the spec |
+| **FFM** (Feybon-Flavored Markdown) | The deck format | `spec/FFM-1.0.md`, "1.0-draft (pre-ratification)" since 2026-06-13; published at `/spec/ffm/` | `dist/docs/grammar.json`, generated per layout | the engine | ✗ none; `build-grammar.test.js` checks the generated grammar, not documents against the spec |
 | **Diagnostic Protocol** | The shape of a lint finding, and the rule registry | `spec/diagnostics.md`, draft 1.0; published at `/spec/diagnostics/` | ✗ | `lib/authoring/lint-core.js` | ✗; nothing compares the registry with the linter (§4) |
-| **LPM** (Feybon Plugin Model) | How a plugin and the host talk | `spec/LPM.md`, 0.5-draft, with a status and a change log (§12); not published while a draft; no owner named | `lib/plugins/plugin.schema.json` | the plugin host | ✓ §9 makes `<name>.fixtures.md` required, and `test/unit/plugins/conformance.test.js` runs all six plugins' cases; manifests are also schema-validated |
-| **LTT** (Feybon Timing Track) | Word-timing files | `engineering/ltt.md`, outside `spec/`, with a version and an owner but no status or change log; not published on the site | `ltt.schema.json`, generated, gated | `@laticent/ltt` | ✓ `docs/src/lib/ltt/conformance/*.json` |
+| **FPM** (Feybon Plugin Model) | How a plugin and the host talk | `spec/FPM.md`, 0.5-draft, with a status and a change log (§12); not published while a draft; no owner named | `lib/plugins/plugin.schema.json` | the plugin host | ✓ §9 makes `<name>.fixtures.md` required, and `test/unit/plugins/conformance.test.js` runs all six plugins' cases; manifests are also schema-validated |
+| **FTT** (Feybon Timing Track) | Word-timing files | `engineering/ftt.md`, outside `spec/`, with a version and an owner but no status or change log; not published on the site | `ftt.schema.json`, generated, gated | `@laticent/ftt` | ✓ `docs/src/lib/ftt/conformance/*.json` |
 | **Palette contract** | The tokens a palette must supply | `design/theming.md`, prose, no version | `palettes/theme.schema.json` | build + engine | partial: contract tests such as `accent-contract.test.js` |
 | **Layout manifest** | What a layout declares | `design/design-system.md`, prose | `lib/layouts/manifest.schema.json` | build | our own manifests are validated in `build:check` |
 | **Finish and motion manifests** | Data files for a finish or a motion | ✗ | `finish.schema.json`, `motion.schema.json` | engine | our own manifests are validated (`tools/manifest-schemas.js`) |
@@ -72,14 +72,14 @@ that merely use it.
 
 Three observations:
 
-- **The site already has a "Specification" section** (`/spec/lfm/`, `/spec/diagnostics/`),
+- **The site already has a "Specification" section** (`/spec/ffm/`, `/spec/diagnostics/`),
   generated from `spec/` by `tools/build-spec-docs.js`, and `docs:spec:check` fails CI when the
-  pages drift (it runs in CI as a step inside `build:check`). So the projection pipeline exists. LTT just never joined it.
+  pages drift (it runs in CI as a step inside `build:check`). So the projection pipeline exists. FTT just never joined it.
 - **`spec/*.md` is licensed CC-BY-4.0** (`tools/build-spec-docs.js` header), apart from the
   code. A spec moved into `spec/` takes that license with it, which is the right license for a
   document we want others to implement.
 - **Schema `$id`s use three domains**: `laticent.io/schema/…` for palettes,
-  `laticent.github.io/lattice/schemas/…` for LTT, and `feybon.laticent.io/…` for the rest. This
+  `laticent.github.io/lattice/schemas/…` for FTT, and `feybon.laticent.io/…` for the rest. This
   audit could not check whether any of them resolves (the sandbox's network policy refuses the
   host).
 - **Two more files arguably qualify**: `dist/docs/layouts.json` and `grammar.json`, which the
@@ -90,7 +90,7 @@ Three observations:
 
 ### 4.1 The Diagnostic Protocol's "frozen" registry
 
-`spec/diagnostics.md` §3 says the rule IDs are "frozen for LFM 1.x", that "new rules are added in
+`spec/diagnostics.md` §3 says the rule IDs are "frozen for FFM 1.x", that "new rules are added in
 minor versions", and that "a rule is never silently removed". The registry lists **13** IDs. The
 linter emits **at least 157** distinct ones:
 
@@ -113,18 +113,18 @@ the registry, as §3 invites, would not know that over 90% of the findings exist
 drifted too: the spec says v1 has only `error` and `warning`, and `lint-core.js` also emits
 `info` (9 sites, 6 of them conditional) and `suggestion` (6 sites, 1 of them conditional).
 
-### 4.2 LFM's front-matter surface
+### 4.2 FFM's front-matter surface
 
-`spec/LFM-1.0.md` §2.3 lists `finish:` and `logo:` and says: "These two keys are the complete
-LFM-added front-matter surface in 1.0." `lib/base/base.registers.docs.md` documents about two
+`spec/FFM-1.0.md` §2.3 lists `finish:` and `logo:` and says: "These two keys are the complete
+FFM-added front-matter surface in 1.0." `lib/base/base.registers.docs.md` documents about two
 dozen deck-wide settings an author can write today: `plugins:`, `preset:`, `mode:`, `fit:`,
 `backdrop:`, `split:`, `stamp:` / `tone:`, `spectrum:`, `rule:`, `inline-code:`, `eyebrow:`,
 `headline:`, `lift:`, `venue:`, `chart-finish:`, `cards:`, `tag:`, `spark:`, `corners:`,
-`delivery:`, and `greeting:` / `closing:`. (LFM §2.3 itself names one more, `pace:`, as a
+`delivery:`, and `greeting:` / `closing:`. (FFM §2.3 itself names one more, `pace:`, as a
 delivery setting 1.0 does not define; see `lib/core/resolve-pace.mjs`.) The spec says nothing
 about pills, sparks, icons, the `_lens` tag or plugins. (§3.2 does cover state marks inside
 inline code, so the inline notation is covered in part.) A second implementer following
-LFM 1.0 today would render a fraction of a real deck.
+FFM 1.0 today would render a fraction of a real deck.
 
 Neither drift is anyone's mistake in one PR. They are what happens to a spec with no shared test
 cases: every feature lands in the code with tests of its own, and nothing asks the document to
@@ -133,18 +133,18 @@ keep up.
 ## 5. Recommendation
 
 1. **Specs become a category beside libraries,** with the four parts in §2 as the bar, an owner
-   per spec (LTT already names one), and the site's existing Specification section as their
+   per spec (FTT already names one), and the site's existing Specification section as their
    public home.
 2. **Not every contract needs to be a public spec.** Proposed split, for the owner to confirm:
    - **Public specs** (an outside party implements them; they get CC-BY-4.0, a version and
-     shared test cases): LFM, the Diagnostic Protocol, LPM, LTT.
+     shared test cases): FFM, the Diagnostic Protocol, FPM, FTT.
    - **Internal contracts** (only our code reads them; a schema and our own tests are enough):
      the palette contract, the layout, finish, motion and form manifests, the package shape,
      the `.feybon` file, the asset bundle, the workspace backup and the re-openable export.
-   - **Folded into LFM**: Segno's inline notation and the `_lens` tag. They are things an
-     author writes in a deck, so they are LFM, with Segno as their reference implementation.
-3. **LTT moves its document to `spec/LTT-1.0.md`** and joins the site's Specification section.
-   `@laticent/ltt` stays as its reference implementation, and stays a published package because
+   - **Folded into FFM**: Segno's inline notation and the `_lens` tag. They are things an
+     author writes in a deck, so they are FFM, with Segno as their reference implementation.
+3. **FTT moves its document to `spec/FTT-1.0.md`** and joins the site's Specification section.
+   `@laticent/ftt` stays as its reference implementation, and stays a published package because
    Cadenza and Vetrina import it. On the home page, its card moves from Libraries to a Specs
    group.
 
@@ -154,10 +154,10 @@ Each step is one PR (HARD RULE #17). They are ordered by what each one unblocks.
 
 | # | Step | Why this order | Done when |
 |---|---|---|---|
-| 1 | **Close the registry drift.** A test that fails when `lint-core` emits a rule ID the registry does not list, or the registry lists one it no longer emits; then register the rest (at least 144 IDs, plus the `info` and `suggestion` severities) in a Diagnostic Protocol 1.1 | Smallest step, and it adds the first spec-level gate outside LTT | the test exists, its failing arm fails, and the registry matches |
-| 2 | **Move LTT into `spec/`** with a status and a change log, and project it onto the site; the home page gets a Specs group | Gives the category its home, using the spec closest to complete that is not yet in `spec/` | `/spec/ltt/` is live, and `docs:spec:check` covers it |
-| 3 | **Start LFM's shared test cases**: a folder of small decks, each with its expected structure (for example, the slide classes and slots it produces), run against the engine | LFM cannot be brought up to date safely until there is something to check the update against | a first set covers §2–§3 of the current spec |
-| 4 | **LFM 1.1**: document the front-matter settings, the inline notation and the `_lens` tag, each with test cases | The big rewrite, made safe by step 3 | every documented setting has a test case |
+| 1 | **Close the registry drift.** A test that fails when `lint-core` emits a rule ID the registry does not list, or the registry lists one it no longer emits; then register the rest (at least 144 IDs, plus the `info` and `suggestion` severities) in a Diagnostic Protocol 1.1 | Smallest step, and it adds the first spec-level gate outside FTT | the test exists, its failing arm fails, and the registry matches |
+| 2 | **Move FTT into `spec/`** with a status and a change log, and project it onto the site; the home page gets a Specs group | Gives the category its home, using the spec closest to complete that is not yet in `spec/` | `/spec/ftt/` is live, and `docs:spec:check` covers it |
+| 3 | **Start FFM's shared test cases**: a folder of small decks, each with its expected structure (for example, the slide classes and slots it produces), run against the engine | FFM cannot be brought up to date safely until there is something to check the update against | a first set covers §2–§3 of the current spec |
+| 4 | **FFM 1.1**: document the front-matter settings, the inline notation and the `_lens` tag, each with test cases | The big rewrite, made safe by step 3 | every documented setting has a test case |
 | 5 | **A spec gate**: `spec/` entries declare their four parts in a header, and a check fails when one is missing or a path rots | Keeps the category honest once it exists | the check runs in `build:check` |
 
 Step 5 adds a check to an existing gate (`build:check`), not a new CI job, so under CLAUDE.md's
@@ -169,19 +169,19 @@ needs a new workflow.
 1. **The public / internal split** in §5.2. In particular: should the palette contract be public?
    It would let outside tools make Feybon palettes, but it would freeze token names that still
    move today.
-2. **LFM's version.** LFM is still "1.0-draft (pre-ratification)". The options: ratify 1.0 as
+2. **FFM's version.** FFM is still "1.0-draft (pre-ratification)". The options: ratify 1.0 as
    the small core it describes and add the rest as 1.1, or keep 1.0 a draft until it covers the
    real surface. Recommendation: the first, because a draft that never ratifies gives an outside
    implementer nothing stable.
-3. **Who owns each spec.** LTT names the owner. LFM, the Diagnostic Protocol and LPM name
-   nobody (LFM §12 names "the Laticent project" as steward, not a person).
+3. **Who owns each spec.** FTT names the owner. FFM, the Diagnostic Protocol and FPM name
+   nobody (FFM §12 names "the Laticent project" as steward, not a person).
 4. **The re-openable export and the workspace backup** are formats other copies of Feybon
    read. Proposed: internal contracts, like the `.feybon` file, unless a third-party tool should
    ever open them.
 
 ## 8. Owner rulings (2026-10-08)
 
-1. **Six public specs:** LFM, the Diagnostic Protocol, LPM, LTT, **the palette contract** and
+1. **Six public specs:** FFM, the Diagnostic Protocol, FPM, FTT, **the palette contract** and
    **the `.feybon` file**. The owner chose to make the last two public as well, which goes
    further than §5.2 recommended. Each gets a versioned document in `spec/`, CC-BY-4.0, and
    shared test cases. The cost is the one §7.1 named for the palette, and the same for the `.feybon` file:
@@ -189,13 +189,13 @@ needs a new workflow.
    with a version bump. The manifests, the
    package shape, the asset bundle, the workspace backup and the re-openable export stay internal
    contracts.
-2. **LFM ratifies 1.0 as the small core it describes today,** and the front-matter settings, the
+2. **FFM ratifies 1.0 as the small core it describes today,** and the front-matter settings, the
    inline notation and the `_lens` tag arrive as 1.1, each with test cases.
-3. **The owner (@saden1) owns every public spec,** as with LTT: each spec carries an owner line,
+3. **The owner (@saden1) owns every public spec,** as with FTT: each spec carries an owner line,
    and a change to its meaning needs the owner's sign-off.
 4. **Step 1 of §6 starts now,** on its own branch.
-5. **LTT is presented as a spec.** Asked how LTT should be presented on the site, the owner
+5. **FTT is presented as a spec.** Asked how FTT should be presented on the site, the owner
    answered: "we need to start thinking about specs as their own thing and having a place in our
    thinking. specs need documentation and implementation and a test harness." This note reads
-   that as settling the question `2026-10-08-library-audit.md` §6.2 left open: LTT's card moves
+   that as settling the question `2026-10-08-library-audit.md` §6.2 left open: FTT's card moves
    from the Libraries group to a Specs group (§5.3), which is step 2 of §6.

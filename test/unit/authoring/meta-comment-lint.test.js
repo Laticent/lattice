@@ -242,7 +242,7 @@ test('a record holding a marker is still read, and a field set in two records of
   assert.deepEqual(f.map((x) => `${x.slide}:${x.rule}:${x.classToken}`), ['1:meta-record:meta-unknown-key', '2:meta-record:meta-repeated-key']);
 });
 
-// LFM §2.3: only a catalog layout is named by its bare word. A typo of one gets a "did you mean", a saved local layout
+// FFM §2.3: only a catalog layout is named by its bare word. A typo of one gets a "did you mean", a saved local layout
 // gets `layout=`, and two layout setters are named; each fix rewrites the one record line it can.
 test('a bare word that is not a layout: a typo names the layout, a local layout names `layout=`', () => {
   const meta = (src, vocab = VOCAB) => findMetaCommentIssues(src, vocab).filter((f) => f.rule === 'meta-record');

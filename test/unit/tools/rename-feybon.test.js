@@ -293,3 +293,75 @@ test('the branch command renames an old branch\'s own changes with the codemod f
   assert.equal(read(work, 'c.md'), 'Feybon untouched\n');
   assert.equal(git(work, 'status', '--porcelain').trim(), '');
 });
+
+// The three spec acronyms took their L from the former name; each is built at run time so this file never matches its rule.
+const ACRONYMS = [
+  { word: ['L', 'FM'].join(''), to: 'FFM', id: 'acronym-markdown' },
+  { word: ['L', 'PM'].join(''), to: 'FPM', id: 'acronym-plugin-model' },
+  { word: ['L', 'TT'].join(''), to: 'FTT', id: 'acronym-timing-track' },
+];
+const cap = (w) => w[0] + w.slice(1).toLowerCase();
+
+/** One line per acronym: every case and every join it appears in, then words that only hold its letters. */
+function acronymText({ word }) {
+  const low = word.toLowerCase();
+  return [
+    `${word}-1.0.md, ${word}_MAJOR, ${low}-version, read${cap(word)}Version, ${cap(word)}Hash, application/feybon+${low}, '\\n${low}', ${low}:`,
+    `a${low}x, ha${low}oon, ${word}Xy, ${cap(word)}ord, ${low}ish, \\${low}`,
+  ].join('\n');
+}
+function acronymExpected({ word, to }) {
+  const low = word.toLowerCase();
+  const tl = to.toLowerCase();
+  return [
+    `${to}-1.0.md, ${to}_MAJOR, ${tl}-version, read${cap(to)}Version, ${cap(to)}Hash, application/feybon+${tl}, '\\n${tl}', ${tl}:`,
+    `a${low}x, ha${low}oon, ${to}Xy, ${cap(word)}ord, ${low}ish, \\${tl}`,
+  ].join('\n');
+}
+
+test('each spec acronym takes its F form in every case and join, and a word that only holds its letters is left', async () => {
+  for (const a of ACRONYMS) assert.equal(await renamed(acronymText(a), 'x.js'), acronymExpected(a), a.word);
+});
+
+test('each spec acronym rule is the one that renames it: drop the rule and its text and paths stay', async () => {
+  const { apply, map } = await load();
+  for (const a of ACRONYMS) {
+    const low = a.word.toLowerCase();
+    const rel = `spec/${a.word}-1.0.md`;
+    const moved = `spec/${a.to}-1.0.md`;
+    const without = { ...map, rules: map.rules.filter((r) => r.id !== a.id && r.id !== `${a.id}-paths`) };
+    const kept = tree({ [rel]: `${a.word} and ${low}\n` });
+    apply(kept, without);
+    assert.equal(read(kept, rel), `${a.word} and ${low}\n`, `${a.id}: without the rule the text stays`);
+    assert.ok(!fs.existsSync(path.join(kept, moved)), `${a.id}: without the path rule the file stays`);
+
+    const done = tree({ [rel]: `${a.word} and ${low}\n` });
+    apply(done, map);
+    assert.equal(read(done, moved), `${a.to} and ${a.to.toLowerCase()}\n`, `${a.id}: with the rules both move`);
+  }
+});
+
+test('vendored code keeps its own spec-acronym identifiers', async () => {
+  const { apply, map } = await load();
+  for (const a of ACRONYMS) {
+    const rel = 'lib/vendor/x/index.js';
+    const dir = tree({ [rel]: `const ${a.word} = 1;\n` });
+    apply(dir, map);
+    assert.equal(read(dir, rel), `const ${a.word} = 1;\n`, a.word);
+  }
+});
+
+test('the routes ledger, its redirects and their changelog line keep the published spec addresses until the domain moves', async () => {
+  const { apply, map } = await load();
+  for (const a of ACRONYMS) {
+    const route = `/spec/${a.word.toLowerCase()}/\n`;
+    const files = {
+      'docs/src/lib/published-routes.txt': route,
+      'docs/src/lib/discovery.mjs': `'${route.trim()}': '/x/',\n`,
+      'changelog.d/site-moved-routes.fixed.md': `- \`${route.trim()}\`\n`,
+    };
+    const dir = tree(files);
+    apply(dir, map);
+    for (const [rel, text] of Object.entries(files)) assert.equal(read(dir, rel), text, `${a.id}: ${rel}`);
+  }
+});

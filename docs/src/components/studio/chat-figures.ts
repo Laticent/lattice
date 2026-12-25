@@ -55,7 +55,7 @@ export function figureSample(lang: string, code: string, frontMatter: string): s
 	// The plugin's own fence (an alias is written as its canonical name), on the layout the plugin names
 	// for a figure alone: an equation gets the `math` layout's room, where `content` set it small in a corner.
 	const f = fenceFor(body);
-	// The record comes from the one writer (`metaClass`), so it is the short form, `<!-- @meta{math} -->` (LFM §2.3).
+	// The record comes from the one writer (`metaClass`), so it is the short form, `<!-- @meta{math} -->` (FFM §2.3).
 	return `${frontMatter}${metaClass(figure.layout)}\n\n${f}${figure.tag}\n${body}\n${f}\n`;
 }
 

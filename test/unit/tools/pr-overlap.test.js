@@ -34,7 +34,7 @@ describe('excludedBy', () => {
       'tools/regex-census.json',
       'docs/route-budget.d/2035-studio-shell-flakes.md',
       '.vscode/feybon.code-snippets',
-      'docs/src/lib/battuta/ltt.schema.json',
+      'docs/src/lib/battuta/ftt.schema.json',
     ]) {
       assert.ok(core.excludedBy(f), `${f} should be excluded`);
     }

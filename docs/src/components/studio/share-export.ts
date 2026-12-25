@@ -126,7 +126,7 @@ function exporters(): Promise<ExportMod> {
 /** Escape text for an HTML text node / attribute value. */
 /** The bake's bookends in the shape `narrationPayload` takes (lib/export/player-core.mjs): the
  *  greeting's four variants under `greeting`, the closing under `closing`. A greeting missing a
- *  variant is left out whole, as the LTT producer would drop it anyway. */
+ *  variant is left out whole, as the FTT producer would drop it anyway. */
 function bookendsPayload(baked: Record<string, { text: string; track: unknown; cues: { audio: string | null; clip?: string; leadMs?: number }[] }> | undefined) {
 	if (!baked) return null;
 	const one = (b: (typeof baked)[string] | undefined) =>
@@ -837,9 +837,9 @@ export async function shareHtmlPlayer(
 				onStatus?.(p.synthesized ? `Recording narration — ${p.done} of ${p.total} sentences…` : `Reading prepared narration — ${p.done} of ${p.total}…`);
 			},
 		});
-		// The deck's narration as the player's LTT is built from it (lib/core/ltt-deck.mjs): per
+		// The deck's narration as the player's FTT is built from it (lib/core/ftt-deck.mjs): per
 		// slide, the text Cadenza timed, its full track, and one clip per cue. Captions OFF ships
-		// the same track — the LTT's core requires the words — and no band or crawl to show them.
+		// the same track — the FTT's core requires the words — and no band or crawl to show them.
 		narrationCues = {
 			captions: narration.captions,
 			voice: result.voice ? { model: result.voice.model, voice: result.voice.voice, speed: result.voice.speed } : null,

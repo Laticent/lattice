@@ -11,7 +11,7 @@
  *
  * This file began as a Marp CLI stand-in during the migration (it took its
  * current name for 1.0.0), and the HTML shape it emits stays Marpit-compatible on purpose
- * (that compatibility is what LFM specifies and what Export-to-Marp hands
+ * (that compatibility is what FFM specifies and what Export-to-Marp hands
  * off) — but nothing here defers to Marp, and feybon.css is written for
  * this engine, not for Marp. See engineering/marp-independence.md.
  *
@@ -430,7 +430,7 @@ OPTIONS
 
 SPEAKER NOTES
   A non-directive HTML comment on a slide is that slide's speaker note
-  (see spec/LFM-1.0.md). Each note is embedded as a per-page PDF
+  (see spec/FFM-1.0.md). Each note is embedded as a per-page PDF
   text annotation and a hidden HTML presenter-notes channel. By default the PDF
   annotation is hidden — the note is embedded and tool-extractable, but no icon
   marks the slide; --notes-icon exposes a clickable sticky note instead. --notes
@@ -456,7 +456,7 @@ PACKAGES
     feybon packages trust  component/<name> [--yes]
     feybon packages fetch  [dir] [--trust]   (the npm plugins feybon-plugins.json lists)
     feybon packages untrust component/<name>
-    feybon packages new    plugin <name> [--dir <dir>]   (scaffold a plugin; see spec/LPM.md)
+    feybon packages new    plugin <name> [--dir <dir>]   (scaffold a plugin; see spec/FPM.md)
   The store is $FEYBON_HOME/packages (default ~/.feybon/packages); --packages <dir>
   overrides it for one run, for renders too. A deck whose theme is neither shipped nor
   installed fails with the theme's name and the command that installs it.
@@ -466,7 +466,7 @@ PACKAGES
 
 EXIT CODES
   0  Success
-  1  Usage error, missing file, a theme named by the palette argument, --palette or FEYBON_PALETTE not found, an LFM major version this Feybon does not read, an lfm: line that is not a version, or render failure
+  1  Usage error, missing file, a theme named by the palette argument, --palette or FEYBON_PALETTE not found, an FFM major version this Feybon does not read, an ffm: line that is not a version, or render failure
 
 COMPLETION
   feybon completion <bash|zsh|fish|powershell>
@@ -1378,14 +1378,14 @@ const WANT_PRINT = flags.print || (IMAGE_MODE_APPLIES && IMAGE_SET_OPTS.mode ===
 // The export renders on the deck's own `size:` unless `--size` names another canvas (lib/core/export-canvas.js);
 // `--size deck` says "the deck's own" explicitly. A 4K deck's PDF or PowerPoint says what 4K costs and how to go down.
 const FM_BLOCK = (mdRaw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
-// LFM 1.0 §2.1: a reader refuses a deck of a major version it does not read, or a version line that is not a version,
+// FFM 1.0 §2.1: a reader refuses a deck of a major version it does not read, or a version line that is not a version,
 // rather than render it wrong (EXTENDING §6).
-// lib/core/lfm-version.js is the one reader; lint reports the same line as `lfm-version`.
+// lib/core/ffm-version.js is the one reader; lint reports the same line as `ffm-version`.
 {
-  const { readLfmVersion, lfmVersionMessage } = require('./lib/core/lfm-version');
-  const lfm = readLfmVersion(frontMatterValue(FM_BLOCK, 'lfm'));
-  if (!lfm.ok) {
-    console.error(`error: ${lfmVersionMessage(lfm)}`);
+  const { readFfmVersion, ffmVersionMessage } = require('./lib/core/ffm-version');
+  const ffm = readFfmVersion(frontMatterValue(FM_BLOCK, 'ffm'));
+  if (!ffm.ok) {
+    console.error(`error: ${ffmVersionMessage(ffm)}`);
     process.exit(1);
   }
 }
@@ -1423,7 +1423,7 @@ const md = FORCED_COLOR_MODE ? withColorMode(mdSized, FORCED_COLOR_MODE) : mdSiz
 // THE PLUGINS THIS DECK LOADS UNDER THIS RUN'S HOST, decided once (`admitPlugins`, the kernel the
 // engine and `bakeDeck` call with the same PLUGIN_HOST knobs). Its `off` set configures the boundary
 // parser, the one reader here that does not admit on its own: with math off, a `---` inside `$$`
-// splits a slide in every source-side split exactly as it does in the engine (spec/LPM.md §3.2.1).
+// splits a slide in every source-side split exactly as it does in the engine (spec/FPM.md §3.2.1).
 // On the default set nothing is off and this changes no rule.
 const PLUGIN_ADMISSION = require('./lib/plugins/host-grammar.mjs').admitPlugins(md, PLUGIN_HOST);
 require('./lib/core/boundary-parser.mjs').setBoundaryPluginsOff(PLUGIN_ADMISSION.off);
@@ -1633,7 +1633,7 @@ let palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
 // resolves — after the shipped palettes, never instead of them, so an installed package can
 // never shadow a shipped name (the store renames a clash to <name>-custom on add anyway).
 // A name found nowhere is never silent. Named by the deck (`palette:`), it renders in the default palette with a
-// warning that names the install command (PALETTE-1.0 §2 and LFM-1.0 §4.2: a renderer MUST render an unknown theme
+// warning that names the install command (PALETTE-1.0 §2 and FFM-1.0 §4.2: a renderer MUST render an unknown theme
 // with cuoio and MUST NOT refuse the deck; owner's pick on #3877). Named by the person running the command
 // (`--palette`, the positional argument, FEYBON_PALETTE), it fails with the name and that command, as before.
 const packagesHome = require('./lib/packages/home.js');
@@ -2981,7 +2981,7 @@ const widenDeckCss = (css) => (DECK_HAS_PANES ? widenForPanes(css, DECK_PANE_CLA
 
 // ── Speaker notes ──────────────────────────────────────────────────────────
 // A non-directive HTML comment on a slide is that slide's speaker note
-// (Marp-faithful; LFM §3.5). notes-core is the single source shared with the
+// (Marp-faithful; FFM §3.5). notes-core is the single source shared with the
 // marp-cli path (HARD RULE #1); extracting from the already-rendered `slides`
 // keeps the note index aligned with the slide split (incl. `split: headings`).
 // Each note is lifted into a hidden presenter-notes channel and the raw comment
@@ -7686,11 +7686,11 @@ async function resolveReadAlong(slideCount, sayLines = [], script = []) {
     bookends: bookendTexts,
   });
   // `inputs` and `emphasis` are what the tracks were built with, in the shape the Studio's bake
-  // hands the player (narration-bake.ts `resolveDeck`), so a voiced player's LTT declares them and
+  // hands the player (narration-bake.ts `resolveDeck`), so a voiced player's FTT declares them and
   // its segment hashes are the ones the Studio would write for the same text.
   const inputs = {
     ...(lang ? { lang } : {}),
-    // LTT 1.0's `acronyms` input hashes the whole term registry (narration-bake.ts does the same).
+    // FTT 1.0's `acronyms` input hashes the whole term registry (narration-bake.ts does the same).
     ...(terms?.size ? { acronyms: Object.fromEntries(terms) } : {}),
   };
   return { readAlong, slideTexts, emphasis, refs, inputs };

@@ -264,7 +264,7 @@ describe('through the real engine: capture, then substitute', () => {
   test('a fence on a slide a shipped pass rebuilds from its text IS claimed: no pass reads a plugin\'s output as an address', () => {
     // The door used to shadow these slides (lib/transformers/rebuilt-classes.js, retired): `qr` turns a bullet into a code,
     // `team-profile` and the charts rebuild from their bullets. Each reader now masks `[data-feybon-plugin]` subtrees
-    // (`maskPluginSubtrees`), held by `checkSlideTextAddressReaders`, so the door draws everywhere (spec/LPM.md §10).
+    // (`maskPluginSubtrees`), held by `checkSlideTextAddressReaders`, so the door draws everywhere (spec/FPM.md §10).
     for (const classes of ['closing qr', 'divider qr', 'team-profile', 'kanban', 'cycle', 'logo-wall', 'scene', 'premise', 'video']) {
       const src = `---\npalette: indaco\n---\n\n<!-- @meta{class=${classes}} -->\n\n## Slide\n\n- https://example.com/author\n- Second\n\n\`\`\`gantt\nx\n\`\`\`\n`;
       const cap = captureFences(fences, slides);
@@ -471,7 +471,7 @@ describe('the gate for a plugin’s one script', () => {
     assert.match(refusePluginCode(plugin({}, { payload: { vendored: 'x' } })), /declares payload/);
     assert.match(refusePluginCode(plugin({}, { vendor: [] })), /declares vendor/);
     assert.equal(refusePluginCode(plugin({}, { render: { parity: 'equivalent', degradesTo: 'source' } })), null, 'a render block with no exec is fine');
-    assert.match(refusePluginCode(plugin({}, { render: { parity: 'equivalent', degradesTo: 'source', exec: {} } })), /declares render\.exec, which only a plugin in this repository may hold/, 'an empty exec is still a reserved field (LPM-1.0 §2)');
+    assert.match(refusePluginCode(plugin({}, { render: { parity: 'equivalent', degradesTo: 'source', exec: {} } })), /declares render\.exec, which only a plugin in this repository may hold/, 'an empty exec is still a reserved field (FPM-1.0 §2)');
     assert.match(refusePluginCode(plugin({}, { render: 'equivalent' })), /its render is not an object/);
     assert.match(refusePluginCode(plugin({}, { render: ['parity'] })), /its render is not an object/);
     assert.match(refusePluginCode(plugin({}, { api: undefined })), /declares no api/);

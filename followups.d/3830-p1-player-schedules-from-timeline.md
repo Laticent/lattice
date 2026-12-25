@@ -13,11 +13,11 @@ source: https://github.com/Laticent/lattice/pull/3830
 
 ```text
   P1 · [no ticket] schedule narration from the timeline, not from the clip's ended event
-       why now   — LTT 1.0 rule 3 (#3830, owner's call 2026-12-05) now says the timeline is the
+       why now   — FTT 1.0 rule 3 (#3830, owner's call 2026-12-05) now says the timeline is the
                    clock. The player waits on each clip's `ended` event, which Chromium fires
                    90–110 ms late and WebKit 51–76 ms late, so an 87-sentence deck runs about
                    8 s behind (docs/src/lib/battuta/README.md, clip-end latency).
-                   Also: LTT rule 7 now has a player re-time each cue once it knows the clip's
+                   Also: FTT rule 7 now has a player re-time each cue once it knows the clip's
                    length, and a clip with no `lead` has a lead of 0; the player today may
                    measure the speech onset itself and shift the next cue, which the timeline
                    does not do.

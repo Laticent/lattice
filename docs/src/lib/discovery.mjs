@@ -88,8 +88,13 @@ export const MOVED_ROUTES = Object.freeze({
 	'/components/layout/columns': '/layouts/arrangement/columns/',
 	'/components/layout/rows': '/layouts/arrangement/rows/',
 	// The Form model moved out of /spec/ into "The model" group: it is the engine's design
-	// model, not part of the LFM standard.
+	// model, not part of the FFM standard.
 	'/spec/form-model': '/model/form-model/',
+	// The spec acronyms took an F for Feybon (FFM, FTT). These old addresses stay until the
+	// domain moves (S8), which retires them with the rest of the old site.
+	'/spec/lfm': '/spec/ffm/',
+	'/spec/ltt': '/spec/ftt/',
+	'/spec/understanding-lfm': '/spec/understanding-ffm/',
 	// The Studio succeeds both apps (2026-07-03-studio-succession.md P5); this also catches the
 	// installed PWA's old app shortcuts.
 	'/drawing-board': '/studio/',
@@ -282,7 +287,7 @@ export const LLMS_LINKS = Object.freeze({
 		['/agents/skills/README.md', 'Craft guides', 'Edit or restyle a deck, chart from data, speaker notes, fix lint findings, diagrams, math, import', { file: true }],
 		['/agents/render/feybon-render-a-deck.md', 'Render and check', '`npx @laticent/feybon deck.md deck.pdf`, the Studio, and the checker at /agents/review/check.mjs', { file: true }],
 		['/agents/paste/feybon-instructions-solo.md', 'For a small model', '19 layouts in one self-contained file, for a 4k-token context', { file: true }],
-		['/llms-full.txt', 'The whole authoring contract', 'One file, about 120 KB: start, every layout, the authoring guide, front matter and the LFM spec. For a tool that reads one URL', { file: true }],
+		['/llms-full.txt', 'The whole authoring contract', 'One file, about 120 KB: start, every layout, the authoring guide, front matter and the FFM spec. For a tool that reads one URL', { file: true }],
 	],
 	Docs: [
 		['/introduction/', 'Introduction', 'What Feybon is and the model behind it'],
@@ -292,7 +297,7 @@ export const LLMS_LINKS = Object.freeze({
 		['/reference/cli/', 'CLI reference', 'The `feybon` command line: render, export, lint'],
 		['/guides/themes/', 'Palettes', 'Palettes and color modes'],
 		['/faq/', 'Questions and answers', 'Where decks are kept, what exports, what the assistant can and cannot do, working together, licenses'],
-		['/spec/lfm/', 'LFM specification', 'The Feybon Flavored Markdown specification'],
+		['/spec/ffm/', 'FFM specification', 'The Feybon Flavored Markdown specification'],
 	],
 	Optional: [
 		['/layouts/', 'Full layout reference', 'Every layout in one very large file (hundreds of KB). Prefer one file per layout above'],
@@ -311,7 +316,7 @@ export const LLMS_LINKS = Object.freeze({
  * Markdown copy), so llms-full.txt repeats no source. scripts/llms-full.mjs writes it after
  * md-twins.mjs; scripts/check-discovery.mjs holds it to `LLMS_FULL_MAX_BYTES`.
  */
-export const LLMS_FULL_PARTS = Object.freeze(['/agents/start.md', '/agents/layouts.md', '/guides/authoring.md', '/reference/front-matter.md', '/spec/lfm.md']);
+export const LLMS_FULL_PARTS = Object.freeze(['/agents/start.md', '/agents/layouts.md', '/guides/authoring.md', '/reference/front-matter.md', '/spec/ffm.md']);
 export const LLMS_FULL_MAX_BYTES = 200 * 1024;
 
 /**

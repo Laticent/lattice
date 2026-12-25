@@ -27,7 +27,7 @@ test('every layout 1.0 listed is still in grammar.json', { skip }, () => {
   const names = new Set(grammar.layouts.map((c) => c.name));
   assert.deepEqual(v1.layouts.filter((n) => !names.has(n)), [], 'Removing a layout is a major version (EXTENDING §3).');
   assert.equal(grammar.version, '1.0');
-  // LFM §4.1 cites the modifier prefix families from the layout registry, not from lint-core's source.
+  // FFM §4.1 cites the modifier prefix families from the layout registry, not from lint-core's source.
   const layouts = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/docs/layouts.json'), 'utf8'));
   assert.ok(layouts.vocabularies.modifierPrefixes.includes('tint-'));
   for (const c of grammar.layouts) assert.match(c.since, /^\d+\.\d+$/, `${c.name} has no since`);
@@ -70,7 +70,7 @@ test('every key the registry retires is reserved, and no live key takes a reserv
   assert.deepEqual(live.filter((k) => RETIRED_DECK_KEYS.some((r) => r.key === k)), [], 'A live key reuses a pre-1.0 name the linter still migrates.');
 });
 
-// EXTENDING §3: a plugin Feybon ships keeps its name (LPM-1.0 §5 reserves it). Failing arm: rename or remove
+// EXTENDING §3: a plugin Feybon ships keeps its name (FPM-1.0 §5 reserves it). Failing arm: rename or remove
 // a folder under lib/plugins/ and its name is reported as gone.
 test('every plugin 1.0 listed still ships, with its manifest', () => {
   const gone = v1.plugins.filter((n) => !fs.existsSync(path.join(ROOT, 'lib/plugins', n, `${n}.manifest.json`)));

@@ -84,9 +84,9 @@ describe('nav model', () => {
 		for (const s of sections) expect(isCurrent(docs, `/feybon/${s}/`, BASE), `/${s}/ should mark Docs`).toBe(true);
 	});
 
-	it('lists every workspace library, Battuta, Ordito, Lastra, Segno Languages and Cartiglio included, and LTT under Specs', () => {
+	it('lists every workspace library, Battuta, Ordito, Lastra, Segno Languages and Cartiglio included, and FTT under Specs', () => {
 		expect(labels(librariesNav(url))).toEqual(['Suono', 'Cadenza', 'Vetrina', 'Lente', 'Trama', 'Segno', 'Calco', 'Tavola', 'Fuoco', 'Mosaico', 'Veduta', 'Fluido', 'Filo', 'Squadra', 'Battuta', 'Ordito', 'Lastra', 'Segno Languages', 'Cartiglio']);
-		expect(labels(specsNav(url))).toEqual(['LFM 1.0', 'Diagnostic Protocol', 'LTT 1.0']);
+		expect(labels(specsNav(url))).toEqual(['FFM 1.0', 'Diagnostic Protocol', 'FTT 1.0']);
 		for (const s of specsNav(url)) expect(s.href).toMatch(/\/spec\/[a-z]+\/$/);
 	});
 
@@ -126,7 +126,7 @@ describe('nav model', () => {
 	});
 
 	it('lists exactly the workspace libraries in the root package.json, by package name', () => {
-		// The drift that left LTT and Tavola off the site for weeks: a library joined `workspaces`
+		// The drift that left FTT and Tavola off the site for weeks: a library joined `workspaces`
 		// and nothing asked the nav to list it. Each workspace's own package.json names the package.
 		const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 		const workspaces: string[] = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).workspaces;

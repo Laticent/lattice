@@ -1,6 +1,6 @@
 /**
  * lib/core/meta-comment.mjs — the one spelling a writer emits, `<!-- @meta{…} -->` (record note §15), and the layout
- * it writes for a class: the bare word (`@meta{cards}`, LFM §2.3's short form of `layout=cards`). The byte-identity half: a class written here renders the same `<section>` as the old
+ * it writes for a class: the bare word (`@meta{cards}`, FFM §2.3's short form of `layout=cards`). The byte-identity half: a class written here renders the same `<section>` as the old
  * `<!-- _class: … -->` comment did, for a layout-first class, a modifier-first class and a local layout.
  */
 const { test } = require('node:test');
@@ -11,7 +11,7 @@ const { createEngine } = require('../../../lib/engine');
 test('a class is typed the way `feybon migrate meta` types it', () => {
   assert.equal(metaClass('cards-grid'), '<!-- @meta{cards-grid} -->');
   assert.equal(metaClass('cards-grid dark compact'), '<!-- @meta{cards-grid, class=dark compact} -->');
-  // The short form renders what the long form does (LFM §2.3).
+  // The short form renders what the long form does (FFM §2.3).
   const engine = createEngine();
   const html = (rec) => engine.render(`${rec}\n\n## T\n`).html;
   assert.equal(html(metaClass('cards-grid dark compact')), html('<!-- @meta{layout=cards-grid, class=dark compact} -->'));

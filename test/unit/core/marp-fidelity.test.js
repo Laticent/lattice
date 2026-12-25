@@ -110,7 +110,7 @@ describe('marp fidelity ledger — the classification is complete', () => {
   // video record shipped with a row only because its author wrote one by hand, and nothing forced the next inline plugin to.
   //   · an inline kind the runtime may draw (no `address`) is covered by the runtime's inline mirror, which dispatches every
   //     row of the generated inline table (`transformInlinePills`, the `inlinePills` row): the kind must be in that table;
-  //   · an `address` kind is one the mirror REFUSES (spec/LPM.md §10), so a Marp render does something else with it, and
+  //   · an `address` kind is one the mirror REFUSES (spec/FPM.md §10), so a Marp render does something else with it, and
   //     the plugin carries its own `package` row saying what;
   //   · a `syntax` rule or a `codeRenderer` runs inside the engine's markdown-it, which Marp never runs: its own row.
   // Registers and styles are not slide syntax (a register is front matter, which `deckClassPropagate` covers as a class; a

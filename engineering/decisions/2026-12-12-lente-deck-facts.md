@@ -275,7 +275,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/core/resolve-split.mjs:52 / 74; lint-core.js:7498 | readFrontMatterSplit / resolveSplitMode; splitsOnHeadings | split mode | deck | RX (lint: any `split: rule` line wins, not the last) | buildDeckIndex, engine; lint | each other |
 | lib/core/resolve-motion.mjs:46 / 94 / 109; motion-sheet.ts:189 | deckMotionScalars / deckPlaysMotion / sourceHasSlideOptIn; deckMotionOf | motion keys; plays; a slide opts in | deck | RX | export, Studio | each other |
 | docs/src/components/studio/export/images-override.js:38; deck-export.js:2331/2337; feybon.js:2402/2406 | deckPolicyOf; deckFontSetting / deckImageSetting; IMAGE_SETTING / FONT_SETTING | image and font policy | deck | RX + FMK | Studio export; CLI export | four readers, plus lint:11508/11528 |
-| feybon.js:1261 | (lfm block) | an LFM version the CLI reads | deck | FMK + readLfmVersion | CLI refusal | lfm-version.js:59, lint findLfmVersion |
+| feybon.js:1261 | (ffm block) | an FFM version the CLI reads | deck | FMK + readFfmVersion | CLI refusal | ffm-version.js:59, lint findFfmVersion |
 | docs/src/components/studio/export-options.ts:48 / 54 | slidesStep / deckSteps | does any slide step | deck | MS | ImageSetOptionsPanel:101 | — |
 | docs/src/playground/debug-overlay.js:68 | deckDebugOn | debug on | deck | RX | overlay | — |
 | docs/src/lib/front-matter.ts:519 | parseFinishOverride | the finish-override map | deck | its own parser | StudioShell:3231 | — |
@@ -310,7 +310,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/authoring/lint-core.js:9660 | agendaLintPlan | agenda slides without a list; divider count | deck | MS + RX | findAgendaIssues | agenda-autofill |
 | lib/core/agenda-autofill.js:74 / 171 / 163 | readDeck / autoAgendaPlan / sectionsOf | per slide: divider, agenda, hidden, heading; sections | deck | **MD-IT `md.parse(body)` per call** | fillAutoAgenda | lint agendaLintPlan |
 | docs/src/playground/single-slide-render.ts:818 | deckDerivedFactsFor | expander, carried records, divider count, auto agenda, auto glossary | deck | RX probes | needsDeckContext | — |
-| lib/core/resolve-bookends.mjs:139 / 223 | resolveBookends / withoutRedundantBookends | greeting and closing lines; a slide that already thanks | deck | RX | feybon.js:7587, ltt-deck:156 | coach closing regex |
+| lib/core/resolve-bookends.mjs:139 / 223 | resolveBookends / withoutRedundantBookends | greeting and closing lines; a slide that already thanks | deck | RX | feybon.js:7587, ftt-deck:156 | coach closing regex |
 | docs/src/components/studio/present-sections.ts:22 / 61 | isSectionBoundary / sectionsFromSlides | section starts (dark divider only, before 2026-12-18; every divider since, §8 q2 correction) and names | slides | readMetaField | Present rail | agenda-autofill and lint count `divider light` too |
 | lib/diagnostics/slice-equivalence-core.mjs:448 / 582 | dividerDerivation / deckSectionFor | divider flags; a slide's section | deck | RX, one-entry memo | single-slide-render | progress.transform (DOM) |
 | lib/transformers/topic-track.js:320; lib/core/section-index.js:106; lib/forms/tile/progress/progress.transform.js:84/132 | withSectionEyebrowHtml; applyToHtml; railWanted / dotPlan | sections and names | rendered HTML | DOM | engine | the source readers above |

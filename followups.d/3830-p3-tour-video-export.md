@@ -14,7 +14,7 @@ source: https://github.com/Laticent/lattice/pull/3830
 ```text
   P3 · [no ticket] let a user export a Vetrina tour to video
        why now   — owner, 2026-12-05 on #3830: video is a user's choice, like the player export.
-                   LTT 1.0 G5 now allows a deck or a tour; `feybon video` takes a deck or an
+                   FTT 1.0 G5 now allows a deck or a tour; `feybon video` takes a deck or an
                    HTML export only (lib/export/video-cli.mjs:112).
        done when — a tour exports to video with G5's guarantees, with a test.
 ```

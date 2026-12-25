@@ -165,7 +165,7 @@ visible text is missing any of them (`docs/scripts/component-contract.mjs`).
 **A sentence that defines a directive names it without comment syntax too.** Indexers and AI tools
 that strip HTML comments delete `<!-- @meta{NAME} -->` even from inline code, so a defining
 sentence also writes the record as `@meta{NAME}`. The authoring guide, getting started and
-the LFM spec intro do; `docs/scripts/directive-plain-words.test.mjs` strips their comments and fails
+the FFM spec intro do; `docs/scripts/directive-plain-words.test.mjs` strips their comments and fails
 when a defining sentence loses the name. The agent kits have the same exposure (#3736).
 
 **The agent pack lives at `/agents/`.** `docs/scripts/sync-portal.mjs` copies `dist/agent-kit/`

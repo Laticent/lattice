@@ -621,7 +621,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 
 | # | label priority | area | title |
 |---|---|---|---|
-| [#287](https://github.com/Laticent/lattice/issues/287) | high | engine | refactor(engine): LPM Phase 1 — manifest `render` block + `transformSection` adapter; migrate the chart kernels |
+| [#287](https://github.com/Laticent/lattice/issues/287) | high | engine | refactor(engine): FPM Phase 1 — manifest `render` block + `transformSection` adapter; migrate the chart kernels |
 | [#506](https://github.com/Laticent/lattice/issues/506) | high | engine | feat(runtime): runtime auto-split (Option B) via eventual consistency |
 | [#1442](https://github.com/Laticent/lattice/issues/1442) | high | engine | Adjacency-preserving equivalence harness + structural gating for the preview render |
 | [#286](https://github.com/Laticent/lattice/issues/286) | medium | engine | refactor(css): namespace variant classes that collide with layout names |

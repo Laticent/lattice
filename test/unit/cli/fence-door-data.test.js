@@ -19,7 +19,7 @@ describe('the generated fence-door data', () => {
     assert.equal(fs.readFileSync(path.join(__dirname, '../../../lib/packages/fence-door.generated.json'), 'utf8'), renderFenceDoor());
   });
 
-  test('carries no rebuilt-slide list: the door draws on every slide (spec/LPM.md §10)', () => {
+  test('carries no rebuilt-slide list: the door draws on every slide (spec/FPM.md §10)', () => {
     assert.equal('rebuilt' in DATA, false);
   });
 

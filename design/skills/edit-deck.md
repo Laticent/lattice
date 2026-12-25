@@ -338,7 +338,7 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 - `feybon layouts docs registers` § The `split:` front-matter divider — how
   slides divide (`headings` vs `rule`).
 <!-- repo-only -->
-- `spec/LFM-1.0.md` §2.2 (slide separators) and §3.5 (speaker notes).
+- `spec/FFM-1.0.md` §2.2 (slide separators) and §3.5 (speaker notes).
 <!-- /repo-only -->
 <!-- repo-only -->
 - `AGENTS.md` — the count → capacity → lint → render loop.

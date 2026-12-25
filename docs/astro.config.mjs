@@ -146,7 +146,7 @@ export default defineConfig({
 			__FEYBON_ASSET_BASE__: JSON.stringify(assetVersion() ? `/playground/v/${assetVersion()}/` : '/playground/'),
 			__FEYBON_E2E_HOOKS__: JSON.stringify(process.env.npm_lifecycle_event === 'build:e2e'),
 		},
-		// Cadenza imports the LTT format by package name; the site reads it as SOURCE, the same
+		// Cadenza imports the FTT format by package name; the site reads it as SOURCE, the same
 		// alias docs/vitest.config.ts carries (its comment has the why).
 		// `dedupe`: the narration encoder (lib/core/narration-encode.mjs) imports the MP3 encoder by
 		// name from outside this project, and the site bundles this project's copy, as vitest does.
@@ -440,12 +440,12 @@ export default defineConfig({
 					],
 				},
 				{
-					// The engine's design MODEL — distinct from the LFM standard below.
+					// The engine's design MODEL — distinct from the FFM standard below.
 					// The concept map is the umbrella over the whole four-decision system;
 					// the Form model is the structural detail of one decision (Layout). Both
 					// mirror in-repo design docs (design/concepts.md, design/forms.md)
 					// with a canonical-source banner, like every authored docs page.
-					// Kept out of "Specification" so that group reads purely as the LFM
+					// Kept out of "Specification" so that group reads purely as the FFM
 					// standard, not "the standard AND the model".
 					label: 'The model',
 					items: [
@@ -454,19 +454,19 @@ export default defineConfig({
 					],
 				},
 				{
-					// The owned LFM standard, published as its own group so it reads as
+					// The owned FFM standard, published as its own group so it reads as
 					// a standard, not internal docs. Two registers: the plain-words
 					// front door first (authored prose), then the normative specs
 					// (generated from spec/*.md by tools/build-spec-docs.js — never
 					// hand-edited here, so the site can't drift from the canonical spec).
 					label: 'Specification',
 					items: [
-						{ label: 'Understanding LFM', slug: 'spec/understanding-lfm' },
-						{ label: 'LFM 1.0 (spec)', slug: 'spec/lfm' },
+						{ label: 'Understanding FFM', slug: 'spec/understanding-ffm' },
+						{ label: 'FFM 1.0 (spec)', slug: 'spec/ffm' },
 						{ label: 'Diagnostic Protocol', slug: 'spec/diagnostics' },
-						{ label: 'LTT 1.0 (timing track)', slug: 'spec/ltt' },
+						{ label: 'FTT 1.0 (timing track)', slug: 'spec/ftt' },
 						{ label: 'PALETTE 1.0 (palette contract)', slug: 'spec/palette' },
-						{ label: 'LPM 1.0 (plugin contract)', slug: 'spec/plugins' },
+						{ label: 'FPM 1.0 (plugin contract)', slug: 'spec/plugins' },
 					],
 				},
 			],

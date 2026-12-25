@@ -190,7 +190,7 @@ The author controls both **at the deck and at the slide** (owner decision, 2026-
 
 - **Q1:** every capability reads the **emitted semantic tree**.
 - **Q3:** delivery is split by craft, with no scheduler library: **Regia is the narrator** ("our Vetrina for
-  narration"), Cadenza times and owns pace, LTT carries each cue's act and targets, and Suono and Vetrina perform. An
+  narration"), Cadenza times and owns pace, FTT carries each cue's act and targets, and Suono and Vetrina perform. An
   earlier proposal for a delivery scheduler was rejected as tight coupling (`2026-11-02-regia-narrator.md`).
 - **Q4 (superseded the same day):** first "#2997 holds for all of it"; the plugin contract, the charts plugin with per-kind manifests, the semantics
   contract, and every capability moved onto it, in one PR.

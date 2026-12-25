@@ -1,5 +1,5 @@
 /**
- * Unit: the browser half honors plugin ADMISSION (spec/LPM.md §3.2.1;
+ * Unit: the browser half honors plugin ADMISSION (spec/FPM.md §3.2.1;
  * engineering/decisions/2026-09-27-plugin-system.md §9 decision 9, followup #2509 P3).
  *
  * A runtime-drawn plugin's fence is `as: "code"`, so the engine emits the same highlighted code

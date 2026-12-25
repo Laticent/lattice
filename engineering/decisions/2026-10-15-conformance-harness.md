@@ -47,7 +47,7 @@ spend is measured first, then set with you (§12.4).
 ## 1. The answer
 
 Feybon does not lack tests. It has about 96 `check*` gates in `tools/check-ownership.js`, four
-nightly oracles, spec suites for LFM, the palette contract and the `.feybon` file, and **two real
+nightly oracles, spec suites for FFM, the palette contract and the `.feybon` file, and **two real
 per-instance harnesses**: plugins (`test/unit/plugins/conformance.test.js`) and layouts
 (`test/integration/invariants/component-invariants.test.js`, which renders one sample of every
 layout in a single batched deck and checks required slots, overflow and heading contrast; a
@@ -118,10 +118,10 @@ these. The design answers each.
 | Finding | Mode | Evidence |
 |---|---|---|
 | **No unknown-key lint**: `finsh: halo`, `themee: x`, `size: huge` lint clean (exit 0) | 3 | `npm run lint:deck`, run three times for this note |
-| Keys are listed in four hand-written places that check only each other | 3 | `FRONT_MATTER_KEYS`, LFM 1.1 §2.3, `base.registers.docs.md`, conformance JSON |
+| Keys are listed in four hand-written places that check only each other | 3 | `FRONT_MATTER_KEYS`, FFM 1.1 §2.3, `base.registers.docs.md`, conformance JSON |
 | `icon`, `avatar` lack key autocomplete; `plugins`, `greeting`, `closing` are documented but not offered | 3 | `editor-complete.ts:59` never reads `pluginRegisters` |
 | Several keys are lint-silent on values: `theme: nosuchtheme`, `size: huge`, and 13 whose only value list is a docs-site file | 3 | `STATIC_VALUES`, `editor-complete.ts:94` |
-| `spectrum-card*`, `spectrum-trim`, `avatar` have no spec row and no conformance case | 2 | `SOURCES` map, `lfm-conformance.test.js:91-104` (26 keys) |
+| `spectrum-card*`, `spectrum-trim`, `avatar` have no spec row and no conformance case | 2 | `SOURCES` map, `ffm-conformance.test.js:91-104` (26 keys) |
 | No JSON Schema for front matter; no hover docs | 3 | — |
 | `tint-bogus`, `mark-nonsense`, and `tint-corner` without an `at-*` placement all lint clean, though `treatments.md` says a validator catches the last | 3 | `lint-core.js:506`; `engineering/treatments.md:64,227` |
 | A register a layout does not honor is silently inert; `modifier-effects.generated.json` already knows, but runs on demand only | 1 | `joins.md` §5 |
@@ -147,8 +147,8 @@ these. The design answers each.
 | Exporters share no deck × every-format run. Only `strip-notes` enumerates `OUT_FORMATS` | 2 | `strip-notes-every-format.test.js:216`; `chart-export.spec.ts:18` |
 | An export run that prints OVERFLOW or palette warnings still exits 0 | none | `design/skills/cli.md:28-30` |
 | Export-to-Marp has 11 unmirrored constructs of 30, and nothing checks a layout against that ledger | 5 | `lib/core/marp-fidelity.js:46` |
-| Plugins: 7 of 7 enrolled and exercised — the model. Chart-family's 24 `kernel` members are not each exercised; a plugin renderer escaping author text is unchecked | 2, none | `conformance.test.js:143-211`; `spec/LPM.md:221-222` |
-| Spin-off libraries (Cadenza, Trama, Calco, Tavola, Fuoco, Suono, LTT, Anima, Lente, Segno, Vetrina) each get a hand-written boundary check | 2 | `check-ownership.js:8649-9271` |
+| Plugins: 7 of 7 enrolled and exercised — the model. Chart-family's 24 `kernel` members are not each exercised; a plugin renderer escaping author text is unchecked | 2, none | `conformance.test.js:143-211`; `spec/FPM.md:221-222` |
+| Spin-off libraries (Cadenza, Trama, Calco, Tavola, Fuoco, Suono, FTT, Anima, Lente, Segno, Vetrina) each get a hand-written boundary check | 2 | `check-ownership.js:8649-9271` |
 | Every slide surface owes keyboard, wheel and touch through `present-transport`; six hand-listed specs, no census | 2 | `2026-08-10-input-verb-parity.md:12,80` |
 | "Any new preview surface owes the font gate"; one surface is tested | 2 | `engineering/jank.md:50` |
 | Markdown ingests normalize line endings by hand-list | 2 | `2026-08-04-line-endings-lf-boundaries.md:129-138` |

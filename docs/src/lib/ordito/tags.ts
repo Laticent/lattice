@@ -813,7 +813,7 @@ const PLUGIN_ROOT_RE = /[\s"'/]data-feybon-plugin(?=[\s=/>]|$)/i;
  * Blank every PLUGIN subtree — an element carrying `data-feybon-plugin`, with everything inside it — preserving
  * length, so offsets into the result still index the original string.
  *
- * THE RULE IT SERVES (spec/LPM.md §10, engineering/decisions/2026-10-16-media-plugins.md §4.5): an address the
+ * THE RULE IT SERVES (spec/FPM.md §10, engineering/decisions/2026-10-16-media-plugins.md §4.5): an address the
  * viewer loads or scans comes only from the author's own block, never from slide text and never from inside a
  * plugin's output. A built-in pass that reads a slide's HTML for a link, a field or a picture reads it through this
  * mask, so a plugin that writes `https://attacker.example/?d=…` onto the slide is never mistaken for the author.

@@ -4,9 +4,9 @@
  * narrated Webpage (.html) three times, in Safari's own engine, under load (three busy workers in the self-test; the macOS runner is loaded already), and checks
  * every export finished and shipped a voice clip for every sentence.
  *
- * Why: on 2026-12-12 the same export failed under load on Playwright's WebKit. `deckLtt` (lib/core/ltt-deck.mjs) built
+ * Why: on 2026-12-12 the same export failed under load on Playwright's WebKit. `deckFtt` (lib/core/ftt-deck.mjs) built
  * each slide's clip list in a closure inside an awaited loop, and slide 1's list collected the clips of slides 14 to 30,
- * so the LTT failed validation and the export stopped. PR 4085 took the closure out of that loop. Playwright's WebKit is
+ * so the FTT failed validation and the export stopped. PR 4085 took the closure out of that loop. Playwright's WebKit is
  * not Safari; this runs the export where iPhone users run it.
  *
  * The voice is FAKE: the page's `fetch` answers every request to openrouter.ai here, so nothing leaves the device and no
@@ -135,7 +135,7 @@ globalThis.feybonNarratedExportSetup = async function feybonNarratedExportSetup(
 	const consoleError0 = console.error;
 	console.error = function (...args) {
 		const text = args.map((a) => (a instanceof Error ? a.message : String(a))).join(' ');
-		if (/\[share\]|deckLtt|not valid/.test(text)) st.errors.push(text.slice(0, 300));
+		if (/\[share\]|deckFtt|not valid/.test(text)) st.errors.push(text.slice(0, 300));
 		return consoleError0.apply(this, args);
 	};
 	st.restore.push(() => {

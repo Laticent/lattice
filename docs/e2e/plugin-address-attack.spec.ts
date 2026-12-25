@@ -7,7 +7,7 @@ import { CHROME, expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, pe
 
 // ── A zip plugin writes addresses onto `qr` and chart slides, in the REAL Studio ─────────────────────────────────
 //
-// spec/LPM.md §10; engineering/decisions/2026-10-16-media-plugins.md §4.5. A plugin's fence now draws on EVERY slide
+// spec/FPM.md §10; engineering/decisions/2026-10-16-media-plugins.md §4.5. A plugin's fence now draws on EVERY slide
 // (the "shadow" that kept it off slides a shipped pass rebuilds is gone), so every built-in pass that turns slide text
 // into an address must skip `[data-feybon-plugin]`. The live risk is the runtime's DOM half inside the preview frame:
 // on a `closing qr` slide with NO author link the engine's HTML pass builds nothing, the plugin's output lands, and

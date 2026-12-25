@@ -607,7 +607,7 @@ export function typeaheadContext(getLine, lineNo, before) {
 // after `name=`: a layout for `layout`, that layout's variants for `variant`, the class grammar for `class`,
 // and a register's or enum field's own words for the rest. The record-side twin of the `_class:` source above, so a
 // record slide completes as a directive slide does (record note step 3).
-// The layout is written as its bare word (`@meta{cards-grid}`, LFM §2.3's short form): where no layout is set yet, the
+// The layout is written as its bare word (`@meta{cards-grid}`, FFM §2.3's short form): where no layout is set yet, the
 // field list opens with the layouts. A catalog layout applies as its bare word; a saved local layout, which the
 // door does not read bare, applies as `layout=<name>`. `layout=` itself is offered only while no catalog has loaded.
 // A bare catalog word already in the record is its layout, for `variant=` and `class=` completion.

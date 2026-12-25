@@ -1,6 +1,6 @@
 /**
  * A Marp render's `@video{…}` records: read from the Markdown, drawn by the runtime (lib/plugins/video/shared/video-marp-*.js,
- * `recordSpans` in fences.js, lib/runtime/video-card.js). The address rule (spec/LPM.md §10) is what most of these pin: the page supplies the place, the
+ * `recordSpans` in fences.js, lib/runtime/video-card.js). The address rule (spec/FPM.md §10) is what most of these pin: the page supplies the place, the
  * Markdown supplies the record, and a span the Markdown does not hold, or one inside a plugin's subtree, is never drawn.
  * The real-marp-cli half is test/integration/export/marp-kit-video.test.js.
  */

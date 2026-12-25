@@ -130,7 +130,7 @@
   {"deck": "examples/list-takeaway-criteria.md", "palette": "indaco", "elements": 123, "AvsC": 0, "AvsL": 10},
   {"deck": "examples/locale-guard.md", "palette": "indaco", "elements": 39, "AvsC": 0, "AvsL": 7},
   {"deck": "examples/logo-wall.md", "palette": "indaco", "elements": 183, "AvsC": 0, "AvsL": 9},
-  {"deck": "examples/ltt-timing-track.md", "palette": "indaco", "elements": 50, "AvsC": 0, "AvsL": 8},
+  {"deck": "examples/ftt-timing-track.md", "palette": "indaco", "elements": 50, "AvsC": 0, "AvsL": 8},
   {"deck": "examples/map.md", "palette": "indaco", "elements": 124, "AvsC": 0, "AvsL": 9},
   {"deck": "examples/mark-visibility.md", "palette": "indaco", "elements": 93, "AvsC": 0, "AvsL": 14},
   {"deck": "examples/marker-corner.md", "palette": "indaco", "elements": 95, "AvsC": 0, "AvsL": 8},

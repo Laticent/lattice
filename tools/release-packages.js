@@ -19,7 +19,7 @@
  * dependencies 404. The two differ only by PENDING and PENDING_RENAMES, which excuse, for the
  * default check alone, a publish-set package an open PR is about to make public or rename into
  * place. Both are empty today: #3451 made markup (now ordito) and lastra public, #3488 renamed
- * segno-markdown to segno-languages, and #3776 renamed ltt to battuta and markup to ordito in
+ * segno-markdown to segno-languages, and #3776 renamed ftt to battuta and markup to ordito in
  * the same commit that moved every reference, so nothing was left pending.
  *
  * Decision: engineering/decisions/2026-10-07-first-npm-release.md §11.

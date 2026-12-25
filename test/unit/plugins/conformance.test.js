@@ -144,7 +144,7 @@ function requireGrammarHost() {
 const usesPlugin = (plugin, src) => requireGrammarHost().usesPlugin(plugin, src);
 
 /**
- * THE HOSTILE GROUP (spec/LPM.md §3.5): every case whose heading starts `hostile:` is held to the host's inert-output
+ * THE HOSTILE GROUP (spec/FPM.md §3.5): every case whose heading starts `hostile:` is held to the host's inert-output
  * checks, with no bullet needed, on top of its own. The resolver refuses an inline plugin with no such case, so every
  * plugin an author types into prose proves these on its own hostile inputs:
  *   - no `<script` element, in any case;

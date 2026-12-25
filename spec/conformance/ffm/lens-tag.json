@@ -1,0 +1,16 @@
+{
+ "title": "A record's lens field names the lenses a slide is in or out of, and never reaches the output",
+ "spec": "FFM-1.0",
+ "section": "6.1",
+ "rows": [
+  { "name": "include and exclude", "source": "## A\n\n<!-- @meta{lens=\"brief +ask -evidence\"} -->\n\nText.\n",
+    "L0": { "visible": ["Text."], "hidden": ["lens=", "brief"] },
+    "L1": { "absent": ["lens=", "brief"], "slides": [{ "lens": { "include": ["ask", "brief"], "exclude": ["evidence"] }, "notes": { "note": null, "say": null, "alt": null, "handout": null } }] } },
+  { "name": "no tag", "source": "## A\n\nText.\n",
+    "L1": { "slides": [{ "lens": { "include": [], "exclude": [] } }] } },
+  { "name": "two records that set the tag: the last one wins, as for any repeated field", "source": "## A\n\n<!-- @meta{lens=brief} -->\n\n<!-- @meta{lens=ask} -->\n\nText.\n",
+    "L1": { "slides": [{ "lens": { "include": ["ask"], "exclude": [] } }] } },
+  { "name": "a record inside a fence is documentation", "source": "## A\n\n```\n<!-- @meta{lens=brief} -->\n```\n",
+    "L1": { "slides": [{ "lens": { "include": [], "exclude": [] } }] } }
+ ]
+}

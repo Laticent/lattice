@@ -76,7 +76,7 @@ describe('build orchestrator', () => {
     );
     assert.ok(
       JOIN_BEFORE_SCRIPTS.has('build-cli.js'),
-      'build-cli.js inlines the LTT and Cadenza dists (INLINE_PACKAGES) and must be a join point',
+      'build-cli.js inlines the FTT and Cadenza dists (INLINE_PACKAGES) and must be a join point',
     );
     for (const script of JOIN_BEFORE_SCRIPTS) {
       assert.ok(idx(script) >= 0, `JOIN_BEFORE_SCRIPTS names ${script}, which is not a step`);

@@ -8,7 +8,7 @@
 //
 // This file is the whole seam. It is types plus one no-op and touches no DOM. Its one import is
 // `@laticent/battuta`, the timing-track format: a plan IS the format's CaptionTrack, and a word cue is
-// the same `{cue, word, match}` an LTT action records (LTT step 4). The Cadenza-backed implementation lives outside the library, in
+// the same `{cue, word, match}` an FTT action records (FTT step 4). The Cadenza-backed implementation lives outside the library, in
 // docs/src/lib/vetrina-narration/.
 //
 // WHAT A NARRATOR BUYS, BEYOND SOUND. Three things, and only the first needs audio:
@@ -63,7 +63,7 @@ export interface Narrator {
 	readonly voiced: boolean;
 	/** Begin narrating one line. */
 	speak(text: string, opts: NarrateOptions): NarrationHandle;
-	/** OPTIONAL: the word timeline for `text`, computed AHEAD of speaking it — the LTT core's
+	/** OPTIONAL: the word timeline for `text`, computed AHEAD of speaking it — the FTT core's
 	 *  CaptionTrack, one cue per sentence, times in ms from the start of the line.
 	 *
 	 *  This is what makes a word-cued action land on the beat rather than after it. Knowing
@@ -92,14 +92,14 @@ export interface Narrator {
 	dispose?(): void;
 }
 
-/** A word a `Step.at` cue named, located in a plan: the `{cue, word, match}` an LTT action records,
+/** A word a `Step.at` cue named, located in a plan: the `{cue, word, match}` an FTT action records,
  *  plus the word's own times, which a beat aligns the cursor to. */
 export interface CueWord {
 	/** Index of the cue (sentence) in the plan. */
 	cue: number;
 	/** Index of the word in that cue. */
 	word: number;
-	/** The word the author named, normalized the way `validateLtt` compares it (`normalizeMatch`). */
+	/** The word the author named, normalized the way `validateFtt` compares it (`normalizeMatch`). */
 	match: string;
 	/** The word as displayed. */
 	text: string;
@@ -131,8 +131,8 @@ export function findCueWord(plan: CaptionTrack | null | undefined, word: string)
 }
 
 /** Strip the punctuation a segmenter leaves attached, and case-fold. It IS `@laticent/battuta`'s
- *  `normalizeMatch`, the rule an action's `match` is written with and `validateLtt` checks, so
- *  "the same word" means one thing on both sides of the format. It was a copy until LTT step 4
+ *  `normalizeMatch`, the rule an action's `match` is written with and `validateFtt` checks, so
+ *  "the same word" means one thing on both sides of the format. It was a copy until FTT step 4
  *  opened Vetrina's gate to the package; the name stays because it is exported API. */
 export const normalizeCueWord: (s: string) => string = normalizeMatch;
 
