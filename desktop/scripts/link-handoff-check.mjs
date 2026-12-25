@@ -16,7 +16,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
@@ -27,7 +27,7 @@ if (!exe || process.platform !== 'win32') {
 }
 const out = path.resolve(outArg || 'link-handoff');
 fs.mkdirSync(out, { recursive: true });
-const { chromium } = await import(path.join(repo, 'docs/node_modules/playwright/index.mjs'));
+const { chromium } = await import(pathToFileURL(path.join(repo, 'docs/node_modules/playwright/index.mjs')).href);
 
 const TEL = 'tel:+15550100';
 const MAIL = 'mailto:team@example.com';
@@ -60,7 +60,17 @@ async function handedCount(n, ms = 15000) {
 	return handed();
 }
 
-// 2. The app, with its DevTools port open and a vault folder of its own.
+// 2. The app, with its DevTools port open and a vault folder of its own. The port goes in through WebView2's per-app
+//    policy (HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments, value named after the exe):
+//    the WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS variable is ignored here, because wry passes arguments of its own
+//    (harness run 51718475547, #3: the webview's command line had no port).
+const POLICY = 'HKCU\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments';
+const exeName = path.basename(exe);
+const pol = spawnSync('reg', ['add', POLICY, '/v', exeName, '/d', `--remote-debugging-port=${PORT}`, '/f'], { encoding: 'utf8' });
+if (pol.status !== 0) {
+	console.error(`could not set the WebView2 policy: ${pol.stderr || pol.stdout}`);
+	process.exit(2);
+}
 const vault = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-vault-'));
 const app = spawn(exe, [], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`, LATTICE_VAULT_DIR: vault }, stdio: ['ignore', 'pipe', 'pipe'] });
 app.stdout.on('data', (d) => fs.appendFileSync(path.join(out, 'app.log'), d));
@@ -170,6 +180,7 @@ try {
 	await browser?.close().catch(() => {});
 	app.kill();
 	for (const scheme of ['tel', 'mailto']) spawnSync('reg', ['delete', `HKCU\\Software\\Classes\\${scheme}`, '/f']);
+	spawnSync('reg', ['delete', POLICY, '/v', exeName, '/f']);
 }
 const ok = !failed && steps.length > 0 && steps.every((s) => s.pass);
 console.log(`link hand-off check: ${ok ? 'PASSED' : 'FAILED'} (${steps.filter((s) => s.pass).length}/${steps.length} steps)`);
