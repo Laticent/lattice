@@ -315,7 +315,15 @@ describe('another tab\'s saves read out of order: the newest read lands (typed-t
 			await a.close?.();
 			await b.close?.();
 		};
-		return { tabB, steps, listN, done };
+		/** Tab B saves the deck twice, and tab A's watch has started a read of each: the opening most tests here share. */
+		const twoSavesHeard = async () => {
+			listN();
+			await tabB.save('n', '', cut);
+			await steps[0].started; // the watch reads the first save
+			await tabB.save('n', cut, whole);
+			await steps[1].started; // and the last, from the same shelf
+		};
+		return { tabB, steps, listN, twoSavesHeard, done };
 	}
 
 	it('two saves heard before the first read lands: this tab ends on the last save', async () => {
@@ -324,11 +332,7 @@ describe('another tab\'s saves read out of order: the newest read lands (typed-t
 		// copy cut off mid-typing (studio-smoke run 51852033083: "# Made in tab A", a blank line and "-").
 		const t = await twoTabs('deck-vault-two-reads', [{ hold: true }, { hold: true }]);
 		try {
-			t.listN();
-			await t.tabB.save('n', '', cut);
-			await t.steps[0].started; // the watch's read of the first save holds the cut-off text
-			await t.tabB.save('n', cut, whole);
-			await t.steps[1].started; // and the last save, read from the same shelf
+			await t.twoSavesHeard();
 			t.steps[0].release();
 			await t.steps[0].returned; // the first read has returned and its handler has run
 			t.steps[1].release();
@@ -372,11 +376,7 @@ describe('another tab\'s saves read out of order: the newest read lands (typed-t
 		// place to the newest read still out, not to every older one: the first back must not land before it.
 		const t = await twoTabs('deck-vault-three-reads', [{ hold: true }, { hold: true }, { hold: false, fail: true }]);
 		try {
-			t.listN();
-			await t.tabB.save('n', '', cut);
-			await t.steps[0].started; // the watch reads the first save
-			await t.tabB.save('n', cut, whole);
-			await t.steps[1].started; // and the last
+			await t.twoSavesHeard();
 			loadDeckList(); // not on this shelf: the list reads it, and that read fails
 			await t.steps[2].started;
 			await t.steps[2].returned;
@@ -396,11 +396,7 @@ describe('another tab\'s saves read out of order: the newest read lands (typed-t
 		// The tab reads the deck again rather than keep no text for it until the next change.
 		const t = await twoTabs('deck-vault-read-again', [{ hold: true }, { hold: true, fail: true }, { hold: false }]);
 		try {
-			t.listN();
-			await t.tabB.save('n', '', cut);
-			await t.steps[0].started; // the watch reads the first save
-			await t.tabB.save('n', cut, whole);
-			await t.steps[1].started; // and the last; this read will fail
+			await t.twoSavesHeard();
 			t.steps[0].release();
 			await t.steps[0].returned; // the older read returned: dropped, a newer read is out
 			t.steps[1].release();
