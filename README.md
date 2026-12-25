@@ -454,7 +454,7 @@ Two tiers, both built on Node's `node:test`:
 ```sh
 npm test                  # unit tier — palette, var-map contract, source parse
 npm run test:integration  # integration tier — rebuilds the galleries through
-                          # feybon and the runtime; cross-renderer parity
+                          # the engine and the runtime; cross-renderer parity
 npm run test:all          # both tiers
 ```
 

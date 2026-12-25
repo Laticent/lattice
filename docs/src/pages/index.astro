@@ -36,7 +36,7 @@ import PlaygroundWarm from '../components/site/PlaygroundWarm.astro';
 // repo reads to cwd (import.meta.url is unreliable once the page is bundled).
 const docsRoot = process.cwd();
 
-// Base-path-safe URL builder (project pages live under /feybon/).
+// Base-path-safe URL builder (the site serves at the root base, '/').
 const base = import.meta.env.BASE_URL;
 const url = (p) => joinBase(base, p);
 // Cache-busted prefix for the playground's runtime-fetched assets — see
