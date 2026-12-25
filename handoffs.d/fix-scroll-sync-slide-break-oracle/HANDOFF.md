@@ -8,15 +8,15 @@ desk: none
 tags: []
 line: scroll-sync-oracle
 state: working
-updated: 2026-12-25T01:09:35Z
+updated: 2026-12-25T01:22:16Z
 budget: 0 agent runs (Opus)
 goal: Make the scroll-sync oracle read slides as the product does
-waits_on: CI repeats on 21fa98795
+waits_on: the :77 arm at 6 workers, then CI repeats on the new head
 unblocks: none
 ---
 
 ## Where it stands
-PR #4524 (test only), ready for review. main is merged in (0e128fcf5, one conflict with #4531 resolved). On 0e128fcf5, PR CI and repeat=10 were green (1120 passed); repeat=5 at 4 workers had one red, quick-scroll:77 (idle hide between polls, desktop). The flake desk folded :77 in: 21fa98795 arms a MutationObserver before every "act, then poll for shown" site in quick-scroll.spec.ts (`engageWhenShown`, and the new record-only `seenShown`). Checker adf0b534 graded 0e128fcf5 VERY HIGH, conditional on the runs.
+PR #4524 (test only), ready for review. main is merged in (0e128fcf5, one conflict with #4531 resolved). On 0e128fcf5, PR CI and repeat=10 were green (1120 passed); repeat=5 at 4 workers had one red, quick-scroll:77 (idle hide between polls, desktop). The flake desk folded :77 in: 21fa98795 arms a MutationObserver before every "act, then poll for shown" site in quick-scroll.spec.ts (`engageWhenShown`, and the new record-only `seenShown`). Checker adf0b534 graded 0e128fcf5 VERY HIGH, conditional on the runs. The seenShown pass tripped the quality gate (clones +3); two helpers fix it. A first :77 arm at 12 workers was invalid (Compose never loaded on main or the fix); rerun at 6 workers. A :665 red (webkit-tablet, end-of-jump atBottom) is a separate cause, sent to the desk.
 
 ## Open questions
 None.
