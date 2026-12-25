@@ -50,6 +50,10 @@
     {
       "pattern": "(?<=(?:Laticent|SlideWright)\\\\{0,2}/l[a]ttice[^'\"\\n]*['\"],\\s*['\"])l[a]ttice(?=['\"])",
       "why": "The repository's short name passed right after one of its URLs (branch-prune's `linksTo`)."
+    },
+    {
+      "pattern": "(?<=OLD_NAME = ')l[a]ttice(?=';)",
+      "why": "The old name, once, in the one-time move of saved data (Q7), until S8 deletes docs/src/lib/storage-move.js."
     }
   ],
   "sets": {},

@@ -242,6 +242,7 @@ test('the repository family stays: retired Pages URLs, the earlier owner, and th
     `git clone https://github.com/Laticent/${OLD}.git\ncd ${OLD}`,
     `'HTTP-Referer': 'https://${OLD}.dev', and docs.${OLD}.dev`,
     `action="https://buttondown.com/api/emails/embed-subscribe/${OLD}style"`,
+    `const OLD_NAME = '${OLD}';`,
   ].join('\n');
   assert.equal(await renamed(kept), kept);
   assert.equal(await renamed(`cd ${OLD}/docs; cd ${OLD}-docs-x`), 'cd feybon/docs; cd feybon-docs-x');
