@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-shelf-stale-read
 state: working
-updated: 2026-12-25T22:58:25Z
+updated: 2026-12-25T23:08:30Z
 budget: 1 agent run (Opus checker, plan + code review)
 goal: fix the two-tab stale shelf read behind typed-text-invariant:216
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-c30cb42a pushed, draft PR #4543. Cause: two reads of a deck from the same shelf in deck-shelf-io.ts; the older read landing first made the newer drop via the `seen` check. Fix: settleRead (newest read still out lands; a failure replays). 6 unit tests: arms red, 30/30 alone, 30/30 under load. Browser runs (desktop x5) in progress.
+c30cb42a pushed, draft PR #4543. Cause: two reads of a deck from the same shelf in deck-shelf-io.ts; the older read landing first made the newer drop via the `seen` check. Fix: settleRead (newest read still out lands; a failure replays). 6 unit tests: arms red, 30/30 alone, 30/30 under load. Browser: desktop 70/70, gecko+webkit-phone :216 10/10. CI lint quality fix pushed (2f7ca603).
 
 ## Open questions
 None.
