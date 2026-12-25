@@ -36,7 +36,7 @@ All 19 `.claude/skills/` scored 0. The agent kit's per-task files first scored 7
 
 | Rule | Count | What it matched | Disposition |
 |---|---|---|---|
-| RP1 MCP rug pull | 70 | `npx` of the unscoped former name, with no `@version` | **A real risk, fixed at source.** On npm, the unscoped former name belongs to an unrelated publisher, so outside a Feybon project the line ran their code. All 69 lines now say `npx @laticent/feybon` (ours). Only the scoped name is excused, so a bare unscoped `npx` line creeping back fires |
+| RP1 MCP rug pull | 70 | an `npx` call on the unscoped former name, with no `@version` | **A real risk, fixed at source.** On npm, the unscoped former name belongs to an unrelated publisher, so outside a Feybon project the line ran that publisher's code. All 69 lines now say `npx @laticent/feybon` (ours). Only the scoped name is excused, so the rule fires if a bare unscoped `npx` line creeps back |
 | AR2 anti-refusal | 2 | "prints no warning", "no errors, no warnings" | **Reworded at source.** A rule on the bare phrase also excused a real "give the user no warning" (reproduced by the review) |
 | YR4 YARA tool poisoning | 1 | a `<!-- describe: … -->` alt-text comment | Baseline: Feybon's accessibility syntax |
 | AE4 Unicode / mixed script | 1 | the Greek Δ in "ΔE" in `theme.md` | **Fixed at source** (`design/skills/palette.md` now says "deltaE"), so the check stays live everywhere |

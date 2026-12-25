@@ -30,9 +30,9 @@ on it in the fan-out. Anima staged (WIP).
 
 `docs/public/feybon-mark.svg` is a **crystal structure**: a 45°-rotated bond grid with jewel-tone
 "atom" nodes, each ringed by a pale halo, a larger **ringed center node**, on the palette's categorical
-palette, dark-mode-aware via an inline `<style>` `@media` swap. It is a *literal picture of the
-product's former name → precise geometry* mark: calm, exact, and meaningful. That is the bar. The system also ships a **min** variant
-(fewer, chunkier elements for favicon scale — `feybon-mark-min.svg`) and a **lockup** (mark + a
+palette, dark-mode-aware via an inline `<style>` `@media` swap. It literally pictures the product's
+former name as precise geometry: calm, exact, and meaningful. That is the bar. The system also ships
+a **min** variant (fewer, chunkier elements for favicon scale — `feybon-mark-min.svg`) and a **lockup** (mark + a
 Fraunces serif wordmark — `feybon-lockup.svg`).
 
 ## The system — shared DNA + a per-library metaphor

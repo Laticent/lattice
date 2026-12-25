@@ -160,9 +160,9 @@ Each item below is followed by where the current site stands.
    and the landing never mentions the desktop app that will eventually serve
    them at all (Laticent appears only on README/intro/story). ← Present.
 10. **Ship three brand names before shipping one product.** Feybon, a
-    "Style" brand built on the same name, and Laticent — tripled surface
+    "Style" brand built on the former name, and Laticent — tripled surface
     area for a first-timer's confusion.
-    *(Named on the date: Feybon, the Style brand, SlideWright. 2026-09: down
+    *(Named on the date: the former name, the Style brand, SlideWright. 2026-09: down
     to two — the Style brand was retired and SlideWright renamed to Laticent, which
     now covers project, org and app. Dated observations elsewhere in this file
     carry the swept name.)*
@@ -522,9 +522,9 @@ for GA" from the one audience that can adopt today. Instead:
 
 - Add a byline. `I built Feybon because…` with no name reads as copy
   pretending to be conviction. One line fixes it: a name, optionally a link.
-- **Dedupe the brand story, don't just demote it.** README's section on
-  why the Style brand exists *(2026-09: now §"Why Laticent exists")* +
-  §"The name" reproduce story.md nearly verbatim — the same
+- **Dedupe the brand story, don't just demote it.** README's §"The name"
+  and its section on why the Style brand exists *(2026-09: now §"Why
+  Laticent exists")* reproduce story.md nearly verbatim — the same
   drift-on-a-no-drift-product problem as overview/introduction, on a
   higher-traffic surface. The README keeps two sentences and links the
   story page; story.md stays the canonical telling.
@@ -630,8 +630,8 @@ while the features-page footer includes both — one footer nav, shared.
    package" section documents `npx feybon …` (checker correction to an
    earlier draft of this flag). The actual gaps are that getting-started
    teaches the raw filename instead of the alias, and the package isn't on
-   npm yet (verified: the registry returns 404 for the package's name at
-   the time, under the `@slidewright` scope),
+   npm yet (verified: the registry returned 404 for the package's
+   then-name under the `@slidewright` scope),
    so `npx feybon` only works inside a clone. Fix the docs today; publish
    when ready.
 2. **`marp: true` is the first line of front-matter a newcomer writes.**
