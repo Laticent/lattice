@@ -1,7 +1,7 @@
 ---
-title: 🏷️ Feybon rename · session A (S0, S7)
-owner: John Luke Picard · session_01DPMMjJUZYjsuhoGiAXj7sJ
-branch: feat/feybon-rename
+title: 🏷️ Feybon rename · session B (S1, engine and contracts)
+owner: John Luke Picard · session_01DPMMjJLWNBjxPecZDqmSgZ
+branch: feat/feybon-rename--engine
 pr: 4534
 role: worker
 desk: none
@@ -9,27 +9,27 @@ tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-25T06:50:42Z
-budget: 5 agent runs (Opus) used of 6, checker + scout + trio
-goal: 0 old-name lines outside the allowlist on PR 1
+updated: 2026-12-25T09:47:50Z
+budget: 1 agent run (Opus) used of 3, the slice checker
+goal: S1's files hold 0 old-name lines outside the allowlist
 waits_on: none
-unblocks: wave-1 slices S1-S6; npm release
+unblocks: S7, the integration
 ---
 
 ## Where it stands
-Steps 1-5 done: codemod + map, report-only gate, brand constant, old fence rule deleted, 716 baseline PDFs (manifest sha256 ddd211bd) and the OCR list. The trio's fixes (4d342103) and the desk's D5-D8 (b8826279: double-t prefix, camelCase globals, npx scoped, reasoned allowlist, one branch command) are in. origin/main merged at 3c1883e0.
+S1 work is done and committed (385dfc0a, 8b0e29bf, 888019c3, 7447252f): columns the shorter name shifted are realigned; the loom texture type is `weave`; two common-noun uses are reworded. `rename-feybon --check` over S1's globs finds 0. Lint green; `npm test` green; `npm run test:integration`: 2,291 pass, 3 fail, all in S3a's files (sent to session A). One checker reviewed the diff; its findings are fixed. lib/finishes/builtin-finishes.generated.js is regenerated locally and left uncommitted on purpose (S7 owns it).
 
 ## Open questions
-- None for the owner. The apply waits for the desk's word that #4524 has merged.
+- Sent to the desk for the owner: should the acronyms LFM, LPM and LTT stay as they are (recommended) or become FFM, FPM and FTT? S1 leaves them as they are until the owner answers.
 
 ## Next steps, in order
-1. **P1 · merge main after #4524**, then the whole-tree apply (`--apply`)
-2. **P2 · regenerate in the same commit**: role-card stamps, icon font, coverage, biome import order, every deterministic `*.generated.*`, the html-player golden, consent and lens digests
-3. **P3 · build, lint, `npm test` green**; second apply changes 0 bytes
-4. **P4 · push, checkpoint, send the desk `S0 done <sha>`**; sign with `FEYBON_ACTOR="$FEYBON_ACTOR"` after the apply
+1. **Push**, then send the desk `S1 done <sha>`
+2. **Hand off**: `npm run handoff -- done`, which releases the baton
+3. **Archive** only after the desk confirms session A merged this branch
 
 ## Gotchas met
-- Session start: `build-ui-kit.mjs` SIGBUS from a half-installed `docs/node_modules`; `cd docs && npm ci` fixes it (engineering/gotchas/docs-site.md).
+- The `lat-` and `latt-` merge into `fey-` broke a test regex that told them apart (export-formats.test.js, S3a's file).
+- `npm run checkpoint -- --local` can't find this inherited folder, because the folder is named for `feat/feybon-rename`. This record was rewritten by hand.
 
 ## Do not
-- Push to a branch another session holds (HARD RULE #31).
+- Commit regenerated output, or push to `feat/feybon-rename` (HARD RULE #31).
