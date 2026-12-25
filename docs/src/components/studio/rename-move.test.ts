@@ -4,8 +4,11 @@
 // The Studio's half of the one-time move (rename-move.ts): the deck version key, the Library's old-format project
 // files, and the record swap. The old name comes from storage-move.js, the one file allowed to spell it.
 import 'fake-indexeddb/auto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import JSZip from 'jszip';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OLD_NAME } from '@/lib/storage-move.js';
 import { openMemoryVault } from '@/lib/vault';
 import { readFeybonFile } from './feybon-file';
@@ -13,8 +16,12 @@ import { putAsset } from './library/asset-store.js';
 import { pinStudioVault } from './media-vault';
 import { BACKUP_PATH } from './media-vault-move';
 import { listRefDocs, type RefDocRecord } from './reference-doc-store';
-import { convertedName, convertLibraryDecks, convertProjectFile, fixVersionKey, retagBackup } from './rename-move';
+import { convertedName, convertLibraryDecks, convertProjectFile, fixVersionKey, retagBackup, VERSION_KEY } from './rename-move';
 import { WORKSPACE_FORMAT } from './workspace-backup';
+
+// As the engine will once it reads `ffm:` (S1's rename): the module takes its key from this table, so the fix runs. The
+// real table's answer is checked by the plugin's test below.
+vi.mock('../../../../lib/core/deck-settings.js', () => ({ default: { isDeckSettingKey: (k: string) => k === 'ffm' } }));
 
 const DECK = '---\nlfm: 1.0\ntitle: Q3\n---\n# Q3 board update\n\n- revenue up 12%\n';
 
@@ -31,14 +38,27 @@ async function oldProject(source = DECK): Promise<Blob> {
 }
 
 describe('fixVersionKey: the deck version line moves to the new key', () => {
+	it('takes the key the engine reads: here the mocked table says ffm', () => {
+		expect(VERSION_KEY).toBe('ffm');
+	});
+
 	it.each([
 		['the default is deleted', '---\nlfm: 1.0\ntitle: Q3\n---\n# A\n', '---\ntitle: Q3\n---\n# A\n'],
 		['so is a bare 1', '---\ntitle: Q3\nlfm: 1\n---\n# A\n', '---\ntitle: Q3\n---\n# A\n'],
-		['and a quoted default', "---\nlfm: '1.0'\n---\n# A\n", '---\n---\n# A\n'],
-		['any other value is renamed', '---\nlfm: 2.0\ntitle: Q3\n---\n# A\n', '---\nffm: 2.0\ntitle: Q3\n---\n# A\n'],
-		['line endings and a BOM are kept', '\uFEFF---\r\ntitle: Q3\r\nlfm: 1.1\r\n---\r\n# A\r\n', '\uFEFF---\r\ntitle: Q3\r\nffm: 1.1\r\n---\r\n# A\r\n'],
+		['and any minor of major 1, which every reader reads alike', '---\nlfm: 1.1\ntitle: Q3\n---\n# A\n', '---\ntitle: Q3\n---\n# A\n'],
+		['a block left empty goes, with the blank line after it', '---\nlfm: 1.0\n---\n\n# Title\n\n---\n\n# Two\n', '# Title\n\n---\n\n# Two\n'],
+		['and with no blank line after it', "---\nlfm: '1.0'\n---\n# A\n", '# A\n'],
+		['another major is renamed, so the deck stays refused', '---\nlfm: 2.0\ntitle: Q3\n---\n# A\n', '---\nffm: 2.0\ntitle: Q3\n---\n# A\n'],
+		['a key two devices both renamed is repaired', '---\nfffm: 2.0\n---\n# A\n', '---\nffm: 2.0\n---\n# A\n'],
+		['line endings and a BOM are kept', '\uFEFF---\r\ntitle: Q3\r\nlfm: 2.1\r\n---\r\n# A\r\n', '\uFEFF---\r\ntitle: Q3\r\nffm: 2.1\r\n---\r\n# A\r\n'],
+		['a block whose body opens with a slide break stays, renamed, so no slide becomes front matter', '---\nlfm: 1.0\n---\n\n---\n\n# A\n', '---\nffm: 1.0\n---\n\n---\n\n# A\n'],
+		['a BOM stays when the block goes', '\uFEFF---\r\nlfm: 1\r\n---\r\n\r\n# A\r\n', '\uFEFF# A\r\n'],
 	])('%s', (_name, text, want) => {
 		expect(fixVersionKey(text)).toBe(want);
+	});
+
+	it('changes nothing while the engine still reads lfm: (no key, or the same key)', () => {
+		for (const key of [null, 'lfm']) expect(fixVersionKey('---\nlfm: 2.0\n---\n# A\n', key)).toBe('---\nlfm: 2.0\n---\n# A\n');
 	});
 
 	it('reads only the front matter: a body line, a deck with none, and a deck without the key stay as they are', () => {
@@ -46,10 +66,11 @@ describe('fixVersionKey: the deck version line moves to the new key', () => {
 		expect(fixVersionKey(body)).toBe(body);
 		expect(fixVersionKey('# A\nlfm: 1.0\n')).toBe('# A\nlfm: 1.0\n');
 		expect(fixVersionKey('---\nlfmx: 1\n---\n')).toBe('---\nlfmx: 1\n---\n');
+		expect(fixVersionKey('---\nffm: 2.0\n---\n')).toBe('---\nffm: 2.0\n---\n');
 	});
 
 	it('is idempotent', () => {
-		expect(fixVersionKey(fixVersionKey(DECK))).toBe(fixVersionKey(DECK));
+		for (const t of [DECK, '---\nlfm: 2.0\n---\n# A\n', '---\nlfm: 1.0\n---\n\n# A\n']) expect(fixVersionKey(fixVersionKey(t))).toBe(fixVersionKey(t));
 	});
 });
 
@@ -65,7 +86,7 @@ describe('convertProjectFile: an old-format project file opens again', () => {
 		expect(back.title).toBe('Q3 board update');
 		expect(back.comments).toEqual([{ slide: 1, text: 'tighten' }]);
 		expect(back.source).toBe(fixVersionKey(DECK));
-		expect(back.source).not.toMatch(/^lfm:/m);
+		expect(back.source).toBe('---\ntitle: Q3\n---\n# Q3 board update\n\n- revenue up 12%\n');
 	});
 
 	it('leaves any other file alone: a current project, a zip with no manifest, bytes that are no zip', async () => {
@@ -81,6 +102,23 @@ describe('convertProjectFile: an old-format project file opens again', () => {
 		expect(convertedName(`Q3 board update.${OLD_NAME}`)).toBe('Q3 board update.feybon');
 		expect(convertedName(`Q3.${OLD_NAME.toUpperCase()}`)).toBe('Q3.feybon');
 		expect(convertedName('Q3.pptx')).toBe('Q3.pptx');
+	});
+});
+
+describe('convertLibraryDecks: Markdown decks the Library keeps', () => {
+	it('fixes the version line in a kept Markdown file and in a text that is the file, and leaves notes alone', async () => {
+		const deckText = '---\nlfm: 1.0\ntitle: Q3\n---\n# Q3\n';
+		const kept = (await putAsset({ kind: 'refdoc', name: 'q3.md', docKind: 'text', text: 'Q3', bytes: 99, addedAt: 6, deck: new Blob([deckText], { type: 'text/markdown' }) })) as RefDocRecord;
+		const exact = (await putAsset({ kind: 'refdoc', name: 'brief.md', docKind: 'text', text: deckText, bytes: deckText.length, addedAt: 7, sourceExact: true })) as RefDocRecord;
+		const notes = (await putAsset({ kind: 'refdoc', name: 'notes.txt', docKind: 'text', text: deckText, bytes: deckText.length, addedAt: 8 })) as RefDocRecord;
+		await convertLibraryDecks();
+		const all = await listRefDocs();
+		const get = (id: string) => all.find((r) => r.id === id) as RefDocRecord;
+		expect(await (get(kept.id).deck as Blob).text()).toBe('---\ntitle: Q3\n---\n# Q3\n');
+		expect(get(kept.id).name).toBe('q3.md');
+		expect(get(exact.id).text).toBe('---\ntitle: Q3\n---\n# Q3\n');
+		expect(get(exact.id).bytes).toBe('---\ntitle: Q3\n---\n# Q3\n'.length);
+		expect(get(notes.id).text).toBe(deckText);
 	});
 });
 
@@ -145,5 +183,42 @@ describe('retagBackup: the undo backup keeps restoring', () => {
 		await vault.write(BACKUP_PATH, await backup(WORKSPACE_FORMAT));
 		expect(await retagBackup()).toBe(false);
 		expect((await manifest(vault)).format).toBe(WORKSPACE_FORMAT);
+	});
+});
+
+// The owner's condition for deleting a default-valued line (desk, 2026-12-25): a deck renders exactly as before. Real
+// example decks, each given the default line, render the same through the engine with and without it.
+describe('a deck whose default version line is deleted renders exactly as before', () => {
+	const root = resolve(__dirname, '../../../..');
+	const engine = createRequire(import.meta.url)(resolve(root, 'lib/engine')) as { render: (md: string) => { html: string; css: string; width: number; height: number } };
+	const decks = readdirSync(resolve(root, 'examples'))
+		.filter((f) => f.endsWith('.md'))
+		.sort()
+		.map((f) => ({ f, text: readFileSync(resolve(root, 'examples', f), 'utf8') }))
+		.filter((d) => d.text.startsWith('---\n') && !/^lfm\s*:/m.test(d.text))
+		.slice(0, 8);
+
+	it.each(decks.map((d) => [d.f, d.text]))('%s', (_f, text) => {
+		const old = text.replace(/^---\n/, '---\nlfm: 1.0\n');
+		const fixed = fixVersionKey(old);
+		expect(fixed).toBe(text);
+		expect(engine.render(fixed)).toEqual(engine.render(old));
+	});
+
+	// The checker's cases: a deck whose only key was the version line, which an empty `---`/`---` pair would change
+	// (the first slide read as front matter, or a blank slide added). Same slides, same render.
+	it.each([
+		['blank line after the block', '---\nlfm: 1.0\n---\n\n# Title\n\n---\n\n# Two\n'],
+		['no blank line after the block', "---\nlfm: '1.0'\n---\n# A\n"],
+		['a minor of major 1', '---\nlfm: 1.1\n---\n\n# A\n\n---\n\n# B\n'],
+		['CRLF and a BOM', '\uFEFF---\r\nlfm: 1\r\n---\r\n\r\n# A\r\n\r\n---\r\n\r\n# B\r\n'],
+		['slides close up after the block', '---\nlfm: 1.0\n---\n# A\n---\n# B\n'],
+		['the body opens with a slide break', '---\nlfm: 1.0\n---\n\n---\n\n# A\n\n---\n\n# B\n'],
+		['the body opens with a slide break, no blank line', '---\nlfm: 1.0\n---\n---\n# A\n---\n# B\n'],
+	])('%s', (_name, old) => {
+		// The engine still reads `lfm:`, so a kept line is read here as it will be once it reads `ffm:`: renamed back.
+		const fixed = fixVersionKey(old);
+		expect(fixed).not.toMatch(/^lfm/m);
+		expect(engine.render(fixed.replace(/^ffm:/m, 'lfm:'))).toEqual(engine.render(old));
 	});
 });

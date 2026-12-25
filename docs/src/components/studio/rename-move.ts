@@ -16,10 +16,14 @@
 //
 // S8 deletes this file, its two call sites and its test with the rest of the move.
 
-import { fixVersionKey, NEW_NAME, OLD_NAME, RENAME_PASS_KEY } from '@/lib/storage-move.js';
+import { fixVersionKey as fixWith, NEW_NAME, OLD_NAME, RENAME_PASS_KEY } from '@/lib/storage-move.js';
+import deckSettings from '../../../../lib/core/deck-settings.js';
 
-// One fix for every copy of a deck: the head move applies it to decks in localStorage, this module to the rest.
-export { fixVersionKey };
+/** The deck version key the engine reads now: `ffm` once it does, else null (the fix then changes nothing, so the move
+ *  never writes a key nothing reads). The plugin reads the same table for the head move (plugins/storage-move.mjs). */
+export const VERSION_KEY: string | null = deckSettings.isDeckSettingKey('ffm') ? 'ffm' : null;
+/** One fix for every copy of a deck: the head move applies it to decks in localStorage, this module to the rest. */
+export const fixVersionKey = (text: string, key: string | null = VERSION_KEY): string => fixWith(text, key);
 
 
 /**
@@ -59,14 +63,44 @@ export async function convertProjectFile(file: Blob): Promise<Blob | null> {
 /** The name a converted project file takes: the old extension becomes the new one. */
 export const convertedName = (name: string): string => name.replace(new RegExp(`\\.${OLD_NAME}$`, 'i'), `.${NEW_NAME}`);
 
-/** Convert every old-format project file the Library keeps. Idempotent; resolves how many changed. */
+const isMarkdown = (name: string) => /\.(md|markdown)$/i.test(name);
+
+/** A Markdown deck file with its version line fixed; null when it needs nothing, or is not plain UTF-8 text. */
+async function convertMarkdownFile(file: Blob): Promise<Blob | null> {
+	const raw = new Uint8Array(await file.arrayBuffer());
+	let text: string;
+	try {
+		text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw);
+	} catch {
+		return null;
+	}
+	const fixed = fixVersionKey(text);
+	return fixed === text ? null : new Blob([fixed], { type: file.type || 'text/markdown' });
+}
+
+/**
+ * Convert what the Library keeps from before the rename: each old-format project file (format tag, deck version line,
+ * extension), and each Markdown deck's version line, in its kept file or in its text when that text is the file
+ * (`sourceExact`). Idempotent; resolves how many records changed.
+ */
 export async function convertLibraryDecks(): Promise<number> {
-	const { listRefDocs, swapRefDocDeck } = await import('./reference-doc-store');
+	const { listRefDocs, swapRefDoc } = await import('./reference-doc-store');
 	let n = 0;
 	for (const rec of await listRefDocs()) {
-		if (!rec.deck) continue;
-		const deck = await convertProjectFile(rec.deck).catch(() => null);
-		if (deck && (await swapRefDocDeck(rec, deck, convertedName(rec.name)).catch(() => false))) n++;
+		// The kept file (`listRefDocs` hands a stored ArrayBuffer back as a Blob too), never one rebuilt from the text.
+		const file = rec.deck ?? null;
+		let patch: { deck?: Blob; name?: string; text?: string } | null = null;
+		if (file && isMarkdown(rec.name)) {
+			const deck = await convertMarkdownFile(file).catch(() => null);
+			if (deck) patch = { deck };
+		} else if (file) {
+			const deck = await convertProjectFile(file).catch(() => null);
+			if (deck) patch = { deck, name: convertedName(rec.name) };
+		} else if (rec.sourceExact && typeof rec.text === 'string' && isMarkdown(rec.name)) {
+			const text = fixVersionKey(rec.text);
+			if (text !== rec.text) patch = { text };
+		}
+		if (patch && (await swapRefDoc(rec, patch).catch(() => false))) n++;
 	}
 	return n;
 }

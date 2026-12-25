@@ -12,7 +12,7 @@
  *      opens a clean page. `feybonStorageMoveCheck(o, seed)` reads every store: each new name holds the old bytes, the
  *      vault paths and the deck's version line are fixed, the Blob still reads (WebKit lost Blobs whose database was
  *      deleted, until the move copied their bytes), and no old name is left.
- * `o`: `{ oldName, newName, movedKey, pendingKey, triedKey }`, which run.mjs reads from storage-move.js, the one file that spells
+ * `o`: `{ oldName, newName, movedKey, pendingKey, triedKey, versionKey }`, which run.mjs reads from storage-move.js, the one file that spells
  * the old name. Each half resolves to `{ ok, error, steps, ua, width }`. Plain browser JS: WebDriver sends source text.
  * S8 deletes this probe with the move.
  */
@@ -93,9 +93,10 @@ async function feybonStorageMoveCheck(o) {
 	};
 	await tryStep('the move is marked done', () => localStorage.getItem(o.movedKey) === '1' || localStorage.getItem(o.movedKey));
 	await tryStep('a JSON value has its vault path renamed, and nothing else', () => localStorage.getItem(p.note.key(o.newName)) === p.note.value(p.dotNew) || localStorage.getItem(p.note.key(o.newName)));
-	await tryStep("a deck kept in localStorage has its version line fixed (the default's line deleted)", () => {
+	// The move fixes a deck's version line only once the engine reads the new key (`o.versionKey`); until then it keeps it.
+	await tryStep(o.versionKey ? "a deck kept in localStorage has its version line fixed (the default's line deleted)" : 'a deck kept in localStorage keeps its version line (the engine still reads it)', () => {
 		const v = localStorage.getItem(p.deck.key(o.newName));
-		return (v !== null && JSON.parse(v) === p.deck.after) || v;
+		return (v !== null && JSON.parse(v) === (o.versionKey ? p.deck.after : p.deck.before)) || v;
 	});
 	await tryStep('the database row moved, its key and its path value renamed, and its Blob still reads', async () => {
 		const db = await storageMoveReq(indexedDB.open(p.db(o.newName)));

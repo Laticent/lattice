@@ -467,9 +467,12 @@ export class SyncEngine {
 		if (!this.oldRootChecked && state.root) {
 			// A device that synced before the rename keeps its root's id (the one-time move renamed its local state), so
 			// finish that root's move here, once per engine: one read, and nothing more unless it still has the old tags.
+			// A failed read leaves it unchecked: the next cycle reads again (a network blip must not skip the move).
 			const known = await this.api.get(state.root).catch(() => null);
-			if (known?.appProperties?.[OLD_ROOT_PROP] === '1') await this.adoptOldRoot(known);
-			this.oldRootChecked = true;
+			if (known) {
+				if (known.appProperties?.[OLD_ROOT_PROP] === '1') await this.adoptOldRoot(known);
+				this.oldRootChecked = true;
+			}
 		}
 		if (state.root && this.clock.now() - (state.rootAt ?? 0) >= ROOT_SETTLE_MS) return;
 		if (state.root) {

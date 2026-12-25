@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { expect } from '@playwright/test';
 import JSZip from 'jszip';
-import { fixVersionKey, MOVED_KEY, moveSavedData, NEW_NAME, OLD_NAME, PENDING_KEY, RENAME_PASS_KEY } from '../src/lib/storage-move.js';
+import { fixVersionKey, MOVED_KEY, moveSavedData, NEW_NAME, OLD_NAME, PENDING_KEY, RENAME_PASS_KEY, TRIED_KEY } from '../src/lib/storage-move.js';
+import { VERSION_KEY } from '../src/plugins/storage-move.mjs';
 import { gotoStudio, waitForStudioPaint } from './studio-fixture';
 import { deckEditorText, edit, newDeck, openVaultStudio, saved, showEditor, storedDecks, test } from './vault-profile';
 
@@ -461,6 +462,149 @@ const suite = (project: string) => () => {
 		await holder.close();
 	});
 
+	/** As a reload in the middle of a move leaves a tab: it held its page once, the move is still pending, and a copy
+	 *  under the new name is half made (an empty `<new>-a`). */
+	const cutOff = (page: import('@playwright/test').Page) =>
+		page.evaluate(
+			async ({ NEW, tried, pending }) => {
+				sessionStorage.setItem(tried, '1');
+				localStorage.setItem(pending, '1');
+				const db = await new Promise<IDBDatabase>((res, rej) => {
+					const r = indexedDB.open(`${NEW}-a`, 1);
+					r.onupgradeneeded = () => r.result.createObjectStore('rows', { autoIncrement: true });
+					r.onsuccess = () => res(r.result);
+					r.onerror = () => rej(r.error);
+				});
+				db.close();
+			},
+			{ NEW, tried: TRIED_KEY, pending: PENDING_KEY },
+		);
+	const dbRows = (page: import('@playwright/test').Page, name: string) =>
+		page.evaluate(
+			(n) =>
+				new Promise<unknown[] | null>((res) => {
+					indexedDB.databases().then((all) => {
+						if (!all.some((d) => d.name === n)) return res(null);
+						const r = indexedDB.open(n);
+						r.onsuccess = () => {
+							const g = r.result.transaction('rows').objectStore('rows').getAll();
+							g.onsuccess = () => {
+								r.result.close();
+								res(g.result);
+							};
+						};
+					});
+				}),
+			name,
+		);
+
+	test('after a reload cut a move off, Try again still moves everything', async ({ profile }) => {
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await seedSmall(page);
+		await cutOff(page);
+		await page.goto('/getting-started/', { waitUntil: 'commit' });
+		await page.getByRole('button', { name: 'Try again' }).click();
+		await settled(page);
+		expect(await dbRows(page, `${NEW}-a`)).toEqual([`${OLD}-a row`]);
+		expect(await dbRows(page, `${OLD}-a`)).toBeNull();
+	});
+
+	test('after a reload cut a move off, Continue drops the half-made copies and keeps every old byte', async ({ profile }) => {
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await seedSmall(page);
+		await cutOff(page);
+		await page.goto('/getting-started/', { waitUntil: 'commit' });
+		await page.getByRole('button', { name: 'Continue without them' }).click();
+		await expect(page.locator('main')).toBeVisible();
+		expect(await page.evaluate((k) => localStorage.getItem(k), MOVED_KEY)).toBe('1');
+		// No half copy is left for the app to open as if it were whole; the old databases are untouched.
+		expect(await dbRows(page, `${NEW}-a`)).toBeNull();
+		expect(await dbRows(page, `${NEW}-b`)).toBeNull();
+		expect(await dbRows(page, `${OLD}-a`)).toEqual([`${OLD}-a row`]);
+		expect(await page.evaluate((n) => caches.has(n), `${NEW}-v1-pages`)).toBe(false);
+	});
+
+	test('where the page has no createWritable (Safari before 26), files move through a worker, bytes unchanged', async ({ profile }) => {
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await seedSmall(page);
+		// From the next page on, the page has no createWritable; a worker's sync access handle is what is left.
+		await page.addInitScript(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: removing a method the DOM types declare.
+			delete (FileSystemFileHandle.prototype as any).createWritable;
+		});
+		await page.goto('/getting-started/');
+		await settled(page);
+		expect(await page.evaluate(() => typeof (FileSystemFileHandle.prototype as { createWritable?: unknown }).createWritable)).toBe('undefined');
+		const read = (dir: string) =>
+			page.evaluate(async (d) => {
+				try {
+					return await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(d)).getFileHandle('f.txt')).getFile().then((f) => f.text());
+				} catch {
+					return null;
+				}
+			}, dir);
+		expect(await read(`${NEW}-x`)).toBe('old file bytes');
+		expect(await read(`${OLD}-x`)).toBeNull();
+	});
+
+	test("Continue in a second, stale tab deletes nothing saved after the first tab's Continue", async ({ profile }) => {
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await seedSmall(page);
+		const holder = await profile.newPage();
+		await lockFile(holder, `${NEW}-x`, 'f.txt');
+		await page.goto('/getting-started/', { waitUntil: 'commit' });
+		const stale = await profile.newPage();
+		await stale.goto('/getting-started/', { waitUntil: 'commit' });
+		await expect(stale.getByRole('button', { name: 'Continue without them' })).toBeVisible();
+		await page.getByRole('button', { name: 'Continue without them' }).click();
+		await expect(page.locator('main')).toBeVisible();
+		// The app saves under the new name after the first Continue.
+		await page.evaluate(async (n) => {
+			const db = await new Promise<IDBDatabase>((res, rej) => {
+				const r = indexedDB.open(n, 1);
+				r.onupgradeneeded = () => r.result.createObjectStore('rows', { autoIncrement: true });
+				r.onsuccess = () => res(r.result);
+				r.onerror = () => rej(r.error);
+			});
+			const t = db.transaction('rows', 'readwrite');
+			t.objectStore('rows').put('saved after Continue');
+			await new Promise((res) => {
+				t.oncomplete = res;
+			});
+			db.close();
+		}, `${NEW}-a`);
+		await stale.getByRole('button', { name: 'Continue without them' }).click();
+		await expect(stale.locator('main')).toBeVisible();
+		expect(await dbRows(page, `${NEW}-a`)).toEqual(['saved after Continue']);
+		await holder.close();
+	});
+
+	test('a file-copy worker the browser kills ends in the notice, not a page stuck on Moving', async ({ profile }) => {
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await seedSmall(page);
+		await page.addInitScript(() => {
+			// biome-ignore lint/suspicious/noExplicitAny: removing a method the DOM types declare.
+			delete (FileSystemFileHandle.prototype as any).createWritable;
+			// A worker that dies on its first message, as a killed one does: only an `error` event says so.
+			window.Worker = class extends EventTarget {
+				postMessage() {
+					setTimeout(() => this.dispatchEvent(new Event('error')), 0);
+				}
+				terminate() {}
+			} as unknown as typeof Worker;
+		});
+		await page.goto('/getting-started/', { waitUntil: 'commit' });
+		await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 15_000 });
+		// Nothing was lost: the old file is still there, and the move is not marked done.
+		expect(await page.evaluate((k) => localStorage.getItem(k), MOVED_KEY)).toBeNull();
+		expect(await page.evaluate(async (d) => (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(d)).getFileHandle('f.txt')).getFile().then((f) => f.text()), `${OLD}-x`)).toBe('old file bytes');
+	});
+
 	test('decks in the vault get the new version key through their own history, an open editor shows it, and an old Library file opens again', async ({ profile }) => {
 		const page = await profile.newPage();
 		await openVaultStudio(page);
@@ -492,10 +636,13 @@ const suite = (project: string) => () => {
 			},
 			{ db: `${OLD}-workbench`, name: `q3.${OLD}`, bytes: await oldProjectBytes() },
 		);
-		const want = { a: fixVersionKey(a.text), b: fixVersionKey(b.text) };
-		// The fixture is the old shape: the default line goes, the other is renamed.
-		expect(want.a).not.toMatch(/^lfm:/m);
-		expect(want.b).toMatch(/^ffm: 2\.0$/m);
+		const want = { a: fixVersionKey(a.text, VERSION_KEY), b: fixVersionKey(b.text, VERSION_KEY) };
+		// The move writes the key the engine reads (VERSION_KEY, from lib/core/deck-settings.js): once it reads `ffm:`, the
+		// default line goes and another major is renamed; while it still reads `lfm:`, every deck is left as it is.
+		if (VERSION_KEY) {
+			expect(want.a).not.toMatch(/^lfm:/m);
+			expect(want.b).toMatch(new RegExp(`^${VERSION_KEY}: 2\\.0$`, 'm'));
+		} else expect(want).toEqual({ a: a.text, b: b.text });
 
 		await page.goto('/studio/');
 		await waitForStudioPaint(page);
@@ -527,7 +674,7 @@ const suite = (project: string) => () => {
 		await expect.poll(async () => (await row())?.name, { timeout: 30_000 }).toBe(`q3.${NEW}`);
 		const zip = await JSZip.loadAsync(new Uint8Array((await row())?.bytes ?? []));
 		expect(JSON.parse(await zip.file('manifest.json')!.async('string'))).toMatchObject({ format: NEW, engine: NEW, title: 'Q3 board update' });
-		expect(await zip.file('deck.md')!.async('string')).toBe('---\n---\n# Q3 board update\n');
+		expect(await zip.file('deck.md')!.async('string')).toBe(fixVersionKey('---\nlfm: 1.0\n---\n# Q3 board update\n', VERSION_KEY));
 	});
 
 	test('decks kept in localStorage get the new version key in the head move, before the app runs', async ({ profile }) => {
@@ -543,11 +690,11 @@ const suite = (project: string) => () => {
 		// The head move runs on any page: the deck keys are fixed before a Studio is ever loaded.
 		await page.goto('/getting-started/');
 		await settled(page);
-		expect(JSON.parse((await src(a.id)) ?? 'null')).toBe(fixVersionKey(a.text));
-		expect(JSON.parse((await src(b.id)) ?? 'null')).toBe(fixVersionKey(b.text));
+		expect(JSON.parse((await src(a.id)) ?? 'null')).toBe(fixVersionKey(a.text, VERSION_KEY));
+		expect(JSON.parse((await src(b.id)) ?? 'null')).toBe(fixVersionKey(b.text, VERSION_KEY));
 		await page.goto('/studio/');
 		await waitForStudioPaint(page);
-		await expect.poll(() => deckEditorText(page)).toBe(fixVersionKey(b.text));
+		await expect.poll(() => deckEditorText(page)).toBe(fixVersionKey(b.text, VERSION_KEY));
 	});
 };
 

@@ -176,28 +176,41 @@ export async function swapLegacyRefDoc(rec: RefDocRecord, blob: Blob): Promise<b
 }
 
 /**
- * Replace ONE record's kept deck file and name (rename-move.ts, the one-time move of old-format project files), only
- * if it is still the record that was read: same id, name, size and date. As `swapLegacyRefDoc`, the check and the write
- * share one transaction. The bytes go in as the row stored them: a Blob, or an ArrayBuffer where an engine refused a
- * Blob. Resolves whether it wrote. S8 deletes this with the move.
+ * Change ONE record (rename-move.ts, the one-time move: old-format project files and Markdown decks): its kept deck
+ * file, its name and its text, as `patch` gives them, only if it is still the record that was read (same id, name, size
+ * and date). As `swapLegacyRefDoc`, the check and the write share one transaction. A deck file goes in as the row stored
+ * it: a Blob, or an ArrayBuffer where an engine refused a Blob. `bytes` follows the file or the text it counted. Resolves
+ * whether it wrote. S8 deletes this with the move.
  */
-export async function swapRefDocDeck(rec: RefDocRecord, deck: Blob, name: string): Promise<boolean> {
-	const bytes = await deck.arrayBuffer();
+export async function swapRefDoc(rec: RefDocRecord, patch: { deck?: Blob; name?: string; text?: string }): Promise<boolean> {
+	const bytes = patch.deck ? await patch.deck.arrayBuffer() : null;
 	const db = await openDB();
 	return new Promise<boolean>((resolve, reject) => {
 		const t = db.transaction(ASSET_STORE, 'readwrite');
 		const store = t.objectStore(ASSET_STORE);
 		let wrote = false;
 		t.oncomplete = () => resolve(wrote);
-		t.onabort = t.onerror = () => reject(t.error || new Error('swapRefDocDeck: the change failed'));
+		t.onabort = t.onerror = () => reject(t.error || new Error('swapRefDoc: the change failed'));
 		const get = store.get(rec.id);
 		get.onsuccess = () => {
 			const now = get.result as RefDocRecord | undefined;
-			if (!now || now.name !== rec.name || now.bytes !== rec.bytes || now.addedAt !== rec.addedAt || !(now.deck || now.deckData)) return;
-			const { deck: _old, deckData: _oldData, ...rest } = now;
-			// `bytes` follows the file only where it was the file's size (a deck's record may count its reference text).
-			const oldSize = now.deck?.size ?? now.deckData?.byteLength;
-			store.put({ ...rest, name, bytes: now.bytes === oldSize ? deck.size : now.bytes, ...(now.deckData ? { deckData: bytes } : { deck: new Blob([bytes], { type: deck.type }) }) });
+			if (!now || now.name !== rec.name || now.bytes !== rec.bytes || now.addedAt !== rec.addedAt || now.text !== rec.text) return;
+			const next: RefDocRecord = { ...now, ...(patch.name ? { name: patch.name } : {}) };
+			if (patch.deck && bytes) {
+				if (!(now.deck || now.deckData)) return;
+				const oldSize = now.deck?.size ?? now.deckData?.byteLength;
+				delete next.deck;
+				delete next.deckData;
+				if (now.deckData) next.deckData = bytes;
+				else next.deck = new Blob([bytes], { type: patch.deck.type });
+				if (now.bytes === oldSize) next.bytes = patch.deck.size;
+			}
+			if (patch.text !== undefined) {
+				const enc = new TextEncoder();
+				if (now.bytes === enc.encode(now.text ?? '').length) next.bytes = enc.encode(patch.text).length;
+				next.text = patch.text;
+			}
+			store.put(next);
 			wrote = true;
 		};
 	});

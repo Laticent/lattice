@@ -29,6 +29,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -2072,7 +2073,9 @@ async function runChatStorageProbe(id) {
 async function runStorageMoveProbe(id) {
 	const move = fs.readFileSync(path.join(here, '../../src/lib/storage-move.js'), 'utf8');
 	const name = (k) => /** @type {RegExpMatchArray} */ (move.match(new RegExp(`export const ${k} = '([^']+)'`)))[1];
-	const o = { oldName: name('OLD_NAME'), newName: name('NEW_NAME'), movedKey: name('MOVED_KEY'), pendingKey: name('PENDING_KEY'), triedKey: name('TRIED_KEY') };
+	// The deck version key the engine reads, as the head move takes it (plugins/storage-move.mjs): `ffm` once it reads it.
+	const { isDeckSettingKey } = createRequire(import.meta.url)('../../../lib/core/deck-settings.js');
+	const o = { oldName: name('OLD_NAME'), newName: name('NEW_NAME'), movedKey: name('MOVED_KEY'), pendingKey: name('PENDING_KEY'), triedKey: name('TRIED_KEY'), versionKey: isDeckSettingKey('ffm') ? 'ffm' : null };
 	const source = fs.readFileSync(path.join(here, 'storage-move-probe.js'), 'utf8');
 	const call = (expr) =>
 		wd('POST', `/session/${id}/execute/async`, {

@@ -673,8 +673,14 @@ export function fixVaultDeck(id: string, fix: (text: string) => string): Promise
 			return;
 		}
 		const { merged } = await dv.save(id, was, next);
-		heardDeck(id, merged, was);
 		out = 'changed';
+		// An edit typed while the save ran moved the shelf on: its own queued save (based on `was`) merges onto this
+		// change and announces the result (`queueSave`), so the shelf and the boot cache never drop that edit.
+		if (shelfOf().shelf.get(id)?.text !== was) {
+			shelfOf().vaultText.set(id, merged);
+			return;
+		}
+		heardDeck(id, merged, was);
 	}).then(() => out);
 }
 
