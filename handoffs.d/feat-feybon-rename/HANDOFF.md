@@ -9,7 +9,7 @@ tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-25T09:47:50Z
+updated: 2026-12-25T10:25:00Z
 budget: 1 agent run (Opus) used of 3, the slice checker
 goal: S1's files hold 0 old-name lines outside the allowlist
 waits_on: none
@@ -17,10 +17,10 @@ unblocks: S7, the integration
 ---
 
 ## Where it stands
-S1 work is done and committed (385dfc0a, 8b0e29bf, 888019c3, 7447252f): columns the shorter name shifted are realigned; the loom texture type is `weave`; two common-noun uses are reworded. `rename-feybon --check` over S1's globs finds 0. Lint green; `npm test` green; `npm run test:integration`: 2,291 pass, 3 fail, all in S3a's files (sent to session A). One checker reviewed the diff; its findings are fixed. lib/finishes/builtin-finishes.generated.js is regenerated locally and left uncommitted on purpose (S7 owns it).
+S1 work is done and committed (385dfc0a, 8b0e29bf, 888019c3, 7447252f): columns the shorter name shifted are realigned; the loom texture type is `weave`; two common-noun uses are reworded; export metadata reads BRAND.product (f70b6cfd, with a stub test). `rename-feybon --check` over S1's globs finds 0. Lint green; `npm test` green; `npm run test:integration`: 2,291 pass, 3 fail, all in S3a's files (sent to session A). One checker reviewed the diff; its findings are fixed. lib/finishes/builtin-finishes.generated.js is regenerated locally and left uncommitted on purpose (S7 owns it).
 
 ## Open questions
-- Sent to the desk for the owner: should the acronyms LFM, LPM and LTT stay as they are (recommended) or become FFM, FPM and FTT? S1 leaves them as they are until the owner answers.
+- None. The owner chose to rename LFM, LPM and LTT to FFM, FPM and FTT; that work goes on its own branch, feat/feybon-rename--ffm.
 
 ## Next steps, in order
 1. **Push**, then send the desk `S1 done <sha>`
