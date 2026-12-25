@@ -7,9 +7,13 @@ import { newDeck, openVaultStudio, storedDecks, test } from './vault-profile';
 // The test seeds data under the old names in every store the Studio keeps (localStorage, sessionStorage,
 // IndexedDB with the vault's real schema, Cache Storage, and the OPFS vault folder with deck files), opens a
 // page, and finds every byte under the new name with no old name left; then it boots the Studio on the result.
+// The vault's own records live under a dot folder named for the product (`.<name>/decks/…`); those paths are keys
+// and values in its index, so the test also requires every one of them renamed, and the Studio to read the deck
+// history it finds there rather than rebuild it.
 //
-// CHROMIUM ONLY. Playwright's WebKit refuses OPFS in an ephemeral profile (src/lib/vault/idb-blobs.ts), and the
-// move's whole point is the vault. The owner's own iPhone and browser stay UNVERIFIED until the owner checks them.
+// TWO ENGINES: Chromium (`desktop`) and WebKit (`webkit-tablet`), each on a persistent profile, the one context
+// in which WebKit grants OPFS (e2e/vault-profile.ts). The move does not depend on the viewport, so one project per
+// engine. Linux WebKit is not iOS Safari: the iOS Simulator run is separate.
 // Every wait is on a signal (the move's marker gone, the stores read back), never a duration (#32).
 //
 // The old name comes from storage-move.js, the one file allowed to spell it; S8 deletes this test with it.
@@ -19,13 +23,28 @@ const NEW = NEW_NAME;
 const Old = OLD[0].toUpperCase() + OLD.slice(1);
 const New = NEW[0].toUpperCase() + NEW.slice(1);
 
-/** Extras the seed adds beside the Studio's own data: a key in another case, a tab's key, a cache, an OPFS file. */
+/**
+ * Extras the seed adds beside the Studio's own data: a key in another case, a JSON value holding a vault path, a
+ * tab's key, a cache, an OPFS file, and a sync state shaped like the Drive engine's (paths as out-of-line keys,
+ * object keys and list items).
+ */
 const EXTRA = {
-	local: { '{N}Mixed-key': 'a key spelled with a capital' },
+	local: { '{N}Mixed-key': 'a key spelled with a capital', '{n}-recent': '{"last":".{n}/decks/d1/head.json","n":2}' },
 	session: { '{n}-studio-tab-deck': 'd1' },
 	cache: { name: '{n}-v1-pages', url: '/studio/cached.txt', text: 'cached page bytes' },
 	opfs: { dir: '{n}-extra', file: 'note.md', text: '# A deck file\n\nits bytes' },
+	sync: { db: '{n}-drive-sync', key: 'acct-1', state: { folders: { '': 'root', '.{n}': 'f0', '.{n}/decks': 'f1' }, pending: ['.{n}/settings.json', 'Decks/a.md'], note: 'a .{n}/ mid-string stays' } },
 };
+
+/** The vault's dot folder, old and new. */
+const DOT = `.${OLD}`;
+const DOT_NEW = `.${NEW}`;
+/** What the move does to stored data: every string that is the dot folder or a path under it gets the new folder. */
+const pathSwap = <T>(v: T): T => JSON.parse(JSON.stringify(v).replaceAll(`"${DOT}/`, `"${DOT_NEW}/`).replaceAll(`"${DOT}"`, `"${DOT_NEW}"`));
+/** The same for a Web Storage value: a whole path, or the paths inside a JSON value. */
+const textSwap = (v: string) => (v === DOT || v.startsWith(`${DOT}/`) ? DOT_NEW + v.slice(DOT.length) : v.replaceAll(`"${DOT}/`, `"${DOT_NEW}/`).replaceAll(`"${DOT}"`, `"${DOT_NEW}"`));
+/** Any vault path under the old dot folder, as dumped (JSON). */
+const OLD_PATH = new RegExp(`"\\${DOT}[/"]`);
 
 /** The move run backwards (new name to old), with markers of its own so it never reads the real ones. */
 const REVERSE = { oldName: NEW, newName: OLD, movedKey: 'reverse-moved', pendingKey: 'reverse-pending', triedKey: 'reverse-tried', reload: false };
@@ -50,9 +69,9 @@ type Dump = {
 	opfs: Record<string, string>;
 };
 
-/** Every store, read back in full: names and bytes (blobs as text). `skip`: databases listed but not opened. */
-async function dump(page: import('@playwright/test').Page, skip: string[] = []): Promise<Dump> {
-	return page.evaluate(async (skip) => {
+/** Every store, read back in full: names and bytes (blobs as text). */
+async function dump(page: import('@playwright/test').Page): Promise<Dump> {
+	return page.evaluate(async () => {
 		const out: Dump = { local: {}, session: {}, dbs: {}, schema: {}, caches: {}, opfs: {} };
 		for (let i = 0; i < localStorage.length; i++) {
 			const k = localStorage.key(i) as string;
@@ -73,10 +92,6 @@ async function dump(page: import('@playwright/test').Page, skip: string[] = []):
 		};
 		for (const { name } of await indexedDB.databases()) {
 			if (!name) continue;
-			if (skip.includes(name)) {
-				out.dbs[name] = {};
-				continue;
-			}
 			const db = await new Promise<IDBDatabase>((res, rej) => {
 				const r = indexedDB.open(name);
 				r.onsuccess = () => res(r.result);
@@ -114,15 +129,76 @@ async function dump(page: import('@playwright/test').Page, skip: string[] = []):
 		};
 		await walk(await navigator.storage.getDirectory(), '');
 		return out;
-	}, skip);
+	});
 }
 
-test.describe('the one-time move of saved data to the new names', () => {
-	test.skip(({ browserName }) => browserName !== 'chromium', 'OPFS: Playwright WebKit refuses it in an ephemeral profile');
+/** A small seed under the old names: a key, two databases (one with a stale copy under the new name), a cache, a file. */
+async function seedSmall(page: import('@playwright/test').Page): Promise<void> {
+	await page.evaluate(
+		async ({ OLD, NEW }) => {
+			localStorage.setItem(`${OLD}-studio-settings`, '{"palette":"indaco"}');
+			for (const name of [`${OLD}-a`, `${OLD}-b`, `${NEW}-b`]) {
+				const db = await new Promise<IDBDatabase>((res, rej) => {
+					const r = indexedDB.open(name, 1);
+					r.onupgradeneeded = () => r.result.createObjectStore('rows', { autoIncrement: true });
+					r.onsuccess = () => res(r.result);
+					r.onerror = () => rej(r.error);
+				});
+				const t = db.transaction('rows', 'readwrite');
+				t.objectStore('rows').put(`${name} row`);
+				await new Promise((res) => {
+					t.oncomplete = res;
+				});
+				db.close();
+			}
+			await (await caches.open(`${OLD}-v1-pages`)).put('/cached.txt', new Response('cached'));
+			const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(`${OLD}-x`, { create: true });
+			const w = await (await dir.getFileHandle('f.txt', { create: true })).createWritable();
+			await w.write('old file bytes');
+			await w.close();
+		},
+		{ OLD, NEW },
+	);
+}
 
-	test('moves every key, database, cache and the OPFS vault, bytes unchanged, and leaves no old name', async ({ profile }, testInfo) => {
+/**
+ * Another tab locks a file the move must write: a worker there holds a sync access handle on it, which is exclusive
+ * on every engine, so the move's copy of that file fails, the same way each time, until the tab closes.
+ */
+async function lockFile(holder: import('@playwright/test').Page, dir: string, file: string): Promise<void> {
+	await holder.goto('/robots.txt');
+	await holder.evaluate(
+		([dir, file]) =>
+			new Promise<void>((res, rej) => {
+				const src = `onmessage = async (e) => { try { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle(e.data[0], { create: true }); self.h = await (await d.getFileHandle(e.data[1], { create: true })).createSyncAccessHandle(); postMessage('held'); } catch (err) { postMessage(String(err)); } };`;
+				const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+				(window as unknown as { locker: Worker }).locker = w;
+				w.onmessage = (e) => (e.data === 'held' ? res() : rej(new Error(e.data)));
+				w.postMessage([dir, file]);
+			}),
+		[dir, file],
+	);
+}
+
+/** Clicks Try again and waits for the reload it starts to commit. */
+async function tryAgain(page: import('@playwright/test').Page): Promise<void> {
+	const reloaded = page.waitForEvent('framenavigated', (f) => f === page.mainFrame());
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await reloaded;
+}
+
+/** Every key, database, cache and file still under an old name. */
+const oldNames = (d: Dump) => [...Object.keys(d.local), ...Object.keys(d.dbs), ...Object.keys(d.caches), ...Object.keys(d.opfs)].filter((k) => new RegExp(OLD, 'i').test(k));
+
+/** The suite, run once per engine on that engine's one project (the move does not depend on the viewport). */
+const suite = (project: string) => () => {
+	test.beforeEach(() => {
+		test.skip(test.info().project.name !== project, `runs on ${project} only: one project per engine`);
+	});
+
+
+	test('moves every key, database, cache and the OPFS vault, bytes unchanged, and leaves no old name', async ({ profile }) => {
 		const page = await profile.newPage();
-		test.skip(testInfo.project.name !== 'desktop', 'one Chromium project is enough: the move does not depend on the viewport');
 		// Real data first: the Studio boots on a fresh profile on the shipped vault, and a new deck is saved there (its
 		// file in the vault's OPFS folder, its record in the vault's IndexedDB), beside the settings and caches it keeps.
 		await openVaultStudio(page);
@@ -139,14 +215,26 @@ test.describe('the one-time move of saved data to the new names', () => {
 		await page.evaluate(`(${moveSavedData})(window, ${JSON.stringify(REVERSE)})`);
 		await page.evaluate(
 			async ({ OLD, Old, extra }) => {
-				const n = (s: string) => s.replace('{n}', OLD).replace('{N}', Old);
-				for (const [k, v] of Object.entries(extra.local)) localStorage.setItem(n(k), v);
+				const n = (s: string) => s.replaceAll('{n}', OLD).replace('{N}', Old);
+				for (const [k, v] of Object.entries(extra.local)) localStorage.setItem(n(k), n(v));
 				for (const [k, v] of Object.entries(extra.session)) sessionStorage.setItem(n(k), v);
 				await (await caches.open(n(extra.cache.name))).put(extra.cache.url, new Response(extra.cache.text));
 				const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(n(extra.opfs.dir), { create: true });
 				const w = await (await dir.getFileHandle(extra.opfs.file, { create: true })).createWritable();
 				await w.write(extra.opfs.text);
 				await w.close();
+				const db = await new Promise<IDBDatabase>((res, rej) => {
+					const r = indexedDB.open(n(extra.sync.db), 1);
+					r.onupgradeneeded = () => r.result.createObjectStore('state');
+					r.onsuccess = () => res(r.result);
+					r.onerror = () => rej(r.error);
+				});
+				const t = db.transaction('state', 'readwrite');
+				t.objectStore('state').put(JSON.parse(n(JSON.stringify(extra.sync.state))), n(`.{n}/${extra.sync.key}`));
+				await new Promise((res) => {
+					t.oncomplete = res;
+				});
+				db.close();
 			},
 			{ OLD, Old, extra: EXTRA },
 		);
@@ -157,6 +245,13 @@ test.describe('the one-time move of saved data to the new names', () => {
 		expect(JSON.stringify(Object.values(before).map(Object.keys))).not.toMatch(new RegExp(NEW, 'i'));
 		expect(Object.keys(before.dbs)).toContain(`${OLD}-vault`);
 		expect(Object.keys(before.opfs).some((k) => k.startsWith(`${OLD}-vault/`))).toBe(true);
+		// The seed is the vault as main writes it: its records sit under the old dot folder, deck history included.
+		const bases = (rows: [unknown, unknown][]) =>
+			rows.filter(([k, v]) => typeof k === 'string' && /^\.[^/]+\/decks\/[^/]+\/base-[0-9a-f]+\.yjs$/.test(k) && !(v as { deleted?: boolean }).deleted) as [string, { id: string }][];
+		const oldBases = bases(before.dbs[`${OLD}-vault`].entries);
+		expect(oldBases.length).toBeGreaterThan(0);
+		expect(oldBases.every(([k]) => k.startsWith(`${DOT}/`))).toBe(true);
+		expect(JSON.stringify(before.dbs)).toMatch(OLD_PATH);
 
 		// Open a page. The move stops the first load, moves and reloads; its marker goes when it is done. A docs page,
 		// so that what is read back is what the move wrote (the Studio rewrites some of its own keys as it boots).
@@ -166,7 +261,7 @@ test.describe('the one-time move of saved data to the new names', () => {
 		// Every byte under the new name.
 		const swap = (s: string) => s.replace(OLD, NEW).replace(Old, New);
 		const moved = (from: Record<string, string>, to: Record<string, string>) => {
-			for (const [k, v] of Object.entries(from)) if (old.test(k)) expect(to[swap(k)], `${swap(k)}`).toBe(v);
+			for (const [k, v] of Object.entries(from)) if (old.test(k)) expect(to[swap(k)], `${swap(k)}`).toBe(textSwap(v));
 		};
 		moved(before.local, after.local);
 		moved(before.session, after.session);
@@ -174,7 +269,7 @@ test.describe('the one-time move of saved data to the new names', () => {
 		for (const [name, stores] of Object.entries(before.dbs)) {
 			if (!old.test(name)) continue;
 			for (const [store, rows] of Object.entries(stores)) {
-				expect(after.dbs[swap(name)]?.[store], `${swap(name)}/${store}`).toEqual(rows);
+				expect(after.dbs[swap(name)]?.[store], `${swap(name)}/${store}`).toEqual(pathSwap(rows));
 			}
 		}
 		for (const [name, shape] of Object.entries(before.schema)) if (old.test(name)) expect(after.schema[swap(name)], `${swap(name)} schema`).toEqual(shape);
@@ -182,6 +277,10 @@ test.describe('the one-time move of saved data to the new names', () => {
 		// And no old name anywhere: not a key, a database, a cache or a file.
 		const names = [...Object.keys(after.local), ...Object.keys(after.session), ...Object.keys(after.dbs), ...Object.keys(after.caches), ...Object.keys(after.opfs)];
 		expect(names.filter((k) => old.test(k))).toEqual([]);
+		// No vault path under the old dot folder in any row or key; a string that only contains it is data and stays.
+		expect(JSON.stringify(after.dbs)).not.toMatch(OLD_PATH);
+		expect(after.local[`${NEW}-recent`]).toBe(`{"last":"${DOT_NEW}/decks/d1/head.json","n":2}`);
+		expect(after.dbs[`${NEW}-drive-sync`].state).toEqual([[`${DOT_NEW}/acct-1`, { folders: { '': 'root', [DOT_NEW]: 'f0', [`${DOT_NEW}/decks`]: 'f1' }, pending: { 0: `${DOT_NEW}/settings.json`, 1: 'Decks/a.md' }, note: `a ${DOT}/ mid-string stays` }]]);
 
 		// Then boot the Studio on the moved data: it brings no old name back, and it reads the same decks.
 		await page.goto('/studio/');
@@ -191,10 +290,14 @@ test.describe('the one-time move of saved data to the new names', () => {
 		expect([...Object.keys(studio.local), ...Object.keys(studio.dbs), ...Object.keys(studio.caches), ...Object.keys(studio.opfs)].filter((k) => old.test(k))).toEqual([]);
 		// The Studio compacts its own journal as it boots, so rows may change; each deck's file must still be there.
 		for (const sha of Object.values(decks)) expect(studio.opfs[`${NEW}-vault/blobs/${sha.slice(0, 2)}/${sha}`], sha).toBeDefined();
+		// And it read the deck history it found: each deck's base doc is the one the seed held (same record id), not
+		// one the Studio rebuilt because it found no history under the new dot folder.
+		const newBases = new Map(bases(studio.dbs[`${NEW}-vault`].entries).map(([k, v]) => [k, v.id]));
+		for (const [k, v] of oldBases) expect(newBases.get(DOT_NEW + k.slice(DOT.length)), k).toBe(v.id);
+		expect(JSON.stringify(studio.dbs)).not.toMatch(OLD_PATH);
 	});
 
-	test('finds old data with no old key by its scan, replaces a database already under the new name, and moves in batches', async ({ profile }, testInfo) => {
-		test.skip(testInfo.project.name !== 'desktop', 'one Chromium project is enough: the move does not depend on the viewport');
+	test('finds old data with no old key by its scan, replaces a database already under the new name, and moves in batches', async ({ profile }) => {
 		const page = await profile.newPage();
 		await page.goto('/robots.txt');
 		await page.evaluate(
@@ -241,103 +344,78 @@ test.describe('the one-time move of saved data to the new names', () => {
 		expect(names.filter((k) => new RegExp(OLD, 'i').test(k))).toEqual([]);
 	});
 
-	test('a move that fails keeps every old byte, takes its copies away, runs no app, and finishes once the other tab lets go', async ({ profile }, testInfo) => {
-		test.skip(testInfo.project.name !== 'desktop', 'one Chromium project is enough: the move does not depend on the viewport');
+	test('a database another tab holds is waited for: the page says so, runs no app, and finishes once that tab lets go', async ({ profile }) => {
 		const page = await profile.newPage();
 		await page.goto('/robots.txt');
-		await page.evaluate(
-			async ({ OLD, NEW }) => {
-				localStorage.setItem(`${OLD}-studio-settings`, '{"palette":"indaco"}');
-				const open = (name: string) =>
-					new Promise<IDBDatabase>((res, rej) => {
-						const r = indexedDB.open(name, 1);
-						r.onupgradeneeded = () => r.result.createObjectStore('rows', { autoIncrement: true });
-						r.onsuccess = () => res(r.result);
-						r.onerror = () => rej(r.error);
-					});
-				for (const name of [`${OLD}-a`, `${OLD}-b`, `${NEW}-b`]) {
-					const db = await open(name);
-					const t = db.transaction('rows', 'readwrite');
-					t.objectStore('rows').put(`${name} row`);
-					await new Promise((res) => {
-						t.oncomplete = res;
-					});
-					db.close();
-				}
-				await (await caches.open(`${OLD}-v1-pages`)).put('/cached.txt', new Response('cached'));
-			},
-			{ OLD, NEW },
-		);
-		// Another tab holds the new-name database open and never lets go, so replacing it is blocked: the move fails.
+		await seedSmall(page);
+		// Another tab holds the new-name database open and never lets go, so replacing it waits.
 		const holder = await profile.newPage();
 		await holder.goto('/robots.txt');
-		await holder.evaluate(
-			(name) =>
-				new Promise<void>((res) => {
-					const r = indexedDB.open(name);
-					r.onsuccess = () => {
-						(window as unknown as { held: IDBDatabase }).held = r.result;
-						res();
-					};
-				}),
-			`${NEW}-b`,
-		);
+		await holder.evaluate((name) => new Promise<void>((res) => (indexedDB.open(name).onsuccess = function () {
+			(window as unknown as { held: unknown }).held = this.result;
+			res();
+		})), `${NEW}-b`);
 		const before = await dump(page);
 
-		// A page the move stopped and did not reload never fires `load`: wait for the navigation to commit only.
+		// A page the move stopped never fires `load`: wait for the navigation to commit only.
 		await page.goto('/getting-started/', { waitUntil: 'commit' });
-		const alert = page.getByRole('alert');
-		await expect(alert).toContainText('could not move your saved decks');
-		await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused();
-		// The new-name database the other tab holds has a delete queued behind that tab, so opening it would wait.
-		const failed = await dump(page, [`${NEW}-b`]);
-		// Every old byte is where it was; the copy of the database that did copy is gone again; the app never ran.
-		for (const name of [`${OLD}-a`, `${OLD}-b`]) expect(failed.dbs[name]).toEqual(before.dbs[name]);
-		expect(failed.dbs[`${NEW}-a`]).toBeUndefined();
-		expect(failed.caches[`${OLD}-v1-pages`]).toEqual(before.caches[`${OLD}-v1-pages`]);
-		expect(failed.caches[`${NEW}-v1-pages`]).toBeUndefined();
-		expect(failed.local[`${OLD}-studio-settings`]).toBe('{"palette":"indaco"}');
-		expect(await page.evaluate(() => document.querySelector('main'))).toBeNull();
-
-		// The owner tries again while the other tab still holds on: the page says it is moving, and no app runs.
-		await page.getByRole('button', { name: 'Try again' }).click();
 		await expect(page.getByRole('status')).toContainText('close Feybon in your other tabs');
 		expect(await page.evaluate(() => document.querySelector('main'))).toBeNull();
-		// The other tab lets go: the waiting move finishes on its own.
+		// The other tab lets go: the waiting move finishes on its own, with no click (a failure would wait on one).
 		await holder.close();
 		await settled(page);
 		const after = await dump(page);
-		expect(after.dbs[`${NEW}-a`]).toEqual(before.dbs[`${OLD}-a`]);
-		expect(after.dbs[`${NEW}-b`]).toEqual(before.dbs[`${OLD}-b`]);
+		for (const n of ['a', 'b']) expect(after.dbs[`${NEW}-${n}`]).toEqual(before.dbs[`${OLD}-${n}`]);
 		expect(after.caches[`${NEW}-v1-pages`]).toEqual(before.caches[`${OLD}-v1-pages`]);
 		expect(after.local[`${NEW}-studio-settings`]).toBe('{"palette":"indaco"}');
-		const names = [...Object.keys(after.local), ...Object.keys(after.dbs), ...Object.keys(after.caches), ...Object.keys(after.opfs)];
-		expect(names.filter((k) => new RegExp(OLD, 'i').test(k))).toEqual([]);
+		expect(oldNames(after)).toEqual([]);
 	});
 
-	test('Continue without them opens the site, keeps every old byte, and never tries the move again', async ({ profile }, testInfo) => {
-		test.skip(testInfo.project.name !== 'desktop', 'one Chromium project is enough: the move does not depend on the viewport');
+	test('a move that fails keeps every old byte, takes its copies away, runs no app, and finishes on Try again once the file is free', async ({ profile }) => {
 		const page = await profile.newPage();
 		await page.goto('/robots.txt');
-		await page.evaluate(
-			async ({ OLD, NEW }) => {
-				localStorage.setItem(`${OLD}-studio-settings`, '{"palette":"indaco"}');
-				for (const name of [`${OLD}-a`, `${NEW}-a`]) {
-					await new Promise<void>((res) => {
-						const r = indexedDB.open(name, 1);
-						r.onupgradeneeded = () => r.result.createObjectStore('rows');
-						r.onsuccess = () => {
-							r.result.close();
-							res();
-						};
-					});
-				}
-			},
-			{ OLD, NEW },
-		);
+		await seedSmall(page);
 		const holder = await profile.newPage();
-		await holder.goto('/robots.txt');
-		await holder.evaluate((name) => new Promise<void>((res) => (indexedDB.open(name).onsuccess = () => res())), `${NEW}-a`);
+		await lockFile(holder, `${NEW}-x`, 'f.txt');
+		const before = await dump(page);
+
+		await page.goto('/getting-started/', { waitUntil: 'commit' });
+		await expect(page.getByRole('alert')).toContainText('could not move your saved decks');
+		await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused();
+		// Every old byte is where it was; the database and cache copies are gone again; the app never ran.
+		const failed = await dump(page);
+		for (const n of ['a', 'b']) {
+			expect(failed.dbs[`${OLD}-${n}`]).toEqual(before.dbs[`${OLD}-${n}`]);
+			expect(failed.dbs[`${NEW}-${n}`]).toBeUndefined();
+		}
+		expect(failed.caches[`${OLD}-v1-pages`]).toEqual(before.caches[`${OLD}-v1-pages`]);
+		expect(failed.caches[`${NEW}-v1-pages`]).toBeUndefined();
+		expect(failed.local[`${OLD}-studio-settings`]).toBe('{"palette":"indaco"}');
+		expect(failed.opfs[`${OLD}-x/f.txt`]).toBe('old file bytes');
+		expect(await page.evaluate(() => document.querySelector('main'))).toBeNull();
+
+		// Try again while the file is still locked: the move fails the same way, and still no app runs.
+		await tryAgain(page);
+		await expect(page.getByRole('alert')).toContainText('could not move your saved decks');
+		expect(await page.evaluate(() => document.querySelector('main'))).toBeNull();
+		// The other tab lets go, and Try again moves everything.
+		await holder.close();
+		await tryAgain(page);
+		await settled(page);
+		const after = await dump(page);
+		for (const n of ['a', 'b']) expect(after.dbs[`${NEW}-${n}`]).toEqual(before.dbs[`${OLD}-${n}`]);
+		expect(after.caches[`${NEW}-v1-pages`]).toEqual(before.caches[`${OLD}-v1-pages`]);
+		expect(after.local[`${NEW}-studio-settings`]).toBe('{"palette":"indaco"}');
+		expect(after.opfs[`${NEW}-x/f.txt`]).toBe('old file bytes');
+		expect(oldNames(after)).toEqual([]);
+	});
+
+	test('Continue without them opens the site, keeps every old byte, and never tries the move again', async ({ profile }) => {
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await seedSmall(page);
+		const holder = await profile.newPage();
+		await lockFile(holder, `${NEW}-x`, 'f.txt');
 		await page.goto('/getting-started/', { waitUntil: 'commit' });
 		await page.getByRole('button', { name: 'Continue without them' }).click();
 		await expect(page.locator('main')).toBeVisible();
@@ -348,4 +426,7 @@ test.describe('the one-time move of saved data to the new names', () => {
 		await expect(page.locator('main')).toBeVisible();
 		await holder.close();
 	});
-});
+};
+
+test.describe('the one-time move of saved data to the new names', suite('desktop'));
+test.describe('the one-time move of saved data to the new names, on WebKit @webkit-tablet', suite('webkit-tablet'));

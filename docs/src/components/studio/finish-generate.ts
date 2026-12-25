@@ -18,7 +18,7 @@ import generator from '../../../../lib/finishes/finish-generate.js';
 const { BUILTIN_FINISHES } = builtinFinishes;
 
 export type WashType = 'none' | 'corner-glow' | 'duotone' | 'spotlight' | 'bands' | 'mesh';
-export type TextureType = 'none' | 'grid' | 'dots' | 'hatch' | 'contour' | 'rings' | 'ruled' | 'pinstripe' | 'feybon';
+export type TextureType = 'none' | 'grid' | 'dots' | 'hatch' | 'contour' | 'rings' | 'ruled' | 'pinstripe' | 'weave';
 export type MarkType = 'none' | 'monogram' | 'tick' | 'bar' | 'rule' | 'numeral';
 export type EdgeType = 'none' | 'vignette' | 'margin-rule' | 'fold' | 'frame';
 export type Placement = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'center' | 'left';

@@ -74,7 +74,7 @@ function chunkGraphPlugin() {
 // DOMAIN, so it serves at the ROOT (base '/'), not under the old project-page
 // path. Cloudflare Pages PR previews serve at the root of their
 // *.pages.dev host too. So the base is '/' in EVERY environment now — the
-// old project-page base is retired (laticent.github.io/lattice/ 301-
+// old project-page base (the repository's name) is retired (it 301-
 // redirects to the custom domain once it's attached in repo Settings → Pages).
 //
 // `site` is the canonical origin used for sitemap / og:url / absolute links.
