@@ -17,7 +17,7 @@
  * GPU: animated nodes are their own compositing layers (will-change +
  * translate3d/rotate3d); only transforms/opacity animate; scroll progress is
  * written once per rAF. prefers-reduced-motion → static slide, graph skipped.
- * The 2D ConceptFeybon below remains the no-JS fallback.
+ * The 2D ConceptMap below remains the no-JS fallback.
  *
  * First paint is Act 1: the server draws the graph's opening pose (nodes, edges, caption) and the CSS keeps the slide
  * hidden, so nothing waits on the script. Before, the markup showed the slide and the script swapped it out, which

@@ -15,12 +15,12 @@
  * recursive Frame-in-Cell edge — that recursion was rejected
  * (engineering/decisions/2026-06-18-frame-recursion-cells.md).
  *
- * Nodes are built in JS, so the static 2D ConceptFeybon is rendered inside as
+ * Nodes are built in JS, so the static 2D ConceptMap is rendered inside as
  * the no-JS fallback — shown by default, swapped for the live stage once JS runs.
  * Reduced-motion still gets the interactive graph (drag + Drill are user-driven);
  * only the gentle auto-orbit is suppressed.
  */
-import ConceptFeybon from './ConceptFeybon.astro';
+import ConceptMap from './ConceptMap.astro';
 ---
 
 <div class="cg" data-cg>
@@ -47,7 +47,7 @@ import ConceptFeybon from './ConceptFeybon.astro';
 
   <!-- no-JS fallback -->
   <div class="cg-fallback" data-fallback>
-    <ConceptFeybon fig="feybon" />
+    <ConceptMap fig="concept-map" />
   </div>
 </div>
 
@@ -126,7 +126,7 @@ import ConceptFeybon from './ConceptFeybon.astro';
     const root = document.querySelector('[data-cg]') as HTMLElement | null;
     if (!root || root.dataset.cgInit) return;
     root.dataset.cgInit = '1';
-    // The static ConceptFeybon fallback is for no-JS only. Reduced-motion still
+    // The static ConceptMap fallback is for no-JS only. Reduced-motion still
     // gets the interactive graph — drag-orbit and the Drill slider are
     // user-driven; only the gentle auto-orbit is suppressed (see `auto` below).
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

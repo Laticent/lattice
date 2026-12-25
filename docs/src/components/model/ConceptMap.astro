@@ -10,12 +10,12 @@
  * the §2 concept map of design/concepts.md (which owns the model) and is kept honest
  * by the docs-auditor pass.
  *
- *   fig="feybon"  — the whole model (default)
+ *   fig="concept-map"  — the whole model (default)
  */
-const { fig = 'feybon' } = Astro.props;
+const { fig = 'concept-map' } = Astro.props;
 ---
 
-{fig === 'feybon' && (
+{fig === 'concept-map' && (
   <div
     class="cl"
     role="img"
