@@ -21,32 +21,50 @@ export async function revealComposeStack(page: Page): Promise<void> {
  * (`engage` in components/ui/quick-scroll.tsx), so its 1.5 s idle hide is cancelled. A reader moving to the button does
  * exactly this before the press. Waiting for `shown` and then calling `click()` or `hover()` in a separate step lost to
  * that idle hide on a loaded runner: the action waited on a control that had hidden itself ("element is not visible"),
- * 2 runs in 30 on webkit-tablet at 4 workers on main 36c07f527, and the 🧱 from #4328 at 7 projects. A poll for `shown`
- * also missed a control that showed and idled out between two polls on CI's runners (1 run in 50, webkit-tablet), so a
- * MutationObserver armed BEFORE `reveal` engages it in the same microtask it shows, and the wait is for that flag.
- * Returns what `reveal` returns. Use it before any press or hover on a control the test did not mean to let idle out.
+ * 2 runs in 30 on webkit-tablet at 4 workers on main 36c07f527, and the 🧱 from #4328 at 7 projects. Returns what
+ * `reveal` returns. Use it before any press, hover or measure of a control the test did not mean to let idle out.
  * Shared by quick-scroll.spec.ts and studio-scroll-sync.spec.ts.
  */
-export async function engageWhenShown<T>(page: Page, dir: 'top' | 'bottom', reveal?: () => Promise<T>): Promise<T | undefined> {
-	await page.evaluate((d) => {
-		const w = window as unknown as { __qsEngaged?: Record<string, boolean> };
-		w.__qsEngaged = { ...w.__qsEngaged, [d]: false };
-		const tryEngage = () => {
-			const el = document.querySelector(`[data-slot=quick-scroll][data-dir=${d}]`);
-			if (el?.getAttribute('data-state') !== 'shown') return false;
-			el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-			(w.__qsEngaged as Record<string, boolean>)[d] = true;
-			return true;
-		};
-		if (tryEngage()) return;
-		const mo = new MutationObserver(() => {
-			if (tryEngage()) mo.disconnect();
-		});
-		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
-	}, dir);
+export function engageWhenShown<T>(page: Page, dir: 'top' | 'bottom', reveal?: () => Promise<T>): Promise<T | undefined> {
+	return watchShown(page, dir, true, reveal);
+}
+
+/**
+ * Wait until the control at `dir` HAS SHOWN since just before `reveal`, without touching it: the claim of a test that
+ * asks "did the reader's scroll show it?" and may then let it idle out. A poll for `data-state=shown` started after the
+ * reveal missed a control that showed and idled out (1.5 s) between two polls on a loaded runner: `Received: "hidden"`,
+ * 1 run in 50 on webkit-tablet, and quick-scroll:77 once in CI 51693489637 (4 workers, desktop). Returns what `reveal`
+ * returns.
+ */
+export function seenShown<T>(page: Page, dir: 'top' | 'bottom', reveal?: () => Promise<T>): Promise<T | undefined> {
+	return watchShown(page, dir, false, reveal);
+}
+
+/** A MutationObserver armed BEFORE `reveal` sees the show in the microtask it commits (and engages it, if asked); the
+ *  wait is for that flag, so no poll can fall between a show and its idle hide. */
+async function watchShown<T>(page: Page, dir: 'top' | 'bottom', engage: boolean, reveal?: () => Promise<T>): Promise<T | undefined> {
+	await page.evaluate(
+		({ d, engage }) => {
+			const w = window as unknown as { __qsShown?: Record<string, boolean> };
+			w.__qsShown = { ...w.__qsShown, [d]: false };
+			const see = () => {
+				const el = document.querySelector(`[data-slot=quick-scroll][data-dir=${d}]`);
+				if (el?.getAttribute('data-state') !== 'shown') return false;
+				if (engage) el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+				(w.__qsShown as Record<string, boolean>)[d] = true;
+				return true;
+			};
+			if (see()) return;
+			const mo = new MutationObserver(() => {
+				if (see()) mo.disconnect();
+			});
+			mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+		},
+		{ d: dir, engage },
+	);
 	const out = await reveal?.();
 	await expect
-		.poll(() => page.evaluate((d) => !!(window as unknown as { __qsEngaged?: Record<string, boolean> }).__qsEngaged?.[d], dir), {
+		.poll(() => page.evaluate((d) => !!(window as unknown as { __qsShown?: Record<string, boolean> }).__qsShown?.[d], dir), {
 			message: `the ${dir} control never showed`,
 		})
 		.toBe(true);
