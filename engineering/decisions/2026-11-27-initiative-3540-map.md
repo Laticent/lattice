@@ -97,7 +97,7 @@ The gate chain is A0 inventory → A1 provisional contract → A2 stop/go slice 
 cutover → G1 Engine 1.0. Desktop gates G2–G4 come after G1 and do not block it.
 
 **The source documents are missing.** The initiative names an owner-held archive
-(`Feybon_Pre_1_0_Architecture_Complete.zip`: three memoranda) as its first deliverable. No file in the
+(the owner's pre-1.0 architecture zip: three memoranda) as its first deliverable. No file in the
 repo names it or its parts (0 grep hits). Every epic cites "rev 1.1 D1–D7", "DT-01–15" or "R-ADR1–11"
 from it; until the owner hands it over, none of those references can be checked.
 

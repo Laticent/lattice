@@ -5009,7 +5009,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "no",
-  "evidence": "engineering/decisions/2026-10-07-first-npm-release.md \u00a75 supersedes it; the body targets SlideWright/lattice and an unscoped \"feybon\" package, not Laticent/@laticent",
+  "evidence": "engineering/decisions/2026-10-07-first-npm-release.md \u00a75 supersedes it; the body targets the repository's earlier owner and an unrelated unscoped npm package, not Laticent/@laticent",
   "why": "Superseded by the 2595 slices. The pasted pipeline names the wrong org for the trusted publisher and must not be followed."
  },
  {
