@@ -1,11 +1,12 @@
 ---
-status: proposed
-summary: Feybon goes multi-tenant on Cloudflare and Neon and keeps local-first and the no-account mode. Every hosted room is one Durable Object that holds the deck's Yjs document as one more replica beside the vault and Drive, after the Studio binds Live to the vault's own document. Hosted calls use the Cloudflare Realtime SFU, with TURN on 443. Neon keeps tenants, members and roles in one shared database with row-level security, and Neon Auth signs people in. Decks and assets stay out of Postgres. Peer Live stays free and gains our own relay and TURN. Published prices give about $5 a month at 10 users, $130 at 1,000 and $19,200 at 100,000. Nine phases, one PR each. Design only; nothing is built or bought.
+status: blocked
+# blocked: the owner decided on 2026-12-25 that building starts after 1.0 and the Feybon rename (§11)
+summary: Feybon goes multi-tenant on Cloudflare and Neon and keeps local-first and the no-account mode. Every hosted room is one Durable Object that holds the deck's Yjs document as one more replica beside the vault and Drive, after the Studio binds Live to the vault's own document. Hosted calls use the Cloudflare Realtime SFU, with TURN on 443. Neon keeps tenants, members and roles in one shared database with row-level security, and Neon Auth signs people in. Decks and assets stay out of Postgres. Peer Live stays free and gains our own relay and TURN. The owner answered on 2026-12-25; building waits for 1.0 and the rename. Published prices give about $5 a month at 10 users, $130 at 1,000 and $19,200 at 100,000. Nine phases, one PR each. Design only; nothing is built or bought.
 ---
 
 # Feybon multi-tenant, with a real-time server: rooms, calls and tenants on Cloudflare and Neon
 
-**Date:** 2026-12-25 · **Status:** proposed, waiting for the owner's answers (§11) · **Written by:** a worker for
+**Date:** 2026-12-25 · **Status:** decided by the owner on 2026-12-25 (§11); building starts after 1.0 and the Feybon rename · **Written by:** a worker for
 the command center (`session_01DPMMjHboqSrg81guj7AHeg`), signed `picard` · **Reviewed by:** one `checker` and one
 `fact-checker`, 2026-12-25. This version includes their fixes.
 
@@ -77,14 +78,14 @@ This note reads "WTC" as **WebRTC**. Question Q1 in §11 confirms that.
 | The TURN slot is empty: `LIVE_TURN = []` | `docs/src/components/studio/live/live-ice.ts:13` | Phase 1 fills it |
 | No server code of ours runs. The site is static on GitHub Pages | the command center's audit; `2026-12-20-1-0-readiness.md` | Every server piece here is new |
 | Cloudflare: the Laticent account (`8545f0383e6ec803f5518a048f9ae266`) is empty except `calzata-test`. An older account holds today's site DNS. Neon: one free project, `calzata` | the command center's audit, 2026-12-25 | Feybon gets new zones, Workers and a new Neon project, all created by the owner |
-| The owner holds `feybon.com`, `feybon.studio` and `feybon.org` (DNS at Squarespace today, moving to the Laticent account). `feybon.app` and `feybon.dev` are not held | the command center, 2026-12-25 | Hosts go under `feybon.com`, and user files under `feybon.org` (§6.4) |
+| The owner holds `feybon.com`, `feybon.studio` and `feybon.org` (DNS at Squarespace today, moving to the Laticent account). `feybon.app` and `feybon.dev` are not held | the command center, 2026-12-25 | The Studio, API and rooms go under `feybon.studio`; user files under `feybon.com` (§6.4) |
 
 ## 3. Rooms and document sync on Workers and Durable Objects
 
 ### 3.1 The shape
 
 ```
-browser / desktop ──wss://rooms.feybon.com/r/<tenant>/<room>──▶ Worker: Origin check, routing
+browser / desktop ──wss://rooms.feybon.studio/r/<tenant>/<room>──▶ Worker: Origin check, routing
                                                                    │ idFromName("<tenant>:<room>")
                                                                    ▼
                                                     Room DO (one per room)
@@ -100,7 +101,7 @@ browser / desktop ──wss://rooms.feybon.com/r/<tenant>/<room>──▶ Worker
 - **How the token travels.** A browser WebSocket cannot set an `Authorization` header, and a query string ends up in
   logs. So the client opens the socket and sends its JWT, or its room ticket, as the **first frame**. The DO closes any
   socket that sends anything else first, or nothing within 5 s. The Worker refuses an upgrade whose `Origin` is not
-  `https://feybon.com` or the desktop app's origin, which stops cross-site WebSocket hijacking.
+  `https://feybon.studio` or the desktop app's origin, which stops cross-site WebSocket hijacking.
 - **The DO is the host.** It runs Tavola's protocol (hello, knock, admit, deny, roster, remove, end) in server-host
   mode. Members with a role enter without knocking. A guest knocks, and a member with the editor role or higher
   admits them. The roster gate works as it does today: nothing goes to, or comes from, someone not admitted.
@@ -219,7 +220,7 @@ Peer Live keeps the mesh because it has no server, and its cap of 4 keeps the me
 |---|---|---|
 | **Solo, local-first** | the vault; no network | unchanged. No room code loads until a room or a live link opens (a lazy import, as Live does today) |
 | **Drive sync** | the member's own Drive, `drive.file` | unchanged for personal decks; a tenant policy for team decks (Q8) |
-| **Peer Live, no account** | Trystero over 5 public Nostr relays; no TURN; 4 people | **better.** A Nostr relay we run on `rooms.feybon.com` goes first in the same relay list. It needs no new Trystero strategy and no new dependency, and the CSP gains one origin. Peers announce on every relay in the list, so the public relays still work as a fallback. TURN credentials come from the Worker. Still no account, still end-to-end encrypted, still 4 people |
+| **Peer Live, no account** | Trystero over 5 public Nostr relays; no TURN; 4 people | **better.** A Nostr relay we run on `rooms.feybon.studio` goes first in the same relay list. It needs no new Trystero strategy and no new dependency, and the CSP gains one origin. Peers announce on every relay in the list, so the public relays still work as a fallback. TURN credentials come from the Worker. Still no account, still end-to-end encrypted, still 4 people |
 | **Desktop app** | the vault on disk | the same, plus sign-in through the system browser with a loopback redirect and the token in the OS keychain (the Drive note's desktop pattern, §4.1 there) |
 | **A company's own server** | not possible | the room Worker is written against a small storage interface, so it can deploy to the company's own Cloudflare account. Running it on `workerd` (Cloudflare's open-source runtime) off Cloudflare is a spike in phase 8, not a promise. The Realtime SFU exists only on Cloudflare, so a self-hosted room uses the mesh or brings its own SFU through a second media adapter |
 
@@ -307,14 +308,17 @@ knocks.
 
 | Host | Serves |
 |---|---|
-| `feybon.com` | the site and the Studio (GitHub Pages, as today, behind Cloudflare DNS) |
-| `api.feybon.com` | the Worker: sessions, tenants, invitations, TURN credentials, the Realtime proxy |
-| `rooms.feybon.com` | WebSocket upgrades to room DOs, and our Nostr relay for peer Live |
-| `files.feybon.org` | user files from R2, on a different site, so no Feybon cookie ever reaches it (§7) |
-| `feybon.studio` | redirects to `feybon.com` until the owner gives it a job |
+| `feybon.com` | the site, the docs and the playground |
+| `feybon.studio` | the Studio's home |
+| `api.feybon.studio` | the Worker: sessions, tenants, invitations, TURN credentials, the Realtime proxy |
+| `rooms.feybon.studio` | WebSocket upgrades to room DOs, and our Nostr relay for peer Live |
+| `files.feybon.com` | user files from R2. It is a different site from the Studio, so the Studio's cookies never reach it (§7). `feybon.com` must never set a cookie for all its subdomains |
+| `feybon.org` | redirects to `feybon.com` (to be confirmed at the rename's PR 2) |
 
-App, API and rooms share one site, so cookies stay first-party (the Drive note found the same need, §4.2 there). A
-Worker custom domain needs its zone on Cloudflare, so the zones move from Squarespace to the Laticent account first.
+This is the owner's mapping (2026-12-25, via the command center). The Studio, its API and its rooms share one site,
+so sign-in cookies stay first-party (the Drive note found the same need, §4.2 there). User files sit on the other
+site on purpose. A Worker custom domain needs its zone on Cloudflare, so the zones move from Squarespace to the
+Laticent account first.
 
 ### 6.5 Per-tenant limits
 
@@ -338,9 +342,9 @@ These are starting values. Q9 asks whether free tenants exist at all, and the ow
   - Every client sanitizes what it renders, as Live does today, because another member's update is untrusted:
     markup through `sanitizeSlideHtml`, every `<style>` through `sanitizeStyleText`.
   - **User files are a new sink.** An SVG or HTML file served from a Feybon host could run script with that host's
-    cookies. So files are served only from `files.feybon.org`, a different site with no cookies, and only through
+    cookies. So files are served only from `files.feybon.com`, a different site with no cookies, and only through
     URLs the Worker signs for a member and that expire after an hour, so knowing a file's path is not enough. The
-    Studio's content security policy adds `files.feybon.org` for images and media only. Responses carry
+    Studio's content security policy adds `files.feybon.com` for images and media only. Responses carry
     `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`, and only types on an allowlist are
     served inline; anything else downloads (`Content-Disposition: attachment`). This sink joins the #22 gate, with
     its justification, in the assets phase.
@@ -426,12 +430,12 @@ with no public route.
 
 | # | PR | Delivers | Proof plan: claim → surface | Owner's part |
 |---|---|---|---|---|
-| 1 | **Relay and TURN Worker** (`services/edge/`) | our Nostr relay on `rooms.feybon.com`, first in `live-relays.js`; Turnstile's origin in the CSP; `api.feybon.com/turn` mints 1-hour credentials behind Turnstile, a per-IP limit and a monthly cap | two browsers join through our relay → `browser` (local); a join needing TURN across two real networks → `person` (Live note §8.1 runbook); join median against 973 ms → `live`; no secret in the bundle → `unit` (gate); Turnstile runs in the desktop app → `macOS`, `Windows` (UNVERIFIED until a device run) | Workers Paid ($5 a month); zones moved; a TURN key; a Turnstile site; the deploy job (a CI change) |
+| 1 | **Relay and TURN Worker** (`services/edge/`) | our Nostr relay on `rooms.feybon.studio`, first in `live-relays.js`; Turnstile's origin in the CSP; `api.feybon.studio/turn` mints 1-hour credentials behind Turnstile, a per-IP limit and a monthly cap | two browsers join through our relay → `browser` (local); a join needing TURN across two real networks → `person` (Live note §8.1 runbook); join median against 973 ms → `live`; no secret in the bundle → `unit` (gate); Turnstile runs in the desktop app → `macOS`, `Windows` (UNVERIFIED until a device run) | Workers Paid ($5 a month); zones moved; a TURN key; a Turnstile site; the deploy job (a CI change) |
 | 2 | **Room adapter, relay-only DO** (`docs/src/lib/tavola/adapters/room-ws.ts`) | Tavola over one WebSocket to a DO, first-frame auth stubbed; local only | Tavola's protocol suite passes on the adapter → `unit`; two contexts edit through a local DO → `browser` | none |
 | 3 | **Tenants and sign-in** | Neon schema and RLS, Neon Auth with organizations, `verify()`, membership and grants, invites, the workspace in the Library, the privacy page | tenant A cannot read tenant B on a real Neon branch → `unit`; sign in, create a tenant, invite, accept → `browser`; desktop sign-in → `macOS`, `Windows` (UNVERIFIED until a device run) | a Neon project "feybon" on Launch, in the region Q7 picks; a production Google OAuth client |
 | 4 | **The DO is the host** | Tavola's server-host mode; the editor bound to the vault's document (§3.3); the clean fork on move; role-bound writes; revoke push; SQLite, alarms, compaction, R2 snapshots; the `y-partyserver` verdict | room, vault and Drive replicas, two members offline plus one member's second device, reconnect, no line duplicated or lost → `browser` on the fake Drive; a deleted draft is absent from the room → `unit`; a viewer's update is dropped → `unit`; a removed member's socket closes → `browser`; the DO stops billing when idle → `live` (GB-s before and after); an offline phone rejoins → `person` | an R2 bucket |
 | 5 | **Hosted calls on the Realtime SFU** | the adapter's media half; the Realtime proxy; more video tiles | 6 people with audio and 4 with video → `browser` (fake devices); a call with UDP blocked → `person`; iPhone and iPad calls → `iPhone`, `iPad` (UNVERIFIED until a device run) | a Realtime SFU app |
-| 6 | **Files, Drive policy, more colors** | team files in R2 on `files.feybon.org` with the §7 headers; the Drive policy for team decks; presence with more than 4 colors | a file uploaded twice is stored once → `unit`; an SVG with script does not run → `browser`; an unsigned or expired file URL is refused → `unit`; the new sink is in the #22 gate → `unit`; 8 editors with distinct colors → `browser` | none |
+| 6 | **Files, Drive policy, more colors** | team files in R2 on `files.feybon.com` with the §7 headers; the Drive policy for team decks; presence with more than 4 colors | a file uploaded twice is stored once → `unit`; an SVG with script does not run → `browser`; an unsigned or expired file URL is refused → `unit`; the new sink is in the #22 gate → `unit`; 8 editors with distinct colors → `browser` | none |
 | 7 | **Limits and metering** | §6.5 enforced; `usage_day`; an admin usage view; §8's assumptions replaced with measurements | a full room refuses the next editor → `unit`; an hour of editing costs what §8 says, within 2× → `live` | spend caps and alerts on both accounts |
 | 8 | **Self-host and dedicated** | the room Worker on a customer's own Cloudflare account; the `workerd` spike; a project per tenant behind the data interface | a fresh account deploys from the README alone → `person` | a customer who asks |
 | 9 | **Retire what the server replaced** | the public Nostr relays drop to fallback only, if phase 1's numbers say so | the join failure rate falls → `post-merge` (connection telemetry) | none |
@@ -454,7 +458,23 @@ Agents never create accounts, claim names or spend money. These are the owner's 
 | Create an R2 bucket | snapshots, files | free to 10 GB | 4 |
 | Set billing alerts and spend caps on both accounts | protection from a runaway bill | $0 | 7 |
 
-## 11. Questions for the owner
+## 11. The owner's answers (2026-12-25)
+
+The command center put the questions to the owner in one dialog (command center event
+`0413acad-a741-4e53-9d73-3bbc7a4b0fe4`, checked at the source by this session). The answers, verbatim:
+
+| Question | The owner's answer | What it settles |
+|---|---|---|
+| Q2: may a hosted room's server read the deck? | "Readable, encrypted at rest (Recommended)" | §3.4 and §7 stand as written |
+| Q4: add our own relay to peer Live? | "Add our relay (Recommended)" | §5 stands: our relay and TURN, behind Turnstile and a 200 GB monthly cap |
+| Q9: free tenants? | "Free with small limits (Recommended)" | §6.5's free column, plus a $100 a month spend alert |
+| Q10: when does building start? | "After 1.0 and the rename" | No build session until 1.0 and the Feybon rename are done |
+
+- **Q1** was not asked separately. The note keeps "WebRTC" as the reading of "WTC", and the owner can correct it.
+- **Q3, Q5, Q6, Q7 and Q8** stand as the defaults below; the owner did not object.
+- **Q7's hosts changed** to the owner's domain mapping (§6.4): user files moved from `feybon.org` to `files.feybon.com`.
+
+### 11.1 The questions as asked
 
 **Earlier calls this touches.** On 2026-10-06 the owner ruled "No server, no account, no cost, nothing stored by us"
 for Live (Live note §10). On 2026-12-11 the owner asked for no new infrastructure for Drive auth (Drive note §4.4).
@@ -472,8 +492,8 @@ Q8 keep the earlier rulings wherever the owner wants them kept.
   is today.
 - **Q9.** Money: (a) **free tenants exist, with the §6.5 limits, and the Cloudflare account has a $100 a month spend
   alert until paid plans exist** (recommended). (b) Paid tenants only: no free cost, but no free trial either.
-- **Q10.** The plan gate: (a) **go: phases 1 and 2 start now, two sessions, and the owner does phase 1's §10 steps**
-  (recommended). (b) Wait until after 1.0 and the Feybon rename.
+- **Q10.** The plan gate: (a) go: phases 1 and 2 start now, two sessions, and the owner does phase 1's §10 steps
+  (recommended). (b) **Wait until after 1.0 and the Feybon rename (the owner's pick).**
 
 **Defaults unless the owner objects:**
 
@@ -483,7 +503,7 @@ Q8 keep the earlier rulings wherever the owner wants them kept.
   project per tenant from the start, as Neon advises: the strongest isolation, but a migration and a connection
   string per tenant.
 - **Q6.** Neon Auth for sign-in (§6.3). The other choice: WorkOS, with SSO now and a second vendor.
-- **Q7.** Hosts under `feybon.com` on the Laticent Cloudflare account, and data in the US (a Neon AWS US region; DOs
+- **Q7.** Hosts as §6.4 maps them (the Studio, API and rooms under `feybon.studio`; files under `feybon.com`) on the Laticent Cloudflare account, and data in the US (a Neon AWS US region; DOs
   where Cloudflare places them). The other choice: EU residency (a Neon EU region and DOs pinned to the EU
   jurisdiction), which costs the same and adds latency for US members.
 - **Q8.** Team decks are not mirrored to members' personal Drives unless a tenant admin allows it. Personal decks
