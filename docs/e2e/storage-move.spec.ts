@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import { expect } from '@playwright/test';
-import { MOVED_KEY, moveSavedData, NEW_NAME, OLD_NAME, PENDING_KEY } from '../src/lib/storage-move.js';
-import { waitForStudioPaint } from './studio-fixture';
-import { newDeck, openVaultStudio, storedDecks, test } from './vault-profile';
+import JSZip from 'jszip';
+import { fixVersionKey, MOVED_KEY, moveSavedData, NEW_NAME, OLD_NAME, PENDING_KEY, RENAME_PASS_KEY } from '../src/lib/storage-move.js';
+import { gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { deckEditorText, edit, newDeck, openVaultStudio, saved, showEditor, storedDecks, test } from './vault-profile';
 
 // The one-time move of the owner's saved data to the new names (#4223, question 7; plan §5, "S2 saved data").
 // The test seeds data under the old names in every store the Studio keeps (localStorage, sessionStorage,
@@ -189,6 +191,37 @@ async function tryAgain(page: import('@playwright/test').Page): Promise<void> {
 
 /** Every key, database, cache and file still under an old name. */
 const oldNames = (d: Dump) => [...Object.keys(d.local), ...Object.keys(d.dbs), ...Object.keys(d.caches), ...Object.keys(d.opfs)].filter((k) => new RegExp(OLD, 'i').test(k));
+
+/** A deck whose front matter carries the version under the old key, saved where its tab keeps decks. Returns its id and text. */
+async function oldKeyDeck(page: import('@playwright/test').Page, title: string, line: string): Promise<{ id: string; text: string }> {
+	const id = await newDeck(page, title, '- revenue up 12%');
+	const t = (await deckEditorText(page)) ?? '';
+	// Into the deck's own front matter when it has one, else a new block at the top.
+	if (t.startsWith('---\n')) await edit(page, { before: `${t.split('\n')[1]}\n`, insert: `${line}\n` });
+	else await edit(page, { before: t.split('\n')[0], insert: `---\n${line}\n---\n\n` });
+	await saved(page);
+	const text = (await deckEditorText(page)) ?? '';
+	expect(text).toMatch(new RegExp(`^${line}$`, 'm'));
+	return { id, text };
+}
+const sha = (t: string) => createHash('sha256').update(t).digest('hex');
+
+/** A project file as the last build before the rename wrote it (lib/core/reopenable.js on main, the zip builder before the rename). */
+async function oldProjectBytes(): Promise<number[]> {
+	const zip = new JSZip();
+	zip.file('deck.md', '---\nlfm: 1.0\n---\n# Q3 board update\n');
+	zip.file('manifest.json', `${JSON.stringify({ format: OLD, version: 1, title: 'Q3 board update', engine: OLD, generatedAt: 1767225600000, comments: [] }, null, 2)}\n`);
+	return [...(await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }))];
+}
+
+/** The Studio's data turned back into the old names (test 1's seed), with the rename pass's marker cleared first. */
+async function reverseMove(page: import('@playwright/test').Page): Promise<void> {
+	await page.goto('/robots.txt');
+	await page.evaluate((keys) => {
+		for (const k of keys) localStorage.removeItem(k);
+	}, [MOVED_KEY, PENDING_KEY, RENAME_PASS_KEY]);
+	await page.evaluate(`(${moveSavedData})(window, ${JSON.stringify(REVERSE)})`);
+}
 
 /** The suite, run once per engine on that engine's one project (the move does not depend on the viewport). */
 const suite = (project: string) => () => {
@@ -425,6 +458,93 @@ const suite = (project: string) => () => {
 		await page.goto('/getting-started/');
 		await expect(page.locator('main')).toBeVisible();
 		await holder.close();
+	});
+
+	test('decks in the vault get the new version key through their own history, an open editor shows it, and an old Library file opens again', async ({ profile }) => {
+		const page = await profile.newPage();
+		await openVaultStudio(page);
+		const a = await oldKeyDeck(page, 'Default version', 'lfm: 1.0');
+		const b = await oldKeyDeck(page, 'Pinned version', 'lfm: 2.0');
+		await reverseMove(page);
+		// A project file the Library kept before the rename, in the Library's database under its old name.
+		await page.evaluate(
+			async ({ db, name, bytes }) => {
+				const d = await new Promise<IDBDatabase>((res, rej) => {
+					const r = indexedDB.open(db, 3);
+					r.onupgradeneeded = () => {
+						if (!r.result.objectStoreNames.contains('assets')) r.result.createObjectStore('assets', { keyPath: 'id' }).createIndex('kind', 'kind', { unique: false });
+						if (!r.result.objectStoreNames.contains('assetHistory')) r.result.createObjectStore('assetHistory', { keyPath: 'id' }).createIndex('assetId', 'assetId', { unique: false });
+					};
+					r.onsuccess = () => res(r.result);
+					r.onerror = () => rej(r.error);
+				});
+				const deck = new Blob([new Uint8Array(bytes)], { type: 'application/zip' });
+				const t = d.transaction('assets', 'readwrite');
+				t.objectStore('assets').put({ id: 'r_old', kind: 'refdoc', name, docKind: 'text', text: 'Q3 board update', bytes: deck.size, addedAt: 5, deck });
+				await new Promise((res, rej) => {
+					t.oncomplete = res;
+					t.onerror = () => rej(t.error);
+				});
+				d.close();
+			},
+			{ db: `${OLD}-workbench`, name: `q3.${OLD}`, bytes: await oldProjectBytes() },
+		);
+		const want = { a: fixVersionKey(a.text), b: fixVersionKey(b.text) };
+		// The fixture is the old shape: the default line goes, the other is renamed.
+		expect(want.a).not.toMatch(/^lfm:/m);
+		expect(want.b).toMatch(/^ffm: 2\.0$/m);
+
+		await page.goto('/studio/');
+		await waitForStudioPaint(page);
+		// Each vault deck's file is its fixed text, saved by the deck engine (a new hash in the vault's index).
+		await expect.poll(() => storedDecks(page), { timeout: 30_000 }).toMatchObject({ [`Decks/${a.id}.md`]: sha(want.a), [`Decks/${b.id}.md`]: sha(want.b) });
+		// The open deck's editor took the change as another tab's would: it shows the fixed text, with nothing typed.
+		await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toBe(want.b);
+		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), RENAME_PASS_KEY)).toBe('1');
+
+		// The Library converts its old file when it opens: the new name, and a manifest and deck the reader accepts.
+		const docked = page.getByRole('button', { name: 'Open Library' });
+		await ((await docked.count()) ? docked : page.getByRole('button', { name: 'Library', exact: true })).click();
+		const row = () =>
+			page.evaluate(
+				(db) =>
+					new Promise<{ name: string; bytes: number[] } | null>((res) => {
+						const r = indexedDB.open(db);
+						r.onsuccess = () => {
+							const g = r.result.transaction('assets').objectStore('assets').get('r_old');
+							g.onsuccess = async () => {
+								const v = g.result;
+								r.result.close();
+								res(v ? { name: v.name, bytes: [...new Uint8Array(await (v.deck as Blob).arrayBuffer())] } : null);
+							};
+						};
+					}),
+				`${NEW}-workbench`,
+			);
+		await expect.poll(async () => (await row())?.name, { timeout: 30_000 }).toBe(`q3.${NEW}`);
+		const zip = await JSZip.loadAsync(new Uint8Array((await row())?.bytes ?? []));
+		expect(JSON.parse(await zip.file('manifest.json')!.async('string'))).toMatchObject({ format: NEW, engine: NEW, title: 'Q3 board update' });
+		expect(await zip.file('deck.md')!.async('string')).toBe('---\n---\n# Q3 board update\n');
+	});
+
+	test('decks kept in localStorage get the new version key in the head move, before the app runs', async ({ profile }) => {
+		const page = await profile.newPage();
+		// The shipped fixture's default for a spec: decks in localStorage (`feybon-deck-storage: local`).
+		await gotoStudio(page);
+		await showEditor(page);
+		const a = await oldKeyDeck(page, 'Default version', 'lfm: 1.0');
+		const b = await oldKeyDeck(page, 'Pinned version', 'lfm: 2.0');
+		const src = (id: string) => page.evaluate((k) => localStorage.getItem(k), `${NEW}-studio-src-${id}`);
+		expect(JSON.parse((await src(a.id)) ?? 'null')).toBe(a.text);
+		await reverseMove(page);
+		// The head move runs on any page: the deck keys are fixed before a Studio is ever loaded.
+		await page.goto('/getting-started/');
+		await settled(page);
+		expect(JSON.parse((await src(a.id)) ?? 'null')).toBe(fixVersionKey(a.text));
+		expect(JSON.parse((await src(b.id)) ?? 'null')).toBe(fixVersionKey(b.text));
+		await page.goto('/studio/');
+		await waitForStudioPaint(page);
+		await expect.poll(() => deckEditorText(page)).toBe(fixVersionKey(b.text));
 	});
 };
 
