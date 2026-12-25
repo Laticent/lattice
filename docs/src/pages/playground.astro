@@ -430,9 +430,9 @@ const pgData = {
 					var shown = false;
 					try {
 						var win = frame.contentWindow;
-						var lat = frame.contentDocument && frame.contentDocument.querySelector('.feybon');
-						shown = !!(lat && frame.contentDocument.documentElement.hasAttribute('data-pg-bake') && win.getComputedStyle(lat).visibility === 'visible');
-						var first = shown && lat.querySelector(':scope > section');
+						var deckEl = frame.contentDocument && frame.contentDocument.querySelector('.feybon');
+						shown = !!(deckEl && frame.contentDocument.documentElement.hasAttribute('data-pg-bake') && win.getComputedStyle(deckEl).visibility === 'visible');
+						var first = shown && deckEl.querySelector(':scope > section');
 						if (first) {
 							var fr = first.getBoundingClientRect();
 							var spare = Math.max(0, (win.innerHeight - fr.height) / 2);
