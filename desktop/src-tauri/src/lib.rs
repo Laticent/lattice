@@ -6,6 +6,7 @@
 //! half of every seam lives in `docs/src/lib/platform.js`; keep the two in step.
 //! Why the split is drawn here: engineering/decisions/2026-09-24-feybon-studio-desktop.md.
 
+mod name_move;
 #[cfg(feature = "selftest")]
 mod selftest;
 mod vault;

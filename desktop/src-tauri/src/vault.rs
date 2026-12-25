@@ -362,17 +362,20 @@ pub async fn vault_open(app: tauri::AppHandle, state: tauri::State<'_, VaultStat
             if !dir.is_dir() {
                 return Err(format!("vault: {} is not a folder (is its drive connected?)", dir.display()));
             }
+            crate::name_move::move_once(None, &dir, &data_dir(&app)?);
             dir
         }
         // A Linux desktop without XDG user folders names no Documents folder: `~/Documents`, as the
         // file managers create it.
         _ => {
-            let dir = app
+            let documents = app
                 .path()
                 .document_dir()
                 .or_else(|_| app.path().home_dir().map(|h| h.join("Documents")))
-                .map_err(|e| e.to_string())?
-                .join(FOLDER_NAME);
+                .map_err(|e| e.to_string())?;
+            let dir = documents.join(FOLDER_NAME);
+            // Before the folder is created: the move needs to see that it does not exist yet.
+            crate::name_move::move_once(Some(&documents), &dir, &data_dir(&app)?);
             fs::create_dir_all(dir.join("Decks")).map_err(|e| format!("vault: could not create {}: {e}", dir.display()))?;
             dir
         }
