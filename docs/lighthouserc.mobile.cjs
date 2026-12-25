@@ -17,7 +17,7 @@
 // the url list, run count, and the mobile profile (Moto-G4-class CPU 4×,
 // Slow-4G). Edit the tolerances/metrics in scripts/perf-regression.mjs.
 //
-// URLs mirror lighthouserc.cjs: ROOT-based ('/…', the /feybon base was retired
+// URLs mirror lighthouserc.cjs: ROOT-based ('/…', the old project-page base was retired
 // 2026-06-28) and including the interactive app surface (studio), which stresses
 // the mobile profile hardest. The two OTHER app surfaces this list used to carry,
 // `/drawing-board/` and `/workbench/`, were dropped 2026-09-05 — both were REMOVED

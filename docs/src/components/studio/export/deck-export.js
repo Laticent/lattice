@@ -1944,7 +1944,7 @@ function pdfPageGeom(boxW, boxH) {
 function pdfProps(name, meta, slideCount) {
 	const { eng, summary, keywords } = provenance(meta, slideCount);
 	// The author is the deck's `author:` or nobody, as in the CLI's PDF: the program is the file's Creator, not its author.
-	// (It wrote "Feybon Studio" here before the deck could name one.)
+	// (It wrote its own app name here before the deck could name one.)
 	return { title: (name || 'deck').trim(), subject: summary, author: meta?.author || '', keywords, creator: `Feybon · ${eng}` };
 }
 

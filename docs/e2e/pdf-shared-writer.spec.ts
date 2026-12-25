@@ -51,7 +51,7 @@ test('Share → PDF writes real, tagged text and vector charts over one photo pe
 	expect(doc.getPageCount()).toBe(4);
 	// Made by the shared writer, not a photo lane that stepped in after a silent failure.
 	expect(doc.getProducer()).toContain('pdf-compose');
-	// A deck with no `author:` names nobody (the Studio wrote "Feybon Studio" here before the deck could name one).
+	// A deck with no `author:` names nobody (the Studio wrote its own app name here before the deck could name one).
 	expect(doc.getAuthor()).toBeUndefined();
 	// Tagged, as Chrome's printed PDF is.
 	expect(doc.catalog.lookup(PDFName.of('MarkInfo'), PDFDict).get(PDFName.of('Marked'))?.toString()).toBe('true');

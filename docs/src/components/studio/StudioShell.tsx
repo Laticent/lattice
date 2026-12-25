@@ -8916,9 +8916,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *
 	 * They were a single button, so the only way to reach the marketing site from the Studio
 	 * was the browser's back button, and clicking the thing every other page on this site
-	 * treats as a home link opened a menu instead. Owner, 2026-09-05: *"we need to separate
-	 * the logo and the word feybon with the drop down with deck, fabricate. touching or
-	 * clicking the logo should take you to the home page."*
+	 * treats as a home link opened a menu instead. The owner asked, 2026-09-05, to separate
+	 * the logo from the wordmark and its deck drop-down, and for a touch or click on the logo
+	 * to go to the home page.
 	 *
 	 * The mark is a real `<a href>`, not a button with an `onClick`: middle-click, ⌘-click and
 	 * "copy link address" all work, and it matches `SiteHeader.astro`'s `sh-brand` — same

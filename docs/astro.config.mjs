@@ -71,9 +71,9 @@ function chunkGraphPlugin() {
 
 // Production home: https://lattice.style — a GitHub Pages site on a CUSTOM
 // DOMAIN, so it serves at the ROOT (base '/'), not under the old project-page
-// /feybon/ path. Cloudflare Pages PR previews serve at the root of their
+// path. Cloudflare Pages PR previews serve at the root of their
 // *.pages.dev host too. So the base is '/' in EVERY environment now — the
-// /feybon project-page base is retired (laticent.github.io/lattice/ 301-
+// old project-page base is retired (laticent.github.io/lattice/ 301-
 // redirects to the custom domain once it's attached in repo Settings → Pages).
 //
 // `site` is the canonical origin used for sitemap / og:url / absolute links.
