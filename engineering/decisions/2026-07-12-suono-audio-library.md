@@ -95,7 +95,7 @@ So the intended stack is:
      ▲  onItemStart({ onsetMs, durationMs })  +  clockMs()   ← the seam this doc formalizes
   Suono    (plays the bytes, owns the clock, schedules the sequence)
      ▲  produce(item) → bytes
-  Feybon  (the rung ladder: which model/voice, OpenRouter/Kokoro, the prefs)  ← stays app-side
+  Feybon   (the rung ladder: which model/voice, OpenRouter/Kokoro, the prefs)  ← stays app-side
 ```
 
 ## 3. Scope — what Suono is, and is deliberately NOT

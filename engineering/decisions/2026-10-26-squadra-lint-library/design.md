@@ -634,7 +634,7 @@ off a shared file, the problem that moved Feybon's changelog to `changelog.d/`. 
   "version": "1.0.0",
   "kind": "authoring",                  // authoring | gate: a gate ruleset's rules default to waiver-only (§9)
   "summary": "Deck-authoring footguns for Feybon decks.",
-  "languages": ["feybon-deck"],        // ids the host must supply
+  "languages": ["feybon-deck"],         // ids the host must supply
   "rules": ["*.rule.json", "*.rule.js"],
   "vocab": ["components", "modifiers", "corners", "capacity"],
   "defaults": {

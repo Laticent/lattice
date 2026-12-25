@@ -254,7 +254,7 @@ Article view is a real prose projection.
   views · transport (present-transport kernel) · no-JS floor · notes
   captions (LTT) · print sheet · deep links · a11y chrome · extension API
 
-Feybon adapter      rendered deck  →  slide document + extensions
+Feybon adapter       rendered deck  →  slide document + extensions
   Guide · Anima · collage lightbox · code copy · delivery / pace / motion
   registers · prose projection (Article) · feybon envelope
 ```

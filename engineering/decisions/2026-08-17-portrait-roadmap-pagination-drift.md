@@ -66,7 +66,7 @@ PDFs, whitespace normalized, footer page numbers stripped, duplicates *kept*
 Those 18 are exactly **3 × 6 lines of per-slide chrome**, one set per dropped page:
 
 ```
-FEYBON · ROADMAP PORTRAIT              (running header)
+FEYBON · ROADMAP PORTRAIT               (running header)
 H1 2026 → H2 2026                       (eyebrow, top of the slide)
 Auto-horizons · four quarters stacked   (the deck's _footer:)
 Platform roadmap by                     (h2 fragment — the heading wraps)
