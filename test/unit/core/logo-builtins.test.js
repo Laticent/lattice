@@ -22,7 +22,7 @@ describe('logo built-ins', () => {
   });
 
   it('is forgiving about how the name is typed', () => {
-    for (const written of ['feybon', 'Feybon', '  FEYBON  ', 'Feybon']) {
+    for (const written of ['feybon', 'Feybon', '  FEYBON  ', 'FeYbOn']) {
       assert.ok(resolveLogoRef(written).startsWith('data:'), `${JSON.stringify(written)} should resolve`);
     }
   });

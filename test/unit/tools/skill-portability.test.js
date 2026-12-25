@@ -83,7 +83,7 @@ test('a verb row is found by its command, whatever the file or flags', () => {
   assert.deepEqual(rows('`feybon layouts docs plugin/mermaid`'), ['feybon layouts docs plugin/<name>']);
   assert.deepEqual(rows('`feybon layouts docs cards-grid` or `feybon layouts --charts`'), ['feybon layouts', 'feybon layouts docs <layout>']);
   assert.deepEqual(rows('`feybon q3.md out/q3.png`'), ['feybon deck.md deck.png']);
-  assert.deepEqual(rows('the feybon of ideas'), []);
+  assert.deepEqual(rows('what feybon is for'), []);
   // Every deck skill that tells the reader to lint gets the check row in the Studio.
   for (const f of deck) {
     const studio = surface.forSurface(fs.readFileSync(path.join(SKILLS, f), 'utf8'), verbs, 'studio', f);
