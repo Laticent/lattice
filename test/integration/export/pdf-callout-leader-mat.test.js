@@ -27,7 +27,7 @@ fs.copyFileSync(path.join(ROOT, 'examples', 'media', 'studio-craft.png'), path.j
 const slide = (callout) =>
   ['<!-- @meta{image, class=gallery} -->', '', '## The Studio', '', '![The Feybon Studio](studio.png)', '', callout ? `\`${callout}\`` : '', ''].join('\n');
 // A control on the picture's top edge: its leader leaves up through the mat and runs round to the lane.
-const WITH = ['---', 'palette: indaco', '---', '', slide('@callout{[{Present, x=79-87, y=0.3-5.7}], mark=box}')].join('\n');
+const WITH = ['---', 'palette: indaco', '---', '', slide('@callout{[{Present, x=82-90, y=0.3-5.7}], mark=box}')].join('\n');
 const WITHOUT = ['---', 'palette: indaco', '---', '', slide(null)].join('\n');
 const PROBE = ['---', 'palette: indaco', '---', '', '## Probe', '',
   '<div style="position:relative;height:130px">',

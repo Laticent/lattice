@@ -23,7 +23,7 @@ A screenshot, a view or a face carries more than one thing worth naming. `@callo
 
 ![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{Compose or Source, x=10.3, y=8.4}, {Present, x=82.9, y=3}, {The live preview, x=49.4-98.6, y=29-73, detail="Every keystroke redraws the slide."}]}`
+`@callout{[{Compose or Source, x=10.3, y=8.4}, {Present, x=85.9, y=3}, {The live preview, x=49.4-98.6, y=29-73, detail="Every keystroke redraws the slide."}]}`
 
 ---
 
