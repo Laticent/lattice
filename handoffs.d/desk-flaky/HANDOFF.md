@@ -111,6 +111,8 @@ Witness claims unchanged: lens-export:98, compose-layout-button:85 gecko, studio
 Closed, no fix: Present/preview e2e timeouts under CPU load (bakeoff report). Measured on main a8892286 by session_01DPMMjJazVnEciNptWpgdwC: CI shape 93/93; #34's load (4 workers x5, load average 16.6) 155/155, worst 67% of 60 s; nightly worst 29%; only the bakeoff's 6 workers + 4 burners (load average 28.7 on 4 cores) fails, 7 tests. Traces: budget out under 7x oversubscription, nothing stalled. Re-open only on a nightly red or a red at #34's load.
 Witness: quick-scroll:665 [webkit-tablet] 1 in 80 (51693489637), 0 in 400+ since; recorder probe on fix/quick-scroll-tall-last-slide (keep). Witness: quick-scroll webkit-phone setup stall (51650794152, 3 workers at once).
 
+12-25 23:15Z. typed-text-invariant:216 (#4534 smoke red): a main defect in deck-shelf-io.ts, where an older cross-tab read lands last and the newer one is discarded. Not rename-caused, no data loss by code reading. Fix: session_01DPMMjHZoXuK8uJJ6tq4mQe. Nightly 12-25 (51780046921, ac4e209) reds: read-article-beacons:172/173 (3 projects), studio-saved-slide:34 webkit-tablet, add-slide-gallery:8 desktop. All three: session_01DPMMjFcE6LGbpFhgkPqTmk. Budget 12-25: 3 of 4.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -137,6 +139,8 @@ Witness: quick-scroll:665 [webkit-tablet] 1 in 80 (51693489637), 0 in 400+ since
 - 2026-12-22, command-center event 3f1d6511-691e-4f65-bf67-5a4061437d58: "Start a fix session now" (undo-switch-race).
 - 2026-12-23, command-center event 964be644: keep working past 90%; the final gate is 97%. Relayed to every live started session.
 - 2026-12-23, command-center event 7bc08fae: "Add image list too" (deck-chip session).
+- 2026-12-25, command-center event 2f9562dd-421c-4c38-9768-a780d2164be1: the owner chose not to block #4534 (Feybon rename) on typed-text-invariant:216. The rename card lists it as a known existing bug; fix/shelf-stale-read (session_01DPMMjHZoXuK8uJJ6tq4mQe) comes for a merge word after the rename.
+- 2026-12-24, command-center event f2f079c0-ec55-4682-b0e7-9d6bc23a6abf: "freeze merges. Anything critical can go in though with the understanding of what if any renames it needs to do."
 
 ## Open questions
 None of the desk's own.
