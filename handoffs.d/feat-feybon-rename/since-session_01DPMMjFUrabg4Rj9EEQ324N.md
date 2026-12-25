@@ -16,5 +16,5 @@ the handoff without editing session A's HANDOFF.md (`engineering/decisions/2026-
   findings are fixed; the stale base-path lines and the worktree folder names predate the rename.
 - **Sent to session A:** fixes outside S4's files (concept components, the `feybon` texture id,
   story.md, design/logo/README.md, README and changeset npm wording).
-- **Open:** the owner's call on the LFM, LTT and LPM acronyms (sent to the desk). When S1 renames
-  the texture id, `design/skills/finish.md:54,138` follow it.
+- **Texture:** `design/skills/finish.md` names loom's texture `weave`, the id S1 settled.
+- **Open:** the owner's call on the LFM, LTT and LPM acronyms (sent to the desk).
