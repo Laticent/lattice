@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  A chart is a grid. Every chart is decomposed into pieces (plot, axes, anchored labels, key, notes),
+  A chart is a Feybon. Every chart is decomposed into pieces (plot, axes, anchored labels, key, notes),
   each piece declares its minimum size, how it grows and its fallback forms, and one shared kernel places
   them in the chart box in page pixels, so text never scales and fixing one piece cannot break another.
   When content exceeds a page it gives way in one order for all 28 kinds. Owner decisions recorded in section 7.
@@ -12,7 +12,7 @@ companion:
   - 2026-11-03-responsive-tables.md
 ---
 
-# A chart is a grid: Frame, Cell and Tile inside the chart box
+# A chart is a Feybon: Frame, Cell and Tile inside the chart box
 
 **2026-11-10.** Status: proposed (design before code). Owner's ask: stop tweaking one part of a chart only to
 break another. Decompose every chart into pieces, place them with one shared kernel, and size each piece by
