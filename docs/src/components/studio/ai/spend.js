@@ -6,9 +6,10 @@
 // per-Feybon spend tally, the budget gauge, and the two tier helpers. The DOM panel
 // (`createModelSettings`) stayed behind on the frozen surface and dies with it.
 //
-// The storage KEYS keep their `feybon-db-*` names deliberately — they are user data
+// The storage KEYS keep their Drawing Board `-db-` names deliberately — they are user data
 // (§3, "storage names are user data, not code"); renaming them would orphan a real
-// user's budget, spend history, and standing instructions.
+// user's budget, spend history, and standing instructions. The product rename moved
+// them to the new name once, with the rest of the owner's saved data.
 
 // OpenRouter Converse controls (written by the settings UI, READ by the chat).
 // Module-scope so `chatComplete` can import the readers and feed them into the

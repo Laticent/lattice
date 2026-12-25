@@ -1,7 +1,7 @@
 // Copy the generated plain-Markdown layout reference into the site's
-// public/ dir so it ships as a static download at /feybon/layouts.md.
+// public/ dir so it ships as a static download at /layouts.md.
 // (The browsable, themable edition is the Astro component pages under
-// /feybon/components/ — built from the manifests at site-build time, not
+// /components/ — built from the manifests at site-build time, not
 // staged here.) The .md is generated from the manifests by
 // tools/build-docs-portal.js and committed under dist/docs/; this just
 // stages it for the Astro build.

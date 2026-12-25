@@ -91,7 +91,7 @@ test('@crosswidth scrolling after the Explode slider brings the walkthrough grap
 	await page.mouse.wheel(0, 120);
 	await page.evaluate(() => scrollTo(0, 0));
 	await expect.poll(graphOpacity).toBe(1);
-	await expect(cw.locator('[data-cap]')).toContainText('the concept feybon');
+	await expect(cw.locator('[data-cap]')).toContainText('the concept map');
 });
 
 test.describe('on a touch screen', () => {
@@ -236,7 +236,7 @@ test('@crosswidth @gecko @webkit-phone the walkthrough hero opens on the graph, 
 	// Act 1 is on the page: the slide is hidden, the graph's eight cards are drawn, and the caption names Act 1.
 	expect(before.slide).toBe('0');
 	expect(Object.keys(before.nodes).sort()).toEqual(['Bucket', 'Cell', 'Content', 'Frame', 'Layout', 'Purpose', 'Theme', 'Tile']);
-	expect(before.caption).toMatch(/^Scroll — the concept feybon, a 3D map/i);
+	expect(before.caption).toMatch(/^Scroll — the concept map, a 3D map/i);
 
 	// and it is the pose the script's first frame draws, so nothing jumps when it runs. The clock is paused so the
 	// idle turn (driven by requestAnimationFrame) does not move the cards before they are read.

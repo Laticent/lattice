@@ -710,7 +710,7 @@ export const FINISH_SYSTEM = [
 	`  "mark":    { "type": "${vocab(MARK_TYPES)}", "placement": "${vocab(PLACEMENTS)}" },`,
 	`  "edge":    { "type": "${vocab(EDGE_TYPES)}", "intensity": <3-20> }`,
 	'}',
-	'HAVE A POINT OF VIEW: the best finishes carry a SIGNATURE layer — a mesh wash, a pinstripe or feybon texture, a keyline frame — that gives them an identity beyond "a gradient wash of the accent the theme already paints". Reach for one when the brief has a character ("tailored", "woven", "museum", "blueprint"); otherwise a plain wash + a faint texture is the quiet default.',
+	'HAVE A POINT OF VIEW: the best finishes carry a SIGNATURE layer — a mesh wash, a pinstripe or woven-grid (`feybon`) texture, a keyline frame — that gives them an identity beyond "a gradient wash of the accent the theme already paints". Reach for one when the brief has a character ("tailored", "woven", "museum", "blueprint"); otherwise a plain wash + a faint texture is the quiet default.',
 	'Keep it RESTRAINED: low intensities (accent alpha stays low so text-on-background contrast survives with no scrim). A finish is atmosphere, not decoration. Leave a layer "none" when it is not needed — most good finishes use ONE or TWO layers, rarely all four.',
 	'Leave "mark" as "none" unless the brief explicitly asks for an emblem/monogram/numeral — a deck-wide placed mark reads as clutter.',
 	'These SHIPPED finishes read well — use them as your bar for taste and combination (do not just copy one; compose to the brief):',

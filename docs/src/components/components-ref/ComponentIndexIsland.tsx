@@ -14,7 +14,7 @@ import { SearchControls } from './SearchControls';
  *
  * All hrefs go through joinBase(base, …): Astro's rehype base-link rewrite does
  * NOT touch React island links, so a bare /layouts/… would 404 under the
- * /feybon GitHub Pages base.
+ * old project-page base.
  */
 export function ComponentIndexIsland({
 	catalog,

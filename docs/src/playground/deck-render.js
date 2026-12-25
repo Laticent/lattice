@@ -355,9 +355,9 @@ export function mountAround(frame, state, index) {
 	const mount = windowRange(index, index, n, MOUNT_OVERSCAN);
 	if (!mount) return false;
 	// Keep what is mounted now as well: the scroll that follows passes through it.
-	const lat = frame?.contentDocument?.querySelector('.feybon');
-	const cur = lat?.querySelectorAll(SLIDE_SELECTOR);
-	const now = cur ? mountedRange(cur, lat) : null;
+	const fey = frame?.contentDocument?.querySelector('.feybon');
+	const cur = fey?.querySelectorAll(SLIDE_SELECTOR);
+	const now = cur ? mountedRange(cur, fey) : null;
 	const keepLo = now && now.hi >= now.lo ? Math.min(now.lo, mount.lo) : mount.lo;
 	const keepHi = now && now.hi >= now.lo ? Math.max(now.hi, mount.hi) : mount.hi;
 	// PIN the target while the scroll to it travels. A smooth scroll's first frames are still

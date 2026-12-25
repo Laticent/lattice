@@ -8,17 +8,17 @@ and deployed to GitHub Pages at <https://lattice.style/>, its custom domain.
 ```sh
 cd docs
 npm install
-npm run dev      # http://localhost:4321/feybon/
+npm run dev      # http://localhost:4321/
 ```
 
 ## Structure
 
 - `src/content/docs/` — the pages (intro, getting started, guides, reference).
 - `src/styles/feybon.css` — Feybon branding (indaco accent, the engine's fonts).
-- `astro.config.mjs` — `site` + `base` (`/feybon`), sidebar, theme.
+- `astro.config.mjs` — `site` + `base` (`/`), sidebar, theme.
 - `scripts/sync-portal.mjs` — copies the generated plain-Markdown
   layout reference (`../dist/docs/layouts.md`) into `public/` before
-  each build, so it ships as a static download at `/feybon/layouts.md`.
+  each build, so it ships as a static download at `/layouts.md`.
   It is generated from the layout manifests by
   `tools/build-docs-portal.js` in the repo root.
 - `src/pages/layouts/` — the browsable layout reference: an index

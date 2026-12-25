@@ -107,10 +107,10 @@ function sampler(durationMs: number) {
 	// Element-owned text only — the honest unit (engineering/jank.md). A wrapper's
 	// box spans its children whatever the metrics do, so it cannot see a re-solve.
 	const signature = () => {
-		const lat = document.querySelector('.feybon');
-		if (!lat) return null;
+		const fey = document.querySelector('.feybon');
+		if (!fey) return null;
 		const out: number[][] = [];
-		const walk = document.createTreeWalker(lat, NodeFilter.SHOW_TEXT);
+		const walk = document.createTreeWalker(fey, NodeFilter.SHOW_TEXT);
 		let n = walk.nextNode();
 		while (n) {
 			if (n.nodeValue?.trim()) {
@@ -129,8 +129,8 @@ function sampler(durationMs: number) {
 	let last: string | null = null;
 	const tick = () => {
 		announce();
-		const lat = document.querySelector('.feybon');
-		if (lat && getComputedStyle(lat).visibility === 'visible') {
+		const fey = document.querySelector('.feybon');
+		if (fey && getComputedStyle(fey).visibility === 'visible') {
 			const sig = signature();
 			if (sig && sig !== last) {
 				last = sig;
