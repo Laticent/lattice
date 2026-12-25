@@ -365,3 +365,25 @@ test('the routes ledger, its redirects and their changelog line keep the publish
     for (const [rel, text] of Object.entries(files)) assert.equal(read(dir, rel), text, `${a.id}: ${rel}`);
   }
 });
+
+test('the one-time saved-data moves keep the old deck key and folder name they convert, and the same text elsewhere renames', async () => {
+  const { apply, map } = await load();
+  const key = ACRONYMS[0].word.toLowerCase();
+  const deck = `'---\\n${key}: 1.0\\n---\\n# Q3\\n'; /^${key}([ \\t]*:)/; // the \`${key}:\` key becomes \`ffm:\`\n`;
+  const moves = [
+    'docs/src/lib/storage-move.js',
+    'docs/src/components/studio/rename-move.ts',
+    'docs/src/components/studio/rename-move.test.ts',
+    'docs/e2e/storage-move.spec.ts',
+    'docs/scripts/ios-safari/storage-move-probe.js',
+    '.changeset/feybon-saved-data-moves-once.md',
+  ];
+  const rust = 'desktop/src-tauri/src/name_move.rs';
+  const consts = `const OLD: &str = "${OLD}";\nconst OLD_KEY: &str = "${key}";\n`;
+  const files = { ...Object.fromEntries(moves.map((rel) => [rel, deck])), [rust]: consts, 'docs/src/lib/other.js': deck };
+  const dir = tree(files);
+  apply(dir, map);
+  for (const rel of moves) assert.equal(read(dir, rel), deck, rel);
+  assert.equal(read(dir, rust), consts, rust);
+  assert.equal(read(dir, 'docs/src/lib/other.js'), deck.replaceAll(key, 'ffm'), 'outside the moves, the key renames');
+});

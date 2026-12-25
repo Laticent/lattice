@@ -54,6 +54,10 @@
     {
       "pattern": "(?<=OLD_NAME = ')l[a]ttice(?=';)",
       "why": "The old name, once, in the one-time move of saved data (Q7), until S8 deletes docs/src/lib/storage-move.js."
+    },
+    {
+      "pattern": "(?<=const OLD: &str = \")l[a]ttice(?=\";)",
+      "why": "The desktop app's one-time vault move (S6, desktop/src-tauri/src/name_move.rs) finds the old folder by this name; S8 deletes the file. Its deck-key twin `OLD_KEY` is kept by the acronym-markdown exclude."
     }
   ],
   "sets": {},
@@ -197,12 +201,19 @@
         "from": "l[f]m",
         "to": "ffm"
       },
-      "note": "A spec acronym that took its L from the former name; the owner renamed it FFM (Feybon-Flavored Markdown) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FFM (Feybon-Flavored Markdown) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them. Also excluded: the one-time saved-data moves (S2's storage-move and rename-move code, their tests, the iOS probe and the changeset; S6's desktop name_move.rs). They read the old `l[f]m:` deck key to convert it, so renaming it would leave every old deck unconverted while their tests still pass. S8 deletes them with the moves.",
       "exclude": [
         "**/vendor/**",
         "docs/src/lib/published-routes.txt",
         "docs/src/lib/discovery.mjs",
-        "changelog.d/site-moved-routes.fixed.md"
+        "changelog.d/site-moved-routes.fixed.md",
+        "docs/src/lib/storage-move.js",
+        "docs/src/components/studio/rename-move.ts",
+        "docs/src/components/studio/rename-move.test.ts",
+        "docs/e2e/storage-move.spec.ts",
+        "docs/scripts/ios-safari/storage-move-probe.js",
+        ".changeset/feybon-saved-data-moves-once.md",
+        "desktop/src-tauri/src/name_move.rs"
       ]
     },
     {

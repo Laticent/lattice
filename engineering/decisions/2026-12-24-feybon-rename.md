@@ -42,6 +42,14 @@ outside services see), the repository's name as a GitHub API field (`repo: '…'
 URLs. Each also matches regex-escaped, with one backslash or with the two a regex built in a template
 literal needs (`\/`, `\\.`). All of them follow the repository's name or its domains, which move in S8.
 
+The one-time saved-data moves keep the old names they convert, until S8 deletes them with the moves. The Studio's
+move (`docs/src/lib/storage-move.js`) holds the old name in one `OLD_NAME` constant, and the desktop app's
+(`desktop/src-tauri/src/name_move.rs`) in one `const OLD`. Each has an `allow` entry matching only that literal. The
+old deck key is kept another way: the `acronym-markdown` rule excludes the move files (the Studio's move code, its
+tests, the iOS probe, its changeset, and `name_move.rs`). Re-running the codemod after the acronym rules arrived had
+rewritten `storage-move.js`'s deck-key regex to look for the new key instead of the old one. No old deck would have converted, and the move's tests, rewritten
+to match, would still have passed. `test/unit/tools/rename-feybon.test.js` now fails if either protection is lost.
+
 ## What was regenerated in the same commit
 
 The tree builds, lints and passes `npm test` on the apply commit, so every slice starts green.
