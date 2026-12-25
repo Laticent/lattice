@@ -120,8 +120,13 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // characters, player-fonts.js: the script brings one character main's page never had, `$`, one glyph in each). The first run of this test on #4352 caught the hosts apart (CLI
 // 129,457, Studio 129,241): the bundle reprinted `linkHrefKind`, so tools/build-player-core.js now carries such a rule
 // as the text Node returns, as it already did for the inlined kernels. Both hosts, the same bytes.
-const GOLDEN_SHA = 'b32f6ef2146f524e5a047dd4885fe8f6e25306fb640150093d53e66845093796';
-const GOLDEN_BYTES = 129457;
+// Re-blessed 2026-12-25 (#4223, the Feybon rename): 129,457 -> 129,392 (-65), both hosts, diffed against main's output.
+// Every change is the product's name: the slide, pagination, notes and trimmed data attributes, the symbol fonts'
+// family names, the embedded-fonts and document ids, the lens events, the document's MIME type, the link helpers'
+// prefix, and the embedded source's format and engine fields (-4 in base64). Each new name is one byte shorter. The
+// subset fonts are byte-identical, the script-src hash moves with the script's text, and no packer stage changed.
+const GOLDEN_SHA = '0e8e5934ae2b84daf3fd01a490d4c3a7149a86089626e971db48719c8deceb0d';
+const GOLDEN_BYTES = 129392;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 
