@@ -9,7 +9,7 @@ tags:
   - line:preview-links
 line: feat-preview-links
 state: working
-updated: 2026-12-24T22:19:21Z
+updated: 2026-12-25T02:40:04Z
 budget: 1 checker (Opus), resumed for code reviews and the plan
 goal: Tappable links in the Studio preview and Present
 waits_on: none
@@ -30,6 +30,13 @@ unblocks: none
   (hoverAt split, e2e helpers shared, playground: +1400 declared). Ratchet clean locally; e2e 49/49 again.
 - Feybon rename (#4223): #4533 merges after it; then merge main in and apply the desk's script. New
   identifiers are brand-free (__linkHandingOff, __linkHandOffGuard, __linkHandOffTimer, data-link-open).
+- CI on b8f79da all green. Checker card grade: HIGH (ceiling: device iPhone/iPad, owner for Windows). Its three
+  in-session raises landed in 0966ec1 (Present #1 tap, sideways-phone controls stay away on a link tap, middle drag
+  on a link zooms; Shift/Alt in the Studio). Failing arms shown (slide map off, tap claim off).
+- Load A/B (7 specs, desktop, 4 busy cores, --repeat-each=3 --workers=6): base 461dc41 11 failed, branch 13; same
+  tests, same 60 s fake-clock timeouts. Pre-existing: goes to the flake desk as a 🧱 line.
+- Render chain alone: integration and venue OK; local regress timed out with cross-machine drift; the runner
+  golden diff is the proof.
 - One load-only StudioShell vitest flake seen once (posture dial tests, under a concurrent tsc); not reproduced
   alone or on main; to report as a 🧱 line if it recurs.
 
