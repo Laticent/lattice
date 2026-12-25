@@ -61,7 +61,7 @@ export function ruleApplies(doc: Document, selector: string): boolean {
 	}
 }
 
-// Where a slide can hold a `blob:` URL it would load: an element attribute, asked of the live document (the frame's own
+// Where a slide can hold a `blob:` URL it would load: an element attribute, asked of the copy once a baked glow is dropped (the frame's own
 // Content-Security-Policy meta also NAMES `blob:`, as an allowed source, and must not count).
 const SESSION_URL_SELECTOR = '[src*="blob:"], [srcset*="blob:"], [poster*="blob:"], [style*="blob:"], a[href*="blob:"], image[href*="blob:"], use[href*="blob:"]';
 
