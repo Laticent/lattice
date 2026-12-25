@@ -262,6 +262,23 @@ async function contentOf(golden, outPdf, perPage, failFraction) {
   }
 }
 
+// One golden's verdict, as both paths (deck and gallery) reach it: its pixel pages and its content
+// (goldenStatus), and the report fields that say so. CONTENT_ERROR when the content compare failed.
+async function judgeGolden(golden, outPdf, diff, failFraction) {
+  const content = await contentOf(golden, outPdf, diff.perPage, failFraction);
+  const judged = goldenStatus({ perPage: diff.perPage, failFraction, contentDrift: content.drift });
+  const status = content.error ? 'CONTENT_ERROR' : judged.status;
+  const row = {
+    status,
+    pages: diff.pages,
+    worstFraction: diff.perPage.reduce((m, p) => Math.max(m, p.total ? p.pixels / p.total : (p.pixels > 0 ? 1 : 0)), 0),
+    drifted: judged.drifted.map((p) => ({ page: p.page, pixels: p.pixels, total: p.total, note: p.note, oldPng: p.oldPng, newPng: p.newPng, diffPng: p.diffPng })),
+    ...(content.drift.length ? { contentDrift: content.drift } : {}),
+    ...(content.error ? { error: content.error } : {}),
+  };
+  return { status, row };
+}
+
 // `promote: true` re-blesses ONLY what actually drifted, by promoting the fresh render
 // this run already produced onto the golden. Two reasons it works that way rather than
 // re-rendering the whole scope:
@@ -302,35 +319,21 @@ async function runDeckGolden(md, opts = {}) {
   // The .gitignore additions contain the blast radius, but a leak the tool can prevent is
   // not one to leave to a denylist. (HARD RULE #25 checker.)
   let diff;
-  let drifted;
-  let status;
-  let content;
+  let judged;
   try {
     diff = pixelDiff(golden, outPdf, `regr-deck-${name.replace(/[/\\]/g, '_')}`, { fuzz: FUZZ });
-    content = await contentOf(golden, outPdf, diff.perPage, failFraction);
-    ({ status, drifted } = goldenStatus({ perPage: diff.perPage, failFraction, contentDrift: content.drift }));
-    if (content.error) status = 'CONTENT_ERROR';
+    judged = await judgeGolden(golden, outPdf, diff, failFraction);
     // Promote BEFORE cleanup — `outPdf` is one of the paths cleanup removes. pixelDiff has
     // already rasterized both sides into its own tmpDir, so the montage still builds.
-    if (opts.promote && status === 'DRIFT') {
+    if (opts.promote && judged.status === 'DRIFT') {
       renameSync(outPdf, golden);
       result.blessed = true;
     }
   } finally {
     cleanup.forEach((p) => { try { rmSync(p, { force: true }); } catch { /* ignore */ } });
   }
-  const worst = diff.perPage.reduce((m, p) => Math.max(m, p.total ? p.pixels / p.total : (p.pixels > 0 ? 1 : 0)), 0);
-  result.themes[key] = {
-    status,
-    pages: diff.pages,
-    worstFraction: worst,
-    drifted: drifted.map((p) => ({ page: p.page, pixels: p.pixels, total: p.total, note: p.note, oldPng: p.oldPng, newPng: p.newPng, diffPng: p.diffPng })),
-    ...(content.drift.length ? { contentDrift: content.drift } : {}),
-    ...(content.error ? { error: content.error } : {}),
-    golden: relative(ROOT, golden),
-    tmpDir: diff.tmpDir,
-  };
-  if (status !== 'ok') result.fail = true;
+  result.themes[key] = { ...judged.row, golden: relative(ROOT, golden), tmpDir: diff.tmpDir };
+  if (judged.status !== 'ok') result.fail = true;
   return result;
 }
 
@@ -392,38 +395,25 @@ async function runGallery(galleryMd, opts = {}) {
     // once rasterized into pixelDiff's tmpDir, or promoted onto the golden first. `finally`,
     // as in runDeckGolden, so a throw cannot strand a `.regr-*.pdf` beside a committed gallery.
     let diff;
-    let drifted;
-    let status;
-    let content;
+    let judged;
     let promoted = false;
     try {
       diff = pixelDiff(golden, outPdf, `regr-${name}-${theme}`, { fuzz: FUZZ });
       // A page fails if its over-fuzz pixel count exceeds FAIL_FRACTION, OR if the
       // page count itself changed (pixels === -1 sentinel from pixelDiff); the golden fails
-      // if a page did or its content changed (goldenStatus, as for a deck).
-      content = await contentOf(golden, outPdf, diff.perPage, failFraction);
-      ({ status, drifted } = goldenStatus({ perPage: diff.perPage, failFraction, contentDrift: content.drift }));
-      if (content.error) status = 'CONTENT_ERROR';
-      if (opts.promote && status === 'DRIFT') {
+      // if a page did or its content changed (judgeGolden, as for a deck).
+      judged = await judgeGolden(golden, outPdf, diff, failFraction);
+      if (opts.promote && judged.status === 'DRIFT') {
         renameSync(outPdf, golden);
         promoted = true;
       }
     } finally {
       cleanup.forEach((p) => { try { rmSync(p, { force: true }); } catch { /* ignore */ } });
     }
-    const worst = diff.perPage.reduce((m, p) => Math.max(m, p.total ? p.pixels / p.total : (p.pixels > 0 ? 1 : 0)), 0);
-    const themeResult = {
-      status,
-      pages: diff.pages,
-      worstFraction: worst,
-      drifted: drifted.map((p) => ({ page: p.page, pixels: p.pixels, total: p.total, note: p.note, oldPng: p.oldPng, newPng: p.newPng, diffPng: p.diffPng })),
-      ...(content.drift.length ? { contentDrift: content.drift } : {}),
-      ...(content.error ? { error: content.error } : {}),
-      golden: relative(ROOT, golden),
-      tmpDir: diff.tmpDir, // pixelDiff's rasterized old-/new-/diff- PNGs (montage source)
-    };
+    // tmpDir: pixelDiff's rasterized old-/new-/diff- PNGs (montage source).
+    const themeResult = { ...judged.row, golden: relative(ROOT, golden), tmpDir: diff.tmpDir };
     if (promoted) themeResult.blessed = true;
-    if (status !== 'ok') result.fail = true;
+    if (judged.status !== 'ok') result.fail = true;
     result.themes[theme] = themeResult;
   }
   // BLESSED, as for a deck, means this run resolved every mood that failed. A gallery with one

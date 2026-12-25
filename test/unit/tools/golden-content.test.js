@@ -15,9 +15,9 @@
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { PDFDocument, PDFName, StandardFonts } = require('pdf-lib');
+const { tmpFile } = require('../../helpers/render');
 
 let m;
 let dir;
@@ -57,7 +57,8 @@ const drift = (a, b, opts = { pageText: stubText }) => m.goldenContentDrift(a, b
 
 before(async () => {
   m = await import('../../../tools/lib/golden-content.mjs');
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'golden-content-'));
+  dir = tmpFile('-golden-content');
+  fs.mkdirSync(dir);
 });
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 

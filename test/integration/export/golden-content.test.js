@@ -15,17 +15,19 @@
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('path');
-const fs = require('fs');
-const os = require('os');
-const { spawnSync } = require('child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { ROOT, EMULATOR, tmpFile } = require('../../helpers/render');
 
-const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
 const FIXTURE = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'tabular-digits.md'), 'utf8');
 
+// The test's own temp dir, made at load: renders go there, so nothing touches the tree.
+const dir = tmpFile('-golden-content-int');
+fs.mkdirSync(dir);
+after(() => fs.rmSync(dir, { recursive: true, force: true }));
+const content = import('../../../tools/lib/golden-content.mjs');
 let m;
-let dir;
 // Render a variant of the fixture deck into the test's own temp dir (no asset paths to resolve).
 function render(name, edit = (s) => s) {
   const src = path.join(dir, `${name}.md`);
@@ -36,11 +38,7 @@ function render(name, edit = (s) => s) {
   return out;
 }
 
-before(async () => {
-  m = await import('../../../tools/lib/golden-content.mjs');
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'golden-content-int-'));
-});
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
+before(async () => { m = await content; });
 
 describe('golden content compare on real renders', () => {
   test('the same deck rendered twice says the same thing', async () => {
