@@ -86,7 +86,7 @@ them is the source, never the cross-machine band.
 ## What it cannot reach
 
 13 committed PDFs are not goldens the gate checks. Seven of them say the product's old name and no bless rewrites
-them: four Chrome-printed renders kept in `engineering/decisions/`, `kit/Sample-Deck.pdf`, and the two
+them: four Chrome-printed renders kept in `engineering/decisions/` (deleted at the rename and linked from their records, the owner's call), `kit/Sample-Deck.pdf` (re-rendered), and the two
 `examples/data-viz-gallery` showcase PDFs, which the bless re-renders only when their sources change.
 The other six, Marp-era chart renders, do not carry the name.
 
