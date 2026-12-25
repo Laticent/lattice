@@ -199,7 +199,8 @@ describe('Present — immersive on a phone held sideways', () => {
 	// A swipe or a pinch sends no click, so it is never a tap. Its START must not outlive it either: the rule used to
 	// keep a gesture's start for a whole second, so a tap just after a swipe read the swipe's "hidden" and kept the
 	// chrome up instead of hiding it (#3333's maker-checker, F4). This replaces a pinch test that sent no click and so
-	// could not fail once taps were read from the click.
+	// could not fail once taps were read from the click. A swipe on hidden chrome leaves it hidden (#4533: a touch's
+	// start no longer wakes it), so a mouse move brings it up between the swipe and the tap: the state the tap must read.
 	it('a swipe with no click does not decide the tap that follows it', async () => {
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={deck} />);
 		await step(4000);
@@ -211,7 +212,10 @@ describe('Present — immersive on a phone held sideways', () => {
 		fireEvent.touchEnd(backdrop, { touches: [], targetTouches: [], changedTouches: [at] });
 		fireEvent.pointerUp(backdrop, { ...at, isPrimary: true });
 		await step(0);
-		expect(hidden(), 'precondition: the swipe brought the chrome up').toBe(false);
+		expect(hidden(), 'a swipe brought the hidden chrome back').toBe(true);
+		fireEvent.pointerMove(window, { pointerType: 'mouse' });
+		await step(0);
+		expect(hidden(), 'precondition: the mouse move brought the chrome up').toBe(false);
 		await step(400);
 		tap(backdrop);
 		await step(0);
