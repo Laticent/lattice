@@ -12,13 +12,14 @@
 // Lock, and reloads. A profile with old data only in the async stores is found by a one-time background scan,
 // which marks the move pending and reloads into the blocking path.
 //
-// RULES. Once: after a move, or a scan that finds nothing, a marker says so and the script does nothing again.
-// Resumable: a move cut short leaves its pending marker, and a later boot finishes it; the old copy is deleted only
-// after its new copy is whole. Old wins: an IndexedDB database or cache under the new name is replaced by the old
-// one (any new one was written seconds before the move); the OPFS vault folder is merged, because its files are
-// named by their hash and a resumed move must keep the files it already moved. Bounded: a tab stops its page for
-// the move at most once per session, so a store that keeps failing can never hold the site in a reload loop; the
-// next session tries again.
+// RULES. Copy, then commit: every store is copied whole under its new name before any old name is deleted, so a
+// failure never leaves the app half-moved data. Once: after a move, or a scan that finds nothing, a marker says so
+// and the script does nothing again. Old wins: an IndexedDB database or cache under the new name is replaced by the
+// old one (any new one was written moments before, by a boot that ran ahead of the move); the OPFS vault folder is
+// merged, because its files are named by their hash. If a move fails, the new copies are taken away and the app
+// does not run: a notice tells the owner their data is still where it was, and offers to try again or to continue
+// without it. Bounded: every marker counts only once it reads back, and a tab holds its page for the move at most
+// once a session unless the owner asks to try again, so a refused storage can never hold the site in a reload loop.
 //
 // THE OLD NAME. OLD_NAME below is the ONE place in the tree that spells it; the rename gate allowlists this file.
 // S8 deletes this file, plugins/storage-move.mjs and e2e/storage-move.spec.ts once the owner confirms the move.
@@ -140,7 +141,11 @@ export function moveSavedData(win, o) {
 			d.onerror = () => rej(d.error);
 			d.onblocked = () => rej(new Error(`${name} is open in another tab`));
 		});
-	const moveDb = async (from, existing) => {
+	// PHASE 1 copies; nothing old is touched until every copy is whole (phase 2). So a failure never leaves the app
+	// half-moved data: the old names still hold everything, and the new copies are taken away again.
+	/** The new databases this move made, so a failure takes away exactly those. */
+	const made = [];
+	const copyDb = async (from, existing) => {
 		const src = await open(from);
 		const stores = shape(src);
 		const to = rename(from);
@@ -152,39 +157,36 @@ export function moveSavedData(win, o) {
 				for (const i of s.indexes) store.createIndex(i.name, i.keyPath, { unique: i.unique, multiEntry: i.multiEntry });
 			}
 		});
-		// Copy in batches, so a large blob store never sits in memory whole.
-		for (const s of stores) {
-			let after;
-			for (;;) {
-				const range = after === undefined ? undefined : win.IDBKeyRange.lowerBound(after, true);
-				const rt = src.transaction(s.name, 'readonly').objectStore(s.name);
-				const [keys, values] = await Promise.all([req(rt.getAllKeys(range, 64)), req(rt.getAll(range, 64))]);
-				if (!keys.length) break;
-				const wt = dst.transaction(s.name, 'readwrite');
-				const ws = wt.objectStore(s.name);
-				for (let i = 0; i < keys.length; i++) {
-					if (s.keyPath === null) ws.put(values[i], keys[i]);
-					else ws.put(values[i]);
+		made.push(to);
+		try {
+			// In batches, so a large blob store never sits in memory whole.
+			for (const s of stores) {
+				let after;
+				for (;;) {
+					const range = after === undefined ? undefined : win.IDBKeyRange.lowerBound(after, true);
+					const rt = src.transaction(s.name, 'readonly').objectStore(s.name);
+					const [keys, values] = await Promise.all([req(rt.getAllKeys(range, 64)), req(rt.getAll(range, 64))]);
+					if (!keys.length) break;
+					const wt = dst.transaction(s.name, 'readwrite');
+					const ws = wt.objectStore(s.name);
+					for (let i = 0; i < keys.length; i++) {
+						if (s.keyPath === null) ws.put(values[i], keys[i]);
+						else ws.put(values[i]);
+					}
+					await new Promise((res, rej) => {
+						wt.oncomplete = res;
+						wt.onerror = () => rej(wt.error);
+						wt.onabort = () => rej(wt.error);
+					});
+					after = keys[keys.length - 1];
 				}
-				await new Promise((res, rej) => {
-					wt.oncomplete = res;
-					wt.onerror = () => rej(wt.error);
-					wt.onabort = () => rej(wt.error);
-				});
-				after = keys[keys.length - 1];
 			}
+		} finally {
+			src.close();
+			dst.close();
 		}
-		src.close();
-		dst.close();
-		// The old copy goes once the new one is whole. A delete another tab blocks completes when that tab lets go.
-		await new Promise((res, rej) => {
-			const d = idb.deleteDatabase(from);
-			d.onsuccess = res;
-			d.onblocked = res;
-			d.onerror = () => rej(d.error);
-		});
 	};
-	const moveCache = async (from) => {
+	const copyCache = async (from) => {
 		const src = await win.caches.open(from);
 		await win.caches.delete(rename(from)); // old wins: replaced, not merged
 		const dst = await win.caches.open(rename(from));
@@ -192,66 +194,118 @@ export function moveSavedData(win, o) {
 			const res = await src.match(r);
 			if (res) await dst.put(r, res);
 		}
-		await win.caches.delete(from);
 	};
-	/** Puts file `h` into `dst` as `name`: a move where the engine has one, else a copy. Old wins, file by file. */
+	/**
+	 * Puts file `h` into `dst` as `name`, old winning file by file. A copy where the engine writes files on the main
+	 * thread; else a move, which empties the old folder as it goes (a retry still finishes: the folder is merged).
+	 */
 	const putFile = async (h, dst, name) => {
 		try {
 			await dst.removeEntry(name);
 		} catch {}
-		if (typeof h.move === 'function') {
-			try {
-				await h.move(dst, name);
-				return;
-			} catch {}
+		const f = await dst.getFileHandle(name, { create: true });
+		if (typeof f.createWritable === 'function') {
+			const w = await f.createWritable();
+			await w.write(await h.getFile());
+			await w.close();
+		} else {
+			await dst.removeEntry(name);
+			await h.move(dst, name);
 		}
-		const w = await (await dst.getFileHandle(name, { create: true })).createWritable();
-		await w.write(await h.getFile());
-		await w.close();
 	};
-	const moveEntries = async (src, dst) => {
-		// Listed first: moving entries out of a folder while iterating it can skip some.
+	const copyEntries = async (src, dst) => {
+		// Listed first: changing a folder while iterating it can skip entries.
 		const list = [];
 		for await (const e of src.entries()) list.push(e);
 		for (const [name, h] of list) {
-			if (h.kind === 'directory') await moveEntries(h, await dst.getDirectoryHandle(name, { create: true }));
+			if (h.kind === 'directory') await copyEntries(h, await dst.getDirectoryHandle(name, { create: true }));
 			else await putFile(h, dst, name);
 		}
 	};
-	const moveOpfs = async (root, from) => {
+	const copyOpfs = async (root, from) => {
 		const dir = await root.getDirectoryHandle(from).catch(() => null);
-		if (dir) await moveEntries(dir, await root.getDirectoryHandle(rename(from), { create: true }));
+		if (dir) await copyEntries(dir, await root.getDirectoryHandle(rename(from), { create: true }));
 		else await putFile(await root.getFileHandle(from), root, rename(from));
-		await root.removeEntry(from, { recursive: true }).catch(() => {});
 	};
 	const moveAll = async () => {
 		const all = idb?.databases ? (await idb.databases()).map((d) => d.name) : [];
-		for (const n of await dbNames()) await moveDb(n, all);
-		for (const n of await cacheNames()) await moveCache(n);
+		const dbs = await dbNames();
+		const cs = await cacheNames();
 		const root = await opfsRoot();
-		for (const n of await opfsNames(root)) await moveOpfs(root, n);
+		const files = await opfsNames(root);
+		try {
+			for (const n of dbs) await copyDb(n, all);
+			for (const n of cs) await copyCache(n);
+			for (const n of files) await copyOpfs(root, n);
+		} catch (e) {
+			// Take the new copies away (the OPFS folder stays: hash-named files a retry keeps), then report.
+			// Only what this move made: it closed those itself, so their delete is never blocked. (A delete of a database
+			// another tab holds would queue, and a second delete queued behind it never settles.)
+			for (const n of made) await drop(n).catch(() => {});
+			for (const n of cs) await win.caches.delete(rename(n)).catch(() => {});
+			throw e;
+		}
+		// PHASE 2: everything is whole under the new names. Mark it done, then delete the old names. A delete another
+		// tab blocks completes when that tab lets go; one that fails leaves an orphan no code reads, never a loss.
+		set('localStorage', o.movedKey, '1');
+		set('localStorage', o.pendingKey, null);
+		for (const n of dbs) idb.deleteDatabase(n);
+		for (const n of cs) await win.caches.delete(n).catch(() => {});
+		for (const n of files) await root.removeEntry(n, { recursive: true }).catch(() => {});
 	};
 	const locked = (fn) => (win.navigator.locks ? win.navigator.locks.request(o.movedKey, fn) : fn());
+	/** A marker counts only once it reads back: a full or refused storage must never feed a reload loop. */
+	const mark = (store, k) => {
+		set(store, k, '1');
+		return get(store, k) === '1';
+	};
+
+	/** The move failed: the app does not run on data that has not moved. The owner chooses. */
+	const notice = (e) => {
+		win.console?.error?.('Feybon: the one-time move of saved data failed.', e);
+		const doc = win.document;
+		const body = doc.body ?? doc.documentElement.appendChild(doc.createElement('body'));
+		const box = doc.createElement('div');
+		box.setAttribute('role', 'alert');
+		box.style.cssText = 'display:flex;flex-direction:column;gap:1rem;max-width:34rem;margin:15vh auto;padding:0 1.5rem;font:1rem/1.5 system-ui,sans-serif';
+		const row = doc.createElement('div');
+		row.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.75rem';
+		const p = (text) => box.appendChild(doc.createElement('p')).appendChild(doc.createTextNode(text));
+		p('Feybon could not move your saved decks and settings to its new name.');
+		p('Nothing is lost: they are still in this browser, under the old name. Try again, or continue without them. If you continue, the Studio opens empty and will not try to move them again.');
+		const button = (text, act) => {
+			const b = row.appendChild(doc.createElement('button'));
+			b.type = 'button';
+			b.textContent = text;
+			b.style.cssText = 'font:inherit;padding:0.5rem 1rem';
+			b.addEventListener('click', act);
+			return b;
+		};
+		const retry = button('Try again', () => {
+			set('sessionStorage', o.triedKey, null);
+			win.location.reload();
+		});
+		button('Continue without them', () => {
+			set('localStorage', o.movedKey, '1');
+			set('localStorage', o.pendingKey, null);
+			win.location.reload();
+		});
+		box.appendChild(row);
+		body.appendChild(box);
+		retry.focus();
+	};
 
 	const pending = found || get('localStorage', o.pendingKey) !== null;
-	if (pending && get('sessionStorage', o.triedKey) === null) {
-		// Old data is here: hold the app back until it has moved. Once per tab session, whatever happens.
-		set('localStorage', o.pendingKey, '1');
-		set('sessionStorage', o.triedKey, '1');
+	if (pending && get('sessionStorage', o.triedKey) === null && mark('localStorage', o.pendingKey) && mark('sessionStorage', o.triedKey)) {
+		// Old data is here: hold the app back until it has moved.
 		try {
 			win.stop();
 		} catch {}
 		return locked(moveAll).then(
 			() => {
-				set('localStorage', o.movedKey, '1');
-				set('localStorage', o.pendingKey, null);
 				if (reload) win.location.reload();
 			},
-			(e) => {
-				// The reload runs the app (this session has had its try); the next session tries again.
-				win.console?.error?.('Feybon: the one-time move of saved data failed; the next session tries again.', e);
-				if (reload) win.location.reload();
-			},
+			(e) => notice(e),
 		);
 	}
 	if (pending) return Promise.resolve();
@@ -260,8 +314,7 @@ export function moveSavedData(win, o) {
 		try {
 			const root = await opfsRoot();
 			if ((await dbNames()).length || (await cacheNames()).length || (await opfsNames(root)).length) {
-				set('localStorage', o.pendingKey, '1');
-				if (reload) win.location.reload();
+				if (mark('localStorage', o.pendingKey) && reload) win.location.reload();
 			} else set('localStorage', o.movedKey, '1');
 		} catch {}
 	})();

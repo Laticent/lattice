@@ -49,9 +49,9 @@ type Dump = {
 	opfs: Record<string, string>;
 };
 
-/** Every store, read back in full: names and bytes (blobs as text). */
-async function dump(page: import('@playwright/test').Page): Promise<Dump> {
-	return page.evaluate(async () => {
+/** Every store, read back in full: names and bytes (blobs as text). `skip`: databases listed but not opened. */
+async function dump(page: import('@playwright/test').Page, skip: string[] = []): Promise<Dump> {
+	return page.evaluate(async (skip) => {
 		const out: Dump = { local: {}, session: {}, dbs: {}, schema: {}, caches: {}, opfs: {} };
 		for (let i = 0; i < localStorage.length; i++) {
 			const k = localStorage.key(i) as string;
@@ -72,6 +72,10 @@ async function dump(page: import('@playwright/test').Page): Promise<Dump> {
 		};
 		for (const { name } of await indexedDB.databases()) {
 			if (!name) continue;
+			if (skip.includes(name)) {
+				out.dbs[name] = {};
+				continue;
+			}
 			const db = await new Promise<IDBDatabase>((res, rej) => {
 				const r = indexedDB.open(name);
 				r.onsuccess = () => res(r.result);
@@ -102,7 +106,6 @@ async function dump(page: import('@playwright/test').Page): Promise<Dump> {
 			for (const r of await c.keys()) out.caches[name][new URL(r.url).pathname] = await ((await c.match(r)) as Response).text();
 		}
 		const walk = async (dir: FileSystemDirectoryHandle, at: string) => {
-			// @ts-expect-error: entries() is not in every lib.dom yet
 			for await (const [name, h] of dir.entries()) {
 				if (h.kind === 'directory') await walk(h, `${at}${name}/`);
 				else out.opfs[`${at}${name}`] = await (await h.getFile()).text();
@@ -110,7 +113,7 @@ async function dump(page: import('@playwright/test').Page): Promise<Dump> {
 		};
 		await walk(await navigator.storage.getDirectory(), '');
 		return out;
-	});
+	}, skip);
 }
 
 test.describe('the one-time move of saved data to the new names', () => {
@@ -233,6 +236,76 @@ test.describe('the one-time move of saved data to the new names', () => {
 		expect(after.dbs[`${NEW}-probe`]).toEqual(before.dbs[`${OLD}-probe`]);
 		expect(after.schema[`${NEW}-probe`]).toEqual(before.schema[`${OLD}-probe`]);
 		expect(after.opfs[`${NEW.toUpperCase()}-SCAN/a/b.txt`]).toBe('nested file bytes');
+		const names = [...Object.keys(after.local), ...Object.keys(after.dbs), ...Object.keys(after.caches), ...Object.keys(after.opfs)];
+		expect(names.filter((k) => new RegExp(OLD, 'i').test(k))).toEqual([]);
+	});
+
+	test('a move that fails keeps every old byte, takes its copies away, runs no app, and finishes on Try again', async ({ profile }, testInfo) => {
+		test.skip(testInfo.project.name !== 'desktop', 'one Chromium project is enough: the move does not depend on the viewport');
+		const page = await profile.newPage();
+		await page.goto('/robots.txt');
+		await page.evaluate(
+			async ({ OLD, NEW }) => {
+				localStorage.setItem(`${OLD}-studio-settings`, '{"palette":"indaco"}');
+				const open = (name: string) =>
+					new Promise<IDBDatabase>((res, rej) => {
+						const r = indexedDB.open(name, 1);
+						r.onupgradeneeded = () => r.result.createObjectStore('rows', { autoIncrement: true });
+						r.onsuccess = () => res(r.result);
+						r.onerror = () => rej(r.error);
+					});
+				for (const name of [`${OLD}-a`, `${OLD}-b`, `${NEW}-b`]) {
+					const db = await open(name);
+					const t = db.transaction('rows', 'readwrite');
+					t.objectStore('rows').put(`${name} row`);
+					await new Promise((res) => {
+						t.oncomplete = res;
+					});
+					db.close();
+				}
+				await (await caches.open(`${OLD}-v1-pages`)).put('/cached.txt', new Response('cached'));
+			},
+			{ OLD, NEW },
+		);
+		// Another tab holds the new-name database open and never lets go, so replacing it is blocked: the move fails.
+		const holder = await profile.newPage();
+		await holder.goto('/robots.txt');
+		await holder.evaluate(
+			(name) =>
+				new Promise<void>((res) => {
+					const r = indexedDB.open(name);
+					r.onsuccess = () => {
+						(window as unknown as { held: IDBDatabase }).held = r.result;
+						res();
+					};
+				}),
+			`${NEW}-b`,
+		);
+		const before = await dump(page);
+
+		// A page the move stopped and did not reload never fires `load`: wait for the navigation to commit only.
+		await page.goto('/getting-started/', { waitUntil: 'commit' });
+		const alert = page.getByRole('alert');
+		await expect(alert).toContainText('could not move your saved decks');
+		await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused();
+		// The new-name database the other tab holds has a delete queued behind that tab, so opening it would wait.
+		const failed = await dump(page, [`${NEW}-b`]);
+		// Every old byte is where it was; the copy of the database that did copy is gone again; the app never ran.
+		for (const name of [`${OLD}-a`, `${OLD}-b`]) expect(failed.dbs[name]).toEqual(before.dbs[name]);
+		expect(failed.dbs[`${NEW}-a`]).toBeUndefined();
+		expect(failed.caches[`${OLD}-v1-pages`]).toEqual(before.caches[`${OLD}-v1-pages`]);
+		expect(failed.caches[`${NEW}-v1-pages`]).toBeUndefined();
+		expect(await page.evaluate(() => document.querySelector('main'))).toBeNull();
+
+		// The other tab lets go, and the owner tries again: the move finishes.
+		await holder.close();
+		await page.getByRole('button', { name: 'Try again' }).click();
+		await settled(page);
+		const after = await dump(page);
+		expect(after.dbs[`${NEW}-a`]).toEqual(before.dbs[`${OLD}-a`]);
+		expect(after.dbs[`${NEW}-b`]).toEqual(before.dbs[`${OLD}-b`]);
+		expect(after.caches[`${NEW}-v1-pages`]).toEqual(before.caches[`${OLD}-v1-pages`]);
+		expect(after.local[`${NEW}-studio-settings`]).toBe('{"palette":"indaco"}');
 		const names = [...Object.keys(after.local), ...Object.keys(after.dbs), ...Object.keys(after.caches), ...Object.keys(after.opfs)];
 		expect(names.filter((k) => new RegExp(OLD, 'i').test(k))).toEqual([]);
 	});
