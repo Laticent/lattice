@@ -208,8 +208,8 @@ try {
 		const early = (await page.evaluate(() => window.__linkHandingOff === true)) ? 1 : handed().length;
 		const since = new Date(Date.now() - 500);
 		await page.screenshot({ path: path.join(out, `2-preview-${kind}-bubble.png`) });
-		// The bubble labels the address without its scheme for a phone number (content-policy.js `linkAddressLabel`).
-		add(`preview ${kind}: a click shows the address with Open, and hands nothing off yet`, shown?.includes(href.replace(/^tel:/, '')) && openShown === 1 && early === 0, `bubble "${shown}", already opened ${early}`);
+		// The bubble labels a phone number or an email address without its scheme (content-policy.js `linkAddressLabel`).
+		add(`preview ${kind}: a click shows the address with Open, and hands nothing off yet`, shown?.includes(href.replace(/^(?:tel|mailto):/, '')) && openShown === 1 && early === 0, `bubble "${shown}", already opened ${early}`);
 		// A mouse click, not locator.click: the hand-off starts a navigation the app cancels on purpose (it hands the
 		// address to Windows instead), and locator.click waits for that navigation to finish (run 51731959315).
 		// Read by page.evaluate, not a locator: after a hand-off the page holds a navigation the app cancelled, and a
