@@ -1,35 +1,34 @@
 ---
-title: 🏷️ Feybon rename · session A (S0, S7)
-owner: John Luke Picard · session_01DPMMjJUZYjsuhoGiAXj7sJ
-branch: feat/feybon-rename
+title: 🏷️ Feybon rename · session G (S5b, history prose, second half)
+owner: John Luke Picard · session_01DPMMjE85e7nt5wUW1JC6S4
+branch: feat/feybon-rename--history-b
 pr: 4534
 role: worker
-desk: none
+desk: feybon
 tags:
   - line:feybon-rename
 line: feat-feybon-rename
 state: working
-updated: 2026-12-25T06:50:42Z
-budget: 5 agent runs (Opus) used of 6, checker + scout + trio
-goal: 0 old-name lines outside the allowlist on PR 1
+updated: 2026-12-25T07:25:00Z
+budget: 2 agent runs (Opus) of 4, checker + prose-checker
+goal: S5b's files hold 0 old-name lines outside the allowlist, with every note still saying what it said
 waits_on: none
-unblocks: wave-1 slices S1-S6; npm release
+unblocks: S7, the integration
 ---
 
 ## Where it stands
-Steps 1-5 done: codemod + map, report-only gate, brand constant, old fence rule deleted, 716 baseline PDFs (manifest sha256 ddd211bd) and the OCR list. The trio's fixes (4d342103) and the desk's D5-D8 (b8826279: double-t prefix, camelCase globals, npx scoped, reasoned allowlist, one branch command) are in. origin/main merged at 3c1883e0.
+This slice branch inherits session A's handoff folder. On the desk's call (2026-12-25), this file describes S5b here, and session A keeps its own copy at each S7 merge.
+Done: every line S0 changed in S5b's files has been read. Seven columns shifted by the shorter name are realigned. Name-as-name lines are reworded (brand mark, website brands, npm and Buttondown names, SkillSpector row, a truncated title). Follow-up 3142 is restated as `3142-p3-short-npx-alias.md`. Prose-checker fixes are in. `rename-feybon --check` finds 0 old-name lines, lint exits 0, and the build passes.
 
 ## Open questions
-- None for the owner. The apply waits for the desk's word that #4524 has merged.
+- None for the owner.
 
 ## Next steps, in order
-1. **P1 · merge main after #4524**, then the whole-tree apply (`--apply`)
-2. **P2 · regenerate in the same commit**: role-card stamps, icon font, coverage, biome import order, every deterministic `*.generated.*`, the html-player golden, consent and lens digests
-3. **P3 · build, lint, `npm test` green**; second apply changes 0 bytes
-4. **P4 · push, checkpoint, send the desk `S0 done <sha>`**; sign with `FEYBON_ACTOR="$FEYBON_ACTOR"` after the apply
+1. **P1 · fix the checker's findings**, if any.
+2. **P2 · push; send the desk `S5b done <sha>`**, then `npm run handoff -- done`.
 
 ## Gotchas met
-- Session start: `build-ui-kit.mjs` SIGBUS from a half-installed `docs/node_modules`; `cd docs && npm ci` fixes it (engineering/gotchas/docs-site.md).
+- `handoff init` refuses a second folder, and `checkpoint` wants one named after the branch, so on a slice branch the inherited file is edited by hand.
 
 ## Do not
-- Push to a branch another session holds (HARD RULE #31).
+- Push to `feat/feybon-rename` or open a PR from this branch (session A merges it).
