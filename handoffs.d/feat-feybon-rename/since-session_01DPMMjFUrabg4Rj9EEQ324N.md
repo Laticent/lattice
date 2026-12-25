@@ -12,6 +12,8 @@ the handoff without editing session A's HANDOFF.md (`engineering/decisions/2026-
   `engineering/decisions/` or `design/logo/`.
 - **Gates:** `rename-feybon --check` finds 0 old-name lines in S4's files. `npm run lint` and
   `npm run build:check` are green.
+- **Reviewed:** one `checker` and one `prose-checker` read the diff against `91cef3bf`. Their in-scope
+  findings are fixed; the stale base-path lines and the worktree folder names predate the rename.
 - **Sent to session A:** fixes outside S4's files (concept components, the `feybon` texture id,
   story.md, design/logo/README.md, README and changeset npm wording).
 - **Open:** the owner's call on the LFM, LTT and LPM acronyms (sent to the desk). When S1 renames
