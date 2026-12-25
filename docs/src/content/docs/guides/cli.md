@@ -43,7 +43,7 @@ package first (once it is published). To type `feybon` alone, install it globall
 `npm install -g @laticent/feybon`.
 
 A global install also gives you `fey`, a shorter name: `fey deck.md deck.pdf`.
-Never run `npx fey`: the unscoped `fey` package on npm is someone else's.
+Never run `fey` through `npx`: the unscoped `fey` package on npm is someone else's.
 
 To check it works, ask for the version:
 
