@@ -148,7 +148,7 @@ first publish of any new dependency shape:
 ```sh
 npm pack --workspaces --pack-destination /tmp/p   # the engine is a workspace too
 mkdir /tmp/room && cd /tmp/room && npm init -y && PUPPETEER_SKIP_DOWNLOAD=1 npm i /tmp/p/*.tgz
-npx @laticent/feybon deck.md deck.pdf   # also: npx @laticent/feybon deck.md deck.pdf (the short bin)
+npx @laticent/feybon deck.md deck.pdf   # also: node_modules/.bin/fey deck.md deck.pdf (the short bin)
 ```
 
 `--workspaces` packs every `@laticent/*` workspace, the engine included, so a new dependency can't be left out.
