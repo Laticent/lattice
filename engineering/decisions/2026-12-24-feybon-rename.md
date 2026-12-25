@@ -124,3 +124,8 @@ about a past registry. The gate also reports the short prefixes in a path, and t
   caption. Re-recording spends our OpenRouter key (HARD RULE #24): 7 lines, 677 characters. Pending clip re-record,
   owner spend decision, S7. If the owner says yes, S7 records them with `--limit 1` first. PR #4534 never goes ready
   with them red.
+
+  **Resolved at S7 (2026-12-25).** The owner approved the spend for these clips only (event c3d441a4). S7 recorded
+  one clip first (the tour's welcome line, 5.6 s), then the other six, with `OPENROUTER_ALLOW_SPEND=1`. The key
+  appears in no log, commit or test. `record-lesson-voice.mjs --check` reports every line has its clip, and the
+  lesson-voice test passes 30/30.

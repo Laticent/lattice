@@ -6,14 +6,14 @@
 		"kbps": 48,
 		"pace": "moderate"
 	},
-	"bytes": 160992,
+	"bytes": 158544,
 	"lines": [
 		{
-			"key": "4fcc8b7db4b9",
+			"key": "6116dbaf30e6",
 			"text": "A webpage is one file that plays your deck in any browser, even offline. Nobody needs Feybon to open it.",
-			"file": "4fcc8b7db4b9.mp3",
-			"bytes": 43632,
-			"speechMs": 7216,
+			"file": "6116dbaf30e6.mp3",
+			"bytes": 41184,
+			"speechMs": 6793,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -24,103 +24,103 @@
 								"display": "A",
 								"spoken": "A",
 								"start": 0,
-								"end": 206,
+								"end": 194,
 								"charOffset": 0
 							},
 							{
 								"display": "webpage",
 								"spoken": "webpage",
-								"start": 206,
-								"end": 619,
+								"start": 194,
+								"end": 583,
 								"charOffset": 2
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 619,
-								"end": 825,
+								"start": 583,
+								"end": 777,
 								"charOffset": 10
 							},
 							{
 								"display": "one",
 								"spoken": "one",
-								"start": 825,
-								"end": 1032,
+								"start": 777,
+								"end": 971,
 								"charOffset": 13
 							},
 							{
 								"display": "file",
 								"spoken": "file",
-								"start": 1032,
-								"end": 1238,
+								"start": 971,
+								"end": 1165,
 								"charOffset": 17
 							},
 							{
 								"display": "that",
 								"spoken": "that",
-								"start": 1238,
-								"end": 1444,
+								"start": 1165,
+								"end": 1360,
 								"charOffset": 22
 							},
 							{
 								"display": "plays",
 								"spoken": "plays",
-								"start": 1444,
-								"end": 1651,
+								"start": 1360,
+								"end": 1554,
 								"charOffset": 27
 							},
 							{
 								"display": "your",
 								"spoken": "your",
-								"start": 1651,
-								"end": 1857,
+								"start": 1554,
+								"end": 1748,
 								"charOffset": 33
 							},
 							{
 								"display": "deck",
 								"spoken": "deck",
-								"start": 1857,
-								"end": 2063,
+								"start": 1748,
+								"end": 1942,
 								"charOffset": 38
 							},
 							{
 								"display": "in",
 								"spoken": "in",
-								"start": 2063,
-								"end": 2269,
+								"start": 1942,
+								"end": 2136,
 								"charOffset": 43
 							},
 							{
 								"display": "any",
 								"spoken": "any",
-								"start": 2269,
-								"end": 2682,
+								"start": 2136,
+								"end": 2525,
 								"charOffset": 46
 							},
 							{
 								"display": "browser,",
 								"spoken": "browser,",
-								"start": 2682,
-								"end": 3125,
+								"start": 2525,
+								"end": 2942,
 								"charOffset": 50
 							},
 							{
 								"display": "even",
 								"spoken": "even",
-								"start": 3326,
-								"end": 3739,
+								"start": 3131,
+								"end": 3520,
 								"charOffset": 59
 							},
 							{
 								"display": "offline.",
 								"spoken": "offline.",
-								"start": 3739,
-								"end": 4182,
+								"start": 3520,
+								"end": 3937,
 								"charOffset": 64
 							}
 						],
 						"start": 0,
-						"end": 4569,
+						"end": 4301,
 						"charOffset": 0
 					},
 					{
@@ -129,52 +129,52 @@
 							{
 								"display": "Nobody",
 								"spoken": "Nobody",
-								"start": 4735,
-								"end": 5354,
+								"start": 4458,
+								"end": 5040,
 								"charOffset": 73
 							},
 							{
 								"display": "needs",
 								"spoken": "needs",
-								"start": 5354,
-								"end": 5560,
+								"start": 5040,
+								"end": 5234,
 								"charOffset": 80
 							},
 							{
 								"display": "Feybon",
 								"spoken": "Feybon",
-								"start": 5560,
-								"end": 5973,
+								"start": 5234,
+								"end": 5623,
 								"charOffset": 86
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 5973,
-								"end": 6179,
-								"charOffset": 94
+								"start": 5623,
+								"end": 5817,
+								"charOffset": 93
 							},
 							{
 								"display": "open",
 								"spoken": "open",
-								"start": 6179,
-								"end": 6592,
-								"charOffset": 97
+								"start": 5817,
+								"end": 6206,
+								"charOffset": 96
 							},
 							{
 								"display": "it.",
 								"spoken": "it.",
-								"start": 6592,
-								"end": 6829,
-								"charOffset": 102
+								"start": 6206,
+								"end": 6428,
+								"charOffset": 101
 							}
 						],
-						"start": 4735,
-						"end": 7216,
+						"start": 4458,
+						"end": 6793,
 						"charOffset": 73
 					}
 				],
-				"duration": 7216
+				"duration": 6793
 			}
 		},
 		{

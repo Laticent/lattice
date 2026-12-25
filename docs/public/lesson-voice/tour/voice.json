@@ -115,11 +115,11 @@
 			}
 		},
 		{
-			"key": "0727eec7c403",
+			"key": "5cd0a92e1207",
 			"text": "Welcome to Feybon. I’ll show you around. It takes about two minutes, and you can take over at any moment.",
-			"file": "0727eec7c403.mp3",
-			"bytes": 32544,
-			"speechMs": 5357,
+			"file": "5cd0a92e1207.mp3",
+			"bytes": 33552,
+			"speechMs": 5535,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -130,26 +130,26 @@
 								"display": "Welcome",
 								"spoken": "Welcome",
 								"start": 0,
-								"end": 276,
+								"end": 285,
 								"charOffset": 0
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 276,
-								"end": 414,
+								"start": 285,
+								"end": 428,
 								"charOffset": 8
 							},
 							{
 								"display": "Feybon.",
 								"spoken": "Feybon.",
-								"start": 414,
-								"end": 710,
+								"start": 428,
+								"end": 734,
 								"charOffset": 11
 							}
 						],
 						"start": 0,
-						"end": 970,
+						"end": 1002,
 						"charOffset": 0
 					},
 					{
@@ -158,35 +158,35 @@
 							{
 								"display": "I’ll",
 								"spoken": "I’ll",
-								"start": 1081,
-								"end": 1219,
-								"charOffset": 20
+								"start": 1117,
+								"end": 1259,
+								"charOffset": 19
 							},
 							{
 								"display": "show",
 								"spoken": "show",
-								"start": 1219,
-								"end": 1357,
-								"charOffset": 25
+								"start": 1259,
+								"end": 1402,
+								"charOffset": 24
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 1357,
-								"end": 1495,
-								"charOffset": 30
+								"start": 1402,
+								"end": 1545,
+								"charOffset": 29
 							},
 							{
 								"display": "around.",
 								"spoken": "around.",
-								"start": 1495,
-								"end": 1791,
-								"charOffset": 34
+								"start": 1545,
+								"end": 1851,
+								"charOffset": 33
 							}
 						],
-						"start": 1081,
-						"end": 2051,
-						"charOffset": 20
+						"start": 1117,
+						"end": 2119,
+						"charOffset": 19
 					},
 					{
 						"display": "It takes about two minutes, and you can take over at any moment.",
@@ -194,101 +194,101 @@
 							{
 								"display": "It",
 								"spoken": "It",
-								"start": 2162,
-								"end": 2300,
-								"charOffset": 42
+								"start": 2233,
+								"end": 2376,
+								"charOffset": 41
 							},
 							{
 								"display": "takes",
 								"spoken": "takes",
-								"start": 2300,
-								"end": 2576,
-								"charOffset": 45
+								"start": 2376,
+								"end": 2661,
+								"charOffset": 44
 							},
 							{
 								"display": "about",
 								"spoken": "about",
-								"start": 2576,
-								"end": 2852,
-								"charOffset": 51
+								"start": 2661,
+								"end": 2947,
+								"charOffset": 50
 							},
 							{
 								"display": "two",
 								"spoken": "two",
-								"start": 2852,
-								"end": 2990,
-								"charOffset": 57
+								"start": 2947,
+								"end": 3089,
+								"charOffset": 56
 							},
 							{
 								"display": "minutes,",
 								"spoken": "minutes,",
-								"start": 2990,
-								"end": 3424,
-								"charOffset": 61
+								"start": 3089,
+								"end": 3538,
+								"charOffset": 60
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 3559,
-								"end": 3697,
-								"charOffset": 70
+								"start": 3677,
+								"end": 3820,
+								"charOffset": 69
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 3697,
-								"end": 3835,
-								"charOffset": 74
+								"start": 3820,
+								"end": 3963,
+								"charOffset": 73
 							},
 							{
 								"display": "can",
 								"spoken": "can",
-								"start": 3835,
-								"end": 3973,
-								"charOffset": 78
+								"start": 3963,
+								"end": 4105,
+								"charOffset": 77
 							},
 							{
 								"display": "take",
 								"spoken": "take",
-								"start": 3973,
-								"end": 4111,
-								"charOffset": 82
+								"start": 4105,
+								"end": 4248,
+								"charOffset": 81
 							},
 							{
 								"display": "over",
 								"spoken": "over",
-								"start": 4111,
-								"end": 4387,
-								"charOffset": 87
+								"start": 4248,
+								"end": 4533,
+								"charOffset": 86
 							},
 							{
 								"display": "at",
 								"spoken": "at",
-								"start": 4387,
-								"end": 4525,
-								"charOffset": 92
+								"start": 4533,
+								"end": 4676,
+								"charOffset": 91
 							},
 							{
 								"display": "any",
 								"spoken": "any",
-								"start": 4525,
-								"end": 4801,
-								"charOffset": 95
+								"start": 4676,
+								"end": 4961,
+								"charOffset": 94
 							},
 							{
 								"display": "moment.",
 								"spoken": "moment.",
-								"start": 4801,
-								"end": 5098,
-								"charOffset": 99
+								"start": 4961,
+								"end": 5267,
+								"charOffset": 98
 							}
 						],
-						"start": 2162,
-						"end": 5357,
-						"charOffset": 42
+						"start": 2233,
+						"end": 5535,
+						"charOffset": 41
 					}
 				],
-				"duration": 5357
+				"duration": 5535
 			}
 		},
 		{
@@ -2657,11 +2657,11 @@
 			}
 		},
 		{
-			"key": "34a233e4de2c",
+			"key": "f820f8ff59dd",
 			"text": "That is the whole shape of it. You write, Feybon designs, and you present. Would you like to go further?",
-			"file": "34a233e4de2c.mp3",
-			"bytes": 46224,
-			"speechMs": 7649,
+			"file": "f820f8ff59dd.mp3",
+			"bytes": 45216,
+			"speechMs": 7476,
 			"leadMs": 46,
 			"track": {
 				"cues": [
@@ -2672,54 +2672,54 @@
 								"display": "That",
 								"spoken": "That",
 								"start": 0,
-								"end": 225,
+								"end": 220,
 								"charOffset": 0
 							},
 							{
 								"display": "is",
 								"spoken": "is",
-								"start": 225,
-								"end": 451,
+								"start": 220,
+								"end": 441,
 								"charOffset": 5
 							},
 							{
 								"display": "the",
 								"spoken": "the",
-								"start": 451,
-								"end": 676,
+								"start": 441,
+								"end": 661,
 								"charOffset": 8
 							},
 							{
 								"display": "whole",
 								"spoken": "whole",
-								"start": 676,
-								"end": 902,
+								"start": 661,
+								"end": 881,
 								"charOffset": 12
 							},
 							{
 								"display": "shape",
 								"spoken": "shape",
-								"start": 902,
-								"end": 1127,
+								"start": 881,
+								"end": 1102,
 								"charOffset": 18
 							},
 							{
 								"display": "of",
 								"spoken": "of",
-								"start": 1127,
-								"end": 1353,
+								"start": 1102,
+								"end": 1322,
 								"charOffset": 24
 							},
 							{
 								"display": "it.",
 								"spoken": "it.",
-								"start": 1353,
-								"end": 1611,
+								"start": 1322,
+								"end": 1575,
 								"charOffset": 27
 							}
 						],
 						"start": 0,
-						"end": 2035,
+						"end": 1989,
 						"charOffset": 0
 					},
 					{
@@ -2728,55 +2728,55 @@
 							{
 								"display": "You",
 								"spoken": "You",
-								"start": 2216,
-								"end": 2442,
+								"start": 2166,
+								"end": 2386,
 								"charOffset": 31
 							},
 							{
 								"display": "write,",
 								"spoken": "write,",
-								"start": 2442,
-								"end": 2700,
+								"start": 2386,
+								"end": 2639,
 								"charOffset": 35
 							},
 							{
 								"display": "Feybon",
 								"spoken": "Feybon",
-								"start": 2920,
-								"end": 3371,
+								"start": 2854,
+								"end": 3295,
 								"charOffset": 42
 							},
 							{
 								"display": "designs,",
 								"spoken": "designs,",
-								"start": 3371,
-								"end": 3855,
-								"charOffset": 50
+								"start": 3295,
+								"end": 3768,
+								"charOffset": 49
 							},
 							{
 								"display": "and",
 								"spoken": "and",
-								"start": 4075,
-								"end": 4300,
-								"charOffset": 59
+								"start": 3983,
+								"end": 4203,
+								"charOffset": 58
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 4300,
-								"end": 4526,
-								"charOffset": 63
+								"start": 4203,
+								"end": 4423,
+								"charOffset": 62
 							},
 							{
 								"display": "present.",
 								"spoken": "present.",
-								"start": 4526,
-								"end": 5010,
-								"charOffset": 67
+								"start": 4423,
+								"end": 4896,
+								"charOffset": 66
 							}
 						],
-						"start": 2216,
-						"end": 5433,
+						"start": 2166,
+						"end": 5310,
 						"charOffset": 31
 					},
 					{
@@ -2785,52 +2785,52 @@
 							{
 								"display": "Would",
 								"spoken": "Would",
-								"start": 5614,
-								"end": 5840,
-								"charOffset": 76
+								"start": 5487,
+								"end": 5708,
+								"charOffset": 75
 							},
 							{
 								"display": "you",
 								"spoken": "you",
-								"start": 5840,
-								"end": 6065,
-								"charOffset": 82
+								"start": 5708,
+								"end": 5928,
+								"charOffset": 81
 							},
 							{
 								"display": "like",
 								"spoken": "like",
-								"start": 6065,
-								"end": 6291,
-								"charOffset": 86
+								"start": 5928,
+								"end": 6148,
+								"charOffset": 85
 							},
 							{
 								"display": "to",
 								"spoken": "to",
-								"start": 6291,
-								"end": 6516,
-								"charOffset": 91
+								"start": 6148,
+								"end": 6369,
+								"charOffset": 90
 							},
 							{
 								"display": "go",
 								"spoken": "go",
-								"start": 6516,
-								"end": 6742,
-								"charOffset": 94
+								"start": 6369,
+								"end": 6589,
+								"charOffset": 93
 							},
 							{
 								"display": "further?",
 								"spoken": "further?",
-								"start": 6742,
-								"end": 7226,
-								"charOffset": 97
+								"start": 6589,
+								"end": 7062,
+								"charOffset": 96
 							}
 						],
-						"start": 5614,
-						"end": 7649,
-						"charOffset": 76
+						"start": 5487,
+						"end": 7476,
+						"charOffset": 75
 					}
 				],
-				"duration": 7649
+				"duration": 7476
 			}
 		}
 	]
