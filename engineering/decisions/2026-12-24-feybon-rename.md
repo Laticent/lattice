@@ -37,7 +37,7 @@ Counted on 6e8e678e, the tree the apply ran on. `reword` (6 hits, plain English 
 
 The map's `allow` list names each kept form with its reason: the repository, the domain, the Cloudflare Pages
 project, the clone path, the repository's retired GitHub Pages URLs and its earlier owner's URL, the folder a clone
-makes, the old `.dev` domain and its subdomains (an origin fallback, and the attribution header
+makes, the Buttondown list the landing waitlist posts to (an outside account), the old `.dev` domain and its subdomains (an origin fallback, and the attribution header
 outside services see), the repository's name as a GitHub API field (`repo: '…'`) and its short name passed right after one of its
 URLs. Each also matches regex-escaped, with one backslash or with the two a regex built in a template
 literal needs (`\/`, `\\.`). All of them follow the repository's name or its domains, which move in S8.
@@ -97,6 +97,10 @@ Keep the branch's side. Every other line merges cleanly.
 - Raster images: an OCR pass over all 380 found the old name in 98. S7 redraws or re-renders them.
 - The adversarial trio ran the apply on scratch clones before it ran here. Their findings (missed prefix forms, the
   codemod rewriting its own fixtures, a tree that did not build) are fixed in this PR, each with a failing-arm test.
+
+The earlier npm name under the `@slidewright` scope is not the repository: it joined the hand-review census (`reword`),
+so the codemod leaves it and both `--check` and the gate report it. The history slices reword it where it is a fact
+about a past registry. The gate also reports the short prefixes in a path, and the name cut short (`…`).
 
 ## Merged from main after S0
 

@@ -126,15 +126,15 @@ test('the four allowlisted names stay, in any case, and nothing near them is spa
   );
 });
 
-test('another firm or plain English is left for a hand, and --check names it', async () => {
-  const text = `${Old} the HR platform (${OLD}.com) and a crystal ${OLD}.\n`;
+test('another firm, plain English or a former npm name is left for a hand, and --check names it', async () => {
+  const text = `${Old} the HR platform (${OLD}.com) and a crystal ${OLD}. npm returns 404 for @slidewright/${OLD}.\n`;
   const { apply, check, map } = await load();
   const dir = tree({ 'note.md': text });
   apply(dir, map);
   assert.equal(read(dir, 'note.md'), text);
   assert.deepEqual(
     check(dir, map).map((e) => [e.id, e.hits]),
-    [['reword', 3]],
+    [['reword', 4]],
   );
 });
 
@@ -241,6 +241,7 @@ test('the repository family stays: retired Pages URLs, the earlier owner, and th
     `https://laticent.github.io/${OLD}/guide/ and https://github.com/SlideWright/${OLD}`,
     `git clone https://github.com/Laticent/${OLD}.git\ncd ${OLD}`,
     `'HTTP-Referer': 'https://${OLD}.dev', and docs.${OLD}.dev`,
+    `action="https://buttondown.com/api/emails/embed-subscribe/${OLD}style"`,
   ].join('\n');
   assert.equal(await renamed(kept), kept);
   assert.equal(await renamed(`cd ${OLD}/docs; cd ${OLD}-docs-x`), 'cd feybon/docs; cd feybon-docs-x');

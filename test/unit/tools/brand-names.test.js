@@ -83,15 +83,17 @@ test('failing arm: one added old-name line, one old prefix and one old path are 
 		[`assets/${OLD}-x.txt`]: 'ok\n',
 		'pkg.md': `npm i @laticent/${OLD}\n`,
 		'e.js': `fetch('https://${OLD}.devices/x')\n`,
+		'f.md': `npm i @slidewright/${OLD}\nok, github.com/SlideWright/${OLD}\na deck titled "Welcome to ${Old.slice(0, 5)}…"\n`,
+		[`notes/3142-${LAT}t-npx-alias.md`]: 'ok\n',
 	});
 	try {
 		const { oldNames, oldPaths } = gate(dir);
 		assert.deepEqual(
 			oldNames.map((l) => l.split(': ')[0]),
-			['added.md:2', 'b.css:1', 'c.js:2', 'd.js:1', 'd.js:3', 'e.js:1', 'pkg.md:1'],
+			['added.md:2', 'b.css:1', 'c.js:2', 'd.js:1', 'd.js:3', 'e.js:1', 'f.md:1', 'f.md:3', 'pkg.md:1'],
 			'the package name is not the allowlisted repository name',
 		);
-		assert.deepEqual(oldPaths, [`assets/${OLD}-x.txt`]);
+		assert.deepEqual(oldPaths, [`assets/${OLD}-x.txt`, `notes/3142-${LAT}t-npx-alias.md`]);
 		const log = console.log;
 		console.log = () => {};
 		try {
