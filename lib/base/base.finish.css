@@ -84,7 +84,7 @@
  *     its `-opaque` mirror. It fires for BOTH export paths:
  *       @media print                — the CLI vector PDF (feybon.js
  *                                      `page.pdf` prints with print media on).
- *       section.feybon-exporting   — the Studio raster export
+ *       section.feybon-exporting    — the Studio raster export
  *                                      (deck-export.js adds this class
  *                                      to the section before html-to-image
  *                                      `toPng`, which captures the SCREEN DOM

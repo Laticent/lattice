@@ -546,7 +546,7 @@ USAGE
     deck.odp    LibreOffice Impress   (--editable for real text boxes)
     deck.png    one PNG per slide     (deck.001.png, deck.002.png, …)
     deck.html   the rendered deck     (--player for a self-contained player)
-    deck.feybon  a project file the Studio opens (the input can be a .feybon too)
+    deck.feybon a project file the Studio opens (the input can be a .feybon too)
 
 COMMON OPTIONS
   -p, --palette NAME   Color palette, e.g. indaco, cuoio, onyx (default: the deck's theme:)
@@ -559,14 +559,14 @@ COMMON OPTIONS
   -v, --version        Show the version
 
 MORE
-  feybon packages …   Install and manage palettes, layouts, finishes and motion
-  feybon video …      Render a deck to an MP4 with a voice-over
-  feybon lint …       Check a deck without rendering; --fix applies the fixes
-  feybon layouts …    List the layouts; print one's slide skeleton or docs
-  feybon completion   Tab completion for bash, zsh, fish or PowerShell
-  feybon mcp          Reserved for the MCP server; not available in this version
+  feybon packages …    Install and manage palettes, layouts, finishes and motion
+  feybon video …       Render a deck to an MP4 with a voice-over
+  feybon lint …        Check a deck without rendering; --fix applies the fixes
+  feybon layouts …     List the layouts; print one's slide skeleton or docs
+  feybon completion    Tab completion for bash, zsh, fish or PowerShell
+  feybon mcp           Reserved for the MCP server; not available in this version
 
-  feybon --help all   Every option (image sets, captions, the player, plugins, …)
+  feybon --help all    Every option (image sets, captions, the player, plugins, …)
   Guide:  https://lattice.style/guides/cli/
 
 EXAMPLES
