@@ -1,5 +1,5 @@
 ---
-title: "fix(site): stop serving the Studio at feybon.com"
+title: Studio off feybon.com
 owner: unsigned (FEYBON_ACTOR not set) · session_01DPMMjFk39Jmk9wKU4oEwES
 branch: fix/studio-off-feybon-com
 pr: 4563
@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-studio-off-feybon-com
 state: working
-updated: 2026-12-26T18:28:35Z
+updated: 2026-12-26T18:30:44Z
 budget: 1 agent run (Opus)
-goal: feybon.com serves no Studio (/studio/ a plain 404, no forward); every site link names https://feybon.studio
+goal: feybon.com serves no Studio; links name feybon.studio
 waits_on: none
 unblocks: none
 ---
