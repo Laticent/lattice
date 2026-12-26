@@ -1,24 +1,8 @@
-// The Studio's Reading view's link rule: lib/core/link-open.mjs's rule for a web link, as a function. It lives beside
-// its one user (ReadArticle.tsx), so it ships only in the Reading view's chunk, not in the frames' eager one.
+// The Studio's Reading view's link rule: lib/core/link-open.mjs's rule for a web link, as a function, beside its one
+// user (ReadArticle.tsx). It finds the link with link-open.mjs's own `linkOfTarget` and `linkHrefOf`.
 
 import contentPolicy from '../../../../lib/core/content-policy.js';
-
-/** The address a link carries, as `__feyLinkHref` reads it: `href`, else SVG's `xlink:href`. */
-function linkHrefOf(a) {
-	let h = a.getAttribute('href');
-	if (h == null && a.getAttributeNS) h = a.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-	return h == null ? null : String(h);
-}
-
-/** The nearest link around `t` that carries an address, as `__feyLinkOf` finds it; null when there is none. */
-function linkOf(t) {
-	let a = t && t.closest ? t.closest('a,area') : null;
-	while (a && linkHrefOf(a) == null) {
-		const up = a.parentElement;
-		a = up && up.closest ? up.closest('a,area') : null;
-	}
-	return a;
-}
+import { linkHrefOf, linkOfTarget } from '../../../../lib/core/link-open.mjs';
 
 /**
  * The web-link half of `linkOpenScript`'s rule (lib/core/link-open.mjs), as a function, for a page that shows a deck in its OWN document rather than in a
@@ -38,7 +22,7 @@ function linkOf(t) {
 export function openWebLinkClick(e, win) {
 	if (e.type === 'auxclick' && e.button !== 1) return false;
 	if (e.type === 'click' && e.button !== 0) return false;
-	const a = linkOf(/** @type {Element | null} */ (e.target));
+	const a = linkOfTarget(/** @type {Element | null} */ (e.target));
 	if (!a) return false;
 	const h = /** @type {string} */ (linkHrefOf(a));
 	const k = contentPolicy.linkHrefKind(h);
