@@ -11,19 +11,18 @@ header: "Feybon · New addresses"
 
 `What moved`
 
-The site, the docs and the Studio each have one home, and old links still land.
+The site, the docs and the Studio each have one home; most old links land.
 
 ---
 
-## Every old address forwards, with its path kept.
+## These old addresses still forward.
 
 | Before | Now |
 |---|---|
-| The former domain, any page | The same page on feybon.com |
 | feybon.org, any page | The same page on feybon.com |
 | The former repository | github.com/Laticent/feybon |
 
-Saved Studio work stays at its old address; Backup and restore moves it.
+The former domain no longer answers. Work saved there stays there.
 
 ---
 

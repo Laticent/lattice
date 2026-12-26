@@ -1,5 +1,5 @@
 // tools/check-domain-redirects.mjs: every page of the sitemap forwards from each named host to feybon.com,
-// path and query kept (#4223). A stubbed fetch stands in for the network, so the test passes or fails on the code.
+// path and query kept (#4223); feybon.org's home page goes to /overview/ (ROOT_TARGETS). A stubbed fetch stands in for the network, so the test passes or fails on the code.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,6 +11,13 @@ const load = () => import('../../../tools/check-domain-redirects.mjs');
 
 const INDEX = '<sitemapindex><sitemap><loc>https://feybon.com/sitemap-0.xml</loc></sitemap></sitemapindex>';
 const PAGES = '<urlset><url><loc>https://feybon.com/</loc></url><url><loc>https://feybon.com/spec/ffm/</loc></url></urlset>';
+
+/** Forward as the real rule does: the same path and query on feybon.com, and feybon.org's home page to /overview/. */
+const forward = (url) => {
+	const u = new URL(url);
+	const p = u.host === 'feybon.org' && u.pathname === '/' ? '/overview/' : u.pathname;
+	return [301, `https://feybon.com${p}${u.search}`];
+};
 
 /** A fetch that serves the two sitemaps and answers each forwarding request with `answer(url)`. */
 function stub(answer) {
@@ -27,7 +34,7 @@ function stub(answer) {
 
 test('a host that forwards every page with its path and query passes, and redirects are never followed', async () => {
 	const { main } = await load();
-	const { fetchImpl, seen } = stub((url) => [301, url.replace(/^https:\/\/[^/]+/, 'https://feybon.com')]);
+	const { fetchImpl, seen } = stub(forward);
 	assert.equal(await main(['--from', 'feybon.org'], fetchImpl), 0);
 	const asked = seen.filter((s) => new URL(s.url).host === 'feybon.org');
 	assert.deepEqual(asked.map((s) => s.url), ['https://feybon.org/?redirect-check=1', 'https://feybon.org/spec/ffm/?redirect-check=1']);
@@ -40,8 +47,9 @@ test('the failing arms: a 302, a dropped path and a dropped query each fail, and
 	for (const [answer, why] of [
 		[() => [302, 'https://feybon.com/'], /status 302, not 301/],
 		[() => [301, 'https://feybon.com/?redirect-check=1'], /Location https:\/\/feybon\.com\/\?redirect-check=1, not https:\/\/feybon\.com\/spec\/ffm\//],
-		[(url) => [301, url.replace(/^https:\/\/[^/]+/, 'https://feybon.com').replace(/\?.*$/, '')], /, not https:\/\/feybon\.com\/\?redirect-check=1/],
+		[(url) => [301, url.replace(/^https:\/\/[^/]+/, 'https://feybon.com').replace(/\?.*$/, '')], /, not https:\/\/feybon\.com\/spec\/ffm\/\?redirect-check=1/],
 		[() => [200, null], /status 200/],
+		[(url) => [301, url.replace(/^https:\/\/[^/]+/, 'https://feybon.com')], /Location https:\/\/feybon\.com\/\?redirect-check=1, not https:\/\/feybon\.com\/overview\/\?redirect-check=1/],
 	]) {
 		const { failures, asked } = await check({ from: ['feybon.org'], urls, fetchImpl: stub(answer).fetchImpl });
 		assert.equal(asked, 2);

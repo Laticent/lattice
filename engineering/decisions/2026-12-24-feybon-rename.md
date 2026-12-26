@@ -156,6 +156,10 @@ back to it. Where each name went:
   feybon.com/studio/ is a plain 404, with no forward (the owner, 2026-12-26: "it can't be a thing. no forwarding").
 - The old domain and feybon.org forward each page to the same path on feybon.com with a 301, once the owner and the
   command center set their Cloudflare redirect rules; `npm run check:domain-redirects` checks every sitemap page.
+  **Changed 2026-12-26:** the old domain's forward was cancelled (the owner: "it is best to avoid the old url. i dont
+  want the legal trouble of forwarding"), and its web records were deleted on 2026-12-26. Only feybon.org forwards;
+  the old domain answers nothing. feybon.org's home page goes to feybon.com/overview/ (the owner, 2026-12-26: "i am
+  also wanting feybon.org to point to https://feybon.com/overview/"); `check:domain-redirects` expects it.
 - The old `.dev` domain was never ours: every mention is feybon.com.
 - PR previews deploy to the `feybon-docs` Pages project on the Laticent account; its host is one constant,
   `PREVIEW_ORIGIN` in `docs/scripts/csp.mjs`.
