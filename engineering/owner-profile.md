@@ -162,6 +162,12 @@ wasted energy.")
   night, trace kept only for failed tests", event `4616fe8e-4a1c-836e-9677-98595fe3bf40`;
   `engineering/decisions/2026-06-28-experience-gating-playwright.md` §Watching a run.)
 
+- **Feybon's hosted rooms and accounts: four answers.** Hosted rooms may read a team's deck, encrypted at
+  rest. Peer Live gets our own relay. Free teams exist, with small limits. Building waits
+  until 1.0 and the Feybon rename are done. (2026-12-25, command center dialog: "Readable, encrypted at rest", "Add
+  our relay", "Free with small limits", "After 1.0 and the rename", event `0413acad-a741-4e53-9d73-3bbc7a4b0fe4`;
+  `engineering/decisions/2026-12-25-feybon-multi-tenant-realtime.md` §11.)
+
 ## When unsure
 
 Leave it for the owner, with the question written so they can answer it in one word.

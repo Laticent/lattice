@@ -612,9 +612,47 @@ export function persistedCheckpoints(page: Page): Promise<Record<string, number>
 // Toasts are logged, never drawn, in every spec (e2e/notices.ts): read what the app said there.
 export { countNotices, expectNotice, forgetKeptNotices, keepNotices, keptNotices, noNotice, notices, noticeTexts, pressNotice, raisesNotice } from './notices';
 
-/** What the New slide door says after an add, in the door itself (2026-10-27-slide-structure-strip.md §5). */
-export function addedNote(page: Page): Locator {
-	return page.locator('[data-new-slide][data-confirming]').filter({ visible: true }).first();
+/**
+ * Run `act` (the step that adds a slide) and wait until the New slide door has said `text`, in the door itself
+ * (2026-10-27-slide-structure-strip.md §5).
+ *
+ * The door says it for 1.8 s (StudioShell `addedNote`), and a test can look later than that: in Studio E2E nightly
+ * 51780046921 the first look at the door came 2.3 s after the click had finished, and the words were gone. So the
+ * words are recorded, not looked for: a MutationObserver armed BEFORE `act` keeps each note a visible door shows, as
+ * React commits it, and the wait reads that record. The same shape as the toasts' log (e2e/notices.ts).
+ */
+export async function expectAddedNote(page: Page, text: string, act: () => Promise<unknown>, { timeout }: { timeout?: number } = {}): Promise<void> {
+	type Watch = { seen: string[]; read: () => void; mo: MutationObserver };
+	await page.evaluate(() => {
+		const w = window as unknown as { __e2eAddedNotes?: Watch };
+		w.__e2eAddedNotes?.mo.disconnect();
+		// A door already saying something when the watch starts is an earlier add's note: it never counts.
+		const earlier = new WeakSet(document.querySelectorAll('[data-new-slide][data-confirming]'));
+		const seen: string[] = [];
+		const read = () => {
+			for (const door of document.querySelectorAll<HTMLElement>('[data-new-slide][data-confirming]')) {
+				const words = door.textContent?.trim() ?? '';
+				// A door the posture hides (display: none on it or an ancestor) has no boxes, and a reader never saw it.
+				if (words && !earlier.has(door) && door.getClientRects().length > 0 && !seen.includes(words)) seen.push(words);
+			}
+		};
+		const mo = new MutationObserver(read);
+		mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-confirming'] });
+		w.__e2eAddedNotes = { seen, read, mo };
+	});
+	try {
+		await act();
+		// Each poll reads the doors once more, so a door that CSS alone reveals (no mutation to wake the observer) counts too.
+		const record = () =>
+			page.evaluate(() => {
+				const watch = (window as unknown as { __e2eAddedNotes?: Watch }).__e2eAddedNotes;
+				watch?.read();
+				return watch?.seen ?? [];
+			});
+		await expect.poll(record, { message: `the New slide door said "${text}"`, timeout }).toContainEqual(expect.stringContaining(text));
+	} finally {
+		await page.evaluate(() => (window as unknown as { __e2eAddedNotes?: Watch }).__e2eAddedNotes?.mo.disconnect()).catch(() => {});
+	}
 }
 
 /** Run one of the slide menu's actions on the current slide (components/studio/strip-actions), through the ⋯ beside it in whichever

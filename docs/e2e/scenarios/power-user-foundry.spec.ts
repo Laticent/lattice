@@ -1,4 +1,4 @@
-import { addedNote, expect, expectNotice, gotoStudio, openAddSlide, openInspector, railButtons, slideCount, test } from '../studio-fixture';
+import { expect, expectAddedNote, expectNotice, gotoStudio, openAddSlide, openInspector, railButtons, slideCount, test } from '../studio-fixture';
 
 // Persona: a power user extending the system. Goal: make an artifact in the Foundry, save
 // it, and USE it afterward — the saved thing must round-trip into authoring, not
@@ -36,10 +36,8 @@ test('a Foundry layout saves and inserts into the deck as a new slide', async ({
 	await openAddSlide(page);
 	const search = page.getByPlaceholder(/Search \d+ slides/);
 	await search.fill('callout');
-	await page.getByRole('button', { name: /^Insert callout/i }).first().click();
-
 	// The New slide door says what it added, in the door itself, not in a toast (2026-10-27-slide-structure-strip.md §5).
-	await expect(addedNote(page)).toContainText('Added after');
+	await expectAddedNote(page, 'Added after', () => page.getByRole('button', { name: /^Insert callout/i }).first().click());
 	await expect(railButtons(page)).toHaveCount(n + 1);
 });
 
