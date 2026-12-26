@@ -6,9 +6,9 @@ pr: 4563
 role: worker
 desk: none
 tags: []
-line: fix-studio-off-feybon-com
+line: studio-off-site
 state: working
-updated: 2026-12-26T18:30:44Z
+updated: 2026-12-26T18:32:48Z
 budget: 1 agent run (Opus)
 goal: feybon.com serves no Studio; links name feybon.studio
 waits_on: none
