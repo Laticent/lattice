@@ -80,7 +80,12 @@ describe('stage-studio-origin', () => {
 		put('overview/index.html', 'overview');
 		put('offline/index.html', 'offline');
 		put('playground/v/h/feybon-sandbox.html', 'frame');
-		put('_headers', '/*\n  X-Robots-Tag: noindex\n/x/*\n  Cache-Control: no-store\n');
+		put('gift/index.html', 'gift');
+		put('CNAME', 'feybon.com');
+		put('sitemap-index.xml', '<sitemapindex/>');
+		put('sitemap-0.xml', '<urlset/>');
+		put('robots.txt', 'User-agent: *\nSitemap: https://feybon.com/sitemap-index.xml\n');
+		put('_headers', '# Keep every preview out of search results (#3207). Only Cloudflare\n# reads this file.\n/*\n  X-Robots-Tag: noindex\n/x/*\n  Cache-Control: no-store\n');
 		put('site.webmanifest', JSON.stringify({ start_url: '/studio/', scope: '/', shortcuts: [{ url: '/overview/' }] }));
 		const out = path.join(tmp, 'out');
 		stage(dist, out);
@@ -92,7 +97,12 @@ describe('stage-studio-origin', () => {
 		expect(has('studio/component-catalog.json')).toBe(true);
 		expect(has('playground/v/h/feybon-sandbox.html')).toBe(true);
 		expect(fs.readFileSync(path.join(out, '_redirects'), 'utf8')).toBe(`/studio/ / 301\n/studio / 301\n/overview/ ${SITE_ORIGIN}/overview/ 301\n`);
-		expect(fs.readFileSync(path.join(out, '_headers'), 'utf8')).not.toMatch(/X-Robots-Tag/i);
+		expect(has('gift/index.html')).toBe(true);
+		for (const f of ['CNAME', 'sitemap-index.xml', 'sitemap-0.xml']) expect(has(f), f).toBe(false);
+		expect(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')).toBe('User-agent: *\nAllow: /\n');
+		const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
+		expect(headers).not.toMatch(/X-Robots-Tag|Keep every preview|reads this file\./i);
+		expect(headers).toMatch(/\/x\/\*\n {2}Cache-Control: no-store/);
 		expect(has('index.html') && fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).toBe('landing'); // dist is untouched
 		fs.rmSync(tmp, { recursive: true, force: true });
 	});

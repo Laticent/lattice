@@ -43,6 +43,21 @@ export function redirectLines(files) {
 	return lines;
 }
 
+/** `lines` without the comment paragraph that opens with `head`: it runs to the next line that is not a comment. */
+function dropParagraph(lines, head) {
+	const i = lines.findIndex((l) => head.test(l));
+	if (i < 0) return lines;
+	let j = i;
+	while (j < lines.length && lines[j].startsWith('#')) j++;
+	return [...lines.slice(0, i), ...lines.slice(j)];
+}
+
+/** Site-only files the Studio's origin does not serve: GitHub Pages' domain file and feybon.com's sitemaps. */
+export const DROP_FILES = /^(?:CNAME|sitemap-[\w-]+\.xml)$/;
+
+/** feybon.studio's robots.txt: crawl everything; the sitemaps are feybon.com's. */
+export const STUDIO_ROBOTS = 'User-agent: *\nAllow: /\n';
+
 /** docs/public/_headers without its `noindex` rule (the `/*` block that sets X-Robots-Tag). PURE. */
 export function studioHeaders(text) {
 	const out = [];
@@ -57,7 +72,7 @@ export function studioHeaders(text) {
 	return [
 		'# The Studio\'s own origin, https://feybon.studio: docs/public/_headers without its noindex rule, which keeps the PR',
 		'# previews out of search results. Written by docs/scripts/stage-studio-origin.mjs.',
-		...out.filter((l) => !/^# Keep every preview out of search results/.test(l)),
+		...dropParagraph(out, /^# Keep every preview out of search results/),
 	].join('\n');
 }
 
@@ -89,8 +104,9 @@ export function stage(dist, out) {
 	fs.cpSync(dist, out, { recursive: true });
 	const files = walk(out);
 	for (const f of files) {
-		if (isPage(f) && !KEEP_PAGES.has(f)) fs.rmSync(path.join(out, f));
+		if ((isPage(f) && !KEEP_PAGES.has(f)) || DROP_FILES.test(f)) fs.rmSync(path.join(out, f));
 	}
+	fs.writeFileSync(path.join(out, 'robots.txt'), STUDIO_ROBOTS);
 	fs.copyFileSync(path.join(dist, 'studio/index.html'), path.join(out, 'index.html'));
 	const redirects = redirectLines(files);
 	fs.writeFileSync(path.join(out, '_redirects'), `${redirects.join('\n')}\n`);
