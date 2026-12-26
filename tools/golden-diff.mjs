@@ -66,8 +66,8 @@ import { fileURLToPath } from 'node:url';
 import { buildBaseTree } from './lib/base-tree.mjs';
 import { affectedGoldens, DEFAULT_RENDER_CAP, renderRelevantChanges } from './lib/golden-affected.mjs';
 import { prBaseRef } from './lib/golden-base.mjs';
-import { failFractionForDeck, failFractionForGallery, galleryDecks, renderDeck, renderGallery, THEMES } from './lib/golden-render.mjs';
-import { classifyChangedPdf, deckGoldenPdfs } from './lib/golden-set.mjs';
+import { failFractionForDeck, failFractionForGallery, galleryDecks, galleryName, renderDeck, renderGallery, THEMES } from './lib/golden-render.mjs';
+import { classifyChangedPdf, deckGoldenPdfs, galleryGoldenFor, galleryMdFor } from './lib/golden-set.mjs';
 
 const require = createRequire(import.meta.url);
 const { pixelDiff, montageTriptych, pngsToPdf, keepMontageError } = require('./pixel-check.js');
@@ -182,8 +182,8 @@ function baseBlob(base, relPath, tmp) {
 // keeps its directory because deck stems repeat across the five roots the corpus spans.
 function describe(relPath, kind) {
   if (kind === 'gallery') {
-    const m = relPath.match(/([^/]+)\.gallery\.(light|dark)\.pdf$/);
-    return { name: m ? m[1] : relPath, mood: m ? m[2] : '?' };
+    const mood = relPath.match(/\.(light|dark)\.pdf$/)?.[1];
+    return { name: mood ? galleryName(galleryMdFor(relPath)) : relPath, mood: mood ?? '?' };
   }
   return { name: relPath.replace(/\.pdf$/, ''), mood: '·' };
 }
@@ -412,7 +412,7 @@ function main() {
     const covered = new Set(candidates.map((c) => c.relPath)); // PDFs this PR committed: already compared above
     const items = [];
     for (const md of renderPlan.galleries) {
-      for (const mood of THEMES) items.push({ kind: 'gallery', md, mood, relPath: md.replace(/\.gallery\.md$/, `.gallery.${mood}.pdf`) });
+      for (const mood of THEMES) items.push({ kind: 'gallery', md, mood, relPath: galleryGoldenFor(md, mood) });
     }
     for (const pdf of renderPlan.decks) items.push({ kind: 'deck', md: pdf.replace(/\.pdf$/, '.md'), mood: '·', relPath: pdf });
     // One line per render, so a slow run shows progress instead of going silent until the timeout.

@@ -21,10 +21,29 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-// A GALLERY golden: `lib/**/<name>.gallery.{light,dark}.pdf`, 75 decks x 2 moods.
+// A GALLERY golden: `lib/**/<name>.gallery.{light,dark}.pdf`, 75 decks x 2 moods, or a
+// SHOWCASE golden: `examples/<id>-gallery.{light,dark}.pdf`, the consolidated cross-bucket
+// galleries `tools/build-showcase-galleries.js` composes. A showcase renders exactly as a
+// gallery does (emulator, dist/feybon.css, indaco, dark through build-galleries'
+// injectDark, `--size deck`), so it is a gallery to every tool that reads the corpus. It was
+// once outside the corpus: the bless re-rendered it only when its deck or a bucket layout was
+// committed after it, so an engine or writer change (a rename's Creator and Producer) never
+// reached it, and no gate scored it.
 // Kept as a pure regex because `golden-diff` must still classify a golden the branch
 // DELETED, which is no longer in `git ls-files`.
-export const GALLERY_GOLDEN_RE = /\.gallery\.(light|dark)\.pdf$/;
+export const GALLERY_GOLDEN_RE = /(?:\.gallery|^examples\/[a-z][a-z0-9-]*-gallery)\.(light|dark)\.pdf$/;
+// A showcase deck, repo-relative.
+export const SHOWCASE_MD_RE = /^examples\/[a-z][a-z0-9-]*-gallery\.md$/;
+
+/** Pure: a gallery deck's golden for one mood. `x.gallery.md` and `examples/x-gallery.md` alike. */
+export function galleryGoldenFor(galleryMd, theme) {
+  return galleryMd.replace(/\.md$/, `.${theme}.pdf`);
+}
+
+/** Pure: the deck a gallery golden renders from; both moods share it. */
+export function galleryMdFor(goldenPdf) {
+  return goldenPdf.replace(/\.(light|dark)\.pdf$/, '.md');
+}
 
 // A DECK golden is any committed PDF with a sibling `.md`, minus these — each of which
 // is a rule from PDF_OWNERSHIP that says, in prose, why re-rendering it is wrong.

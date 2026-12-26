@@ -25,7 +25,9 @@
 
 // Paths that cannot change how any golden renders.
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { SHOWCASE_MD_RE } from './golden-set.mjs';
 
 const RENDER_IRRELEVANT = [
   /^lib\/authoring\//, // the deck linter
@@ -117,11 +119,15 @@ function kindBucket(plugin, name) {
   }
 }
 const BUCKET_FILE_RE = /^lib\/layouts\/([^/]+)\/[^/]+$/;
+// The showcase decks (examples/<id>-gallery.md) survey whole buckets, so whatever reaches a
+// bucket's gallery reaches every showcase that surveys that bucket too.
+const SHOWCASES = createRequire(import.meta.url)('../build-showcase-galleries.js').SHOWCASES;
+const showcasesOf = (bucket) => SHOWCASES.filter((s) => s.buckets.includes(bucket)).map((s) => `examples/${s.id}-gallery.md`);
 
 /**
  * @param {string[]} changed   repo-relative paths the PR changed
  * @param {object}   corpus
- * @param {string[]} corpus.galleries    repo-relative `*.gallery.md` paths
+ * @param {string[]} corpus.galleries    repo-relative `*.gallery.md` paths and showcase decks (`examples/<id>-gallery.md`)
  * @param {string[]} corpus.deckGoldens  repo-relative committed deck-golden `.pdf` paths
  * @param {number}   [corpus.cap]        max renders (decks + gallery × mood); default 40
  * @param {(md: string) => string|null} [corpus.newDeckPdf]  for a deck markdown with NO
@@ -146,12 +152,13 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
   const galleryOf = (bucket, name) => `lib/layouts/${bucket}/${name}/${name}.gallery.md`;
   const bucketGallery = (bucket) => `lib/layouts/${bucket}/${bucket}.gallery.md`;
   const add = (g) => { if (gallerySet.has(g)) wantGalleries.add(g); };
+  const addBucket = (bucket) => { add(bucketGallery(bucket)); for (const g of showcasesOf(bucket)) add(g); };
 
   for (const f of changed) {
     if (RENDER_IRRELEVANT.some((re) => re.test(f))) continue;
     // A gallery the gallery builders render. A `.gallery.md` they do not know (the
     // design-system decks under design/) is a deck, and falls through to the deck checks.
-    if (f.endsWith('.gallery.md') && gallerySet.has(f)) {
+    if ((f.endsWith('.gallery.md') || SHOWCASE_MD_RE.test(f)) && gallerySet.has(f)) {
       add(f);
       continue;
     }
@@ -170,10 +177,11 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
       if (dir.startsWith('_')) {
         // A bucket-shared directory (e.g. chart/_chart-family): every gallery in the bucket.
         for (const g of galleries) if (g.startsWith(`lib/layouts/${bucket}/`)) add(g);
+        for (const g of showcasesOf(bucket)) add(g);
         reasons.push(`${f} is shared by the ${bucket} bucket`);
       } else {
         add(galleryOf(bucket, dir));
-        add(bucketGallery(bucket));
+        addBucket(bucket);
       }
       continue;
     }
@@ -182,7 +190,7 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
       const [, plugin, name] = kind;
       add(`lib/plugins/${plugin}/kinds/${name}/${name}.gallery.md`);
       const bucket = kindBucket(plugin, name);
-      if (bucket) add(bucketGallery(bucket));
+      if (bucket) addBucket(bucket);
       continue;
     }
     // A plugin's shared kernel, when the plugin owns kinds: every gallery of its kinds and their bucket's
@@ -192,13 +200,14 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
       const kinds = galleries.filter((g) => g.startsWith(`lib/plugins/${pluginShared[1]}/kinds/`));
       for (const g of kinds) add(g);
       const buckets = new Set(kinds.map((g) => kindBucket(pluginShared[1], g.split('/')[4])).filter(Boolean));
-      for (const b of buckets) add(bucketGallery(b));
+      for (const b of buckets) addBucket(b);
       reasons.push(`${f} is shared by the ${pluginShared[1]} plugin's kinds`);
       continue;
     }
     const bucketFile = f.match(BUCKET_FILE_RE);
     if (bucketFile) {
       for (const g of galleries) if (g.startsWith(`lib/layouts/${bucketFile[1]}/`)) add(g);
+      for (const g of showcasesOf(bucketFile[1])) add(g);
       continue;
     }
     if (f.startsWith('lib/') || SHARED_OUTSIDE_LIB.some((re) => re.test(f))) {

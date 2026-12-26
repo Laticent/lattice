@@ -34,11 +34,12 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { frontMatterBlockOf, normalizeSourceText, slideBoundaries } from '../lib/core/slide-boundaries.mjs';
 import { BLESS_DEADLINE_MS, digestMarkdown, failedLines, goldenRows, heldWarnings, lastBlessRenderedFrom, parseShownGoldens, partition, prNumber, seenFromPrs, slidesExplainPages, verdict, writtenProblems } from './lib/golden-bless-verdict.mjs';
 import { galleryName } from './lib/golden-render.mjs';
+import { galleryGoldenFor, galleryMdFor, isGalleryGolden } from './lib/golden-set.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, '.scratch', 'golden-bless');
@@ -46,12 +47,9 @@ const GATE = join(ROOT, 'tools', 'regression-gate.mjs');
 const REGRESSION_OUT = join(ROOT, '.scratch', 'regression');
 
 const require = createRequire(import.meta.url);
-// classify(): which markdown should have a committed PDF; buildFor(): render those PDFs.
-const { classify, buildFor } = require('./build-staged-pdfs.js');
-const { SHOWCASES: SHOWCASE_DEFS } = require('./build-showcase-galleries.js');
-const { layoutDir, groupByBucket, loadAll } = require('../lib/layouts');
+// classify(): which markdown should have a committed PDF.
+const { classify } = require('./build-staged-pdfs.js');
 const { defaultJobs, pool } = require('./lib/pool.js');
-const LAYOUTS_BY_BUCKET = groupByBucket(loadAll());
 
 const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
 // Changed AND new PDFs. `git diff` alone misses an untracked file, so a PDF the bless
@@ -73,9 +71,8 @@ const PDFS = [':(icase)*.pdf'];
 const changedPdfs = () => statusPaths(PDFS);
 const newPdfs = () => statusPaths(PDFS, { untrackedOnly: true });
 const isTracked = (f) => git(['ls-files', '--', f]).trim() !== '';
-const commitTime = (paths) => Number(git(['log', '-1', '--format=%ct', '--', ...paths]).trim()) || 0;
 // The golden's source markdown: `x.gallery.light.pdf` and `x.gallery.dark.pdf` share `x.gallery.md`.
-const sourceOf = (g) => (/\.gallery\.(light|dark)\.pdf$/.test(g) ? g.replace(/\.(light|dark)\.pdf$/, '.md') : g.replace(/\.pdf$/, '.md'));
+const sourceOf = (g) => (isGalleryGolden(g) ? galleryMdFor(g) : g.replace(/\.pdf$/, '.md'));
 // Pages in a PDF, read by poppler's `pdfinfo` from a file or (with `-`) stdin; undefined if unreadable.
 const pdfPages = (args, input) => {
   const r = spawnSync('pdfinfo', args, { input, maxBuffer: 1 << 30 });
@@ -115,7 +112,7 @@ function undo(paths) {
 function expectedPdfs(md, job) {
   if (job.kind === 'deck') return [job.out];
   if (job.kind === 'component' || job.kind === 'bucket' || job.kind === 'showcase') {
-    return ['light', 'dark'].map((mood) => md.replace(/(\.gallery|-gallery)\.md$/, `$1.${mood}.pdf`));
+    return ['light', 'dark'].map((mood) => galleryGoldenFor(md, mood));
   }
   return [];
 }
@@ -281,8 +278,8 @@ async function main() {
   // drifted by checking just those galleries and decks again, in parallel.
   if (reportIdx >= 0) {
     const units = [...new Map(drifted.map((r) => {
-      const m = r.golden.match(/^(.*)\.gallery\.(light|dark)\.pdf$/);
-      return m ? [`g:${galleryName(`${m[1]}.gallery.md`)}`, ['galleries', galleryName(`${m[1]}.gallery.md`)]] : [`d:${r.golden}`, ['decks', r.golden.replace(/\.pdf$/, '')]];
+      const name = isGalleryGolden(r.golden) && galleryName(galleryMdFor(r.golden));
+      return name ? [`g:${name}`, ['galleries', name]] : [`d:${r.golden}`, ['decks', r.golden.replace(/\.pdf$/, '')]];
     })).values()];
     const { results } = await pool(units, defaultJobs(), ([scope, only]) => gateUnit(scope, only, ['--promote']));
     for (const r of results) if (!r.ok) throw new Error(r.error);
@@ -324,34 +321,12 @@ async function main() {
   if (waiting.length) {
     deferred.push(`${waiting.length} more source(s) have no PDF yet; the next night renders them (no first render starts after minute ${BLESS_DEADLINE_MS / 60000} of the run)`);
   }
-  // The generated showcase decks (examples/<id>-gallery.md, built from the layout
-  // manifests of their buckets). The pre-commit hook step 3 removed was their only writer,
-  // and their builder judges freshness from UNCOMMITTED inputs, so on a clean checkout it
-  // always says "fresh". Judge from history instead: re-render when the deck or any
-  // layout in its buckets was committed after its PDFs were.
-  for (const md of git(['ls-files', '--', 'examples/*-gallery.md']).split('\n').filter(Boolean)) {
-    const job = classify(md);
-    if (job?.kind !== 'showcase' || missing.includes(md)) continue;
-    const def = SHOWCASE_DEFS.find((d) => d.id === job.id);
-    const pdfs = expectedPdfs(md, job);
-    // A bucket's sources are its folder AND each member's own folder, which for a plugin kind is in
-    // its plugin (the chart showcase's chart kinds live in lib/plugins/chart-family/kinds/).
-    const bucketSources = (b) => [`lib/layouts/${b}`, ...(LAYOUTS_BY_BUCKET[b] || []).map((m) => relative(ROOT, layoutDir(m)))];
-    const sourcesAt = commitTime([md, ...[...new Set((def?.buckets || []).flatMap(bucketSources))]]);
-    if (pdfs.every((p) => isTracked(p) && commitTime([p]) >= sourcesAt)) continue;
-    for (const p of pdfs) rmSync(join(ROOT, p), { force: true }); // a missing PDF is always stale
-    try {
-      await buildFor([md]);
-    } catch (err) {
-      renderProblems.push(`regenerating ${md} failed: ${String(err.message).split('\n')[0]}`);
-      undo(pdfs);
-    }
-  }
-  // The showcase decks' PDFs ride in the commit but are not goldens the check scores.
-  const showcaseDeckPdf = (f) => /^examples\/[a-z][a-z0-9-]*-gallery\.(light|dark)\.pdf$/.test(f);
-  const showcaseDecks = changedPdfs().filter(showcaseDeckPdf);
-  const created = newPdfs().filter((f) => !showcaseDeckPdf(f));
-  const wrote = changedPdfs().filter((f) => !showcaseDeckPdf(f));
+  // The showcase decks (examples/<id>-gallery.md) are gallery goldens now: the check above
+  // scores both moods and promotes a drifted one like any other (tools/lib/golden-set.mjs).
+  // They used to be re-rendered here only when their deck or a bucket layout was committed
+  // after their PDFs, so an engine or writer change never reached them.
+  const created = newPdfs();
+  const wrote = changedPdfs();
   // Per golden, never all-or-nothing (2026-11-16 design, rollout step 1): a golden that breaks the
   // invariant (a page added, removed or resized) or that the check cannot vouch for is put back, so
   // it stays drifted on `main` and the digest names it. Everything else is re-recorded. This runs
@@ -393,14 +368,13 @@ async function main() {
   const heldSet = new Set(part.held.map((h) => h.golden));
   const v = verdict(rows.filter((r) => !heldSet.has(r.golden)), seen, written, { created: created.filter((g) => written.includes(g)) });
   v.problems.push(...blessProblems, ...renderProblems, ...deferred, ...seenProblems);
-  // The commit merges itself when it holds anything (re-recorded goldens, or showcase decks) and the
-  // tree is sound. A held golden is not in it.
-  v.autoMerge = (written.length > 0 || showcaseDecks.length > 0) && blessProblems.length === 0;
+  // The commit merges itself when it holds a re-recorded golden and the tree is sound. A held
+  // golden is not in it.
+  v.autoMerge = written.length > 0 && blessProblems.length === 0;
   v.bless = part.bless;
   v.held = part.held;
   v.renderedFrom = renderedFrom;
   v.windowFrom = from;
-  v.showcaseDecks = showcaseDecks;
   v.showcaseRefreshed = derived.kept;
   const md = digestMarkdown(part, rows, {
     renderedFrom,
