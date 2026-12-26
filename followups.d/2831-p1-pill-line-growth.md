@@ -3,7 +3,7 @@ origin: 2831
 recorded: 2026-10-20
 area: engine
 swimlane: engineering/decisions/2026-10-20-inline-objects-audit.md
-source: https://github.com/Laticent/lattice/pull/2831
+source: https://github.com/Laticent/feybon/pull/2831
 priority: P1
 severity: medium
 ---

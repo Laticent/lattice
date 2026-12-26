@@ -5,7 +5,7 @@ recorded: 2026-10-22
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-22-venue-conformance.md §6
-source: https://github.com/Laticent/lattice/pull/2862
+source: https://github.com/Laticent/feybon/pull/2862
 ---
 
 # Count budgets are measured at the wide canvas only, so lint is silent for a portrait deck at a venue (prose budgets shipped)

@@ -5,7 +5,7 @@ recorded: 2026-10-19
 area: chart
 severity: low
 swimlane: engineering/decisions/2026-09-20-heatmap-table-authoring-label-sets.md
-source: https://github.com/Laticent/lattice/pull/2798
+source: https://github.com/Laticent/feybon/pull/2798
 ---
 
 # liftLabelSet's paragraph regex can span paragraphs and match <pre>

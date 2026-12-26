@@ -5,7 +5,7 @@ recorded: 2026-09-29
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-29-route-budget-soft-hard.md
-source: https://github.com/Laticent/lattice/pull/2500
+source: https://github.com/Laticent/feybon/pull/2500
 ---
 
 # The Studio and Playground preload hints miss part of their static-import closure

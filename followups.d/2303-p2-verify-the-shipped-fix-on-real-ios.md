@@ -5,7 +5,7 @@ recorded: 2026-09-22
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-09-22-webkit-tspan-baseline.md
-source: https://github.com/Laticent/lattice/pull/2303#issuecomment-5776537591
+source: https://github.com/Laticent/feybon/pull/2303#issuecomment-5776537591
 ---
 
 # Verify the shipped fix on real iOS Safari

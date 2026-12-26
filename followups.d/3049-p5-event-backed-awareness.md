@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-06-skills-tools-and-chat-reach.md §6
 deferred: blocked — waits on 3037-p1, 3037-p4 and 3037-p5 (the Fuoco event channel)
-source: https://github.com/Laticent/lattice/pull/3049
+source: https://github.com/Laticent/feybon/pull/3049
 ---
 
 # Tell the chat what changed since its last reply

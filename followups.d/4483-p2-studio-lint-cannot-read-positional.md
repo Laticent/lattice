@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-12-22-positional-css.md
 deferred: large — needs a trace through the playground build's entry splitting and the lint core's own loader, plus a Studio e2e; the rule already warns in the CLI
-source: https://github.com/Laticent/lattice/pull/4483
+source: https://github.com/Laticent/feybon/pull/4483
 ---
 
 # The Studio's live lint cannot read the positional rewrite

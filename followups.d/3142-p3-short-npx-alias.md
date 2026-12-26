@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: RELEASE.md §The distribution contract
 deferred: blocked — the owner has not decided whether to publish a second, unscoped package; it is an npm publishing call only they can make
-source: https://github.com/Laticent/lattice/pull/3142
+source: https://github.com/Laticent/feybon/pull/3142
 ---
 # Decide on a short no-install command, and reserve the names on npm
 

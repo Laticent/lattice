@@ -16,13 +16,13 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/suono/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/suono/README.md
     note: Every option, the device quirks it handles, and what it deliberately leaves out.
   - label: The types
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/suono/types.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/suono/types.ts
     note: The full contract, commented, in one file.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-12-suono-audio-library.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-12-suono-audio-library.md
     note: The design note — the bugs it was born from and the options we turned down.
   - label: Cadenza
     href: /libraries/cadenza/learn/

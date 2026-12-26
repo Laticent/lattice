@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-09-14-the-keyboard-is-the-other-occluder.md
 deferred: blocked — needs a real iPhone; the devices desk owns it (#1956)
-source: https://github.com/Laticent/lattice/pull/4150
+source: https://github.com/Laticent/feybon/pull/4150
 ---
 
 # A real iPhone keyboard over Compose's "Title · not shown" field is unverified

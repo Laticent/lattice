@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/gotchas/ci.md
 deferred: off-path — which runner image CI jobs pin is a CI-contract change, outside a dependency bump
-source: https://github.com/Laticent/lattice/pull/3366
+source: https://github.com/Laticent/feybon/pull/3366
 ---
 
 # Recheck the ubuntu-24.04 runner pins now that Playwright is 1.65.1

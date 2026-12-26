@@ -70,7 +70,7 @@ has been public since the same day.
 ```
 $ git ls-remote --tags origin
 5979ae9743a74b90ebafd464be94d7ec46fb6b9b	refs/tags/v1.0.0
-$ GET /repos/Laticent/lattice/releases
+$ GET /repos/Laticent/feybon/releases
 tag: v1.0.0 | draft: false | prerelease: false | published: 2026-08-09T14:54:53Z
 ```
 

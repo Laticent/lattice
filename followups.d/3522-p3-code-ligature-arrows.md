@@ -6,7 +6,7 @@ area: website
 deferred: off-path — it changes every code block on the site and owes its own visual review at three widths
 severity: low
 swimlane: engineering/development.md
-source: https://github.com/Laticent/lattice/issues/3522
+source: https://github.com/Laticent/feybon/issues/3522
 ---
 
 # The docs site's code font draws a directive's `<!--` and `-->` as arrows

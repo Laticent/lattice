@@ -6,7 +6,7 @@ area: engine
 severity: medium
 deferred: off-path — lib/engine/css.js is not on this PR's path; 3953 sidesteps it with [start="N"] and ships nothing broken
 swimlane: engineering/cascade.md
-source: https://github.com/Laticent/lattice/pull/3953
+source: https://github.com/Laticent/feybon/pull/3953
 ---
 
 # The slide scoper breaks the whole sheet on a quoted `:` or `;` in an attribute selector

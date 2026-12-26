@@ -6,7 +6,7 @@ area: website
 severity: low
 deferred: off-path — the owner's pick "1A + 2A" names decks; the Library stages photos in its own store (library-staged-delete.ts), its own change
 swimlane: docs/src/content/docs/pentimento.md
-source: https://github.com/Laticent/lattice/pull/4457
+source: https://github.com/Laticent/feybon/pull/4457
 ---
 
 # List the Library's staged deletes in Deleted at once, as decks now are

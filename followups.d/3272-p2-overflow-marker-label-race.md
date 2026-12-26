@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/gotchas/export.md
 deferred: off-path — found while proving PR 3272's export bytes unchanged; that PR edits the export files but leaves every export on main's code path (the camera option it adds is unset for exports), and the race is on main
-source: https://github.com/Laticent/lattice/pull/3272
+source: https://github.com/Laticent/feybon/pull/3272
 ---
 
 # A Studio PDF export usually draws the overflow marker's pill with no "Content clipped" label

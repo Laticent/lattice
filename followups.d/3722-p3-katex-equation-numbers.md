@@ -5,7 +5,7 @@ recorded: 2026-12-01
 area: math
 severity: medium
 swimlane: lib/plugins/math/math.docs.md
-source: https://github.com/Laticent/lattice/pull/3722
+source: https://github.com/Laticent/feybon/pull/3722
 deferred: off-path — equation numbering is math layout, not the style loader; #3722 checked the rule still reaches the page and renders the same as main
 ---
 

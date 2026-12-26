@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/pipeline.md §4a0
 deferred: blocked — the owner chose to merge #3435 first and batch the PDF metadata fixes behind one light + dark sign-off (2026-11-22)
-source: https://github.com/Laticent/lattice/pull/3435
+source: https://github.com/Laticent/feybon/pull/3435
 ---
 
 # Studio PDFs' Subject drops the Feybon version and the palette

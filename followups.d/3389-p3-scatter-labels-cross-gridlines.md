@@ -6,7 +6,7 @@ area: chart
 severity: low
 swimlane: engineering/chart-styling.md
 deferred: off-path — a chart-kernel label change; #3389 adds the corpus that found it
-source: https://github.com/Laticent/lattice/pull/3389
+source: https://github.com/Laticent/feybon/pull/3389
 ---
 
 # scatter's point labels sit on its gridlines

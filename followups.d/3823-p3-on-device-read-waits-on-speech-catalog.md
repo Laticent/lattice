@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-06-14-read-aloud-kokoro.md (the on-device voice in Present)
 deferred: off-path — found by #3823's card grader; #3823 changes only the pill's words, and this is the read's wait, which needs its own fix and evidence
-source: https://github.com/Laticent/lattice/pull/3823
+source: https://github.com/Laticent/feybon/pull/3823
 ---
 
 # An on-device voice's first read waits on OpenRouter's speech catalog, which has no timeout

@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: website
 severity: low
 swimlane: engineering/decisions/2026-08-18-settings-panel-coverage-and-ux.md
-source: https://github.com/Laticent/lattice/pull/2334
+source: https://github.com/Laticent/feybon/pull/2334
 ---
 
 # The Studio never runs `claim-bleed-unsafe`, because it never receives `claimExcludes`

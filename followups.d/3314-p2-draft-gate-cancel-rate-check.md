@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/workflow/open-pr.md §Iterating on an open PR — park it as a draft, then mark it ready
 deferred: blocked — needs two weeks of PR runs after #3314 merges; the owner approved the measure (2026-11-19)
-source: https://github.com/Laticent/lattice/pull/3314#issuecomment-7001027506
+source: https://github.com/Laticent/feybon/pull/3314#issuecomment-7001027506
 ---
 
 # Measure whether draft parking cut the PR runs a newer push cancels

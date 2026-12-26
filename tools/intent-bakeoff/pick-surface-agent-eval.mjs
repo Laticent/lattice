@@ -36,7 +36,7 @@
  * verdict — which is `ask`, not `deny`, and is not terminal. The allow rule therefore wins
  * and the read is permitted. Measured on the real CLI, not reasoned: with
  * `--allowed-tools Read` an agent sitting in the sandbox read
- * `/home/user/lattice/package.json` and returned its `name`, and `permission_denials`
+ * `/home/user/feybon/package.json` and returned its `name`, and `permission_denials`
  * came back EMPTY — an escaped run the artifact would have recorded as a clean, pinned one.
  *
  * With the grant removed and the same prompt: the read is refused, the agent answers

@@ -6,7 +6,7 @@ area: chart
 severity: medium
 swimlane: engineering/decisions/2026-11-22-tall-canvas-retired.md
 deferred: large — the phone form must reserve room for sector names and the wrap must bill them at the size they paint; both move every radar quadrant on a phone page and need their own before/after sweep
-source: https://github.com/Laticent/lattice/pull/3431
+source: https://github.com/Laticent/feybon/pull/3431
 ---
 
 # A radar quadrant's sector names run off the canvas on a dense radar (phone pages)

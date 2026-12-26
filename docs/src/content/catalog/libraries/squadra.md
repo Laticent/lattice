@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/squadra/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/squadra/README.md
     note: The model, the refusals, the fix driver, waivers and budgets.
   - label: The fix driver
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/squadra/fix.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/squadra/fix.ts
     note: How a pass picks, applies and verifies fixes, in one file.
   - label: The design
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-26-squadra-lint-library/design.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-26-squadra-lint-library/design.md
     note: The whole library, including the milestones that aren't built yet.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-26-squadra-lint-library.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-26-squadra-lint-library.md
     note: The lint code it replaces, the libraries we measured first, and the plan.
 ---
 

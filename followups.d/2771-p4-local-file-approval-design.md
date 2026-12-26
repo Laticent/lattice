@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-16-media-plugins.md §4.11
 deferred: blocked — owner-gated: the brief says "do not start" until the owner asks for the design
-source: https://github.com/Laticent/lattice/pull/2771#issuecomment-6258755986
+source: https://github.com/Laticent/feybon/pull/2771#issuecomment-6258755986
 ---
 
 # Write up how an author approves a local file that the export refuses today

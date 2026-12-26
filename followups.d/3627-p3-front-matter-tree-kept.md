@@ -6,7 +6,7 @@ area: website
 severity: low
 deferred: off-path — a speed change, which owes `npm run bench` evidence (HARD RULE #19); #3627 fixes a flaky count, not a cost
 swimlane: engineering/decisions/2026-10-22-segno-deck-pipeline.md §P4b, step one: CodeMirror reads the model (2026-11-27)
-source: https://github.com/Laticent/lattice/pull/3627
+source: https://github.com/Laticent/feybon/pull/3627
 ---
 
 # Keep the deck editor's front matter tree across keystrokes

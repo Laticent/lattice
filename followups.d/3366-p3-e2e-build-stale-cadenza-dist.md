@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/development.md
 deferred: off-path — the docs e2e build pipeline for the in-repo libraries; #3366 changes only Playwright and test specs
-source: https://github.com/Laticent/lattice/pull/3366
+source: https://github.com/Laticent/feybon/pull/3366
 ---
 
 # The e2e site build serves cadenza's install-time dist, not its source

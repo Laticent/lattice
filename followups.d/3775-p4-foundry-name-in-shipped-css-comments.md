@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-21-plain-english-key-renames.md §4
 deferred: off-path — rewording these comments changes shipped CSS bytes (dist/feybon.css keeps comments), which needs the export sign-off and a style-needs-common.json refresh; #3775 kept exported bytes unchanged on purpose
-source: https://github.com/Laticent/lattice/pull/3775
+source: https://github.com/Laticent/feybon/pull/3775
 ---
 
 # Shipped CSS comments still call a Foundry finish "fabricated"

@@ -6,7 +6,7 @@ area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-16-status-triplets.md §3
 deferred: blocked — each palette's first category is a brand call for the owner, as carbone's was (#3360 D2)
-source: https://github.com/Laticent/lattice/pull/3360
+source: https://github.com/Laticent/feybon/pull/3360
 ---
 
 # Two more palettes' first category sits close to on-track

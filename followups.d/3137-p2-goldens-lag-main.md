@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/decisions/2026-11-16-blessing-invariants-attribution.md
 deferred: off-path — logged from a session archive sweep; the nightly bless is not touched by the PR that records it, and re-blessing goldens belongs to the bless workflow
-source: https://github.com/Laticent/lattice/pull/3137
+source: https://github.com/Laticent/feybon/pull/3137
 ---
 
 # Some committed PDF goldens lag main: check the old bullet-less ink and the ones the bless skips

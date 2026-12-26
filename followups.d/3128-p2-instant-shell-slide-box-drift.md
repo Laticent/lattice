@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-10-compose-first.md §5
 deferred: off-path — fails identically on main; PR #3128 does not touch the preview's geometry
-source: https://github.com/Laticent/lattice/pull/3128
+source: https://github.com/Laticent/feybon/pull/3128
 ---
 
 # The instant shell's slide box is 3-4 px narrower than the app's in two cases

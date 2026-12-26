@@ -6,7 +6,7 @@ area: chart
 severity: medium
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md
 deferred: blocked — a roadmap split already puts one phase on a page, the split's floor; a page that still overflows needs the fit model's measured split or spacing rescue (#2988, `fit: pack`), which is not on main
-source: https://github.com/Laticent/lattice/pull/3430
+source: https://github.com/Laticent/feybon/pull/3430
 ---
 
 # A roadmap phase overflows its page at a hall venue on portrait, square and story boxes

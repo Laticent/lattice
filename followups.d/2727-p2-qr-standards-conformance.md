@@ -5,7 +5,7 @@ recorded: 2026-10-16
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-16-qr-plugin.md §3c
-source: https://github.com/Laticent/lattice/pull/2727
+source: https://github.com/Laticent/feybon/pull/2727
 ---
 
 # The shipped QR codes miss three points of the QR, Wi-Fi URI and vCard standards

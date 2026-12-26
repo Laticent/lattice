@@ -5,7 +5,7 @@ recorded: 2026-12-08
 area: engine
 severity: low
 swimlane: engineering/mermaid.md
-source: https://github.com/Laticent/lattice/pull/3988
+source: https://github.com/Laticent/feybon/pull/3988
 deferred: off-path — widening the position cycle recolors every diagram family with more than ten nodes (state, ER, treemap), not only sankey, so it needs its own renders and sign-off
 ---
 

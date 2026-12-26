@@ -12,7 +12,7 @@ summary: >
 
 # The Studio under the site's strict CSP (2026-12-11)
 
-Slice C of the storage line (#3581, plan https://github.com/Laticent/lattice/issues/3581#issuecomment-7609707974).
+Slice C of the storage line (#3581, plan https://github.com/Laticent/feybon/issues/3581#issuecomment-7609707974).
 The local-first storage design (`2026-11-22-local-first-drive-storage.md` §9.2) makes a site CSP on the Studio a
 prerequisite of the Drive sign-in (slice 5). This note records what kept `/studio/` out of the policy, what moved, what
 was measured, and what is still open. The policy itself and its classifier are `docs/scripts/csp.mjs`; what was left

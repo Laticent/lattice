@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: docs/src/components/ui/SKILL.md
 deferred: large — about 300 call sites in about 60 files; the owner chose the kit only for #4402 (2026-12-20, event 4320319b)
-source: https://github.com/Laticent/lattice/pull/4402#issuecomment-7891438467
+source: https://github.com/Laticent/feybon/pull/4402#issuecomment-7891438467
 ---
 
 # Sweep the Studio onto the kit's full reset, so the site loads `ui/tokens.css`

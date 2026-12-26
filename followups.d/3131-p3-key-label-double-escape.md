@@ -6,7 +6,7 @@ area: chart
 severity: low
 swimlane: lib/plugins/chart-family/kinds/piechart/piechart.transform.js
 deferred: off-path — main double-escapes the same name; #3131 did not cause it or change it
-source: https://github.com/Laticent/lattice/pull/3131
+source: https://github.com/Laticent/feybon/pull/3131
 ---
 
 # A pie key prints "R&amp;D" for "R&D"

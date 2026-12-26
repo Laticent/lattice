@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: theme
 severity: low
 swimlane: engineering/decisions/2026-09-22-canvas-ownership-declare-what-you-mean.md
-source: https://github.com/Laticent/lattice/pull/2331
+source: https://github.com/Laticent/feybon/pull/2331
 ---
 
 # A masked glyph over a finish shows its box as a faint seam in the PDF

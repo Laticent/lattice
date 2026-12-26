@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — older than #4368 and reached through the journey task's scene or gesture unit (sceneCue), not the declared-handle path #4368 fixes; changing it moves exported marks, so it needs renders and the owner's sign-off
 swimlane: engineering/decisions/2026-12-18-guide-proportional-marks.md
-source: https://github.com/Laticent/lattice/pull/4368
+source: https://github.com/Laticent/feybon/pull/4368
 ---
 
 # The Guide's tap and ring on a journey task wrap the whole task card

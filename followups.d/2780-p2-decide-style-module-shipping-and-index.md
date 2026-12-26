@@ -5,7 +5,7 @@ recorded: 2026-10-18
 area: infra
 severity: low
 swimlane: engineering/decisions/2026-10-18-on-demand-styles.md §8
-source: https://github.com/Laticent/lattice/pull/2780
+source: https://github.com/Laticent/feybon/pull/2780
 ---
 
 # Decide how the style modules ship and which index a loader uses

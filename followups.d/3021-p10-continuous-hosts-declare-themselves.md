@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-03-responsive-tables.md
 deferred: blocked — no continuous slide host exists yet; the document view that would be one is not built
-source: https://github.com/Laticent/lattice/pull/3021
+source: https://github.com/Laticent/feybon/pull/3021
 ---
 
 # A document view declares data-feybon-flow="continuous" when it is built

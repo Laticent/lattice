@@ -255,7 +255,7 @@ Public License, version 3** — the full text is in \`LICENSE\`, beside this fil
 \`feybon-runtime-min.js\` are the Feybon engine in object form — as are their
 unminified counterparts \`feybon.css\`, \`${THEME}.css\`, \`${THEME}-dark.css\`
 and \`feybon-runtime.js\`, included for reading rather than running. They are
-built from the Feybon repository, https://github.com/Laticent/lattice, which is
+built from the Feybon repository, https://github.com/Laticent/feybon, which is
 where their source is.
 
 **Apart from the files a rendered deck loads (see below), the output exception

@@ -15,7 +15,7 @@ discipline does not)
 
 ## The finding that decides it
 
-`Laticent/lattice` is not a single-package repo. The root `package.json`
+`Laticent/feybon` is not a single-package repo. The root `package.json`
 declares **npm workspaces**, and every one of them is shaped to publish:
 
 | Package | Version | Published? | Evidence it is meant to ship |

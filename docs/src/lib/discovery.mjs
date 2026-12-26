@@ -429,7 +429,7 @@ export const OG_IMAGE = Object.freeze({
 	alt: 'Feybon: You tell the story. Feybon designs the deck. Beside it, three slides the engine rendered.',
 });
 
-export const REPO_URL = 'https://github.com/Laticent/lattice';
+export const REPO_URL = 'https://github.com/Laticent/feybon';
 export const AGENT_KIT_URL = 'https://github.com/Laticent/kits/tree/main/ai';
 
 /**

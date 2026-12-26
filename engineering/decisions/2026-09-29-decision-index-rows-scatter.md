@@ -190,7 +190,7 @@ fs.writeFileSync(out,m.splice(fs.readFileSync(tpl,'utf8'),m.render(notes)));
 # side B = a^ + b's note changes. Each side's index regenerated with the old (date) and new
 # (slug) generator, then merged with plain `git merge-file` — no merge driver, as GitHub.
 set -u
-cd /home/user/lattice
+cd /home/user/feybon
 N=$1; D=$2; W=/tmp/claude-0/rp2; T=/tmp/claude-0
 mkdir -p $W; git show origin/main:engineering/decisions/README.md > $W/tpl.md
 mapfile -t C < <(for c in $(git rev-list --first-parent -$N origin/main | tac); do [ -n "$(git diff-tree --no-commit-id -r --name-only $c^ $c -- 'engineering/decisions/2*.md')" ] && echo $c; done)

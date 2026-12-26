@@ -78,7 +78,7 @@ is the first scheduled one to carry it.
 
 ### The first run that carried every suite (2026-10-20)
 
-Run 39401817610 (https://github.com/Laticent/lattice/actions/runs/39401817610) is the first `schedule` run with the full matrix. Due at
+Run 39401817610 (https://github.com/Laticent/feybon/actions/runs/39401817610) is the first `schedule` run with the full matrix. Due at
 04:41 UTC, it started at 09:35 UTC (4 h 54 m late) on 23073cb and went green: `plan` and all six suite jobs passed, and `alert` was
 skipped. The registry had grown since the follow-up was written: an `os-sandbox-measure` job now runs on both macOS and Windows, so this run
 carries more than the four jobs the follow-up counted. Whole-job times, from the job list:

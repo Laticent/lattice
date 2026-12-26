@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/architecture.md
 deferred: large — about 450 engine files and 1,200 test files, three days before the 1.0.0 freeze; the owner chose after-release
-source: https://github.com/Laticent/lattice/pull/3500
+source: https://github.com/Laticent/feybon/pull/3500
 ---
 
 # Convert the engine from CommonJS to ES modules

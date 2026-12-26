@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: legal
 severity: medium
 swimlane: lib/layouts/legal/authority-chain/authority-chain.docs.md
-source: https://github.com/Laticent/lattice/pull/2331
+source: https://github.com/Laticent/feybon/pull/2331
 ---
 
 # `authority-chain branching` rows run past the card's right edge

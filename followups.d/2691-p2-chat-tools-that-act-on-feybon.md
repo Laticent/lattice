@@ -5,7 +5,7 @@ recorded: 2026-10-14
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-05-studio-chat-agent.md §3.2
-source: https://github.com/Laticent/lattice/pull/2691
+source: https://github.com/Laticent/feybon/pull/2691
 ---
 
 # Decide how far the Studio chat's tools should reach: from editing a draft to doing things in Feybon

@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md §3
 deferred: large — a second export path, and its bytes need the owner's sign-off
-source: https://github.com/Laticent/lattice/pull/3336
+source: https://github.com/Laticent/feybon/pull/3336
 ---
 
 # Draw a finish layer in the .pptx and .odp exports

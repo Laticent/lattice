@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/decisions/2026-11-29-check-the-seam.md §6 C3
 deferred: blocked — tools/regression-gate.mjs is fenced (tools/lib/fence.js), so the edit needs the owner's fence line on its own card
-source: https://github.com/Laticent/lattice/pull/3714
+source: https://github.com/Laticent/feybon/pull/3714
 ---
 
 # The regression gate keeps its own copy of renderTree's build check

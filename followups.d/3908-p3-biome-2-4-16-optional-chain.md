@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/decisions/2026-07-11-biome-safe-fix-backlog.md
 deferred: off-path — 48 sites in 43 files, some in exported bytes, each needing a semantic audit
-source: https://github.com/Laticent/lattice/pull/3908
+source: https://github.com/Laticent/feybon/pull/3908
 ---
 
 # Biome 2.4.16 reports 48 more `useOptionalChain` warnings

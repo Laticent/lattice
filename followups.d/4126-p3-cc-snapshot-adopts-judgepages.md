@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/decisions/2026-11-23-handoff-folder.md
 deferred: blocked — tools/cc-snapshot.mjs exists only on #4084, still open
-source: https://github.com/Laticent/lattice/pull/4126
+source: https://github.com/Laticent/feybon/pull/4126
 ---
 
 # cc:boot's snapshot pages list_sessions with the shared rule

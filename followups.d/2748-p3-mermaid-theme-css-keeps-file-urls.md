@@ -5,7 +5,7 @@ recorded: 2026-10-19
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-16-media-plugins.md §4.11
-source: https://github.com/Laticent/lattice/pull/2748
+source: https://github.com/Laticent/feybon/pull/2748
 ---
 
 # A Mermaid diagram's author `themeCSS` can leave `file:` URLs in the exported SVG

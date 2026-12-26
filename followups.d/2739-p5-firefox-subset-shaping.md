@@ -5,7 +5,7 @@ recorded: 2026-10-16
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-16-player-as-library-audit.md §11.1
-source: https://github.com/Laticent/lattice/pull/2739
+source: https://github.com/Laticent/feybon/pull/2739
 ---
 
 # Find why Firefox draws a glyph-subset Playfair a few pixels narrower than the full face

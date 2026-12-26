@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md §3
 deferred: blocked — MAX_FEYBON_MEDIA_BYTES is a number the owner set; changing it is the owner's call
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # With originals as the Library default, a .feybon reaches its 128 MB photo cap at about 25 to 40 phone photos

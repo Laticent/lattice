@@ -5,7 +5,7 @@ recorded: 2026-10-25
 area: infra
 severity: low
 swimlane: tools/check-family-tiers.js
-source: https://github.com/Laticent/lattice/pull/2887
+source: https://github.com/Laticent/feybon/pull/2887
 ---
 
 # `check:family-tiers` crashes: the CLI no longer keeps the HTML it reads

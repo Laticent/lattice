@@ -1,6 +1,6 @@
 // Every public package (not `private`; a superset of tools/release-packages.js PUBLISH_SET, so a
 // library that joins the release already complies) names its page on feybon.com as its npm homepage, and the README
-// links the docs on feybon.com, not the retired laticent.github.io/lattice/ host (which only
+// links the docs on feybon.com, not the retired laticent.github.io/feybon/ host (which only
 // 301s). An npm "Homepage" link and a README link are the two external links we control; each one
 // that lands on a redirect or on GitHub instead of the site is a link the site does not get.
 
@@ -49,7 +49,7 @@ test('every published package names its feybon.com page as its homepage', () => 
 });
 
 test('the homepage check fails a GitHub homepage, a dead page and an unknown route', () => {
-  assert.equal(homepageProblems('x', { homepage: 'https://github.com/Laticent/lattice' }).length, 1);
+  assert.equal(homepageProblems('x', { homepage: 'https://github.com/Laticent/feybon' }).length, 1);
   assert.equal(homepageProblems('x', { homepage: 'https://feybon.com/libraries/nope/' }, () => false).length, 1);
   assert.equal(homepageProblems('x', { homepage: 'https://feybon.com/guides/' }).length, 1);
   assert.deepEqual(homepageProblems('x', { homepage: 'https://feybon.com/' }), []);
@@ -57,6 +57,6 @@ test('the homepage check fails a GitHub homepage, a dead page and an unknown rou
 
 test('the README links the docs on feybon.com, not the retired github.io host', () => {
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert.doesNotMatch(readme, /laticent\.github\.io\/lattice/, 'README.md links laticent.github.io/lattice/, which only redirects to feybon.com');
+  assert.doesNotMatch(readme, /laticent\.github\.io\/feybon/, 'README.md links laticent.github.io/feybon/, which only redirects to feybon.com');
   assert.match(readme, /\(https:\/\/feybon\.com\/components\/\)/, 'README.md lost its component-reference link');
 });

@@ -5,7 +5,7 @@ recorded: 2026-09-22
 area: infra
 severity: high
 swimlane: engineering/decisions/2026-08-30-agent-kit-and-dist-kits.md
-source: https://github.com/Laticent/lattice/pull/2307#issuecomment-5777628875
+source: https://github.com/Laticent/feybon/pull/2307#issuecomment-5777628875
 ---
 
 # Render the CDN script route from a machine with UNPROXIED egress

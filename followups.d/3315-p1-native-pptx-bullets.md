@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-11-18-calco-master-theme.md §2. What was built
 deferred: large — its own feature with its own pixel A/B and reader change; the owner chose a separate PR right after #3315 (2026-11-19)
-source: https://github.com/Laticent/lattice/pull/3315
+source: https://github.com/Laticent/feybon/pull/3315
 ---
 
 # Native bullet lists in the editable .pptx

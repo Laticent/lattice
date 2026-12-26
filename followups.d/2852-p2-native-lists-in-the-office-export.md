@@ -5,7 +5,7 @@ recorded: 2026-10-22
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-21-calco-lift-what-can-be-lifted.md
-source: https://github.com/Laticent/lattice/pull/2852
+source: https://github.com/Laticent/feybon/pull/2852
 ---
 
 # Native lists in the office export.

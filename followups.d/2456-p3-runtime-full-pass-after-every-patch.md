@@ -4,7 +4,7 @@ recorded: 2026-09-28
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-09-28-playground-virtual-filmstrip.md
-source: https://github.com/Laticent/lattice/pull/2456
+source: https://github.com/Laticent/feybon/pull/2456
 priority: P3
 ---
 

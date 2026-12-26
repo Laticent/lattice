@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-21-compose-fenced-code.md
-source: https://github.com/Laticent/lattice/pull/2324
+source: https://github.com/Laticent/feybon/pull/2324
 ---
 # Check the Compose chip picker's scroll behavior on a real iPhone
 

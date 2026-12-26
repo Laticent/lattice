@@ -16,10 +16,10 @@
   "homepage": "https://feybon.com/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Laticent/lattice.git"
+    "url": "https://github.com/Laticent/feybon.git"
   },
   "bugs": {
-    "url": "https://github.com/Laticent/lattice/issues"
+    "url": "https://github.com/Laticent/feybon/issues"
   },
   "license": "AGPL-3.0-only",
   "author": "Sharmarke Aden (Laticent) <sharmarke.aden@gmail.com>",

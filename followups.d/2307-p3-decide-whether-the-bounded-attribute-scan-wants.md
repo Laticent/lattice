@@ -5,7 +5,7 @@ recorded: 2026-09-22
 area: engine
 severity: low
 swimlane: engineering/development.md
-source: https://github.com/Laticent/lattice/pull/2307#issuecomment-5777628875
+source: https://github.com/Laticent/feybon/pull/2307#issuecomment-5777628875
 ---
 
 # Decide whether the bounded attribute scan wants a regression test

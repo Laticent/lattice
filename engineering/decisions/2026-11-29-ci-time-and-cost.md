@@ -7,7 +7,7 @@ summary: Where ci.yml's runner-minutes go (300 PR and 100 merge-queue runs, 2026
 
 > **Revision 2 (2026-11-29, after the adversarial trio).** §4 at the end replaces §2's savings table and §3's plan. The measurements in §1 stand, with the corrections listed in §4.
 
-⚡ optimization desk, lane CI time and cost, 2026-11-29. **Approved by the owner:** option B (Session A, then Session B, with a stop at B's replay below 25%); Node 24 option 2; plan [#3656](https://github.com/Laticent/lattice/issues/3656).
+⚡ optimization desk, lane CI time and cost, 2026-11-29. **Approved by the owner:** option B (Session A, then Session B, with a stop at B's replay below 25%); Node 24 option 2; plan [#3656](https://github.com/Laticent/feybon/issues/3656).
 
 ## 1. Measured profile
 

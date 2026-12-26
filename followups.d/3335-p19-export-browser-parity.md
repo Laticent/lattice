@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 deferred: large — a new engine capability or theme, outside this design-only PR
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # V2-V4: export and browser parity for the new styles

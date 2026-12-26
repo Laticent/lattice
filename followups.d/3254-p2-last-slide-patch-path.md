@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-10-27-filo-undo-history.md §10
 deferred: off-path — a speed path, not correctness; #3254 fixed the byte-exactness of scopedResyncPatch, and this one takes the slower whole-source path correctly
-source: https://github.com/Laticent/lattice/pull/3254
+source: https://github.com/Laticent/feybon/pull/3254
 ---
 
 # An edit to the last slide always takes Compose's whole-source resync

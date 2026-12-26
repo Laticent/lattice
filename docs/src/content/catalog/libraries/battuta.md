@@ -19,16 +19,16 @@ reference:
     href: /spec/ftt/
     note: FTT 1.0, the contract. This package is its reference implementation.
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/battuta/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/battuta/README.md
     note: The functions, the two encodings, and how the player inlines them.
   - label: The types
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/battuta/types.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/battuta/types.ts
     note: Every field, defined once; the JSON Schema is generated from this file.
   - label: The conformance fixtures
-    href: https://github.com/Laticent/lattice/tree/main/docs/src/lib/battuta/conformance
+    href: https://github.com/Laticent/feybon/tree/main/docs/src/lib/battuta/conformance
     note: Sample files with the timeline and positions a reader must produce.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-feybon-timing-track.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-24-feybon-timing-track.md
     note: The design note, and why the timing is a file rather than code.
 ---
 

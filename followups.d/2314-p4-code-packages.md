@@ -2,7 +2,7 @@
 origin: 2314
 priority: P4
 recorded: 2026-10-17
-source: https://github.com/Laticent/lattice/pull/2743
+source: https://github.com/Laticent/feybon/pull/2743
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-09-24-code-package-contract.md

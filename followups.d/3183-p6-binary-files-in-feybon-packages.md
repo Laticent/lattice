@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-23-portable-packages.md §4
 deferred: off-path — the package reader in both tools; PR 3183 moved the .feybon reader without changing how package files are decoded
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # A binary file inside a .feybon package is read as text and corrupted, in the Studio and the CLI

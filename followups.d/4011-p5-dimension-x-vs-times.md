@@ -6,7 +6,7 @@ area: docs
 severity: low
 swimlane: engineering/house-style.md §Notation
 deferred: off-path — a prose sweep across docs image callouts never touch
-source: https://github.com/Laticent/lattice/pull/4011
+source: https://github.com/Laticent/feybon/pull/4011
 ---
 
 # Prose spells a dimension `2x2` and `2×2`

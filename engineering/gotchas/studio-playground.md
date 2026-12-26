@@ -70,7 +70,7 @@ never turn "passed in headless" into "works on iOS."
 
 ## Playground/specimen previews 404 on the engine CSS + runtime
 
-- **Symptom:** On the *deployed* docs site (laticent.github.io/lattice),
+- **Symptom:** On the *deployed* docs site (laticent.github.io/feybon),
   every live preview — the Playground page and every component-page
   specimen — fails with a red status like `theme feybon (404)`. The
   rendered page references `…/playground/themes/feybon.css` and

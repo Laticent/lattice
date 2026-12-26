@@ -6,7 +6,7 @@ area: statement
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 deferred: off-path — an engine layout fix; #3389 adds the gate and corpus that found it
-source: https://github.com/Laticent/lattice/pull/3389
+source: https://github.com/Laticent/feybon/pull/3389
 ---
 
 # split-panel's lede sits on the running footer

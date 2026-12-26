@@ -277,7 +277,7 @@ there. Then:
 **Restore a deleted branch** by SHA (it works while GitHub keeps the commit):
 
 ```sh
-gh api repos/Laticent/lattice/git/refs -f ref=refs/heads/<name> -f sha=<sha>
+gh api repos/Laticent/feybon/git/refs -f ref=refs/heads/<name> -f sha=<sha>
 ```
 
 A branch that had a PR stays reachable for good through `refs/pull/<N>/head` and the PR's **Restore

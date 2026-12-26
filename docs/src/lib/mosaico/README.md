@@ -16,7 +16,7 @@ The method is BRIC, Blocked Recursive Image Composition (C. Brian Atkins, ACM Mu
 It has **no dependencies** and touches no DOM, file system or clock, so it runs the same on a
 server, in a browser and in a worker. The design contract, including the strategies still to
 come (`rows`, `template`, items with a range of shapes), is
-[`engineering/decisions/2026-10-16-mosaico-layout-library.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-mosaico-layout-library.md).
+[`engineering/decisions/2026-10-16-mosaico-layout-library.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-16-mosaico-layout-library.md).
 
 **Status: 0.1.0, unpublished.** Feybon's `collage` and `logo-wall` both run on it now, which is
 what the first npm release waited for (design note §9, decision 8); the release itself is the
@@ -49,7 +49,7 @@ positioning), read `result.placed` instead: see the next section.
 ## Measuring in a browser
 
 Mosaico takes shapes, never pixels from the DOM. The host side of reading them lives in
-[`lib/core/measure-kit.js`](https://github.com/Laticent/lattice/blob/main/lib/core/measure-kit.js):
+[`lib/core/measure-kit.js`](https://github.com/Laticent/feybon/blob/main/lib/core/measure-kit.js):
 `aspectOfImage` (a loaded or loading `<img>`), `remember` (one shape per URL, kept for the life of
 the document), and `run`, which holds a list as `measuring` until every shape is known or a 4 s cap
 passes, then calls your `finish` once. A list packs once and never again as a late item arrives.
@@ -283,4 +283,4 @@ npm run test:mosaico        # the unit tests
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

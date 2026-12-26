@@ -6,7 +6,7 @@ area: docs
 severity: low
 swimlane: engineering/house-style.md §Notation
 deferred: off-path — a register spelling is outside image callouts, and the owner rules on it
-source: https://github.com/Laticent/lattice/pull/4011
+source: https://github.com/Laticent/feybon/pull/4011
 ---
 
 # A register writes a percentage with `%`, a record writes a bare number

@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-19-bundle-legibility-and-slimming.md §2
 deferred: blocked — waits on the rule-level audit (3313-p3) to confirm each rule is dead
-source: https://github.com/Laticent/lattice/pull/3313
+source: https://github.com/Laticent/feybon/pull/3313
 ---
 
 # Delete the CSS rules the real usage audit proves dead

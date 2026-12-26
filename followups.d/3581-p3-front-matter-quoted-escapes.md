@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: lib/core/front-matter-key.js
 deferred: off-path — the AU PR changes only `author:`; decoding escapes in the engine's two front-matter readers changes how every text key reads (title, header, footer, meta), with its own lint and Marp-bundle checks
-source: https://github.com/Laticent/lattice/issues/3581
+source: https://github.com/Laticent/feybon/issues/3581
 ---
 # Front matter: the engine keeps the Studio writer's `\"` escapes
 

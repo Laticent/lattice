@@ -6,7 +6,7 @@ area: infra
 severity: low
 deferred: off-path — two fixes in #3867 each opened a way past the gate (a GET exemption, then a quote parser fooled by `\'`); the false refusal costs agents a retyped command, never the owner, so it waits for a fix proven against real bash
 swimlane: engineering/workflow/merging.md §Merging
-source: https://github.com/Laticent/lattice/pull/3867
+source: https://github.com/Laticent/feybon/pull/3867
 ---
 
 # The merge gate refuses read-only searches that mention "merged" next to a `[`

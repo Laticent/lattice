@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — pre-existing on main and in the connector shape, which 3953 does not touch
 swimlane: engineering/pipeline.md
-source: https://github.com/Laticent/lattice/pull/3953
+source: https://github.com/Laticent/feybon/pull/3953
 ---
 
 # Editable-export connector arrows render as bars after a LibreOffice round-trip

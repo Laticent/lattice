@@ -5,7 +5,7 @@ recorded: 2026-12-05
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-05-diagram-fence-flash.md
-source: https://github.com/Laticent/lattice/pull/3829
+source: https://github.com/Laticent/feybon/pull/3829
 deferred: off-path — the marp-vscode host's own state at security Disable, on main too; #3829 (the design voice) only changed the label size there
 ---
 

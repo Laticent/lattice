@@ -270,7 +270,7 @@ export default defineConfig({
 				useStarlightUiThemeColors: true,
 			},
 			social: [
-				{ icon: 'github', label: 'GitHub', href: 'https://github.com/Laticent/lattice' },
+				{ icon: 'github', label: 'GitHub', href: 'https://github.com/Laticent/feybon' },
 			],
 			// The docs sidebar is now docs-only: one coherent learning track,
 			// Introduction → Get started → Guides. The apps (Playground, Drawing

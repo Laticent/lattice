@@ -39,7 +39,7 @@ splitCodeLines('<span class="hljs-string">"a\nb"</span>\nnext');
 // ['<span class="hljs-string">"a</span>', '<span class="hljs-string">b"</span>', 'next']
 ```
 
-Design: [`engineering/decisions/2026-11-01-plugin-contract-hollywood.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-01-plugin-contract-hollywood.md) §5 (a shared package is named for its job
+Design: [`engineering/decisions/2026-11-01-plugin-contract-hollywood.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-01-plugin-contract-hollywood.md) §5 (a shared package is named for its job
 and holds only what has use beyond one plugin).
 
 ## Build
@@ -50,4 +50,4 @@ Tests: `cd docs && npx vitest run src/lib/ordito`.
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

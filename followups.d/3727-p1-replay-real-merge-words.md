@@ -5,7 +5,7 @@ recorded: 2026-12-04
 area: infra
 severity: medium
 swimlane: engineering/workflow/merging.md
-source: https://github.com/Laticent/lattice/pull/3727#issuecomment-7404456175
+source: https://github.com/Laticent/feybon/pull/3727#issuecomment-7404456175
 deferred: blocked — the real lines are in a session on the other account, unreadable from here
 ---
 

@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/components/ui/pill-tabs.tsx
 deferred: off-path — unifying moves the Settings section strips, which #3484 does not touch
-source: https://github.com/Laticent/lattice/pull/3484
+source: https://github.com/Laticent/feybon/pull/3484
 ---
 
 # Two "fold into More" pill strips share their measuring code by copy

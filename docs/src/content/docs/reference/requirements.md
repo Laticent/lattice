@@ -68,7 +68,7 @@ A deck is one Markdown file in Feybon Flavored Markdown (FFM). FFM is published 
 
 - **Value:** 21 conformance case files
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [ffm-conformance.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/spec/ffm-conformance.test.js); Source: [spec/ffm](/spec/ffm/)
+- **Evidence:** Test (`unit` job): [ffm-conformance.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/spec/ffm-conformance.test.js); Source: [spec/ffm](/spec/ffm/)
 
 #### <span id="fr-auth-002">FR-AUTH-002</span> Slides use a fixed catalog of layouts
 
@@ -76,7 +76,7 @@ Each slide picks a layout or a chart type from a fixed catalog. Every sample of 
 
 - **Value:** 52 layouts and 28 chart types
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [skeletons-lint-clean.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/skeletons-lint-clean.test.js); Source: [layouts](https://github.com/Laticent/lattice/blob/main/lib/layouts)
+- **Evidence:** Test (`unit` job): [skeletons-lint-clean.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/components/skeletons-lint-clean.test.js); Source: [layouts](https://github.com/Laticent/feybon/blob/main/lib/layouts)
 
 #### <span id="fr-auth-003">FR-AUTH-003</span> The linter reports in one published format
 
@@ -84,7 +84,7 @@ The linter reports its findings in one published format, so editors and other to
 
 - **Value:** Findings follow the FFM Diagnostic Protocol.
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [diagnostics-schema.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/authoring/diagnostics-schema.test.js); Source: [spec/diagnostics](/spec/diagnostics/)
+- **Evidence:** Test (`unit` job): [diagnostics-schema.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/authoring/diagnostics-schema.test.js); Source: [spec/diagnostics](/spec/diagnostics/)
 
 #### <span id="fr-auth-004">FR-AUTH-004</span> Every shipped deck lints clean
 
@@ -92,7 +92,7 @@ Every example and sample deck in the repository passes the linter in strict mode
 
 - **Value:** No error or warning, outside a short list of sanctioned exemptions.
 - **Enforced:** Gated
-- **Evidence:** Check (`lint` job): [lint-deck.js](https://github.com/Laticent/lattice/blob/main/tools/lint-deck.js); Source: [skill.md](https://github.com/Laticent/lattice/blob/main/design/skill.md)
+- **Evidence:** Check (`lint` job): [lint-deck.js](https://github.com/Laticent/feybon/blob/main/tools/lint-deck.js); Source: [skill.md](https://github.com/Laticent/feybon/blob/main/design/skill.md)
 
 #### <span id="fr-auth-005">FR-AUTH-005</span> Lint fixes keep the file intact
 
@@ -100,7 +100,7 @@ Every example and sample deck in the repository passes the linter in strict mode
 
 - **Value:** CRLF line endings and the byte-order mark survive a fix.
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [lint-command.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/lint-command.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`unit` job): [lint-command.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/cli/lint-command.test.js); Source: [reference/cli](/reference/cli/)
 
 ### FR-RND Rendering
 
@@ -120,7 +120,7 @@ A deck that names no palette uses the default. When several sources name one, th
 
 - **Value:** Default palette: `cuoio`
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [default-palette.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/default-palette.test.js); Test (`unit` job): [palette-resolution.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/palette-resolution.test.js); Source: [resolve-palette.js](https://github.com/Laticent/lattice/blob/main/lib/core/resolve-palette.js)
+- **Evidence:** Test (`unit` job): [default-palette.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/palette/default-palette.test.js); Test (`unit` job): [palette-resolution.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/palette/palette-resolution.test.js); Source: [resolve-palette.js](https://github.com/Laticent/feybon/blob/main/lib/core/resolve-palette.js)
 
 #### <span id="fr-rnd-002">FR-RND-002</span> Every brand palette comes in light and dark
 
@@ -128,7 +128,7 @@ Each brand palette ships a light and a dark version. Four more palettes, one for
 
 - **Value:** 14 brand palettes in light and dark, plus 4 color-blind palettes
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [theme-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-contract.test.js); Source: [README.md](https://github.com/Laticent/lattice/blob/main/palettes/README.md)
+- **Evidence:** Test (`unit` job): [theme-contract.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/palette/theme-contract.test.js); Source: [README.md](https://github.com/Laticent/feybon/blob/main/palettes/README.md)
 
 #### <span id="fr-rnd-003">FR-RND-003</span> The command line and the Studio pack the same player
 
@@ -136,7 +136,7 @@ The command line and the Studio build the self-contained HTML player with one sh
 
 - **Value:** Byte-identical player packing.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [player-host-parity.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-host-parity.test.js); Source: [architecture.md](https://github.com/Laticent/lattice/blob/main/engineering/architecture.md)
+- **Evidence:** Test (`integration` job): [player-host-parity.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/player-host-parity.test.js); Source: [architecture.md](https://github.com/Laticent/feybon/blob/main/engineering/architecture.md)
 
 #### <span id="fr-rnd-004">FR-RND-004</span> Old decks render the same once migrated
 
@@ -144,7 +144,7 @@ Every shipped deck, written in the older `<!-- @meta -->` comment syntax and mig
 
 - **Value:** Byte-identical HTML and CSS after migration.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [meta-record-identity.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/invariants/meta-record-identity.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`integration` job): [meta-record-identity.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/invariants/meta-record-identity.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-rnd-005">FR-RND-005</span> Every layout renders in light and dark
 
@@ -152,7 +152,7 @@ Feybon keeps a sample deck for each group of layouts. Each generated one renders
 
 - **Value:** Slides = layouts + 1, in each mode.
 - **Enforced:** Nightly
-- **Evidence:** Test (nightly): [bucket-galleries.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/components/bucket-galleries.test.js)
+- **Evidence:** Test (nightly): [bucket-galleries.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/components/bucket-galleries.test.js)
 
 ### FR-EXP Export
 
@@ -174,7 +174,7 @@ The files a deck can become.
 
 - **Value:** .pdf .pptx .odp .png .zip .html .feybon
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js); Test (`integration` job): [feybon-output.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/feybon-output.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/export-formats.test.js); Test (`integration` job): [feybon-output.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/feybon-output.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-exp-002">FR-EXP-002</span> PowerPoint and OpenDocument exports can be editable
 
@@ -182,7 +182,7 @@ With `--editable`, each slide gets real text boxes over a picture of the slide w
 
 - **Value:** Off by default; one flag turns it on.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/export-formats.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-exp-003">FR-EXP-003</span> Speaker notes can be left out
 
@@ -190,7 +190,7 @@ With `--editable`, each slide gets real text boxes over a picture of the slide w
 
 - **Value:** No note in any format.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [strip-notes-every-format.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/strip-notes-every-format.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`integration` job): [strip-notes-every-format.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/strip-notes-every-format.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-exp-004">FR-EXP-004</span> A .feybon file carries the whole deck
 
@@ -198,7 +198,7 @@ A `.feybon` file packs a deck with its photos, review comments and packages. The
 
 - **Value:** Round trip with no package lost.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [feybon-output.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/feybon-output.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`integration` job): [feybon-output.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/feybon-output.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-exp-005">FR-EXP-005</span> Decks export as narrated video
 
@@ -206,7 +206,7 @@ The video exporter behind `feybon video` renders an MP4 with narration and capti
 
 - **Value:** 30 frames per second by default.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [video-export.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/video-export.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`integration` job): [video-export.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/video-export.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-exp-006">FR-EXP-006</span> The HTML player works without JavaScript
 
@@ -214,7 +214,7 @@ With scripts turned off, the `--player` HTML file still shows one whole slide, m
 
 - **Value:** Works with JavaScript off.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [player-no-js.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-no-js.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`integration` job): [player-no-js.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/player-no-js.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-exp-007">FR-EXP-007</span> Every PDF names its language and title
 
@@ -222,7 +222,7 @@ Every exported PDF names its language and its title, taken from the deck's `lang
 
 - **Value:** PDF `/Lang`, title and author (WCAG 2.4.2, 3.1.1)
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-formats.test.js)
+- **Evidence:** Test (`integration` job): [export-formats.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/export-formats.test.js)
 
 ### FR-STU Studio
 
@@ -240,7 +240,7 @@ A Live session lets people edit one deck at the same time. It holds up to four p
 
 - **Value:** At most 4 people.
 - **Enforced:** Gated
-- **Evidence:** Test (`docs-test` job): [session.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/tavola/session.test.ts); Source: [privacy](/privacy/)
+- **Evidence:** Test (`docs-test` job): [session.test.ts](https://github.com/Laticent/feybon/blob/main/docs/src/lib/tavola/session.test.ts); Source: [privacy](/privacy/)
 
 #### <span id="fr-stu-002">FR-STU-002</span> The Studio accepts your own AI key
 
@@ -248,7 +248,7 @@ The Studio's AI features run on the author's own key. It accepts and recognizes 
 
 - **Value:** OpenRouter, OpenAI, Gemini, Anthropic
 - **Enforced:** Gated
-- **Evidence:** Test (`docs-test` job): [key-providers.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/key-providers.test.ts); Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md)
+- **Evidence:** Test (`docs-test` job): [key-providers.test.ts](https://github.com/Laticent/feybon/blob/main/docs/src/components/studio/key-providers.test.ts); Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md)
 
 #### <span id="fr-stu-003">FR-STU-003</span> The Studio runs as a desktop app
 
@@ -256,7 +256,7 @@ Feybon Studio Desktop wraps the Studio as a native app. Its main window opens on
 
 - **Value:** Linux only (.deb and AppImage).
 - **Enforced:** Documented
-- **Evidence:** Test (not in CI): [lib.rs](https://github.com/Laticent/lattice/blob/main/desktop/src-tauri/src/lib.rs); Source: [README.md](https://github.com/Laticent/lattice/blob/main/desktop/README.md); Source: [tauri.conf.json](https://github.com/Laticent/lattice/blob/main/desktop/src-tauri/tauri.conf.json)
+- **Evidence:** Test (not in CI): [lib.rs](https://github.com/Laticent/feybon/blob/main/desktop/src-tauri/src/lib.rs); Source: [README.md](https://github.com/Laticent/feybon/blob/main/desktop/README.md); Source: [tauri.conf.json](https://github.com/Laticent/feybon/blob/main/desktop/src-tauri/tauri.conf.json)
 
 ### FR-CLI Command line
 
@@ -276,7 +276,7 @@ Every option the render, packages, video, fmt, migrate notes, lint and layouts c
 
 - **Value:** Every option documented, and nothing extra.
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [cli-docs-coverage.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/cli-docs-coverage.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`unit` job): [cli-docs-coverage.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/cli/cli-docs-coverage.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-cli-002">FR-CLI-002</span> Lint exit codes scripts can trust
 
@@ -284,7 +284,7 @@ Every option the render, packages, video, fmt, migrate notes, lint and layouts c
 
 - **Value:** 0 clean, 1 error, 2 usage
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [lint-command.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/lint-command.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`unit` job): [lint-command.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/cli/lint-command.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-cli-003">FR-CLI-003</span> Tab completion works in four shells
 
@@ -292,7 +292,7 @@ Tab completion covers every command and option, in bash, zsh, fish and PowerShel
 
 - **Value:** 4 shells
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [completion.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/completion.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`unit` job): [completion.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/cli/completion.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-cli-004">FR-CLI-004</span> Exports fetch nothing remote by default
 
@@ -300,7 +300,7 @@ An export loads no remote script, frame, stylesheet or image from the deck unles
 
 - **Value:** Off by default.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [export-load-lock.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-load-lock.test.js); Test (`integration` job): [export-remote-subresource.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/export-remote-subresource.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`integration` job): [export-load-lock.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/export-load-lock.test.js); Test (`integration` job): [export-remote-subresource.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/export-remote-subresource.test.js); Source: [reference/cli](/reference/cli/)
 
 #### <span id="fr-cli-005">FR-CLI-005</span> A stuck render is stopped
 
@@ -308,7 +308,7 @@ A watchdog stops a render step that hangs, so a bad deck can't hang a build. A h
 
 - **Value:** 90,000 ms by default (`FEYBON_RENDER_WATCHDOG_MS`)
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [render-guard.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/engine/render-guard.test.js); Source: [reference/cli](/reference/cli/); Source: [feybon.js](https://github.com/Laticent/lattice/blob/main/feybon.js)
+- **Evidence:** Test (`unit` job): [render-guard.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/engine/render-guard.test.js); Source: [reference/cli](/reference/cli/); Source: [feybon.js](https://github.com/Laticent/feybon/blob/main/feybon.js)
 
 ### FR-PLG Plugins
 
@@ -327,7 +327,7 @@ A published spec defines the plugin manifest, how Feybon decides to load a plugi
 
 - **Value:** 31 conformance cases
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [plugin-conformance.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/spec/plugin-conformance.test.js); Source: [spec/plugins](/spec/plugins/)
+- **Evidence:** Test (`unit` job): [plugin-conformance.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/spec/plugin-conformance.test.js); Source: [spec/plugins](/spec/plugins/)
 
 #### <span id="fr-plg-002">FR-PLG-002</span> Plugin code can't run text as code
 
@@ -335,7 +335,7 @@ Inside the plugin sandbox, `eval`, `Function`, `ShadowRealm` and `setTimeout` wi
 
 - **Value:** Every way to run a string as code that the sandbox tests is blocked.
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [code-door.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/cli/code-door.test.js); Source: [spec/plugins](/spec/plugins/)
+- **Evidence:** Test (`unit` job): [code-door.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/cli/code-door.test.js); Source: [spec/plugins](/spec/plugins/)
 
 #### <span id="fr-plg-003">FR-PLG-003</span> Plugin code can't reach the network
 
@@ -343,7 +343,7 @@ The command line's plugin sandbox blocks every network request it was tested aga
 
 - **Value:** No network from the sandbox.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [code-sandbox-network.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/code-sandbox-network.test.js); Source: [spec/plugins](/spec/plugins/)
+- **Evidence:** Test (`integration` job): [code-sandbox-network.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/code-sandbox-network.test.js); Source: [spec/plugins](/spec/plugins/)
 
 #### <span id="fr-plg-004">FR-PLG-004</span> Plugins can be switched off for one run
 
@@ -351,7 +351,7 @@ The command line's plugin sandbox blocks every network request it was tested aga
 
 - **Value:** One flag per plugin.
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [disable-plugin.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/disable-plugin.test.js); Source: [reference/cli](/reference/cli/)
+- **Evidence:** Test (`integration` job): [disable-plugin.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/disable-plugin.test.js); Source: [reference/cli](/reference/cli/)
 
 ## Non-functional requirements
 
@@ -371,7 +371,7 @@ Five key pages of the Feybon website (the Studio, the playground, home, the layo
 
 - **Value:** Studio 721,841 bytes; home 171,786 bytes (gzip)
 - **Enforced:** Gated
-- **Evidence:** Check (`docs-build` job): [check-route-budget.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/check-route-budget.mjs); Source: [route-budget.json](https://github.com/Laticent/lattice/blob/main/docs/route-budget.json); Source: [2026-09-29-route-budget-soft-hard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-29-route-budget-soft-hard.md)
+- **Evidence:** Check (`docs-build` job): [check-route-budget.mjs](https://github.com/Laticent/feybon/blob/main/docs/scripts/check-route-budget.mjs); Source: [route-budget.json](https://github.com/Laticent/feybon/blob/main/docs/route-budget.json); Source: [2026-09-29-route-budget-soft-hard.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-29-route-budget-soft-hard.md)
 
 #### <span id="nfr-perf-002">NFR-PERF-002</span> The Studio preview stays responsive
 
@@ -379,7 +379,7 @@ The Studio's live preview stays under fixed limits while you move between slides
 
 - **Value:** Median slide render under 30 ms; median keystroke to updated preview under 70 ms. Checked nightly on a GitHub-hosted ubuntu-24.04 runner in desktop Chromium with the CPU slowed four times (about a mid-range phone), over 14 keystrokes. GitHub does not fix which CPU that runner gets, so the machine varies from night to night.
 - **Enforced:** Nightly
-- **Evidence:** Test (nightly): [studio-preview-perf.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-preview-perf.spec.ts); Source: [preview-budget.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/preview-budget.json); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
+- **Evidence:** Test (nightly): [studio-preview-perf.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/studio-preview-perf.spec.ts); Source: [preview-budget.json](https://github.com/Laticent/feybon/blob/main/test/benchmark/preview-budget.json); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
 
 #### <span id="nfr-perf-003">NFR-PERF-003</span> Engine render time is tracked
 
@@ -387,7 +387,7 @@ The engine's render time for a set of reference decks is recorded as a baseline,
 
 - **Value:** p95 147 ms for 58 slides and 418.9 ms for 348 slides, each from 40 runs (nearest-rank p95). Measured 2026-12-23 on one machine: Intel(R) Xeon(R) Processor @ 2.10GHz, 4 CPUs, 16 GiB RAM, Linux 6.18.44-fc-v5705 (linux/x64), Node v22.24.0, Claude Code cloud sandbox. While it ran, a fixed Markdown-parse speed check took 4.763 ms, the one-minute load average read 1.41 as the timed runs began and 1.29 as they ended, and the CPU quota was unknown. That is one machine's measurement, not a promise for yours. `npm run bench:check` compares a later run's mean render time on the same machine with the baseline means (144.04 ms and 408.12 ms). A result more than 12% slower (a wider margin when the runs are noisy) that repeats on a second pass counts as a regression. On another machine it reports and does not fail.
 - **Enforced:** Documented
-- **Evidence:** Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json); Source: [bench-record.mjs](https://github.com/Laticent/lattice/blob/main/test/benchmark/bench-record.mjs); Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md); Source: [2026-08-05-bench-ratchet-two-signals.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-05-bench-ratchet-two-signals.md); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
+- **Evidence:** Source: [baseline.json](https://github.com/Laticent/feybon/blob/main/test/benchmark/baseline.json); Source: [bench-record.mjs](https://github.com/Laticent/feybon/blob/main/test/benchmark/bench-record.mjs); Source: [performance.md](https://github.com/Laticent/feybon/blob/main/engineering/workflow/performance.md); Source: [2026-08-05-bench-ratchet-two-signals.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-05-bench-ratchet-two-signals.md); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
 
 ### NFR-SEC Security
 
@@ -407,7 +407,7 @@ Feybon cleans any HTML or CSS a deck or plugin brings before it reaches a render
 
 - **Value:** All 4 paths checked.
 - **Enforced:** Gated
-- **Evidence:** Test (`docs-test` job): [sanitize-slide-html.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/sanitize-slide-html.test.ts); Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md#22); Source: [2026-08-17-theme-css-is-a-preview-sink.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md)
+- **Evidence:** Test (`docs-test` job): [sanitize-slide-html.test.ts](https://github.com/Laticent/feybon/blob/main/docs/src/lib/sanitize-slide-html.test.ts); Check (`lint` job): [check-ownership.js](https://github.com/Laticent/feybon/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/feybon/blob/main/engineering/hard-rules.md#22); Source: [2026-08-17-theme-css-is-a-preview-sink.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md)
 
 #### <span id="nfr-sec-002">NFR-SEC-002</span> Feybon's own API key stays out of the code
 
@@ -415,7 +415,7 @@ No website code and no file under `test/` reads Feybon's own OpenRouter key. Of 
 
 - **Value:** Zero references in website code and tests.
 - **Enforced:** Gated
-- **Evidence:** Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md#24)
+- **Evidence:** Check (`lint` job): [check-ownership.js](https://github.com/Laticent/feybon/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/feybon/blob/main/engineering/hard-rules.md#24)
 
 #### <span id="nfr-sec-003">NFR-SEC-003</span> Your AI key is encrypted at rest
 
@@ -423,7 +423,7 @@ The Studio encrypts a saved AI key with a browser key that can't be exported. Wh
 
 - **Value:** AES-GCM, 256-bit, with a key that can't be exported
 - **Enforced:** Gated
-- **Evidence:** Test (`docs-test` job): [openrouter-key.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/openrouter-key.test.ts); Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md)
+- **Evidence:** Test (`docs-test` job): [openrouter-key.test.ts](https://github.com/Laticent/feybon/blob/main/docs/src/lib/openrouter-key.test.ts); Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md)
 
 #### <span id="nfr-sec-004">NFR-SEC-004</span> Plugins can't read your key
 
@@ -431,7 +431,7 @@ A third-party plugin running in the Studio cannot read your saved AI key.
 
 - **Value:** Isolated from plugins.
 - **Enforced:** Nightly
-- **Evidence:** Test (nightly): [byok-plugin-isolation.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/byok-plugin-isolation.spec.ts); Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md)
+- **Evidence:** Test (nightly): [byok-plugin-isolation.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/byok-plugin-isolation.spec.ts); Source: [2026-11-06-studio-byok-key-lifecycle.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md)
 
 #### <span id="nfr-sec-005">NFR-SEC-005</span> Website pages carry a content security policy
 
@@ -439,7 +439,7 @@ Website pages ship a strict content security policy. The build fails if fewer th
 
 - **Value:** At least 217 pages, the Studio (`/studio/`) among them.
 - **Enforced:** Gated
-- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [3277-p1-csp-remaining-pages.md](https://github.com/Laticent/lattice/blob/main/followups.d/3277-p1-csp-remaining-pages.md); Source: [2026-11-17-site-discovery.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-17-site-discovery.md); Source: [2026-12-11-studio-csp.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-studio-csp.md)
+- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/feybon/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/feybon/blob/main/docs/scripts/csp.mjs); Source: [3277-p1-csp-remaining-pages.md](https://github.com/Laticent/feybon/blob/main/followups.d/3277-p1-csp-remaining-pages.md); Source: [2026-11-17-site-discovery.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-17-site-discovery.md); Source: [2026-12-11-studio-csp.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-12-11-studio-csp.md)
 
 ### NFR-PRIV Privacy
 
@@ -457,7 +457,7 @@ On website pages with a content security policy, the code can only contact outsi
 
 - **Value:** Four AI providers (OpenRouter, Gemini, OpenAI, Anthropic), four video hosts, Google sign-in, the CDNs for on-device models, and the Live relays.
 - **Enforced:** Gated
-- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [2026-11-17-site-discovery.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-17-site-discovery.md); Source: [2026-12-11-studio-csp.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-studio-csp.md)
+- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/feybon/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/feybon/blob/main/docs/scripts/csp.mjs); Source: [2026-11-17-site-discovery.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-17-site-discovery.md); Source: [2026-12-11-studio-csp.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-12-11-studio-csp.md)
 
 #### <span id="nfr-priv-002">NFR-PRIV-002</span> A backup never holds your OpenRouter key
 
@@ -465,7 +465,7 @@ A workspace backup is built from a list of allowed fields, so it never contains 
 
 - **Value:** No OpenRouter key in any backup.
 - **Enforced:** Gated
-- **Evidence:** Test (`docs-test` job): [workspace-backup.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/workspace-backup.test.ts); Source: [faq](/faq/); Source: [2026-07-02-workspace-backup.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-02-workspace-backup.md)
+- **Evidence:** Test (`docs-test` job): [workspace-backup.test.ts](https://github.com/Laticent/feybon/blob/main/docs/src/components/studio/workspace-backup.test.ts); Source: [faq](/faq/); Source: [2026-07-02-workspace-backup.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-02-workspace-backup.md)
 
 #### <span id="nfr-priv-003">NFR-PRIV-003</span> Live sessions go browser to browser
 
@@ -473,7 +473,7 @@ A Live session sends deck data directly between browsers. No relay (TURN) server
 
 - **Value:** No TURN server.
 - **Enforced:** Documented
-- **Evidence:** Source: [privacy](/privacy/); Source: [live-ice.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/live/live-ice.ts); Source: [2026-10-06-studio-live-collaboration.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-06-studio-live-collaboration.md)
+- **Evidence:** Source: [privacy](/privacy/); Source: [live-ice.ts](https://github.com/Laticent/feybon/blob/main/docs/src/components/studio/live/live-ice.ts); Source: [2026-10-06-studio-live-collaboration.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-06-studio-live-collaboration.md)
 
 ### NFR-A11Y Accessibility
 
@@ -494,7 +494,7 @@ The exported HTML, the HTML player and the reading view of the reference deck pa
 
 - **Value:** WCAG 2.0 and 2.1, levels A and AA
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [axe-a11y.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/invariants/axe-a11y.test.js); Source: [2026-07-03-semantic-html-accessibility.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-03-semantic-html-accessibility.md)
+- **Evidence:** Test (`integration` job): [axe-a11y.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/invariants/axe-a11y.test.js); Source: [2026-07-03-semantic-html-accessibility.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-03-semantic-html-accessibility.md)
 
 #### <span id="nfr-a11y-002">NFR-A11Y-002</span> Palette text meets WCAG AA contrast
 
@@ -502,7 +502,7 @@ Every audited text and background pair in every palette meets the WCAG AA contra
 
 - **Value:** At least 4.5:1
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [theme-surface-aa.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-surface-aa.test.js); Source: [guides/themes](/guides/themes/); Source: [2026-12-18-palette-text-aa.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-18-palette-text-aa.md)
+- **Evidence:** Test (`unit` job): [theme-surface-aa.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/palette/theme-surface-aa.test.js); Source: [guides/themes](/guides/themes/); Source: [2026-12-18-palette-text-aa.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-12-18-palette-text-aa.md)
 
 #### <span id="nfr-a11y-003">NFR-A11Y-003</span> Text contrast on exported slides is watched
 
@@ -510,7 +510,7 @@ Text in the exported HTML player is checked for contrast: nightly for the layout
 
 - **Value:** 66 known misses recorded
 - **Enforced:** Nightly
-- **Evidence:** Check (nightly): [check-player-contrast.js](https://github.com/Laticent/lattice/blob/main/tools/check-player-contrast.js); Source: [player-contrast.json](https://github.com/Laticent/lattice/blob/main/test/oracle/player-contrast.json); Source: [2026-10-16-player-contrast-galleries.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-player-contrast-galleries.md); Source: [2026-08-24-player-contrast-oracle-stability.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-24-player-contrast-oracle-stability.md)
+- **Evidence:** Check (nightly): [check-player-contrast.js](https://github.com/Laticent/feybon/blob/main/tools/check-player-contrast.js); Source: [player-contrast.json](https://github.com/Laticent/feybon/blob/main/test/oracle/player-contrast.json); Source: [2026-10-16-player-contrast-galleries.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-16-player-contrast-galleries.md); Source: [2026-08-24-player-contrast-oracle-stability.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-24-player-contrast-oracle-stability.md)
 
 #### <span id="nfr-a11y-004">NFR-A11Y-004</span> Screen readers can read every chart
 
@@ -518,7 +518,7 @@ On every chart type's sample slides, every labeled mark has a name a screen read
 
 - **Value:** All chart types.
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [chart-a11y-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/chart-a11y-contract.test.js); Source: [2026-09-24-chart-accessibility-contract.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-chart-accessibility-contract.md)
+- **Evidence:** Test (`unit` job): [chart-a11y-contract.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/components/chart-a11y-contract.test.js); Source: [2026-09-24-chart-accessibility-contract.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-24-chart-accessibility-contract.md)
 
 #### <span id="nfr-a11y-005">NFR-A11Y-005</span> The color audit covers all four kinds of color blindness
 
@@ -526,7 +526,7 @@ The color audit simulates all four kinds of color blindness, protanopia, deutera
 
 - **Value:** 4 conditions
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [cvd-audit-achromatopsia.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/cvd-audit-achromatopsia.test.js); Source: [2026-06-16-colour-blindness-accessibility.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-16-colour-blindness-accessibility.md)
+- **Evidence:** Test (`unit` job): [cvd-audit-achromatopsia.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/palette/cvd-audit-achromatopsia.test.js); Source: [2026-06-16-colour-blindness-accessibility.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-06-16-colour-blindness-accessibility.md)
 
 #### <span id="nfr-a11y-006">NFR-A11Y-006</span> Key website pages pass automated accessibility checks
 
@@ -534,7 +534,7 @@ Key website pages pass axe at three widths, in light and dark, outside declared 
 
 - **Value:** WCAG 2.2 AA at 1440, 820 and 390 px
 - **Enforced:** Nightly
-- **Evidence:** Test (nightly): [axe-site.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/axe-site.spec.ts); Source: [2026-08-19-website-accessibility-gate.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-19-website-accessibility-gate.md)
+- **Evidence:** Test (nightly): [axe-site.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/axe-site.spec.ts); Source: [2026-08-19-website-accessibility-gate.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-19-website-accessibility-gate.md)
 
 ### NFR-COMPAT Compatibility
 
@@ -552,7 +552,7 @@ The command line and engine need a minimum Node.js version. CI runs the installe
 
 - **Value:** Node.js >=22.17.0
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [ci-node-floor.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/tools/ci-node-floor.test.js); Source: [package.json](https://github.com/Laticent/lattice/blob/main/packages/feybon/package.json); Source: [2026-12-18-node-floor-in-ci.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-18-node-floor-in-ci.md)
+- **Evidence:** Test (`unit` job): [ci-node-floor.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/tools/ci-node-floor.test.js); Source: [package.json](https://github.com/Laticent/feybon/blob/main/packages/feybon/package.json); Source: [2026-12-18-node-floor-in-ci.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-12-18-node-floor-in-ci.md)
 
 #### <span id="nfr-compat-002">NFR-COMPAT-002</span> The website and Studio support these browsers
 
@@ -560,7 +560,7 @@ The website and the Studio support these browsers and newer. A browser that lack
 
 - **Value:** Chrome and Edge 111, Firefox 128, Safari and iOS 16.4, Samsung Internet 22, Opera 97
 - **Enforced:** Gated
-- **Evidence:** Test (`docs-test` job): [old-browser-notice.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/old-browser-notice.test.ts); Source: [browser-floor.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/browser-floor.ts); Source: [getting-started](/getting-started/); Source: [2026-11-12-device-capability-tiers.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-12-device-capability-tiers.md)
+- **Evidence:** Test (`docs-test` job): [old-browser-notice.test.ts](https://github.com/Laticent/feybon/blob/main/docs/src/lib/old-browser-notice.test.ts); Source: [browser-floor.ts](https://github.com/Laticent/feybon/blob/main/docs/src/lib/browser-floor.ts); Source: [getting-started](/getting-started/); Source: [2026-11-12-device-capability-tiers.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-12-device-capability-tiers.md)
 
 #### <span id="nfr-compat-003">NFR-COMPAT-003</span> macOS, Windows and iOS have their own suites
 
@@ -568,7 +568,7 @@ Separate suites check specific export and Studio behaviors on macOS, Windows and
 
 - **Value:** 39 suites
 - **Enforced:** Unverified
-- **Evidence:** Source: [platform-suites.json](https://github.com/Laticent/lattice/blob/main/.github/platform-suites.json); Source: [platform-suites.yml](https://github.com/Laticent/lattice/blob/main/.github/workflows/platform-suites.yml); Source: [2026-10-18-platform-suites.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-18-platform-suites.md)
+- **Evidence:** Source: [platform-suites.json](https://github.com/Laticent/feybon/blob/main/.github/platform-suites.json); Source: [platform-suites.yml](https://github.com/Laticent/feybon/blob/main/.github/workflows/platform-suites.yml); Source: [2026-10-18-platform-suites.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-18-platform-suites.md)
 
 ### NFR-OFFL Offline
 
@@ -586,7 +586,7 @@ The website installs as an app. Pages try the network first, then a saved copy, 
 
 - **Value:** Network first, then cache, then /offline/
 - **Enforced:** Nightly
-- **Evidence:** Test (nightly): [pwa.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/pwa.spec.ts); Source: [sw.js](https://github.com/Laticent/lattice/blob/main/docs/public/sw.js); Source: [2026-07-02-docs-pwa.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-02-docs-pwa.md)
+- **Evidence:** Test (nightly): [pwa.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/pwa.spec.ts); Source: [sw.js](https://github.com/Laticent/feybon/blob/main/docs/public/sw.js); Source: [2026-07-02-docs-pwa.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-02-docs-pwa.md)
 
 #### <span id="nfr-offl-002">NFR-OFFL-002</span> The Studio works offline after one visit
 
@@ -594,7 +594,7 @@ After one online session, the Studio's panels, editor and presenting open offlin
 
 - **Value:** Offline after one online session.
 - **Enforced:** Nightly
-- **Evidence:** Test (nightly): [studio-warm-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-warm-offline.spec.ts); Source: [sw.js](https://github.com/Laticent/lattice/blob/main/docs/public/sw.js); Source: [2026-07-02-docs-pwa.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-02-docs-pwa.md); Source: [2026-09-26-studio-panel-lazy-loading.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-26-studio-panel-lazy-loading.md)
+- **Evidence:** Test (nightly): [studio-warm-offline.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/studio-warm-offline.spec.ts); Source: [sw.js](https://github.com/Laticent/feybon/blob/main/docs/public/sw.js); Source: [2026-07-02-docs-pwa.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-02-docs-pwa.md); Source: [2026-09-26-studio-panel-lazy-loading.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-26-studio-panel-lazy-loading.md)
 
 #### <span id="nfr-offl-003">NFR-OFFL-003</span> Offline image exports match online ones
 
@@ -602,7 +602,7 @@ An image-set export made in the Studio offline is byte-identical to one made onl
 
 - **Value:** Byte-identical.
 - **Enforced:** Nightly
-- **Evidence:** Test (nightly): [studio-export-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-export-offline.spec.ts); Source: [2026-11-12-gecko-srcdoc-rewrite-controller.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-12-gecko-srcdoc-rewrite-controller.md)
+- **Evidence:** Test (nightly): [studio-export-offline.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/studio-export-offline.spec.ts); Source: [2026-11-12-gecko-srcdoc-rewrite-controller.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-12-gecko-srcdoc-rewrite-controller.md)
 
 ### NFR-REL Reliability
 
@@ -620,7 +620,7 @@ Exporting the same deck twice gives byte-identical PDF and player files on the t
 
 - **Value:** Byte-identical
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [pdf-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/pdf-reproducible.test.js); Test (`integration` job): [player-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-reproducible.test.js); Source: [2026-08-16-render-format-cost-assessment.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-16-render-format-cost-assessment.md); Source: [2026-10-16-player-as-library-audit.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-player-as-library-audit.md)
+- **Evidence:** Test (`integration` job): [pdf-reproducible.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/pdf-reproducible.test.js); Test (`integration` job): [player-reproducible.test.js](https://github.com/Laticent/feybon/blob/main/test/integration/export/player-reproducible.test.js); Source: [2026-08-16-render-format-cost-assessment.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-16-render-format-cost-assessment.md); Source: [2026-10-16-player-as-library-audit.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-16-player-as-library-audit.md)
 
 #### <span id="nfr-rel-002">NFR-REL-002</span> Renders still match the approved versions
 
@@ -628,7 +628,7 @@ Fresh renders of the reference decks are compared, pixel by pixel, with approved
 
 - **Value:** Pixel diff with a small anti-aliasing tolerance
 - **Enforced:** Nightly
-- **Evidence:** Check (nightly): [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs); Source: [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs); Source: [2026-06-12-p4-regression-gate-retire-marp.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md); Source: [2026-10-06-goldens-bot-blessed.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-06-goldens-bot-blessed.md)
+- **Evidence:** Check (nightly): [regression-gate.mjs](https://github.com/Laticent/feybon/blob/main/tools/regression-gate.mjs); Source: [regression-gate.mjs](https://github.com/Laticent/feybon/blob/main/tools/regression-gate.mjs); Source: [2026-06-12-p4-regression-gate-retire-marp.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md); Source: [2026-10-06-goldens-bot-blessed.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-06-goldens-bot-blessed.md)
 
 #### <span id="nfr-rel-003">NFR-REL-003</span> Tests never retry
 
@@ -636,7 +636,7 @@ The browser test config sets `retries: 0`, and no browser test overrides it, so 
 
 - **Value:** `retries: 0`
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [flaky-test-census.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/tools/flaky-test-census.test.js); Source: [playwright.config.ts](https://github.com/Laticent/lattice/blob/main/docs/playwright.config.ts); Source: [2026-11-06-flaky-tests.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-06-flaky-tests.md)
+- **Evidence:** Test (`unit` job): [flaky-test-census.test.js](https://github.com/Laticent/feybon/blob/main/test/unit/tools/flaky-test-census.test.js); Source: [playwright.config.ts](https://github.com/Laticent/feybon/blob/main/docs/playwright.config.ts); Source: [2026-11-06-flaky-tests.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-06-flaky-tests.md)
 
 ## Known gaps
 
@@ -662,7 +662,7 @@ Each says what is missing.
 ## Keeping this page current
 
 This page is generated from
-[requirements.yml](https://github.com/Laticent/lattice/blob/main/engineering/requirements/requirements.yml).
+[requirements.yml](https://github.com/Laticent/feybon/blob/main/engineering/requirements/requirements.yml).
 The label in **Enforced** is worked out from where each test runs in CI, not typed by hand.
 The build fails if a cited file or test is missing, if a CI job stops running a test, or if
 an ID is reused. Measured values are read from the committed benchmark baselines, so the page

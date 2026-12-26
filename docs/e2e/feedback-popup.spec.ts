@@ -19,7 +19,7 @@ test('/feedback in the chat opens the popup with its words, and nothing enters t
 	await expect(popup(page).getByRole('textbox', { name: 'Feedback for the Feybon team' })).toHaveValue('The PDF export skips the last slide');
 	// The act is named; there is no OK. Open on GitHub is a real link to a prefilled issue, and nothing has been sent.
 	const go = popup(page).getByRole('link', { name: 'Open on GitHub' });
-	await expect(go).toHaveAttribute('href', /github\.com\/Laticent\/lattice\/issues\/new\?.*The\+PDF\+export\+skips/);
+	await expect(go).toHaveAttribute('href', /github\.com\/Laticent\/feybon\/issues\/new\?.*The\+PDF\+export\+skips/);
 	await popup(page).getByRole('button', { name: 'Cancel' }).click();
 	await expect(popup(page)).toHaveCount(0);
 	// The chat box was cleared, and the thread holds no bubble with the command or its words: it never reached the model.

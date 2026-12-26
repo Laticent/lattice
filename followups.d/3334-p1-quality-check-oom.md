@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/quality-assessment.md
 deferred: off-path — #3334 adds a knip-only check that never runs this path; the crash is in the full assessment
-source: https://github.com/Laticent/lattice/pull/3334
+source: https://github.com/Laticent/feybon/pull/3334
 ---
 
 # npm run quality:check runs out of memory at Node's default heap

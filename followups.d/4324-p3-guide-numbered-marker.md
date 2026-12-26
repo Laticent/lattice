@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — PR 1 measured and fixed the outside symbol (disc, circle, square) the owner saw; no committed deck narrates an outside numbered list, so there is no surface to measure the fix on yet
 swimlane: engineering/decisions/2026-12-18-guide-addressing.md
-source: https://github.com/Laticent/lattice/pull/4324
+source: https://github.com/Laticent/feybon/pull/4324
 ---
 
 # The Guide's handle on an outside NUMBERED or theme-drawn marker is still placed flush against its item

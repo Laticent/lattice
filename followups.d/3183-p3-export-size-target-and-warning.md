@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-07-07-html-feybon-player.md
 deferred: blocked — the owner wants to discuss the target before it is built (2026-11-13); the nightly gate stays nightly by the owner's 2026-11-03 ruling
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # No export ever says it is large, and no gate says what small is

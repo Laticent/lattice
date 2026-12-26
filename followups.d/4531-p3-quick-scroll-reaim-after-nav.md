@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-18-reader-scroll-moves-the-focus.md
 deferred: off-path — a pre-existing QuickScroll re-aim defect in a different code path than #4531's reading follow, found by its checker, not reproduced
-source: https://github.com/Laticent/lattice/pull/4531
+source: https://github.com/Laticent/feybon/pull/4531
 ---
 
 # A jump's re-aim can override a navigation made during its flight

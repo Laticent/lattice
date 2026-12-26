@@ -42,7 +42,7 @@ page:
     Each says what is missing.
   upkeep: |
     This page is generated from
-    [requirements.yml](https://github.com/Laticent/lattice/blob/main/engineering/requirements/requirements.yml).
+    [requirements.yml](https://github.com/Laticent/feybon/blob/main/engineering/requirements/requirements.yml).
     The label in **Enforced** is worked out from where each test runs in CI, not typed by hand.
     The build fails if a cited file or test is missing, if a CI job stops running a test, or if
     an ID is reused. Measured values are read from the committed benchmark baselines, so the page

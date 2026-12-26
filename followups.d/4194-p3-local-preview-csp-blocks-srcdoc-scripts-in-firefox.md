@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/gotchas/studio-playground.md
 deferred: off-path — local test server only; production and the pages.dev preview are clean, and the e2e suite blocks service workers
-source: https://github.com/Laticent/lattice/pull/4194
+source: https://github.com/Laticent/feybon/pull/4194
 ---
 # Firefox blocks the preview frame's scripts on a return visit to the local build
 

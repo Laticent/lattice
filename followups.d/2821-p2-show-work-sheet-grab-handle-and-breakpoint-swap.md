@@ -5,7 +5,7 @@ recorded: 2026-10-20
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-20-chat-transparency.md
-source: https://github.com/Laticent/lattice/pull/2821
+source: https://github.com/Laticent/feybon/pull/2821
 ---
 
 # Show work sheet: the grab handle does not drag, and crossing 640 px swaps sheet and dialog

@@ -177,7 +177,7 @@ export function cabinaRepo(kit) {
     CABINA_PITCH,
     '',
     '> **Measured inside Feybon only.** Every skill here was built on, and measured against, one',
-    '> production codebase, [Laticent/lattice](https://github.com/Laticent/lattice), run almost entirely',
+    '> production codebase, [Laticent/feybon](https://github.com/Laticent/feybon), run almost entirely',
     '> by agents. It is written to work on any project; it has not yet been measured on another one.',
     '',
     '```text',
@@ -188,7 +188,7 @@ export function cabinaRepo(kit) {
     'What it holds, the adoption levels and where to start: [`plugins/cabina/README.md`](./plugins/cabina/README.md).',
     '',
     'Apache-2.0: see [`plugins/cabina/LICENSE`](./plugins/cabina/LICENSE). Changes land in',
-    '[Laticent/lattice](https://github.com/Laticent/lattice); this repository is published from there.',
+    '[Laticent/feybon](https://github.com/Laticent/feybon); this repository is published from there.',
     '',
   ].join('\n');
   return { text, copy: plugin.copy };
@@ -299,7 +299,7 @@ export function skillsRepo({ feybon = FEYBON_PUBLISHED } = {}) {
     ...plugins.map((p) => p.row),
     '',
     'Each plugin folder carries its own license files. Changes land in',
-    '[Laticent/lattice](https://github.com/Laticent/lattice); this repository is published from there.',
+    '[Laticent/feybon](https://github.com/Laticent/feybon); this repository is published from there.',
     '',
   ].join('\n');
   return { text, copy };
@@ -333,7 +333,7 @@ export function kitsRepo() {
     `Claude Code plugins live in [Laticent/skills](https://github.com/Laticent/skills)${CABINA_PUBLISHED ? ' and [Laticent/cabina](https://github.com/Laticent/cabina)' : ''}.`,
     '',
     'Each folder carries its own license files. Changes land in',
-    '[Laticent/lattice](https://github.com/Laticent/lattice); this repository is published from there.',
+    '[Laticent/feybon](https://github.com/Laticent/feybon); this repository is published from there.',
     '',
   ].join('\n');
   return { text, copy };

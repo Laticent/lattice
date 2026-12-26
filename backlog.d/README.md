@@ -30,7 +30,7 @@ type: fix
 priority: high                  # critical | high | medium | low
 assignees:
 flags: needs:triage             # needs:triage / needs:definition, when the triage gate set them
-url: https://github.com/Laticent/lattice/issues/2458
+url: https://github.com/Laticent/feybon/issues/2458
 generated: tools/sync-backlog.js — do not edit; edit the issue
 ---
 

@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/workflow/performance.md §Performance
 deferred: off-path — the drift is on main (be19565) and no Filo change touches the math deck
-source: https://github.com/Laticent/lattice/pull/2940
+source: https://github.com/Laticent/feybon/pull/2940
 ---
 
 # `npm run bench:check` reports the math deck at 16 slides against a blessed 17

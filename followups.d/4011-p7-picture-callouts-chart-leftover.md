@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: lib/core/picture-callouts.js
 deferred: off-path — unconfirmed; needs a chart-plus-picture slide to probe
-source: https://github.com/Laticent/lattice/pull/4011
+source: https://github.com/Laticent/feybon/pull/4011
 ---
 
 # A chart's leftover `@callout` may be taken by the picture on the same slide

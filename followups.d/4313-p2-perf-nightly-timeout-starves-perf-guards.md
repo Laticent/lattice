@@ -6,7 +6,7 @@ area: infra
 deferred: off-path — a CI change to perf-nightly.yml needs the owner (SECOND FILTER), and #4313 is about the chat guard, not the bench
 severity: medium
 swimlane: engineering/decisions/2026-08-03-performance-guard.md
-source: https://github.com/Laticent/lattice/pull/4313
+source: https://github.com/Laticent/feybon/pull/4313
 ---
 
 # On a slow runner, perf-nightly's engine bench uses up the job's 45 minutes and the @perf guards never run

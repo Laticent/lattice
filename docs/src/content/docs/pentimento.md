@@ -174,5 +174,5 @@ Nielsen Norman Group: [Confirmation dialogs](https://www.nngroup.com/articles/co
 
 **In Feybon.** [Feybon Studio](/studio/) is adopting Pentimento. The
 binding rules for anyone building a Feybon surface live in
-[`design/editorial.md`](https://github.com/Laticent/lattice/blob/main/design/editorial.md).
+[`design/editorial.md`](https://github.com/Laticent/feybon/blob/main/design/editorial.md).
 The convictions behind the rest of Feybon are on [Principles](/principles/).

@@ -16,7 +16,7 @@
  *
  *   node tools/ci-images-prune.mjs --dir <ci-images clone> --repo <owner/name> [--dry-run]
  *
- * `--repo` is the repository whose PRs the folders belong to (Laticent/lattice). `gh` reads it with
+ * `--repo` is the repository whose PRs the folders belong to (Laticent/feybon). `gh` reads it with
  * `$PR_READ_TOKEN` when set (the workflow's GITHUB_TOKEN; the App token covers only ci-images),
  * else with gh's own login. Contract: engineering/workflow/automation.md §CI images.
  */

@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-06-live-collaboration-roadmap.md
-source: https://github.com/Laticent/lattice/pull/2547
+source: https://github.com/Laticent/feybon/pull/2547
 ---
 
 # Decide whether to put a free third-party TURN in the slot

@@ -5,7 +5,7 @@ recorded: 2026-11-10
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-17-meta-record.md §4.4
-source: https://github.com/Laticent/lattice/pull/2772
+source: https://github.com/Laticent/feybon/pull/2772
 deferred: large — a new viewing mode in the HTML player (UI, keyboard verb, three widths, real-surface evidence)
 ---
 

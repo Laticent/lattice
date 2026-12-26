@@ -6,7 +6,7 @@ area: diagram
 severity: low
 swimlane: lib/core/fence-refs.generated.js
 deferred: off-path — #3666 S4 PR 3b moved the four tests into one generated table without changing what each one matches, because the owner's bar was a scan that refuses exactly what main refused; making them agree changes which blocks count as a diagram, which wants its own differential
-source: https://github.com/Laticent/lattice/issues/3666
+source: https://github.com/Laticent/feybon/issues/3666
 ---
 
 # The four ways a reader finds a runtime-drawn fence still disagree at the edges

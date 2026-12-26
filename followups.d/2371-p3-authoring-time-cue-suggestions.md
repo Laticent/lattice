@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-25-vetrina-delivery-presets.md
-source: https://github.com/Laticent/lattice/pull/2371
+source: https://github.com/Laticent/feybon/pull/2371
 ---
 
 # The Studio suggests `_cues` with a model, on the user's own key

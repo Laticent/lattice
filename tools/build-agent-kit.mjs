@@ -323,7 +323,7 @@ function layoutDocs() {
  * flat files here; any other repo-relative link becomes the file on GitHub, so the pack's link
  * gate holds.
  */
-const REPO_GITHUB = 'https://github.com/Laticent/lattice/';
+const REPO_GITHUB = 'https://github.com/Laticent/feybon/';
 const SITE = 'https://feybon.com';
 /**
  * A repo path's page on GitHub: `blob/` for a file, `tree/` for a folder. GitHub answers

@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-11-voice-synthesis-spine.md §3.5
 deferred: off-path — new UI this PR does not touch (the export panel); the owner chose to build it in its own PR (D2 on #3146)
-source: https://github.com/Laticent/lattice/pull/3146
+source: https://github.com/Laticent/feybon/pull/3146
 ---
 
 # "Warm in the background now" for a voice change before export

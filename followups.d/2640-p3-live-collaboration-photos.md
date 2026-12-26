@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md §6
-source: https://github.com/Laticent/lattice/pull/2640
+source: https://github.com/Laticent/feybon/pull/2640
 ---
 
 # Live collaboration shows a guest a stand-in for every Library photo the host's deck names

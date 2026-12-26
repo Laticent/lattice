@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md §22
 deferred: off-path — the squeeze is on 16:9 laptop slides, which #2988's venues do not touch; the fix (a floor on the lede track) changes every deck's masthead and owes its own golden review
-source: https://github.com/Laticent/lattice/pull/2988
+source: https://github.com/Laticent/feybon/pull/2988
 ---
 
 # A long `meta:` squeezes the masthead title on 16:9 slides

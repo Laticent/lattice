@@ -5,7 +5,7 @@ recorded: 2026-12-22
 area: website
 severity: low
 swimlane: engineering/decisions/2026-07-02-docs-pwa.md
-source: https://github.com/Laticent/lattice/pull/4457
+source: https://github.com/Laticent/feybon/pull/4457
 deferred: off-path — the service worker is not this PR's code, and the command center ruled it out of #4457 (2026-12-22)
 ---
 

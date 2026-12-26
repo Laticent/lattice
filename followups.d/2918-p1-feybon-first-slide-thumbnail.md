@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-06-16-feybon-export-format.md §Decision 3 — the round-trip envelope (import *our own* export, losslessly)
-source: https://github.com/Laticent/lattice/pull/2918
+source: https://github.com/Laticent/feybon/pull/2918
 ---
 
 # Put a first-slide thumbnail inside every `.feybon` file

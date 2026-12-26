@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-20-present-keeps-playing.md
 deferred: off-path — a product defect in PresentOverlay's tap rule; #4105 is a test-only fix to present-immersive.spec.ts
-source: https://github.com/Laticent/lattice/pull/4105
+source: https://github.com/Laticent/feybon/pull/4105
 ---
 
 # Present immersive: with focus in the dock, the first tap on folded chrome shows and hides it at once

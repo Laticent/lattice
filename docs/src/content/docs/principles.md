@@ -292,7 +292,7 @@ anyone hands you the room.
 
 - [Pentimento](/pentimento/) — how a tool should ask: every mark
   can be taken back, so the tool acts first and asks only when it cannot.
-- [The design system](https://github.com/Laticent/lattice/blob/main/design/design-system.md) —
+- [The design system](https://github.com/Laticent/feybon/blob/main/design/design-system.md) —
   the full four-decision model, in depth.
 - [Author decks](/guides/authoring/) — the layout catalog and
   the authoring contract.

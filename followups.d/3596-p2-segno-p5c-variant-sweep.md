@@ -5,7 +5,7 @@ recorded: 2026-12-01
 area: engine
 severity: high
 swimlane: engineering/decisions/2026-10-22-segno-deck-pipeline.md
-source: https://github.com/Laticent/lattice/pull/3729
+source: https://github.com/Laticent/feybon/pull/3729
 deferred: blocked — the url( backstop and @property in drafts each change what the gates accept; both are the owner's call
 ---
 

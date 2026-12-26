@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: chart
 severity: medium
 swimlane: engineering/decisions/2026-09-25-panes-two-components-one-slide.md
-source: https://github.com/Laticent/lattice/pull/2376
+source: https://github.com/Laticent/feybon/pull/2376
 ---
 
 # finish sizing charts to their pane: Mermaid, the HTML charts, and a measured budget

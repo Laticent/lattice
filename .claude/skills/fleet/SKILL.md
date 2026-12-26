@@ -63,7 +63,7 @@ step sends `done` with its `npm run done-check` output, then archives itself if 
 `get_session` and archives it if still live and clean. The check-in is only the backstop and never
 wakes a session to ask. A session it cannot clear goes on the owner's list.
 
-**Links, always.** Everywhere, every PR this session names to the owner is `[#N](https://github.com/Laticent/lattice/pull/N)` followed by
+**Links, always.** Everywhere, every PR this session names to the owner is `[#N](https://github.com/Laticent/feybon/pull/N)` followed by
 `([<session name, a few words>](https://claude.ai/code/<session id>))`, one named link per session
 when several work on it; never generic text like `session`. A session named alone is a link too.
 Every brief for `create_session` or `send_message` repeats this rule for the worker. Standing since

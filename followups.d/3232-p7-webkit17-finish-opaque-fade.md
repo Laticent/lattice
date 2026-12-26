@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-16-status-triplets.md §4
 deferred: off-path — the finish compositor's print and export face, which the relative-color guard fixes do not touch; it is generated from lib/finishes/ and needs its own fallback design
-source: https://github.com/Laticent/lattice/pull/3232
+source: https://github.com/Laticent/feybon/pull/3232
 ---
 
 # The finish's opaque face drops its fades in Safari 17 exports and prints

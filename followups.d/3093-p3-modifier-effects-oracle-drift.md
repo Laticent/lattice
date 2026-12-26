@@ -5,7 +5,7 @@ recorded: 2026-11-08
 area: infra
 severity: low
 swimlane: lib/core/modifier-effects.generated.json
-source: https://github.com/Laticent/lattice/pull/3093
+source: https://github.com/Laticent/feybon/pull/3093
 deferred: off-path — four layouts this PR does not touch; re-blessing them needs the commit that moved each one
 ---
 

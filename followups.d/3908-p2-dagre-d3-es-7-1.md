@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/decisions/2026-09-06-state-chart-dagre-layout.md
 deferred: blocked — the shipped bundles change, which needs the owner's export sign-off
-source: https://github.com/Laticent/lattice/pull/3908
+source: https://github.com/Laticent/feybon/pull/3908
 ---
 
 # Adopt dagre-d3-es 7.1.0 on every render path at once

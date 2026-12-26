@@ -5,7 +5,7 @@ recorded: 2026-10-25
 area: chart
 severity: low
 swimlane: lib/plugins/chart-family/kinds/gantt/gantt.transform.js
-source: https://github.com/Laticent/lattice/pull/2887
+source: https://github.com/Laticent/feybon/pull/2887
 ---
 
 # A gantt milestone at `Q4` sits past the last quarter label, with no `Q4` on the axis

@@ -7,7 +7,7 @@
 
 # Feybon
 
-[![build](https://img.shields.io/github/actions/workflow/status/Laticent/lattice/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/lattice/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://feybon.com/studio/)
+[![build](https://img.shields.io/github/actions/workflow/status/Laticent/feybon/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/feybon/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://feybon.com/studio/)
 
 **Feybon** ([feybon.com](https://feybon.com/)) is the product, and **Laticent** is the company behind it.
 On npm it is `@laticent/feybon`; the command is `feybon`.
@@ -96,8 +96,8 @@ and what the name means — is at
 ## Install
 
 ```sh
-git clone https://github.com/Laticent/lattice.git
-cd lattice
+git clone https://github.com/Laticent/feybon.git
+cd feybon
 npm install
 ```
 
@@ -477,7 +477,7 @@ publishes tools for crafting deck-quality documents. The repositories
 (current and planned) live at
 [github.com/Laticent](https://github.com/Laticent):
 
-- **This repo** ([Laticent/lattice](https://github.com/Laticent/lattice)). The deck rendering engine + default palette,
+- **This repo** ([Laticent/feybon](https://github.com/Laticent/feybon)). The deck rendering engine + default palette,
   and the home of **Feybon Studio Desktop** (Tauri, `desktop/`), which
   wraps the Studio (markdown editor, live preview, palette picker, and PDF,
   PowerPoint and HTML export) for people who don't run `node` from a

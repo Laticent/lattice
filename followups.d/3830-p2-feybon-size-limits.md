@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: lib/packages/feybon-read.mjs
 deferred: off-path — #3830 writes the rule; this is the reader and a measurement
-source: https://github.com/Laticent/lattice/pull/3830
+source: https://github.com/Laticent/feybon/pull/3830
 ---
 
 # The `.feybon` reader refuses large files; the spec sets no size limit

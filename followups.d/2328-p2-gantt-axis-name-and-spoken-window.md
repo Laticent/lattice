@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: chart
 severity: medium
 swimlane: engineering/decisions/2026-09-22-chart-axis-grammar.md
-source: https://github.com/Laticent/lattice/pull/2328
+source: https://github.com/Laticent/feybon/pull/2328
 ---
 
 # Decide whether a gantt draws its axis name

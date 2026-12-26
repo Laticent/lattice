@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-21-fleet-command-pattern.md §8
 deferred: large — three new perf-torture cycles, each needing a local stand-in first
-source: https://github.com/Laticent/lattice/pull/3411
+source: https://github.com/Laticent/feybon/pull/3411
 ---
 
 # perf-torture has no Live, export or chat cycle, so those cannot be tortured

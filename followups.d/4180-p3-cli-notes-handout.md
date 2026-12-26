@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — a new CLI feature on another surface; the owner asked for the Studio print and export
 swimlane: engineering/decisions/2026-11-20-four-notes.md
-source: https://github.com/Laticent/lattice/pull/4180
+source: https://github.com/Laticent/feybon/pull/4180
 ---
 
 # The CLI has no handout with notes

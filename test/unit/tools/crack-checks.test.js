@@ -48,11 +48,11 @@ test('npm run card reads each claimed state from GitHub once, merged before clos
   card.slices[2] = { ...card.slices[2], number: 3600, state: 'closed' };
   card.slices[3] = { ...card.slices[3], number: 9999, state: 'open' };
   card.slices[4] = { ...card.slices[4], number: 3700 };
-  assert.deepEqual(prStates(card, 'https://github.com/Laticent/lattice', exec), { 3581: 'merged', 3600: 'closed', 9999: { error: 'gh exited 1' } });
+  assert.deepEqual(prStates(card, 'https://github.com/Laticent/feybon', exec), { 3581: 'merged', 3600: 'closed', 9999: { error: 'gh exited 1' } });
   // Why it failed reaches the refusal; a malformed plan reaches the schema, not a crash.
   assert.match(renderCard(card, { ...OPTS, prStates: { 3581: 'merged', 3600: 'closed', 9999: { error: 'HTTP 404' } } }).errors.join('\n'), /could not read #9999 from GitHub \(HTTP 404\)/);
   assert.deepEqual(prStates({ card: 'plan', slices: { a: 1 } }, 'https://github.com/x/y', exec), {});
-  assert.deepEqual(calls, ['repos/Laticent/lattice/pulls/3581', 'repos/Laticent/lattice/pulls/3600', 'repos/Laticent/lattice/pulls/9999']);
+  assert.deepEqual(calls, ['repos/Laticent/feybon/pulls/3581', 'repos/Laticent/feybon/pulls/3600', 'repos/Laticent/feybon/pulls/9999']);
 });
 
 test('parts that miss their total are refused (the #3572 card: 143 + 45 written as 162)', () => {

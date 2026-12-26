@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-10-27-filo-undo-history.md §5
 deferred: off-path — the deck's boot load predates Filo and this PR does not touch it; the undo probe now waits for it
-source: https://github.com/Laticent/lattice/pull/2959
+source: https://github.com/Laticent/feybon/pull/2959
 ---
 
 # Typing into the Studio before its deck loads is replaced by the deck

@@ -126,7 +126,7 @@ describe('--reopenable (CLI)', () => {
     // The PPTX package declares the part, so PowerPoint opens it without offering a repair.
     const zip = await JSZip.loadAsync(pptx.bytes);
     assert.match(await zip.file('[Content_Types].xml').async('string'), /<Default Extension="feybon" ContentType="application\/vnd\.feybon\+zip"\/>/);
-    assert.match(await zip.file('_rels/.rels').async('string'), /Type="https:\/\/github\.com\/Laticent\/lattice\/relationships\/deck-source" Target="feybon\/deck\.feybon"/);
+    assert.match(await zip.file('_rels/.rels').async('string'), /Type="https:\/\/github\.com\/Laticent\/feybon\/relationships\/deck-source" Target="feybon\/deck\.feybon"/);
   });
 
   test('the --editable PPTX carries the same .feybon beside its embedded fonts', { timeout: TIMEOUT }, async () => {

@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/development.md
 deferred: blocked — a change to a Claude hook is the owner's call (CLAUDE.md SECOND FILTER)
-source: https://github.com/Laticent/lattice/pull/4266
+source: https://github.com/Laticent/feybon/pull/4266
 ---
 
 # The desk-guard hook's fallback root breaks on Windows

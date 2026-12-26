@@ -37,7 +37,7 @@ function packageJson() {
     publisher: PUBLISHER,
     version: VERSION,
     license: 'AGPL-3.0-only',
-    repository: { type: 'git', url: 'https://github.com/Laticent/lattice' },
+    repository: { type: 'git', url: 'https://github.com/Laticent/feybon' },
     engines: { vscode: ENGINE },
     categories: ['Other'],
     activationEvents: ['onLanguage:markdown'],

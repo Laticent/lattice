@@ -366,10 +366,10 @@ test('fleet board: loudest card first, done folds into hindsight, links sit outs
   }
   assert.match(
     r.text,
-    /\n\[#3307\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \(\[CSP stage 2\]\(https:\/\/claude\.ai\/code\/session_015KSkL5XSfvFwY6zLo8KTxh\)\) \| \[Build\]\(https:\/\/github\.com\//,
+    /\n\[#3307\]\(https:\/\/github\.com\/Laticent\/feybon\/pull\/3307\) \(\[CSP stage 2\]\(https:\/\/claude\.ai\/code\/session_015KSkL5XSfvFwY6zLo8KTxh\)\) \| \[Build\]\(https:\/\/github\.com\//,
   );
   // A child's link is its own reference: the title sits inside the session link, not before it.
-  assert.match(r.text, /\n\[#3348\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3348\) \(\[P0 plumbing\]\(https:\/\/claude\.ai\/code\/session_/);
+  assert.match(r.text, /\n\[#3348\]\(https:\/\/github\.com\/Laticent\/feybon\/pull\/3348\) \(\[P0 plumbing\]\(https:\/\/claude\.ai\/code\/session_/);
 });
 
 test('fleet board: a needs-you card must say what it needs; a bad level or link is refused', () => {
@@ -412,7 +412,7 @@ test('fleet table: a row per session, loudest first, children under their parent
       'rename-toast test (session not visible here)',
     ],
   );
-  assert.match(rows[0], /\[#3307\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3307\) \| \[run\]\(https:\/\/github\.com\//);
+  assert.match(rows[0], /\[#3307\]\(https:\/\/github\.com\/Laticent\/feybon\/pull\/3307\) \| \[run\]\(https:\/\/github\.com\//);
   assert.match(rows[0], /\*\*needs:\*\* merge decision \|$/);
 });
 
@@ -802,7 +802,7 @@ test('fleet board: session tags grade a line, and a tag only ever makes it loude
   assert.equal(owner.ok, true, owner.errors.join('; '));
   assert.equal(head(owner), '🔴', 'needs:owner is 🔴');
   assert.match(owner.text, /needs you\n {4}the owner \(needs:owner is set\)/);
-  assert.match(owner.text, /\n\[#3657\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3657\) \(\[Line\]\(https:\/\/claude\.ai\/code\/session_01abc\)\)/, 'pr:<N> joins the PR');
+  assert.match(owner.text, /\n\[#3657\]\(https:\/\/github\.com\/Laticent\/feybon\/pull\/3657\) \(\[Line\]\(https:\/\/claude\.ai\/code\/session_01abc\)\)/, 'pr:<N> joins the PR');
   const blocked = renderCard(one({ state: 's', tags: ['blocked:chrome-158'] }));
   assert.equal(head(blocked), '🟠');
   assert.match(blocked.text, /why\n {4}blocked: chrome-158/);
@@ -832,7 +832,7 @@ test('fleet board: status_detail is the state, task_summary only without it; one
 
 test('fleet board: a PR whose session cannot be linked still gets its link and a plain note', () => {
   const card = (x) => ({ card: 'fleet', as_of: 'now', items: [{ level: 'moving', title: 'Line', state: 's', pr: 9, ...x }] });
-  assert.match(renderCard(card({})).text, /\n\[#9\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/9\) \(session not visible here\)$/);
+  assert.match(renderCard(card({})).text, /\n\[#9\]\(https:\/\/github\.com\/Laticent\/feybon\/pull\/9\) \(session not visible here\)$/);
   assert.match(renderCard(card({ session_note: "Kirk's session, not visible here" })).text, /pull\/9\) \(Kirk's session, not visible here\)$/);
   assert.match(renderFleetTable(card({ session_note: 'n' })).text, /\| Line \(n\) \| \[#9\]/);
 });
@@ -855,7 +855,7 @@ test('fleet board: real session records grade and link through the field names t
   assert.equal(r.ok, true, r.errors.join('; '));
   assert.match(r.text, /🔴 🔁 Workflow · Merge Flow — #3647\n/u, 'pr:3647 joins the PR; needs:owner is 🔴');
   assert.match(r.text, /state\n {4}#3647 in merge queue, render tests\n {4}running;/, 'status_detail is the state');
-  assert.match(r.text, /\n\[#3647\]\(https:\/\/github\.com\/Laticent\/lattice\/pull\/3647\) \(\[🔁 Workflow · Merge Flow\]\(https:\/\/claude\.ai\/code\/session_01DPMMjHSC8toKmTLKmqZabU\)\)/u);
+  assert.match(r.text, /\n\[#3647\]\(https:\/\/github\.com\/Laticent\/feybon\/pull\/3647\) \(\[🔁 Workflow · Merge Flow\]\(https:\/\/claude\.ai\/code\/session_01DPMMjHSC8toKmTLKmqZabU\)\)/u);
 });
 
 test('the fence: a pre-merge card that edits a fenced path is refused until it names the owner ask', () => {
@@ -890,7 +890,7 @@ test('a brief must carry goal and waits_on, "none" allowed: the oracle reads the
 // useful without session information"; renders on "A. A claude.ai page") ──────────────────
 const SEE = {
   session: 'https://claude.ai/code/session_01DPMMjJi3QnCiyyRp77ZheX',
-  renders: 'https://github.com/Laticent/lattice/pull/3881#issuecomment-7460025608',
+  renders: 'https://github.com/Laticent/feybon/pull/3881#issuecomment-7460025608',
 };
 const lookDecision = (extra = {}) => ({
   ...load('decision'),
@@ -913,7 +913,7 @@ test('see takes only a claude.ai session link and a PR comment link; a card with
   for (const see of [
     { ...SEE, session: 'the GA Blockers session' },
     { ...SEE, renders: 'in that session\'s chat' },
-    { ...SEE, renders: 'https://github.com/Laticent/lattice/pull/3881' },
+    { ...SEE, renders: 'https://github.com/Laticent/feybon/pull/3881' },
     { session: SEE.session },
   ]) {
     assert.equal(renderCard(lookDecision({ see })).ok, false, JSON.stringify(see));

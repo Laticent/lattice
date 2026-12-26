@@ -223,7 +223,7 @@ function ago(ms) {
 
 // ── GitHub, through `gh api` (REST; cloud sessions cannot use GraphQL) ──────────────────────────
 
-const REPO = 'Laticent/lattice';
+const REPO = 'Laticent/feybon';
 
 class RelayError extends Error {
   constructor(message, code = 3) {

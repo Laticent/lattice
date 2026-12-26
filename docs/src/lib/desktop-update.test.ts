@@ -42,12 +42,12 @@ describe('offerUpdate', () => {
 	it('a deb or rpm install gets the release page, never a self-update', async () => {
 		const install = vi.fn(async () => true);
 		const open = vi.fn();
-		await offerUpdate({ check: async () => ({ version: '0.2.0', installsItself: false, page: 'https://github.com/Laticent/lattice/releases/tag/feybon-studio-desktop-v0.2.0' }), install, open });
+		await offerUpdate({ check: async () => ({ version: '0.2.0', installsItself: false, page: 'https://github.com/Laticent/feybon/releases/tag/feybon-studio-desktop-v0.2.0' }), install, open });
 		const [message, opts] = lastSticky();
 		expect(message).toBe('Feybon Studio 0.2.0 is out.');
 		expect(opts.label).toBe('Download');
 		opts.onClick();
-		expect(open).toHaveBeenCalledWith('https://github.com/Laticent/lattice/releases/tag/feybon-studio-desktop-v0.2.0');
+		expect(open).toHaveBeenCalledWith('https://github.com/Laticent/feybon/releases/tag/feybon-studio-desktop-v0.2.0');
 		expect(install).not.toHaveBeenCalled();
 	});
 });

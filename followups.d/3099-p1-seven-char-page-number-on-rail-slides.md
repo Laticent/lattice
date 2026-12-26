@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-08-anchor-chrome.md §The page-number column
 deferred: blocked — the column's six-character width is the owner's call in #3095; widening it moves the rail on every railed deck
-source: https://github.com/Laticent/lattice/pull/3099
+source: https://github.com/Laticent/feybon/pull/3099
 ---
 
 # A seven-character page number runs past the footer band on a slide with a rail

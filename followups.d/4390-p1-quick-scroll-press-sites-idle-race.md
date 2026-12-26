@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md
 deferred: off-path — two press sites in the same spec that were not seen failing; #4390 changed only what failed, under a 3-round refine cap
-source: https://github.com/Laticent/lattice/pull/4390
+source: https://github.com/Laticent/feybon/pull/4390
 ---
 # Two more quick-scroll presses race the control's idle hide
 

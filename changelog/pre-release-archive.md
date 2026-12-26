@@ -723,7 +723,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   under the four hue-spread ramps and **176 of 200** under `brand-mono` (worst 2.99:1) — with the
   tier, 0 of 200 on every strategy. The seeded sampler is in the decision record, so the figures
   reproduce.
-  ([#1457](https://github.com/SlideWright/lattice/issues/1457),
+  ([#1457](https://github.com/Laticent/feybon/issues/1457),
   `engineering/decisions/2026-08-10-no-safe-default-token-contract.md`)
 - **The categorical ink solver no longer collapses two categories onto one color.** The
   anti-collapse walk compared each slot only against its immediate predecessor, on the argument
@@ -17364,7 +17364,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   directly; touch-drag suspends page scroll until release; `prefers-reduced-motion`
   falls back to a static slide and the 2D `ConceptFeybon` remains the no-JS
   fallback below. Replaces the renderer bake-off staging from #431. The graph
-  reflects the shipped ontology — no recursive Frame-in-Cell edge ([rejected](https://github.com/slidewright/lattice/blob/main/engineering/decisions/2026-06-18-frame-recursion-cells.md)).
+  reflects the shipped ontology — no recursive Frame-in-Cell edge ([rejected](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-06-18-frame-recursion-cells.md)).
 
 - **One unified site header + a universal ⌘K command palette (docs site).** The
   top bar was eight copy-pasted topbars across two CSS systems (`TopBar.astro`,
@@ -22278,7 +22278,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - `npm run new:theme`'s author checklist gained the ramp anchor (item 9): the scaffold's light arm tracks your brand by reference, the dark arm is still indaco's blue and has to be re-anchored at OKLab L 0.68 in your own hue.
 
 - **Changed: `CHANGELOG.md` is the record of releases again — the pre-1.0.0 development log
-  moved to [`changelog/pre-release-archive.md`](https://github.com/Laticent/lattice/blob/main/changelog/pre-release-archive.md).**
+  moved to [`changelog/pre-release-archive.md`](https://github.com/Laticent/feybon/blob/main/changelog/pre-release-archive.md).**
   1.0.0 shipped without rolling
   `## Unreleased` into it, so that section kept accumulating until it was 18,382 lines and
   99.7% of the file: 382,512 tokens down to 1,373. The archive keeps every entry verbatim, in
@@ -24649,8 +24649,8 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **Breaking for anyone importing by package name:** the npm scope is now `@laticent`. `@workwel/feybon`, `cadenza`, `lente`, `suono` and `vetrina` become `@laticent/*`. Nothing was ever published under the old scope — all five 404 on the registry — so no consumer is pinned and there is no deprecation path to run; the rename is breaking only for anyone building against this tree directly.
 - **The org, product and dba are renamed from SlideWright to Laticent**, and the retired `@workwel` scope goes with them. `TRADEMARKS.md` and `LICENSE-EXCEPTIONS` now assert the Laticent name, and the exception document goes to **version 1.1** so two different texts never both claim v1.0; the AGPL grant and the copyright holder are unchanged.
 - **The former product name is retired as the umbrella project name** — the project is Laticent. The docs stay at `feybon.com`, so the brand and the domain now differ.
-- Repository, Pages and schema URLs move with it: `github.com/Laticent/lattice`, `laticent.github.io`, `laticent.io`, and the five JSON Schema `$id`s. Demo payloads and schema `$id`s point at `laticent.io`, a domain the project owns, rather than the retired `slidewright.dev`. The 31 committed demo PDFs that carried the old brand were re-rendered, so their footers and QR payloads carry the new domain.
-- The old name survives in six files, for three reasons. **The rename is their subject:** `engineering/decisions/2026-08-09-org-rehost-playbook.md` (a run sheet written from inside the source org), `engineering/decisions/2026-08-09-changesets-multi-package-release.md` (keeps the scope names its dated registry check actually covered), and `engineering/decisions/2026-07-02-website-copy-positioning.md` (a dated record of the three-brand debate). **They record a shipped fact:** `CHANGELOG.md`'s frozen `## 1.0.0` section notes that 1.0.0 shipped under the former name, and [`changelog/pre-release-archive.md`](https://github.com/Laticent/lattice/blob/main/changelog/pre-release-archive.md) is untouched — it declares itself frozen, and a decision record pins it byte-for-byte. **It is generated:** `BACKLOG.md` mirrors live issue titles verbatim.
+- Repository, Pages and schema URLs move with it: `github.com/Laticent/feybon`, `laticent.github.io`, `laticent.io`, and the five JSON Schema `$id`s. Demo payloads and schema `$id`s point at `laticent.io`, a domain the project owns, rather than the retired `slidewright.dev`. The 31 committed demo PDFs that carried the old brand were re-rendered, so their footers and QR payloads carry the new domain.
+- The old name survives in six files, for three reasons. **The rename is their subject:** `engineering/decisions/2026-08-09-org-rehost-playbook.md` (a run sheet written from inside the source org), `engineering/decisions/2026-08-09-changesets-multi-package-release.md` (keeps the scope names its dated registry check actually covered), and `engineering/decisions/2026-07-02-website-copy-positioning.md` (a dated record of the three-brand debate). **They record a shipped fact:** `CHANGELOG.md`'s frozen `## 1.0.0` section notes that 1.0.0 shipped under the former name, and [`changelog/pre-release-archive.md`](https://github.com/Laticent/feybon/blob/main/changelog/pre-release-archive.md) is untouched — it declares itself frozen, and a decision record pins it byte-for-byte. **It is generated:** `BACKLOG.md` mirrors live issue titles verbatim.
 
 - Design notes only: `@layer` D2 measurements for the bridges note (§3.7): layers retire none of the 19 needed specificity bumps, a design keeps author CSS winning at each host, and layering changes 3,923 of 117,299 elements (3.3%) across 282 example decks. Measurement scripts and results are committed beside the note.
 

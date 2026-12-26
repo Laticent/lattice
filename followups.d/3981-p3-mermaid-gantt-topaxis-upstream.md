@@ -6,7 +6,7 @@ area: diagram
 severity: low
 swimlane: engineering/mermaid.md
 deferred: blocked — Mermaid 12's gantt grammar calls `db.TopAxis()`, but the gantt db exports only `enableTopAxis`, so the fix belongs upstream
-source: https://github.com/Laticent/lattice/pull/3981
+source: https://github.com/Laticent/feybon/pull/3981
 ---
 
 # A gantt with `topAxis` fails to draw: "te.TopAxis is not a function"

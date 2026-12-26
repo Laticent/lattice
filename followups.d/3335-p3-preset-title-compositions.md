@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 deferred: large — a new composition axis for title and section slides
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # N1: cover compositions as title and closing variants

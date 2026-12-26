@@ -5,7 +5,7 @@ recorded: 2026-09-27
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-09-24-code-package-contract.md
-source: https://github.com/Laticent/lattice/pull/2411
+source: https://github.com/Laticent/feybon/pull/2411
 ---
 
 # Verify the CLI's OS sandbox for code packages on macOS and Windows

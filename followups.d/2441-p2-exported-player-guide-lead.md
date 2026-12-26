@@ -5,7 +5,7 @@ recorded: 2026-09-29
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-27-guide-in-the-exported-player.md
-source: https://github.com/Laticent/lattice/pull/2441
+source: https://github.com/Laticent/feybon/pull/2441
 ---
 
 # The exported player's Guide has no lead; Present's does

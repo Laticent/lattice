@@ -13,10 +13,10 @@ facts:
   - { k: Loaded, v: By default }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/mermaid/mermaid.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/mermaid/mermaid.docs.md
     note: Where each surface draws the diagram, and what happens when one can't.
   - label: The Mermaid guide
-    href: https://github.com/Laticent/lattice/blob/main/engineering/mermaid.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/mermaid.md
     note: Theming, motion, orientation and every diagram type, in depth.
   - label: The diagram slide
     href: /layouts/diagram/diagram/

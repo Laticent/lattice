@@ -6,7 +6,7 @@ area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §7
 deferred: large — a new token in the palette contract for every built-in palette
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # L11: a second-ink token

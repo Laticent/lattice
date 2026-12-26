@@ -226,7 +226,7 @@ budget rather than a PR's — but the case for blocking now has numbers instead 
     calls them "reviewer deliverables, not regression baselines."
   - `kit/Sample-Deck.pdf` — rendered by real marp-cli on purpose.
   - `engineering/decisions/2026-05-12-kpi-candidates.pdf` — frozen evidence. Deleted at the rename (2026-12-25, the
-    owner's call); it is kept in history [at 2ac09abf8](https://github.com/Laticent/lattice/blob/2ac09abf889429d1e7591712e91033b140a81c6a/engineering/decisions/2026-05-12-kpi-candidates.pdf).
+    owner's call); it is kept in history [at 2ac09abf8](https://github.com/Laticent/feybon/blob/2ac09abf889429d1e7591712e91033b140a81c6a/engineering/decisions/2026-05-12-kpi-candidates.pdf).
   - **`examples/data-viz-gallery.{light,dark}.pdf`** — and this pair is a genuine remaining
     gap, not a deliberate exclusion. They are a showcase light/dark pair built from
     `examples/data-viz-gallery.md`, so the sibling-`.md` rule drops them (the sibling would

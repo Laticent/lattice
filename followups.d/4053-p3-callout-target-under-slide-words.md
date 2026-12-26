@@ -6,7 +6,7 @@ area: imagery
 severity: low
 swimlane: engineering/decisions/2026-12-09-image-callouts.md
 deferred: off-path — placement and lint of a target the author put under the slide's words; PR #4053 is already large and does not change it
-source: https://github.com/Laticent/lattice/pull/4053
+source: https://github.com/Laticent/feybon/pull/4053
 ---
 
 # A callout whose target lies under the slide's words is hidden, but the key still lists it

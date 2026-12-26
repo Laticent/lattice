@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-05-studio-lessons.md
-source: https://github.com/Laticent/lattice/pull/2553
+source: https://github.com/Laticent/feybon/pull/2553
 ---
 
 # Pre-warm a lesson on intent, so the first beat does not wait on the network

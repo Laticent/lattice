@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md
-source: https://github.com/Laticent/lattice/pull/2907
+source: https://github.com/Laticent/feybon/pull/2907
 ---
 
 # Two html-to-image captures outside the export still draw once, so WebKit drops their pictures

@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/pipeline.md
 deferred: off-path — the PDF writer's word reader; this PR changed only how drawn text is hidden from the photo
-source: https://github.com/Laticent/lattice/pull/3122
+source: https://github.com/Laticent/feybon/pull/3122
 ---
 
 # The vector PDF draws a styled `::first-letter` out of line and in the wrong color

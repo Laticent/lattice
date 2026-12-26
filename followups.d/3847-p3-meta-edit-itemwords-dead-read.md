@@ -2,7 +2,7 @@
 origin: 3847
 priority: P3
 recorded: 2026-12-05
-source: https://github.com/Laticent/lattice/pull/3847
+source: https://github.com/Laticent/feybon/pull/3847
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-17-meta-record.md

@@ -88,7 +88,7 @@ A line wider than its panel is cut off at the edge. The `code-line-clipped` chec
 
 `@code{wrap}`
 ```sh
-docker run --rm -v "$PWD:/work" -w /work ghcr.io/laticent/lattice:latest feybon fmt slides/quarterly-review.md slides/board-update.md --check
+docker run --rm -v "$PWD:/work" -w /work ghcr.io/Laticent/feybon:latest feybon fmt slides/quarterly-review.md slides/board-update.md --check
 ```
 
 ---

@@ -5,7 +5,7 @@ recorded: 2026-10-18
 area: infra
 severity: low
 swimlane: engineering/workflow/relay.md §Relay
-source: https://github.com/Laticent/lattice/pull/2780
+source: https://github.com/Laticent/feybon/pull/2780
 ---
 
 # Price a pre-push guard for HARD RULE #31

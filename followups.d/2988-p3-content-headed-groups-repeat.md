@@ -5,7 +5,7 @@ recorded: 2026-11-16
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md
-source: https://github.com/Laticent/lattice/pull/2988
+source: https://github.com/Laticent/feybon/pull/2988
 deferred: off-path — this PR fixes the shape for regulatory-update only; content's split is the shared envelope's item axis, which other layouts depend on
 ---
 

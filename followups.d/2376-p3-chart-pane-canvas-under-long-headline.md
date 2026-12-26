@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-09-25-panes-two-components-one-slide.md
-source: https://github.com/Laticent/lattice/pull/2376
+source: https://github.com/Laticent/feybon/pull/2376
 ---
 
 # a chart pane's canvas misses its box by up to 20% when a headline wraps differently than estimated

@@ -6,7 +6,7 @@ area: engine
 deferred: off-path — PR 3928 fixes the retired-syntax rules the owner hit; these 12 are other rules, one fix each, and belong in their own PR
 severity: low
 swimlane: lib/authoring/rules.md
-source: https://github.com/Laticent/lattice/pull/3928
+source: https://github.com/Laticent/feybon/pull/3928
 ---
 
 # Twelve lint rules with one deterministic rewrite still have no fix button

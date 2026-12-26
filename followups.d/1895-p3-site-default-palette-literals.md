@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: design/theming.md
 deferred: blocked — owner: "literals after 1.0" (2026-12-05, via command center)
-source: https://github.com/Laticent/lattice/pull/3800
+source: https://github.com/Laticent/feybon/pull/3800
 ---
 
 # Route the docs site's default-palette literals through `lib/core/default-palette.js`

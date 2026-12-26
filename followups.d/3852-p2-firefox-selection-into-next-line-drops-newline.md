@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: docs/patches/README.md
 deferred: off-path — a second 6.44 regression with its own cause (a bare top-level text node, not the stale breakAfter #3852 fixes); it needs its own reader change and gecko arms
-source: https://github.com/Laticent/lattice/pull/3852
+source: https://github.com/Laticent/feybon/pull/3852
 ---
 
 # Firefox: replacing a selection that ends at a line's end drops the newline after it

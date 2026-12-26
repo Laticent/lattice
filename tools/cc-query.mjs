@@ -17,7 +17,7 @@ import path from 'node:path';
  *   --snapshot <file|->   the session/usage JSON (`Snapshot` in tools/cc-query-core.mjs); `-` is stdin
  *   --no-github           answer from the snapshot alone (its `prs` as given): tests and dry runs
  *   --no-cache            ignore and do not write the cache
- *   --repo owner/name     default Laticent/lattice
+ *   --repo owner/name     default Laticent/feybon
  *
  * GitHub reads, per run: the open-PR list (one call per 100, revalidated by ETag: a 304 when the
  * queue is unchanged); for each open PR whose head or update time moved since the last run, the PR
@@ -52,7 +52,7 @@ const CACHE_VERSION = 4; // 2: each PR carries its tip `holder` (2026-12-01); 3:
 const CONCURRENCY = 6;
 
 function parseArgs(argv) {
-  const o = { words: [], snapshot: null, github: true, cache: true, boot: false, repo: 'Laticent/lattice' };
+  const o = { words: [], snapshot: null, github: true, cache: true, boot: false, repo: 'Laticent/feybon' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--snapshot' || a === '--repo') {

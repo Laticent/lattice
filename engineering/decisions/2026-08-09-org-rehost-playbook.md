@@ -17,7 +17,7 @@ Not a rebrand — product, copyright holder and SPDX headers stay SlideWright.
 > sheet is written from *inside* the source org, so "SlideWright" names the org the
 > repo moved **from**. The 2026-09 rebrand did not sweep it: rewriting it to
 > "Laticent" would have the sheet instruct you to move Laticent out of Laticent.
-> What is observable today is that the repo lives at `github.com/Laticent/lattice`
+> What is observable today is that the repo lives at `github.com/Laticent/feybon`
 > and the org, product and dba are all **Laticent**. What is *not* recorded anywhere
 > is **which** path got it there — the repo transfer this sheet describes, or a plain
 > org rename, which is a different operation and leaves this sheet unexecuted. The
@@ -37,7 +37,7 @@ Not a rebrand — product, copyright holder and SPDX headers stay SlideWright.
 
 This repo clears that bar by an order of magnitude — five nightly crons are 35
 runs a week before a single PR, and `ci.yml` alone contains 21
-`actions/checkout` steps, each one a clone. **So `SlideWright/lattice` is
+`actions/checkout` steps, each one a clone. **So `Laticent/feybon` is
 retired the moment you press Transfer, and "just transfer it back" is not a
 rollback.** Take the snapshot in Phase 0 instead; that is the actual safety net.
 
@@ -115,7 +115,7 @@ Hence: re-paste regardless.
 | **npm** | nothing published | Unaffected **today**. Once OIDC trusted publishers exist they bind `owner/repo` — so set them up *after* the move (see #1455) |
 | **Claude GitHub App** | org-level install | must be installed on the destination org. **Also carries the CI-green beacon** (`ci.yml:554-585`) that wakes subscribed agent sessions — it is `continue-on-error`, so if the App isn't reinstalled the beacon stops **silently** and sessions fall back to polling |
 | **`feybon.com` registrar** | wherever the domain is registered — **not inventoried anywhere in this repo** | Unaffected by the transfer, but if this move is part of a handover, the registrar account is the one asset whose loss is unrecoverable. Confirm who holds it. |
-| **The Tauri desktop app** (`README.md:373`) | a **separate repository** that wraps this engine | Not affected by the transfer itself, but it plausibly pins `github.com/slidewright/lattice`. Check and update it — it is the only external consumer this repo has, and it is not covered by the Phase 2 sweep because it lives elsewhere. *(Corrected 2026-10-06: there is no separate desktop repo — the app will live in this repository and is not built yet. See `2026-05-10-tauri-exploration.md` §Repository structure.)* |
+| **The Tauri desktop app** (`README.md:373`) | a **separate repository** that wraps this engine | Not affected by the transfer itself, but it plausibly pins `github.com/Laticent/feybon`. Check and update it — it is the only external consumer this repo has, and it is not covered by the Phase 2 sweep because it lives elsewhere. *(Corrected 2026-10-06: there is no separate desktop repo — the app will live in this repository and is not built yet. See `2026-05-10-tauri-exploration.md` §Repository structure.)* |
 
 ### Third-party actions — four, across five workflows
 
@@ -149,7 +149,7 @@ each one closes a window that would otherwise be open during the move.
 - [ ] **Recreate the Project (v2) board** on the destination org (auto-add,
       PR-merged → Done).
 - [ ] **Check the Cloudflare dashboard** — `lattice-docs` → Builds & deployments:
-      is the Git source still bound to `SlideWright/lattice`?
+      is the Git source still bound to `Laticent/feybon`?
 - [ ] **Collect all four secret values** from their consoles, ready to re-paste.
 - [ ] **Standing prohibition, effective now: never delete or rename the
       SlideWright org.** An *emptied* org keeps its name; only deletion or
@@ -231,7 +231,7 @@ Still deliberately excluded: dated `engineering/decisions/` records and
 
 ## If it goes wrong
 
-**There is no transfer-back.** `SlideWright/lattice` is retired by the transfer
+**There is no transfer-back.** `Laticent/feybon` is retired by the transfer
 itself. Recovery means the Phase 0 mirror clone + issue export, restored into a
 **new** repository name.
 

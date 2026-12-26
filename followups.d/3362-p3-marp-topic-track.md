@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — the topic track's Marp path; PR 3362 changes topic's coda claims only, and the track is missing on Marp with the runtime loaded
 swimlane: engineering/decisions/2026-11-20-coda-and-marp-parity.md
-source: https://github.com/Laticent/lattice/pull/3362
+source: https://github.com/Laticent/feybon/pull/3362
 ---
 
 # A topic slide's `_track:` row does not draw in a Marp-rendered deck

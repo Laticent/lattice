@@ -6,7 +6,7 @@ area: chart
 severity: medium
 swimlane: lib/plugins/chart-family/kinds/bar/bar.docs.md
 deferred: off-path — #3830 writes the rule; this is the registry and code
-source: https://github.com/Laticent/lattice/pull/3830
+source: https://github.com/Laticent/feybon/pull/3830
 ---
 
 # Every chart reads its list and table, and their inline code, as data

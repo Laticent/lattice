@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-16-vocabulary-rename.md
 deferred: off-path — the rename's migration is #4403's; found when its sweep left a demo deck's lens unapproved (fixed in #4509)
-source: https://github.com/Laticent/lattice/pull/4509
+source: https://github.com/Laticent/feybon/pull/4509
 ---
 
 # The rename's `theme:` → `palette:` fix leaves an approved lens unapproved, and nothing says why

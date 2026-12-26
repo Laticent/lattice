@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/workflow/relay.md
 deferred: blocked — the session tools have no tag filter, and a one-record check drops the one-command-center guard (checker, 2026-12-13)
-source: https://github.com/Laticent/lattice/pull/4134
+source: https://github.com/Laticent/feybon/pull/4134
 ---
 
 # The relay check still costs a 100-row list_sessions page

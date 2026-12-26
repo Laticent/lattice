@@ -5,7 +5,7 @@ recorded: 2026-10-28
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-07-03-claim-content-claims-the-stage.md
-source: https://github.com/Laticent/lattice/pull/2951
+source: https://github.com/Laticent/feybon/pull/2951
 ---
 
 # Look at the claim-hero galleries CI did not render for #2951

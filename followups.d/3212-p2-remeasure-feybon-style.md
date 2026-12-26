@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-15-studio-map-load-cost.md §3
 deferred: blocked — waits for #3212 to reach feybon.com
-source: https://github.com/Laticent/lattice/pull/3212
+source: https://github.com/Laticent/feybon/pull/3212
 ---
 
 # Re-measure feybon.com/studio/ for a returning reader with the map open

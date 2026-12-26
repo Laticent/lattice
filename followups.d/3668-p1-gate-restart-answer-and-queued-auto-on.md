@@ -6,7 +6,7 @@ area: infra
 severity: high
 deferred: blocked — the owner's decision, 2026-11-30 (command center event d16806c4-f739-470a-ba8d-939f3df2ca51, "Ship now, follow-up later"); the owner approves the edit in person in the follow-up's own session
 swimlane: engineering/workflow/merging.md §Merging
-source: https://github.com/Laticent/lattice/pull/3668
+source: https://github.com/Laticent/feybon/pull/3668
 ---
 
 # The merge gate voids an answer after a restart, and ignores a queued "auto on"

@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/quality-assessment.md
 deferred: large — widening knip to .mjs surfaces 27 files, 14 undeclared imports, 43 unused exports and 3 duplicate exports, each needing its own verdict
-source: https://github.com/Laticent/lattice/pull/3334
+source: https://github.com/Laticent/feybon/pull/3334
 ---
 
 # Widen the dead-code ratchet to .mjs and .cjs files

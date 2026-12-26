@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: infra
 severity: low
 swimlane: lib/export/player-core.mjs
-source: https://github.com/Laticent/lattice/pull/2887
+source: https://github.com/Laticent/feybon/pull/2887
 ---
 
 # `--hs-icon-ink` and other picked inks keep their light value in the HTML player's dark mode

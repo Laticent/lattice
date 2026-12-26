@@ -5,12 +5,12 @@
 `@laticent/battuta` is the format and the functions that read it: the types, a JSON Schema generated
 from them, a validator, the two encodings (canonical for tools, packed for the HTML export), the
 word cursor (`makeCursor`), and the timing functions (`positionAt`, `timeline`). It has no
-engine (that is [Cadenza](https://github.com/Laticent/lattice/blob/main/docs/src/lib/cadenza/)), no audio ([Suono](https://github.com/Laticent/lattice/blob/main/docs/src/lib/suono/)) and no DOM, and it imports
+engine (that is [Cadenza](https://github.com/Laticent/feybon/blob/main/docs/src/lib/cadenza/)), no audio ([Suono](https://github.com/Laticent/feybon/blob/main/docs/src/lib/suono/)) and no DOM, and it imports
 nothing outside this folder, not even a `node:` built-in. A boundary gate enforces that.
 
 - **Spec:** [FTT 1.0](https://feybon.com/spec/ftt/) (source: `spec/FTT-1.0.md` in the repo), including its owner, the
   transport rules and what video export guarantees.
-- **Why:** [`engineering/decisions/2026-09-24-feybon-timing-track.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-feybon-timing-track.md).
+- **Why:** [`engineering/decisions/2026-09-24-feybon-timing-track.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-24-feybon-timing-track.md).
 
 ```ts
 import { buildTrack } from '@laticent/cadenza';
@@ -122,7 +122,7 @@ lengths filled in.
   **Present** plays the store's uncompressed clips, which carry no `lead`, so it measures the same
   onset on each decoded clip as it starts (`read-aloud.ts`, `onItemStart`).
 - **Video export** (G5) is `lib/export/video.mjs`, run by `feybon video`
-  ([`engineering/pipeline.md`](https://github.com/Laticent/lattice/blob/main/engineering/pipeline.md)
+  ([`engineering/pipeline.md`](https://github.com/Laticent/feybon/blob/main/engineering/pipeline.md)
   §6). Render mode (`window.__lpRender`, set only by the capture) is the player's one hook for it.
 
 ## Install
@@ -135,4 +135,4 @@ npm i @laticent/battuta
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`. The FTT
 specification this package implements, `spec/FTT-1.0.md`, is licensed separately under CC-BY-4.0. Which part of
-Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

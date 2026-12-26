@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-17-compose-empty-deck.md §4
 deferred: large — a new architecture for the preview kernel seven Studio surfaces share; the owner chose to ship PR 3273 on its own pool and build this next (2026-11-17)
-source: https://github.com/Laticent/lattice/pull/3273
+source: https://github.com/Laticent/feybon/pull/3273
 ---
 
 # One shared preview pool for every Studio grid, with one global cap

@@ -5,7 +5,7 @@ recorded: 2026-12-07
 area: website
 severity: low
 swimlane: docs/src/components/studio/StudioShell.tsx (PAIRED WITH THE TEXT THIS RENDER SHOWS)
-source: https://github.com/Laticent/lattice/pull/3955
+source: https://github.com/Laticent/feybon/pull/3955
 deferred: off-path — #3955 pairs the slide; the section and page inside a slide are a second reader with their own split logic
 ---
 

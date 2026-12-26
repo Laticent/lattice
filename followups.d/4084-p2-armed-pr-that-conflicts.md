@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/roles/command-center.md
 deferred: off-path — ARMED OR QUEUED is #4062's boot code; this PR only builds the snapshot it reads
-source: https://github.com/Laticent/lattice/pull/4084#issuecomment-7662857765
+source: https://github.com/Laticent/feybon/pull/4084#issuecomment-7662857765
 ---
 
 # cc:boot shows a PR as armed when it conflicts with main and cannot land

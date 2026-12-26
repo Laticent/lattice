@@ -5,7 +5,7 @@ recorded: 2026-10-12
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md
-source: https://github.com/Laticent/lattice/pull/2640
+source: https://github.com/Laticent/feybon/pull/2640
 ---
 
 # Decoding a very large phone photo on a low-memory device is unverified

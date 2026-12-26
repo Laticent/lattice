@@ -13,16 +13,16 @@ facts:
   - { k: Loaded, v: By default; nothing to download }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/sparks/sparks.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/sparks/sparks.docs.md
     note: Every type, size, color and marker word, the frame and look axes, and what stays as code.
   - label: The conformance cases
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/sparks/sparks.fixtures.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/sparks/sparks.fixtures.md
     note: Exactly what each spelling renders to.
   - label: A sample deck
-    href: https://github.com/Laticent/lattice/blob/main/examples/inline-sparks.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/inline-sparks.md
     note: Sparks in a table, on KPI tiles, in a sentence, and in all three looks.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-28-inline-sparks.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-28-inline-sparks.md
     note: The design note — the seven types, the fixed widths, and where a spark does not belong.
 examples:
   - key: table

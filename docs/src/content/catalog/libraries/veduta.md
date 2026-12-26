@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/veduta/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/veduta/README.md
     note: The model, the rules, every call and the cost.
   - label: The core
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/veduta/core.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/veduta/core.ts
     note: Both calls, one file, no dependencies.
   - label: The test suite
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/veduta/core.test.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/veduta/core.test.ts
     note: Every property, each checked against a deliberately broken version that must fail.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-preview-as-library-audit.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-16-preview-as-library-audit.md
     note: The audit, the measurements, the reviews that corrected it, and what failed along the way.
 ---
 

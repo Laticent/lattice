@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/decisions/2026-11-19-bundle-legibility-and-slimming.md §3 Phase 0
 deferred: off-path — a new measuring tool; #3313 is the plan and touches no build or tool code
-source: https://github.com/Laticent/lattice/pull/3313
+source: https://github.com/Laticent/feybon/pull/3313
 ---
 
 # Add npm run bundle:report: what is in feybon.css and feybon-runtime.js

@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-08-dynamic-components.md §The glossary on the content rules
 deferred: large — an engine, lint, Studio and CLI change; #3096 is the design note that decided it
-source: https://github.com/Laticent/lattice/pull/3096
+source: https://github.com/Laticent/feybon/pull/3096
 ---
 
 # The glossary fills an empty slide the author places last, instead of inserting one

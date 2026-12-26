@@ -1316,7 +1316,7 @@ function renderGrammarJson(manifests) {
     spec: 'FFM 1.0',
     // The registry's version (EXTENDING §3); test/unit/tools/registry-names.test.js holds 1.0's names.
     version: '1.0',
-    specHref: 'https://github.com/Laticent/lattice/blob/main/spec/FFM-1.0.md',
+    specHref: 'https://github.com/Laticent/feybon/blob/main/spec/FFM-1.0.md',
     // The slide record (FFM §2.3): how a slide names its layout and modifiers.
     slideRecord: '<!-- @meta{<name>, class="<modifier …>"} -->',
     stateMarkers: STATE_MARKERS,

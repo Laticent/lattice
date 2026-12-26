@@ -18,7 +18,7 @@ and no browser, so a chart runs it inside its own render (`@laticent/trama/radia
 It has **no dependencies**. dagre is passed in, never imported, and nothing in Trama
 knows about Markdown, a grammar or a stylesheet: an adapter reads its own model and paints
 its own markup. The design contract is
-[`engineering/decisions/2026-09-27-trama-graph-chart-library.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-27-trama-graph-chart-library.md).
+[`engineering/decisions/2026-09-27-trama-graph-chart-library.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-27-trama-graph-chart-library.md).
 **See it run:** the [`/trama` demo](https://feybon.com/trama) drives the graph kernel live: type
 rows, flip the direction, wrap a chain, drag a box and watch `route()` weave the lines again.
 
@@ -133,7 +133,7 @@ const band = R.bandPath(0, 0, Rh, T.pts[0][0], T.pts[0][1], T.r[0], 10); // SVG 
 Paint helpers return path data only (`circlePath`, `annulusPath`, `bandPath`, `bandHeads`);
 the chart owns every class, color and attribute. The design and the measurements behind
 running it at build time are
-[`2026-10-05-trama-radial-layout.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-05-trama-radial-layout.md).
+[`2026-10-05-trama-radial-layout.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-05-trama-radial-layout.md).
 
 ## The pipeline and adapters
 
@@ -243,4 +243,4 @@ position drops the pending settle by its token.
 ## License
 
 AGPL-3.0-only. The full text ships as `LICENSE` in the package. Which part of Feybon is under which license:
-[`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+[`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

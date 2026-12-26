@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md
 deferred: blocked — page breaks belong to #2988's measured split (`fit: pack`), which is not on main yet and mishandles these two charts today
-source: https://github.com/Laticent/lattice/pull/3131
+source: https://github.com/Laticent/feybon/pull/3131
 ---
 
 # A kanban, roadmap or journey too tall for one phone page splits one lane, card or stage per page, leaving most of each page empty

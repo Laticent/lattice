@@ -22,7 +22,7 @@ This note is Phase 1, the assessment. Phase 2, the plan, is the 🗺️ card on 
 
 **Surface.** All numbers come from this repo's own `npm ci` and `npm run build` (both exit 0), plus
 `cd docs && npm ci && npm run build` (exit 0) for the Studio and site bundles, on main `116ac37`. That
-commit includes [#4143](https://github.com/Laticent/lattice/pull/4143), which skips the vendored bundles.
+commit includes [#4143](https://github.com/Laticent/feybon/pull/4143), which skips the vendored bundles.
 The method scripts are attached to this PR in a comment; slice S0 turns them into `npm run quality` rows.
 
 ## 1. The numbers on main

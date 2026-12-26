@@ -5,7 +5,7 @@ recorded: 2026-10-19
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-19-universal-legend.md §15
-source: https://github.com/Laticent/lattice/pull/2798
+source: https://github.com/Laticent/feybon/pull/2798
 ---
 
 # Give the legend plugin a page in the website's plugin catalog

@@ -16,16 +16,16 @@ facts:
   - { k: License, v: AGPL-3.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/trama/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/trama/README.md
     note: The model, every option, the radial kernel and the browser pipeline.
   - label: The types
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/trama/types.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/trama/types.ts
     note: The model, the options, the geometry it returns and the ten quality counts.
   - label: A worked adapter
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/chart-family/kinds/flowchart/flowchart.layout.js
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/chart-family/kinds/flowchart/flowchart.layout.js
     note: How Feybon's flowchart reads, measures and paints through Trama.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-27-trama-graph-chart-library.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-27-trama-graph-chart-library.md
     note: The design note, and the ranking every line is routed by.
 ---
 

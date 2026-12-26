@@ -6,7 +6,7 @@ area: chart
 severity: medium
 swimlane: engineering/decisions/2026-11-03-responsive-tables.md
 deferred: large — the whole-source kinds shipped on this branch; each remaining kind needs its source recorded on its marks (an export change the owner signs off) or its own browser layout run by the fluid boot
-source: https://github.com/Laticent/lattice/pull/3021
+source: https://github.com/Laticent/feybon/pull/3021
 ---
 
 # Charts redraw for their box in the fluid view, kind by kind
