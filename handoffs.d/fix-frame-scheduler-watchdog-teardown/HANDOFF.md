@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-frame-scheduler-watchdog-teardown
 state: working
-updated: 2026-12-26T22:39:22Z
+updated: 2026-12-26T22:43:52Z
 budget: 1 agent run (Opus)
 goal: a live preview leaves no timer behind when it unmounts (merge-queue run 52006656654's unhandled window error)
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Fix e031fca2 (scheduler dispose) plus ca927c7c (Playground render epoch, from the code review's one low finding, with its own unit test and failing arm). All browser and load evidence is in the PR #4571 body. Next: CI green on the head, the same checker grades, card.
+Fix e031fca2 (scheduler dispose) plus ca927c7c (Playground render epoch, from the code review's one low finding, with its own unit test and failing arm). All browser and load evidence is in the PR #4571 body. e783dea0 declares the route-budget bytes (docs-build asked for studio +48, playground +47). Next: ci:run label, CI green, the same checker grades, card.
 
 ## Open questions
 None.
