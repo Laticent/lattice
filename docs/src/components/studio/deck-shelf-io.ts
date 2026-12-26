@@ -443,6 +443,16 @@ function settleRead(id: string, n: number, ok: boolean): boolean {
 	}
 	return false;
 }
+/** Deleted on another device (sync's tombstone) or in another tab, while this shelf listed it: off the list here too, with
+ *  no reload. Not a deck the move-back took to its key (it has a legacy source by then). The open Studio decides (it keeps
+ *  a deck it holds unsaved edits for); with none listening, it goes here. A deck file that left the desktop folder keeps
+ *  its history until it comes back or a week passes (`awayDeck`). */
+function heardRemoved(id: string, outside: boolean): void {
+	if (!shelfOf().isVaultDeck(id) || shelfOf().hasLegacySource(id) || !shelfOf().loadIndex().some((x) => x.id === id)) return;
+	if (listChanged(id, outside)) return;
+	if (outside) shelfOf().awayDeck(id);
+	else shelfOf().deleteDeck(id, { files: false });
+}
 /** A deck whose vault files are moving under this tab's own work (a write or delete on its queue), or under another tab's
  *  send to the Trash (studio-store `markKeeping`: a built-in's text lives in the vault for a moment on its way there). A
  *  vault read leaves it alone: what it holds now is not what it will hold. */
@@ -475,16 +485,8 @@ export async function hydrate(): Promise<void> {
 			// A newer read of this deck is out, or returned already: it lands instead, whichever order they finish in.
 			if (!settleRead(id, n, true) || chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
 			if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
-			// Deleted on another device (sync's tombstone) or in another tab: off the list, here too, with no reload. Not a
-			// deck the move-back took to its key (it has a legacy source by then), and not one this shelf never listed.
-			else if (t === null && op === 'remove' && listed && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id) && shelfOf().loadIndex().some((x) => x.id === id)) {
-				// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here. A deck
-				// file that left the desktop folder keeps its history until it comes back or a week passes (`awayDeck`).
-				if (!listChanged(id, outside)) {
-					if (outside) shelfOf().awayDeck(id);
-					else shelfOf().deleteDeck(id, { files: false });
-				}
-			}
+			// Deleted on another device or in another tab, while this shelf listed it.
+			else if (t === null && op === 'remove' && listed) heardRemoved(id, outside);
 			// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
 			// which gives it an index entry.
 			else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
