@@ -128,13 +128,9 @@ test('since the public move, the repository, the domain, the Pages project and t
   );
 });
 
-test('the allow list keeps only an outside account\'s name: no name the public move retired comes back', async () => {
+test('the allow list is empty: no name the public move retired comes back', async () => {
   const { map } = await load();
-  assert.deepEqual(
-    map.allow.map((e) => e.pattern),
-    ['l[a]ttice(?=style(?![\\w-]))'],
-    'only the Buttondown list name stays allowed',
-  );
+  assert.deepEqual(map.allow, [], 'nothing stays allowed: the Buttondown list was renamed too (owner, 2026-12-26)');
   for (const e of map.allow) assert.doesNotMatch(e.why, /\bS8\b|until/i, `allow ${e.pattern} gives a lasting reason, not a deadline`);
   const retired = [`Laticent/${OLD}`, `${OLD}.style`, `${OLD}.dev`, `${OLD}-docs`, `/home/user/${OLD}`, `SlideWright/${OLD}`, `laticent.github.io/${OLD}`];
   for (const name of retired)
@@ -266,11 +262,7 @@ test('the repository family takes its new homes: Pages URLs, the earlier owner, 
       "'HTTP-Referer': 'https://feybon.com', and feybon.com",
     ].join('\n'),
   );
-  const list = `action="https://buttondown.com/api/emails/embed-subscribe/${OLD}style"`;
-  assert.equal(await renamed(list), list, 'the Buttondown list keeps its name until its owner renames it');
   assert.equal(await renamed(`cd ${OLD}/docs; cd ${OLD}-docs-x`), 'cd feybon/docs; cd feybon-docs-x');
-  const { map } = await load();
-  for (const entry of map.allow) assert.ok(typeof entry.why === 'string' && entry.why.length > 10, `allow ${entry.pattern} gives its reason`);
 });
 
 test('the domain rules take a whole host only: a property or a longer word holding the name is not the domain', async () => {

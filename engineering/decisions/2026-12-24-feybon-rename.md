@@ -142,10 +142,11 @@ about a past registry. The gate also reports the short prefixes in a path, and t
 
 ## The public move (S8, #4552)
 
-S8 moved every name the `allow` list above held back, so that list now keeps one entry: the Buttondown list the
-landing waitlist posts to, an outside account's name that moves only when its owner renames it. A test fails if a
-name the move retired comes back to the list. Where each name went:
+S8 moved every name the `allow` list above held back, so that list is now empty. A test fails if any name comes
+back to it. Where each name went:
 
+- The Buttondown list the landing waitlist posts to is `feybon`; the owner renames it before the merge (owner,
+  2026-12-26).
 - The repository is `Laticent/feybon`; the owner renames it in GitHub, which forwards the old URLs. Its earlier
   owner's URL, its GitHub Pages URLs, the clone path, the runner path and the folder a clone makes follow it.
 - The site, the docs and the Playground are at feybon.com (GitHub Pages). The Studio is at the root of

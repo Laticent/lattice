@@ -1,17 +1,12 @@
 {
-  "$comment": "The Feybon rename's rules (#4223, plan v2 §3; owner round 2, 2026-12-14). Run by tools/rename-feybon.mjs on the shared engine in tools/rename-vocabulary.mjs, in this order, longest match first. No pattern spells the old name as a literal: each writes it as l[a]ttice. `allow` lists the names that stay, each with its reason: since the public move (S8, #4552) only an outside account's name, which moves when its owner renames it; a test fails if a name the public move retired comes back. `reword` hits are left for a hand: an HR platform's or another firm's name, or plain English, which the owner reworded rather than renamed.",
+  "$comment": "The Feybon rename's rules (#4223, plan v2 §3; owner round 2, 2026-12-14). Run by tools/rename-feybon.mjs on the shared engine in tools/rename-vocabulary.mjs, in this order, longest match first. No pattern spells the old name as a literal: each writes it as l[a]ttice. `allow` lists the names that stay, each with its reason; since the public move (#4552) it is empty, and a test fails if any name comes back. `reword` hits are left for a hand: an HR platform's or another firm's name, or plain English, which the owner reworded rather than renamed.",
   "text": "*",
   "keepMarker": null,
   "skip": [
     "dist/**",
     "**/node_modules/**"
   ],
-  "allow": [
-    {
-      "pattern": "l[a]ttice(?=style(?![\\w-]))",
-      "why": "The Buttondown list the landing waitlist posts to: an outside account's name, which moves only when the owner renames the list. A renamed URL posts to a list that does not exist."
-    }
-  ],
+  "allow": [],
   "sets": {},
   "rules": [
     {
