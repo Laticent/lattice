@@ -6,9 +6,9 @@ pr: 4558
 role: worker
 desk: none
 tags: []
-line: fix-build-step-deadline
+line: build-step-deadline
 state: working
-updated: 2026-12-26T15:00:12Z
+updated: 2026-12-26T15:01:46Z
 budget: 1 agent runs (Opus)
 goal: A hung tools/build.js step fails the build fast and names itself.
 waits_on: none
