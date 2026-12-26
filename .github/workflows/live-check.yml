@@ -22,6 +22,10 @@ on:
         description: Site to check (default https://feybon.com)
         required: false
         default: ''
+      studio_url:
+        description: Studio to run the journeys on (default https://feybon.studio)
+        required: false
+        default: ''
 
 concurrency:
   group: live-check
@@ -41,6 +45,7 @@ jobs:
       issues: write
     env:
       LIVE_URL: ${{ inputs.url || 'https://feybon.com' }}
+      LIVE_STUDIO_URL: ${{ inputs.studio_url || 'https://feybon.studio' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -73,7 +78,9 @@ jobs:
           echo "LIVE_QUERY=?livecheck=$BUST" >> "$GITHUB_ENV"
           if [ "$WORKFLOW" = 'Publish the Studio (feybon.studio)' ]; then
             code=$(curl -s -o "$RUNNER_TEMP/studio.html" -w '%{http_code}' "https://feybon.studio/?livecheck=$BUST" || true)
-            if [ "$code" = 200 ] && grep -q 'id="studio-ssr-shell"' "$RUNNER_TEMP/studio.html"; then echo "feybon.studio serves the Studio"; exit 0; fi
+            # The docs deploy runs on the same push and may still be building, so feybon.com can still be the old
+            # site: after the Studio's publish, run only the Studio journeys. The docs deploy's own run checks the site.
+            if [ "$code" = 200 ] && grep -q 'id="studio-ssr-shell"' "$RUNNER_TEMP/studio.html"; then echo "feybon.studio serves the Studio"; echo "LIVE_SPECS=e2e-live/live-site.spec.ts" >> "$GITHUB_ENV"; exit 0; fi
             echo "::error::https://feybon.studio/ did not serve the Studio after a successful publish (status ${code:-none})"
             exit 1
           fi
@@ -96,7 +103,8 @@ jobs:
         # (nightly-alarm contract, test/unit/tools/nightly-alarm-contract.test.js). The last step reddens the job.
         run: |
           set -o pipefail
-          if npm run -s test:live 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"; then
+          # LIVE_SPECS is empty (every spec) except after the Studio's publish (the wait step says why).
+          if npm run -s test:live -- $LIVE_SPECS 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"; then
             echo "failed=false" >> "$GITHUB_OUTPUT"
           else
             echo "failed=true" >> "$GITHUB_OUTPUT"

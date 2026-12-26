@@ -49,7 +49,7 @@ A third-party plugin running in the Studio cannot read your saved AI key.
 Website pages ship a strict content security policy. The build fails if fewer than the minimum carry one.
 
 - **ID:** [NFR-SEC-005](/reference/requirements/#nfr-sec-005)
-- **Value:** At least 217 pages, the Studio (`/studio/`) among them.
+- **Value:** At least 217 built pages, the Studio page among them.
 - **Enforced:** Gated
 
 ## Source

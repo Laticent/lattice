@@ -21,6 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { flag, walk } from './stage-studio-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -84,23 +85,16 @@ export function studioLinkProblems(f, html) {
 	return out;
 }
 
-function walk(root, dir = '', out = []) {
-	for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
-		const rel = dir ? `${dir}/${e.name}` : e.name;
-		if (e.isDirectory()) walk(root, rel, out);
-		else out.push(rel);
-	}
-	return out;
+// The Studio's own entry must go too. If a kept file names every build file (the build's chunk-graph.json, which
+// inject-modulepreload.mjs deletes on a finished build), the walk keeps them all and would stage the Studio's code.
+function assertEntryDropped(files, drop) {
+	const entries = [...(files.get('studio/index.html') ?? '').matchAll(/\/_astro\/(StudioIsland\.[\w-]+\.js)/g)].map((m) => `_astro/${m[1]}`);
+	const kept = entries.filter((f) => !drop.has(f));
+	if (!entries.length || kept.length) throw new Error(`stage-site-origin: the Studio's entry ${kept.join(', ') || '(StudioIsland.*.js, not named by studio/index.html)'} would stay on feybon.com: a kept file names it; is this a finished production build?`);
 }
 
-export function stage(dist, out) {
-	if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error(`${dist}/index.html is missing: build the site first`);
-	const list = walk(dist);
-	const files = new Map(list.map((f) => [f, TEXT.test(f) ? fs.readFileSync(path.join(dist, f), 'utf8') : null]));
-	const drop = new Set([...list.filter((f) => isStudioFile(f) || DROP_FILES.has(f)), ...studioOnlyBuildFiles(files)]);
-	if (!drop.has('studio/index.html')) throw new Error(`${dist}/studio/index.html is missing: the build no longer writes the Studio page, so this script has nothing to drop; check the build`);
-
-	// What a kept file still says: no link to a Studio on this origin, no name of a dropped build file.
+// What a kept file still says: no link to a Studio on this origin, no name of a dropped build file.
+function keptFileProblems(files, drop) {
 	const problems = [];
 	const droppedNames = new Set([...drop].filter((f) => f.startsWith('_astro/')).map((f) => f.slice('_astro/'.length)));
 	for (const [f, text] of files) {
@@ -111,6 +105,17 @@ export function stage(dist, out) {
 			if (droppedNames.has(name)) problems.push(`${f} names _astro/${name}, which was dropped as Studio-only`);
 		}
 	}
+	return problems;
+}
+
+export function stage(dist, out) {
+	if (!fs.existsSync(path.join(dist, 'index.html'))) throw new Error(`${dist}/index.html is missing: build the site first`);
+	const list = walk(dist);
+	const files = new Map(list.map((f) => [f, TEXT.test(f) ? fs.readFileSync(path.join(dist, f), 'utf8') : null]));
+	const drop = new Set([...list.filter((f) => isStudioFile(f) || DROP_FILES.has(f)), ...studioOnlyBuildFiles(files)]);
+	if (!drop.has('studio/index.html')) throw new Error(`${dist}/studio/index.html is missing: the build no longer writes the Studio page, so this script has nothing to drop; check the build`);
+	assertEntryDropped(files, drop);
+	const problems = keptFileProblems(files, drop);
 	if (problems.length) throw new Error(`stage-site-origin: ${problems.length} problem(s)\n  ${problems.join('\n  ')}`);
 
 	// Checked first, so a refused build stages nothing that could be uploaded by mistake.
@@ -122,18 +127,12 @@ export function stage(dist, out) {
 	return { dropped: drop.size, built: [...drop].filter((f) => f.startsWith('_astro/')).length, bytes, files: list.length };
 }
 
-function flag(argv, name, dflt) {
-	const i = argv.indexOf(name);
-	return i >= 0 ? argv[i + 1] : dflt;
-}
-
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-	const argv = process.argv.slice(2);
-	const dist = path.resolve(flag(argv, '--dist', path.join(HERE, '../dist')));
-	const out = path.resolve(flag(argv, '--out', path.join(HERE, '../.site-origin/dist')));
+	const at = (name, fallback) => path.resolve(flag(process.argv.slice(2), name, path.join(HERE, fallback)));
+	const out = at('--out', '../.site-origin/dist');
 	try {
-		const { dropped, built, bytes, files } = stage(dist, out);
-		console.log(`stage-site-origin: ${files} files staged into ${path.relative(process.cwd(), out)}, ${dropped} Studio-only files dropped (${built} build files, ${(bytes / 1024 / 1024).toFixed(1)} MB)`);
+		const r = stage(at('--dist', '../dist'), out);
+		console.log(`stage-site-origin: ${r.files} files staged into ${path.relative(process.cwd(), out)}, ${r.dropped} Studio-only files dropped (${r.built} build files, ${(r.bytes / 1024 / 1024).toFixed(1)} MB)`);
 	} catch (e) {
 		console.error(e.message);
 		process.exit(1);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { catalogLinkProblems, duplicateSnippetProblems, selfCanonicalProblems, siteSchemaProblems } from './search-signals.mjs';
+import { canonicalProblems,catalogLinkProblems, duplicateSnippetProblems, 
+	selfCanonicalProblems, siteSchemaProblems } from './search-signals.mjs';
 
 const O = 'https://feybon.com';
 const page = (title, desc, canonical) =>
@@ -11,6 +12,10 @@ describe('selfCanonicalProblems', () => {
 	});
 	it('fails a layout page whose canonical points at /layouts/', () => {
 		expect(selfCanonicalProblems(page('a', 'b', `${O}/layouts/`), '/layouts/anchor/title/', O)).toHaveLength(1);
+	});
+	it("holds a page built for another origin to that origin's URL (the Studio page, home at feybon.studio)", () => {
+		expect(canonicalProblems(page('a', 'b', 'https://feybon.studio/'), '/studio/', 'https://feybon.studio/')).toEqual([]);
+		expect(canonicalProblems(page('a', 'b', `${O}/studio/`), '/studio/', 'https://feybon.studio/')).toHaveLength(1);
 	});
 	it('fails a page with no canonical, and ignores one inside a comment', () => {
 		expect(selfCanonicalProblems(`<head><!-- <link rel="canonical" href="${O}/x/"> --></head>`, '/x/', O)).toEqual(['/x/ has no canonical link']);

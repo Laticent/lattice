@@ -27,7 +27,11 @@ export function canonicalOf(html) {
 
 /** [] when the page's canonical is its own URL (`origin` + `route`). */
 export function selfCanonicalProblems(html, route, origin) {
-	const want = new URL(route, origin).href;
+	return canonicalProblems(html, route, new URL(route, origin).href);
+}
+
+/** [] when the page's canonical is `want`: its own URL, or the home of a page built for another origin (the Studio). */
+export function canonicalProblems(html, route, want) {
 	const got = canonicalOf(html);
 	if (got === undefined) return [`${route} has no canonical link`];
 	return got === want ? [] : [`${route} has canonical ${got}; a page's canonical names the page itself (${want})`];

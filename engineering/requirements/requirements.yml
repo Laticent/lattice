@@ -492,7 +492,7 @@ requirements:
   - id: NFR-SEC-005
     title: Website pages carry a content security policy
     guarantee: Website pages ship a strict content security policy. The build fails if fewer than the minimum carry one.
-    value: "At least 217 pages, the Studio (`/studio/`) among them."
+    value: "At least 217 built pages, the Studio page among them."
     checks:
       - file: docs/scripts/csp.mjs
         name: MIN_POLICY_PAGES

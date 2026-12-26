@@ -7,6 +7,18 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isStudioFile, stage, studioLinkProblems, studioOnlyBuildFiles } from './stage-site-origin.mjs';
 
+/** A temp folder with an empty built tree, and `put(path, text)` to add a file to it. */
+function builtTree() {
+	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-site-'));
+	const dist = path.join(tmp, 'dist');
+	function put(rel, text) {
+		const file = path.join(dist, ...rel.split('/'));
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		fs.writeFileSync(file, text);
+	}
+	return { tmp, dist, put };
+}
+
 describe('stage-site-origin', () => {
 	it("the Studio's own files are its page folder and its newcomer bake; the gallery decks and the engine tree are not", () => {
 		expect(isStudioFile('studio/index.html')).toBe(true);
@@ -57,13 +69,8 @@ describe('stage-site-origin', () => {
 	});
 
 	it('stage() copies the site without the Studio, its bake, its build files and the manifest; the source build is untouched', () => {
-		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-site-'));
-		const dist = path.join(tmp, 'dist');
+		const { tmp, dist, put } = builtTree();
 		const out = path.join(tmp, 'out');
-		const put = (f, text) => {
-			fs.mkdirSync(path.dirname(path.join(dist, f)), { recursive: true });
-			fs.writeFileSync(path.join(dist, f), text);
-		};
 		put('index.html', '<a href="https://feybon.studio/">Studio</a><script src="/_astro/page.A.js"></script>');
 		put('studio/index.html', '<script src="/_astro/StudioIsland.C.js"></script>');
 		put('studio/component-catalog.json', '{}');
@@ -85,18 +92,19 @@ describe('stage-site-origin', () => {
 	});
 
 	it('stage() refuses a build with a page that links /studio/, and one with no Studio page to drop', () => {
-		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-site-'));
-		const dist = path.join(tmp, 'dist');
-		const put = (f, text) => {
-			fs.mkdirSync(path.dirname(path.join(dist, f)), { recursive: true });
-			fs.writeFileSync(path.join(dist, f), text);
-		};
+		const { tmp, dist, put } = builtTree();
 		try {
 			put('index.html', '<a href="/studio/">Studio</a>');
-			put('studio/index.html', '');
+			put('studio/index.html', '<script src="/_astro/StudioIsland.C.js"></script>');
+			put('_astro/StudioIsland.C.js', '');
 			expect(() => stage(dist, path.join(tmp, 'out'))).toThrow(/index\.html links \/studio\//);
 			// Refused before the copy: nothing staged that a later step could upload.
 			expect(fs.existsSync(path.join(tmp, 'out'))).toBe(false);
+			// A kept file that names every build file (an unfinished build's chunk-graph.json) would keep the Studio's code.
+			put('index.html', '');
+			put('chunk-graph.json', '["StudioIsland.C.js"]');
+			expect(() => stage(dist, path.join(tmp, 'out'))).toThrow(/StudioIsland\.C\.js would stay on feybon\.com/);
+			fs.rmSync(path.join(dist, 'chunk-graph.json'));
 			fs.rmSync(path.join(dist, 'studio'), { recursive: true });
 			put('index.html', '');
 			expect(() => stage(dist, path.join(tmp, 'out'))).toThrow(/no longer writes the Studio page/);

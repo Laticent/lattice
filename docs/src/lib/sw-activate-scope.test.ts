@@ -27,11 +27,16 @@ async function activateWith(names: string[]): Promise<string[]> {
 		},
 		delete: async (n: string) => store.delete(n),
 	};
+	await activate(caches);
+	return [...store.keys()].sort();
+}
+
+/** Run the real worker's activate handler on `caches`, offline, and wait for it. */
+async function activate(caches: unknown): Promise<void> {
 	const handlers = runSw(caches, () => Promise.reject(new Error('offline')));
 	let done: unknown;
 	handlers.activate({ waitUntil: (p: unknown) => (done = p) });
 	await done;
-	return [...store.keys()].sort();
 }
 
 describe('sw.js — activate deletes only its own stale caches', () => {
@@ -57,11 +62,7 @@ describe('sw.js — activate retires the pages the site no longer serves', () =>
 			deleted.push(u);
 			return true;
 		} };
-		const caches = { keys: async () => ['feybon-v1-pages'], open: async () => pages, delete: async () => true };
-		const handlers = runSw(caches, () => Promise.reject(new Error('offline')));
-		let done: unknown;
-		handlers.activate({ waitUntil: (p: unknown) => (done = p) });
-		await done;
+		await activate({ keys: async () => ['feybon-v1-pages'], open: async () => pages, delete: async () => true });
 		expect(deleted.sort()).toEqual([...RETIRED_ROUTES].sort());
 	});
 });
