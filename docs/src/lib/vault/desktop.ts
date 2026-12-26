@@ -193,6 +193,18 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		return !!now && now.bytes === seen.bytes && now.mtime === seen.mtime;
 	};
 
+	/** An adopted file whose bytes store as other bytes (a text file with CRLF or a BOM, stored LF: path.ts `toBytes`):
+	 *  the person's file is known now, so its stored copy replaces it, unless it changed again since reconcile read it:
+	 *  then the next pass reads it again. False when `r` is not that record. */
+	const rewriteStored = async (r: Rec, took: Seen | undefined): Promise<boolean> => {
+		const bytes = staged.get(r.sha256);
+		if (!took || !bytes || adoptingAs.get(r.path) !== r.sha256) return false;
+		if (!(await unchanged(r.path, took))) throw new VaultError('conflict', `vault: ${r.path} changed outside the app`);
+		const st = await cmd.write(r.path, bytes, false).catch(asConflict(r.path));
+		disk.set(r.path, { sha: r.sha256, bytes: st.bytes, mtime: st.mtime });
+		return true;
+	};
+
 	/** The bytes for live record `r` that are not on disk at its path yet, put there: staged bytes, a file its own
 	 *  move is vacating, the stash (a restore), or another live file with the same bytes. */
 	const place = async (r: Rec, puts: readonly Rec[], moved: Set<string>): Promise<FileStat> => {
@@ -236,14 +248,8 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			if (r.deleted) continue;
 			const took = adopting.get(r.path);
 			if (took?.sha === r.sha256) disk.set(r.path, took);
-			else if (took && adoptingAs.get(r.path) === r.sha256 && staged.has(r.sha256)) {
-				// The file's bytes stored as other bytes (a text file with CRLF or a BOM, stored LF: path.ts `toBytes`). The
-				// person's file is known now, so its stored copy replaces it, unless it changed again since reconcile read it:
-				// then the next pass reads it again.
-				if (!(await unchanged(r.path, took))) throw new VaultError('conflict', `vault: ${r.path} changed outside the app`);
-				const st = await cmd.write(r.path, staged.get(r.sha256) as Uint8Array, false).catch(asConflict(r.path));
-				disk.set(r.path, { sha: r.sha256, bytes: st.bytes, mtime: st.mtime });
-			} else if (disk.get(r.path)?.sha !== r.sha256) {
+			else if (await rewriteStored(r, took)) continue;
+			else if (disk.get(r.path)?.sha !== r.sha256) {
 				const st = await place(r, puts, moved);
 				disk.set(r.path, { sha: r.sha256, bytes: st.bytes, mtime: st.mtime });
 			}
