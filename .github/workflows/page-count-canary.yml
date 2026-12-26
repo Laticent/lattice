@@ -1,0 +1,144 @@
+name: Page-count canary
+
+# Checks that page counting still works on the LIVE sites: each page carries the loader, its policy lets the loader and
+# the beacon run, the pinned beacon file still matches its integrity hash, the report host still accepts reports, and
+# each site recorded a page load in the last 72 hours (Cloudflare's analytics API, secret CLOUDFLARE_ANALYTICS_TOKEN).
+# docs/scripts/page-count-canary.mjs does the work; its header is the long form. It sends no visit.
+# Without this, counting stops in silence when Cloudflare retires the pinned file or moves the report host
+# (engineering/decisions/2026-12-26-web-analytics.md §5). The owner approved this job, 2026-12-26.
+#
+# WHEN. After each successful "Deploy docs site" or "Publish the Studio (feybon.studio)" run, daily, and by hand.
+# ALERT. Same shape as model-guard-nightly.yml: report-only, opens or appends ONE rolling issue, and closes it on a
+# measured green run. The check is absolute (the live sites against this checkout), so there is no baseline to bless.
+on:
+  workflow_run:
+    workflows: ['Deploy docs site', 'Publish the Studio (feybon.studio)']
+    types: [completed]
+  schedule:
+    - cron: '43 16 * * *' # daily 16:43 UTC, clear of the nightly cluster and the live check (15:17)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write # open / append / close the rolling page-count issue
+
+concurrency:
+  group: page-count-canary
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # After a deploy, only a successful one of a push to main: a failed deploy left the old site up, and the daily run
+    # checks it.
+    if: >-
+      github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # The default ref, always main: this job holds `issues: write` and runs `npm ci`, so it never checks out the
+      # triggering run's commit (CodeQL: untrusted checkout in a privileged workflow). The cost: when main moves on with
+      # another loader before a deploy's run, that run can fail once, and the next deploy's run closes the issue.
+      # No token left in .git/config: the check step runs third-party code (csp.mjs loads hast).
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      # docs/ deps only: the canary reuses csp.mjs (its hash and the beacon allowance), which parses HTML with hast.
+      - name: Install docs deps
+        run: npm ci
+        working-directory: docs
+
+      # After a deploy, GitHub Pages' CDN can serve the old page for up to 10 minutes (it ignores the query string), so a
+      # failing run retries for 12, and checks only the site that deployed: the other may still be deploying another
+      # commit. Daily and hand runs check both sites and retry for 2 minutes, to ride out one network blip.
+      - name: Check page counting on the live sites
+        id: check
+        working-directory: docs
+        env:
+          # Account Analytics: Read, for the `counted` check (each site's page loads in the last 72 hours). Unset, that
+          # check fails: the other checks cannot see a token Cloudflare refuses. The script never prints it.
+          CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
+          WAIT: ${{ github.event_name == 'workflow_run' && '12' || '2' }}
+          SITE: ${{ github.event.workflow_run.name == 'Deploy docs site' && 'feybon.com' || github.event.workflow_run.name == 'Publish the Studio (feybon.studio)' && 'feybon.studio' || '' }}
+        run: |
+          set -uo pipefail
+          LOG="$GITHUB_WORKSPACE/page-counts.log"
+          ARGS=(--md "$GITHUB_WORKSPACE/page-counts.md" --wait "$WAIT")
+          [ -n "$SITE" ] && ARGS+=(--site "$SITE")
+          if npm run canary:page-counts -- "${ARGS[@]}" 2>&1 | tee "$LOG"; then
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
+          # HOW MANY CHECKS RAN. `failed=false` is also what a run that checked nothing produces, and this job may CLOSE
+          # its issue, so a zero count must never stand it down.
+          CHECKED=$(grep -oE '^checked=[0-9]+' "$LOG" | tail -n 1 | cut -d= -f2 || true)
+          echo "checked=${CHECKED:-0}" >> "$GITHUB_OUTPUT"
+
+      - name: Job summary
+        if: always()
+        run: cat "$GITHUB_WORKSPACE/page-counts.md" >> "$GITHUB_STEP_SUMMARY" || true
+
+      # `always() &&`: an `if:` with no status function is skipped when an earlier step failed, after `check` has already
+      # recorded `failed` (test/unit/tools/nightly-alarm-contract.test.js). `outcome != 'success'` files too: an install
+      # that failed, or a check the job timeout killed, measured nothing and must not stay silent (as live-check.yml).
+      - name: Open / append the page-count issue
+        if: always() && (steps.check.outputs.failed == 'true' || steps.check.outcome != 'success') && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          MARKER='[page-counts]'
+          BODY="$GITHUB_WORKSPACE/page-counts.md"
+          [ -f "$BODY" ] || echo '(the canary never reported: the install failed, the job timed out, or the script crashed)' > "$BODY"
+          {
+            echo ""
+            echo "_Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} · trigger \`${{ github.event_name }}\` · commit \`${{ github.sha }}\`._"
+          } >> "$BODY"
+          # Find the rolling issue by its title MARKER, client-side (`--search "in:title …"` tokenizes the brackets away
+          # and matches human issues; modulepreload-coverage-nightly.yml has the long form).
+          # THE STAND-DOWN STEP BELOW MUST USE THE IDENTICAL LOOKUP.
+          ISSUE=$(gh issue list --state open --limit 1000 --json number,title,author \
+            --jq "[.[] | select(.title | startswith(\"$MARKER \")) | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
+          if [ -n "${ISSUE:-}" ] && [ "$ISSUE" != "null" ]; then
+            gh issue comment "$ISSUE" --body-file "$BODY"
+            echo "Appended to issue #$ISSUE"
+          else
+            gh issue create \
+              --title "$MARKER page counting may have stopped on feybon.com or feybon.studio" \
+              --label "area:website" --label "type:infra" \
+              --label "priority:medium" --label "status:backlog" \
+              --body-file "$BODY"
+          fi
+
+      # STAND THE ALARM DOWN when every check passes. `outcome == 'success' && output == 'false'`, never `!= 'true'`
+      # (empty in every state where nothing was measured), and never on a run that checked nothing. Absolute, so a
+      # measured green closes the thread outright.
+      - name: Stand down the page-count issue when every check passes
+        if: always() && steps.check.outcome == 'success' && steps.check.outputs.failed == 'false' && steps.check.outputs.checked != '0' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          MARKER='[page-counts]'
+          # The IDENTICAL lookup the filing step above uses.
+          ISSUE=$(gh issue list --state open --limit 1000 --json number,title,author \
+            --jq "[.[] | select(.title | startswith(\"$MARKER \")) | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
+          [ -n "${ISSUE:-}" ] && [ "$ISSUE" != "null" ] || exit 0
+          {
+            echo "Recovered: every page-count check passed against the live sites (commit \`${{ github.sha }}\`). Closing; a new failure opens a fresh thread."
+            echo ""
+            echo "_Proved by run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"
+          } > "$GITHUB_WORKSPACE/stand-down.md"
+          gh issue comment "$ISSUE" --body-file "$GITHUB_WORKSPACE/stand-down.md" || true
+          gh issue close "$ISSUE" --reason completed || true
+
+      - name: Fail the job when a check failed
+        if: always() && steps.check.outputs.failed == 'true'
+        run: exit 1

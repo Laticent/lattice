@@ -92,6 +92,10 @@ The agreed plan:
 
 ## 4. For the owner (Cloudflare settings)
 
+Outcome, 2026-12-26: `www.feybon.studio` now redirects (301) to `feybon.studio`, and Cloudflare no longer injects its
+beacon on the Studio (the Pages project's `web_analytics_tag` is null, the zone's RUM setting is off). What follows is
+the advice as written before the merge.
+
 - **Turn off Pages Web Analytics on the `feybon-studio` project** (recommended, not required). The loader already
   makes its copy count once with our settings or not at all; turning it off saves the Studio a second download and
   keeps the beacon out of the engine's frame files.
@@ -103,7 +107,10 @@ The agreed plan:
 
 - No cookie, no storage, no events beyond the page load, no user id.
 - Nothing in the desktop app, the CLI or the npm packages.
-- No alarm when counting stops (Cloudflare retires the pinned file, or moves the report host). The owner sees a flat
-  line. A scheduled check that fetches the pinned file and the report endpoint would catch both; it is a CI job, so it
-  is the owner's call.
+- No visit of its own. The page-count canary (`.github/workflows/page-count-canary.yml`, approved 2026-12-26)
+  checks the live loader, each page's policy, the pinned file's bytes, the report host and each site's page loads in
+  the last 72 hours, after each deploy and daily, and files one rolling issue (`engineering/testing.md` §The
+  page-count canary). The counts check was added after the deploy, when feybon.com's token turned out to be refused
+  (404 from the report host) while every other check passed; the owner chose the read-only analytics token over a
+  daily test visit.
 - The 404 page counts too: its path is the address the visitor typed or followed.

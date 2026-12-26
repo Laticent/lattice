@@ -74,6 +74,10 @@ const CLOSES = {
   'modulepreload-coverage-nightly.yml::check':
     'absolute — islands under docs/src/pages/ against the ENTRIES list, both in the tree, and ' +
     'adding the missing entry IS the fix rather than a bless',
+  'page-count-canary.yml::check':
+    'absolute — the live pages, the pinned beacon file and the report host against this checkout, and each ' +
+    'site\'s counts in the last 72 hours measured live; there is no baseline to bless, and shipping the loader, ' +
+    'a new pin or fixing the site or token at Cloudflare IS the fix',
   'perf-nightly.yml::engine-perf':
     'differential, and closes NARROWLY because of it — only a thread whose body says the ' +
     'previous firing was a HARNESS failure (NOTHING WAS COMPARED). A false alarm is settled ' +
@@ -104,6 +108,7 @@ const MEASUREMENT_FLOOR = {
   'preview-e2e-nightly.yml::e2e': { step: 'e2e', output: 'cases' },
   'modulepreload-coverage-nightly.yml::check': { step: 'check', output: 'islands' },
   'model-guard-nightly.yml::check': { step: 'check', output: 'checked' },
+  'page-count-canary.yml::check': { step: 'check', output: 'checked' },
 };
 
 const COMMENTS_ONLY = {
