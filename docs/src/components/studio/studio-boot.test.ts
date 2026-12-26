@@ -27,16 +27,16 @@ describe('studio-boot', () => {
 	});
 
 	it('starts the engine, the base theme and the runtime prefetch when the page names them', async () => {
-		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/palettes/","runtimeUrl":"/p/lattice-runtime.js"}');
+		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/palettes/","runtimeUrl":"/p/feybon-runtime.js"}');
 		await import('./studio-boot');
 		expect(ensureEngine).toHaveBeenCalledWith('/p/esm/engine.js');
-		expect(fetchTheme).toHaveBeenCalledWith('lattice');
+		expect(fetchTheme).toHaveBeenCalledWith('feybon');
 		const link = document.head.querySelector('link[rel="prefetch"]') as HTMLLinkElement;
-		expect(link.getAttribute('href')).toBe('/p/lattice-runtime.js');
+		expect(link.getAttribute('href')).toBe('/p/feybon-runtime.js');
 		expect(link.getAttribute('as')).toBe('script');
 	});
 
-	it('warms the precomposed preview sheet instead of lattice.css for the default Cuoio deck, light or dark (#3644)', async () => {
+	it('warms the precomposed preview sheet instead of feybon.css for the default Cuoio deck, light or dark (#3644)', async () => {
 		for (const mode of ['light', 'dark']) {
 			vi.resetModules();
 			preparePreviewCss.mockClear();
@@ -49,13 +49,13 @@ describe('studio-boot', () => {
 		}
 	});
 
-	it('warms lattice.css for any other palette', async () => {
+	it('warms feybon.css for any other palette', async () => {
 		document.documentElement.dataset.palette = 'indaco';
 		document.documentElement.dataset.mode = 'dark';
 		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/palettes/"}');
 		await import('./studio-boot');
 		expect(preparePreviewCss).not.toHaveBeenCalled();
-		expect(fetchTheme).toHaveBeenCalledWith('lattice');
+		expect(fetchTheme).toHaveBeenCalledWith('feybon');
 	});
 
 	it('does nothing without boot data, and does not throw on malformed data', async () => {

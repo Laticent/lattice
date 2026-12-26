@@ -40,7 +40,7 @@ hashes, so the player's script was refused. The capture frame was never the prob
 agents are same-origin files since stage 2.
 
 The fix is a shell, as the code sandbox has (`lib/packages/sandbox-shell.mjs`), but kept on the site's origin because
-the prune reads the frame's document: `lib/export/player-frame-shell.mjs`. The frame loads `lattice-player-frame.html`
+the prune reads the frame's document: `lib/export/player-frame-shell.mjs`. The frame loads `feybon-player-frame.html`
 from beside the runtime; the page writes the player into it with `document.open()`, `write()` and `close()`. A document
 loaded from a URL starts with no policy but its own, the shell's policy survives `document.open()`, and the player runs
 under both: the shell's, which names no network source, and the player's own, which pins its script by hash. The shell
@@ -102,7 +102,7 @@ CLI does, and as `srcdoc` they inherited the page's refusal: every function plot
 printed as its source (`e2e/studio-function-plot.spec.ts`, measured red on the branch and green with the page's policy
 removed).
 
-Both frames now load a capture shell (`lib/export/capture-frame-shell.mjs`, `lattice-capture-frame.html`) and the page
+Both frames now load a capture shell (`lib/export/capture-frame-shell.mjs`, `feybon-capture-frame.html`) and the page
 writes the document into it (`docs/src/lib/capture-shell-open.js`), as the player prune does (§2). The written document
 runs under the shell's policy and its own (`lib/core/subresource-csp.mjs`, which already allows `'unsafe-eval'` for
 function-plot). The shell's policy is stricter than what these frames ran under before the Studio had a policy at all:
@@ -173,7 +173,7 @@ limit). The owner ruled on 2026-12-11 (#3581, relay comment 7620773332: "i want 
 to be safe", then "Image import: Yes, hidden frame"): the Studio's `img-src` stays strict, nothing new is hosted, and a
 picture from another site is IMPORTED once through a sealed frame.
 
-- **The frame** (`lib/packages/image-fetch-shell.mjs`, served as `lattice-image-fetch.html` beside the runtime) is
+- **The frame** (`lib/packages/image-fetch-shell.mjs`, served as `feybon-image-fetch.html` beside the runtime) is
   zero-size and `sandbox="allow-scripts"`, so it runs in an opaque origin: no storage, no cookies, no reach into the
   Studio, and no token. Its own policy runs one script, by hash, and admits no picture, style, font, frame or form;
   `connect-src` names any https site because a deck may name any site, and the script admits only the origins the
@@ -212,7 +212,7 @@ picture from another site is IMPORTED once through a sealed frame.
   consent to other sites in general; the import itself refuses every redirect.
 - **Confirmed: `connect-src https:` only.** An `http:` fetch from the https site is mixed content, refused in all three
   engines; naming `http:` would only have let a deck aim the visitor's browser at their own loopback services. Only the
-  e2e build adds it (`sync:playground -- --allow-http`; `LATTICE_E2E_HTTP_FETCH=1` from a shell still works), for its
+  e2e build adds it (`sync:playground -- --allow-http`; `FEYBON_E2E_HTTP_FETCH=1` from a shell still works), for its
   plain-http stand-in sites.
 
 `csp.mjs` `PAGE_SOURCES` stays the one place a page-wide source would go; nothing uses it yet. **As built in storage

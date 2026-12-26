@@ -9,8 +9,8 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 // tells someone about a real problem, and a prose deck has none.
 //
 // What it caught when written, on the build from main (the failing arm, re-run by serving that build):
-//   desktop  [lattice-runtime] bootstrap … host: about:srcdoc                    (every preview render)
-//            [lattice-runtime] real mermaid never loaded; giving up … 0 fence(s)  (ten seconds after each render)
+//   desktop  [feybon-runtime] bootstrap … host: about:srcdoc                    (every preview render)
+//            [feybon-runtime] real mermaid never loaded; giving up … 0 fence(s)  (ten seconds after each render)
 //   gecko    the two above, plus "Content-Security-Policy: Ignoring … within script-src: 'strict-dynamic' specified"
 //            (from the preview frame)
 //

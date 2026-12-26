@@ -1,6 +1,6 @@
 ---
 /**
- * The concept lattice as an interactive 3D-CSS graph for /model/concepts/ — the
+ * The concept map as an interactive 3D-CSS graph for /model/concepts/ — the
  * explorable companion to the scroll-driven ConceptWalkthrough hero. Same eight
  * concepts and typed edges, but driven by controls instead of scroll: a **Drill**
  * slider pushes the camera into the Layout node (the other decisions fall away, Frame ·
@@ -15,19 +15,19 @@
  * recursive Frame-in-Cell edge — that recursion was rejected
  * (engineering/decisions/2026-06-18-frame-recursion-cells.md).
  *
- * Nodes are built in JS, so the static 2D ConceptLattice is rendered inside as
+ * Nodes are built in JS, so the static 2D ConceptMap is rendered inside as
  * the no-JS fallback — shown by default, swapped for the live stage once JS runs.
  * Reduced-motion still gets the interactive graph (drag + Drill are user-driven);
  * only the gentle auto-orbit is suppressed.
  */
-import ConceptLattice from './ConceptLattice.astro';
+import ConceptMap from './ConceptMap.astro';
 ---
 
 <div class="cg" data-cg>
   <!-- interactive stage (revealed once JS runs) -->
   <div class="cg-live" data-live hidden>
     <div class="cg-stage" data-stage
-      aria-label="Interactive 3D graph of the Lattice concept model: the four decisions Purpose, Layout, Content and Theme, with Layout as the join, the structural nouns Frame, Cell and Tile, and the Bucket grouping, with their typed relationships. Drag to orbit; use the Drill control to push into the Layout node.">
+      aria-label="Interactive 3D graph of the Feybon concept model: the four decisions Purpose, Layout, Content and Theme, with Layout as the join, the structural nouns Frame, Cell and Tile, and the Bucket grouping, with their typed relationships. Drag to orbit; use the Drill control to push into the Layout node.">
       <div class="cg-scene not-content"><div class="cg-graph" data-edges></div><div class="cg-graph" data-graph></div></div>
     </div>
     <!-- not-content: Starlight's prose rule (`* + *` gets a top margin) pushed the bar and its buttons 16px down -->
@@ -47,7 +47,7 @@ import ConceptLattice from './ConceptLattice.astro';
 
   <!-- no-JS fallback -->
   <div class="cg-fallback" data-fallback>
-    <ConceptLattice fig="lattice" />
+    <ConceptMap fig="concept-map" />
   </div>
 </div>
 
@@ -126,7 +126,7 @@ import ConceptLattice from './ConceptLattice.astro';
     const root = document.querySelector('[data-cg]') as HTMLElement | null;
     if (!root || root.dataset.cgInit) return;
     root.dataset.cgInit = '1';
-    // The static ConceptLattice fallback is for no-JS only. Reduced-motion still
+    // The static ConceptMap fallback is for no-JS only. Reduced-motion still
     // gets the interactive graph — drag-orbit and the Drill slider are
     // user-driven; only the gentle auto-orbit is suppressed (see `auto` below).
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

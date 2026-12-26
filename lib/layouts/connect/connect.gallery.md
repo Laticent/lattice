@@ -24,7 +24,7 @@ Connect — cards the room can scan: join the network, save the speaker.
 
 `connect · gift-card`
 
-## Make your next deck with Lattice.
+## Make your next deck with Feybon.
 
 - `https://lattice.style/gift#v1.ASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4mrze8.mm_u` `link`
 - Scan to start. Up to $1 of AI is on the house. `caption`
@@ -38,7 +38,7 @@ Connect — cards the room can scan: join the network, save the speaker.
 
 ## The credentials you can read, the QR joins for you.
 
-- Lattice-Demo `ssid`
+- Feybon-Demo `ssid`
 - specimen2026 `password`
 - WPA2 `security`
 - One scan connects the room `caption`

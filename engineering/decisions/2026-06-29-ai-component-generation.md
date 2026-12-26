@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: AI layout generation that produces layouts which feel native to Lattice's 10/10 boardroom set — not generic CSS. The design has three pillars, mirroring the proven Theme-AI architecture (#613, model-proposes-within-a-contract / deterministic-code-disposes): (1) a CONCRETE knowledge file (the layout analog of THEME_CANON) that teaches the model Lattice's whole design language — the Form vocabulary (Frame/Cell/Tile, the `section.X > .cell-stage` skeleton), the named slots (eyebrow/title/subtitle/pill/key-insight/footer/pagination/logo), THE TOKEN SYSTEM as the composition vocabulary (palette/surface/spacing/the 12-token --fs-* type roles/radius/pill/font/categorical/state — never an invented value), the hard invariants WITH their why (no margin #20, var(--token) #3, --fs-* #4, card-nesting #5, scoping #7, US #21), the 12-bucket taxonomy, the operationalized 10/10 rubric, the universal recipes (cards-as-`li`, grid-vs-flex-matrix, elevation, state-as-shape, `@container lattice` reflow), and — the make-or-break deliverable — 2–3 fully-worked examples (prompt → manifest+CSS+skeleton). (2) DEDUP-FIRST: before generating, embed the request (the architect model already ships a bge-small embedder) and rank it against the layout catalog (dist/docs/layouts.json), SUGGEST the top similar layouts with a reuse nudge, then proceed (default-on, Workspace-configurable). (3) GUARDRAILS: gateLayout + findCssExfil + a new design-audit (margin/token/slot/--fs-*/scope/adapt-capacity). Repair is SPLIT by safety (red-team B2): deterministic auto-fix ONLY for spatially-neutral text/structure edits (strip **Title**, add scope); every SPATIAL fix (margin→padding, raw→token) is flagged and regenerated, never silently mutated, because margin→padding is not layout-neutral. HONESTY (red-team B1): the STRUCTURAL contract is gateable (most of "feels native"), but there is NO automated AESTHETIC gate — that residue rests on the knowledge file + model + human review (the Quality Bar); the design does not claim an auto-10/10 gate. SCOPE (red-team B3): transform-FREE layouts only (pure-CSS-over-native-DOM — most of inventory/comparison/legal/evidence/code/math); transform-bearing layouts (charts/journey/roadmap/diagram, which need codegen + 3-renderer parity) are the #618 DSL track, and the model must DECLINE + route those. Grounded in a profile of all 53 shipped layouts (what good looks like, derived not invented). This backbone lands BEFORE the #618 DSL (prerequisite). PROTOTYPE-FIRST: prove on inventory with a FROZEN, held-out, adversarial, blind-rated prompt set (incl. a dedup-route case, a portrait-reflow case, and a decline case) before widening.
+summary: AI layout generation that produces layouts which feel native to Feybon's 10/10 boardroom set — not generic CSS. The design has three pillars, mirroring the proven Theme-AI architecture (#613, model-proposes-within-a-contract / deterministic-code-disposes): (1) a CONCRETE knowledge file (the layout analog of THEME_CANON) that teaches the model Feybon's whole design language — the Form vocabulary (Frame/Cell/Tile, the `section.X > .cell-stage` skeleton), the named slots (eyebrow/title/subtitle/pill/key-insight/footer/pagination/logo), THE TOKEN SYSTEM as the composition vocabulary (palette/surface/spacing/the 12-token --fs-* type roles/radius/pill/font/categorical/state — never an invented value), the hard invariants WITH their why (no margin #20, var(--token) #3, --fs-* #4, card-nesting #5, scoping #7, US #21), the 12-bucket taxonomy, the operationalized 10/10 rubric, the universal recipes (cards-as-`li`, grid-vs-flex-matrix, elevation, state-as-shape, `@container feybon` reflow), and — the make-or-break deliverable — 2–3 fully-worked examples (prompt → manifest+CSS+skeleton). (2) DEDUP-FIRST: before generating, embed the request (the architect model already ships a bge-small embedder) and rank it against the layout catalog (dist/docs/layouts.json), SUGGEST the top similar layouts with a reuse nudge, then proceed (default-on, Workspace-configurable). (3) GUARDRAILS: gateLayout + findCssExfil + a new design-audit (margin/token/slot/--fs-*/scope/adapt-capacity). Repair is SPLIT by safety (red-team B2): deterministic auto-fix ONLY for spatially-neutral text/structure edits (strip **Title**, add scope); every SPATIAL fix (margin→padding, raw→token) is flagged and regenerated, never silently mutated, because margin→padding is not layout-neutral. HONESTY (red-team B1): the STRUCTURAL contract is gateable (most of "feels native"), but there is NO automated AESTHETIC gate — that residue rests on the knowledge file + model + human review (the Quality Bar); the design does not claim an auto-10/10 gate. SCOPE (red-team B3): transform-FREE layouts only (pure-CSS-over-native-DOM — most of inventory/comparison/legal/evidence/code/math); transform-bearing layouts (charts/journey/roadmap/diagram, which need codegen + 3-renderer parity) are the #618 DSL track, and the model must DECLINE + route those. Grounded in a profile of all 53 shipped layouts (what good looks like, derived not invented). This backbone lands BEFORE the #618 DSL (prerequisite). PROTOTYPE-FIRST: prove on inventory with a FROZEN, held-out, adversarial, blind-rated prompt set (incl. a dedup-route case, a portrait-reflow case, and a decline case) before widening.
 ---
 
 # AI layout generation — native-feeling layouts, not generic CSS
@@ -9,7 +9,7 @@ summary: AI layout generation that produces layouts which feel native to Lattice
 
 The Layout Studio can save, share, and (soon) AI-generate layouts. A model
 asked to "make me a component" with no grounding produces *generic* CSS — it does
-not know that Lattice slides compose as **Frame → Cell → Tile**, that the body
+not know that Feybon slides compose as **Frame → Cell → Tile**, that the body
 lives in `section.<name> > .cell-stage`, that there is **no `margin`** (space is
 `gap`/`padding`), that every color is a `var(--token)`, that type is the 12-token
 `--fs-*` role system, that a card is a `<li>` whose title auto-bolds, that an
@@ -33,7 +33,7 @@ the model needs *before* it ever reaches the DSL.
 
 Every shipped layout, across all 12 buckets obeys the same skeleton. These are
 the patterns the knowledge file must teach as *defaults*, because they are what
-makes a layout read as native Lattice:
+makes a layout read as native Feybon:
 
 1. **Root = `section.<name> > .cell-stage`, a flex column.** The layout never
    styles its own title — the eyebrow + `h2` auto-lift into the masthead band
@@ -56,7 +56,7 @@ makes a layout read as native Lattice:
    is `var(--token)`, every size is a `--fs-*` role token, every gap a `--sp-*`,
    geometry in `cqi`/`cqh`. **Zero hex.** Categorical via `--cat-N-mark` /
    `--chart-cat-N`; state via `--pass/--warn/--fail`.
-6. **Box-local reflow** via `@container lattice (aspect-ratio <= 0.9 | 1.05)`, with
+6. **Box-local reflow** via `@container feybon (aspect-ratio <= 0.9 | 1.05)`, with
    the doubled-class specificity trick; portrait/tall → single column.
 7. **The chrome slot vocabulary is auto-detected** — eyebrow = inline-code
    paragraph *above* the heading; subtitle = inline-code *below*; pill = trailing
@@ -190,7 +190,7 @@ block); spacing (8px scale, cards never touch edges); alignment; contrast (text 
 
 ### 4.7 The universal recipes
 Cards-as-`li`; grid vs flex-matrix multi-column; the elevation recipe; state-as-
-shape (`.badge` disc+mask); `@container lattice` reflow with the doubled-class
+shape (`.badge` disc+mask); `@container feybon` reflow with the doubled-class
 trick; the chrome-stripped citation/label idiom. Each as a *literal before→after
 snippet*.
 
@@ -297,7 +297,7 @@ Generation ends at a *local* layout, not a shipped one:
    layouts today); the user edits any of the three and re-gates live.
 2. **Save to library** — accepted, it joins the user's local layout library
    (the existing `kind:component` asset store) and is usable in their decks +
-   shareable via the `.lattice-component.zip`.
+   shareable via the `.feybon-component.zip`.
 3. **Graduate into the gallery** — promoting a layout into the shipped set is a
    **deliberate, human, post-review step**, never automatic: it follows HARD RULE
    #8 (graduate in a separate post-review commit, isolated from the six galleries)
@@ -318,7 +318,7 @@ load-bearing: a `substance: structure` layout whose markdown shape is not a
 plain `ul>li` (journey, roadmap, timeline-list, compare-code …) ships a
 `transform.js` that parses the nested markdown into the DOM the CSS targets — and
 that transform must be **triplicated for three-renderer parity**
-(`lattice-emulator.js` / `lattice-runtime.js` / `lib/engine`). The model emits no
+(`feybon-emulator.js` / `feybon-runtime.js` / `lib/engine`). The model emits no
 transform, so those layouts are **out of scope here**. (Note: `lib/layout/gate.js`
 currently calls `structure`/`prose` "the two no-transform substances" — that
 comment is wrong; three shipped `structure` layouts have transforms. The gate
@@ -351,7 +351,7 @@ with a falsification that can actually fail** (red-team S4: inventory alone is t
 easy, templated case and would pass on cherry-picked prompts, proving little):
 1. Author the knowledge file for **inventory** (the transform-free backbone:
    cards/ledger patterns), incl. the §4.7 recipes written *verbatim* — especially
-   the `@container lattice` reflow with its doubled-class specificity trick, the
+   the `@container feybon` reflow with its doubled-class specificity trick, the
    single most error-prone idiom, which the low tier (Qwen2.5-0.5B on Safari/mobile)
    will not invent.
 2. Wire dedup (embed/fuse vs the catalog) + the safe-auto-fix + design-audit
@@ -378,7 +378,7 @@ All three pillars landed, faithful to the design above:
 - **§4 knowledge file** — `lib/layout/ai.js` `COMPONENT_CANON`: the Form vocabulary, the
   full slot table + the three-way rail disambiguation, the token system, every hard
   invariant *with its why* (incl. scoping #7 + US #21), the 12-bucket taxonomy with
-  what-each-is-for, the 10/10 rubric, the `@container lattice` doubled-class reflow recipe
+  what-each-is-for, the 10/10 rubric, the `@container feybon` doubled-class reflow recipe
   written concretely, and **three fully-worked examples** (card-grid, ledger, and a REUSE
   case) — each **gate-verified by a unit test** (`test/unit/layout/component-ai.test.js`).
 - **§5 dedup** — `dedupLayouts` (`architect.ts`): bge-small **embeddings** (`model.embed`
@@ -464,7 +464,7 @@ All three pillars landed, faithful to the design above:
   the word budget* — the generator now emits and honors a `density` block (the manifest's
   words-per-element budget); `coerceDensity` snaps `axis` to the measured `item`/`row`, the output
   contract requests it, two worked examples carry it, and `auditComponentDesign` flags an incoherent
-  `soft > hard`. *Responsive by construction* — the `@container lattice` single-column reflow is part
+  `soft > hard`. *Responsive by construction* — the `@container feybon` single-column reflow is part
   of the first draft, not a follow-up. *Prefer flex over grid* — `display:flex` is taught as the
   default body primitive (single row/column, wrapping matrix, even `flex:1` split); `grid` is reached
   for only with a proven two-dimensional-alignment need, and a true matrix is usually tabular data

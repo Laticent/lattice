@@ -2,12 +2,12 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { approvalHash, approvalHashV2, catalogFromLayouts, openDoc, parseLensRegistry } from '@/lib/lente';
-import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
+import { feybonCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 
 /** The deck the panel reads: front matter `fm` and the slides. */
 const deckOf = (fm: string, list: string[]) => `---\n${fm}\n---\n\n${list.join('\n\n---\n\n')}\n`;
 /** The v2 hash Approve writes (Lente note §4.1). */
-const v2 = (fm: string, list: string[]) => approvalHashV2(openDoc(latticeCutAdapter, deckOf(fm, list)), 'brief');
+const v2 = (fm: string, list: string[]) => approvalHashV2(openDoc(feybonCutAdapter, deckOf(fm, list)), 'brief');
 
 import { LensesPanel } from './LensesPanel';
 

@@ -4,7 +4,7 @@ palette: indaco
 size: hd
 pagination: true
 present: true
-header: "Lattice · present front-matter fixture"
+header: "Feybon · present front-matter fixture"
 ---
 
 <!-- @meta{layout=title} -->

@@ -19,7 +19,7 @@ describe('component effort setting', () => {
 		// A bogus value is ignored by the writer AND rejected by the reader → default.
 		writeLayoutEffort('turbo' as unknown as 'low');
 		expect(readLayoutEffort()).toBe('high'); // the writer refused it; last valid stands
-		localStorage.setItem('lattice-db-component-effort', 'nonsense'); // force a bad stored value
+		localStorage.setItem('feybon-db-component-effort', 'nonsense'); // force a bad stored value
 		expect(readLayoutEffort()).toBe('medium'); // reader clamps to the default
 	});
 });

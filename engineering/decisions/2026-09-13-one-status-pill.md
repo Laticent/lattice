@@ -199,7 +199,7 @@ other tier can see:
 | the same toast's computed `white-space` is `pre-line` | same — and Sonner's own `[data-sonner-toast]` rules are unlayered (HARD RULE #26), so a matching class can silently lose |
 | a corrupt bundle reports WHY, not that the file was empty | the loss was one message overwriting another in the same tick |
 
-Both feed a crafted `lattice-asset/1` zip through the Library's real file input.
+Both feed a crafted `feybon-asset/1` zip through the Library's real file input.
 
 The pill was looked at in both color modes, in both shapes: the one-line capsule
 (`.scratch/pill-{light,dark}.png`) and the description card

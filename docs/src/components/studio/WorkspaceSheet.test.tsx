@@ -105,12 +105,12 @@ const noop = () => {};
 // desktop migrates to Kokoro on this device (2026-11-08-studio-ai-routes-ux.md §4.1), so the record
 // is seeded rather than migrated.
 beforeEach(() => {
-	if (!localStorage.getItem('lattice-studio-voice-selection')) localStorage.setItem('lattice-studio-voice-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model: '', voice: '', last: {} }));
+	if (!localStorage.getItem('feybon-studio-voice-selection')) localStorage.setItem('feybon-studio-voice-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model: '', voice: '', last: {} }));
 });
 
 afterEach(() => {
 	vi.clearAllMocks();
-	localStorage.removeItem('lattice-studio-voice-selection');
+	localStorage.removeItem('feybon-studio-voice-selection');
 	statusSpy.mockReturnValue(connectedStatus);
 	voiceAvailSpy.mockReturnValue({ rung: 'openrouter-tts', openRouterReady: true, kokoroReady: false, kokoroCached: false, kokoroSupported: true, webgpu: false, speechAllowed: false });
 });
@@ -245,7 +245,7 @@ describe('WorkspaceSheet — Providers & keys', () => {
 		}
 	});
 	it('with a key: only its last four characters, plus Replace and Remove', async () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
+		localStorage.setItem('feybon-db-or-key', 'sk-or-v1-abcdefgh1a2b');
 		try {
 			const { sheet } = openSheet('openrouter');
 			expect(sheet.getByTestId('provider-row-openrouter')).toHaveTextContent(/Key …1a2b/);
@@ -253,14 +253,14 @@ describe('WorkspaceSheet — Providers & keys', () => {
 			expect(sheet.getByRole('button', { name: 'Replace the OpenRouter key' })).toBeInTheDocument();
 			expect(sheet.getByRole('button', { name: 'Remove the OpenRouter key' })).toBeInTheDocument();
 		} finally {
-			localStorage.removeItem('lattice-db-or-key');
+			localStorage.removeItem('feybon-db-or-key');
 		}
 	});
 });
 
 describe('WorkspaceSheet — OpenRouter, then one provider at a time', () => {
 	it('OpenRouter has its own section; Other providers lists Gemini, Anthropic, OpenAI and this device, and opens one with its key field', async () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
+		localStorage.setItem('feybon-db-or-key', 'sk-or-v1-abcdefgh1a2b');
 		try {
 			const { user, sheet } = openSheet('openrouter');
 			expect(sheet.getByTestId('provider-row-openrouter')).toBeInTheDocument();
@@ -281,7 +281,7 @@ describe('WorkspaceSheet — OpenRouter, then one provider at a time', () => {
 			await user.click(sheet.getByTestId('provider-open-device'));
 			expect(sheet.getByTestId('provider-row-device')).toHaveTextContent('free and private, no key');
 		} finally {
-			localStorage.removeItem('lattice-db-or-key');
+			localStorage.removeItem('feybon-db-or-key');
 		}
 	});
 });
@@ -345,8 +345,8 @@ describe('WorkspaceSheet — spend (layered budget)', () => {
 		// 2 · This key — the per-key limit (server-enforced) with remaining. Scope the
 		// remaining figure to this row: the Model section's cloud card shows the same
 		// "$3.50 left" glance, so an unscoped query would now match both.
-		expect(sheet.getByText('This key · Lattice Studio')).toBeInTheDocument();
-		const keyRow = within(sheet.getByText('This key · Lattice Studio').closest('div') as HTMLElement);
+		expect(sheet.getByText('This key · Feybon Studio')).toBeInTheDocument();
+		const keyRow = within(sheet.getByText('This key · Feybon Studio').closest('div') as HTMLElement);
 		expect(keyRow.getByText(/\$3\.50 left/)).toBeInTheDocument();
 		expect(sheet.getByText(/resets monthly/)).toBeInTheDocument();
 		// 3 · This session — the live local tally + tokens.
@@ -606,7 +606,7 @@ describe('WorkspaceSheet — Tours and help: install', () => {
 	});
 
 	it('with a parked Chromium prompt, the real Install button shows and drives it', async () => {
-		(window as Window & { __latticeInstallPrompt?: unknown }).__latticeInstallPrompt = {
+		(window as Window & { __feybonInstallPrompt?: unknown }).__feybonInstallPrompt = {
 			prompt: vi.fn(async () => {}),
 			userChoice: Promise.resolve({ outcome: 'accepted' }),
 		};
@@ -618,7 +618,7 @@ describe('WorkspaceSheet — Tours and help: install', () => {
 			expect(await sheet.findByText(/Installed on this device/)).toBeInTheDocument();
 			expect(notify).toHaveBeenCalledWith(expect.stringMatching(/Installed/));
 		} finally {
-			(window as Window & { __latticeInstallPrompt?: unknown }).__latticeInstallPrompt = null;
+			(window as Window & { __feybonInstallPrompt?: unknown }).__feybonInstallPrompt = null;
 		}
 	});
 });
@@ -650,14 +650,14 @@ describe('WorkspaceSheet — Language and start: starting mode', () => {
 // old panel wrote (they are user data, and the names do not change).
 describe('WorkspaceSheet — settings rehomed from the retired Drawing Board panel', () => {
 	it('prompt caching: reflects the stored value and writes it back', async () => {
-		localStorage.setItem('lattice-db-or-cache', 'off');
+		localStorage.setItem('feybon-db-or-cache', 'off');
 		const { user, sheet } = openSheet('spend');
 		const sw = sheet.getByRole('switch', { name: 'Reuse the cached prompt' });
 		expect(sw).toHaveAttribute('aria-checked', 'false');
 		await user.click(sw);
-		expect(localStorage.getItem('lattice-db-or-cache')).toBe('on');
+		expect(localStorage.getItem('feybon-db-or-cache')).toBe('on');
 		await user.click(sw);
-		expect(localStorage.getItem('lattice-db-or-cache')).toBe('off');
+		expect(localStorage.getItem('feybon-db-or-cache')).toBe('off');
 	});
 
 	// Only Anthropic takes a cache breakpoint; OpenAI, Google, DeepSeek and x-ai cache on their own, so the switch does nothing there.
@@ -671,12 +671,12 @@ describe('WorkspaceSheet — settings rehomed from the retired Drawing Board pan
 	}
 
 	it('guided tours: reflects the stored value and writes it back', async () => {
-		localStorage.setItem('lattice-tour-enabled', 'off');
+		localStorage.setItem('feybon-tour-enabled', 'off');
 		const { user, sheet } = openSheet('help');
 		const sw = sheet.getByRole('switch', { name: 'Guided tours' });
 		expect(sw).toHaveAttribute('aria-checked', 'false');
 		await user.click(sw);
-		expect(localStorage.getItem('lattice-tour-enabled')).not.toBe('off');
+		expect(localStorage.getItem('feybon-tour-enabled')).not.toBe('off');
 	});
 });
 
@@ -701,22 +701,22 @@ describe('WorkspaceSheet — narration in Present', () => {
 	it('"The whole deck" stores the unbounded window, not zero', async () => {
 		const { user, sheet } = await openGeneral();
 		await pick(user, sheet.getByRole('combobox', { name: 'Fetch ahead' }), /The whole deck/);
-		expect(localStorage.getItem('lattice-present-lookahead')).toBe('all');
+		expect(localStorage.getItem('feybon-present-lookahead')).toBe('all');
 	});
 
 	it('a numeric depth and Automatic both round-trip through the same control', async () => {
 		const { user, sheet } = await openGeneral();
 		const trigger = sheet.getByRole('combobox', { name: 'Fetch ahead' });
 		await pick(user, trigger, /^3 slides ahead$/);
-		expect(localStorage.getItem('lattice-present-lookahead')).toBe('3');
+		expect(localStorage.getItem('feybon-present-lookahead')).toBe('3');
 		await pick(user, sheet.getByRole('combobox', { name: 'Fetch ahead' }), /Automatic/);
-		expect(localStorage.getItem('lattice-present-lookahead')).toBe('auto');
+		expect(localStorage.getItem('feybon-present-lookahead')).toBe('auto');
 	});
 
 	it('the pace preset writes the name the cadence kernel reads', async () => {
 		const { user, sheet } = await openGeneral();
 		await pick(user, sheet.getByRole('combobox', { name: 'Pace' }), /Deliberate/);
-		expect(localStorage.getItem('lattice-present-pace')).toBe('deliberate');
+		expect(localStorage.getItem('feybon-present-pace')).toBe('deliberate');
 	});
 
 	it('audio quality round-trips, and the recommended default is stored as absence', async () => {
@@ -726,9 +726,9 @@ describe('WorkspaceSheet — narration in Present', () => {
 		const { user, sheet } = await openGeneral('export');
 		const trigger = sheet.getByRole('combobox', { name: 'Audio quality' });
 		await pick(user, trigger, /128 kbps/);
-		expect(localStorage.getItem('lattice-present-narration-bitrate')).toBe('128');
+		expect(localStorage.getItem('feybon-present-narration-bitrate')).toBe('128');
 		await pick(user, sheet.getByRole('combobox', { name: 'Audio quality' }), /64 kbps/);
-		expect(localStorage.getItem('lattice-present-narration-bitrate')).toBeNull();
+		expect(localStorage.getItem('feybon-present-narration-bitrate')).toBeNull();
 	});
 
 	it('parallel requests round-trips, and Automatic is stored as absence', async () => {
@@ -736,9 +736,9 @@ describe('WorkspaceSheet — narration in Present', () => {
 		// the measured default can be re-tuned without pinning every workspace that never touched it.
 		const { user, sheet } = await openGeneral();
 		await pick(user, sheet.getByRole('combobox', { name: 'Parallel requests' }), /Up to 5 at once/);
-		expect(localStorage.getItem('lattice-voice-parallel')).toBe('5');
+		expect(localStorage.getItem('feybon-voice-parallel')).toBe('5');
 		await pick(user, sheet.getByRole('combobox', { name: 'Parallel requests' }), /Automatic/);
-		expect(localStorage.getItem('lattice-voice-parallel')).toBeNull();
+		expect(localStorage.getItem('feybon-voice-parallel')).toBeNull();
 	});
 
 	it('keeping narration on the device is on by default and switches off', async () => {
@@ -746,7 +746,7 @@ describe('WorkspaceSheet — narration in Present', () => {
 		const sw = sheet.getByRole('switch', { name: 'Keep narration on this device' });
 		expect(sw).toHaveAttribute('aria-checked', 'true');
 		await user.click(sw);
-		expect(localStorage.getItem('lattice-present-narration-cache')).toBe('0');
+		expect(localStorage.getItem('feybon-present-narration-cache')).toBe('0');
 	});
 });
 
@@ -754,8 +754,8 @@ describe('WorkspaceSheet — narration in Present', () => {
 // its own on a connected route, listing only models that read images.
 describe('WorkspaceSheet — the image reader', () => {
 	afterEach(() => {
-		localStorage.removeItem('lattice-studio-image-selection');
-		localStorage.removeItem('lattice-db-or-key');
+		localStorage.removeItem('feybon-studio-image-selection');
+		localStorage.removeItem('feybon-db-or-key');
 	});
 
 	it('reads "Same as chat" with the chat model and what uses it', async () => {
@@ -767,7 +767,7 @@ describe('WorkspaceSheet — the image reader', () => {
 	});
 
 	it('a model of its own lists only models that read images, and picking one stores it on that route', async () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
+		localStorage.setItem('feybon-db-or-key', 'sk-or-v1-abcdefgh1a2b');
 		const { user, sheet } = openSheet();
 		await user.click(within(await sheet.findByTestId('image-reader-card')).getByRole('button', { name: /Change/ }));
 		await user.click(sheet.getByRole('radio', { name: 'A model of its own' }));
@@ -775,7 +775,7 @@ describe('WorkspaceSheet — the image reader', () => {
 		expect(await sheet.findByText('Gemma (free)')).toBeInTheDocument();
 		expect(sheet.queryByText('Claude 3.5 Haiku'), 'a model that cannot read images is not offered').toBeNull();
 		await user.click(sheet.getByText('Gemma (free)'));
-		expect(JSON.parse(localStorage.getItem('lattice-studio-image-selection') ?? '{}')).toMatchObject({ mode: 'own', provider: 'openrouter', model: 'google/gemma-free' });
+		expect(JSON.parse(localStorage.getItem('feybon-studio-image-selection') ?? '{}')).toMatchObject({ mode: 'own', provider: 'openrouter', model: 'google/gemma-free' });
 		expect(within(sheet.getByTestId('image-reader-card')).getByTestId('image-reader-card-name')).toHaveTextContent(/Gemma/);
 	});
 
@@ -788,10 +788,10 @@ describe('WorkspaceSheet — the image reader', () => {
 });
 
 describe('WorkspaceSheet — OpenRouter and Other providers rows', () => {
-	afterEach(() => localStorage.removeItem('lattice-db-or-key'));
+	afterEach(() => localStorage.removeItem('feybon-db-or-key'));
 
 	it('each row says what the route serves and what it is in use for; no row chooses a model', async () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
+		localStorage.setItem('feybon-db-or-key', 'sk-or-v1-abcdefgh1a2b');
 		const { user, sheet } = openSheet('openrouter');
 		expect(await sheet.findByTestId('provider-row-openrouter-line')).toHaveTextContent('Chat · Image reader · Voice — Key …1a2b · in use for chat, the image reader (same as chat) and voice');
 		await go(user, sheet, 'Other providers');
@@ -805,12 +805,12 @@ describe('WorkspaceSheet — OpenRouter and Other providers rows', () => {
 // 2026-11-08: chat read "Key rejected" while the image reader and voice on the same key read Ready).
 describe('WorkspaceSheet — a rejected key shows on every card on its route', () => {
 	afterEach(() => {
-		localStorage.removeItem('lattice-db-or-key');
-		localStorage.removeItem('lattice-db-or-key-invalid');
+		localStorage.removeItem('feybon-db-or-key');
+		localStorage.removeItem('feybon-db-or-key-invalid');
 	});
 	it('chat, the image reader and the voice all read Key rejected', async () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
-		localStorage.setItem('lattice-db-or-key-invalid', '1');
+		localStorage.setItem('feybon-db-or-key', 'sk-or-v1-abcdefgh1a2b');
+		localStorage.setItem('feybon-db-or-key-invalid', '1');
 		statusSpy.mockReturnValue({ ...connectedStatus, openRouterKeyInvalid: true });
 		const { user, sheet } = openSheet();
 		for (const id of ['chat-model-card', 'image-reader-card', 'voice-model-card']) {
@@ -845,13 +845,13 @@ describe('WorkspaceSheet — the Settings map', () => {
 	});
 
 	it('with a key it opens on Models, and OpenRouter reads Connected', () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
+		localStorage.setItem('feybon-db-or-key', 'sk-or-v1-abcdefgh1a2b');
 		try {
 			const { sheet, nav } = openPlain();
 			expect(sheet.getByRole('heading', { name: 'Models' })).toBeInTheDocument();
 			expect(nav.getByRole('button', { name: /^OpenRouter Connected/ })).toBeInTheDocument();
 		} finally {
-			localStorage.removeItem('lattice-db-or-key');
+			localStorage.removeItem('feybon-db-or-key');
 		}
 	});
 
@@ -897,13 +897,13 @@ describe('WorkspaceSheet — the Settings map', () => {
 	});
 
 	it('the first frame already shows the section it opens on (no effect moves it after paint)', () => {
-		localStorage.setItem('lattice-db-gemini-key', 'v1:sealed');
+		localStorage.setItem('feybon-db-gemini-key', 'v1:sealed');
 		try {
 			// render() commits once; a section chosen in an effect would still read OpenRouter here.
 			render(<WorkspaceSheet open onOpenChange={noop} />);
 			expect(within(screen.getByRole('dialog', { name: /Settings/ })).getByRole('heading', { name: 'Models' })).toBeInTheDocument();
 		} finally {
-			localStorage.removeItem('lattice-db-gemini-key');
+			localStorage.removeItem('feybon-db-gemini-key');
 		}
 	});
 
@@ -940,7 +940,7 @@ describe('WorkspaceSheet — the error log', () => {
 		expect(sheet.getByRole('switch', { name: 'Keep an error log on this device' })).toBeInTheDocument();
 		await user.click(sheet.getByRole('button', { name: 'Copy log' }));
 		const copied = await navigator.clipboard.readText();
-		expect(copied).toContain('Lattice Studio error log');
+		expect(copied).toContain('Feybon Studio error log');
 		expect(copied).toContain('TypeError: caught and survived');
 		expect(copied).toContain('closed cleanly');
 		expect(vi.mocked(notifyModule)).toHaveBeenCalledWith('Error log copied.');

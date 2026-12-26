@@ -12,12 +12,12 @@ Shipped decks should never have overflow rings.
 
 ## How it fires
 
-- `lattice-runtime.js` measures rendered slide height against the
+- `feybon-runtime.js` measures rendered slide height against the
   720px budget. If overflow is detected, it adds `.overflow` to the
   section at runtime.
-- `lattice.js` produces an analogous static check during PDF
+- `feybon.js` produces an analogous static check during PDF
   build, and what reaches the artifact is the `overflow-marker` EXPORT
-  SETTING's job (`--overflow-marker`, `LATTICE_OVERFLOW_MARKER`, or the
+  SETTING's job (`--overflow-marker`, `FEYBON_OVERFLOW_MARKER`, or the
   Studio's per-export step — `lib/core/resolve-overflow-marker.js`):
   `reader` (the default) tags the slide "Content clipped"; `author` keeps
   the red ring and the "Overflows" flag; `off` writes nothing. The stdout
@@ -37,7 +37,7 @@ The ring tells you a slide overflows; it does not tell you what to fix. When
 the cause is a bounded content cell (`.cell-stage` / `.panel-right` /
 `.compare-right`) that genuinely clips its own content — never a grow-to-fit
 grid card that merely grew and pushed a neighbor past the frame, which is a
-different, unsafe-to-pinpoint case — `lattice-runtime.js` draws a yellow
+different, unsafe-to-pinpoint case — `feybon-runtime.js` draws a yellow
 outline with a "Fix Me" corner tag at the culprit's bottom-right — its own
 edge, clear of the marker capsule that berths at the bottom CENTER, so the two
 never collide.
@@ -54,7 +54,7 @@ uniformly dense (no real outlier) or the cell has no known collection at all,
 it falls back to the whole cell — never a guess dressed as a fact.
 
 This is preview-only, like the ring itself: it lives entirely in
-`lib/runtime/index.js` (never in `lattice.js`, so it can never reach
+`lib/runtime/index.js` (never in `feybon.js`, so it can never reach
 an exported PDF/PPTX/HTML). The cell-level signal comes from
 `lib/core/overflow-probe.js`'s `overCells` — every clip cell whose own spill
 exceeded the 12px tolerance, a geometrically certain cause, not a guess. The
@@ -83,7 +83,7 @@ Case A needs a bounded clip-cell to blame; some layouts (`kanban`,
 never get wrapped in one, so a genuine "grow-to-fit
 push" overflow on those slides gives Case A nothing to point at. Case B
 covers that gap: when a section overflows with **zero** clip-cell spill at
-all, `lattice-runtime.js` falls back to the layout's own
+all, `feybon-runtime.js` falls back to the layout's own
 `density.soft`/`density.hard` word budget (the same manifest field
 `lib/authoring/review-core.js`'s Node-side linter already enforces) and
 highlights whichever item in the slide's repeated-item collection has the

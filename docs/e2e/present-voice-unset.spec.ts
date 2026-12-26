@@ -30,7 +30,7 @@ for (const voiceOn of [false, true]) {
 		await typeDeck(page, DECK);
 		// The premise: nothing is chosen. If a later change migrates phones to some voice, this test no longer covers
 		// the empty selection and must say so, rather than pass without exercising it.
-		const provider = await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-voice-selection') ?? '{}').provider ?? '');
+		const provider = await page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-voice-selection') ?? '{}').provider ?? '');
 		expect(provider, 'a phone that never picked a voice has none selected').toBe('');
 
 		await page.getByRole('button', { name: 'Present', exact: true }).click();

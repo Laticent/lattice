@@ -33,7 +33,7 @@ declares, which is exactly the axis the prose kept collapsing.
 base-to-head sweeps that produced the deltas below were run two ways. A FAST one calls
 `render()` and then `splitDoc()` directly, which makes a 245-deck × 4-size sweep affordable —
 and **it over-reports, because `splitDoc` does not gate on the size family**; only the
-emulator decides whether auto-split runs at all. A REAL one drives `dist/lattice-emulator.js`
+emulator decides whether auto-split runs at all. A REAL one drives `dist/feybon-emulator.js`
 in both trees, which is the surface an author gets.
 
 Measured against each other on every deck the fast sweep says moves, at portrait: they agree
@@ -83,7 +83,7 @@ Both hold a plain top-level list of independent members. Both clipped at portrai
 split. They do now, through the same derived axis a plain layout is asked for.
 
 **What the fallback must NOT do, and the distinction that keeps it honest.** A page the recipe
-ALREADY emitted (`lat-split-native`) still takes the recipe's declared axis or none. That is
+ALREADY emitted (`fey-split-native`) still takes the recipe's declared axis or none. That is
 the case the old comment was about — deriving there cut `redline`'s reasoning away from the
 passage it explains — and the recipe never declined on such a page; it produced it.
 `recipeDeclined` is the flag that separates the two.
@@ -345,7 +345,7 @@ What WAS measured, across every layout × every gallery modifier set at `wide` a
   the sweep step where the section already overflows — the probe flags that page, so it is not
   the silent class this tool exists for.
 - **COLLISION: none that the overflow probe does not already report.** Of 14 raw hits, ten name
-  a full-bleed element (`lattice-bg-full`, `image-scrim`, `scene-figure` on `spotlight` and
+  a full-bleed element (`feybon-bg-full`, `image-scrim`, `scene-figure` on `spotlight` and
   `statement`) as the anchor, which is a misuse of the tool — those cover the slide by design.
   The rest sit on pages the probe flags from step 1.
 - **CROWDING: 260 advisories**, of which 120 fire at step 1 and most of those are 1.8–5px of a
@@ -425,7 +425,7 @@ probe calls fine.
   `.panel-right`, and to `.panel-left` only under `.mirror`, which is the one configuration that
   puts the pointer over that panel and is always a row.
 
-  **The rail.** `.lat-split-rail .seg` draws in `currentColor`. Under `mirror` the bottom-right
+  **The rail.** `.fey-split-rail .seg` draws in `currentColor`. Under `mirror` the bottom-right
   corner is the panel, so it draws canvas ink on the panel fill: swept across all 33 shipped
   palettes × six variants, 52 of 198 cells under WCAG 1.4.11's 3:1, bottoming at 1.00:1. It now
   takes the ink of the field it lands on, from the four-token table this layout's header and footer
@@ -439,7 +439,7 @@ probe calls fine.
   corner is, and THREE things decide what is there — measured with a probe that reports which box
   the rail's own rect sits inside, over 22 configurations at two sizes:
 
-  - **An insetting Form frame lifts both panels off the corner.** `.lat-split-rail` is absolutely
+  - **An insetting Form frame lifts both panels off the corner.** `.fey-split-rail` is absolutely
     positioned on the SECTION at `bottom: 2.35cqi`, and a coverless native page has no
     `.cell-footer` to dock it into — so on `form` the panels end at y983.5 of a 1080 section and
     the rail sits at y1051.3, on the frame's white margin. Round 5's rule painted it the panel's
@@ -515,13 +515,13 @@ probe calls fine.
   consumes. Any split page whose corner is `--bg-alt` measures 2.97 on that palette. A one-token
   fix exists and was measured (`--text-heading` at 0.7 gives 5.94 there) and is NOT taken: it would
   make one layout's rail darker than every other split page's to patch a shared alpha whose home is
-  `.lat-split-rail .seg` itself.
+  `.fey-split-rail .seg` itself.
 
   **And the `claim-hero`/`claim-bleed` exemption rests on 0.475cqi, not on "zeroing the inset".**
   Round 6 wrote that those Frames zero the frame inset; they do not. They set
   `--frame-y: var(--frame-inset-y)` (`stage.css`), and that token is `1.875cqi`
   (`base.tokens.css`). The panel clears the rail by FOUR PIXELS at square, and only because
-  `.lat-split-rail` sits at `bottom: 2.35cqi`. The coupling the arm depends on is a TOKEN, not a
+  `.fey-split-rail` sits at `bottom: 2.35cqi`. The coupling the arm depends on is a TOKEN, not a
   Frame: raise `--frame-inset-y` past 2.35cqi and every `claim-hero`/`claim-bleed` split page
   silently paints panel ink on canvas again, with nothing in the tree to say so.
 
@@ -573,9 +573,9 @@ probe calls fine.
   the record.
 
   `base.modifiers.css` re-declares this element for Form pages:
-  `section.form.lat-split-native > .lat-split-rel { max-width: 100% }`. That is specificity
-  **(0,3,1)** — exactly the same as the layout's `section.split-panel.lat-split-native >
-  .lat-split-rel` — and it lands LATER in the bundle (`dist/lattice.css` 26541 vs 19404). Engine
+  `section.form.fey-split-native > .fey-split-rel { max-width: 100% }`. That is specificity
+  **(0,3,1)** — exactly the same as the layout's `section.split-panel.fey-split-native >
+  .fey-split-rel` — and it lands LATER in the bundle (`dist/feybon.css` 26541 vs 19404). Engine
   CSS layers nothing (HARD RULE #26), so plain source order decides and the base rule wins. On an
   authored `<!-- _class: split-panel pullquote form -->` the clamp computed away to `100%` and the
   pill ran to **-79.0 / -88.7 / -92.7 at portrait / story / mobile** — verbatim the three numbers
@@ -695,7 +695,7 @@ probe calls fine.
   · **The variant axis is closed by a machine.** One `CLASSES` constant drives both `before()`'s
   renders and every arm's loop, so round 9's defect — five classes rendered, two asserted — cannot
   recur by editing one and not the other. And a gate parses the stylesheet for selectors keying on
-  `lat-split-native` and demands every variant be covered or sanctioned with a reason, failing on a
+  `fey-split-native` and demands every variant be covered or sanctioned with a reason, failing on a
   stale sanction too. It found immediately that `steps`, `watermark`, `cat-1`..`cat-8`,
   `claim-hero` and `claim-bleed` are all named by band rules and NO fixture renders any of them.
 
@@ -757,14 +757,14 @@ probe calls fine.
   product, not a representative.
 - **The long-run `k/N` rail form is under the 4.5:1 a TEXT run owes on some palettes, and that is
   pre-existing and repo-wide.** Past `RAIL_DOT_MAX` (12 pages) the rail prints `k/N` instead of
-  pills, and `.lat-split-rail .seg-count` carries `opacity: 0.8` from `base.modifiers.css`. Swept
+  pills, and `.fey-split-rail .seg-count` carries `opacity: 0.8` from `base.modifiers.css`. Swept
   33 palettes x 5 mirrored variants at 15-member runs: all 165 cells clear the 3:1 a graphical
   object owes; 15 are under 4.5, worst 3.60. It is NOT this change's: on the NON-mirror surface at
   cuoio and laguna, 10 of 10 cells are under 4.5, worst 1.90 — the dim is short of the text floor
   on ordinary split pages too, and the re-inking here took the mirrored case from ~1-2:1 to
   4.09-13.08. Removing the dim on the re-inked arms was measured (5.33 / 5.49 / 7.19 worst) and
   deliberately NOT taken: it would make this PR's mirrored count louder than every other split
-  page in the same deck, to partially fix a condition whose home is `.lat-split-rail .seg-count`
+  page in the same deck, to partially fix a condition whose home is `.fey-split-rail .seg-count`
   itself.
 - **`split-panel pullquote metric` demotes its own quotation, and that is pre-existing.** The
   combination renders no `<blockquote>` in `.panel-left` — the quote arrives as a plain `<p>` at
@@ -844,7 +844,7 @@ probe calls fine.
   seam arm in `split-panel-coverless-band.test.js` asserts the off-slide shape rather than
   skipping it, so a fix trips the arm and says to turn the comparison back on.
 - **The band reserve's selector is (0,3,1), down from (0,4,1) before this change** —
-  `section.split-panel.lat-split-native > .panel-right` versus the `:has(> .lat-split-rel)` form
+  `section.split-panel.fey-split-native > .panel-right` versus the `:has(> .fey-split-rel)` form
   it replaced. It still beats every `.panel-right` padding rule in the bundle, including
   `watermark`'s, on source order (verified: `155.52px` computed on all 28 variant/size
   combinations). But a THEME stylesheet loads after the engine bundle, so a (0,3,1) palette rule on

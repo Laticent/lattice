@@ -6,9 +6,9 @@ import { type NarrationSeam, narrationSeam } from '@/playground/narration-vault'
 import { withMediaLock } from './media-vault';
 
 /** A localStorage count of moves started and never finished, cleared when one ends (media-vault-move.ts's rule). */
-export const NARRATION_ATTEMPT_KEY = 'lattice-narration-move-attempt';
+export const NARRATION_ATTEMPT_KEY = 'feybon-narration-move-attempt';
 /** How many clips the last move-back on this device left in the vault: 0 once every one is back. */
-export const NARRATION_MOVE_BACK_LEFT_KEY = 'lattice-narration-move-back-left';
+export const NARRATION_MOVE_BACK_LEFT_KEY = 'feybon-narration-move-back-left';
 
 const ls = {
 	get: (k: string) => {
@@ -46,7 +46,7 @@ export function settleNarrationStorage(seam: NarrationSeam = narrationSeam): Pro
 		if (seam.direction() === 'rows') {
 			const r = await store.moveClipsOutOfVault(seam);
 			ls.set(NARRATION_MOVE_BACK_LEFT_KEY, String(r.failed));
-			if (r.failed) console.warn(`Lattice: ${r.failed} narration clip(s) could not move back out of the storage vault yet; they still play, and the next start tries again.`);
+			if (r.failed) console.warn(`Feybon: ${r.failed} narration clip(s) could not move back out of the storage vault yet; they still play, and the next start tries again.`);
 			return { direction: 'rows', ...r };
 		}
 		if (!(await store.clipsToMove())) return { direction: 'vault', moved: 0, failed: 0 };

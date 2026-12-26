@@ -310,8 +310,8 @@ The three properties that buys are the reason it is a requirement and not a pref
   still finds slide 7 after slide 2 grows by four pages.
 
 **Where it lives.** `repaginate` (`lib/core/auto-split.js`) touches only sections carrying
-`data-split-run`; page k≥2 of a run takes a `.k` suffix on `data-lattice-slide`,
-`data-lattice-pagination` and the rendered `.lat-pagination` span. Totals are not rewritten.
+`data-split-run`; page k≥2 of a run takes a `.k` suffix on `data-feybon-slide`,
+`data-feybon-pagination` and the rendered `.fey-pagination` span. Totals are not rewritten.
 
 **The cost, recorded because it is real.** The page number is no longer an integer. Anything
 downstream that parses it as one sees a change — and one such consumer is ours: the player's chrome
@@ -475,7 +475,7 @@ change to the gate is a separate decision and is not made here.
   does not end with `.panel-right`: it ends with the three fit-berth marker divs
   (`overflow-tab` · `illegible-tab` · `fixme-tab`), so the descent picked an empty berth, found
   nothing, and the containment guard could not report a shortfall for material it never located.
-  The berths are chrome — `fit-berth.js` says `data-lattice-berth` "is what makes a berth
+  The berths are chrome — `fit-berth.js` says `data-feybon-berth` "is what makes a berth
   IDENTIFIABLE as one", and `overflow-probe.js` already qualifies on the same attribute — so
   `isChrome` recognizes them, by attribute rather than by their three class names.
   A second, narrower cause sat behind it: the descent admitted only a `<blockquote>` or a
@@ -547,7 +547,7 @@ change to the gate is a separate decision and is not made here.
   `insightPageFrom` each built a page for a trailing key insight ALONE — the 2026-07-26 placement
   this note supersedes. Removing the carousel hoist took the last caller, and a census across four
   galleries measured zero `data-split-role="insight"` pages emitted anywhere. Both functions, the
-  role itself, and the four `.lat-split-insight` selectors that shipped in `dist/lattice.css` are
+  role itself, and the four `.fey-split-insight` selectors that shipped in `dist/feybon.css` are
   gone; the half-span regression pins they carried MOVED onto `closingPageFromMaterial`, which
   unwraps a coda-cell span and so depends on the same whole-cell invariant. Retiring the pins with
   their old caller would have kept the hazard and dropped the coverage.
@@ -603,7 +603,7 @@ change to the gate is a separate decision and is not made here.
   is the real reason to skip it, and everything else goes to Chromium including `Raw`. Three
   browser-free arms pin the reader itself, because the Chromium arm passes whatever the reader
   does for as long as the bundle is clean — which is how this sat here.
-- **`applyRails` sets `--lat-split-offset` only on `lat-split-native` pages, and counts on a
+- **`applyRails` sets `--fey-split-offset` only on `fey-split-native` pages, and counts on a
   hardcoded `item` axis. LATENT, not live — recorded rather than changed.** A re-authored page
   (the five cover strategies) carries neither, so no offset is ever set on one. Four layouts
   that reset an ordinal counter from that custom property route through a re-authoring strategy —
@@ -645,7 +645,7 @@ change to the gate is a separate decision and is not made here.
 - **`progress` shears its own status badges at `portrait`** — a "Content clipped" tag on an
   UNSPLIT page. Pre-existing and off the path of this change — though not for the reason first
   given here, which was that every CSS rule added is scoped to a split class. That is not true:
-  eight layout stylesheets gained `counter-reset: <name> var(--lat-split-offset, 0)` on
+  eight layout stylesheets gained `counter-reset: <name> var(--fey-split-offset, 0)` on
   UNSCOPED selectors (`section.agenda ol` and the like), which match every slide of those
   layouts. The conclusion survives on the narrower fact that `progress.styles.css` is untouched
   and those declarations are inert while the custom property is unset. `progress` neither split
@@ -728,7 +728,7 @@ Eight layouts draw a per-member ordinal from a private CSS counter, and a fresh 
 resets it. A three-item `list-criteria` therefore read **`01 · 01 · 01`**, which tells a reader
 there are three first criteria.
 
-The kernel already did its half, twice over: `auto-split.js` writes `--lat-split-offset` on every
+The kernel already did its half, twice over: `auto-split.js` writes `--fey-split-offset` on every
 body page (the count of members on prior pages), and `collections.js` sets `start="N"` on a split
 `<ol>`. Three layouts read the offset (`list-steps`, `q-and-a`, `authority-chain`) and one
 rides the built-in `list-item` counter that `start` seeds for free (`premise`). The rest read

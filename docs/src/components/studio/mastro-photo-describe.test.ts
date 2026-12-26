@@ -27,7 +27,7 @@ describe('buildPhotoDescriptionPrompt', () => {
 
 describe('what a Suggest call sends', () => {
 	it('is the thumbnail, one fixed instruction and the language, with no standing instructions of the author', () => {
-		localStorage.setItem('lattice-studio-instructions', 'ALWAYS WRITE IN PIRATE VOICE, SECRET HOUSE STYLE');
+		localStorage.setItem('feybon-studio-instructions', 'ALWAYS WRITE IN PIRATE VOICE, SECRET HOUSE STYLE');
 		const msgs = buildPhotoDescriptionPrompt('data:image/jpeg;base64,AAAA', 'fr');
 		const sent = JSON.stringify(msgs);
 		expect(sent).not.toMatch(/PIRATE|STANDING INSTRUCTIONS/);

@@ -38,8 +38,8 @@ const proxy = process.env.HTTPS_PROXY;
 const executablePath = process.env.LIVE_CHROMIUM ?? (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
 const launch = () => chromium.launch({ ...(executablePath ? { executablePath } : {}), args: [...(proxy ? [`--proxy-server=${proxy}`, '--proxy-bypass-list=127.0.0.1;localhost'] : []), '--disable-features=WebRtcHideLocalIpsWithMdns', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const seedFn = (m) => {
-  localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' }));
-  localStorage.setItem('lattice-docs-mode', m);
+  localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' }));
+  localStorage.setItem('feybon-docs-mode', m);
   // Keep every RTCPeerConnection the page makes, so the check can report which network path the
   // connection actually took (host / srflx / relay) instead of only that it worked.
   const Native = window.RTCPeerConnection;

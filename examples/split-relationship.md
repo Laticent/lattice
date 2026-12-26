@@ -2,7 +2,7 @@
 size: portrait
 palette: indaco
 pagination: true
-header: "Lattice · connected members"
+header: "Feybon · connected members"
 footer: "split relationship signal"
 ---
 

@@ -9,7 +9,7 @@ swimlane: engineering/decisions/2026-09-25-flowchart-authoring.md
 
 # Point-and-click editing of inline-code spans in Compose
 
-why now   — The owner raised it on #2385. Many Lattice authors are not comfortable
+why now   — The owner raised it on #2385. Many Feybon authors are not comfortable
             typing grammar like `:cylinder:c3` or `-label->`, and the owner expects
             older users to prefer Compose. A flowchart's styling lives almost
             entirely in inline-code spans, so without a picker those authors cannot

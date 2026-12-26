@@ -494,7 +494,7 @@ type PaneWindow = Window & { __qsPane: (mode: Mode) => HTMLElement };
 
 async function openEditor(page: Page, mode: Mode, deck = DECK) {
 	await page.addInitScript((deck) => {
-		localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck));
+		localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deck));
 		// The element that scrolls the pane under test: Compose's host; in Source, `.cm-scroller`, or its host when the
 		// editor grows to its content (QuickScroll follows whichever moves).
 		(window as unknown as PaneWindow).__qsPane = (m) => {

@@ -3,10 +3,10 @@ import { offFences, offFencesSentence } from './off-fences';
 
 // The host narrowed its defaults to nothing: every plugin is off for the deck.
 beforeEach(() => {
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { pluginAdmission: () => [] };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { pluginAdmission: () => [] };
 });
 afterEach(() => {
-	(window as unknown as { LatticePlayground?: unknown }).LatticePlayground = undefined;
+	(window as unknown as { FeybonPlayground?: unknown }).FeybonPlayground = undefined;
 });
 
 const count = (md: string) => offFences(md)?.count ?? 0;
@@ -24,7 +24,7 @@ describe('offFences', () => {
 		expect(count('````markdown\n```mermaid\nflowchart LR\n```\n````\n')).toBe(0);
 	});
 	it('says nothing when the plugin is on', () => {
-		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = undefined;
+		(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = undefined;
 		expect(offFences('```mermaid\nflowchart LR\n```\n')).toBeNull();
 	});
 	it('words the notice with a count and the plugin title', () => {

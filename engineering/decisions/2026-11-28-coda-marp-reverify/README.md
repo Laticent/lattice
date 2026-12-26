@@ -22,7 +22,7 @@ still on the slide (strict).
 
     node tools/vscode-harness/coda-engine-read.mjs deck.md > expect.json
     npm run export:marp -- deck.md out
-    LATTICE_PROBE_WIDE=1 PROBE_LEVEL=disable PROBE_EXPECT=$PWD/expect.json PROBE_OUT=$PWD/shots \
+    FEYBON_PROBE_WIDE=1 PROBE_LEVEL=disable PROBE_EXPECT=$PWD/expect.json PROBE_OUT=$PWD/shots \
       node tools/vscode-preview-probe.mjs --host desktop --level disable --edits 0 \
       --kit out/deck --deck out/deck/deck.md --probe tools/vscode-harness/probes/coda-parity.mjs --out vscode
 

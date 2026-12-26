@@ -40,10 +40,10 @@ ${size ? `size: ${size}\n` : ''}---
 > The insight.
 `;
 
-const slideNumbers = (html) => ss.splitTopLevelSections(html).map((s) => (s.match(/data-lattice-slide="([^"]+)"/) || [])[1]);
+const slideNumbers = (html) => ss.splitTopLevelSections(html).map((s) => (s.match(/data-feybon-slide="([^"]+)"/) || [])[1]);
 
 test('stampSlideNumbers numbers each top-level section once and is idempotent', () => {
-  const html = '<article class="lattice"><section a><section nested></section></section><section b></section></article>';
+  const html = '<article class="feybon"><section a><section nested></section></section><section b></section></article>';
   const once = ss.stampSlideNumbers(html);
   assert.deepEqual(slideNumbers(once), ['1', '2']);
   assert.match(once, /<section nested>/, 'a nested section is not a slide and is not stamped');
@@ -51,7 +51,7 @@ test('stampSlideNumbers numbers each top-level section once and is idempotent', 
 });
 
 test('stampSlideNumbers takes a starting number for one slide of a deck', () => {
-  const one = '<article class="lattice"><section a></section></article>';
+  const one = '<article class="feybon"><section a></section></article>';
   assert.deepEqual(slideNumbers(ss.stampSlideNumbers(one, 4)), ['4']);
 });
 
@@ -103,9 +103,9 @@ test('a portrait deck splits on structure: cover, one row per page, the run numb
   const run = ss.splitTopLevelSections(r.html).slice(1);
   const body = run.filter((p) => /data-split-role="body"/.test(p));
   assert.equal(body.length, 4, 'one body page per row');
-  assert.ok(body.slice(0, -1).every((p) => p.includes('lat-split-rel')), 'every body page but the last points at the next row');
-  assert.ok(!body[body.length - 1].includes('lat-split-rel'), 'the last body page has nothing to point at');
-  assert.ok(run.every((p) => /lat-rail|split-rail/.test(p)), 'every page of the run carries the k-of-N rail');
+  assert.ok(body.slice(0, -1).every((p) => p.includes('fey-split-rel')), 'every body page but the last points at the next row');
+  assert.ok(!body[body.length - 1].includes('fey-split-rel'), 'the last body page has nothing to point at');
+  assert.ok(run.every((p) => /fey-rail|split-rail/.test(p)), 'every page of the run carries the k-of-N rail');
 });
 
 test('settle: a live preview paints the composed cover already lifted, so the runtime has nothing to move', () => {
@@ -165,7 +165,7 @@ test('without a capacity map the split is a no-op, not a crash (an unbundled imp
 });
 
 test('a `<section` quoted in a comment, a <style> or an attribute is text, not a slide (#2329)', () => {
-  const html = '<article class="lattice"><!-- <section> --><section a><style>/* <section> */</style><p title="<section>">x</p></section><section b></section></article>';
+  const html = '<article class="feybon"><!-- <section> --><section a><style>/* <section> */</style><p title="<section>">x</p></section><section b></section></article>';
   assert.deepEqual(slideNumbers(ss.stampSlideNumbers(html)), ['1', '2']);
   assert.equal(ss.splitTopLevelSections(html).length, 2);
 });
@@ -186,14 +186,14 @@ test('the page cap holds on the run actually built: exactly 64 pages ship, 65 ri
 });
 
 // A front-matter value lands in each section's open tag as ESCAPED attribute text. One that merely
-// MENTIONS `data-lattice-slide=` used to read as an existing stamp, so stampSlideNumbers skipped
+// MENTIONS `data-feybon-slide=` used to read as an existing stamp, so stampSlideNumbers skipped
 // every slide and the split lost its numbering (found by the red-team pass on #3051).
-test('a front-matter header that mentions data-lattice-slide= does not switch off slide numbering', () => {
+test('a front-matter header that mentions data-feybon-slide= does not switch off slide numbering', () => {
   const items = Array.from({ length: 30 }, (_, i) => `- Item ${i + 1}`).join('\n');
-  const md = `---\npalette: indaco\nsize: 9:16\nheader: 'docs mention data-lattice-slide=1'\n---\n\n<!-- @meta{layout=agenda} -->\n\n# A\n\n${items}\n`;
+  const md = `---\npalette: indaco\nsize: 9:16\nheader: 'docs mention data-feybon-slide=1'\n---\n\n<!-- @meta{layout=agenda} -->\n\n# A\n\n${items}\n`;
   const out = engine.render(md, 'indaco', { preview: true });
   const r = ss.structuralSplit(out.html, { deckSource: md, width: out.width, height: out.height, capacity: CAPACITY });
   const opens = r.html.match(/<section\b[^>]*>/g) || [];
   assert.ok(opens.length > 1, 'the deck splits into pages');
-  assert.equal(opens.filter((t) => /\sdata-lattice-slide="\d+(?:\.\d+)?"/.test(t)).length, opens.length, 'every page carries its own number');
+  assert.equal(opens.filter((t) => /\sdata-feybon-slide="\d+(?:\.\d+)?"/.test(t)).length, opens.length, 'every page carries its own number');
 });

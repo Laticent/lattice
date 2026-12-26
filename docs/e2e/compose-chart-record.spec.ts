@@ -53,7 +53,7 @@ test.describe('compose chart records', () => {
 		await page.locator('.cs-slide').first().waitFor();
 
 		// The label pill is the only object on the bar slide.
-		await expect(page.locator('.cs-slide').first().locator('.cs-npill .lat-pill')).toHaveCount(1);
+		await expect(page.locator('.cs-slide').first().locator('.cs-npill .fey-pill')).toHaveCount(1);
 		const text = await page.locator('.cs-host .ProseMirror').innerText();
 		for (const record of ['{4.2}', '{1.8}', '{3.5}']) expect(text).toContain(record);
 		// Control: the label pill's grammar is not shown, so the pill really is drawn.
@@ -61,7 +61,7 @@ test.describe('compose chart records', () => {
 
 		// A table cell holding a record is the heatmap's too: none of the four cells became an object.
 		for (const record of ['{3}', '{5}', '{7}', '{2}']) expect(text).toContain(record);
-		await expect(page.locator('.cs-npill .lat-pill')).toHaveCount(1);
+		await expect(page.locator('.cs-npill .fey-pill')).toHaveCount(1);
 
 		// Nothing was rewritten: the saved deck is the typed deck.
 		await expect.poll(() => savedDeck(page)).toBe(DECK);
@@ -93,29 +93,29 @@ test.describe('compose chart records', () => {
 		await gotoStudio(page);
 		await setEditorContent(page, SLIDES.bullet);
 		await waitForStudioPaint(page);
-		await expect.poll(() => previewText(page, '.lattice section svg desc'), { timeout: 30_000 }).toContain('on a scale from 99%');
+		await expect.poll(() => previewText(page, '.feybon section svg desc'), { timeout: 30_000 }).toContain('on a scale from 99%');
 		// Control: the chart is the bullet's, not the raw record.
-		expect(await livePreview(page).locator('.lattice section').first().innerText()).not.toContain('floor=');
+		expect(await livePreview(page).locator('.feybon section').first().innerText()).not.toContain('floor=');
 	});
 
 	test('@gecko @webkit-tablet a native progress record draws its note in the browser runtime', async ({ page }) => {
 		await gotoStudio(page);
 		await setEditorContent(page, SLIDES.progress);
 		await waitForStudioPaint(page);
-		await expect.poll(() => previewText(page, '.lattice section .progress-note'), { timeout: 30_000 }).toBe('Waiting on the Q4 vendor slot');
-		expect(await livePreview(page).locator('.lattice section').first().innerText()).not.toContain('note=');
+		await expect.poll(() => previewText(page, '.feybon section .progress-note'), { timeout: 30_000 }).toBe('Waiting on the Q4 vendor slot');
+		expect(await livePreview(page).locator('.feybon section').first().innerText()).not.toContain('note=');
 	});
 
 	test('@gecko @webkit-tablet a heatmap description on a cell, a column and a row reaches the chart in the browser runtime', async ({ page }) => {
 		await gotoStudio(page);
 		await setEditorContent(page, SLIDES.heatmap);
 		await waitForStudioPaint(page);
-		const desc = () => previewText(page, '.lattice section svg desc');
+		const desc = () => previewText(page, '.feybon section svg desc');
 		await expect.poll(desc, { timeout: 30_000 }).toContain('Column M1: The onboarding change shipped here.');
 		expect(await desc()).toContain('Row Jan: Launch cohort.');
 		// The `{>}` column is no data column, and the cell notes ride the marks.
 		expect(await desc()).toContain('2 rows by 2 columns');
-		const details = livePreview(page).locator('.lattice section template.chart-detail');
+		const details = livePreview(page).locator('.feybon section template.chart-detail');
 		await expect(details).toHaveCount(2);
 	});
 
@@ -129,7 +129,7 @@ test.describe('compose chart records', () => {
 		const text = (await page.locator('.cs-host .ProseMirror').innerText()).toLowerCase();
 		for (const span of ['{> The onboarding change shipped here}', '{> dipped, then recovered}', '{> not reached yet}', '{>}']) expect(text).toContain(span.toLowerCase());
 		// None of the description spans became an object.
-		await expect(page.locator('.cs-npill .lat-pill')).toHaveCount(0);
+		await expect(page.locator('.cs-npill .fey-pill')).toHaveCount(0);
 		await expect.poll(() => savedDeck(page)).toBe(SLIDES.heatmap);
 	});
 });

@@ -74,7 +74,7 @@ author exactly the misleading quantity the rule had just finished rejecting.
 540 is the height of the standard 16:9 slide in points. It is not an arbitrary anchor:
 
 - It is what PowerPoint and Keynote use, so an author already has intuition for it.
-- It is what this engine's own PDF page measures at `hd` — `lattice-emulator.js` sets the
+- It is what this engine's own PDF page measures at `hd` — `feybon-emulator.js` sets the
   page to `slideW x 0.75` by `slideH x 0.75`, and 720 x 0.75 = 540. At the commonest preset
   the reported pt is therefore the literal measurement of the printed page, not a proxy.
 - Near 16:9 it is the unit `lib/typography/scale.js` documents the type roles in: `meta`
@@ -217,7 +217,7 @@ both to the hover: the tab has to stand alone, and the hint is the second helpin
 
 Per HARD RULE #23, each claim names the surface it was measured on:
 
-- **The export.** `node lattice-emulator.js --overflow-marker=author` on a deliberately
+- **The export.** `node feybon-emulator.js --overflow-marker=author` on a deliberately
   over-dense sequence diagram, PDF rasterized and looked at: the corner reads
   `TEXT TOO SMALL · 4.1PT`. stderr reads `(5.4pt = 1.00% of slide height, 7.2px here):
   page 2 at 4.1pt (5.5px, 0.77%)`.

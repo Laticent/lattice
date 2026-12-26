@@ -51,10 +51,10 @@ describe('keyGroups', () => {
 
 // The callers the checker on 31c16ce9 measured: an apostrophe in a title must not move other keys out of reach.
 describe('keyGroups callers: an apostrophe in a value', () => {
-  test('the Marp bundle still moves the Lattice keys into the settings block', () => {
+  test('the Marp bundle still moves the Feybon keys into the settings block', () => {
     const { withBundleFrontMatter } = require('../../../lib/export/bundle-front-matter.js');
     const out = withBundleFrontMatter("---\ntitle: 'Tis the season\nmode: dark\nfinish: velvet\nclass: lead\n---\n\n# Hi\n");
-    const block = /<script type="application\/lattice-settings">\n([\s\S]*?)<\/script>/.exec(out);
+    const block = /<script type="application\/feybon-settings">\n([\s\S]*?)<\/script>/.exec(out);
     assert.ok(block, 'a settings block is written');
     assert.match(block[1], /^mode: dark$/m);
     assert.match(block[1], /^class: lead$/m);

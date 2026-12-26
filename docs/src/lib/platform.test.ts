@@ -63,7 +63,7 @@ describe('saveFile — desktop host', () => {
 		expect(cmd).toBe('save_file');
 		expect(body).toBeInstanceOf(Uint8Array);
 		expect(new TextDecoder().decode(body)).toBe('# Hi');
-		expect(decodeURIComponent(options.headers['x-lattice-filename'])).toBe('Q3 review — final.md');
+		expect(decodeURIComponent(options.headers['x-feybon-filename'])).toBe('Q3 review — final.md');
 	});
 
 	it('openPdf sends the bytes raw with the name in a header, and reports an IPC error as failed', async () => {
@@ -72,7 +72,7 @@ describe('saveFile — desktop host', () => {
 		const [cmd, body, options] = invoke.mock.calls[0];
 		expect(cmd).toBe('open_pdf');
 		expect(new TextDecoder().decode(body)).toBe('%PDF');
-		expect(decodeURIComponent(options.headers['x-lattice-filename'])).toBe('Q3 review.pdf');
+		expect(decodeURIComponent(options.headers['x-feybon-filename'])).toBe('Q3 review.pdf');
 		const err = vi.spyOn(console, 'error').mockImplementation(() => {});
 		invoke.mockRejectedValueOnce(new Error('no viewer'));
 		expect(await openPdf('a.pdf', new Blob(['x']))).toBe('failed');
@@ -193,7 +193,7 @@ describe('download.js in the desktop app', () => {
 		const { downloadBlob } = await import('@/components/studio/download');
 		const raised: { message: string; opts: { label: string; onClick: () => void } }[] = [];
 		const listen = (e: Event) => raised.push((e as CustomEvent).detail);
-		window.addEventListener('lattice:notify-action', listen);
+		window.addEventListener('feybon:notify-action', listen);
 		const onSaved = vi.fn();
 		invoke.mockRejectedValueOnce(new Error('disk full'));
 		downloadBlob('backup.zip', new Blob(['zip']), { onSaved });
@@ -205,7 +205,7 @@ describe('download.js in the desktop app', () => {
 		raised[0].opts.onClick();
 		await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
 		expect(invoke).toHaveBeenCalledTimes(2);
-		window.removeEventListener('lattice:notify-action', listen);
+		window.removeEventListener('feybon:notify-action', listen);
 	});
 
 	it('desktop wins over iOS: an iPad-like webview still saves through the dialog, not the share sheet', async () => {
@@ -227,18 +227,18 @@ describe('download.js in the desktop app', () => {
 		const { downloadUrl } = await import('@/components/studio/download');
 		const raised: { message: string; opts: { label?: string } }[] = [];
 		const listen = (e: Event) => { raised.push((e as CustomEvent).detail); e.preventDefault(); };
-		window.addEventListener('lattice:notify-action', listen);
+		window.addEventListener('feybon:notify-action', listen);
 		const realFetch = globalThis.fetch;
 		globalThis.fetch = vi.fn(async () => { throw new TypeError('revoked'); }) as unknown as typeof fetch;
 		try {
-			downloadUrl('blob:lattice/gone', 'Q3.pdf');
+			downloadUrl('blob:feybon/gone', 'Q3.pdf');
 			await vi.waitFor(() => expect(raised).toHaveLength(1));
 			expect(raised[0].message).toBe('Could not save Q3.pdf.');
 			expect(raised[0].opts.label).toBeUndefined();
 			expect(invoke).not.toHaveBeenCalled();
 		} finally {
 			globalThis.fetch = realFetch;
-			window.removeEventListener('lattice:notify-action', listen);
+			window.removeEventListener('feybon:notify-action', listen);
 		}
 	});
 
@@ -261,9 +261,9 @@ describe('download.js in the desktop app', () => {
 		globalThis.fetch = vi.fn(async () => ({ blob: async () => new Blob(['%PDF-1.7']) })) as unknown as typeof fetch;
 		try {
 			invoke.mockResolvedValueOnce(true);
-			downloadUrl('blob:lattice/abc', 'Q3.pdf');
+			downloadUrl('blob:feybon/abc', 'Q3.pdf');
 			await vi.waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
-			expect(decodeURIComponent(invoke.mock.calls[0][2].headers['x-lattice-filename'])).toBe('Q3.pdf');
+			expect(decodeURIComponent(invoke.mock.calls[0][2].headers['x-feybon-filename'])).toBe('Q3.pdf');
 			expect(new TextDecoder().decode(invoke.mock.calls[0][1])).toBe('%PDF-1.7');
 			expect(click).not.toHaveBeenCalled();
 		} finally {

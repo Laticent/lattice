@@ -103,7 +103,7 @@ verdict sibling.
    `lib/core/split-panels.js` so a single parameterized `applyPanel(inner, opts)`
    replaces applyBrief/Metric/Steps/Statement/List; dispatch by variant token
    rather than by layout name. Mirror the change in the inline copy in
-   `lattice-emulator.js` (~L1478). Runtime bundle picks it up via the registry.
+   `feybon-emulator.js` (~L1478). Runtime bundle picks it up via the registry.
    The integration tier already asserts cross-renderer slide-count parity.
 2. **CSS** — one `split-panel.styles.css` with the variant branches (polarity
    flip for `metric`, hero-number sizing, quote treatment, numbered-step right,

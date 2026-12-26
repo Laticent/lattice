@@ -1,7 +1,7 @@
 // The settings that roam (storage slice 8; engineering/decisions/2026-11-22-local-first-drive-storage.md §6.1, §6.3).
 // The engine is lib/drive-sync/engine.ts; this module is its settings `MergeHooks`. Loaded only by the tab that syncs.
 //
-// THE FILE. `.lattice/settings.json`: `{ v: 1, keys: { <key>: { value, at, by } } }`, one entry per roaming setting,
+// THE FILE. `.feybon/settings.json`: `{ v: 1, keys: { <key>: { value, at, by } } }`, one entry per roaming setting,
 // stamped with when (`at`, ms) and where (`by`, the device id) it was last set. Every device writes it, so the engine
 // merges it: LAST WRITER WINS PER KEY (§6.3, Conflicts: "Settings"), the later `at`, ties to the larger `by`. Two
 // devices that change different settings both keep both.

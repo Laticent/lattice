@@ -15,7 +15,7 @@ import { controlReady, expect, test } from './studio-fixture';
 test.describe.configure({ timeout: 300_000 });
 
 const DECK = `---
-palette: lattice
+palette: feybon
 palette: indaco
 ---
 
@@ -60,9 +60,9 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		await page.keyboard.insertText(DECK);
 
 		// 1. DRAWN: the diagram arrives as an SVG in the preview.
-		const svg = preview.locator('svg[id^="lattice-mmd-"]').first();
+		const svg = preview.locator('svg[id^="feybon-mmd-"]').first();
 		await expect(svg).toBeAttached({ timeout: 90_000 });
-		await expect(preview.locator('[data-lattice-settle="rendered"]').first()).toBeAttached({ timeout: 90_000 });
+		await expect(preview.locator('[data-feybon-settle="rendered"]').first()).toBeAttached({ timeout: 90_000 });
 		await expect(svg.locator('.node').first()).toBeAttached();
 
 		// 2. NOT IN PAGE: no script tag for the library in the preview's document, and the page never requested it.
@@ -71,7 +71,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		expect(pageLibrary, `the Playground page loaded the Mermaid library: ${pageLibrary.join(' | ')}`).toEqual([]);
 
 		// 3. SANDBOXED: ONE draw frame, `allow-scripts` and nothing more, an opaque origin.
-		const frames = page.locator('iframe[data-lattice-draw-frame="mermaid"]');
+		const frames = page.locator('iframe[data-feybon-draw-frame="mermaid"]');
 		await expect(frames).toHaveCount(1);
 		expect(await frames.first().getAttribute('sandbox')).toBe('allow-scripts');
 		expect(await frames.first().evaluate((el) => (el as HTMLIFrameElement).contentDocument === null)).toBe(true);
@@ -98,7 +98,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		});
 		const started = Date.now();
 		await page.keyboard.type('x');
-		await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toContainText('Processx', { timeout: 60_000 });
+		await expect(preview.locator('svg[id^="feybon-mmd-"]').first()).toContainText('Processx', { timeout: 60_000 });
 		test.info().annotations.push({ type: 'latency', description: `edit to repainted diagram ${Date.now() - started} ms` });
 		await expect(frames).toHaveCount(1);
 		expect(pageLibrary, 'the library loaded into the page after an edit').toEqual([]);
@@ -135,13 +135,13 @@ test('the first diagram the Playground preview gains does not paint its source @
 	const preview = page.frameLocator('#preview');
 	const editor = page.locator('.cm-content').first();
 	await editor.waitFor({ timeout: 60_000 });
-	await expect(preview.locator('.lattice').first()).toBeAttached({ timeout: 60_000 });
-	const frameCount = () => preview.locator('.lattice').first().evaluate(() => (window as unknown as { __srcFrames: number }).__srcFrames);
+	await expect(preview.locator('.feybon').first()).toBeAttached({ timeout: 60_000 });
+	const frameCount = () => preview.locator('.feybon').first().evaluate(() => (window as unknown as { __srcFrames: number }).__srcFrames);
 	await editor.click();
 	await page.keyboard.press('ControlOrMeta+a');
 	await page.keyboard.press('Delete');
 	await page.keyboard.insertText(DECK);
-	await expect(preview.locator('pre[data-lattice-hydrate="mermaid"]').first()).toHaveAttribute('data-lattice-settle', 'rendered', { timeout: 90_000 });
+	await expect(preview.locator('pre[data-feybon-hydrate="mermaid"]').first()).toHaveAttribute('data-feybon-settle', 'rendered', { timeout: 90_000 });
 	// Absolute, not a difference: a full write replaces the document, and a new document restarts the counter.
 	const frames = await frameCount();
 	test.info().annotations.push({ type: 'source-frames', description: String(frames) });

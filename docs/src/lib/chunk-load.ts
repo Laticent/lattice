@@ -63,7 +63,7 @@ export function isChunkLoadError(err: unknown): boolean {
  */
 export function chunkLoadMessage(online: boolean = typeof navigator === 'undefined' || navigator.onLine !== false): string {
 	return online
-		? "Lattice couldn't load part of the app. Reload to continue."
+		? "Feybon couldn't load part of the app. Reload to continue."
 		: "You're offline, so part of the app couldn't load. Reconnect, then reload.";
 }
 
@@ -92,7 +92,7 @@ export function messageForFailure(err: unknown, fallback: string): string {
 export const BEFORE_SWAP_MS = 5000;
 export function recoverStaleDeploy(markers: readonly string[] = [], beforeSwap?: () => Promise<void>): Promise<boolean> {
 	if (typeof window === 'undefined') return Promise.resolve(false);
-	const hook = (window as { __latticeStaleDeploy?: (m: string[], before?: () => Promise<void>) => Promise<boolean> }).__latticeStaleDeploy;
+	const hook = (window as { __feybonStaleDeploy?: (m: string[], before?: () => Promise<void>) => Promise<boolean> }).__feybonStaleDeploy;
 	if (typeof hook !== 'function') return Promise.resolve(false);
 	const bounded = beforeSwap
 		? () =>

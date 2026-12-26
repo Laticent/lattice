@@ -4,11 +4,11 @@ palette: indaco
 
 <!-- @meta{layout=divider, class=qr} -->
 
-`Lattice · QR`
+`Feybon · QR`
 
 ## Scan, don't dictate.
 
-- https://laticent.io/lattice/qr
+- https://laticent.io/feybon/qr
 - Scan to explore `caption`
 
 ---

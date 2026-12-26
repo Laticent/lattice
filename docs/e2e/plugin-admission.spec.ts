@@ -6,12 +6,12 @@ import { expect, gotoStudio, livePreview, persistedSource, SHARE_EXPORTS, setEdi
 
 // ── A deck that does not load a plugin draws none of it in the real Studio ─────────────
 //
-// spec/LPM.md §3.2.1: the engine marks the code fence of a plugin the deck did not load
-// (`<pre data-lattice-off="mermaid">`), and the runtime's pass skips it. The unit tests pin the
+// spec/FPM.md §3.2.1: the engine marks the code fence of a plugin the deck did not load
+// (`<pre data-feybon-off="mermaid">`), and the runtime's pass skips it. The unit tests pin the
 // marker and the selectors over jsdom; this pins what only the real Studio has — its preview frame
 // runs the real runtime with the real Mermaid library, and its PDF export captures that frame. The
 // Studio ships on the default set (every plugin), so the spec narrows it through the playground
-// bundle's host door, `LatticePlayground.setPluginDefaults`, and restores it after.
+// bundle's host door, `FeybonPlayground.setPluginDefaults`, and restores it after.
 //
 // EVIDENCE MODE. With ADMISSION_EVIDENCE=<dir> the spec also saves the preview and a PDF export
 // with and without the plugin admitted. Off by default, so CI writes nothing.
@@ -41,8 +41,8 @@ flowchart LR
 `;
 
 async function setDefaults(page: import('@playwright/test').Page, names: string[] | null): Promise<void> {
-	await page.waitForFunction(() => typeof (window as unknown as { LatticePlayground?: { setPluginDefaults?: unknown } }).LatticePlayground?.setPluginDefaults === 'function');
-	await page.evaluate((n) => (window as unknown as { LatticePlayground: { setPluginDefaults: (x: string[] | null) => void } }).LatticePlayground.setPluginDefaults(n), names);
+	await page.waitForFunction(() => typeof (window as unknown as { FeybonPlayground?: { setPluginDefaults?: unknown } }).FeybonPlayground?.setPluginDefaults === 'function');
+	await page.evaluate((n) => (window as unknown as { FeybonPlayground: { setPluginDefaults: (x: string[] | null) => void } }).FeybonPlayground.setPluginDefaults(n), names);
 }
 
 for (const [label, defaults] of [
@@ -60,17 +60,17 @@ for (const [label, defaults] of [
 		const frame = livePreview(page);
 		await expect(frame.locator('h1', { hasText: title }).first()).toBeAttached({ timeout: 30_000 });
 		if (defaults === null) {
-			await expect(frame.locator('[data-lattice-figure] svg').first()).toBeAttached({ timeout: 30_000 });
-			await expect(frame.locator('pre[data-lattice-off]')).toHaveCount(0);
+			await expect(frame.locator('[data-feybon-figure] svg').first()).toBeAttached({ timeout: 30_000 });
+			await expect(frame.locator('pre[data-feybon-off]')).toHaveCount(0);
 		} else {
-			const pre = frame.locator('pre[data-lattice-off="mermaid"]').first();
+			const pre = frame.locator('pre[data-feybon-off="mermaid"]').first();
 			await expect(pre).toBeVisible({ timeout: 30_000 });
 			// The runtime has booted in this frame and its pass has had a frame to act (it tags every
 			// fence it adopts synchronously at boot and on each mutation) — then prove it did not.
-			await expect.poll(() => frame.locator('body').evaluate(() => !!(window as unknown as { __llLatticeRuntimeLoaded?: boolean }).__llLatticeRuntimeLoaded), { timeout: 30_000 }).toBe(true);
+			await expect.poll(() => frame.locator('body').evaluate(() => !!(window as unknown as { __llFeybonRuntimeLoaded?: boolean }).__llFeybonRuntimeLoaded), { timeout: 30_000 }).toBe(true);
 			await frame.locator('body').evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-			await expect(pre).not.toHaveAttribute('data-lattice-settle', /.*/);
-			await expect(frame.locator('[data-lattice-figure]')).toHaveCount(0);
+			await expect(pre).not.toHaveAttribute('data-feybon-settle', /.*/);
+			await expect(frame.locator('[data-feybon-figure]')).toHaveCount(0);
 			await expect(pre.locator('code')).toContainText('flowchart LR');
 		}
 		if (EVIDENCE) {
@@ -122,10 +122,10 @@ test('a slide rendered alone takes the whole deck\'s admission (defaults: [])', 
 	await setDefaults(page, []);
 	await page.evaluate(() => {
 		type PG = { render: (s: string, t: string, o?: { pluginDefaults?: string[] }) => unknown };
-		const w = window as unknown as { LatticePlayground: PG; __admissionCalls: Array<{ alone: boolean; defaults: string[] | null }> };
+		const w = window as unknown as { FeybonPlayground: PG; __admissionCalls: Array<{ alone: boolean; defaults: string[] | null }> };
 		w.__admissionCalls = [];
-		const real = w.LatticePlayground.render.bind(w.LatticePlayground);
-		w.LatticePlayground.render = (s, t, o) => {
+		const real = w.FeybonPlayground.render.bind(w.FeybonPlayground);
+		w.FeybonPlayground.render = (s, t, o) => {
 			w.__admissionCalls.push({ alone: s.includes('# Two') && !s.includes('# One'), defaults: o?.pluginDefaults ?? null });
 			return real(s, t, o);
 		};
@@ -136,8 +136,8 @@ test('a slide rendered alone takes the whole deck\'s admission (defaults: [])', 
 	// The caret ends on slide 2, so the preview shows it — the slide the slice route renders alone.
 	await expect(frame.locator('h1', { hasText: 'Two, a plain slide' }).first()).toBeAttached({ timeout: 30_000 });
 	// Slide 2 alone: the fence is drawn, never marked.
-	await expect(frame.locator('[data-lattice-figure] svg').first()).toBeAttached({ timeout: 30_000 });
-	await expect(frame.locator('pre[data-lattice-off]')).toHaveCount(0);
+	await expect(frame.locator('[data-feybon-figure] svg').first()).toBeAttached({ timeout: 30_000 });
+	await expect(frame.locator('pre[data-feybon-off]')).toHaveCount(0);
 	// …and it got there by the slice route, handed the deck's admission (Mermaid, by the class).
 	const calls = await page.evaluate(() => (window as unknown as { __admissionCalls: Array<{ alone: boolean; defaults: string[] | null }> }).__admissionCalls);
 	const slices = calls.filter((c) => c.alone);
@@ -150,7 +150,7 @@ test('a slide rendered alone takes the whole deck\'s admission (defaults: [])', 
 	await setDefaults(page, null);
 });
 
-// THE STUDIO'S OWN READERS follow the deck (followups.d/2509-p3, spec/LPM.md §3.2.1). The rail and the
+// THE STUDIO'S OWN READERS follow the deck (followups.d/2509-p3, spec/FPM.md §3.2.1). The rail and the
 // editor↔preview mapping read the boundary parser, not the engine; with math not loaded, a `---`
 // inside `$$` is a slide break in the engine, so it must be one in the rail too — and a deck that
 // lists math keeps the block whole. The Export-to-Marp bundle carries what the deck left off.
@@ -182,8 +182,8 @@ test('under defaults: [] the rail splits a `$$` block as the engine does; the Ma
 	await expect.poll(() => persistedSource(page)).toContain('# Rail unlisted');
 	// The engine, under the same host, renders three slides; the rail agrees.
 	const engineSlides = await page.evaluate((src) => {
-		const w = window as unknown as { LatticePlayground: { render: (s: string, t?: string, o?: { pluginDefaults?: string[] }) => { html: string }; pluginAdmission: (d: string) => string[] } };
-		const pg = w.LatticePlayground;
+		const w = window as unknown as { FeybonPlayground: { render: (s: string, t?: string, o?: { pluginDefaults?: string[] }) => { html: string }; pluginAdmission: (d: string) => string[] } };
+		const pg = w.FeybonPlayground;
 		return (pg.render(src, 'indaco', { pluginDefaults: pg.pluginAdmission(src) }).html.match(/<section[\s>]/g) || []).length;
 	}, MATH_DECK(false));
 	expect(engineSlides).toBe(3);
@@ -265,7 +265,7 @@ test('@smoke the Playground page lint follows the host\'s admission: a pill insi
 				/* a blocked store just means the draft does not seed */
 			}
 		},
-		['lattice-docs-pg-source', PILL_DECK],
+		['feybon-docs-pg-source', PILL_DECK],
 	);
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('.cm-content').first()).toContainText('ABCDEFG', { timeout: 40_000 });
@@ -275,7 +275,7 @@ test('@smoke the Playground page lint follows the host\'s admission: a pill insi
 	// The underline is on the pill, in the slide the engine renders it on.
 	await expect(crowded.first()).toContainText('{ABCDEFG, circle}');
 	const slides = await page.evaluate((src) => {
-		const pg = (window as unknown as { LatticePlayground: { render: (s: string, t?: string, o?: { pluginDefaults?: string[] }) => { html: string }; pluginAdmission: (d: string) => string[] } }).LatticePlayground;
+		const pg = (window as unknown as { FeybonPlayground: { render: (s: string, t?: string, o?: { pluginDefaults?: string[] }) => { html: string }; pluginAdmission: (d: string) => string[] } }).FeybonPlayground;
 		return (pg.render(src, 'indaco', { pluginDefaults: pg.pluginAdmission(src) }).html.match(/<section[\s>]/g) || []).length;
 	}, PILL_DECK);
 	expect(slides).toBe(3);
@@ -292,7 +292,7 @@ test('@smoke the Playground page lint follows the host\'s admission: a pill insi
 });
 
 test('the Playground page PREVIEW follows the host\'s admission too: a defaults change re-renders with no edit', async ({ page }) => {
-	// The editor re-lints on `lattice:plugin-defaults` (the case above); the preview kept the render
+	// The editor re-lints on `feybon:plugin-defaults` (the case above); the preview kept the render
 	// made under the old defaults until the next keystroke. PILL_DECK renders 3 slides with math
 	// off (the `---` inside `$$` is a slide break) and 2 with it on.
 	test.setTimeout(EVIDENCE ? 300_000 : 120_000);
@@ -304,10 +304,10 @@ test('the Playground page PREVIEW follows the host\'s admission too: a defaults 
 				/* a blocked store just means the draft does not seed */
 			}
 		},
-		['lattice-docs-pg-source', PILL_DECK],
+		['feybon-docs-pg-source', PILL_DECK],
 	);
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
-	const slides = page.frameLocator('#preview').locator('.lattice > section, .lattice > div[data-lv-ph]');
+	const slides = page.frameLocator('#preview').locator('.feybon > section, .feybon > div[data-lv-ph]');
 	await expect(slides).toHaveCount(2, { timeout: 40_000 });
 	await setDefaults(page, []);
 	await expect(slides).toHaveCount(3, { timeout: 30_000 });
@@ -339,21 +339,21 @@ test('the Studio preview follows a defaults change on an open deck: on, off, on 
 	await writeDeck(page, DECK('Mermaid toggled'));
 	await expect.poll(() => persistedSource(page)).toContain('# Mermaid toggled');
 	const frame = livePreview(page);
-	await expect(frame.locator('[data-lattice-figure] svg').first()).toBeAttached({ timeout: 30_000 });
-	await expect(frame.locator('pre[data-lattice-off]')).toHaveCount(0);
+	await expect(frame.locator('[data-feybon-figure] svg').first()).toBeAttached({ timeout: 30_000 });
+	await expect(frame.locator('pre[data-feybon-off]')).toHaveCount(0);
 
 	await setDefaults(page, []);
-	const pre = frame.locator('pre[data-lattice-off="mermaid"]').first();
+	const pre = frame.locator('pre[data-feybon-off="mermaid"]').first();
 	await expect(pre).toBeVisible({ timeout: 30_000 });
-	await expect(frame.locator('[data-lattice-figure]')).toHaveCount(0);
+	await expect(frame.locator('[data-feybon-figure]')).toHaveCount(0);
 	await expect(pre.locator('code')).toContainText('flowchart LR');
 	// An export made now ships the source too, matching the preview.
-	expect(await webpageExport(page)).toMatch(/data-lattice-off=\\?"mermaid/);
+	expect(await webpageExport(page)).toMatch(/data-feybon-off=\\?"mermaid/);
 
 	await setDefaults(page, null);
-	await expect(frame.locator('[data-lattice-figure] svg').first()).toBeAttached({ timeout: 30_000 });
-	await expect(frame.locator('pre[data-lattice-off]')).toHaveCount(0);
-	expect(await webpageExport(page)).not.toMatch(/data-lattice-off=\\?"mermaid/);
+	await expect(frame.locator('[data-feybon-figure] svg').first()).toBeAttached({ timeout: 30_000 });
+	await expect(frame.locator('pre[data-feybon-off]')).toHaveCount(0);
+	expect(await webpageExport(page)).not.toMatch(/data-feybon-off=\\?"mermaid/);
 });
 
 /** Share → Webpage, read back as text. */
@@ -430,7 +430,7 @@ test('the off-fence notice turns the plugin on, and the next export draws the di
 	await expect.poll(() => persistedSource(page)).toContain('plugins: [mermaid]');
 	await page.keyboard.press('Escape');
 	const frame = livePreview(page);
-	await expect(frame.locator('[data-lattice-figure] svg').first()).toBeAttached({ timeout: 30_000 });
-	expect(await webpageExport(page)).not.toMatch(/data-lattice-off=\\?"mermaid/);
+	await expect(frame.locator('[data-feybon-figure] svg').first()).toBeAttached({ timeout: 30_000 });
+	expect(await webpageExport(page)).not.toMatch(/data-feybon-off=\\?"mermaid/);
 	await setDefaults(page, null);
 });

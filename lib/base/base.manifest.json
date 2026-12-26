@@ -8,7 +8,7 @@
     { "kind": "switch", "test": "A modifier spelled `no-X` or `with-X`, X a name in lib/core/switches.mjs (`no-footer`, `with-period`)." },
     { "kind": "register", "test": "A front-matter key (`spectrum:`, `card-tag:`); it stamps the words of the groups it names below on every slide." },
     { "kind": "universal content", "test": "Markdown the engine detects (the eyebrow, the coda, the below-note, pills, marks) and `_directive:` comments; never a class word." },
-    { "kind": "engine class", "test": "Stamped by the engine (`lat-*`, `cat-N`, `progress-N`, `color-*`); an author never types it, and lint flags one that is typed." }
+    { "kind": "engine class", "test": "Stamped by the engine (`fey-*`, `cat-N`, `progress-N`, `color-*`); an author never types it, and lint flags one that is typed." }
   ],
   "groups": [
     { "name": "mood", "label": "Canvas", "tokens": ["dark", "light"], "exclusive": true, "summary": "The slide's canvas: dark or light, whatever the deck's color mode." },

@@ -41,7 +41,7 @@ diagram title repeated above the slide heading, and one node painted bright red 
 
 ## Mental model
 
-There are **two ways to draw a diagram** in Lattice, and picking the right one is most
+There are **two ways to draw a diagram** in Feybon, and picking the right one is most
 of the job:
 
 | | Mermaid in a `diagram` slide | Native `flowchart` / `state-chart` |
@@ -52,7 +52,7 @@ of the job:
 | Best for | sequence diagrams, ER and class diagrams, anything only Mermaid draws | process and org charts that must look native and carry a key |
 
 Both are the **Evidence/Progression** functions with **graph** substance. Mermaid is
-a **plugin** (`lattice layouts docs plugin/mermaid`): a fence works on any slide, and the `diagram`
+a **plugin** (`feybon layouts docs plugin/mermaid`): a fence works on any slide, and the `diagram`
 class is the layout built around it. The CLI export bakes each fence to a static SVG
 before the deck renders; the Studio and Playground draw it live with the same vendored
 Mermaid (11.14.0).
@@ -65,24 +65,24 @@ see the `chart-from-data` skill) or positions on two scores (`quadrant`).
 
 ## Where it lives
 
-- **Layout:** `lattice layouts docs diagram` (the only layout in
+- **Layout:** `feybon layouts docs diagram` (the only layout in
   the `diagram` bucket).
-- **The Mermaid plugin:** `lattice layouts docs plugin/mermaid` (where it draws, failure
+- **The Mermaid plugin:** `feybon layouts docs plugin/mermaid` (where it draws, failure
   behavior).
 <!-- repo-only -->
 - **The Mermaid guide:** `engineering/mermaid.md` (the full guide: palette matching, your own
   `%%{init}%%`, titles, motion).
 <!-- /repo-only -->
-- **Native graph charts:** `lattice layouts docs flowchart`
-  and `lattice layouts docs state-chart`.
+- **Native graph charts:** `feybon layouts docs flowchart`
+  and `feybon layouts docs state-chart`.
 <!-- repo-only -->
 - **The palette map:** `lib/plugins/mermaid/shared/mermaid-theme-map.js` decides which
   Mermaid variable each palette token feeds. Read it; never copy from it.
 - **Live examples:** `lib/layouts/diagram/diagram/diagram.gallery.md`,
   `examples/mermaid-motion.md`, `examples/flowchart.md`.
 <!-- /repo-only -->
-- **Commands:** `lattice layouts skeleton diagram` prints the skeleton;
-  `lattice lint deck.md`; `npx @laticent/lattice deck.md deck.pdf` renders and bakes.
+- **Commands:** `feybon layouts skeleton diagram` prints the skeleton;
+  `feybon lint deck.md`; `npx @laticent/feybon deck.md deck.pdf` renders and bakes.
 
 ---
 
@@ -241,8 +241,8 @@ still, and a viewer who asks the OS to reduce motion sees it settled.
 - [ ] No `style`, `classDef` fill, `linkStyle` color or hex anywhere in the fence.
 - [ ] No Mermaid `title` on sequence, journey, C4, quadrant, timeline or xy-chart.
 - [ ] The fence is not inside a blockquote or an HTML comment.
-- [ ] `lattice lint deck.md` reports no errors or warnings.
-- [ ] Rendered with `npx @laticent/lattice`, with no Mermaid warning, and every diagram slide
+- [ ] `feybon lint deck.md` reports no errors or warnings.
+- [ ] Rendered with `npx @laticent/feybon`, with no Mermaid warning, and every diagram slide
       looked at in each color mode the deck uses.
 
 ---
@@ -266,11 +266,11 @@ still, and a viewer who asks the OS to reduce motion sees it settled.
 
 ## Canonical sources
 
-- `lattice layouts docs diagram` — the `diagram` layout's slots and
+- `feybon layouts docs diagram` — the `diagram` layout's slots and
   anti-patterns.
-- `lattice layouts docs plugin/mermaid` — where Mermaid draws and how it fails.
-- `lattice layouts docs flowchart` and
-  `lattice layouts docs state-chart` — the native graph
+- `feybon layouts docs plugin/mermaid` — where Mermaid draws and how it fails.
+- `feybon layouts docs flowchart` and
+  `feybon layouts docs state-chart` — the native graph
   charts.
 <!-- repo-only -->
 - `engineering/mermaid.md` — §5.1 authoring, §5.3 palette matching and your own

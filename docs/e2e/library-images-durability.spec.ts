@@ -25,7 +25,7 @@ async function closeWorkspace(page: Page) {
 async function shelf(page: Page): Promise<{ name: string; scope: string; bytes: number; caption: string | null }[]> {
 	return page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -48,7 +48,7 @@ async function captionPhoto(page: Page, name: string, caption: string) {
 	await page.evaluate(
 		async ([n, c]) => {
 			const db: IDBDatabase = await new Promise((res, rej) => {
-				const r = indexedDB.open('lattice-workbench');
+				const r = indexedDB.open('feybon-workbench');
 				r.onsuccess = () => res(r.result);
 				r.onerror = () => rej(r.error);
 			});
@@ -207,7 +207,7 @@ test('deleting a deck takes the photos kept to that deck, and only those @crossw
 async function rawRow(page: Page, name: string): Promise<{ vault?: string; hasBlob: boolean; hasData: boolean } | null> {
 	return page.evaluate(async (n) => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -270,7 +270,7 @@ test('a photo saved before the vault moves into it on the next start, behind one
 		(c.getContext('2d') as CanvasRenderingContext2D).fillRect(0, 0, 200, 100);
 		const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b as Blob), 'image/png'));
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -312,14 +312,14 @@ test('a photo saved before the vault moves into it on the next start, behind one
 
 test('the move-back puts a vault photo back in its row, and it still draws @crosswidth @webkit-tablet @gecko', async ({ page }) => {
 	// The undo path for vault slice 2 (media-vault.ts MEDIA_DIRECTION): a release that runs the move-back, then the
-	// code revert. `lattice-media-storage: rows` turns the way back on for this browser.
+	// code revert. `feybon-media-storage: rows` turns the way back on for this browser.
 	await gotoStudio(page);
 	await openLibraryImages(page);
 	await addPhoto(page, 'Window.png', { w: 180, h: 90 });
 	await expect(page.locator('[data-media-card="window"]')).toBeVisible();
 	const path = (await rawRow(page, 'window'))?.vault;
 	expect(path, 'saved into the vault first').toMatch(/^Library\/Images\//);
-	await page.evaluate(() => localStorage.setItem('lattice-media-storage', 'rows'));
+	await page.evaluate(() => localStorage.setItem('feybon-media-storage', 'rows'));
 	await page.reload();
 	// The move-back runs at the first idle moment after boot: wait for its result, not for a duration (#32).
 	await expect.poll(async () => (await rawRow(page, 'window'))?.vault ?? 'moved back', { timeout: 30_000 }).toBe('moved back');

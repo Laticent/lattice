@@ -17,7 +17,7 @@ staying inside), and slides shift when the spectrum band is present or absent. B
 ## 1. How it works today
 
 - `docs/src/lib/calco/reader.ts` (about 2.6K lines) reads each slide's DOM. It has two structural
-  selectors (`.lat-pagination`, `header`/`footer`) and no per-layout code. A paint it cannot express
+  selectors (`.fey-pagination`, `header`/`footer`) and no per-layout code. A paint it cannot express
   is refused and becomes a picture, so a new layout degrades safely.
 - `capture.ts` takes one background screenshot per distinct look (cached by `splitKey`) and one
   foreground shot per slide, then crops the leftover content into sprite pictures.

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · mermaid in a quote"
+header: "Feybon · mermaid in a quote"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

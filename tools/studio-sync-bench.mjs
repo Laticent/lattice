@@ -58,7 +58,7 @@ await page.addInitScript(() => {
       const rail = document.querySelector('nav[aria-label="Slide navigator"] [aria-current="true"]');
       const fr = document.querySelector('[aria-label="Live deck preview"] iframe.live');
       let pv = '';
-      try { const s = fr?.contentDocument?.querySelector('section[data-lattice-slide]'); pv = s ? (s.getAttribute('data-lattice-slide') + '|' + (s.textContent || '').slice(0, 80)) : ''; } catch {}
+      try { const s = fr?.contentDocument?.querySelector('section[data-feybon-slide]'); pv = s ? (s.getAttribute('data-feybon-slide') + '|' + (s.textContent || '').slice(0, 80)) : ''; } catch {}
       window.__f.push({ t: now(), rail: rail?.textContent?.match(/^\d+/)?.[0] || '', pv });
     }
     requestAnimationFrame(tick);

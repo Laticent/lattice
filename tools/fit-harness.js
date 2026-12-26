@@ -152,8 +152,8 @@ function sectionCounts(engine, keep, slides, size) {
 
 function run(cmd, args) {
   return new Promise((resolve) => {
-    // LATTICE_CSS_TRIM=off: every arm is scored in the browser, so the CLI's arms render the full sheet as the others do.
-    const p = spawn(cmd, args, { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+    // FEYBON_CSS_TRIM=off: every arm is scored in the browser, so the CLI's arms render the full sheet as the others do.
+    const p = spawn(cmd, args, { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
     let err = '';
     p.stderr.on('data', (d) => { err += d; });
     p.on('close', (code) => resolve({ code, err }));
@@ -193,10 +193,10 @@ async function main() {
         temps.push(deck);
       }
       const key = `${id}@${size}@${venue}`;
-      jobs.push({ key, args: ['lattice.js', deck, path.join(OUT, 'html', `${key}-A.html`)] });
+      jobs.push({ key, args: ['feybon.js', deck, path.join(OUT, 'html', `${key}-A.html`)] });
       jobs.push({ key, args: ['tools/lib/fit-harness/render-whole.js', deck, path.join(OUT, 'html', `${key}-W.html`)] });
       if (size !== 'hd') for (const k of PACKS) jobs.push({ key, args: ['tools/lib/fit-harness/render-packed.js', String(k), deck, path.join(OUT, 'html', `${key}-P${k}.html`)] });
-      for (const fp of FIT_PACKS) jobs.push({ key, args: ['lattice.js', deck, path.join(OUT, 'html', `${key}-M${fp}.html`), '--fit-pack', fp] });
+      for (const fp of FIT_PACKS) jobs.push({ key, args: ['feybon.js', deck, path.join(OUT, 'html', `${key}-M${fp}.html`), '--fit-pack', fp] });
     }
   }
   const problems = [];
@@ -279,7 +279,7 @@ async function main() {
       const pa = await open(file);
       const info = await pa.evaluate(() => ({
         check: window.__fit.census(),
-        pages: window.__fit.sections().map((s) => ({ run: Number(s.dataset.splitRun || s.dataset.latticeSlide), ...window.__fit.page(s) })),
+        pages: window.__fit.sections().map((s) => ({ run: Number(s.dataset.splitRun || s.dataset.feybonSlide), ...window.__fit.page(s) })),
       }));
       await pa.close();
       if (!info.check.ok) { problems.push(`rejected ${key} (${label}): deckSlideSections ${info.check.deck} of ${info.check.all} — broken markup`); return null; }

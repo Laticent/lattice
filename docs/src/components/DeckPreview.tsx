@@ -23,7 +23,7 @@ import type { SparkFitReport } from '@/lib/spark-fit';
 import { applyStepAt, stepEnter, stepsOfSection } from '../../../lib/core/step-state.mjs';
 
 /** The tab's mark that the preview's Reload button reloaded it (DeckPreview `reloaded`). Per tab, so sessionStorage. */
-const RELOADED_KEY = 'lattice-preview-engine-reloaded';
+const RELOADED_KEY = 'feybon-preview-engine-reloaded';
 // How long a render on a loader host may go unsettled before the preview shows its failure card with Retry (owner,
 // 2026-11-28, D4). The card clears itself if that render settles later.
 const HUNG_RENDER_MS = 30000;
@@ -130,7 +130,7 @@ export type DeckPreviewProps = {
 	 * Unmarked instances render identically and simply do not publish.
 	 */
 	focused?: boolean;
-	/** Whether the sample holds a fence a runtime draws (the plugin registry's drawn fences, lib/plugins/drawn-probe.mjs): the frame then stamps `data-lattice-diagrams` and preloads the library. */
+	/** Whether the sample holds a fence a runtime draws (the plugin registry's drawn fences, lib/plugins/drawn-probe.mjs): the frame then stamps `data-feybon-diagrams` and preloads the library. */
 	drawn: boolean;
 	/** Force a specific palette instead of the global `<html data-palette>`. */
 	paletteOverride?: string;
@@ -266,7 +266,7 @@ export type DeckPreviewProps = {
 	/**
 	 * This preview is WATCHED, not read: a tile in a grid of its peers, Present's delivered slide or
 	 * its next-slide tile. Nobody acts on what is inside it. Folded into the renderer's options so the
-	 * frame is stamped `<html data-lattice-chromeless>`, and the runtime draws no reader chrome into it
+	 * frame is stamped `<html data-feybon-chromeless>`, and the runtime draws no reader chrome into it
 	 * (a code block's copy buttons, lib/core/code-copy.mjs). Unlike `specimen` it keeps the overflow
 	 * watcher. Set for every tile the Studio's preview pool renders and for Present's two frames.
 	 */
@@ -288,13 +288,13 @@ export type PreviewLead = { inputs: { sample: string; slideMarkdown: string; dra
 
 /**
  * THE PREVIEW TRACE: what the live preview's scheduler decided, one line per step, written only while a test has
- * set `window.__latticePreviewTrace` to an array (draw-frame-preview.spec.ts). Otherwise it is one property read.
+ * set `window.__feybonPreviewTrace` to an array (draw-frame-preview.spec.ts). Otherwise it is one property read.
  * It exists for one lost edit nobody could reproduce: the deck committed, and no render reached the renderer
  * (nightly 47657741151; `git log -S previewTrace` finds the PR that lists the forcing tried). Only the Studio's live preview (`liveLayout`) writes it.
  */
 function previewTrace(e: string) {
-	const w = window as unknown as { __latticePreviewTrace?: string[] };
-	if (w.__latticePreviewTrace) w.__latticePreviewTrace.push(`${Math.round(performance.now())} ${e}`);
+	const w = window as unknown as { __feybonPreviewTrace?: string[] };
+	if (w.__feybonPreviewTrace) w.__feybonPreviewTrace.push(`${Math.round(performance.now())} ${e}`);
 }
 
 /**
@@ -359,7 +359,7 @@ export function DeckPreview({
 	// its skeleton spinning (honest, by the skeleton contract), unless its render has not SETTLED after 30 s
 	// (`stalled` below, owner 2026-11-28); a non-loader host (landing /
 	// showcase / specimen — a KNOWN static sample with no meaningful load gap) had NO failure
-	// surface: a render that errors, or a pathological srcdoc whose `.lattice` never paints, left
+	// surface: a render that errors, or a pathological srcdoc whose `.feybon` never paints, left
 	// the iframe parked at opacity:0 forever — an indefinitely blank box with no signal. Two honest
 	// triggers set this (below): (1) the render resolves `ok:false` (an engine/theme error) —
 	// deterministic; and (2) a generous ceiling elapses with the frame still unrevealed — the
@@ -458,7 +458,7 @@ export function DeckPreview({
 	const engineRef = React.useRef<SingleSlideRenderer | null>(null);
 	// The FIRST render's arguments, held so a StrictMode remount can rebuild the renderer from
 	// inside an effect (see `runRenderRef`) without reading a later render's `options`.
-	// `scaleImages`: this host re-renders on `lattice:preview-images-ready` (the effect below), so it
+	// `scaleImages`: this host re-renders on `feybon:preview-images-ready` (the effect below), so it
 	// may show preview-sized photo copies (./lib/preview-image-scale.ts).
 	const makeEngineRef = React.useRef(() => createSingleSlideRenderer({ ...options, scaleImages: true, ...(specimen ? { specimen: true } : {}), ...(chromeless ? { chromeless: true } : {}), ...(liveLayout ? { liveLayout: true } : {}) }));
 	if (engineRef.current === null) engineRef.current = makeEngineRef.current();
@@ -498,7 +498,7 @@ export function DeckPreview({
 		const report = () => {
 			let clipped = false;
 			try {
-				clipped = !!w.doc?.querySelector('section[data-lattice-slide].overflow');
+				clipped = !!w.doc?.querySelector('section[data-feybon-slide].overflow');
 			} catch {
 				clipped = false;
 			}
@@ -517,7 +517,7 @@ export function DeckPreview({
 						onSparkFitRef.current?.(fit);
 					}
 				};
-				if (!doc.querySelector('.lat-spark')) emit([]);
+				if (!doc.querySelector('.fey-spark')) emit([]);
 				else
 					import('@/lib/spark-fit')
 						.then((m) => emit(m.measureSparkFit(doc)))
@@ -644,7 +644,7 @@ export function DeckPreview({
 
 	// #1164 — never-paint CEILING (non-loader hosts only). Deterministic `ok:false` (below) catches
 	// a render that errors; this catches the "render resolved ok but the frame's runtime silently
-	// never painted `.lattice`" case. Carefully gated to avoid a false "couldn't render" on a merely
+	// never painted `.feybon`" case. Carefully gated to avoid a false "couldn't render" on a merely
 	// slow or deferred host: it runs ONLY for an ACTIVE non-loader host, uses a generous budget, and
 	// is reveal-verifying — if `iframe.live` DID reveal (opacity !== '0') we never fail. `sample` is
 	// an intentional re-arm trigger: a content change starts a fresh render, so the clock restarts.
@@ -703,7 +703,7 @@ export function DeckPreview({
 
 	// #1164 a11y — while the failure card owns the surface, hide the PARKED opacity:0 `iframe.live`
 	// from the accessibility tree. Opacity doesn't remove an element from that tree, so without this a
-	// screen reader could still reach the hidden "Live-rendered Lattice slide" frame behind the card;
+	// screen reader could still reach the hidden "Live-rendered Feybon slide" frame behind the card;
 	// aria-hidden makes the message + Retry the only accessible surface. Cleared when the failure does.
 	React.useEffect(() => {
 		const fr = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
@@ -808,16 +808,16 @@ export function DeckPreview({
 	}, []);
 	// The frame shows a render: the `onPaint` signal. Skipped while a write's old document is still in the frame; that
 	// render's `load` (bound in bindFrame) fires it once the new document is in.
-	// Also skipped while the engine says a full write's document is still loading (`__latticePendingLoad`): the frame can hold
+	// Also skipped while the engine says a full write's document is still loading (`__feybonPendingLoad`): the frame can hold
 	// an EARLIER write's document by then, which document identity alone cannot tell apart (checker on #3507). Nothing is
 	// reported before a render has landed, since there is no source to name.
 	const firePaint = React.useCallback(() => {
-		const host = stageRef.current as (HTMLElement & { __latticePendingLoad?: boolean }) | null;
+		const host = stageRef.current as (HTMLElement & { __feybonPendingLoad?: boolean }) | null;
 		const doc = host?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument;
-		if (!doc || doc === staleDocRef.current || host?.__latticePendingLoad || !landedSourceRef.current) return;
+		if (!doc || doc === staleDocRef.current || host?.__feybonPendingLoad || !landedSourceRef.current) return;
 		onPaintRef.current?.(landedSourceRef.current);
 	}, []);
-	// The `load` listener reports a tick later, so the engine's own onload has cleared `__latticePendingLoad` first.
+	// The `load` listener reports a tick later, so the engine's own onload has cleared `__feybonPendingLoad` first.
 	const firePaintAfterLoad = React.useCallback(() => {
 		window.setTimeout(firePaint, 0);
 	}, [firePaint]);
@@ -869,8 +869,8 @@ export function DeckPreview({
 	};
 	const renderOnce = async (clock: number) => {
 		if (liveLayout) previewTrace(`renderOnce ${clock}`);
-		const host = stageRef.current as (HTMLElement & { __latticeCoalesce?: number }) | null;
-		if (host) host.__latticeCoalesce = coalesceRef.current || 1;
+		const host = stageRef.current as (HTMLElement & { __feybonCoalesce?: number }) | null;
+		if (host) host.__feybonCoalesce = coalesceRef.current || 1;
 		coalesceRef.current = 0;
 		// StrictMode (the dev server) runs the unmount cleanup, which disposes and NULLS the
 		// renderer, then re-runs the effects on the same refs — with no render body in between to
@@ -1168,15 +1168,15 @@ export function DeckPreview({
 		return () => obs.disconnect();
 	}, []);
 
-	// The HOST's plugin defaults changed with no edit (`LatticePlayground.setPluginDefaults`): the same
+	// The HOST's plugin defaults changed with no edit (`FeybonPlayground.setPluginDefaults`): the same
 	// source now renders differently, and every render-cache key already moves with the defaults, so a
 	// scheduled render is a real one. Without this the Studio kept a drawn diagram after its plugin went
 	// off (#2759). The event's NAME, not an import of `@/lib/plugin-admission`, which statically imports
 	// the lint bundle and would make it eager here (PlaygroundApp.tsx does the same).
 	React.useEffect(() => {
 		const rerender = () => schedulerRef.current?.schedule();
-		window.addEventListener('lattice:plugin-defaults', rerender);
-		return () => window.removeEventListener('lattice:plugin-defaults', rerender);
+		window.addEventListener('feybon:plugin-defaults', rerender);
+		return () => window.removeEventListener('feybon:plugin-defaults', rerender);
 	}, []);
 
 	// A preview-sized copy of a photo this host is showing the Underpainting for has landed
@@ -1185,8 +1185,8 @@ export function DeckPreview({
 		const host = stageRef.current;
 		if (!host) return;
 		const onReady = () => schedulerRef.current?.schedule();
-		host.addEventListener('lattice:preview-images-ready', onReady);
-		return () => host.removeEventListener('lattice:preview-images-ready', onReady);
+		host.addEventListener('feybon:preview-images-ready', onReady);
+		return () => host.removeEventListener('feybon:preview-images-ready', onReady);
 	}, []);
 
 	// The pause after an edit measured a `fit: pack` slide (single-slide-render.ts, §17 of
@@ -1195,8 +1195,8 @@ export function DeckPreview({
 		const host = stageRef.current;
 		if (!host) return;
 		const onSettled = () => schedulerRef.current?.schedule();
-		host.addEventListener('lattice:measured-split-ready', onSettled);
-		return () => host.removeEventListener('lattice:measured-split-ready', onSettled);
+		host.addEventListener('feybon:measured-split-ready', onSettled);
+		return () => host.removeEventListener('feybon:measured-split-ready', onSettled);
 	}, []);
 
 	// Render ONLY on the rising edge of `active` (e.g. switching back to a tab).

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { extractCriticalCss } from './critical-css.mjs';
 
-const SLIDE = '<div class="lattice"><section class="title"><h1>Hi</h1><p>body</p></section></div>';
+const SLIDE = '<div class="feybon"><section class="title"><h1>Hi</h1><p>body</p></section></div>';
 
 describe('extractCriticalCss', () => {
 	it('keeps rules whose selectors match the slide', () => {

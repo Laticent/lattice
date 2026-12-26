@@ -198,14 +198,14 @@ describe('team-profile — the shapes an author actually writes', () => {
 describe('team-profile — a drawn avatar is the portrait', () => {
   // What the avatars plugin's kernel emits for `!{Ada Okafor}` (lib/plugins/avatars/avatars.inline.js),
   // trimmed to the attributes the transform reads and rewrites.
-  const AVATAR = '<span class="lat-avatar" data-size="md" data-c="c3" role="img" aria-label="Ada Okafor" data-src="!{Ada Okafor}">'
-    + '<svg class="lat-avatar-svg" viewBox="14 14 72 72" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="10" fill="#E2AF88"/></svg></span>';
+  const AVATAR = '<span class="fey-avatar" data-size="md" data-c="c3" role="img" aria-label="Ada Okafor" data-src="!{Ada Okafor}">'
+    + '<svg class="fey-avatar-svg" viewBox="14 14 72 72" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="10" fill="#E2AF88"/></svg></span>';
 
   test('the avatar becomes the figure, hidden because the name is beside it', () => {
     const out = t.applyToRenderedHtml(wrap('team-profile', person(
       `Ada Okafor<ul><li>${AVATAR}</li><li><code>Executive Sponsor</code></li></ul>`)));
-    assert.match(out, /<span class="person-figure person-figure--avatar"><span class="lat-avatar"/);
-    assert.match(out, /aria-hidden="true"><svg class="lat-avatar-svg"/);
+    assert.match(out, /<span class="person-figure person-figure--avatar"><span class="fey-avatar"/);
+    assert.match(out, /aria-hidden="true"><svg class="fey-avatar-svg"/);
     // Its image role and name are gone: a reader would otherwise say "Ada Okafor" twice.
     assert.doesNotMatch(out, /role="img"/);
     assert.doesNotMatch(out, /aria-label=/);

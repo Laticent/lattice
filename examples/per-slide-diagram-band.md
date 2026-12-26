@@ -2,7 +2,7 @@
 marp: true
 palette: onyx
 pagination: true
-header: "Lattice · per-slide diagram band"
+header: "Feybon · per-slide diagram band"
 footer: "Feature deck"
 ---
 
@@ -93,7 +93,7 @@ Marp's `_class` is a single-slide directive. The export used to take the last on
 | preview scope | `document.querySelector('section')` | the section being rendered |
 | preview config | once per document | once per band |
 | PDF-path band | last `_class:` before the fence | the fence's own slide |
-| reconciliation marker | `data-lattice-slide-bake` | deleted |
+| reconciliation marker | `data-feybon-slide-bake` | deleted |
 
 `getComputedStyle(section)` already returns what that slide's cascade produced. CSS inheritance answers the question offline resolution has to compute, which is why this is a parameter and not a rewrite.
 

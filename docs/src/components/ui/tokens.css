@@ -23,8 +23,8 @@
 @custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));
 
 /* ── Bridge helpers (computed / palette-blind values) ───────────────────────
- * These live OUTSIDE the Lattice token namespace on purpose: we never redefine
- * a Lattice token name (that would clobber the brand color or self-reference). */
+ * These live OUTSIDE the Feybon token namespace on purpose: we never redefine
+ * a Feybon token name (that would clobber the brand color or self-reference). */
 :root {
 	/* shadcn's `--accent` is a HOVER/ACTIVE surface (Command rows, ghost
 	 * buttons, Select items) — NOT the brand. Compute a surface guaranteed
@@ -62,11 +62,11 @@
 	--vv-top: 0px;
 }
 
-/* ── The map: shadcn semantic color tokens → Lattice palette tokens ──────────
+/* ── The map: shadcn semantic color tokens → Feybon palette tokens ──────────
  * `inline` keeps each utility pointing at the live var(), so a palette/mode
- * switch on <html> re-resolves the Lattice token → re-themes the component.
+ * switch on <html> re-resolves the Feybon token → re-themes the component.
  * Collisions handled deliberately: shadcn `--accent` → computed hover surface
- * (brand goes to `--primary`); shadcn `--border` ≡ Lattice `--border` → direct. */
+ * (brand goes to `--primary`); shadcn `--border` ≡ Feybon `--border` → direct. */
 @theme inline {
 	--color-background: var(--bg);
 	--color-foreground: var(--text-body);
@@ -138,7 +138,7 @@
 	--text-xs--line-height: var(--ctl-line-height-xs);
 	--font-weight-medium: var(--ctl-font-weight);
 
-	/* The body face, as the engine declares it (generated into lattice-tokens.generated.css). No
+	/* The body face, as the engine declares it (generated into feybon-tokens.generated.css). No
 	 * `--font-mono` here: that IS the generated token's name, and the unlayered generated `:root`
 	 * already beats Tailwind's theme-layer default, so `font-mono` resolves to the engine stack. */
 	--font-sans: var(--font-body);

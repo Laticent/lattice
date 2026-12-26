@@ -7,8 +7,8 @@
  *
  * What holds it, measured while writing this (#3644, the decoding slice): the export never reads the page's decoded
  * picture. The PNG and the composed PDF are painted by the camera from bytes Node reads itself (lib/export/cli-camera.js
- * `__latticeCameraRead`), and Chrome's printer decodes a picture synchronously. Removing the CLI's `img.decode()` wait
- * (lattice.js `settleDeferredMedia`), then also navigating on `domcontentloaded` instead of `load`, then also marking
+ * `__feybonCameraRead`), and Chrome's printer decodes a picture synchronously. Removing the CLI's `img.decode()` wait
+ * (feybon.js `settleDeferredMedia`), then also navigating on `domcontentloaded` instead of `load`, then also marking
  * every picture `loading="lazy"` or `decoding="async"`, left every page here correct. So this test pins the outcome,
  * not one wait: whatever changes underneath, a photo that is not drawn fails it.
  *
@@ -26,7 +26,7 @@ const { spawnSync } = require('child_process');
 const { PNG } = require('pngjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 // Distinct, saturated tints: a slide's paper (cream in Cuoio light) is far from all three.
 const TINTS = [
   [220, 40, 40],
@@ -37,7 +37,7 @@ const TINTS = [
 // photo reads the paper, 100+ away on at least one channel.
 const TOLERANCE = 30;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-cold-photos-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-cold-photos-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 /** A 3200 x 2000 PNG of seeded noise over a tint: big enough that decoding it takes real time, and not compressible. */

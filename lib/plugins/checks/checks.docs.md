@@ -26,7 +26,7 @@ says "yes", pricing says "included", obligation-matrix says "applies"), never a 
 `engineering/decisions/2026-10-18-checks.md` (the name, the owner, containment) and
 `engineering/decisions/2026-09-24-six-state-marks.md` (one meaning per marker).
 
-This is an **embedded plugin**: part of how Lattice draws a slide, so it loads on every render and has no off switch.
+This is an **embedded plugin**: part of how Feybon draws a slide, so it loads on every render and has no off switch.
 It owns the vocabulary (the registry, `shared/registry.js`), the drawing (`checks.styles.css`, from the `--mark-*`
 mask tokens), the grammar, the words and narration, autocomplete and lint. No layout re-implements any of it.
 

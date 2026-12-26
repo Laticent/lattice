@@ -80,7 +80,7 @@ const sigOf = (toks) => toks.filter(KEEP).map((t) => `${t.type}${t.map ? t.map.j
 for (const x of files) if (sigOf(mdBase.parse(x.s, {})) !== sigOf(md3.parse(x.s, {}))) bad3++;
 const c = best(() => { for (const x of files) md3.parse(x.s, {}); });
 console.log(`+ lean tokens, no content strings:            ${(MB / c).toFixed(1)} MB/s  (${(a / c).toFixed(2)}x)  parity ${files.length - bad3}/${files.length}`);
-// marked is not a Lattice dependency: `npm install --no-save marked` to add this line.
+// marked is not a Feybon dependency: `npm install --no-save marked` to add this line.
 const marked = (await import('marked').catch(() => null))?.marked;
 if (marked) {
   const d = best(() => { for (const x of files) marked.lexer(x.s); });

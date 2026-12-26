@@ -14,14 +14,14 @@ const os = require('os');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-player-canvas-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-player-canvas-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const deck = path.join(tmp, 'four-k.md');
 fs.writeFileSync(deck, '---\nsize: 4k\npalette: indaco\n---\n\n# Four K\n\nOne slide.\n');
 
 function render(out, extra = ['--quiet']) {
-  const r = spawnSync(process.execPath, ['lattice.js', deck, out, ...extra], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, ['feybon.js', deck, out, ...extra], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout;
 }

@@ -19,7 +19,7 @@ import { listStudioThemes, saveStudioTheme } from './theme-library';
 import { packWorkspace, restoreWorkspace } from './workspace-backup';
 
 const T0 = 1_750_000_000_000;
-const theme = (name: string, extra = '') => `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: #2f6feb; }\n${extra}`;
+const theme = (name: string, extra = '') => `/* @theme ${name} */\n@import 'feybon';\n:root { --accent: #2f6feb; }\n${extra}`;
 
 beforeAll(installNodeEngine);
 

@@ -75,7 +75,7 @@ nothing.
   (`test/integration/invariants/palette-sweep.suite.js`). Run one leg locally with
   `SHARD=2/5 npm run test:integration:shard`; unset, it runs every file. A new test gets
   the median weight until the weights are re-blessed: time each file alone **with the
-  render cache off**, as CI runs it (`CI=true LATTICE_TEST_NO_CACHE=1 node --test <file>`;
+  render cache off**, as CI runs it (`CI=true FEYBON_TEST_NO_CACHE=1 node --test <file>`;
   `code-package-door` test 7 fails that way in a sandbox whose browser gets the OS
   sandbox, and its time still counts), write `file<TAB>seconds` lines, then `node tools/shard-tests.js --weights
   test/integration/shard-weights.json --bless TIMES.tsv`. Re-bless when the legs drift
@@ -95,7 +95,7 @@ nothing.
   or that test changes (the `player` filter; the merge queue reads its own diff), beside
   `integration`, and blocks. ~3.5 min: WebKit and its libraries install in ~50 s. Uses
   the docs workspace's pinned `@playwright/test`, so there is no second Playwright. Run
-  it locally with `LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright node --test
+  it locally with `FEYBON_PLAYWRIGHT=$PWD/docs/node_modules/playwright node --test
   test/integration/export/player-no-js.test.js` after `npx playwright install --with-deps
   webkit` in `docs/`.
 - **`studio-journeys`** — merge queue only, and it blocks (owner, studio-watch plan, 2026-12-14). Runs every
@@ -109,7 +109,7 @@ nothing.
   `npm run build:e2e`.
 - **`desktop-build`** — advisory, pull requests only, on the `desktop` filter (`desktop/**`, `ci.yml`, the
   `apt-cached` action). Installs WebKitGTK 4.1 from the apt cache, then runs `cargo test --locked` in
-  `desktop/src-tauri`: a Linux debug build of Lattice Studio Desktop and its Rust tests (owner, 2026-12-18).
+  `desktop/src-tauri`: a Linux debug build of Feybon Studio Desktop and its Rust tests (owner, 2026-12-18).
   No cargo cache: `target/` is 4.2 GB and a cold build takes about 2 min. Not in `ci`'s needs, so it blocks
   nothing. `desktop-build-native` runs the same `cargo test --locked` on `macos-26` and `windows-2025`, on the
   `desktop_native` filter (`desktop/**` only, so a `ci.yml` change spends no macOS slot); also advisory
@@ -241,7 +241,7 @@ a lock cannot be deleted out from under whoever replaced it. The file's contents
 are now purely informational — who to name in a refusal, who to signal on
 `--force`. Every correctness decision belongs to the kernel.
 
-Two practical notes. The lock lives under `.git/lattice-waits/`, **not**
+Two practical notes. The lock lives under `.git/feybon-waits/`, **not**
 `.scratch/` — that directory is documented as throwaway, and a `rm -rf .scratch`
 or `git clean -fdx` during a live wait would let a second waiter create a fresh
 inode and take the lock while the first still runs. Logs stay in `.scratch`,

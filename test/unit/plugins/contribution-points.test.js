@@ -184,11 +184,11 @@ describe('services and plugin data at run time', () => {
     pluginData('fake');
     assert.equal(loads, 1, 'loaded once');
     assert.equal(pluginData('absent'), null);
-    globalThis.__latticePluginData = { absent: { late: true } };
+    globalThis.__feybonPluginData = { absent: { late: true } };
     try {
       assert.deepEqual(pluginData('absent'), { late: true }, 'a miss is not cached, so data that arrives later is found');
     } finally {
-      delete globalThis.__latticePluginData;
+      delete globalThis.__feybonPluginData;
       delete require.cache[id];
     }
   });

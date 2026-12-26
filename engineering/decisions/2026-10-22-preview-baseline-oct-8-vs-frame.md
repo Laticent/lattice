@@ -39,7 +39,7 @@ Run-to-run noise on this machine is about ±15 ms; read the frame counts first.
 | `nav`, first diagram: source / blank frames | 10 / 10 | 10 / 10 | 11 / 14 |
 | `nav`, first diagram: time to diagram | 275 ms | 683 ms | 275 ms |
 | `nav`, revisit (cached) | 8 ms | 7 ms | 8 ms |
-| `mount`: reload to `.lattice` in the DOM | 820 ms | 995 ms | 940 ms |
+| `mount`: reload to `.feybon` in the DOM | 820 ms | 995 ms | 940 ms |
 | `mount`: reload to preview revealed | 1292 ms | 1109 ms | 1106 ms |
 | wrong ink, layout shift, every arm | 0 | 0 | 0 |
 
@@ -60,7 +60,7 @@ were not wrong). The rail arms (`nav`, `type`) are the Studio's.
 | `edit`, warm: diagram repaints in | 211 ms | 215 ms | 201 ms |
 | `edit-burst`, warm: blank / held frames | 0 / 71 | **59** / 0 | 0 / 64 |
 | `edit-burst`, warm: diagram repaints in | 1180 ms | 1095 ms | 1091 ms |
-| `mount`: reload to `.lattice` in the DOM | 977 ms | 1004 ms | |
+| `mount`: reload to `.feybon` in the DOM | 977 ms | 1004 ms | |
 | `mount`: reload to preview revealed | 1087 ms | 1105 ms | |
 | Mermaid fetched into the page, any run | 0 of 5 | 0 of 5 | |
 | wrong ink, layout shift | 0 | 0 | 0 |
@@ -72,7 +72,7 @@ same diagram scope key, and that key reads the section's class list. The Playgro
 `db-active` (`reading-page.ts`), and the replacement section did not carry it, so the keys differed and the hold was
 refused. `patchSections` (`docs/src/playground/deck-render.js`) now copies `db-active` onto the replacement. The alternative,
 adding `db-active` to `RUNTIME_MARKER_CLASSES` in `lib/core/diagram-scope.js`, would fix every host but changes the bytes of
-`lattice-runtime-min.js`, which exports embed, so it needs the owner's export sign-off; it is the more general fix and is
+`feybon-runtime-min.js`, which exports embed, so it needs the owner's export sign-off; it is the more general fix and is
 worth considering. `playground-draw-frame.spec.ts` (Chromium, Firefox, WebKit) pins the matching rows and the hold.
 
 ## What the numbers say

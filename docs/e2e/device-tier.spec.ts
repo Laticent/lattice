@@ -12,8 +12,8 @@ test.use({ storageState: storagePin({ tier: false, deck: false }) });
 // HARD RULE #32: which tier THIS machine gets is the runner's business (CI draws in software), so an unpinned run
 // asserts only the shape of what was saved. Every wait is on a signal: the attribute, or the probe's saved score.
 
-const TIER_KEY = 'lattice-device-tier';
-const CPU_KEY = 'lattice-device-cpu';
+const TIER_KEY = 'feybon-device-tier';
+const CPU_KEY = 'feybon-device-cpu';
 const TIERS = /^(full|lite|unsupported)$/;
 
 const tierAttr = (page: Page) => page.evaluate(() => document.documentElement.getAttribute('data-device-tier'));

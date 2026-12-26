@@ -1,7 +1,7 @@
 /**
  * Integration: placing a slide's picture callouts again lands every label where the first pass put it.
  *
- * The exported page re-places on `resize` (lattice.js `pictureCalloutsScript`), and so do the Studio and the
+ * The exported page re-places on `resize` (feybon.js `pictureCalloutsScript`), and so do the Studio and the
  * presenter. A pass that measured a label while the last pass's inline width was still set grew each chip by its own
  * padding, 20px a pass, and moved leader labels (the checker's finding on the first build). This renders the demo deck
  * to HTML, lets the page place, then places twice more and compares every label's box.
@@ -22,7 +22,7 @@ const { PICTURE_CALLOUTS_FLUSHES_SRC } = require('../../helpers/picture-callouts
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = path.join(ROOT, 'examples', 'image-callouts.md');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-picture-callouts-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-picture-callouts-'));
 const OUT = path.join(tmp, 'deck.html');
 let browser;
 let page;
@@ -36,10 +36,10 @@ const boxes = () =>
       labels: [...ol.querySelectorAll('li.picture-callout')].map((li) => [li.style.left, li.style.top, li.style.width, li.getAttribute('data-drawn'), li.getAttribute('data-align')].join(' ')),
     })),
   );
-const placeAgain = () => page.evaluate(() => globalThis.__latticePictureCallouts.placeAll(document));
+const placeAgain = () => page.evaluate(() => globalThis.__feybonPictureCallouts.placeAll(document));
 
 before(async () => {
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), DECK, OUT, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), DECK, OUT, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   browser = await puppeteer.launch({ headless: 'new', executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   page = await browser.newPage();
@@ -110,25 +110,25 @@ test('a resize the reader makes places from an animation frame; one the page dis
   const first = await boxes();
   // Record, for each pass, whether it ran inside a `resize` dispatch (window.event is that event) or from a frame.
   await page.evaluate(() => {
-    const P = globalThis.__latticePictureCallouts;
+    const P = globalThis.__feybonPictureCallouts;
     P.__orig = P.placeAll;
     P.__runs = [];
     P.placeAll = function (...a) { P.__runs.push(window.event ? `in ${window.event.type}` : 'in a frame'); return P.__orig.apply(this, a); };
   });
-  const runs = () => page.evaluate(() => globalThis.__latticePictureCallouts.__runs.splice(0));
-  // A synthetic event is not trusted: the PDF capture's dispatch (lattice.js equalizeCardTagsInPage) is placed before it returns.
-  const sync = await page.evaluate(() => { dispatchEvent(new Event('resize')); return globalThis.__latticePictureCallouts.__runs.length; });
+  const runs = () => page.evaluate(() => globalThis.__feybonPictureCallouts.__runs.splice(0));
+  // A synthetic event is not trusted: the PDF capture's dispatch (feybon.js equalizeCardTagsInPage) is placed before it returns.
+  const sync = await page.evaluate(() => { dispatchEvent(new Event('resize')); return globalThis.__feybonPictureCallouts.__runs.length; });
   assert.equal(sync, 1);
   assert.deepEqual(await runs(), ['in resize']);
   // FALSIFIABLE: the first build placed inside the reader's resize event; now it waits for the frame.
   const vp = page.viewport();
   await page.setViewport({ ...vp, width: vp.width - 40 });
-  await page.waitForFunction(() => globalThis.__latticePictureCallouts.__runs.length > 0);
+  await page.waitForFunction(() => globalThis.__feybonPictureCallouts.__runs.length > 0);
   await page.setViewport(vp);
-  await page.waitForFunction(() => globalThis.__latticePictureCallouts.__runs.length > 1);
+  await page.waitForFunction(() => globalThis.__feybonPictureCallouts.__runs.length > 1);
   await page.evaluate(() => new Promise((d) => requestAnimationFrame(() => requestAnimationFrame(d))));
   const native = await runs();
-  await page.evaluate(() => { const P = globalThis.__latticePictureCallouts; P.placeAll = P.__orig; });
+  await page.evaluate(() => { const P = globalThis.__feybonPictureCallouts; P.placeAll = P.__orig; });
   assert.ok(native.length >= 2 && native.every((r) => r === 'in a frame'), `passes: ${native.join(', ')}`);
   assert.deepEqual(await boxes(), first);
 });
@@ -136,7 +136,7 @@ test('a resize the reader makes places from an animation frame; one the page dis
 test('a pass over a panel with no box leaves its labels as the last pass set them', async () => {
   const first = await boxes();
   const kept = await page.evaluate(() => {
-    const panel = document.querySelector('ol.picture-callouts').closest('section').querySelector(':scope > .lattice-bg');
+    const panel = document.querySelector('ol.picture-callouts').closest('section').querySelector(':scope > .feybon-bg');
     panel.dataset.was = panel.getAttribute('style') || '';
     panel.style.setProperty('width', '0px', 'important');
     panel.style.setProperty('padding', '0px', 'important');
@@ -145,7 +145,7 @@ test('a pass over a panel with no box leaves its labels as the last pass set the
     // Attributes as a sorted set: a restored attribute comes back at the end of the element's list.
     const attrs = (el) => [el, ...el.children].map((n) => n.getAttributeNames().sort().map((a) => `${a}=${n.getAttribute(a)}`).join('|')).join('\n');
     const before = attrs(ol);
-    globalThis.__latticePictureCallouts.placeAll(document);
+    globalThis.__feybonPictureCallouts.placeAll(document);
     const after = attrs(ol);
     panel.setAttribute('style', panel.dataset.was);
     delete panel.dataset.was;
@@ -168,7 +168,7 @@ test('a list that throws is left as it was; every other list still places, and t
     sec.getBoundingClientRect = () => { throw new Error('probe'); };
     let thrown = null;
     try {
-      globalThis.__latticePictureCallouts.placeAll(document);
+      globalThis.__feybonPictureCallouts.placeAll(document);
     } catch (e) {
       thrown = e.message;
     }

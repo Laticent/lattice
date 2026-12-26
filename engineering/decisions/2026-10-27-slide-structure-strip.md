@@ -192,7 +192,7 @@ slide before the one ahead of it". The authored form of Hide is the `hide` direc
 ## 6. The seam: rendered slides and blocks of text
 
 Fuoco models it: a **unit** is one authored block, its **parts** the slides it renders as
-(`docs/src/lib/fuoco/README.md` §The model; Lattice's outliner is `docs/src/lib/deck-outline`).
+(`docs/src/lib/fuoco/README.md` §The model; Feybon's outliner is `docs/src/lib/deck-outline`).
 
 1. **Act on the slide you see.** Delete, move and duplicate act on one rendered slide. Inside a block, the op cuts at
    that slide's heading (the part offsets are in the index), and the result renders the same, because a heading that

@@ -56,7 +56,7 @@ says `cells: ["stage"]`.
 
 **"Medium" is overloaded and this is not the coupling rung.**
 `2026-06-16-form-manifest-medium-independent-contract.md` uses *Medium/Heavy* for how tightly the
-manifest drives the CSS; Lattice sits on the *light* rung and that is unchanged. The rendering
+manifest drives the CSS; Feybon sits on the *light* rung and that is unchanged. The rendering
 medium above is what a Frame renders INTO. That same ADR is what fixed this direction: 2D CSS as
 the first renderer, a spatial renderer as the thought experiment that shaped the manifest and was
 explicitly not scheduled — "Not building VR."
@@ -223,7 +223,7 @@ had been going missing on those decks as well. The lesson is narrow and worth ke
 the repo's tokenizer, so it must be right" is not evidence. The gates were all green for every
 one of those three. The fix was
 NOT the "first real slide" guard this section's first bullet implies: that guard anchors on
-`data-lattice-slide`, which the owned engine never writes at the stage `applyFormToHtml` runs —
+`data-feybon-slide`, which the owned engine never writes at the stage `applyFormToHtml` runs —
 the same trap `plugins.js`'s `applyDeckLogoToHtml` docblock records, where a function anchored on
 that attribute was silently dead code on the canonical path.
 
@@ -249,7 +249,7 @@ this record states, and a claim with a known exception should carry it.
 scanned for the literal string `<section`, so a `<section` quoted in an HTML comment or in
 `<style>` text opened a phantom section on all of them:
 
-- `lattice-emulator.js` split the engine's document with its own regex,
+- `feybon-emulator.js` split the engine's document with its own regex,
   `splitTopLevelSections`. The walk returned ZERO slides, and the export shipped a one-page
   PDF with exit code 0 and no warning. Measured on a three-slide deck with one quoting
   comment: 1 page before, 3 after.

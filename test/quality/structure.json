@@ -552,7 +552,7 @@
       "cohesion": 0.02
     },
     {
-      "part": "lattice.js",
+      "part": "feybon.js",
       "layer": 7,
       "files": 1,
       "lines": 6704,

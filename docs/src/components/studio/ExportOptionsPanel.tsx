@@ -4,7 +4,7 @@
 //   · COMMENTS (PDF only) — app-state review feedback that should enter a shared PDF only
 //     when the author says so (a board handout shouldn't silently carry private review
 //     notes; a reviewer handoff should). engineering/decisions/2026-07-04-comments-layer.md.
-//   · RE-OPENABLE — the deck's `.lattice` rides inside the file so the recipient can open
+//   · RE-OPENABLE — the deck's `.feybon` rides inside the file so the recipient can open
 //     and edit it in the Studio. It carries speaker notes and hidden slides, never
 //     comments. engineering/decisions/2026-10-05-reopenable-exports.md.
 //   · EDITABLE TEXT (PowerPoint, LibreOffice) — every paragraph a real text box instead of
@@ -267,15 +267,15 @@ export function ExportOptionsPanel({
 						<span className="flex items-start gap-2">
 							<FileArchive className="mt-0.5 size-4 shrink-0 text-[var(--accent)]" />
 							<span>
-								<span className="block text-[13px] font-semibold text-[var(--text-heading)]">Re-openable in Lattice</span>
+								<span className="block text-[13px] font-semibold text-[var(--text-heading)]">Re-openable in Feybon</span>
 								<span className="mt-0.5 block text-[11.5px] leading-snug text-muted-foreground">
 									{stripNotes
 										? 'Off while speaker notes are stripped: the re-openable copy is the deck itself, notes included.'
-										: `Anyone you send this ${label} to can import it in Lattice and edit the deck. It includes your speaker notes, hidden slides and the photos the deck uses, as stored in your Library (up to 32 MB of them); comments stay out.`}
+										: `Anyone you send this ${label} to can import it in Feybon and edit the deck. It includes your speaker notes, hidden slides and the photos the deck uses, as stored in your Library (up to 32 MB of them); comments stay out.`}
 								</span>
 							</span>
 						</span>
-						<Switch className="mt-0.5" aria-label="Re-openable in Lattice" checked={unlessHandout(handout, embedSource && !stripNotes)} disabled={held || stripNotes} onCheckedChange={setEmbedSource} />
+						<Switch className="mt-0.5" aria-label="Re-openable in Feybon" checked={unlessHandout(handout, embedSource && !stripNotes)} disabled={held || stripNotes} onCheckedChange={setEmbedSource} />
 					</div>
 				</div>
 				)}

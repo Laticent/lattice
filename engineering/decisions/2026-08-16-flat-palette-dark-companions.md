@@ -15,7 +15,7 @@ summary: ONE of at least three prerequisites for #1527 — it removes the flat-o
 `claude/cascade-theme-wins`, NOT in this tree (`git show
 origin/claude/cascade-theme-wins:engineering/decisions/2026-08-12-theme-wins-the-cascade.md`)
 — diagnosed a real defect:
-`lattice-emulator.js` composes `paletteCSS + layoutCSS`, so `base.tokens.css`'s
+`feybon-emulator.js` composes `paletteCSS + layoutCSS`, so `base.tokens.css`'s
 universal defaults override every value a palette curated — in the path that builds
 every committed PDF. The engine's own `composeCss` has always had it the other way
 round, so the two render paths disagreed about the cascade (HARD RULE #1).
@@ -176,7 +176,7 @@ differently, and conflating them was the biggest error the adversarial review ca
 | **export** (PDF/PPTX) | base | base's trio `#4ADE80`/`#F97316`/`#F87171` | a CVD COLLAPSE — ΔE 0.072 deutan · 0.092 protan · **0.019** tritan · **1.01:1** for an achromat — NOT fixed here; #1527 fixes it |
 
 Measured on `origin/main` through the engine's own `composeCss` in Chromium,
-`<article class="lattice"><section class="dark">`:
+`<article class="feybon"><section class="dark">`:
 
 ```
 a11y-achromatopsia dark  --pass rgb(77,77,77)  --warn rgb(110,110,110) --fail rgb(46,46,46)
@@ -193,7 +193,7 @@ PR fixes on the engine path is legibility: `--fail` on redline's band goes 1.25 
 
 Twenty-seven probe decks — every affected palette and its `-dark` wrapper, plus onyx and
 concrete as controls — each carrying `word-cloud spectrum` and `redline` on a normal
-slide and on a `_class: dark` slide. Rendered through `lattice-emulator.js` and measured
+slide and on a `_class: dark` slide. Rendered through `feybon-emulator.js` and measured
 with `tools/check-slide-contrast.js`'s own probe (HARD RULE #15 — it already resolves
 effective backgrounds through transparent ancestors and reads the `color(srgb …)`
 serialization Chromium emits for `color-mix()`), 1404 text runs per pass.
@@ -221,7 +221,7 @@ export composition finds 0 token values differing between `origin/main` and this
 
 **One qualification, found by review and not by that sweep: the export path is not
 100% inert.** The emulator's *mermaid* token parse is a second composition site and it
-already uses palette-wins order (`lattice-emulator.js:940`,
+already uses palette-wins order (`feybon-emulator.js:940`,
 `parsePaletteVars(layoutCSS + '\n' + paletteCSS)`). `errorBkgColor` maps to
 `{ var: 'fail' }` (`lib/core/mermaid-theme-map.js:236`), so on the four a11y palettes
 the baked mermaid **parse-error box** changes fill in dark mode — `#2e2e2e → #D9D9D9`,

@@ -8,12 +8,12 @@
 // lib/ the site bundles or an imported test helper. The shipped bundle sees every path at once:
 // if a second chunk names a key slot, a second reader exists.
 //
-// The names are read from openrouter-key.js itself (every 'lattice-db-…' literal in it), so a new
+// The names are read from openrouter-key.js itself (every 'feybon-db-…' literal in it), so a new
 // provider slot is covered without editing this file. That includes a literal in a comment there,
 // so a comment naming a retired slot fails the build loudly ("appears in 0 JS chunks").
 //
 // What it cannot catch: code that walks localStorage without naming a key (a backup loop), or
-// that builds a key name from parts at runtime (`lattice-db-${p}-key`). Those are review
+// that builds a key name from parts at runtime (`feybon-db-${p}-key`). Those are review
 // questions, not a grep.
 //
 // Runs post-`astro build` in the docs `build` script, beside check-studio-shell. Standalone:
@@ -40,12 +40,12 @@ function walk(dir, exts, out = []) {
 
 /** The storage names the key module owns, as string literals in its source. */
 export function keyNames(source) {
-	return [...new Set([...source.matchAll(/'(lattice-db-[a-z0-9-]+)'/g)].map((m) => m[1]))].sort();
+	return [...new Set([...source.matchAll(/'(feybon-db-[a-z0-9-]+)'/g)].map((m) => m[1]))].sort();
 }
 
 /**
  * Which files name which key slot. A name is matched as a whole quoted-or-bare token, so
- * `lattice-db-or-key` does not count a hit on `lattice-db-or-key-invalid`.
+ * `feybon-db-or-key` does not count a hit on `feybon-db-or-key-invalid`.
  * @returns {{ problems: string[], chunkByName: Record<string, string[]> }}
  */
 export function findProblems(names, jsFiles, htmlFiles, read = (f) => fs.readFileSync(f, 'utf8')) {
@@ -79,7 +79,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process
 	}
 	const names = keyNames(fs.readFileSync(KEY_MODULE, 'utf8'));
 	if (names.length === 0) {
-		console.error(`check-key-chunk: found no 'lattice-db-…' names in ${path.relative(ROOT, KEY_MODULE)}; the gate would check nothing.`);
+		console.error(`check-key-chunk: found no 'feybon-db-…' names in ${path.relative(ROOT, KEY_MODULE)}; the gate would check nothing.`);
 		process.exit(1);
 	}
 	const ASTRO = path.join(DIST, '_astro');

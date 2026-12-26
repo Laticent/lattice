@@ -43,7 +43,7 @@ gotchas.md → "Editing a manifest `sample` staled the bucket survey."
    pre-commit falls back to the full suite for every edit to that file).
 2. Add a unit test at `test/unit/<scope>/<name>.test.js`.
 3. If it's a renderer transform, it ships against `lib/engine`; add a
-   `lattice-runtime.js` sibling only if it's actually needed for the vscode
+   `feybon-runtime.js` sibling only if it's actually needed for the vscode
    preview, and document either way (per the two-renderer rule in
    `workflow.md`, opt-in since 2026-07-09).
 
@@ -98,8 +98,8 @@ fixed value list, a value from a typo (`unknown-<key>`). The Studio offers keys 
 and shows it on hover. The front-matter reference page prints it, and
 `tools/build-front-matter-schema.js` turns it into `dist/schemas/front-matter.schema.json`. So a
 new key is: the reader, the row (with `vocab:` naming the lint-vocab field its resolver fills, or
-`values:` when no resolver exports a list), and, if LFM should carry it, `spec: '4.2'` on the row
-(the settings registry, LFM 1.0 §4.2, is generated from it) and a shared case in `spec/conformance/lfm/`. A plugin's register needs no row: the plugin manifest's
+`values:` when no resolver exports a list), and, if FFM should carry it, `spec: '4.2'` on the row
+(the settings registry, FFM 1.0 §4.2, is generated from it) and a shared case in `spec/conformance/ffm/`. A plugin's register needs no row: the plugin manifest's
 `contributes.registers` is the row.
 
 `test/unit/conformance/static.test.js` runs the **deck-setting contract**

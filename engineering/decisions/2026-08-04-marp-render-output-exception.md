@@ -1,13 +1,13 @@
 ---
 status: shipped
-summary: DECIDED 2026-11-28 — the owner chose option A and extended the exception to Marp renders (LICENSE-EXCEPTIONS 1.2, #3598). Originally an ESCALATION — the licensing call is the owner's. Verified by rendering (marp-cli 4.5.0, which is what the `^4.3.1` range resolves to): `marp --html` inlines ~852 KB of engine CSS into the output file, while `marp --pdf` carries no engine source at all. So the output exception's reach matters on exactly one route. The gap is NOT where the on-deck note placed it — §Limits (a) excludes assets "distributed other than inside a rendered deck", and a `marp --html` file IS a rendered deck, so (a) does not bite; the exclusion comes from the Grant's "as embedded by Lattice itself", §Limits' opening "Lattice's own export pipeline", and §Limits (c), since Marpit REWRITES every selector on the way in. marp-cli did the embedding, so the literal text does not reach the very workflow the kit ships to enable. Scope is wider than the kit — the Export-to-Marp bundle's documented `npm run html` has the identical gap. Two options (extend the grant / narrow the reassurance), recommendation is to extend, and NOTICE.md was first narrowed to what was factually true WITHOUT touching the grant; it now states the 1.2 grant. Also logs a separate and more clear-cut finding, tracked as #1354 and deliberately not fixed here: the Export-to-Marp bundle ships mermaid (MIT), the KaTeX faces (MIT) and five OFL font families with no LICENSE, no NOTICE and no license texts at all — the exact defect the kit was fixed for in #1325.
+summary: DECIDED 2026-11-28 — the owner chose option A and extended the exception to Marp renders (LICENSE-EXCEPTIONS 1.2, #3598). Originally an ESCALATION — the licensing call is the owner's. Verified by rendering (marp-cli 4.5.0, which is what the `^4.3.1` range resolves to): `marp --html` inlines ~852 KB of engine CSS into the output file, while `marp --pdf` carries no engine source at all. So the output exception's reach matters on exactly one route. The gap is NOT where the on-deck note placed it — §Limits (a) excludes assets "distributed other than inside a rendered deck", and a `marp --html` file IS a rendered deck, so (a) does not bite; the exclusion comes from the Grant's "as embedded by Feybon itself", §Limits' opening "Feybon's own export pipeline", and §Limits (c), since Marpit REWRITES every selector on the way in. marp-cli did the embedding, so the literal text does not reach the very workflow the kit ships to enable. Scope is wider than the kit — the Export-to-Marp bundle's documented `npm run html` has the identical gap. Two options (extend the grant / narrow the reassurance), recommendation is to extend, and NOTICE.md was first narrowed to what was factually true WITHOUT touching the grant; it now states the 1.2 grant. Also logs a separate and more clear-cut finding, tracked as #1354 and deliberately not fixed here: the Export-to-Marp bundle ships mermaid (MIT), the KaTeX faces (MIT) and five OFL font families with no LICENSE, no NOTICE and no license texts at all — the exact defect the kit was fixed for in #1325.
 ---
 
 # The output exception does not reach a Marp render — escalation
 
 > **Decided 2026-11-28: option A.** The owner typed "We should extent the exception to Marp
 > too" (Initiative desk session, 00:50 UTC). PR #3598 drafts `LICENSE-EXCEPTIONS` **version
-> 1.2**: a new "Marp renders" paragraph covers engine assets Lattice ships for rendering with
+> 1.2**: a new "Marp renders" paragraph covers engine assets Feybon ships for rendering with
 > a Marp Tool (the Marp kit and the Export-to-Marp bundle), once a Marp Tool embeds them into
 > a rendered deck. "Marp Tool" is a closed list: Marp CLI and Marp for VS Code, unmodified
 > as the Marp project publishes them; Marp Core or Marpit inside another program is not one.
@@ -16,7 +16,7 @@ summary: DECIDED 2026-11-28 — the owner chose option A and extended the except
 > grant. A grant is one-way, so counsel reads the draft before merge, and the owner approves
 > the exact words. The text below is the escalation as written.
 
-**This is an escalation, not a decision.** The question is what Lattice's license
+**This is an escalation, not a decision.** The question is what Feybon's license
 should grant. That is the copyright holder's call, not an engineering one, and
 nothing here changes the grant. What this note does is establish the facts by
 measurement, put the gap in the right clause, size who it affects, and lay out
@@ -29,9 +29,9 @@ resolved:
 
 > `LICENSE-EXCEPTIONS` §Limits withholds the output exception from engine assets
 > "distributed other than inside a rendered deck". A `marp --html` render inlines
-> the whole AGPL `lattice.min.css` into the output file. On a literal reading, a
+> the whole AGPL `feybon.min.css` into the output file. On a literal reading, a
 > user who renders and posts that HTML has conveyed AGPL object code — via a
-> route the exception does not cover, since marp-cli is not "Lattice's own export
+> route the exception does not cover, since marp-cli is not "Feybon's own export
 > pipeline".
 
 The conclusion is right. **The citation is wrong**, and the correction matters
@@ -46,8 +46,8 @@ each output:
 | Route | Engine CSS in the output | Engine JS in the output |
 |---|---|---|
 | `marp --pdf` | **none** — no CSS rule, no `@theme` directive survives, confirmed by decompressing every stream in the file | none |
-| `marp --pptx` | **none** — the deck ships as 13 slide PNGs at 2560×1440. All 81 zip entries searched for `@theme`, `panel-left`, `var(--`, `@font-face`, `font-family` and `lattice`: zero hits, and no embedded fonts | none |
-| `marp --html` | **851,652 characters in one `<style>` element** — the full engine bundle, Marpit-scoped (larger than `lattice.min.css` on disk at 571,643 bytes / 571,517 characters, because scoping expands every selector) | **none** — the runtime stays an external `<script src="lattice-runtime.min.js">` |
+| `marp --pptx` | **none** — the deck ships as 13 slide PNGs at 2560×1440. All 81 zip entries searched for `@theme`, `panel-left`, `var(--`, `@font-face`, `font-family` and `feybon`: zero hits, and no embedded fonts | none |
+| `marp --html` | **851,652 characters in one `<style>` element** — the full engine bundle, Marpit-scoped (larger than `feybon.min.css` on disk at 571,643 bytes / 571,517 characters, because scoping expands every selector) | **none** — the runtime stays an external `<script src="feybon-runtime.min.js">` |
 
 **`marp --pptx --pptx-editable` is UNMEASURED.** That variant converts through
 LibreOffice, which fails on this deck in the sandbox ("source file could not be
@@ -60,12 +60,12 @@ next measurement for anyone who can run it.
 > said "4.3.1" — but `MARP_CLI_RANGE` is a *range*, and the measurement was made
 > with whatever it resolved to, which is 4.5.0. (The figures differ by version:
 > pinned 4.3.1 inlines 877,550 characters.) It said "571,517-**byte**
-> `lattice.min.css`" — that is the character count; the file is 571,643 bytes.
+> `feybon.min.css`" — that is the character count; the file is 571,643 bytes.
 > And it said "876,200 bytes across 4 `<style>` blocks", which counted with a
 > regex: the rendered document has **two** `<style>` elements, and the other two
 > matches were template-literal fragments inside marp-core's `<script>`. Of the
 > two real ones, 24,338 characters are **marp-core's own** scaffold CSS, not
-> Lattice's. A note whose entire authority is "measured rather than reasoned
+> Feybon's. A note whose entire authority is "measured rather than reasoned
 > about" has to survive re-measurement, so: re-measure before re-citing.
 
 Three consequences, and they are narrower than the original framing:
@@ -92,10 +92,10 @@ separated from a rendered deck for reuse"; they were embedded into one.
 
 The exclusion comes from two other places, both about **who did the embedding**:
 
-- **Grant:** "you may convey the engine assets that Lattice's export pipeline
-  embeds into a rendered deck … **as embedded by Lattice itself** …"
+- **Grant:** "you may convey the engine assets that Feybon's export pipeline
+  embeds into a rendered deck … **as embedded by Feybon itself** …"
 - **§Limits, opening sentence:** "This exception applies only to engine assets
-  that **Lattice's own export pipeline** embeds into a rendered deck."
+  that **Feybon's own export pipeline** embeds into a rendered deck."
 
 marp-cli did the embedding. The assets are inside a rendered deck; they just
 arrived there by a tool that is not us. On a literal reading the exception does
@@ -121,7 +121,7 @@ incoherent, whichever way it gets resolved.
 ## The scope is wider than the kit
 
 This is not a `dist/marp-kit` question. The **Export-to-Marp bundle** has the
-identical gap and a stronger claim to coverage: it is produced by Lattice's own
+identical gap and a stronger claim to coverage: it is produced by Feybon's own
 export pipeline, ships a `package.json` whose `npm run html` script is the
 documented workflow, and the final embedding is still done by marp-cli on the
 recipient's machine. Any wording change has to cover both, and should be written
@@ -130,10 +130,10 @@ the folder*.
 
 ## Options
 
-**A. Extend the exception to Marp-family renders of assets Lattice shipped for
+**A. Extend the exception to Marp-family renders of assets Feybon shipped for
 that purpose.** — *Recommended.*
 
-Roughly: extend the Grant so it also covers engine assets Lattice distributes
+Roughly: extend the Grant so it also covers engine assets Feybon distributes
 *for the purpose of* rendering a deck with a Marp-family tool, as embedded into a
 rendered deck by that tool. §Limits (a)/(b) keep doing the real work: the loose
 folder is still not covered, extracting the CSS back out for reuse is still not
@@ -174,7 +174,7 @@ entirely; `marp --html` inlines the stylesheet, so publishing that file is the
 case to read `LICENSE` about. This states the current position accurately; it
 grants nothing and withholds nothing.
 
-**Does not:** touch `LICENSE-EXCEPTIONS`. Option A is a change to what Lattice
+**Does not:** touch `LICENSE-EXCEPTIONS`. Option A is a change to what Feybon
 *grants*, it is one-way, and it is the copyright holder's decision. Awaiting it
 is why this note's status was `blocked` rather than `proposed`.
 
@@ -196,7 +196,7 @@ license texts.** This is separate from everything above, more clear-cut, and was
 found while checking the scope of the question.
 
 `lib/core/marp-bundle.js`'s README manifest lists the bundle's contents:
-`lattice.css`, `palettes/`, `fonts/`, `lattice-runtime.min.js`,
+`feybon.css`, `palettes/`, `fonts/`, `feybon-runtime.min.js`,
 `mermaid-v11.min.js`, config, `package.json`. **There is no `LICENSE`, no
 `NOTICE.md`, and no `THIRD-PARTY-LICENSES.txt`** — grep `tools/export-marp.js`
 and `lib/core/marp-bundle.js` for "LICENSE" and there are zero hits.

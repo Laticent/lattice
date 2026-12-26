@@ -17,10 +17,10 @@ export function pageFingerprint() {
   const props = (cs) => {
     let s = '';
     for (let i = 0; i < cs.length; i++) if (!cs[i].startsWith('--')) s += `${cs[i]}:${cs.getPropertyValue(cs[i])};`;
-    // A Mermaid diagram's ids come from a page-wide counter (`lattice-mmd-N`, mermaid.bake.js), and the Playground
-    // draws a diagram once or twice depending on timing, so the same drawing reads `url(#lattice-mmd-1…)` on one load
-    // and `url(#lattice-mmd-5…)` on another. The number is not style.
-    return s.replace(/lattice-mmd-\d+/g, 'lattice-mmd-N');
+    // A Mermaid diagram's ids come from a page-wide counter (`feybon-mmd-N`, mermaid.bake.js), and the Playground
+    // draws a diagram once or twice depending on timing, so the same drawing reads `url(#feybon-mmd-1…)` on one load
+    // and `url(#feybon-mmd-5…)` on another. The number is not style.
+    return s.replace(/feybon-mmd-\d+/g, 'feybon-mmd-N');
   };
   const h = (s) => {
     let x = 2166136261;

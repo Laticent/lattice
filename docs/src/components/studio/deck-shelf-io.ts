@@ -85,7 +85,7 @@ export function reset(): void {
  *  cache's shape. A switch flushes the deck it leaves, and the next deck's boot cache replaced the left deck's while
  *  its write was still in flight, so a reload then lost the edit (studio-watch, followups 4219 p1). The next boot
  *  saves each again from the vault's text, as it does the boot cache's (`hydrate`). */
-export const UNSAVED_LS = 'lattice-studio-unsaved';
+export const UNSAVED_LS = 'feybon-studio-unsaved';
 /** `by`: the Web Lock of the tab that kept it, held for that tab's life. Another tab leaves a copy whose owner still
  *  lives alone, since that tab's own save is still landing, and replaying it there too would add the edit twice. */
 type Kept = { text: string; base?: string; by?: string; seq?: number };
@@ -98,7 +98,7 @@ function heldTabLock(): string | null {
 	if (tabLock !== undefined) return tabLock;
 	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
 	if (!locks?.request) return (tabLock = null);
-	tabLock = `lattice-tab-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+	tabLock = `feybon-tab-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 	void locks.request(tabLock, () => new Promise<void>(() => {})).catch(() => {});
 	return tabLock;
 }
@@ -118,7 +118,7 @@ function readUnsaved(): Record<string, Kept> {
 }
 function writeUnsaved(all: Record<string, Kept>): void {
 	if (!Object.keys(all).length) shelfOf().remove(UNSAVED_LS);
-	else if (shelfOf().writeOrError(UNSAVED_LS, JSON.stringify(all)) !== null) console.warn('lattice: no room to keep an unsaved deck edit across a reload');
+	else if (shelfOf().writeOrError(UNSAVED_LS, JSON.stringify(all)) !== null) console.warn('feybon: no room to keep an unsaved deck edit across a reload');
 }
 /** The boot cache moved off `left`: keep its copy while a save of it is still in flight (studio-store `writeBootCache`). */
 export function keepIfSaving(left: { id: string; text: string; base?: string }): void {
@@ -324,8 +324,8 @@ export function clearDecks(ids: string[]): void {
 	// Files of decks no index names (an earlier delete that did not finish).
 	void queue('*', async (dv) => {
 		for (const e of await dv.vault.list('Decks').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
-		for (const e of await dv.vault.list('.lattice/decks', { recursive: true }).catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
-		for (const e of await dv.vault.list('.lattice/reviews').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
+		for (const e of await dv.vault.list('.feybon/decks', { recursive: true }).catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
+		for (const e of await dv.vault.list('.feybon/reviews').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
 	}).catch(() => {});
 }
 
@@ -358,35 +358,35 @@ function heardDeck(id: string, text: string, from?: string): void {
 	}
 }
 
-declare const __LATTICE_E2E_HOOKS__: boolean | undefined;
+declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
 /** True only in the e2e build (astro.config.mjs `define`); `false` in production, so the hook below does nothing there and the minifier drops its body. */
-const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
+const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
 /**
- * TEST-ONLY (e2e builds): while a page sets `window.__latticeShelfHold`, the shelf's read stops after the vault is read and
- * before any deck reaches the shelf (`__latticeShelfHeld` says so), and `window.__latticeShelfRelease()` lets it finish.
+ * TEST-ONLY (e2e builds): while a page sets `window.__feybonShelfHold`, the shelf's read stops after the vault is read and
+ * before any deck reaches the shelf (`__feybonShelfHeld` says so), and `window.__feybonShelfRelease()` lets it finish.
  * Everything after the hold runs at once, so `decksReady()` settles in the task that releases it: the order
  * undo-switch-race.spec.ts forces (an Undo whose deck switch has not rendered yet, then the shelf's read settling),
  * which a loaded machine only sometimes gives.
  */
 function shelfHold(): Promise<void> | undefined {
 	if (!E2E_HOOKS) return undefined;
-	const w = window as unknown as { __latticeShelfHold?: boolean; __latticeShelfHeld?: boolean; __latticeShelfRelease?: () => void };
-	if (!w.__latticeShelfHold) return undefined;
+	const w = window as unknown as { __feybonShelfHold?: boolean; __feybonShelfHeld?: boolean; __feybonShelfRelease?: () => void };
+	if (!w.__feybonShelfHold) return undefined;
 	return new Promise<void>((resolve) => {
-		w.__latticeShelfRelease = () => {
-			w.__latticeShelfHold = false;
+		w.__feybonShelfRelease = () => {
+			w.__feybonShelfHold = false;
 			resolve();
 		};
-		w.__latticeShelfHeld = true;
+		w.__feybonShelfHeld = true;
 	});
 }
 /**
- * TEST-ONLY (e2e builds): `window.__latticeDropFromShelf(id)` takes a deck's text off this tab's built shelf, as the
+ * TEST-ONLY (e2e builds): `window.__feybonDropFromShelf(id)` takes a deck's text off this tab's built shelf, as the
  * still-unexplained drop behind studio-deleted:361 did, so a test can show the list reading it again (`readLostDecks`).
  */
 function exposeShelfDrop(): void {
 	if (!E2E_HOOKS) return;
-	(window as unknown as { __latticeDropFromShelf?: (id: string) => void }).__latticeDropFromShelf = (id) => {
+	(window as unknown as { __feybonDropFromShelf?: (id: string) => void }).__feybonDropFromShelf = (id) => {
 		shelfOf().noteShelfDrop(id, 'e2e hook');
 		shelfOf().shelf.delete(id);
 	};
@@ -524,7 +524,7 @@ export async function hydrate(): Promise<void> {
 		pagehideOn = true;
 		// With Drive on, this tab tells the tab that syncs when it is visible and used (drive-presence.ts, S6c).
 		try {
-			if (localStorage.getItem('lattice:drive') === 'on') void import('./drive-presence').then((m) => m.wirePresence());
+			if (localStorage.getItem('feybon:drive') === 'on') void import('./drive-presence').then((m) => m.wirePresence());
 		} catch {
 			// No storage: no Drive either.
 		}
@@ -631,7 +631,7 @@ export async function readLostDecks(ids: string[]): Promise<void> {
 						const drop = shelfOf().lastShelfDrop(id);
 						if (drop && !warnedLost.has(id)) {
 							warnedLost.add(id);
-							console.warn(`lattice: listed vault deck ${id} was missing from the shelf; read again (last drop: ${drop})`);
+							console.warn(`feybon: listed vault deck ${id} was missing from the shelf; read again (last drop: ${drop})`);
 						}
 						heardDeck(id, t);
 					}

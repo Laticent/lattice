@@ -25,12 +25,12 @@
 // (the layout box, transform-invariant), so it reports the real intrinsic px on
 // both paths without any scale arithmetic.
 
-export const DEBUG_STYLE_ID = 'lattice-debug-style';
-export const DEBUG_OVERLAY_ID = 'lattice-debug-overlay';
+export const DEBUG_STYLE_ID = 'feybon-debug-style';
+export const DEBUG_OVERLAY_ID = 'feybon-debug-overlay';
 // The parent-hosted input capture surface (lives in the PARENT document, over the
 // preview iframe — see applyDebug's hover-input block for why input can't sit inside
 // a transform-scaled iframe on iOS).
-export const DEBUG_CAPTURE_ID = 'lattice-debug-capture';
+export const DEBUG_CAPTURE_ID = 'feybon-debug-capture';
 
 // What a label says. The default triad (identity · layout · size) answers "what is
 // this box, how does it lay out, how big"; `verbose` adds the raw class list + box
@@ -133,9 +133,9 @@ export function facetLabel(info, facets) {
 // `outline-offset:-1px` so a child's line never bleeds past its parent.
 export function debugCss() {
 	const outline = (mode) =>
-		`.lattice [data-dbg-layout="${mode}"]{outline:1px solid ${LAYOUT_COLORS[mode]}!important;outline-offset:-1px!important;}`;
+		`.feybon [data-dbg-layout="${mode}"]{outline:1px solid ${LAYOUT_COLORS[mode]}!important;outline-offset:-1px!important;}`;
 	return [
-		'/* lattice layout debug */',
+		'/* feybon layout debug */',
 		outline('grid'),
 		outline('flex'),
 		outline('flow'),
@@ -178,7 +178,7 @@ function identityOf(el, _win, sectionIndex) {
 		const cls = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean);
 		// Skip the structural/mode classes the engine always adds; a leftover token is
 		// the layout the slide opted into via `_class`.
-		const comp = cls.find((c) => !/^(form|dark|light|lattice)$/.test(c));
+		const comp = cls.find((c) => !/^(form|dark|light|feybon)$/.test(c));
 		return comp ? `slide ${sectionIndex + 1} · ${comp}` : `slide ${sectionIndex + 1}`;
 	}
 	const cls = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean);
@@ -209,7 +209,7 @@ export function applyDebug(frame, opts = {}) {
 	// A slide's NUMBER is its position among every slide, real or a virtual-filmstrip
 	// placeholder (deck-render.js) — a placeholder has nothing to outline, but it still counts,
 	// or the labels would renumber as the reader scrolls.
-	const sections = Array.from(doc.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]'));
+	const sections = Array.from(doc.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]'));
 	const enabled = sections
 		.map((sec, i) => ({ sec, i, cfg: sec.tagName === 'SECTION' ? resolveConfig(sec.getAttribute('data-debug'), force) : null }))
 		.filter((s) => s.cfg);
@@ -380,7 +380,7 @@ export function applyDebug(frame, opts = {}) {
 		// Record on the PARENT doc (it outlives an iframe reload, so teardown can always
 		// reach the prior surface + its window listeners). __dbgListeners mirrors the
 		// handlers for the unit tests + teardown symmetry.
-		pdoc.__latticeDbgCapture = { cap, place, pwin };
+		pdoc.__feybonDbgCapture = { cap, place, pwin };
 		doc.__dbgCapturePlace = place; // let the redraw timers keep it aligned
 		doc.__dbgListeners = { onMove, onLeave, onTouchStart, onTouchMove, onTouchEnd };
 	}
@@ -509,14 +509,14 @@ function teardown(doc, win, frame) {
 	// `doc` is a fresh post-reload document that never saw the prior surface.
 	let pdoc = null;
 	try { pdoc = frame?.ownerDocument || null; } catch { pdoc = null; }
-	const cap = pdoc?.__latticeDbgCapture;
+	const cap = pdoc?.__feybonDbgCapture;
 	if (cap) {
 		if (cap.pwin) {
 			cap.pwin.removeEventListener('scroll', cap.place, { capture: true });
 			cap.pwin.removeEventListener('resize', cap.place);
 		}
 		cap.cap?.remove();
-		pdoc.__latticeDbgCapture = null;
+		pdoc.__feybonDbgCapture = null;
 	}
 	// Belt-and-braces: sweep any stray surface left by ID (e.g. a doc swap mid-flight).
 	const stray = pdoc?.getElementById?.(DEBUG_CAPTURE_ID);

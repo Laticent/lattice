@@ -310,7 +310,7 @@ millisecond override, which `slideBeatMs` already applied ahead of any name and 
 `localStorage` — so it is available mid-delivery and never travels with the artifact.
 
 One thing deliberately NOT changed: the export's `pace: 'moderate'` for caption timing
-(`share-export.ts`, `lattice-emulator.js`). That is Cadenza's `Pace` — how fast words are SPOKEN —
+(`share-export.ts`, `feybon-emulator.js`). That is Cadenza's `Pace` — how fast words are SPOKEN —
 not `PaceName`, the between-slide hold. Two axes, confusingly similar names; a test pins that they
 share no member, because conflating them is the obvious way to break this.
 

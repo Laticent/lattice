@@ -91,7 +91,7 @@ describe('calco masters — planMasters', () => {
     const a = planMasters(deck([slide([split('1')], { background: 0 }), slide([split('2.2')], { background: 0 }), slide([split('3')], { background: 0 })]));
     assert.equal(a.hoisted[1].size, 0, 'the split-run number stays literal text');
     assert.equal(a.hoisted[0].size + a.hoisted[2].size, 2, 'numbers that equal their position still hoist');
-    // Lattice's own page number is letter-spaced and translucent: the layout's list style carries both.
+    // Feybon's own page number is letter-spaced and translucent: the layout's list style carries both.
     const b = planMasters(deck([slide([styled(1, { letterSpacing: 1, alpha: 0.9 })], { background: 0 }), slide([styled(2, { letterSpacing: 1, alpha: 0.9 })], { background: 0 })]));
     assert.equal(b.hoisted[0].size + b.hoisted[1].size, 2, 'a letter-spaced, translucent number hoists');
     const c = planMasters(deck([slide([styled(1, { highlight: '#ffff00' })], { background: 0 }), slide([styled(2, { highlight: '#ffff00' })], { background: 0 })]));

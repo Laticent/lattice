@@ -96,7 +96,7 @@ The wrong one is on the closing slide, where the ask depends on it.
 - [ ] Each has one verdict, and each confirmed claim names where you saw it.
 - [ ] Every sum, percentage and count was recomputed.
 - [ ] The same figure agrees on every slide and in the notes.
-- [ ] Every wrong claim is corrected in the deck, and `npx @laticent/lattice lint deck.md` is clean after the edits.
+- [ ] Every wrong claim is corrected in the deck, and `npx @laticent/feybon lint deck.md` is clean after the edits.
 
 ## Common mistakes
 

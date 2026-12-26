@@ -1,7 +1,7 @@
 
 import { createRequire } from 'node:module';
 
-const require = createRequire('/workspace/lattice/docs/package.json');
+const require = createRequire('/workspace/feybon/docs/package.json');
 const { chromium } = require('playwright');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });

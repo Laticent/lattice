@@ -33,7 +33,7 @@ describe('the estimate, from the kernel (photo-contrast.mjs judge + inkScenes)',
 
 describe('the kept fix', () => {
 	beforeEach(() => localStorage.clear());
-	const KEY = 'lattice-photo-ink:v3';
+	const KEY = 'feybon-photo-ink:v3';
 	const card = (over: Partial<CardBox> = {}): CardBox => ({ ref: 'sample:photo-wide.svg', placement: 'image-card-bottom-left', backing: 0, shape: '', ...over });
 	it('survives (it is in localStorage) and is keyed by photo, placement, backing and card shape', () => {
 		keepFix(card(), 'image-card-light', 9.4, 'live');

@@ -19,7 +19,7 @@ summary: A "rethink the layout organization" review that started from a wrong pr
 
 ## The question
 
-"Rethink how Lattice's layouts are organized." The implied worry was over-supply. The
+"Rethink how Feybon's layouts are organized." The implied worry was over-supply. The
 honest finding is the opposite shape: we built *richly* where it was interesting to
 engineers and *thinly* where the median presenter lives, and the machinery that would
 let an author *find the right layout* discards most of what it knows.
@@ -58,7 +58,7 @@ from the opening premise, tested:
 
 ## The real diagnosis: the arrival model is built, then discarded
 
-The decisive finding is in the metadata plumbing. Lattice already has a **four-dimension tag
+The decisive finding is in the metadata plumbing. Feybon already has a **four-dimension tag
 vocabulary** in `dist/docs/layouts.json`:
 
 - **idiom** — `dashboard`, `scorecard`, `two-by-two`, `swimlane`, `org-chart`, `donut`, …

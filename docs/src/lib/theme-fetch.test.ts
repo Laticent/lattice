@@ -7,8 +7,8 @@ import { composePreviewSheet, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_
 
 // Regression guard for the multi-level theme @import closure. The engine's
 // resolveThemeImports only inlines an import whose target is already REGISTERED,
-// so a chain like a11y-deuteranopia → a11y-base → onyx → lattice renders
-// STRIPPED unless the fetcher registers every link. (The bug: only lattice +
+// so a chain like a11y-deuteranopia → a11y-base → onyx → feybon renders
+// STRIPPED unless the fetcher registers every link. (The bug: only feybon +
 // the picked theme were registered, so a11y-base/onyx were missing and the
 // @import was dropped — the a11y machinery vanished in the Drawing Board.)
 
@@ -17,14 +17,14 @@ import { composePreviewSheet, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_
 // after @import (`@import"a11y-base"`). The closure recursion must match that, or
 // it silently registers nothing past the picked theme → stripped render.
 const GRAPH: Record<string, string> = {
-	'lattice.css': '/* @theme lattice */section{}',
+	'feybon.css': '/* @theme feybon */section{}',
 	'a11y-deuteranopia.css': '/* @theme a11y-deuteranopia */@import"a11y-base";:root{--pass:#004982}',
 	// Banner comment deliberately contains a literal `@import 'a11y-base'` (prose
 	// describing itself) — the real trap that deadlocked the recursion. The scan
 	// must strip comments, so the only real dep here is onyx.
 	'a11y-base.css': "/* @theme a11y-base — carries @theme only so the engine resolves @import 'a11y-base' */@import\"onyx\";:root{--cat-1-pale:#e8e8e8}",
-	'onyx.css': '/* @theme onyx */@import"lattice";:root{--bg:#fff}',
-	'indaco.css': "/* @theme indaco */@import'lattice';:root{--accent:#36c}",
+	'onyx.css': '/* @theme onyx */@import"feybon";:root{--bg:#fff}',
+	'indaco.css': "/* @theme indaco */@import'feybon';:root{--accent:#36c}",
 };
 
 describe('createThemeFetcher — transitive @import closure', () => {
@@ -34,7 +34,7 @@ describe('createThemeFetcher — transitive @import closure', () => {
 		__resetThemeFetcherCache();
 		registered = new Set();
 		(globalThis as unknown as { window: unknown }).window = {
-			LatticePlayground: {
+			FeybonPlayground: {
 				// Records the name AS PASSED, and rejects a bare string outright: the
 				// contract is that a caller hands the store identity rather than making it
 				// regex the sheet, and theme-fetch is the surface where the name was most
@@ -61,18 +61,18 @@ describe('createThemeFetcher — transitive @import closure', () => {
 		});
 	});
 
-	it('registers the FULL chain for a multi-level theme (a11y-* → a11y-base → onyx → lattice)', async () => {
+	it('registers the FULL chain for a multi-level theme (a11y-* → a11y-base → onyx → feybon)', async () => {
 		const f = createThemeFetcher('/palettes/');
 		await f.ensure('a11y-deuteranopia', 'light');
 		// Every link must be registered, or the engine drops the @import → stripped render.
-		expect([...registered].sort()).toEqual(['a11y-base', 'a11y-deuteranopia', 'lattice', 'onyx']);
+		expect([...registered].sort()).toEqual(['a11y-base', 'a11y-deuteranopia', 'feybon', 'onyx']);
 	});
 
-	it('still registers a single-level theme (brand → lattice) without over-fetching', async () => {
+	it('still registers a single-level theme (brand → feybon) without over-fetching', async () => {
 		const f = createThemeFetcher('/palettes/');
 		await f.ensure('indaco', 'light');
 		expect(registered.has('indaco')).toBe(true);
-		expect(registered.has('lattice')).toBe(true);
+		expect(registered.has('feybon')).toBe(true);
 		expect(registered.has('onyx')).toBe(false); // not in indaco's chain
 	});
 
@@ -103,9 +103,9 @@ describe('createThemeFetcher — transitive @import closure', () => {
 	});
 });
 
-// Regression guard for #876: lattice.css's @font-face block ships a package-
+// Regression guard for #876: feybon.css's @font-face block ships a package-
 // relative url(fonts/<file>.woff2) (correct for the npm package, where
-// dist/fonts/ sits next to dist/lattice.css) that 404'd wherever the CSS text
+// dist/fonts/ sits next to dist/feybon.css) that 404'd wherever the CSS text
 // ended up embedded — every consumer inlines it into a <style> with no base
 // URL of its own (a srcdoc iframe, the filmstrip), so the relative ref
 // resolved against the PARENT PAGE instead of themeBase.
@@ -116,7 +116,7 @@ describe('createThemeFetcher — relative font url() rewriting', () => {
 		__resetThemeFetcherCache();
 		registeredCss = [];
 		(globalThis as unknown as { window: unknown }).window = {
-			LatticePlayground: {
+			FeybonPlayground: {
 				addThemes: (list: Array<{ name: string; css: string } | string>) => {
 					for (const t of list) {
 						if (typeof t === 'string') throw new Error('theme-fetch passed bare CSS to addThemes — pass { name, css }');
@@ -221,7 +221,7 @@ describe('createThemeFetcher — relative font url() rewriting', () => {
 	});
 });
 
-// The engine has ONE `lattice` slot and every consumer on the page renders against whatever is in it.
+// The engine has ONE `feybon` slot and every consumer on the page renders against whatever is in it.
 // With a style loader the slot can hold a SUBSET (only right for the slides the loader scanned), so a
 // consumer with no loader must always end up rendering against the whole sheet, and the whole sheet
 // must never be replaced by a subset again.
@@ -251,7 +251,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		__resetThemeFetcherCache();
 		registered = new Map();
 		(globalThis as unknown as { window: unknown }).window = {
-			LatticePlayground: {
+			FeybonPlayground: {
 				addThemes: (list: Array<{ name: string; css: string }>) => {
 					for (const t of list) registered.set(t.name, t.css);
 				},
@@ -260,7 +260,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		};
 		vi.stubGlobal('fetch', (url: string) => {
 			const file = url.split('/').pop() as string;
-			const body = file === 'lattice.css' ? FULL : file === 'indaco.css' ? "@import'lattice';:root{--a:1}" : null;
+			const body = file === 'feybon.css' ? FULL : file === 'indaco.css' ? "@import'feybon';:root{--a:1}" : null;
 			return Promise.resolve({ ok: body != null, status: body != null ? 200 : 404, text: () => Promise.resolve(body ?? '') } as Response);
 		});
 	});
@@ -269,7 +269,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		const styles = fakeLoader();
 		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
-		expect(registered.get('lattice')).toBe('/* floor */');
+		expect(registered.get('feybon')).toBe('/* floor */');
 		expect(f.baseSignature()).toBe('s0');
 	});
 
@@ -284,7 +284,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
 		expect(await f.growBase('<section class="funnel"></section>')).toBe(true);
-		expect(registered.get('lattice')).toContain('.funnel{}');
+		expect(registered.get('feybon')).toContain('.funnel{}');
 		expect(f.baseSignature()).toBe('s1');
 		expect(await f.growBase('<section class="funnel"></section>')).toBe(false);
 	});
@@ -292,10 +292,10 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 	it('a consumer with NO loader gets the whole sheet even when a loader fetcher registered a subset first', async () => {
 		const loaderFetcher = createThemeFetcher('/palettes/', { styles: fakeLoader() as never });
 		await loaderFetcher.ensure('indaco', 'light');
-		expect(registered.get('lattice')).toBe('/* floor */');
+		expect(registered.get('feybon')).toBe('/* floor */');
 		const stranger = createThemeFetcher('/palettes/');
 		await stranger.ensure('indaco', 'light');
-		expect(registered.get('lattice')).toBe(FULL);
+		expect(registered.get('feybon')).toBe(FULL);
 	});
 
 	it('once the whole sheet is registered a subset never replaces it, and growBase stands down', async () => {
@@ -303,10 +303,10 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		const loaderFetcher = createThemeFetcher('/palettes/', { styles: styles as never });
 		await createThemeFetcher('/palettes/').ensure('indaco', 'light');
 		await loaderFetcher.ensure('indaco', 'light');
-		expect(registered.get('lattice')).toBe(FULL);
+		expect(registered.get('feybon')).toBe(FULL);
 		expect(await loaderFetcher.growBase('<section class="funnel"></section>')).toBe(false);
 		expect(styles.ensureFor).not.toHaveBeenCalled();
-		expect(registered.get('lattice')).toBe(FULL);
+		expect(registered.get('feybon')).toBe(FULL);
 		expect(loaderFetcher.baseSignature()).toBe('f');
 	});
 
@@ -315,7 +315,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
 		expect(await f.growBase('<section class="everything"></section>')).toBe(true);
-		expect(registered.get('lattice')).toBe(FULL);
+		expect(registered.get('feybon')).toBe(FULL);
 		expect(f.baseSignature()).toBe('f');
 		expect(await f.growBase('<section class="funnel"></section>')).toBe(false);
 	});
@@ -336,7 +336,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		await createThemeFetcher('/palettes/').ensure('indaco', 'light'); // a stranger demands the whole sheet
 		release();
 		expect(await pending).toBe(true); // the caller must take the new sheet, not paint the floor's
-		expect(registered.get('lattice')).toBe(FULL);
+		expect(registered.get('feybon')).toBe(FULL);
 	});
 
 	it('reports the render stale when another render registered a base after it began, even with nothing new to load', async () => {
@@ -354,7 +354,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		styles.ready.mockRejectedValue(new Error('style index (404)'));
 		const f = createThemeFetcher('/palettes/', { styles: styles as never });
 		await f.ensure('indaco', 'light');
-		expect(registered.get('lattice')).toBe(FULL);
+		expect(registered.get('feybon')).toBe(FULL);
 	});
 
 	it('falls back to the whole sheet when a scan cannot complete', async () => {
@@ -363,11 +363,11 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 		await f.ensure('indaco', 'light');
 		styles.ensureFor.mockRejectedValue(new Error('style module card (503)'));
 		expect(await f.growBase('<section></section>')).toBe(true);
-		expect(registered.get('lattice')).toBe(FULL);
+		expect(registered.get('feybon')).toBe(FULL);
 	});
 });
 
-// The build tokenizes lattice.css once (sync-playground-assets.mjs) and the page swaps in its
+// The build tokenizes feybon.css once (sync-playground-assets.mjs) and the page swaps in its
 // themeBase (#3644). The prepared path must hand back EXACTLY the bytes the runtime rewrite does,
 // and a missing or broken prepared copy must fall back to the original, never to a wrong sheet.
 describe('build-prepared theme font paths', () => {
@@ -375,7 +375,7 @@ describe('build-prepared theme font paths', () => {
 		'/* url(fonts/example.woff2) */' +
 		'@font-face{src:url(fonts/body.woff2)}@font-face{src:url("fonts/KaTeX_Main.woff2")}' +
 		".x{background:url(../img/test.webp);content:\"url(fonts/leave.woff2)\"}@font-face{src:url('fonts/head.woff2') format('woff2')}";
-	const base = '/lattice/playground/v/test/palettes/';
+	const base = '/feybon/playground/v/test/palettes/';
 
 	beforeEach(() => __resetThemeFetcherCache());
 	afterEach(() => vi.unstubAllGlobals());
@@ -384,7 +384,7 @@ describe('build-prepared theme font paths', () => {
 		const out = materializeThemeFontUrls(prepareThemeFontUrls(css), base);
 		expect(out).toBe(rewriteThemeFontUrls(css, base));
 		expect(out).toContain(`url(${base}fonts/body.woff2)`);
-		expect(out).toContain('/lattice/playground/v/test/katex/fonts/KaTeX_Main.woff2');
+		expect(out).toContain('/feybon/playground/v/test/katex/fonts/KaTeX_Main.woff2');
 		expect(out).toContain('/* url(fonts/example.woff2) */');
 		expect(out).toContain('url(fonts/leave.woff2)');
 	});
@@ -397,12 +397,12 @@ describe('build-prepared theme font paths', () => {
 
 	it.each([
 		['served', () => new Response(prepareThemeFontUrls(css)), [PREPARED_THEME_FILE]],
-		['missing (404)', () => new Response('', { status: 404 }), [PREPARED_THEME_FILE, 'lattice.css']],
-		['unprepared bytes', () => new Response(css), [PREPARED_THEME_FILE, 'lattice.css']],
-	])('fetch("lattice") with the prepared copy %s equals the runtime rewrite', async (_label, prepared, requested) => {
+		['missing (404)', () => new Response('', { status: 404 }), [PREPARED_THEME_FILE, 'feybon.css']],
+		['unprepared bytes', () => new Response(css), [PREPARED_THEME_FILE, 'feybon.css']],
+	])('fetch("feybon") with the prepared copy %s equals the runtime rewrite', async (_label, prepared, requested) => {
 		const fetchTheme = vi.fn(async (url: string) => (url === base + PREPARED_THEME_FILE ? prepared() : new Response(css)));
 		vi.stubGlobal('fetch', fetchTheme);
-		expect(await createThemeFetcher(base).fetch('lattice')).toBe(rewriteThemeFontUrls(css, base));
+		expect(await createThemeFetcher(base).fetch('feybon')).toBe(rewriteThemeFontUrls(css, base));
 		expect(fetchTheme.mock.calls.map(([url]) => url)).toEqual(requested.map((f) => base + f));
 	});
 
@@ -423,12 +423,12 @@ describe('the build-composed default preview sheet', () => {
 		const { createRequire } = await import('node:module');
 		const { ThemeStore } = createRequire(import.meta.url)('../../../lib/engine/themes.js');
 		const root = new URL('../../../dist/', import.meta.url);
-		const latticeMin = readFileSync(new URL('lattice-min.css', root), 'utf8');
+		const feybonMin = readFileSync(new URL('feybon-min.css', root), 'utf8');
 		const cuoioMin = readFileSync(new URL('palettes-min/cuoio-min.css', root), 'utf8');
 		const base = '/playground/v/0123456789ab/palettes/';
-		const staged = materializeThemeFontUrls(composePreviewSheet(ThemeStore, prepareThemeFontUrls(latticeMin), cuoioMin), base);
+		const staged = materializeThemeFontUrls(composePreviewSheet(ThemeStore, prepareThemeFontUrls(feybonMin), cuoioMin), base);
 		const runtime = new ThemeStore();
-		runtime.add('lattice', stripPluginFaces(rewriteThemeFontUrls(latticeMin, base)));
+		runtime.add('feybon', stripPluginFaces(rewriteThemeFontUrls(feybonMin, base)));
 		runtime.add('cuoio', rewriteThemeFontUrls(cuoioMin, base));
 		expect(staged).toBe(runtime.cssFor('cuoio', undefined));
 	});

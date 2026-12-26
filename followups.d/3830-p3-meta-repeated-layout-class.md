@@ -13,7 +13,7 @@ source: https://github.com/Laticent/lattice/pull/3830
 
 ```text
   P3 · [no ticket] report a repeated class field inside one @meta record
-       why now   — #3830's fact-check: LFM 1.0 §2.3 says a repeated field is reported
+       why now   — #3830's fact-check: FFM 1.0 §2.3 says a repeated field is reported
                    (`meta-record`). The layout half is done: `layout=content, layout=title`
                    now reports `meta-record [meta-layout-twice]` (lib/core/meta-door.mjs:282).
                    `class=dense, class=dense` still produces no finding (checked with

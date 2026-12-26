@@ -34,7 +34,7 @@
  * CONCURRENT RENDERS competing for the same cores, which is what a CI runner is actually
  * doing to this suite. Six at once:
  *
- *   for i in $(seq 1 6); do (node lattice.js test/fixtures/author-script-deferral.md \
+ *   for i in $(seq 1 6); do (node feybon.js test/fixtures/author-script-deferral.md \
  *     /tmp/f$i.pdf >/tmp/o$i.txt 2>&1) & done; wait
  *
  * At 400 ms the window reached 450/458/870/941 ms and `LATE ARRIVED` landed in 4 of 6.
@@ -81,11 +81,11 @@ const { spawnSync, execFileSync } = require('child_process');
 
 describe('author-script-deferral', () => {
   const ROOT = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'author-script-deferral.md');
   const TIMEOUT = 120000;
 
-  const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-deferral-'));
+  const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-deferral-'));
 
   function render(out, ...args) {
     const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, out, ...args], {
@@ -172,7 +172,7 @@ describe('author-script-deferral', () => {
     // entirely (CodeQL 190).
     const tags = [...html.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]);
     assert.ok(tags.length >= 3, `expected engine + deck scripts in the sidecar, found ${tags.length}`);
-    const unmarked = tags.filter((a) => !a.includes('data-lattice-script'));
+    const unmarked = tags.filter((a) => !a.includes('data-feybon-script'));
     // Exactly the fixture's two author scripts stay unmarked. Anything else means an engine
     // emitter lost its marker.
     assert.equal(

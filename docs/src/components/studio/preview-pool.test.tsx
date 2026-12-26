@@ -1185,7 +1185,7 @@ describe('PreviewPool — a tile of another shape', () => {
 
 describe('slotShows, the frame-side check before a poster capture', () => {
 	const props = { options: {} as never, sample: '# A', slideIndex: 2 };
-	function slot(host: Record<string, unknown>, lattice = true) {
+	function slot(host: Record<string, unknown>, feybon = true) {
 		const outer = document.createElement('div');
 		const s = document.createElement('div');
 		const h = document.createElement('figure');
@@ -1195,17 +1195,17 @@ describe('slotShows, the frame-side check before a poster capture', () => {
 		s.appendChild(h);
 		outer.appendChild(s);
 		document.body.appendChild(outer);
-		if (lattice) f.contentDocument?.body.insertAdjacentHTML('beforeend', '<div class="lattice"><section></section></div>');
+		if (feybon) f.contentDocument?.body.insertAdjacentHTML('beforeend', '<div class="feybon"><section></section></div>');
 		return s;
 	}
 	it('is true for a painted frame on the asked slide', () => {
-		expect(slotShows(slot({ __latticeShownSlide: { index: 2 } }), props)).toBe(true);
+		expect(slotShows(slot({ __feybonShownSlide: { index: 2 } }), props)).toBe(true);
 	});
 	it('is false while a full write is still loading: the old document is still in the frame', () => {
-		expect(slotShows(slot({ __latticePendingLoad: true, __latticeShownSlide: { index: 2 } }), props)).toBe(false);
+		expect(slotShows(slot({ __feybonPendingLoad: true, __feybonShownSlide: { index: 2 } }), props)).toBe(false);
 	});
 	it('is false when the frame shows another slide (a deferred render of the tile the slot left)', () => {
-		expect(slotShows(slot({ __latticeShownSlide: { index: 1 } }), props)).toBe(false);
+		expect(slotShows(slot({ __feybonShownSlide: { index: 1 } }), props)).toBe(false);
 	});
 	it('is false with no slide in the frame', () => {
 		expect(slotShows(slot({}, false), props)).toBe(false);

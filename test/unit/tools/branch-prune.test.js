@@ -150,8 +150,8 @@ test('linksTo: a real link into the branch under any owner; a mention or a look-
   assert.ok(p.linksTo('https://github.com/Laticent/lattice/blob/fix/x/a.md', 'lattice', 'fix/x'));
   assert.ok(p.linksTo('(https://github.com/Laticent/lattice/tree/fix/x)', 'lattice', 'fix/x'));
   assert.ok(p.linksTo('https://github.com/Laticent/lattice/compare/main...fix/x', 'lattice', 'fix/x'));
-  assert.ok(!p.linksTo('https://chore-home-ceiling-3645.lattice-docs-5ji.pages.dev', 'lattice', 'chore/home-ceiling-3645'));
-  assert.ok(!p.linksTo('preview of `chore/home-ceiling-3645`', 'lattice', 'chore/home-ceiling-3645'));
+  assert.ok(!p.linksTo('https://chore-home-ceiling-3645.lattice-docs-5ji.pages.dev', 'feybon', 'chore/home-ceiling-3645'));
+  assert.ok(!p.linksTo('preview of `chore/home-ceiling-3645`', 'feybon', 'chore/home-ceiling-3645'));
   assert.ok(!p.linksTo('https://github.com/Laticent/lattice/tree/fix/xy', 'lattice', 'fix/x'));
 });
 

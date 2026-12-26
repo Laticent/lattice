@@ -5,7 +5,7 @@ import { findNameClash } from './save-guard.js';
 
 describe('reserved-names — the shipped sets', () => {
 	it('reserves every shipped palette, its -dark companion and the base theme', () => {
-		for (const n of ['indaco', 'indaco-dark', 'a11y-base', 'lattice']) expect(RESERVED_PALETTE_NAMES.has(n), n).toBe(true);
+		for (const n of ['indaco', 'indaco-dark', 'a11y-base', 'feybon']) expect(RESERVED_PALETTE_NAMES.has(n), n).toBe(true);
 	});
 	it('reserves the shipped components', () => {
 		for (const n of ['kpi', 'content', 'verdict-grid']) expect(RESERVED_LAYOUT_NAMES.has(n), n).toBe(true);

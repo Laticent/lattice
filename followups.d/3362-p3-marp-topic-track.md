@@ -15,7 +15,7 @@ source: https://github.com/Laticent/lattice/pull/3362
   P3 · [no ticket] draw the topic track on Marp
        why now   — on the 41-slide board deck, `<!-- _track: Cost to win | Lifetime
                    value | [Payback] | The assumptions -->` draws its tab row in the
-                   Lattice PDF and is absent from both the copy-and-go kit and an
+                   Feybon PDF and is absent from both the copy-and-go kit and an
                    Export-to-Marp bundle through real `marp --pdf` (marp-cli 4.5.1,
                    runtime loaded). The track text does reach Marp's HTML, and the
                    kit runtime bundles lib/transformers/topic-track.js, so the gap is

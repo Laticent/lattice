@@ -47,7 +47,7 @@ test('@smoke @crosswidth @webkit-phone @gecko a fresh sign-in refused at first r
 	await page.addInitScript(() => {
 		try {
 			if (!sessionStorage.getItem('e2e-seeded')) {
-				localStorage.setItem('lattice-db-or-verifier', 'pkce-verifier');
+				localStorage.setItem('feybon-db-or-verifier', 'pkce-verifier');
 				sessionStorage.setItem('e2e-seeded', '1');
 			}
 		} catch {
@@ -59,8 +59,8 @@ test('@smoke @crosswidth @webkit-phone @gecko a fresh sign-in refused at first r
 	// The redirect back from OpenRouter carries the code; the exchange mints MINTED.
 	await page.goto('/studio/?code=good-code', { waitUntil: 'domcontentloaded' });
 	// The mint record names its key by a one-way hash (8 hex digits), never by the key's own characters.
-	await expect.poll(() => page.evaluate(() => localStorage.getItem('lattice-db-or-minted'))).toMatch(/^\d+:[0-9a-f]{8}$/);
-	expect(await page.evaluate(() => localStorage.getItem('lattice-db-or-minted'))).not.toMatch(/5a5a/);
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-db-or-minted'))).toMatch(/^\d+:[0-9a-f]{8}$/);
+	expect(await page.evaluate(() => localStorage.getItem('feybon-db-or-minted'))).not.toMatch(/5a5a/);
 	await openAiTab(page);
 
 	const row = page.getByTestId('provider-row-openrouter-line');

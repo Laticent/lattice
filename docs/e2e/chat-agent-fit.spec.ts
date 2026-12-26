@@ -28,8 +28,8 @@ test('an overfull draft slide comes back flagged from a real render, and holds t
 	test.setTimeout(120_000);
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable — the spec fails loudly on the missing control */
 		}
@@ -97,8 +97,8 @@ test('a deck that renders more sections than slides is measured whole, and repor
 	test.setTimeout(120_000);
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable — the spec fails loudly on the missing control */
 		}

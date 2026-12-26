@@ -1,8 +1,8 @@
 {
   "name": "deck, captions only",
   "why": "No clip anywhere, so every cue is held for its estimate with the 300 ms floor (900 ms for a zero-length estimate). Pins: no hold on slide 1, an arrival hold on every later slide, a hold segment for a silent slide, the breath between cues, and the tail breath after a slide's last cue.",
-  "ltt": {
-    "format": "ltt",
+  "ftt": {
+    "format": "ftt",
     "version": "1.0",
     "source": {
       "kind": "deck",

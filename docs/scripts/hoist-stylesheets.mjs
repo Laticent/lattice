@@ -12,7 +12,7 @@
 //   2. Nothing told the browser a render-blocking sheet was pending until the parser
 //      got there — so it painted first. First contentful paint landed at 330ms, more
 //      than three seconds before the stylesheet applied, and what it painted was the
-//      raw DOM: the Lattice mark at its intrinsic size, browser-default form controls,
+//      raw DOM: the Feybon mark at its intrinsic size, browser-default form controls,
 //      unstyled skeleton. Exactly the reporter's screenshot.
 //
 // Hoisting the link fixes both at once — the sheet arrived at 706ms and first paint

@@ -21,9 +21,9 @@ before(async () => {
   // The bounds as the host's build hands them in (tools/build-katex-provider.js).
   const manifest = require('../../../lib/plugins/math/math.manifest.json');
   const bounds = require('../../../lib/core/output-profiles.js').libraryLimits(manifest.render.output, manifest.limits);
-  const out = await esbuild.build({ entryPoints: [ENTRY], bundle: true, format: 'iife', platform: 'browser', target: ['chrome109'], write: false, define: { __LATTICE_LIBRARY_BOUNDS__: JSON.stringify(bounds) } });
+  const out = await esbuild.build({ entryPoints: [ENTRY], bundle: true, format: 'iife', platform: 'browser', target: ['chrome109'], write: false, define: { __FEYBON_LIBRARY_BOUNDS__: JSON.stringify(bounds) } });
   let registered = null;
-  win = { __latticeRegisterKatex: (k) => (registered = k) };
+  win = { __feybonRegisterKatex: (k) => (registered = k) };
   vm.runInNewContext(out.outputFiles[0].text, { window: win, console });
   win.registered = registered;
 });
@@ -32,12 +32,12 @@ before(async () => {
 const WIDEN = { maxSize: 1e9, maxExpand: 1e9, trust: true, throwOnError: false };
 
 test('the stub and the compose preview are handed the same bounded library', () => {
-  assert.ok(win.__latticeKatex, 'the provider leaves the library on window.__latticeKatex');
-  assert.equal(win.registered, win.__latticeKatex);
+  assert.ok(win.__feybonKatex, 'the provider leaves the library on window.__feybonKatex');
+  assert.equal(win.registered, win.__feybonKatex);
 });
 
 test('a huge rule or kern is clamped to maxSize, even when the caller asks for more', () => {
-  const k = win.__latticeKatex;
+  const k = win.__feybonKatex;
   for (const output of ['html', 'mathml', 'htmlAndMathml']) {
     const rule = k.renderToString('\\rule{1000000em}{1em}', { ...WIDEN, output });
     assert.doesNotMatch(rule, /(width|border-right-width)[=:]"?1000000em/, `${output}: rule`);
@@ -48,7 +48,7 @@ test('a huge rule or kern is clamped to maxSize, even when the caller asks for m
 });
 
 test('expansions stop at maxExpand (500), below KaTeX’s default of 1000', () => {
-  const k = win.__latticeKatex;
+  const k = win.__feybonKatex;
   // 600 expansions: renders under KaTeX's default 1000, errors under the declared 500.
   const src = `\\def\\z{x}${'\\z'.repeat(600)}`;
   assert.match(k.renderToString(src, WIDEN), /Too many expansions/);
@@ -56,6 +56,6 @@ test('expansions stop at maxExpand (500), below KaTeX’s default of 1000', () =
 });
 
 test('trust stays off: a javascript link draws as text, never an anchor', () => {
-  const html = win.__latticeKatex.renderToString('\\href{javascript:alert(1)}{click}', WIDEN);
+  const html = win.__feybonKatex.renderToString('\\href{javascript:alert(1)}{click}', WIDEN);
   assert.doesNotMatch(html, /<a\s|href=/);
 });

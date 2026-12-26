@@ -565,7 +565,7 @@ export function makeStudioCompletion(
  * the two never apply to the same spot). `loadAssets` reads the shelf on demand, so the editor pays nothing
  * until the first image reference is typed.
  *   - Inside the `(…)` of any markdown image (`![alt](`, `![bg](`, a collage's list item): `asset:<name>` for
- *     each photo this deck can see, and `sample:<name>` for Lattice's sample art (`loadSamples`, when given). A
+ *     each photo this deck can see, and `sample:<name>` for Feybon's sample art (`loadSamples`, when given). A
  *     reference already written as a URL (`https:`) is left alone.
  *   - On a collage slide, a bare list item is a photo: each whole `![Alt](asset:name)` line, alt text selected.
  */
@@ -597,7 +597,7 @@ export function makeAssetCompletion(loadAssets: () => Promise<AssetChoice[]> | A
 		const ref = /!\[[^\]\n]*\]\(([^)\s]*)$/.exec(before.slice(-300));
 		const typed = ref ? ref[1].toLowerCase() : '';
 		const wantsAssets = !!ref && ('asset:'.startsWith(typed) || typed.startsWith('asset:'));
-		// Lattice's sample art (`sample:<name>`, lib/samples/), so an image reference completes even with an empty Library.
+		// Feybon's sample art (`sample:<name>`, lib/samples/), so an image reference completes even with an empty Library.
 		const wantsSamples = !!ref && !!loadSamples && ('sample:'.startsWith(typed) || typed.startsWith('sample:'));
 		if (ref && (wantsAssets || wantsSamples)) {
 			const from = context.pos - ref[1].length;

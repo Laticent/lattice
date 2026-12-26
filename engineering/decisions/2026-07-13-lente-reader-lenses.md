@@ -68,7 +68,7 @@ registration are **named follow-up slices below**, each its own PR.
 
 ## 1. Why this exists — deterministic, but not the author's
 
-Every reader lens in Lattice today runs through `presentationPairs` in
+Every reader lens in Feybon today runs through `presentationPairs` in
 `docs/src/components/studio/lint.ts:92`: a pure heuristic that keeps slides whose `_class` is a
 "headline" layout (`title`, `kpi`, `stats`, `big-number`, `closing`). It is **already
 deterministic** — same deck in, same subset out, no AI. Three things are wrong with it:

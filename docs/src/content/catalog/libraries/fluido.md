@@ -5,12 +5,12 @@ order: 12
 promise: Content takes the shape of any box, and breaks only where it may.
 intro: Give Fluido the facts about a rendered slide and the box it is shown in, and it decides what the slide becomes. It stays one page, or it breaks into one element per page, along a seam the content declares, opening on a cover and closing on a note page when the slide has them. It also cuts a single over-budget element, such as a long code block, into runs. It reads no markup and draws nothing, so every surface that asks gets the same answer.
 group: Showing and reading
-inLattice: Decides which slides split, on which seam, and how many pages each becomes, in the export and every live preview.
+inFeybon: Decides which slides split, on which seam, and how many pages each becomes, in the export and every live preview.
 mark: /fluido-mark.svg
 useWhen: The same content has to read well in boxes of very different shapes, and you need one rule, shared by every surface, for when it reflows and when it breaks onto the next page.
 facts:
   - { k: Package, v: '@laticent/fluido' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, Node and workers' }
   - { k: Dependencies, v: None }
   - { k: License, v: AGPL-3.0 }
@@ -88,7 +88,7 @@ so a runaway or forged seam can never cost a reader thousands of pages.
 - A print layout that has to break a long table on its rows and nowhere else.
 - A kiosk or a signage screen whose shape you do not know until it boots.
 
-## How Lattice uses it
+## How Feybon uses it
 
 Every surface that splits a slide asks Fluido: the command-line export, the Playground and the
 Studio preview. The move into Fluido changed no output: 402 decks at three sizes split byte for

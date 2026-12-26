@@ -372,13 +372,13 @@ describe('journey', () => {
   // A rendered chart slide: its title is an h2, which the frame lifts into the chart header.
   const CHART_INNER = '<h2>My day</h2><ul>' + SAMPLE_UL_INNER + '</ul>';
   const JOURNEY_SECTION = (
-    '<section id="1" class="journey" data-lattice-slide="1">' + CHART_INNER + '</section>'
+    '<section id="1" class="journey" data-feybon-slide="1">' + CHART_INNER + '</section>'
   );
   const SECOND_JOURNEY = (
-    '<section id="2" class="journey compact" data-lattice-slide="2">' + CHART_INNER + '</section>'
+    '<section id="2" class="journey compact" data-feybon-slide="2">' + CHART_INNER + '</section>'
   );
   const NON_JOURNEY_SECTION = (
-    '<section id="3" class="kpi" data-lattice-slide="3">' + CHART_INNER + '</section>'
+    '<section id="3" class="kpi" data-feybon-slide="3">' + CHART_INNER + '</section>'
   );
 
   test('dispatch: rewrites every journey-classed section', () => {
@@ -546,7 +546,7 @@ describe('journeyDesc — the board in words', () => {
   // projection's hook.
   test('the board carries it as a hidden first child, with the projection hook', () => {
     const html = emitJourneyBoard(MODEL);
-    assert.match(html, /<div class="journey-board"[^>]*><p class="journey-desc" data-lattice-desc>/, 'first child of the board');
+    assert.match(html, /<div class="journey-board"[^>]*><p class="journey-desc" data-feybon-desc>/, 'first child of the board');
     assert.match(html, /Actors — prospect, user/);
     assert.doesNotMatch(html, /<p class="journey-desc"[^>]*\shidden/, 'never `hidden` — that would take it out of the a11y tree');
     assert.doesNotMatch(html, /<p class="journey-desc"[^>]*aria-hidden/, 'nor aria-hidden, for the same reason');

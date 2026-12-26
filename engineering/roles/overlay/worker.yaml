@@ -1,10 +1,10 @@
-# The worker's role card, Lattice overlay: the commands and the binding rule for each core row
-# (tools/cabina/core/roles/worker.yaml), plus Lattice-only rows. A row's words are appended to the core's;
+# The worker's role card, Feybon overlay: the commands and the binding rule for each core row
+# (tools/cabina/core/roles/worker.yaml), plus Feybon-only rows. A row's words are appended to the core's;
 # the overlay never changes or drops a core row. `npm run role-cards` builds engineering/roles/worker.md;
 # `npm run role-cards -- --stamp` after you re-read a changed rule.
 role: worker
 intro: >-
-  In Lattice the change request is a PR, the main line is `main`, the claim is the baton and the record is
+  In Feybon the change request is a PR, the main line is `main`, the claim is the baton and the record is
   the PR's living comment. CLAUDE.md, loaded for every session, holds the hard rules and the quality bar.
 
 who:
@@ -52,7 +52,7 @@ do:
     do: >-
       `npm run handoff -- init` once, then `npm run checkpoint` (it commits `handoffs.d/<slug>/HANDOFF.md`,
       pushes and posts the living record). Open the PR as a draft at the first push. Sign from
-      `LATTICE_ACTOR`. Before anything long, costly or waiting means the integration tier, an agent, a
+      `FEYBON_ACTOR`. Before anything long, costly or waiting means the integration tier, an agent, a
       platform dispatch, a large refactor step, `AskUserQuestion` or the merge gate.
     rule: [engineering/workflow/relay.md §Relay, engineering/hard-rules.md §#35]
   - id: rejected-push

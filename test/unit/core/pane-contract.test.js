@@ -96,10 +96,10 @@ test('splitPaneMarkdown finds the two panes, and never a marker inside a fence',
 // (lib/core/pane-spec.js splitPaneMarkdown). Both must name the same panes on every slide.
 function paneAgreement() {
   const e = createEngine();
-  e.addThemes([{ name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8') }]);
+  e.addThemes([{ name: 'feybon', css: fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8') }]);
   const { splitTopLevel } = require('../../../lib/authoring/slide-split');
   return (md) => {
-    const carved = [...e.render(md).html.matchAll(/<lat-pane class="[^"]*" data-pane="([^"]*)"/g)].map((m) => m[1]);
+    const carved = [...e.render(md).html.matchAll(/<fey-pane class="[^"]*" data-pane="([^"]*)"/g)].map((m) => m[1]);
     const linted = splitTopLevel(md).flatMap((sl) => spec.splitPaneMarkdown(sl)?.panes.map((p) => p.cls) || []);
     return { carved, linted };
   };
@@ -302,25 +302,25 @@ test('lint: a layout with no pane row (an installed package) fits any share, wit
 
 test('a panes slide the engine cannot lay out renders the way arrangePanes says — split or re-oriented', () => {
   const e = createEngine();
-  e.addThemes([{ name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8') }]);
+  e.addThemes([{ name: 'feybon', css: fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8') }]);
   const sections = (html) => [...html.matchAll(/<section\b[^>]*class="([^"]*)"/g)].map((m) => m[1].split(/\s+/));
   // A whole-slide frame fits no pane: two ordinary slides, the divider and the list.
   const split = e.render(slide({ cls: 'divider', body: 'Part two' }, { cls: 'list', body: items(2) })).html;
   const s = sections(split);
   assert.equal(s.length, 2);
   assert.ok(s[0].includes('divider') && s[1].includes('list'), JSON.stringify(s));
-  assert.doesNotMatch(split, /lat-pane/);
+  assert.doesNotMatch(split, /fey-pane/);
   // Code never sits side by side but stacks at 50%: the same slide renders stacked.
   const turned = e.render(slide({ cls: 'code', body: '```js\nconst x = 1;\n```' }, { cls: 'content', body: 'x' })).html;
   assert.equal(sections(turned).length, 1);
-  assert.match(turned, /<div class="lat-panes" data-panes="stack"/);
+  assert.match(turned, /<div class="fey-panes" data-panes="stack"/);
 });
 
 test('the engine, the source-side slide map and the lint agree on when a slide splits: 120 seeded pairings', () => {
   const { slideClassSpans } = require('../../../lib/core/slide-class-spans');
   const { paneSplitLine } = require('../../../lib/authoring/lint-core');
   const e = createEngine();
-  e.addThemes([{ name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8') }]);
+  e.addThemes([{ name: 'feybon', css: fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8') }]);
   let seed = 20260927;
   const rnd = () => {
     seed = (seed * 1103515245 + 12345) & 0x7fffffff;

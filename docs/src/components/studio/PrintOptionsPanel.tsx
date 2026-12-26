@@ -391,15 +391,15 @@ export function PrintOptionsPanel({
 	const deckDrawn = React.useMemo(() => mdSlides.some((s) => hasDrawnFence(s)), [mdSlides]);
 	// The fallback: one self-contained preview document per cell on the CURRENT sheet (screen,
 	// not print rules). For N-up this is up to `nup` slides; a trailing partial sheet leaves
-	// empty cells (''). Each is a bare section re-wrapped in `.lattice` (the theme's
-	// `.lattice > section` rules need that parent).
+	// empty cells (''). Each is a bare section re-wrapped in `.feybon` (the theme's
+	// `.feybon > section` rules need that parent).
 	const previewDocs = React.useMemo(() => {
 		if (!render || !sections.length || pooled) return [];
 		return Array.from({ length: nup }, (_, k) => {
 			const i = pageIdx * nup + k;
 			if (i >= sections.length) return '';
 			return buildSrcdoc({
-				html: `<article class="lattice">${sections[i]}</article>`, css: render.css, mode: render.mode, geom: render.geom,
+				html: `<article class="feybon">${sections[i]}</article>`, css: render.css, mode: render.mode, geom: render.geom,
 				runtimeUrl: render.runtimeUrl, fontCss: render.fontCss,
 				...(render.dagreUrl ? { dagreUrl: render.dagreUrl } : {}),
 				// The deck's allowed web origins (trio follow-up 11); every other web image prints
@@ -447,7 +447,7 @@ export function PrintOptionsPanel({
 		const onStatus = (m: string) => { if (mountedRef.current) setStatus(m); };
 		// Every layout has one writer: the deck's vector pages on the handout grid, 1, 2 or 4 a sheet, each with its
 		// `@handout` words set as text in the deck's faces when notes are on (deck-export.js `buildHandoutPdf`).
-		const blob = await ex.buildHandoutPdf(await withExportMarker(render), name, onStatus, { deck: name, engine: 'lattice', title: deckTitleOf(source) }, { paper, orientation, nup, notes: handout, imageFailures });
+		const blob = await ex.buildHandoutPdf(await withExportMarker(render), name, onStatus, { deck: name, engine: 'feybon', title: deckTitleOf(source) }, { paper, orientation, nup, notes: handout, imageFailures });
 		const missing = ex.missingImageReason(imageFailures);
 		if (missing) notify(`Print deck built — but ${missing}.`, { duration: DEGRADED_TOAST_MS });
 		// Named on the URL itself, so the PDF opened in a tab shows and saves under the deck's

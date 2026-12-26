@@ -13,11 +13,11 @@ import { chunkLoadMessage } from '@/lib/chunk-load';
 import { engineBase, sameOriginAsset } from '@/lib/engine-base';
 import { preloadEntry } from '@/lib/ensure-charts';
 
-/* global __LATTICE_ASSET_BASE__ */
+/* global __FEYBON_ASSET_BASE__ */
 
 // The engine's own directory once the page has loaded it; the build's asset directory before
 // then (a surface can reach the lint before the engine). Both name the same files.
-const lintCoreBase = () => engineBase() ?? __LATTICE_ASSET_BASE__;
+const lintCoreBase = () => engineBase() ?? __FEYBON_ASSET_BASE__;
 
 /** The lint core's address, or null when it is not an asset of this page. The Studio's lint worker
  *  (studio/lint/lint-worker.js) imports the same file, so the browser fetches and caches it once. */

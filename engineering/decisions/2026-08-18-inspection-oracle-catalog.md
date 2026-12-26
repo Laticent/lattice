@@ -164,7 +164,7 @@ PDF.
 ### Local hooks — the same tiers, before the remote
 
 `lefthook.yml` runs T0 + T2 on every push (`lint`, `lint:deck:all`, `build:check`, the
-full unit suite) and T3 only behind an opt-in flag (`LATTICE_FULL_PUSH=1`). One T4/T5
+full unit suite) and T3 only behind an opt-in flag (`FEYBON_FULL_PUSH=1`). One T4/T5
 cost sits in **pre-commit**: `build-staged-pdfs.js` re-renders the PDF for every staged
 deck markdown. That is a real browser render on the developer's critical path, traded
 deliberately against a freshness gate that would have failed the commit instead.
@@ -305,7 +305,7 @@ stop the idea:
 2. **Flexbox/grid solvers (yoga-layout, taffy) are not CSS engines.** They solve a box
    tree from *already-resolved* style values. To feed one you would have to implement
    the cascade, custom-property substitution, container queries, and — the killer —
-   **text shaping**: line breaking with the real font's metrics and features. Lattice's
+   **text shaping**: line breaking with the real font's metrics and features. Feybon's
    Fit Spine is a *text-measurement* system; a fit verdict without a shaper is a guess.
 3. **Even if you built it, it would be a second source of truth.** HARD RULE #1 exists
    because two render paths drift. A layout engine that disagrees with Chromium by 2px
@@ -337,7 +337,7 @@ Sizes are measured or arithmetic on measured figures; each says which.
 | **F** | **Give the unscheduled gates a cadence.** ✅ **`overflow:check` SHIPPED** (2026-08-24, `.github/workflows/overflow-nightly.yml` — nightly 02:41 UTC, report-only, rolling issue). Its size in this row was ESTIMATED from the tool's own header and both halves were wrong: not 185 renders but **279 decks**, and not "tens of minutes" but **5m21** (with `--jobs 4` at 5m22 — the box saturates at 3, so parallelism is not a lever). ~5.5 runner-min/night against the ~1,900 runner-min A DAY §3 measured for per-PR CI, i.e. ~0.3%. That is what moved it off the "weekly" recommendation in §6 — the tier was chosen from the estimate, not the measurement. Still unscheduled: `geometry:check`, `css:values`, `check:chart-fit`, `check:render`, `build:galleries:check` and `build:bucket-galleries:check`, wired into **no workflow and no hook** — they run when someone remembers. `lefthook.yml`'s `pre-push-disabled` block already carries a correction saying so about the last two. A blessed baseline nothing evaluates is an assertion that rots (the same reasoning `integration-nightly.yml` already gives for the family gates). | correctness, not speed | verified by grepping every workflow + `lefthook.yml` |
 | **G** | **`docs-build`'s vitest step is 2m47** across 236 test files — the second-largest single step in the pipeline and never profiled. | unknown | unmeasured |
 | **H** | **Split `export-formats.test.js` (32 cases, 257s) by format.** Still conditional after A: the sum ÷ 4 is 268s against a 257s longest file, so the sum binds by 11s and splitting changes the floor by nothing — the next-longest file (`html-player`, 197s) simply takes over. H pays only once total serial work drops below ~1,030s. Listed so it is not mistaken for a free win. | conditional | arithmetic on measured figures |
-| **I** | **Prefer the `setContent` T3 pattern where the claim is about the cascade.** `invariants/bookend-ink.test.js` runs its whole suite in **1.3s** — real Chromium, real computed colors — by injecting `dist/lattice.css` + the palette into synthetic markup with `page.setContent`, no emulator and no PDF. It is the cheapest T3 in the repo by two orders of magnitude. **Its limit is real and must be stated with it:** it bypasses the engine's transforms, so it can only carry claims about the CASCADE (does this token land on this surface), never about the PIPELINE (does the transform emit this markup). HARD RULE #23 — a claim names its surface — is what keeps the two apart. | pattern, not a one-off | measured |
+| **I** | **Prefer the `setContent` T3 pattern where the claim is about the cascade.** `invariants/bookend-ink.test.js` runs its whole suite in **1.3s** — real Chromium, real computed colors — by injecting `dist/feybon.css` + the palette into synthetic markup with `page.setContent`, no emulator and no PDF. It is the cheapest T3 in the repo by two orders of magnitude. **Its limit is real and must be stated with it:** it bypasses the engine's transforms, so it can only carry claims about the CASCADE (does this token land on this surface), never about the PIPELINE (does the transform emit this markup). HARD RULE #23 — a claim names its surface — is what keeps the two apart. | pattern, not a one-off | measured |
 
 Deliberately **not** proposed: switching tests or goldens to images, replacing the
 browser render wholesale with the engine's in-process HTML, or rasterizing for review

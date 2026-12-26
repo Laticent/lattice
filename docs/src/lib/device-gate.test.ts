@@ -45,7 +45,7 @@ describe('startDeviceGate', () => {
 	});
 
 	it('a session that continued past the decline turns it to LITE at once and keeps the banner, with no screen', async () => {
-		sessionStorage.setItem('lattice-device-continue', '1');
+		sessionStorage.setItem('feybon-device-continue', '1');
 		root.setAttribute('data-device-tier', 'unsupported');
 		start();
 		// The flip to LITE is synchronous; the banner arrives with its module.
@@ -70,8 +70,8 @@ describe('startDeviceGate', () => {
 		root.setAttribute('data-device-tier', 'unsupported');
 		start();
 		// What the notice does on Continue anyway: set the tier's own continue key, then fire the event.
-		sessionStorage.setItem('lattice-device-continue', '1');
-		document.dispatchEvent(new Event('lattice-old-browser-continue'));
+		sessionStorage.setItem('feybon-device-continue', '1');
+		document.dispatchEvent(new Event('feybon-old-browser-continue'));
 		expect(root.getAttribute('data-device-tier')).toBe('lite');
 		await vi.waitFor(() => expect(screen.showLiteBanner).toHaveBeenCalled());
 		expect(screen.showDecline).not.toHaveBeenCalled();
@@ -108,11 +108,11 @@ describe('startDeviceGate', () => {
 	});
 
 	it('with decide, applies a pin, else the saved tier, before the app runs; a value that is not a tier is ignored', () => {
-		localStorage.setItem('lattice-device-tier', 'lite');
+		localStorage.setItem('feybon-device-tier', 'lite');
 		start({ decide: true });
 		expect(root.getAttribute('data-device-tier')).toBe('lite');
 		root.removeAttribute('data-device-tier');
-		localStorage.setItem('lattice-device-tier', 'turbo');
+		localStorage.setItem('feybon-device-tier', 'turbo');
 		start({ decide: true });
 		expect(root.hasAttribute('data-device-tier')).toBe(false);
 	});

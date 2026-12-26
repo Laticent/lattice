@@ -1,7 +1,7 @@
 /**
  * Three one-pass readers that replace patterns recheck calls polynomial on the heatmap render path (regex PR 3,
  * followups.d/3045-p2-regex-recheck-gate.md), each held to its old regex by a seeded differential fuzz (HARD RULE #32):
- * - pagination.transform.js `hasMarker` for `/\sclass="[^"]*\blat-pagination\b[^"]*"/`;
+ * - pagination.transform.js `hasMarker` for `/\sclass="[^"]*\bfey-pagination\b[^"]*"/`;
  * - markdown-it/plugins.js `stripAttr` for `/\s+data-form=(?:"[^"]*"|'[^']*'|[^\s>]*)/gi` (and data-frame);
  * - svg-a11y-names.js `nextNamedOpen` for `/<title(\s[^>]*)?>/gi` (and desc).
  */
@@ -27,9 +27,9 @@ function draw(seed, pieces, hand, n = 30000, max = 10) {
 }
 
 test('hasMarker matches the marker regex (seeded differential fuzz)', () => {
-  const pieces = [' ', '\n', 'class="', 'data-class="', '"', 'lat-pagination', 'xlat-pagination', 'lat-paginationx', '-', '_', 'a', ' class="a ', '>'];
-  const hand = ['', ' class="lat-pagination"', 'class="lat-pagination"', ' data-class="lat-pagination"', ' class="a lat-pagination b"', ' class="x-lat-pagination"', ' class="lat-pagination', ' class="a" class="lat-pagination"'];
-  for (const s of draw(SEED, pieces, hand)) assert.equal(hasMarker(s), /\sclass="[^"]*\blat-pagination\b[^"]*"/.test(s), `seed ${SEED}, input ${JSON.stringify(s)}`);
+  const pieces = [' ', '\n', 'class="', 'data-class="', '"', 'fey-pagination', 'xlat-pagination', 'fey-paginationx', '-', '_', 'a', ' class="a ', '>'];
+  const hand = ['', ' class="fey-pagination"', 'class="fey-pagination"', ' data-class="fey-pagination"', ' class="a fey-pagination b"', ' class="x-fey-pagination"', ' class="fey-pagination', ' class="a" class="fey-pagination"'];
+  for (const s of draw(SEED, pieces, hand)) assert.equal(hasMarker(s), /\sclass="[^"]*\bfey-pagination\b[^"]*"/.test(s), `seed ${SEED}, input ${JSON.stringify(s)}`);
 });
 
 test('stripAttr matches the strip regexes (seeded differential fuzz)', () => {
@@ -67,7 +67,7 @@ test('long hostile inputs run no slow regex', () => {
 
 test('hasMarker searches a page of class values without the marker in linear work', () => {
   const { scanWork } = require('../../helpers/work-count');
-  const page = (n) => `${' class="a"'.repeat(n)} lat-pagination`;
+  const page = (n) => `${' class="a"'.repeat(n)} fey-pagination`;
   const per = (n) => scanWork(() => hasMarker(page(n))).scanned / page(n).length;
   // Counted, not timed: the characters every search covered, per character of input, at two sizes. A search for the
   // marker from every class value covered the rest of the page each time, growing with the page.

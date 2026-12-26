@@ -16,7 +16,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const BUNDLE = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
+const BUNDLE = path.join(ROOT, 'dist', 'feybon-pdf-compose-min.js');
 const { EMOJI_SLICES, slicesFor } = require('../../../lib/fonts/emoji-faces.js');
 
 test('a ::before emoji keeps its slice, and content:" body " stays text', { skip: skipUnlessCI(!fs.existsSync(BUNDLE), 'needs npm run build') }, async () => {
@@ -31,7 +31,7 @@ test('a ::before emoji keeps its slice, and content:" body " stays text', { skip
     body{margin:0} section{width:640px;height:360px;font:32px sans-serif}
     h1::before{content:"\\1F680 ";font-family:'Noto Color Emoji',sans-serif}
     p::before{content:" body ";color:rgb(200,0,0)}</style></head>
-    <body><section data-lattice-slide><h1>Launch</h1><p>x</p></section></body></html>`;
+    <body><section data-feybon-slide><h1>Launch</h1><p>x</p></section></body></html>`;
   const launch = { headless: 'new', args: ['--no-sandbox', '--allow-file-access-from-files'] };
   if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
   const browser = await puppeteer.launch(launch);
@@ -43,7 +43,7 @@ test('a ::before emoji keeps its slice, and content:" body " stays text', { skip
     const asked = await page.evaluate(async () => {
       const urls = [];
       const el = document.querySelector('section');
-      await globalThis.LatticePdfCompose.captureSlide(el, {
+      await globalThis.FeybonPdfCompose.captureSlide(el, {
         toDataUri: async (u) => {
           urls.push(u);
           throw new Error('not needed for this check');
@@ -73,7 +73,7 @@ test('the CLI embeds the emoji slices that front-matter CSS draws, and none for 
   try {
     const faces = (fm) => {
       fs.writeFileSync(path.join(dir, 'd.md'), `---\npalette: indaco\nfont-embedding: used-emoji\n${fm}---\n\n# Launch day\n`);
-      const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'd.md'), path.join(dir, 'd.html')], { encoding: 'utf8', timeout: 120000 });
+      const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, 'd.md'), path.join(dir, 'd.html')], { encoding: 'utf8', timeout: 120000 });
       assert.equal(r.status, 0, r.stderr);
       return (fs.readFileSync(path.join(dir, 'd.html'), 'utf8').match(/@font-face\{font-family:'Noto Color Emoji'/g) || []).length;
     };

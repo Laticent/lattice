@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Lattice brand mark generator — "Spectrum Cell".
+"""Feybon brand mark generator — "Spectrum Cell".
 
-A crystal-lattice unit cell (the structure) whose nodes are lit by the
+A crystal-grid unit cell (the structure) whose nodes are lit by the
 brand spectrum ribbon swept left->right (the color), anchored by a single
 gold core. Structure is ink, color is signal.
 
 Emits four master assets into this directory:
-  lattice-mark.svg        full mark, light+dark adaptive (one file)
-  lattice-mark-min.svg    simplified mark for <=24px (favicon / app icon)
-  lattice-lockup.svg      horizontal lockup, dark text (for light surfaces)
-  lattice-lockup-dark.svg horizontal lockup, light text (for dark surfaces)
+  feybon-mark.svg        full mark, light+dark adaptive (one file)
+  feybon-mark-min.svg    simplified mark for <=24px (favicon / app icon)
+  feybon-lockup.svg      horizontal lockup, dark text (for light surfaces)
+  feybon-lockup-dark.svg horizontal lockup, light text (for dark surfaces)
 
-Palette is the Lattice brand axis: indaco navy (palettes/indaco.css) + cuoio
+Palette is the Feybon brand axis: indaco navy (palettes/indaco.css) + cuoio
 gold (palettes/cuoio.css) + the cuoio spectrum ribbon. Run: python3 generate.py
 """
 import math, os
@@ -93,12 +93,12 @@ def lockup(style):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 128" fill="none">'
             f'<g transform="translate(4 4) scale(0.9375)">{inner}</g>'
             f'<text x="156" y="66" dominant-baseline="central" font-family="{WMFONT}" '
-            f'font-size="70" font-weight="600" letter-spacing="-1" fill="{txt}">Lattice</text></svg>\n')
+            f'font-size="70" font-weight="600" letter-spacing="-1" fill="{txt}">Feybon</text></svg>\n')
 
 def _w(name, s): open(os.path.join(OUT, name), "w").write(s)
 if __name__ == "__main__":
-    _w("lattice-mark.svg", build("adaptive"))
-    _w("lattice-mark-min.svg", build("adaptive", minimal=True))
-    _w("lattice-lockup.svg", lockup("light"))
-    _w("lattice-lockup-dark.svg", lockup("dark"))
+    _w("feybon-mark.svg", build("adaptive"))
+    _w("feybon-mark-min.svg", build("adaptive", minimal=True))
+    _w("feybon-lockup.svg", lockup("light"))
+    _w("feybon-lockup-dark.svg", lockup("dark"))
     print("wrote 4 master assets to", OUT)

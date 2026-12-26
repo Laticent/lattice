@@ -59,7 +59,7 @@ test('each modeled Marp writes, ahead of a theme, exactly the rules its release 
 });
 
 test('a declaration that ties an older Marp\'s h1 reset is pinned; one that ties nothing stays linked', () => {
-  const engine = '/* @theme lattice */\nsection h1{margin:0;color:red}\n';
+  const engine = '/* @theme feybon */\nsection h1{margin:0;color:red}\n';
   const { pins } = pinnedRules(engine, stubOf(engine));
   assert.deepEqual([...pins.keys()], [0], 'the one rule is pinned');
   assert.deepEqual([...pins.get(0)], ['margin'], 'only margin: color stays in the link, where the author still wins');

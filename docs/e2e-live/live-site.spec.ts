@@ -34,7 +34,7 @@ test('the live Studio: open, type, reload, theme, PDF, offline', async ({ page, 
 	await test.step(journey(6), async () => {
 		// Themes load from the deploy at pick time (the stale-tab 404s, followups.d/2375).
 		await pickTheme(page, 'Burgundy');
-		await expect.poll(() => readStorage(page, 'lattice-studio-palette')).toBe('burgundy');
+		await expect.poll(() => readStorage(page, 'feybon-studio-palette')).toBe('burgundy');
 		expect(themeFailures, 'theme files the deploy should serve').toEqual([]);
 	});
 

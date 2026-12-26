@@ -28,8 +28,8 @@ test('zero-network guard: no Google-Fonts CDN URL in the engine CSS or bundle', 
   assert.deepEqual(cdnRegressions(), [], 'a CDN URL reappeared — the library must self-host');
 });
 
-test('every manifest face has a self-hosted @font-face in dist/lattice.css', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+test('every manifest face has a self-hosted @font-face in dist/feybon.css', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
   for (const { family, weight, style, file } of TEXT_FACES) {
     const re = new RegExp(
       `@font-face\\{[^}]*font-family:'${family.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}'[^}]*` +

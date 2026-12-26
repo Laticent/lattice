@@ -37,7 +37,7 @@ execution.
 - **Build:** `main` at `692ec28`, `npm run build` in `docs/` (the production shape), served by
   `docs/scripts/serve-h2.mjs` (HTTP/2, gzip).
 - **Browser:** Playwright Chromium (the sandbox's `chromium-1243`), service worker blocked unless a row says
-  warm. The Studio opens in the Craft posture (`lattice-studio-settings.posture = 'craft'`, the e2e fixture's
+  warm. The Studio opens in the Craft posture (`feybon-studio-settings.posture = 'craft'`, the e2e fixture's
   seed), so the editor and the activity bar are on screen.
 - **Profiles:** 1440x900 at **1x** CPU, and 1440x900 at **4x** CPU slowdown as the stand-in for a mid-range
   phone's CPU. The phone *layout* (390 px) was measured only for startup, with `npm run perf:startup`.
@@ -116,7 +116,7 @@ The CPU profile of 40 keystrokes at 4x attributes the named JavaScript like this
 | `react-dom` (`client.*.js`) and `react`, `jsx-runtime` | ~1.62 s | ~40 ms |
 | CodeMirror (`dist.CKlL4NEx`) | 0.49 s | 12 ms |
 | Radix primitives (`dist.BJzYL1QI`) | 0.42 s | 11 ms |
-| The preview runtime (`lattice-runtime.js`) | 0.38 s | 9 ms |
+| The preview runtime (`feybon-runtime.js`) | 0.38 s | 9 ms |
 | The Studio island | 0.33 s | 8 ms |
 | `lucide-react` icons, tooltips, dropdown menu | 0.35 s | 9 ms |
 | DOMPurify (`sanitize-slide-html`) | 0.13 s | 3 ms |
@@ -136,7 +136,7 @@ keystroke (about 50 ms over 40 keys). The shell derives a voice choice in its re
 
 ### The preview runtime forces one layout per section
 
-`lattice-runtime.js` spends 238 ms of self time over the 40 keys in one minified function. Its body matches
+`feybon-runtime.js` spends 238 ms of self time over the 40 keys in one minified function. Its body matches
 `patchSectionGeometry` (`lib/runtime/index.js:2406-2455`); the build has no source map, so the match is by
 reading, not by mapping. For each `<section>` it reads `offsetWidth`, runs the orientation and family stamps
 (which read size and may write attributes), writes `--_wide-gutter` and `--_sec-1cqi` when they changed, then
@@ -251,7 +251,7 @@ way) or **estimated**. **Owner's call** marks the ones CLAUDE.md routes to the o
    number. It is a large refactor of `StudioShell.tsx` and needs a design note first.
 3. **Fix the runtime's per-section layout thrash.** Read every section's width and height first, then write
    the variables; skip sections that did not change. *Measured:* 238 ms of self time over 40 keys at 4x,
-   forced layouts included. **Owner's call:** `lattice-runtime-min.js` ships inside exports, so the export
+   forced layouts included. **Owner's call:** `feybon-runtime-min.js` ships inside exports, so the export
    sign-off applies. **Tried and dropped 2026-11-03 (§8):** batching the reads saved nothing measurable.
 4. **One shared preview pool with a global cap that releases idle frames on Chromium.** *Measured:* +280-315 MB for
    the slide map on a gallery deck, still resident after close. Also consider drawing the map's tiles in one
@@ -261,7 +261,7 @@ way) or **estimated**. **Owner's call** marks the ones CLAUDE.md routes to the o
    longest task at 4x.
 6. **One lint worker** serving the editor and the Coach. *Measured:* removes one of two passes and moves the
    other off the page; about 400 ms of long tasks per pause on a 123-slide deck at 4x.
-7. **Service worker fixes.** Scope `activate`'s delete to `lattice-` caches (correctness); enable navigation
+7. **Service worker fixes.** Scope `activate`'s delete to `feybon-` caches (correctness); enable navigation
    preload; serve the Studio's HTML from cache with a background refresh, or race the network against a 2-3 s
    timeout; trim the cache in one pass after a burst of writes. *Estimated:* tens to hundreds of milliseconds on
    a warm load, more on a poor network; none of it was measured.
@@ -326,7 +326,7 @@ twice per pass instead of once per section. That changed the count and not the t
 | Main thread busy during a 40-slide PDF export (2 runs) | 72 / 80 s | 78 / 78 s |
 
 The load rows load the CLI's HTML export of the gallery and inject each runtime bundle, built from `main` at e9703df.
-The typing rows come from one docs build with only the preview's `lattice-runtime.js` swapped, both bundles built from
+The typing rows come from one docs build with only the preview's `feybon-runtime.js` swapped, both bundles built from
 `main` at 3555b79. Only the layout count separates the two; every timed row overlaps run to run. The 238 ms in §2 is the work of sizing
 40 sections on each patch, not the order of the reads, so reordering cannot remove it. The owner dropped the change
 (it would also have changed the Export to Marp bundle's bytes). What would cut the cost is doing less of the work:

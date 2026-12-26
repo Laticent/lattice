@@ -26,7 +26,7 @@ export async function recordMarks(page: Page, surface: Surface): Promise<void> {
 		// px to the screen (S) and the screen px per slide px (unit).
 		const slide = () => {
 			if (surface === 'stage') {
-				const sec = Array.from(document.querySelectorAll<HTMLElement>('#latt-film .lattice > section')).find((s) => s.style.visibility !== 'hidden');
+				const sec = Array.from(document.querySelectorAll<HTMLElement>('#fey-film .feybon > section')).find((s) => s.style.visibility !== 'hidden');
 				if (!sec?.offsetWidth) return null;
 				const r = sec.getBoundingClientRect();
 				return { r, doc: document, root: sec as Node, S: 1, ox: 0, oy: 0, unit: r.width / sec.offsetWidth };

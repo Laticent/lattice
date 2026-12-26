@@ -10,7 +10,7 @@
  *
  * Extracted from tools/build-suono-lib.js so a NEW library is a few lines over this rather
  * than a ninth ~300-line copy. Every builder now runs on it: tavola, and the eight that were
- * ~300-line near-copies (cadenza, calco, lente, ltt, segno, suono, trama, vetrina), each of
+ * ~300-line near-copies (cadenza, calco, lente, ftt, segno, suono, trama, vetrina), each of
  * which states only what is particular to it through the optional settings below. Each
  * setting defaults to what tavola, the first user, builds with, and each of the eight passes
  * the values its own copy used, so its dist/ is byte-for-byte what that copy built.
@@ -234,7 +234,7 @@ function defineLibraryBuild(spec) {
         '--module', types.module, '--moduleResolution', types.moduleResolution, '--target', 'es2022',
         // A sibling library resolves to its TypeScript source through the repo-only
         // `@laticent/source` export condition, never through its built `types`, which a fresh
-        // checkout has not built yet (Cadenza reads @laticent/battuta before ltt's dist/ exists).
+        // checkout has not built yet (Cadenza reads @laticent/battuta before ftt's dist/ exists).
         '--customConditions', '@laticent/source',
         '--strict', '--skipLibCheck', ...(types.lib === null ? [] : ['--lib', types.lib ?? 'es2022,dom']),
         ...sourceFiles(LIB_DIR).filter((f) => !(spec.exclude ?? []).includes(path.relative(LIB_DIR, f).split(path.sep).join('/'))),

@@ -22,7 +22,7 @@
 // State rides the held window handle over `postMessage` (not localStorage /
 // BroadcastChannel — those are partitioned under file://, and one code path is
 // what the self-contained `.html` export player can inherit; see
-// 2026-06-16-lattice-export-format.md §2c/§2d).
+// 2026-06-16-feybon-export-format.md §2c/§2d).
 //
 // The Stage is SAME-ORIGIN with its opener (`window.open('')` then a document
 // write), which is load-bearing rather than incidental: the console renders the
@@ -56,7 +56,7 @@ import { STAGE_CHROME_CSS } from './stage-chrome.js';
  * `standalone` promotes the same document from an iframe payload to a WINDOW the
  * room looks at. It adds exactly three things and no chrome:
  *   • the two empty hosts the console portals the audience chrome into
- *     (`#latt-cc`, `#latt-rail`) plus their shared stylesheet;
+ *     (`#fey-cc`, `#fey-rail`) plus their shared stylesheet;
  *   • the opener handshake — `{stage:'ready'}` once the fit is live, and
  *     `{stage:'closed'}` on unload, so the console stops driving a window that is
  *     gone the instant it goes — rather than up to one 2s liveness poll later,
@@ -68,7 +68,7 @@ import { STAGE_CHROME_CSS } from './stage-chrome.js';
  *     note); when it is declined, this key is the whole fallback.
  * All three are gated on `window.opener`, which is null in an iframe — so they are INERT
  * in the srcdoc hosts. Not "byte-identical", which is what this said and was not true:
- * `#latt-view` is a new wrapper and `#latt-stage` gained `flex-direction: column`, both
+ * `#fey-view` is a new wrapper and `#fey-stage` gained `flex-direction: column`, both
  * unconditionally. Behaviorally equivalent (the chrome row is absent, so the view box IS
  * the stage box), but the cell named for this claim only asserts the ABSENCE of three
  * strings and could never have seen the difference — so the comment is the only place the
@@ -109,9 +109,9 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 	// OVER THE SLIDE, not below it (owner, 2026-12-05: "for stage the slide being presented should be fullscreen
 	// without any controls"). The row used to take real height under the slide, so the deck lost its bottom band to a
 	// caption crawl and a rail. Now the slide owns the whole window and the row floats on its bottom edge: captions as
-	// the closed-caption plate Present's immersive layout already draws (`.latt-cc-over`, stage-chrome.js), and the rail
+	// the closed-caption plate Present's immersive layout already draws (`.fey-cc-over`, stage-chrome.js), and the rail
 	// shown only for a beat after a slide change or a touch at this machine (`.on`, the stage-fit agent).
-	const chrome = standalone ? '<div id="latt-chrome" class="latt-chrome"><div id="latt-cc" class="latt-cc-over"></div><div id="latt-rail"></div></div>' : '';
+	const chrome = standalone ? '<div id="fey-chrome" class="fey-chrome"><div id="fey-cc" class="fey-cc-over"></div><div id="fey-rail"></div></div>' : '';
 	// NO CONTROLS. The Stage carried an auto-hiding transport bar (prev, counter, next, full screen) until 2026-12-05,
 	// when the owner asked for a Stage that is the slide and nothing else. Whoever stands at this machine still drives
 	// it with every verb the parity rule names — arrows, Space, Page keys, Home/End, the wheel, a swipe — plus `f` or a
@@ -127,16 +127,16 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// a browser picks a default voice by it. Sanitized to `[A-Za-z0-9-]` exactly as
 		// deck-preview does, because the deck's front matter is untrusted (HARD RULE #22) and
 		// this value lands in an attribute.
-		// `data-lattice-live-media`: the audience watches this live, so a picture still loading shows
+		// `data-feybon-live-media`: the audience watches this live, so a picture still loading shows
 		// the Underpainting (lib/core/image-painting.js) rather than an empty panel.
-		// `data-lattice-chromeless`: the audience watches, nobody acts on the slide, so the runtime
+		// `data-feybon-chromeless`: the audience watches, nobody acts on the slide, so the runtime
 		// draws no reader chrome (a code block's copy buttons, lib/core/code-copy.mjs).
-		// `data-lattice-preview`: the runtime settles only the faces laid-out text uses
+		// `data-feybon-preview`: the runtime settles only the faces laid-out text uses
 		// (lib/runtime/index.js `isPreviewFonts`) instead of force-loading every declared face
 		// (28 files, the emoji subsets among them), which held the reveal below to its full font
 		// backstop. Every slide here is laid out (hidden by `visibility`, never `display:none`),
 		// so the faces of the slides ahead are still in flight before the audience reaches them.
-		'<!doctype html><html lang="' + (String(lang || 'en').replace(/[^A-Za-z0-9-]/g, '') || 'en') + '"' + previewDiagramsAttr(!!runtimeUrl && markupHasDrawnFence(html)) + liveMediaAttr() + ' data-lattice-chromeless data-lattice-preview><head><meta charset="utf-8">' +
+		'<!doctype html><html lang="' + (String(lang || 'en').replace(/[^A-Za-z0-9-]/g, '') || 'en') + '"' + previewDiagramsAttr(!!runtimeUrl && markupHasDrawnFence(html)) + liveMediaAttr() + ' data-feybon-chromeless data-feybon-preview><head><meta charset="utf-8">' +
 		// Remote-subresource containment, before any content (#1753). The Stage renders the
 		// same untrusted deck HTML the other preview frames do, so it takes the same policy.
 		previewCspMeta({ assetUrls: pluginStyleUrls(runtimeUrl, html), webOrigins, blocked: [...web.blocked, ...remoteRef.webRefsInCss(css)], scriptNonce: PAGE_SCRIPT_NONCE }) +
@@ -145,17 +145,17 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// A plugin's document stylesheet (KaTeX's), beside the runtime, only when the stage holds its output.
 		pluginStyleLinks(runtimeUrl, html) +
 		'<style>html,body{margin:0;padding:0;height:100%;background:' + bg + ';overflow:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;}' +
-		'#latt-stage{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;visibility:hidden;}' +
-		'#latt-view{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}' +
-		'#latt-fit{overflow:hidden;}' +
-		'#latt-film{position:relative;transform-origin:top left;}' +
-		'#latt-film .lattice{margin:0;padding:0;}' +
+		'#fey-stage{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;visibility:hidden;}' +
+		'#fey-view{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}' +
+		'#fey-fit{overflow:hidden;}' +
+		'#fey-film{position:relative;transform-origin:top left;}' +
+		'#fey-film .feybon{margin:0;padding:0;}' +
 		// The chrome row's own typography, and it lives HERE rather than in the shared sheet
 		// on purpose: `stage-chrome.js` is injected into the console too, where a font-family
 		// would overwrite the site's. This document has no site font to inherit — the deck's
 		// registered faces belong to the SLIDE — so the audience chrome states a stack instead
 		// of silently rendering the caption crawl in the browser's serif default.
-		'#latt-chrome{position:absolute;left:0;right:0;bottom:0;z-index:30;pointer-events:none;padding:0 clamp(16px,4vw,48px) clamp(10px,1.6vh,18px);' +
+		'#fey-chrome{position:absolute;left:0;right:0;bottom:0;z-index:30;pointer-events:none;padding:0 clamp(16px,4vw,48px) clamp(10px,1.6vh,18px);' +
 		// The chrome's PALETTE, baked in. It is not painted from the opener any more —
 		// that ran one step after the chrome first rendered, and in that window
 		// `color-mix(in srgb, var(--text-muted) …, transparent)` had no color to mix, so
@@ -170,25 +170,25 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// measures — this row is the only thing here that is ours. Without it the row's own
 		// side padding is ADDED to its stretched width and the rail is clipped off the edge
 		// of the display (measured: 1376px of chrome in a 1280px window).
-		'#latt-chrome,#latt-chrome *{box-sizing:border-box;}' +
-		// The caption plate sits in the row's flow above the rail (`.latt-cc-over` is absolute in Present's slide frame),
+		'#fey-chrome,#fey-chrome *{box-sizing:border-box;}' +
+		// The caption plate sits in the row's flow above the rail (`.fey-cc-over` is absolute in Present's slide frame),
 		// and the rail fades: at rest the room sees the slide alone. The agent adds `.on` for a beat on a slide change or
-		// on input at this machine, and `latt-idle` on the root hides the pointer while nobody is moving it, except over the
+		// on input at this machine, and `fey-idle` on the root hides the pointer while nobody is moving it, except over the
 		// Fill Stage pill's tap layer on a touch-only screen (`data-stage-asking`): there it must read as clickable, so iOS
 		// sends a tap's click (§15.6, §16).
 		// Standalone only, so the srcdoc hosts are byte-for-byte what they were. The rail stays shown while it holds
 		// keyboard focus (`:focus-within`): a segment someone clicked or tabbed to must not fade out under the key.
 		(standalone
-			? '#latt-cc.latt-cc-over{position:relative;left:auto;right:auto;bottom:auto;}' +
-				'#latt-rail{opacity:0;transition:opacity .3s ease;}#latt-rail.on,#latt-rail:focus-within{opacity:1;pointer-events:auto;}' +
-				'@media (prefers-reduced-motion:reduce){#latt-rail{transition:none;}}' +
-				'html.latt-idle:not([data-stage-asking]),html.latt-idle:not([data-stage-asking]) *{cursor:none!important;}'
+			? '#fey-cc.fey-cc-over{position:relative;left:auto;right:auto;bottom:auto;}' +
+				'#fey-rail{opacity:0;transition:opacity .3s ease;}#fey-rail.on,#fey-rail:focus-within{opacity:1;pointer-events:auto;}' +
+				'@media (prefers-reduced-motion:reduce){#fey-rail{transition:none;}}' +
+				'html.fey-idle:not([data-stage-asking]),html.fey-idle:not([data-stage-asking]) *{cursor:none!important;}'
 			: '') +
 		// The two hosts are the PORTAL TARGETS, and React renders its own root inside each —
 		// so a host that shrink-wraps hands its child a zero-width box to be `width:100%` of.
-		// Measured: `#latt-rail` came out 12px wide and `#latt-cc` 0x0, i.e. an invisible rail
+		// Measured: `#fey-rail` came out 12px wide and `#fey-cc` 0x0, i.e. an invisible rail
 		// and no captions at all, on the surface where that is least recoverable.
-		'#latt-cc,#latt-rail{width:100%;}' +
+		'#fey-cc,#fey-rail{width:100%;}' +
 		slideBox(sw, sh) +
 		// HARD RULE #22, stylesheet channel — the deck's composed sheet is caller
 		// influenced (a Studio theme's label/description sit in its comment header), and
@@ -197,18 +197,18 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		sanitizeStyleText(css) +
 		// AFTER the deck, not before. Source order breaks a specificity tie, and a deck's
 		// composed sheet is thousands of rules of someone else's CSS — every one of them
-		// authored without knowing this row exists. Our selectors are all `.latt-*`, which
+		// authored without knowing this row exists. Our selectors are all `.fey-*`, which
 		// no deck uses, so putting them last costs the deck nothing and removes the whole
 		// class of "a theme quietly restyled the room's captions".
 		(standalone ? STAGE_CHROME_CSS + SMOKE_CSS : '') + '</style>' +
 		// The diagram library's fetch starts with the document, not after the runtime boots.
 		(runtimeUrl && markupHasDrawnFence(html) ? drawnLibraryPreload(runtimeUrl).replaceAll('<link rel="preload" as="script"', '<link rel="preload" as="script"' + n) : '') +
 		'</head><body>' +
-		a11yDefs + '<div id="latt-stage"><div id="latt-view"><div id="latt-fit"><div id="latt-film">' + html + '</div></div></div>' + chrome + '</div>' +
-		// The font gate goes AFTER `#latt-stage`, unlike the srcdoc builders, which put it in <head>.
+		a11yDefs + '<div id="fey-stage"><div id="fey-view"><div id="fey-fit"><div id="fey-film">' + html + '</div></div></div>' + chrome + '</div>' +
+		// The font gate goes AFTER `#fey-stage`, unlike the srcdoc builders, which put it in <head>.
 		// The controller writes this document with `document.write`, which stops at a `<script src>`
 		// until the file loads. `toggle()` asks `isOpen()` the moment the write returns, and
-		// `isOpen()` looks for `#latt-stage`. With the gate in <head> the marker was not parsed yet,
+		// `isOpen()` looks for `#fey-stage`. With the gate in <head> the marker was not parsed yet,
 		// so every Stage that opened also raised "Allow pop-ups…" and dropped `stageWanted`. Placed
 		// here it still runs before the runtime and the reveal (classic scripts run in order), and
 		// nothing outside this window polls its flag. See lib/core/preview-font-gate.mjs.
@@ -221,14 +221,14 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// `data-fc-model` by every flowchart.
 		//
 		// BEFORE the runtime tag, which is the mechanism: both are classic scripts, so they
-		// run in document order, and the pass reads `globalThis.__latticeDagre` synchronously
+		// run in document order, and the pass reads `globalThis.__feybonDagre` synchronously
 		// on its first draw. Absent → a branching machine lays out on the grid, and the
 		// runtime says so on the console.
 		(dagreUrl && (html.indexOf('data-sc-model') !== -1 || html.indexOf('data-fc-model') !== -1)
 			? '<scr' + 'ipt' + n + ' src="' + dagreUrl + '"></scr' + 'ipt>' : '') +
 		'<scr' + 'ipt' + n + ' src="' + rt + '"></scr' + 'ipt>' +
 		// The reveal waits for this document's OWN faces, not just for one frame.
-		// `#latt-stage` is `visibility:hidden` until the line below flips it, so the
+		// `#fey-stage` is `visibility:hidden` until the line below flips it, so the
 		// fallback-metric solve already happens off-screen; the defect was that the
 		// flip did not wait for the swap. It matters more here than in the editor
 		// preview: under `standalone` this document is the top-level window an
@@ -556,7 +556,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Stage</title>' +
 		'<style>html,body{margin:0;height:100%;background:#15110D;color:#B6A488;' +
 		"font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center}" +
-		'p{font-size:.95rem;letter-spacing:.02em}</style></head><body id="latt-holding"><p>Preparing the stage…</p></body></html>';
+		'p{font-size:.95rem;letter-spacing:.02em}</style></head><body id="fey-holding"><p>Preparing the stage…</p></body></html>';
 
 	/**
 	 * Is the Stage still OUR document?
@@ -589,12 +589,12 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 			// OUR OWN MARKER, not the URL. A `window.open('')` reports `about:blank` at the
 			// instant it opens and the opener's href once written into, so an href captured at
 			// open never matches again — and a URL comparison would depend on the Studio's own
-			// routing besides. Every document this controller writes carries `#latt-stage` (the
-			// deck) or `#latt-holding` (the "Preparing the stage…" page); a page the window was
+			// routing besides. Every document this controller writes carries `#fey-stage` (the
+			// deck) or `#fey-holding` (the "Preparing the stage…" page); a page the window was
 			// NAVIGATED to carries neither. Reading `.document` at all THROWS once the window is
 			// cross-origin, which is the same answer by a different route.
 			const d = stageWin.document;
-			return !!d && !!(d.getElementById('latt-stage') || d.getElementById('latt-holding'));
+			return !!d && !!(d.getElementById('fey-stage') || d.getElementById('fey-holding'));
 		} catch {
 			return false; // cross-origin: not ours any more, and we can no longer look
 		}
@@ -637,7 +637,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		try {
 			const d = w.document;
 			if (!d) return null;
-			return !(d.getElementById('latt-stage') || d.getElementById('latt-holding'));
+			return !(d.getElementById('fey-stage') || d.getElementById('fey-holding'));
 		} catch {
 			return true; // cross-origin: the window is open and showing a page that is not ours
 		}
@@ -726,7 +726,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 
 	/**
 	 * Did the agents file run in the deck document? It is fetched, so a 404 after a deploy or a refused
-	 * load leaves `#latt-stage` hidden and no `ready` ever arrives: a blank projector and a console that
+	 * load leaves `#fey-stage` hidden and no `ready` ever arrives: a blank projector and a console that
 	 * says nothing. Once the document has loaded (every script ran or failed), a document without the
 	 * file's mark (frame-agents.mjs AGENTS_MARK) is shown as it is, unfitted, and the presenter is told.
 	 * The DEADLINE is the other half, not a backstop: Chromium stops parsing a written document at a
@@ -750,7 +750,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 				if (win.closed) return;
 				const d = win.document;
 				if (d.documentElement.hasAttribute(AGENTS_MARK)) return;
-				const st = d.getElementById('latt-stage');
+				const st = d.getElementById('fey-stage');
 				if (!st) return; // not the document we wrote
 				st.style.visibility = 'visible';
 			} catch {
@@ -772,7 +772,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	function paint(doc) {
 		if (!reachable()) return;
 		// A REWRITE MAKES THE CONSOLE LET GO FIRST. `document.open()` detaches the
-		// `#latt-cc` / `#latt-rail` nodes the console is portalling into, and until the
+		// `#fey-cc` / `#fey-rail` nodes the console is portalling into, and until the
 		// new document announces itself there is no live host, so this null drops the
 		// portals instead of leaving them rendering into detached nodes. The dock does NOT
 		// take the captions and the rail back for the boot (it keys on `stageOn`, which
@@ -973,7 +973,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		// than reopened, and painting into it throws into a silent catch — so the presenter
 		// presses S and nothing happens, FOREVER: the name keeps resolving to that same
 		// context. Letting go of the handle does not help, because the name is what resolves
-		// (measured: after teardown, `window.open('', 'lattice-stage')` returns the SAME
+		// (measured: after teardown, `window.open('', 'feybon-stage')` returns the SAME
 		// cross-origin window and painting still throws). CLOSING it is what frees the name,
 		// and a window we opened ourselves closes even once it has gone cross-origin
 		// (measured: no throw, `closed === true`).
@@ -987,7 +987,7 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 			}
 		}
 		// Must open from the user gesture (popup-blocker-safe).
-		const win = window.open('', 'lattice-stage', 'width=1280,height=720');
+		const win = window.open('', 'feybon-stage', 'width=1280,height=720');
 		if (!win) return; // blocked — leave the toggle off
 		stageWin = win;
 		// The fill mode is the BROWSER's, not the document's, so the console knows it from the press: its Fill Stage

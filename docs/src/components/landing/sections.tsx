@@ -90,7 +90,7 @@ export function Scene({
 
 // ── Drift picture ───────────────────────────────────────────────────────────
 // The blank-canvas problem SHOWN, not described: four slides four people made on
-// blank canvases, beside the same four slides from one Lattice palette. Both scoring
+// blank canvases, beside the same four slides from one Feybon palette. Both scoring
 // reviewers in the third round found the contrast with blank-canvas tools told in
 // prose only, and the 2026-11 polish pass found the first drawing too polite: both
 // rows read as the same beige cards. So the drifted row now drifts the way real
@@ -301,7 +301,7 @@ export function DriftDemo() {
 	return (
 		<figure
 			className="lx-ui m-0 flex flex-col gap-7 rounded-xl border border-border bg-muted p-[clamp(16px,2.5vw,28px)]"
-			aria-label="An illustration: the same four slides made on blank canvases, then in Lattice"
+			aria-label="An illustration: the same four slides made on blank canvases, then in Feybon"
 		>
 			<MiniSlideRow
 				slides={DRIFTED}
@@ -310,8 +310,8 @@ export function DriftDemo() {
 			/>
 			<MiniSlideRow
 				slides={ALIGNED}
-				label="The same four slides, made in Lattice"
-				caption="Your palette, your logo, your layouts: Lattice applies them the same way on every slide, whoever writes it."
+				label="The same four slides, made in Feybon"
+				caption="Your palette, your logo, your layouts: Feybon applies them the same way on every slide, whoever writes it."
 			/>
 		</figure>
 	);
@@ -406,7 +406,7 @@ export function Close({ url, studioHref, children }: { url: (p: string) => strin
 // ── Footer doors ──────────────────────────────────────────────────────────────
 // What the main scroll no longer answers in passing: three FAQ answers, the developer door (the
 // command line, the comparison, and the agent entry the discovery gate requires on this page,
-// home-agent-entry.mjs), and the Lattice Studio Desktop waitlist.
+// home-agent-entry.mjs), and the Feybon Studio Desktop waitlist.
 export function FooterDoors({ url }: { url: (p: string) => string }) {
 	return (
 		<div className="wrap st-footdoors lx-ui">
@@ -422,14 +422,14 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 					Instructions for your agent
 				</a>
 				<a href={url('getting-started/')}>The command line</a>
-				<a href={url('comparison/#vs-marp')}>How Lattice compares</a>
+				<a href={url('comparison/#vs-marp')}>How Feybon compares</a>
 			</p>
 			<WaitlistForm />
 		</div>
 	);
 }
 
-// ── Waitlist form (Lattice Studio Desktop) ───────────────────────────────
+// ── Waitlist form (Feybon Studio Desktop) ───────────────────────────────
 // A plain HTML form that POSTs to Buttondown — no client JS. `target="_blank"`
 // opens Buttondown's confirmation page in a new tab, so the landing page stays
 // put. The hidden `embed=1` field is Buttondown's embeddable-form marker. The
@@ -444,7 +444,7 @@ export function WaitlistForm() {
 			className="st-form"
 		>
 			<p className="m-0 mb-2 text-[13.5px] text-foreground">
-				Get an email when <span className="font-semibold text-[var(--text-heading)]">Lattice Studio Desktop</span> ships.
+				Get an email when <span className="font-semibold text-[var(--text-heading)]">Feybon Studio Desktop</span> ships.
 			</p>
 			<div className="flex gap-2">
 				<label htmlFor="bd-email" className="sr-only">

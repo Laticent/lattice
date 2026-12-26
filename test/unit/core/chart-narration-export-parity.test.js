@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { splitSourceToSections } = require('../../helpers/engine-section-sources.js');
 const { narrateChart } = require('../../../lib/core/chart-narration.js');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 
 // Export ↔ Present chart-narration parity + alignment (#902 Gap 1). `splitSourceToSections` (a test oracle in
 // test/helpers since 2026-12-21: the engine's own section split, written without Lente) recovers per-rendered-section
@@ -17,7 +17,7 @@ const latticeEngine = require('../../../lib/engine');
 /** Render the deck the way the export does and count its `<section>` elements — the
  *  index basis the caption projection (and thus the substitution) uses. */
 function engineSectionCount(source) {
-  const engine = latticeEngine.createEngine({ mathOutput: 'html' });
+  const engine = feybonEngine.createEngine({ mathOutput: 'html' });
   const { html } = engine.render(source, 'indaco');
   return (html.match(/<section\b/g) || []).length;
 }
@@ -47,7 +47,7 @@ const separatorDeck = [
   '',
   '## How we stack up.',
   '',
-  '- Lattice',
+  '- Feybon',
   '  - Performance `9`',
   '  - Pricing `7`',
 ].join('\n');
@@ -65,7 +65,7 @@ test('each chart block narrates the computed-fact text via the shared narrateCha
   assert.ok(funnel.includes('Signups: four thousand eight hundred, forty percent of the prior stage.'));
   const radar = narrateChart(blocks[2]);
   assert.ok(radar.includes('On a scale of zero to ten.'));
-  assert.ok(radar.includes('Lattice is strongest on Performance, at nine. Lattice is weakest on Pricing, at seven.'), radar);
+  assert.ok(radar.includes('Feybon is strongest on Performance, at nine. Feybon is weakest on Pricing, at seven.'), radar);
 });
 
 // Default `split: headings` deck with NO explicit `---` — the recovered split must

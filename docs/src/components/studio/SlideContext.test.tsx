@@ -396,7 +396,7 @@ describe('SlideContextBody controls', () => {
 
 	it('shows the emitted @meta record, typed, for a slide written either way', () => {
 		setup('<!-- @meta{layout=kpi, class=dark} -->\n\n# Hi');
-		// The panel shows the record the Studio writes, which is the short form (LFM §2.3), whichever form the slide holds.
+		// The panel shows the record the Studio writes, which is the short form (FFM §2.3), whichever form the slide holds.
 		expect(screen.getByText(/^kpi, class=dark$/)).toBeTruthy();
 	});
 

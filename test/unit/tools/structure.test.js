@@ -30,7 +30,7 @@ test('the part map: folders, the plugin split, schemas, libraries and the specif
   assert.equal(partOf('docs/src/lib/front-matter.ts').name, 'site/lib');
   assert.equal(partOf('docs/src/components/studio/StudioShell.tsx').name, 'site/studio');
   assert.equal(partOf('docs/src/components/site/CommandMenu.tsx').name, 'site/components');
-  assert.equal(partOf('lattice.js').name, 'lattice.js');
+  assert.equal(partOf('feybon.js').name, 'feybon.js');
   assert.equal(partOf('README.md'), null);
 });
 
@@ -349,9 +349,9 @@ test('an import into an excluded tree (tests, examples) is a problem below tools
 });
 
 test('importing the repository by its own package name is a problem: Node resolves it, the graph does not (#2997)', () => {
-  const g = { modules: [{ source: 'lib/core/a.js', dependencies: [{ module: '@laticent/lattice', resolved: '@laticent/lattice', couldNotResolve: true }] }] };
-  assert.match(structureProblems(run(g)).join('\n'), /by its package name.*lib\/core\/a\.js -> @laticent\/lattice/);
-  const sub = { modules: [{ source: 'lib/core/a.js', dependencies: [{ module: '@laticent/lattice/runtime', resolved: '', couldNotResolve: true }] }] };
+  const g = { modules: [{ source: 'lib/core/a.js', dependencies: [{ module: '@laticent/feybon', resolved: '@laticent/feybon', couldNotResolve: true }] }] };
+  assert.match(structureProblems(run(g)).join('\n'), /by its package name.*lib\/core\/a\.js -> @laticent\/feybon/);
+  const sub = { modules: [{ source: 'lib/core/a.js', dependencies: [{ module: '@laticent/feybon/runtime', resolved: '', couldNotResolve: true }] }] };
   assert.equal(run(sub).selfImports.length, 1);
 });
 
@@ -410,7 +410,7 @@ test('an unresolved import fails, and names a missing build-made bundle as unbui
   for (const u of [
     'docs/src/components/studio/export/font-subset-jobs.js -> ../../../playground/player-fonts.generated.js',
     'docs/src/components/studio/x.ts -> @/playground/player-core.generated.js',
-    'lattice.js -> ./lib/core/dagre-bundle.generated.js',
+    'feybon.js -> ./lib/core/dagre-bundle.generated.js',
     'lib/core/callout.js -> ./callout-browser-bundle.generated.js',
     'lib/export/x.js -> ./picture-callouts-page.generated.js',
     // A misspelled bundle name is ignored too (git ignores any name in the folder), so the message names that case.

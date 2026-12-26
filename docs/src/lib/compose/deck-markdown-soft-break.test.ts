@@ -8,7 +8,7 @@ import { EditorState } from 'prosemirror-state';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { deckName, shippedDecks } from '@/test/corpus';
 import { deckToDoc, docToDeck } from './deck-doc';
-import { latticeMarkdownParser, latticeMarkdownSerializer, roundTripSlideProse } from './deck-markdown';
+import { feybonMarkdownParser, feybonMarkdownSerializer, roundTripSlideProse } from './deck-markdown';
 import { hasLossyConstruct, parseDeck } from './deck-source';
 
 const rt = (md: string) => roundTripSlideProse(md).trimEnd();
@@ -34,8 +34,8 @@ describe('soft line breaks', () => {
 });
 
 // The engine draws every break the same, so what must hold is the STRUCTURE: the paragraph stays one block with its breaks.
-const blocks = (md: string) => latticeMarkdownParser.parse(md).content.childCount;
-const types = (md: string) => latticeMarkdownParser.parse(md).content.toJSON()?.map((n: { type: string }) => n.type);
+const blocks = (md: string) => feybonMarkdownParser.parse(md).content.childCount;
+const types = (md: string) => feybonMarkdownParser.parse(md).content.toJSON()?.map((n: { type: string }) => n.type);
 
 describe('soft breaks never change structure', () => {
 	// A line that starts like a block, written as an escaped literal after a newline.
@@ -53,15 +53,15 @@ describe('soft breaks never change structure', () => {
 		expect(types(rt('> a\n> \\- b'))).toEqual(['blockquote']);
 	});
 	it('deleting a middle line does not split the paragraph', () => {
-		const doc = latticeMarkdownParser.parse('line one\nline two\nline three');
+		const doc = feybonMarkdownParser.parse('line one\nline two\nline three');
 		const para = doc.content.child(0);
 		// [text, soft, text, soft, text] minus the middle text: two soft breaks side by side.
 		const joined = para.copy(para.content.cut(0, 8).append(para.content.cut(para.content.size - 10 - 1 - 0)));
-		const md = latticeMarkdownSerializer.serialize(doc.copy(doc.content.replaceChild(0, joined))).trimEnd();
+		const md = feybonMarkdownSerializer.serialize(doc.copy(doc.content.replaceChild(0, joined))).trimEnd();
 		expect(blocks(md), md).toBe(1);
 	});
 	it('a leading, trailing or doubled break keeps one block', () => {
-		const sch = latticeMarkdownParser.parse('x').type.schema;
+		const sch = feybonMarkdownParser.parse('x').type.schema;
 		const t = (s: string) => sch.text(s);
 		const soft = () => sch.nodes.hard_break.create({ soft: true });
 		const hard = () => sch.nodes.hard_break.create();
@@ -73,7 +73,7 @@ describe('soft breaks never change structure', () => {
 			[t('a'), soft()],
 		]) {
 			const doc = sch.nodes.doc.create(null, [sch.nodes.paragraph.create(null, kids)]);
-			const md = latticeMarkdownSerializer.serialize(doc).trimEnd();
+			const md = feybonMarkdownSerializer.serialize(doc).trimEnd();
 			expect(blocks(md), JSON.stringify(md)).toBe(1);
 		}
 	});
@@ -104,14 +104,14 @@ describe('the engine draws the edited paragraph as it drew the original', () => 
 		expect(plain(rt('a\n\\= b'))).toBe(plain('a\n\\= b'));
 	});
 	it('a line a writer built (no escape in the source) still renders as one paragraph', () => {
-		const sch = latticeMarkdownParser.parse('x').type.schema;
+		const sch = feybonMarkdownParser.parse('x').type.schema;
 		for (const line of ['===', '<div>x', '<!-- c -->', '|---|', ':--|--', '1) one', '- b', '# b', '> b', ' - b', '   ---', '  > b', '=== b', '<b>x</b>', '| x | y |', '2) two']) {
 			const doc = sch.nodes.doc.create(null, [sch.nodes.paragraph.create(null, [sch.text('a'), sch.nodes.hard_break.create({ soft: true }), sch.text(line)])]);
-			const md = latticeMarkdownSerializer.serialize(doc).trimEnd();
+			const md = feybonMarkdownSerializer.serialize(doc).trimEnd();
 			expect(rendered(md), md).toMatch(/^<p>a<br \/> [\s\S]*<\/p>$/);
 			// A continuation line's indent is not part of the paragraph's text (markdown-it strips it), so it does not read back.
 			const want = sch.nodes.doc.create(null, [sch.nodes.paragraph.create(null, [sch.text('a'), sch.nodes.hard_break.create({ soft: true }), sch.text(line.trimStart())])]);
-			expect(latticeMarkdownParser.parse(md).eq(want), md).toBe(true);
+			expect(feybonMarkdownParser.parse(md).eq(want), md).toBe(true);
 		}
 	});
 });
@@ -121,29 +121,29 @@ describe('what the second checker found', () => {
 		for (const md of ['a\n`x`\n\n| b | c', 'a\n`x`\n\n## 1) z', 'a\n`x` = y', 'a\n`x`\n\n<b>hi</b> there']) expect(rt(md)).toBe(md);
 	});
 	it('inline HTML that an edit moves to a line start stays live', () => {
-		const sch = latticeMarkdownParser.parse('x').type.schema;
+		const sch = feybonMarkdownParser.parse('x').type.schema;
 		for (const br of [sch.nodes.hard_break.create({ soft: true }), sch.nodes.hard_break.create()]) {
 			const doc = sch.nodes.doc.create(null, [sch.nodes.paragraph.create(null, [sch.text('x'), br, sch.text('<b>y</b> z')])]);
-			expect(latticeMarkdownSerializer.serialize(doc)).toContain('\n<b>y</b> z');
+			expect(feybonMarkdownSerializer.serialize(doc)).toContain('\n<b>y</b> z');
 		}
 	});
 	it('an indented marker after a deleted word does not open a block', () => {
-		const sch = latticeMarkdownParser.parse('x').type.schema;
+		const sch = feybonMarkdownParser.parse('x').type.schema;
 		for (const line of [' - flat costs', ' ---', ' > see appendix', ' + b', '   # b']) {
 			const doc = sch.nodes.doc.create(null, [sch.nodes.paragraph.create(null, [sch.text('Revenue up'), sch.nodes.hard_break.create({ soft: true }), sch.text(line)])]);
-			const md = latticeMarkdownSerializer.serialize(doc).trimEnd();
+			const md = feybonMarkdownSerializer.serialize(doc).trimEnd();
 			expect(types(md), md).toEqual(['paragraph']);
 		}
 	});
 });
 
 describe('what the third checker found: the guard reads the line as written', () => {
-	const sch = latticeMarkdownParser.parse('x').type.schema;
+	const sch = feybonMarkdownParser.parse('x').type.schema;
 	const t = (x: string, ...marks: string[]) => sch.text(x, marks.map((m) => sch.marks[m].create()));
 	const soft = () => sch.nodes.hard_break.create({ soft: true });
 	const hard = () => sch.nodes.hard_break.create();
 	const write = (kids: import('prosemirror-model').Node[]) =>
-		latticeMarkdownSerializer.serialize(sch.nodes.doc.create(null, [sch.nodes.paragraph.create(null, kids)])).trimEnd();
+		feybonMarkdownSerializer.serialize(sch.nodes.doc.create(null, [sch.nodes.paragraph.create(null, kids)])).trimEnd();
 	const onePara = (md: string) => {
 		expect(types(md), md).toEqual(['paragraph']);
 		expect(rendered(md), md).toMatch(/^<p[^>]*>(?:(?!<\/p>)[\s\S])*<\/p>$/);
@@ -192,12 +192,12 @@ describe('what the third checker found: the guard reads the line as written', ()
 });
 
 describe('what the fourth checker found', () => {
-	const sch = latticeMarkdownParser.parse('x').type.schema;
+	const sch = feybonMarkdownParser.parse('x').type.schema;
 	const t = (x: string) => sch.text(x);
 	const soft = () => sch.nodes.hard_break.create({ soft: true });
 	const hard = () => sch.nodes.hard_break.create();
 	const para = (kids: import('prosemirror-model').Node[]) => sch.nodes.paragraph.create(null, kids);
-	const write = (...blocks: import('prosemirror-model').Node[]) => latticeMarkdownSerializer.serialize(sch.nodes.doc.create(null, blocks)).trimEnd();
+	const write = (...blocks: import('prosemirror-model').Node[]) => feybonMarkdownSerializer.serialize(sch.nodes.doc.create(null, blocks)).trimEnd();
 	const brCount = (md: string) => (rendered(md).match(/<br/g) ?? []).length;
 
 	it('a comment under a list item stays editable and comes back hidden, as it was written', () => {
@@ -300,8 +300,8 @@ describe('soft breaks across the shipped decks', () => {
 		for (const s of slidesOf(file)) {
 			if (hasLossyConstruct(s.prose)) continue;
 			seen.unlocked++;
-			const doc = latticeMarkdownParser.parse(s.prose);
-			expect(latticeMarkdownParser.parse(latticeMarkdownSerializer.serialize(doc)).eq(doc), name).toBe(true);
+			const doc = feybonMarkdownParser.parse(s.prose);
+			expect(feybonMarkdownParser.parse(feybonMarkdownSerializer.serialize(doc)).eq(doc), name).toBe(true);
 			if (MODELED_BLOCK.test(s.prose) || brs(s.prose) === 0) continue;
 			seen.brSlides++;
 			expect(brs(roundTripSlideProse(s.prose)), name).toBe(brs(s.prose));
@@ -321,13 +321,13 @@ describe('a heading that holds a line break', () => {
 	});
 	it('falls back to one ATX line, with the break as a space, when the setext form would not read back as the same heading', () => {
 		const src = 'a\nb\n===';
-		const doc = latticeMarkdownParser.parse(src);
+		const doc = feybonMarkdownParser.parse(src);
 		const h3 = doc.copy(doc.content.replaceChild(0, doc.child(0).type.schema.nodes.heading.create({ level: 3 }, doc.child(0).content)));
-		expect(latticeMarkdownSerializer.serialize(h3).trimEnd()).toBe('### a b');
+		expect(feybonMarkdownSerializer.serialize(h3).trimEnd()).toBe('### a b');
 		// A level-2 heading whose last line is `|b` would read as a one-column table over the `---`.
 		const schema = doc.type.schema;
 		const h2 = schema.node('doc', null, [schema.nodes.heading.create({ level: 2 }, [schema.text('start'), schema.nodes.hard_break.create({ soft: true }), schema.text('|b')])]);
-		expect(latticeMarkdownSerializer.serialize(h2).trimEnd()).toBe('## start |b');
+		expect(feybonMarkdownSerializer.serialize(h2).trimEnd()).toBe('## start |b');
 	});
 	it('an empty heading keeps its marker, and a trailing escaped # keeps its escape', () => {
 		expect(rt('para\n\n## ')).toBe('para\n\n##');

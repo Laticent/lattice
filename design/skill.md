@@ -1,10 +1,10 @@
-# Lattice Slide Deck Pipeline — Skill
+# Feybon Slide Deck Pipeline — Skill
 
 ## What This Skill Covers
 
-Instructions for creating, rendering, and auditing Lattice presentation decks. Lattice Markdown is the single source of truth; output formats are PDF, HTML, PPTX, and PNG sets.
+Instructions for creating, rendering, and auditing Feybon presentation decks. Feybon Markdown is the single source of truth; output formats are PDF, HTML, PPTX, and PNG sets.
 
-**`lattice.css` is the source of truth for visual output.** All rendering modes must produce output faithful to the CSS spec. When output deviates, the CSS wins — not the renderer.
+**`feybon.css` is the source of truth for visual output.** All rendering modes must produce output faithful to the CSS spec. When output deviates, the CSS wins — not the renderer.
 
 ---
 
@@ -18,7 +18,7 @@ Open the relevant file before starting work. Only load what the current task nee
 | Writing or editing slide content | [design.md](./design-principles.md) + `lib/layouts/<name>/<name>.docs.md` per layout |
 | **Picking a layout** by purpose (the *what kind of slide*) | [design-system.md §3](./design-system.md#3-the-7-purposes) — purpose families table |
 | **Cross-cutting authoring patterns** (eyebrow, subtitle, key-insight, state markers, dark/mirror/numbered, etc.) | [../lib/base/base.docs.md](../lib/base/base.docs.md) |
-| Scaffolding a new slide from a known layout | `lattice layouts skeleton <layout>` (`npm run new:slide <layout>` in a clone); `lattice layouts` lists every shipped layout with its capacity |
+| Scaffolding a new slide from a known layout | `feybon layouts skeleton <layout>` (`npm run new:slide <layout>` in a clone); `feybon layouts` lists every shipped layout with its capacity |
 | Adding a treatment — tint or mark (`tint-*` / `mark-*` classes, `at-*` placement) | [treatments.md](../engineering/treatments.md) |
 | Adding a Mermaid diagram | [mermaid.md](../engineering/mermaid.md) |
 | Running the render pipeline (PDF/HTML/PPTX) | [pipeline.md](../engineering/pipeline.md) |
@@ -27,7 +27,7 @@ Open the relevant file before starting work. Only load what the current task nee
 
 **Do not load all files at once.** Load only what the task requires.
 
-**Vocabulary.** A **layout** is what authors invoke as `<!-- @meta{cards-grid} -->`: a bare word in the record that names a layout is the slide's layout, the short form of `layout=cards-grid`, and the rest of the record follows it (`<!-- @meta{cards-grid, class=dark, footer="Q3"} -->`). Name one layout per record. The engine reads only `@meta` records: the old `<!-- _class: cards-grid -->` comment is a lint error (`legacy-directive-comment`), and `lattice migrate meta` rewrites a whole deck. The pre-design-system docs called these "layouts" or "templates" — the words are interchangeable in older prose, but design-system.md normalizes on *layout*.
+**Vocabulary.** A **layout** is what authors invoke as `<!-- @meta{cards-grid} -->`: a bare word in the record that names a layout is the slide's layout, the short form of `layout=cards-grid`, and the rest of the record follows it (`<!-- @meta{cards-grid, class=dark, footer="Q3"} -->`). Name one layout per record. The engine reads only `@meta` records: the old `<!-- _class: cards-grid -->` comment is a lint error (`legacy-directive-comment`), and `feybon migrate meta` rewrites a whole deck. The pre-design-system docs called these "layouts" or "templates" — the words are interchangeable in older prose, but design-system.md normalizes on *layout*.
 
 ---
 
@@ -38,37 +38,37 @@ preview, marp-cli) are covered in `dist/marp-kit/README.md`.
 
 | Situation | Use |
 |-----------|-----|
-| Final PDF / PPTX / PNG for delivery | Mode 3 — the `lattice` CLI (owned engine; **default**) |
+| Final PDF / PPTX / PNG for delivery | Mode 3 — the `feybon` CLI (owned engine; **default**) |
 | Live preview while you write | the Studio, or `npm run preview` |
 | Verifying layout spec compliance | Mode 3 (the owned engine is canonical) |
 
-**Default to the bundled `lattice` CLI (Mode 3)** — the owned engine renders
-every first-party path and needs no Marp. A Lattice deck is not a Marp deck:
+**Default to the bundled `feybon` CLI (Mode 3)** — the owned engine renders
+every first-party path and needs no Marp. A Feybon deck is not a Marp deck:
 Marp does not read `@meta` records, so a Marp tool (marp-cli, the marp-vscode
 preview) gets an Export-to-Marp bundle (`npm run export:marp`), never the source.
 
 **Image quality.** PDF and HTML are vector end-to-end (text, SVG-rendered Mermaid,
 code highlighting) — no DPI knob to turn. PNG export rasterizes through Chromium;
-the `lattice` CLI emits 3840×2160 PNGs (3× the 1280×720 slide) by default.
+the `feybon` CLI emits 3840×2160 PNGs (3× the 1280×720 slide) by default.
 
-**Mode 3 — the `lattice` CLI (`lattice.js`, the default):** the owned
-engine — no marp needed. `lattice.css` is auto-resolved; the deck's `palette:` front
+**Mode 3 — the `feybon` CLI (`feybon.js`, the default):** the owned
+engine — no marp needed. `feybon.css` is auto-resolved; the deck's `palette:` front
 matter selects the palette; the OUTPUT EXTENSION picks the format.
 ```bash
-npx @laticent/lattice examples/gallery-jargon.md output.pdf
-# vector PDF (+ HTML sidecar); bundled lattice.css; palette from front matter
-npx @laticent/lattice examples/gallery-jargon.md output.pptx
+npx @laticent/feybon examples/gallery-jargon.md output.pdf
+# vector PDF (+ HTML sidecar); bundled feybon.css; palette from front matter
+npx @laticent/feybon examples/gallery-jargon.md output.pptx
 # PowerPoint (one full-bleed image per slide)
-npx @laticent/lattice examples/gallery-jargon.md output.png
+npx @laticent/feybon examples/gallery-jargon.md output.png
 # one PNG per slide → output.001.png, output.002.png, … (2× = 2560×1440)
-npx @laticent/lattice examples/gallery-jargon.md output.pdf cuoio
+npx @laticent/feybon examples/gallery-jargon.md output.pdf cuoio
 # explicit palette override (CLI arg has highest precedence)
-npx @laticent/lattice -o output.pdf -p cuoio examples/gallery-jargon.md
+npx @laticent/feybon -o output.pdf -p cuoio examples/gallery-jargon.md
 # named flags: -o/--output, -p/--palette, -c/--css, -q/--quiet (positional still works)
 ```
-Always name the scope: the unscoped `lattice` package on npm is an unrelated project.
+Always name the scope: the unscoped `feybon` name on npm is not ours.
 
-Palette resolution precedence: CLI flag > positional palette > `LATTICE_PALETTE` env > deck front matter `palette:` > default `cuoio`. Run `npx @laticent/lattice --help` for the full reference. Exit codes: `0` success, `1` usage/file/render error.
+Palette resolution precedence: CLI flag > positional palette > `FEYBON_PALETTE` env > deck front matter `palette:` > default `cuoio`. Run `npx @laticent/feybon --help` for the full reference. Exit codes: `0` success, `1` usage/file/render error.
 
 The 2nd positional accepts either an output path or a `.css` path; if it ends in `.css` the CLI treats it as a custom layout CSS and shifts the remaining args right (backward-compat with the old 3-arg form).
 
@@ -78,7 +78,7 @@ Full rendering pipeline (Mermaid, PPTX, image conversion): see [pipeline.md](../
 
 ## Dark canvas (quick reference)
 
-Lattice renders dark canvas via the native CSS `color-scheme` cascade —
+Feybon renders dark canvas via the native CSS `color-scheme` cascade —
 no class-list surgery, no per-renderer logic. Same recipe in the engine and the
 CLI; in a deck Marp renders (the VS Code preview, marp-cli), put `color-mode: dark`
 in the settings block, because Marp drops the front-matter key.
@@ -104,7 +104,7 @@ see [theming.md § Dark mode](./theming.md#dark-mode).
 ## When a slide overflows (quick reference)
 
 A slide whose content exceeds the frame is **clipped** — the overflow is not
-scrollable and it is not printed. Lattice never lets that happen quietly: the
+scrollable and it is not printed. Feybon never lets that happen quietly: the
 overflowing slide is marked. **While you are editing you always see the full
 signal** — a red ring, an "Overflows" tag, per-cell "Fix Me" overlays — because you
 are the one who can fix it. The marker is drawn over the slide and never changes
@@ -132,9 +132,9 @@ the export is.
 Choose it per export, or once for everything:
 
 ```sh
-npx @laticent/lattice <deck.md> <out.pdf> --overflow-marker=off   # this PDF
+npx @laticent/feybon <deck.md> <out.pdf> --overflow-marker=off   # this PDF
 node tools/export-marp.js <deck.md> <out> --overflow-marker=author   # this bundle
-LATTICE_OVERFLOW_MARKER=author npx @laticent/lattice …            # every export here
+FEYBON_OVERFLOW_MARKER=author npx @laticent/feybon …            # every export here
 ```
 
 `off` is per-export only. A standing default cannot be `off` — a silence applying to
@@ -146,7 +146,7 @@ In the Studio it is both: **Share → Marp bundle** has a pre-export step where 
 pick it for that one export (including "No marker"), and **Settings › Export** holds
 the standing default that step starts from, beside the PDF page-format choice.
 
-**Whatever you choose, the console still tells you.** `lattice.js` renders,
+**Whatever you choose, the console still tells you.** `feybon.js` renders,
 so it names the clipped pages on stderr at every level — including `off`, where it is
 the only channel. `export-marp` does not render, so it says so rather than implying a
 check it never ran.
@@ -202,7 +202,7 @@ slide and renumbered every slide after it. A speaker note that mentions `<sectio
 you wrote it.
 
 **The export captures the page at the `load` event.** Everything the browser has
-painted by then is in your PDF. Lattice adds one explicit step past that — it
+painted by then is in your PDF. Feybon adds one explicit step past that — it
 promotes deferred media (`loading="lazy"`) to eager and waits for the pixels,
 because the browser deferred that on its own and the document did ask for it.
 
@@ -263,14 +263,14 @@ Design record:
 
 A deck's own CSS, written in the front matter's `style:` (not an HTML `<style>` tag in a slide), may pick a slide by where it sits:
 `section:nth-of-type(3)`, `section:first-child`, `section:last-of-type`, `section:not(:first-child)`,
-`section:nth-of-type(2n+1)`. Lattice counts the place in the deck **as you wrote it**: every slide counts,
+`section:nth-of-type(2n+1)`. Feybon counts the place in the deck **as you wrote it**: every slide counts,
 hidden ones too, and each page a heading split or a pane split makes counts as its own slide. The rule
 lands on that slide in every export the CLI writes (HTML, PDF, PNG, PowerPoint, Export to Marp). The Studio
 does not render a deck's own CSS yet (followups.d/2388-p2). A reader view (lens) keeps each slide's place in the full
 deck: a rule on the deck's fourth slide still styles that slide when the lens shows it second.
 
-The engine does this by turning each such rule into a class named after the rule (`lattice-pos-n0p3` for
-the third slide) and stamping it on the slides that earn it. The prefix `lattice-pos-` is the engine's:
+The engine does this by turning each such rule into a class named after the rule (`feybon-pos-n0p3` for
+the third slide) and stamping it on the slides that earn it. The prefix `feybon-pos-` is the engine's:
 don't write it yourself.
 
 Two shapes cannot be answered that way and stay exactly as you wrote them, which means they work in the
@@ -301,7 +301,7 @@ Works on SVG, PNG, and JPEG. Composes with every treatment
 | Hide it on one slide | `<!-- @meta{class=no-logo} -->` |
 
 The logo is placed at build time. The published-HTML path
-(`lattice-runtime.js`) places it too, for any deck served from a web
+(`feybon-runtime.js`) places it too, for any deck served from a web
 origin. See [lib/base/base.docs.md § Custom logo](../lib/base/base.docs.md)
 and [gotchas.md](../engineering/gotchas.md).
 
@@ -315,8 +315,8 @@ Five paths can produce a slide screenshot or rebuilt PDF. They have meaningfully
 | --------------------------------------------------- | ------------------------------------------------- | -------------: | -------------------: | ----------- |
 | **Fast author loop on a deck or layout** (default during development) | `npm run preview` (auto-scope from `git diff`) or `npm run preview:watch -- <deck>` for live rebuild | ~2s/deck | scope-detected | PDF (vector) |
 | Inspect **committed baseline** (CSS unchanged)      | `pdftoppm` on `examples/gallery.pdf`              |          0.3s  |              0.1s/slide | 4000×2250   |
-| **Single slide, fastest** (PNG)                     | `lattice` → `screenshot-slides.js`       |          1.6s  |              0.5s/slide | configurable (use scale 3 → 3840×2160) |
-| **Multi-slide** (one PNG per slide)                 | `lattice` → `rasterize-for-review.sh --overview` |   2.4s  |              0.7s/slide | 300dpi      |
+| **Single slide, fastest** (PNG)                     | `feybon` → `screenshot-slides.js`       |          1.6s  |              0.5s/slide | configurable (use scale 3 → 3840×2160) |
+| **Multi-slide** (one PNG per slide)                 | `feybon` → `rasterize-for-review.sh --overview` |   2.4s  |              0.7s/slide | 300dpi      |
 | Iterative loop on prebuilt HTML                     | `screenshot-slides.js` against existing HTML      |          1.6s  |              0.5s/slide | configurable |
 | Cross-renderer regression                           | `npm run test:integration`                        |             —  |                  ~30s | full check  |
 
@@ -325,9 +325,9 @@ Five paths can produce a slide screenshot or rebuilt PDF. They have meaningfully
 **Picking the path.**
 
 - **No CSS changes? Just inspecting what's shipped?** → `pdftoppm` on the committed gallery PDF. ~10× faster than any render path because no browser is involved.
-- **Single-slide spot check on current CSS?** → `lattice` to produce HTML, then `screenshot-slides.js` against that HTML. Skips loading a prebuilt HTML — fastest for one slide.
-- **Multi-slide preview?** → render with `lattice` then `tools/rasterize-for-review.sh <pdf> --overview` (one PNG per slide). Per-slide cost amortizes well across a deck.
-- **Iterative inner loop (changing the deck or screenshotting different slides repeatedly)?** → Build HTML once with `lattice`, then loop `screenshot-slides.js [html] [out] <idx> 3`. Each screenshot is ~1.6s with no re-render.
+- **Single-slide spot check on current CSS?** → `feybon` to produce HTML, then `screenshot-slides.js` against that HTML. Skips loading a prebuilt HTML — fastest for one slide.
+- **Multi-slide preview?** → render with `feybon` then `tools/rasterize-for-review.sh <pdf> --overview` (one PNG per slide). Per-slide cost amortizes well across a deck.
+- **Iterative inner loop (changing the deck or screenshotting different slides repeatedly)?** → Build HTML once with `feybon`, then loop `screenshot-slides.js [html] [out] <idx> 3`. Each screenshot is ~1.6s with no re-render.
 - **Suspect renderer drift?** → `npm run test:integration` rebuilds both galleries through both renderers and asserts page counts.
 
 **Identifying which slide.** Don't count `---` separators in source — that's fragile during authoring (code fences containing `---`, WIP decks with stray rules, `headingDivider` mode). The reliable way is to identify slides by their *content*. `tools/screenshot-slides.js` accepts a content selector as its 3rd positional arg or `--selector EXPR`:
@@ -354,20 +354,20 @@ pdftoppm -png -r 300 -f 47 -l 47 examples/gallery.pdf .scratch/peek/slide
 
 # 2. Single slide on current CSS, by H2 substring (no slide-counting)
 mkdir -p .scratch/peek
-npx @laticent/lattice deck.md .scratch/peek/deck.pdf
-#  lattice.css auto-resolved · palette from front matter (no CLI args needed) ↑
+npx @laticent/feybon deck.md .scratch/peek/deck.pdf
+#  feybon.css auto-resolved · palette from front matter (no CLI args needed) ↑
 node tools/screenshot-slides.js .scratch/peek/deck.html .scratch/peek h2:card-tag-band 3
 #                                                                    │             │
 #                                                content selector ───┘             └─ deviceScaleFactor (3 = retina)
 
 # 3. Multi-slide, single-step (owned engine → one PNG per slide)
 mkdir -p .scratch/peek
-npx @laticent/lattice deck.md .scratch/peek/deck.pdf
+npx @laticent/feybon deck.md .scratch/peek/deck.pdf
 tools/rasterize-for-review.sh .scratch/peek/deck.pdf --overview
 # Front matter `palette:` selects the palette. Outputs are .scratch/peek/p-NN.png.
 ```
 
-`screenshot-slides.js` 4th arg is `scale` — defaults to **3** (retina/projection-quality 3840×2160, matching the `lattice` CLI's 3× export). Pass `1` for fast smoke-tests where pixel quality doesn't matter. Run `node tools/screenshot-slides.js --help` for all options. Exit codes: `0` success, `1` HTML missing or selector matched no slide, `2` selector syntax error. Named-flag form: `--html PATH --out DIR --selector EXPR --scale N --quiet` — positional still works.
+`screenshot-slides.js` 4th arg is `scale` — defaults to **3** (retina/projection-quality 3840×2160, matching the `feybon` CLI's 3× export). Pass `1` for fast smoke-tests where pixel quality doesn't matter. Run `node tools/screenshot-slides.js --help` for all options. Exit codes: `0` success, `1` HTML missing or selector matched no slide, `2` selector syntax error. Named-flag form: `--html PATH --out DIR --selector EXPR --scale N --quiet` — positional still works.
 
 Numbers benchmarked on this repo with a 4-slide preview deck. Cold-start dominates single-slide cost; per-slide cost on larger decks amortizes the Chromium launch. Loading a large HTML (e.g. the 74-page gallery) into Puppeteer adds ~1s of DOM-parse time on top of Chromium cold-start, even when only one slide is screenshotted — so for repeated single-slide work against the same HTML, a future `--watch` mode that keeps the page hot would drop subsequent screenshots to ~200ms.
 

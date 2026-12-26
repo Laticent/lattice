@@ -28,7 +28,7 @@ beside it. A reader cannot see which layout rule is in force. See
 
 ## Find the slides
 
-Lattice does not flag these slides: `[ ]` is a valid answer on every layout,
+Feybon does not flag these slides: `[ ]` is a valid answer on every layout,
 so a slide that uses it renders correctly. Search your deck for `[ ]` on a
 `verdict-grid`, `pricing` or `obligation-matrix` slide, and read each one
 against the table above.
@@ -55,7 +55,7 @@ turned out to be wrong in 17 of 37 cells. Only you know which one you meant:
 If a deck types its marks as characters — `✓`, `✗`, `✕`, `❌`, `❓` — `lint:deck`
 suggests the mark to use instead: `[x]`, `[!]` or `[?]`. A typed character is
 drawn by whatever font the viewer's machine has, so it looks different in the
-PDF, in the browser and in an export. A mark is drawn by Lattice, in the
+PDF, in the browser and in an export. A mark is drawn by Feybon, in the
 palette's colors, the same everywhere.
 
 ## Next

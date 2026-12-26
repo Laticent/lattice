@@ -164,7 +164,7 @@ describe('the R3 reader returns the hand-written scanner\'s tags, and the fixes 
       assert.ok(unsure[0].to > unsure[0].from, html);
     }
     assert.deepEqual(scanHtml('<p><img src=a><svg><path d=M0/></svg>').unsure, []);
-    // Lattice's own chart SVG: a title and a description beside the drawing, nothing inside them.
+    // Feybon's own chart SVG: a title and a description beside the drawing, nothing inside them.
     assert.deepEqual(scanHtml('<svg role=img><title id=t>Chart</title><desc id=d>Sales</desc><g><path d=M0/></g></svg><img src=a>').unsure, []);
     // A CDATA section whose only `>` is its own `]]>` reads the same either way.
     assert.deepEqual(scanHtml('<svg><![CDATA[a < b]]></svg>').unsure, []);

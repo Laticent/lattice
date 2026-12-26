@@ -139,8 +139,8 @@ async function settle(expected) {
     for (const f of [page, ...page.frames()]) {
       const st = await f
         .evaluate(() => ({
-          svgs: document.querySelectorAll('[data-lattice-figure] svg').length,
-          busy: document.querySelectorAll('[data-lattice-hydrate][data-lattice-settle="pending"],[data-lattice-hydrate][data-lattice-settle="hydrating"]').length,
+          svgs: document.querySelectorAll('[data-feybon-figure] svg').length,
+          busy: document.querySelectorAll('[data-feybon-hydrate][data-feybon-settle="pending"],[data-feybon-hydrate][data-feybon-settle="hydrating"]').length,
         }))
         .catch(() => null);
       if (st && st.svgs >= expected && st.busy === 0) return f;
@@ -188,8 +188,8 @@ const initCallsAfterEdit = await page.evaluate(() => window.__llPerf.initCalls);
 const bands = scope2
   ? await scope2.evaluate(() => {
       const digests = new Set();
-      for (const svg of document.querySelectorAll('[data-lattice-figure] svg')) {
-        const baked = [...svg.querySelectorAll('style')].map((s) => s.textContent).join('').replace(/lattice-mmd-\d+/g, 'ID');
+      for (const svg of document.querySelectorAll('[data-feybon-figure] svg')) {
+        const baked = [...svg.querySelectorAll('style')].map((s) => s.textContent).join('').replace(/feybon-mmd-\d+/g, 'ID');
         let h = 0;
         for (let i = 0; i < baked.length; i++) h = (h * 31 + baked.charCodeAt(i)) | 0;
         digests.add((h >>> 0).toString(16));

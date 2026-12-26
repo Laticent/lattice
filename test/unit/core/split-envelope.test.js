@@ -50,7 +50,7 @@ const formInner = ({ eyebrow = '', subtitle = '', lede = '', n = 9, note = '', i
     (insight ? `<blockquote><p>${insight}</p></blockquote>` : '') +
     (note ? `<div class="below-note"><p>${note}</p></div>` : '') +
   '</div>' +
-  '<div class="cell-footer"><footer>Probe</footer><span class="lat-pagination">1</span></div>';
+  '<div class="cell-footer"><footer>Probe</footer><span class="fey-pagination">1</span></div>';
 
 // The shape the engine ACTUALLY emits since the universal coda cell (lib/core/coda.js):
 // both trailing beats live inside one `.cell-coda`, not as bare siblings. The envelope
@@ -74,9 +74,9 @@ const codaInner = ({ n = 9, note = '', insight = '' } = {}) =>
         (note ? `<div class="below-note"><p>${note}</p></div>` : '') +
       '</div>'
     : '') +
-  '<div class="cell-footer"><footer>Probe</footer><span class="lat-pagination">1</span></div>';
+  '<div class="cell-footer"><footer>Probe</footer><span class="fey-pagination">1</span></div>';
 
-const openTag = '<section data-lattice-slide="4" id="s4" data-lattice-pagination="4" class="checklist form">';
+const openTag = '<section data-feybon-slide="4" id="s4" data-feybon-pagination="4" class="checklist form">';
 const build = (inner, per = 4, opts = {}) =>
   splitEnvelope(openTag, inner, chromeOf(inner), { axis: 'item', per, layoutName: 'checklist', ...opts });
 const classOf = (sec) => (sec.match(/\sclass="([^"]*)"/) || ['', ''])[1];
@@ -162,11 +162,11 @@ describe('core: splitEnvelope — the envelope shape (§0a)', () => {
   test('COVER → BODY(1…n): exactly one cover, first, then the native body pages', () => {
     const parts = build(formInner({ n: 9 }), 4);
     assert.equal(parts.length, 4); // cover + 3 bodies
-    assert.match(classOf(parts[0]), /\blat-split-cover\b/);
-    assert.equal(parts.filter((p) => /\blat-split-cover\b/.test(classOf(p))).length, 1);
+    assert.match(classOf(parts[0]), /\bfey-split-cover\b/);
+    assert.equal(parts.filter((p) => /\bfey-split-cover\b/.test(classOf(p))).length, 1);
     for (const body of parts.slice(1)) {
       assert.match(classOf(body), /\bchecklist\b/);          // the layout's OWN finish
-      assert.match(classOf(body), /\blat-split-native\b/);   // the re-split guard
+      assert.match(classOf(body), /\bfey-split-native\b/);   // the re-split guard
     }
   });
 
@@ -186,7 +186,7 @@ describe('core: splitEnvelope — the envelope shape (§0a)', () => {
       // `split-cover-checklist` tell, and /\bchecklist\b/ matches inside it (`-` is a word
       // boundary), so a substring assertion here would be meaningless.
       const tokens = classOf(parts[0]).trim().split(/\s+/);
-      assert.ok(tokens.includes('lat-split-cover'), 'still the cover role');
+      assert.ok(tokens.includes('fey-split-cover'), 'still the cover role');
       assert.ok(!tokens.includes('checklist'), 'the layout class is still swapped out');
       assert.ok(tokens.includes(canvas), `the cover must keep \`${canvas}\` (got: ${tokens.join(' ')})`);
       for (const body of parts.slice(1)) {
@@ -226,9 +226,9 @@ describe('core: splitEnvelope — the envelope shape (§0a)', () => {
 
   test('(cont.) marks the repeated heading from the SECOND body page on', () => {
     const parts = build(formInner({ n: 9 }), 4);
-    assert.doesNotMatch(parts[1], /lat-cont/);
-    assert.match(parts[2], /lat-cont/);
-    assert.match(parts[3], /lat-cont/);
+    assert.doesNotMatch(parts[1], /fey-cont/);
+    assert.match(parts[2], /fey-cont/);
+    assert.match(parts[3], /fey-cont/);
   });
 });
 
@@ -244,16 +244,16 @@ describe('core: splitEnvelope — the CLOSING page carries the trailing material
     const withNote = parts.filter((p) => /\bbelow-note\b/.test(p));
     assert.equal(withNote.length, 1, 'the below-note must appear on exactly one page');
     assert.equal(withNote[0], parts.at(-1), 'and it must be the CLOSING page');
-    assert.match(classOf(parts.at(-1)), /\blat-split-closing\b/);
+    assert.match(classOf(parts.at(-1)), /\bfey-split-closing\b/);
     assert.match(classOf(parts.at(-1)), /\bchecklist\b/); // keeps the layout class
     assert.doesNotMatch(parts.at(-1), /<li>/, 'no collection member shares the closing page');
   });
 
   test('the note is at FULL size — the compact marker is gone with the page it was for', () => {
-    // `lat-split-note` stepped the note down one size because it shared a page with real
+    // `fey-split-note` stepped the note down one size because it shared a page with real
     // content. On its own page there is nothing to compete with.
     const parts = build(formInner({ n: 9, note: 'Trailing note.' }), 4);
-    assert.ok(!parts.some((p) => /lat-split-note/.test(p)));
+    assert.ok(!parts.some((p) => /fey-split-note/.test(p)));
   });
 
   test('a raw trailing <p> on a below-note-EXCLUDED layout also closes the run', () => {
@@ -264,7 +264,7 @@ describe('core: splitEnvelope — the CLOSING page carries the trailing material
     const withP = parts.filter((p) => /Raw trailing note\./.test(p));
     assert.equal(withP.length, 1);
     assert.equal(withP[0], parts.at(-1));
-    assert.match(classOf(parts.at(-1)), /\blat-split-closing\b/);
+    assert.match(classOf(parts.at(-1)), /\bfey-split-closing\b/);
   });
 
   test('a trailing key-insight blockquote closes the run too', () => {
@@ -273,14 +273,14 @@ describe('core: splitEnvelope — the CLOSING page carries the trailing material
     const withInsight = parts.filter((p) => /<blockquote>/.test(p));
     assert.equal(withInsight.length, 1);
     assert.equal(withInsight[0], parts.at(-1));
-    assert.match(classOf(parts.at(-1)), /\blat-split-closing\b/);
+    assert.match(classOf(parts.at(-1)), /\bfey-split-closing\b/);
     assert.match(parts.at(-1), /<div class="cell-stage">/);
     assert.doesNotMatch(parts.at(-1), /<li>/);
   });
 
   test('the closing page carries NO "(cont.)" — it continues no list', () => {
     const parts = build(formInner({ n: 9, insight: 'Insight.' }), 4);
-    assert.doesNotMatch(parts.at(-1), /lat-cont/);
+    assert.doesNotMatch(parts.at(-1), /fey-cont/);
   });
 
   test('insight and note SHARE the closing page — one page, both beats', () => {
@@ -288,16 +288,16 @@ describe('core: splitEnvelope — the CLOSING page carries the trailing material
     const parts = build(formInner({ n: 9, insight: 'The board is the source of truth.', note: 'Reviewed weekly.' }), 4);
     assert.equal(parts.length, 5); // cover + 3 bodies + ONE closing page
     const closing = parts.at(-1);
-    assert.match(classOf(closing), /\blat-split-closing\b/);
+    assert.match(classOf(closing), /\bfey-split-closing\b/);
     assert.match(closing, /\bbelow-note\b/);
     assert.match(closing, /<blockquote>/);
-    assert.equal(parts.filter((p) => /lat-split-closing/.test(p)).length, 1);
+    assert.equal(parts.filter((p) => /fey-split-closing/.test(p)).length, 1);
   });
 
   test('no trailing material at all → no closing page', () => {
     const parts = build(formInner({ n: 9 }), 4);
     assert.equal(parts.length, 4); // cover + 3 bodies, and nothing after
-    assert.ok(!parts.some((p) => /lat-split-closing/.test(p)));
+    assert.ok(!parts.some((p) => /fey-split-closing/.test(p)));
   });
 
   test('the lede is hoisted to the cover, so it appears exactly once too', () => {
@@ -326,14 +326,14 @@ describe('core: splitEnvelope — conservation and refusal', () => {
     const inner = `<div class="cell-stage">${items(9)}</div>`;
     const parts = build(inner, 4);
     assert.ok(Array.isArray(parts) && parts.length >= 2, 'a title-less slide still splits');
-    assert.ok(!parts.some((p) => /\blat-split-cover\b/.test(p)), 'emitted a cover with no title');
+    assert.ok(!parts.some((p) => /\bfey-split-cover\b/.test(p)), 'emitted a cover with no title');
     assert.ok(parts.every((p) => /data-split-role="(?:body|closing)"/.test(p)),
       'every page of a title-less run is a body or the closing page');
   });
 
   test('with no title, the FIRST body page keeps the engine id the cover would have held', () => {
     const inner = `<div class="cell-stage">${items(9)}</div>`;
-    const tag = '<section data-lattice-slide="1" id="7" class="cards">';
+    const tag = '<section data-feybon-slide="1" id="7" class="cards">';
     const parts = splitEnvelope(tag, inner, chromeOf(inner), { axis: 'item', per: 4 });
     const ids = parts.filter((p) => /\sid="7"/.test(p));
     assert.equal(ids.length, 1, 'the id must appear exactly once across the run');
@@ -402,7 +402,7 @@ describe('core: splitEnvelope — readers', () => {
     // Mutating it to `() => false` passed the entire 9,300-test suite before this arm existed.
     // (HARD RULE #25 checker, final pass.)
     // As the engine renders it: a display formula's `<p>` carries the host's marker (#3666 S6).
-    const eq = '<p data-lattice-inline="math"><span class="katex-display"><span class="katex">b</span></span></p>';
+    const eq = '<p data-feybon-inline="math"><span class="katex-display"><span class="katex">b</span></span></p>';
     const mj = '<p><mjx-container display="true">b</mjx-container></p>';
     for (const math of [eq, mj]) {
       const inner = `<div class="cell-stage"><h2>T</h2>${math}${items(3)}</div>`;
@@ -414,10 +414,10 @@ describe('core: splitEnvelope — readers', () => {
     const prose = `<div class="cell-stage"><h2>T</h2><p>Framing.</p>${items(3)}</div>`;
     assert.deepEqual(splitRegions(prose, 'item').lede.map((s) => s.outer), ['<p>Framing.</p>']);
     // INLINE math is prose — `$\sigma$ is the link` is a sentence, not a stage element.
-    const inline = `<div class="cell-stage"><h2>T</h2><p><span data-lattice-inline="math"><span class="katex">s</span></span> is the link.</p>${items(3)}</div>`;
+    const inline = `<div class="cell-stage"><h2>T</h2><p><span data-feybon-inline="math"><span class="katex">s</span></span> is the link.</p>${items(3)}</div>`;
     assert.equal(splitRegions(inline, 'item').lede.length, 1);
     // Another block plugin's marker is not display math: its `<p>` is still a lede (card grader on 468c4f7, D2).
-    const other = `<div class="cell-stage"><h2>T</h2><p data-lattice-inline="quote">Framing.</p>${items(3)}</div>`;
+    const other = `<div class="cell-stage"><h2>T</h2><p data-feybon-inline="quote">Framing.</p>${items(3)}</div>`;
     assert.equal(splitRegions(other, 'item').lede.length, 1, 'another plugin\'s block was dropped as display math');
   });
 
@@ -456,7 +456,7 @@ describe('core: splitEnvelope — readers', () => {
     const r0 = splitRegions(lead, 'item');
     assert.equal(r0.insight.length + r0.note.length, 0);
     const parts = build(lead, 4);
-    assert.ok(!parts.some((p) => /lat-split-note|lat-split-insight/.test(p)));
+    assert.ok(!parts.some((p) => /fey-split-note|fey-split-insight/.test(p)));
     assert.equal(parts.filter((p) => p.includes('What the table shows.')).length, 3); // unchanged: still per body page
     // …but a note AFTER an opaque block still hoists (the run ends at that block).
     const tail = `${band()}<div class="cell-stage">${items(9)}<div class="foo">x</div><div class="below-note"><p>Note.</p></div></div>`;
@@ -473,10 +473,10 @@ describe('core: splitEnvelope — readers', () => {
     assert.equal(splitRegions(bare, 'item').note.length, 1);
     const parts = build(bare, 4);
     assert.equal(parts.filter((p) => /\bbelow-note\b/.test(p)).length, 1);
-    // It lands on the CLOSING page now, at full size — `lat-split-note` was the compact marker
+    // It lands on the CLOSING page now, at full size — `fey-split-note` was the compact marker
     // for the days it shared a body page (2026-09-01).
-    assert.match(classOf(parts.at(-1)), /\blat-split-closing\b/);
-    assert.ok(!parts.some((x) => /lat-split-note/.test(x)));
+    assert.match(classOf(parts.at(-1)), /\bfey-split-closing\b/);
+    assert.ok(!parts.some((x) => /fey-split-note/.test(x)));
     // …and identically with no footer at all, so the shape can't depend on deck chrome.
     const noFooter = bare.replace('<footer>F</footer>', '');
     assert.equal(splitRegions(noFooter, 'item').note.length, 1);
@@ -498,22 +498,22 @@ const firstCut = (html, capacity) => {
 
 describe('core: the envelope through the auto-split passes (HARD RULE #1)', () => {
   const cap = { checklist: { axis: 'item', hard: 5, sweet: 4 } };
-  const doc = (inner) => `<section data-lattice-slide="1" data-lattice-pagination="1" data-lattice-pagination-total="1" class="checklist form">${inner}</section>`;
+  const doc = (inner) => `<section data-feybon-slide="1" data-feybon-pagination="1" data-feybon-pagination-total="1" class="checklist form">${inner}</section>`;
 
   test('the cut: cover → one body per member → closing carrying the note', () => {
     const { html, splits } = firstCut(doc(formInner({ n: 9, note: 'Note.' })), cap);
     assert.equal(splits, 1);
     assert.equal((html.match(/<section/g) || []).length, 11); // cover + 9 bodies + closing
-    assert.equal((html.match(/lat-split-cover/g) || []).length, 1);
-    assert.equal((html.match(/lat-split-closing/g) || []).length, 1);
+    assert.equal((html.match(/fey-split-cover/g) || []).length, 1);
+    assert.equal((html.match(/fey-split-closing/g) || []).length, 1);
     assert.equal((html.match(/\bbelow-note\b/g) || []).length, 1);
   });
 
   test('the cut: a note AND an insight close the run together, on ONE page', () => {
     const { html, splits } = firstCut(doc(formInner({ n: 9, insight: 'Insight.', note: 'Note.' })), cap);
     assert.equal(splits, 1);
-    assert.equal((html.match(/lat-split-cover/g) || []).length, 1);
-    assert.equal((html.match(/lat-split-closing/g) || []).length, 1);
+    assert.equal((html.match(/fey-split-cover/g) || []).length, 1);
+    assert.equal((html.match(/fey-split-closing/g) || []).length, 1);
     assert.equal((html.match(/\bbelow-note\b/g) || []).length, 1);
     assert.equal((html.match(/<blockquote>/g) || []).length, 1);
   });
@@ -531,29 +531,29 @@ describe('core: the envelope through the auto-split passes (HARD RULE #1)', () =
 
   test('the run addresses itself — 1 · 1.2 · 1.3 …, attribute AND visible span in step', () => {
     const { html } = firstCut(doc(formInner({ n: 9, insight: 'Insight.', note: 'Note.' })), cap);
-    const attrs = [...html.matchAll(/data-lattice-pagination="([^"]*)"/g)].map((m) => m[1]);
-    const spans = [...html.matchAll(/class="lat-pagination">([^<]*)</g)].map((m) => m[1]);
+    const attrs = [...html.matchAll(/data-feybon-pagination="([^"]*)"/g)].map((m) => m[1]);
+    const spans = [...html.matchAll(/class="fey-pagination">([^<]*)</g)].map((m) => m[1]);
     // The fixture's one slide is number 1, so its run is 1 · 1.2 … 1.11 (cover + 9 bodies +
     // closing). The COVER keeps the authored number bare — that is what makes an unsplit deck
     // and a split one read the same at the top of every run.
     const expected = ['1', ...Array.from({ length: 10 }, (_, i) => `1.${i + 2}`)];
     assert.deepEqual(attrs, expected);
-    // Every page carries a real `.lat-pagination` element in its own `.cell-footer` — the cover
+    // Every page carries a real `.fey-pagination` element in its own `.cell-footer` — the cover
     // included. (Before it built that Cell, the cover fell back to the `section.form::after`
     // pseudo, and the four absolutely-positioned marks overlapped on a portrait cover: the rail
     // struck through the footer text and the section label truncated.)
     assert.deepEqual(spans, expected);
-    assert.ok([...html.matchAll(/data-lattice-pagination-total="([^"]*)"/g)].every((m) => m[1] === '1'),
+    assert.ok([...html.matchAll(/data-feybon-pagination-total="([^"]*)"/g)].every((m) => m[1] === '1'),
       'the total is the authored slide count, which a split does not change');
   });
 
   // The engine's contract: absolute position, whole-deck total, hidden slides counted
   // (lib/engine/slides.js §3). The envelope must not shift a slide the split never saw.
   test('a hidden (paginate:false) slide keeps its position — the envelope numbers absolutely', () => {
-    const hidden = '<section data-lattice-slide="1" class="title"><h1>cover</h1></section>';
-    const trailing = '<section data-lattice-slide="3" data-lattice-pagination="3" data-lattice-pagination-total="3" class="content form"><p>after</p></section>';
-    const { html } = firstCut(hidden + doc(formInner({ n: 9, insight: 'Insight.' })).replace('data-lattice-pagination="1"', 'data-lattice-pagination="2"') + trailing, cap);
-    const attrs = [...html.matchAll(/data-lattice-pagination="([^"]*)"/g)].map((m) => m[1]);
+    const hidden = '<section data-feybon-slide="1" class="title"><h1>cover</h1></section>';
+    const trailing = '<section data-feybon-slide="3" data-feybon-pagination="3" data-feybon-pagination-total="3" class="content form"><p>after</p></section>';
+    const { html } = firstCut(hidden + doc(formInner({ n: 9, insight: 'Insight.' })).replace('data-feybon-pagination="1"', 'data-feybon-pagination="2"') + trailing, cap);
+    const attrs = [...html.matchAll(/data-feybon-pagination="([^"]*)"/g)].map((m) => m[1]);
     // The hidden slide holds 1 and is untouched; the run addresses itself from 2; the trailing
     // slide is still 3, because a split never moves anything after it.
     assert.deepEqual(attrs.map(String), ['2', ...Array.from({ length: 10 }, (_, i) => `2.${i + 2}`), '3']);
@@ -561,12 +561,12 @@ describe('core: the envelope through the auto-split passes (HARD RULE #1)', () =
     // run's `1` and the trailing slide's `3` in this synthetic fixture. Asserting they are
     // UNCHANGED is the real contract; asserting a single value would only pin the fixture.
     const totalsIn = ['1', '3'];
-    assert.deepEqual([...new Set([...html.matchAll(/data-lattice-pagination-total="([^"]*)"/g)].map((m) => m[1]))].sort(), totalsIn);
+    assert.deepEqual([...new Set([...html.matchAll(/data-feybon-pagination-total="([^"]*)"/g)].map((m) => m[1]))].sort(), totalsIn);
   });
 
   test('a page the splitter emitted never grows a SECOND cover', () => {
     const { html } = firstCut(doc(formInner({ n: 9, insight: 'Insight.', note: 'Note.' })), cap);
-    assert.equal((splitDoc(html, cap).html.match(/lat-split-cover/g) || []).length, 1);
+    assert.equal((splitDoc(html, cap).html.match(/fey-split-cover/g) || []).length, 1);
   });
 
   test('a slide with nothing to divide is byte-identical', () => {
@@ -586,7 +586,7 @@ describe('core: the envelope through the auto-split passes (HARD RULE #1)', () =
 describe('core: the envelope invariant, per split RUN across a whole deck (rule 9)', () => {
   const cap = { checklist: { axis: 'item', hard: 5, sweet: 4 }, cards: { axis: 'item', hard: 3, sweet: 2 } };
   const slide = (n, cls, inner) =>
-    `<section data-lattice-slide="${n}" id="s${n}" data-lattice-pagination="${n}" data-lattice-pagination-total="4" class="${cls}">${inner}</section>`;
+    `<section data-feybon-slide="${n}" id="s${n}" data-feybon-pagination="${n}" data-feybon-pagination-total="4" class="${cls}">${inner}</section>`;
 
   // A deck with: a plain slide, a splitting run WITH a trailing note AND a key insight, a
   // splitting run WITHOUT either, and a title-less splitting slide (bare partition).
@@ -616,7 +616,7 @@ describe('core: the envelope invariant, per split RUN across a whole deck (rule 
 
   // §8 rule 9's gate. Keyed on the kernel's ROLE, not on a class.
   //
-  // It used to filter `/\blat-split-cover\b/`, which ONLY the plain path and
+  // It used to filter `/\bfey-split-cover\b/`, which ONLY the plain path and
   // `cover-paginate`/`cover-cards` emit — the per-layout strategies emit their own
   // (`split-panel-cover`, `list-tabular-cover`, `decision-cover`, `compare-code-cover`).
   // So for 6 of the 9 strategies `covers.length` was 0, `covers.length <= 1` passed
@@ -659,10 +659,10 @@ describe('core: the envelope invariant, per split RUN across a whole deck (rule 
     assertEnvelope(html, 'first cut');
     assertEnvelope(applyRails(html), 'first cut + rails'); // rails must not disturb the shape
     // Slide 4 is title-less → bare partition, so the deck carries 2 covers, not 3.
-    assert.equal((html.match(/lat-split-cover/g) || []).length, 2);
+    assert.equal((html.match(/fey-split-cover/g) || []).length, 2);
     // Slide 2 is the only one with trailing material, so it is the only run with a closing page —
     // and its note and insight are on that ONE page.
-    assert.equal((html.match(/lat-split-closing/g) || []).length, 1);
+    assert.equal((html.match(/fey-split-closing/g) || []).length, 1);
     assert.equal((html.match(/\bbelow-note\b/g) || []).length, 1);
     assert.equal((html.match(/<blockquote>/g) || []).length, 1);
   });
@@ -679,13 +679,13 @@ describe('core: the envelope invariant, per split RUN across a whole deck (rule 
       html = r.html;
       assertEnvelope(html, `pass ${pass + 1}`);
     }
-    assert.equal((html.match(/lat-split-cover/g) || []).length, 2);
-    assert.equal((html.match(/lat-split-closing/g) || []).length, 1);
+    assert.equal((html.match(/fey-split-cover/g) || []).length, 2);
+    assert.equal((html.match(/fey-split-closing/g) || []).length, 1);
     assert.equal((html.match(/\bbelow-note\b/g) || []).length, 1); // still exactly once
     // Page numbers stay monotonic 1..N with the total matching, however many passes ran.
-    const pages = [...html.matchAll(/data-lattice-pagination="(\d+)"/g)].map((m) => Number(m[1]));
+    const pages = [...html.matchAll(/data-feybon-pagination="(\d+)"/g)].map((m) => Number(m[1]));
     assert.deepEqual(pages, pages.map((_, i) => i + 1));
-    assert.ok([...html.matchAll(/data-lattice-pagination-total="(\d+)"/g)].every((m) => Number(m[1]) === pages.length));
+    assert.ok([...html.matchAll(/data-feybon-pagination-total="(\d+)"/g)].every((m) => Number(m[1]) === pages.length));
   });
 });
 
@@ -701,34 +701,34 @@ describe('core: split-envelope — partitionKeepingNote is a true no-op when the
     // is the note-STRIPPED html, so returning it as-is silently dropped the note. The guard
     // re-injects on the untouched original instead, which must be indistinguishable from a bare
     // `partitionAxis` call on a slide with no note at all.
-    const inner = cell('<ul><li>a</li><li>b</li></ul><p class="lat-split-note">A footnote.</p>');
+    const inner = cell('<ul><li>a</li><li>b</li></ul><p class="fey-split-note">A footnote.</p>');
     const out = partitionKeepingNote(inner, 'item', 5);
     assert.equal(out.length, 1);
     assert.equal(out[0], inner, 'the no-split path must not rewrite the page');
   });
 
   test('when it DOES cut, the note rides the last piece only', () => {
-    const inner = cell('<ul><li>a</li><li>b</li><li>c</li><li>d</li></ul><p class="lat-split-note">A footnote.</p>');
+    const inner = cell('<ul><li>a</li><li>b</li><li>c</li><li>d</li></ul><p class="fey-split-note">A footnote.</p>');
     const out = partitionKeepingNote(inner, 'item', 2);
     assert.equal(out.length, 2);
-    assert.doesNotMatch(out[0], /lat-split-note/, 'the note must not repeat on every piece');
-    assert.match(out.at(-1), /lat-split-note/);
-    assert.equal((out.join('').match(/lat-split-note/g) || []).length, 1);
+    assert.doesNotMatch(out[0], /fey-split-note/, 'the note must not repeat on every piece');
+    assert.match(out.at(-1), /fey-split-note/);
+    assert.equal((out.join('').match(/fey-split-note/g) || []).length, 1);
   });
 
   test('a page with no note at all is exactly a bare partitionAxis', () => {
     const inner = cell('<ul><li>a</li><li>b</li><li>c</li><li>d</li></ul>');
     const out = partitionKeepingNote(inner, 'item', 2);
     assert.equal(out.length, 2);
-    assert.ok(out.every((p) => !/lat-split-note/.test(p)));
+    assert.ok(out.every((p) => !/fey-split-note/.test(p)));
   });
 });
 
 describe('core: split-envelope — injectTrailing places the note before the TRAILING CHROME RUN', () => {
   test('with a `.cell-stage`, the note lands at the end of the content cell', () => {
     const inner = '<header>H</header><div class="cell-stage"><ul><li>a</li></ul></div><footer>F</footer>';
-    const out = injectTrailing(inner, '<p class="lat-split-note">N</p>');
-    assert.match(out, /<\/ul><p class="lat-split-note">N<\/p><\/div>/);
+    const out = injectTrailing(inner, '<p class="fey-split-note">N</p>');
+    assert.match(out, /<\/ul><p class="fey-split-note">N<\/p><\/div>/);
   });
 
   test('with NO stage, it lands before the footer AND the section rail that follows it', () => {
@@ -737,17 +737,17 @@ describe('core: split-envelope — injectTrailing places the note before the TRA
     // so something DID follow, the check failed, and the note was appended AFTER the section's own
     // chrome. Keyed on the trailing chrome RUN now.
     const inner = '<header>H</header><ul><li>a</li></ul><footer>F</footer><div class="tile-progress"><span class="seg">S</span></div>';
-    const out = injectTrailing(inner, '<p class="lat-split-note">N</p>');
-    assert.match(out, /<\/ul><p class="lat-split-note">N<\/p><footer>/);
-    assert.ok(out.indexOf('lat-split-note') < out.indexOf('<footer>'));
-    assert.ok(out.indexOf('lat-split-note') < out.indexOf('tile-progress'));
+    const out = injectTrailing(inner, '<p class="fey-split-note">N</p>');
+    assert.match(out, /<\/ul><p class="fey-split-note">N<\/p><footer>/);
+    assert.ok(out.indexOf('fey-split-note') < out.indexOf('<footer>'));
+    assert.ok(out.indexOf('fey-split-note') < out.indexOf('tile-progress'));
   });
 
   test('a page whose CONTENT mentions a literal <footer> is not misplaced (the lazy-regex trap)', () => {
     const inner = '<header>H</header><ul><li>see &lt;footer&gt; below</li></ul><p>tail text</p><footer>F</footer>';
-    const out = injectTrailing(inner, '<p class="lat-split-note">N</p>');
-    assert.ok(out.indexOf('lat-split-note') > out.indexOf('tail text'), 'the note must follow the real content');
-    assert.ok(out.indexOf('lat-split-note') < out.indexOf('<footer>F'));
+    const out = injectTrailing(inner, '<p class="fey-split-note">N</p>');
+    assert.ok(out.indexOf('fey-split-note') > out.indexOf('tail text'), 'the note must follow the real content');
+    assert.ok(out.indexOf('fey-split-note') < out.indexOf('<footer>F'));
   });
 
   test('no note is a no-op', () => {
@@ -761,18 +761,18 @@ describe('core: split-envelope — footerCell / stripChrome', () => {
   const chrome = { header: '<header>H</header>', footer: '<footer>F</footer>', rail: '<div class="tile-progress"><span class="seg">S</span></div>' };
 
   test('a paginated slide gets footer + rail + a page-number element seeded from its own tag', () => {
-    const cellHtml = footerCell('<section data-lattice-pagination="3" class="x">', chrome);
+    const cellHtml = footerCell('<section data-feybon-pagination="3" class="x">', chrome);
     assert.match(cellHtml, /^<div class="cell-footer">/);
     assert.match(cellHtml, /<footer>F<\/footer>/);
     assert.match(cellHtml, /tile-progress/);
-    // Seeded from the openTag's own `data-lattice-pagination`, not minted as a placeholder `0`
+    // Seeded from the openTag's own `data-feybon-pagination`, not minted as a placeholder `0`
     // for a later pass to overwrite — nothing re-stamps a run's first page any more.
-    assert.match(cellHtml, /<span class="lat-pagination">3<\/span>/);
+    assert.match(cellHtml, /<span class="fey-pagination">3<\/span>/);
   });
 
   test('a `pagination: false` slide gets the Cell WITHOUT a number — never a literal "0"', () => {
     const cellHtml = footerCell('<section class="x">', chrome);
-    assert.doesNotMatch(cellHtml, /lat-pagination/);
+    assert.doesNotMatch(cellHtml, /fey-pagination/);
     assert.match(cellHtml, /<footer>F<\/footer>/);
   });
 
@@ -830,13 +830,13 @@ describe('core: deriveAxis — the DOM is the authority, within the manifest\'s 
 });
 
 describe('core: dockInFooterCell — ONE docking rule for both footer marks (HARD RULE #15)', () => {
-  const mark = '<div class="lat-split-rail"></div>';
+  const mark = '<div class="fey-split-rail"></div>';
 
   test('docks just LEFT of the page number when the band has one', () => {
-    const inner = '<div class="cell-footer"><footer>F</footer><span class="lat-pagination">3</span></div>';
+    const inner = '<div class="cell-footer"><footer>F</footer><span class="fey-pagination">3</span></div>';
     assert.equal(
       dockInFooterCell(inner, mark),
-      `<div class="cell-footer"><footer>F</footer>${mark}<span class="lat-pagination">3</span></div>`,
+      `<div class="cell-footer"><footer>F</footer>${mark}<span class="fey-pagination">3</span></div>`,
     );
   });
 
@@ -887,12 +887,12 @@ describe('core: the universal CODA cell rides the split (lib/core/coda.js)', () 
     const withNote = secs.filter((s) => s.includes('Source: filings.'));
     assert.equal(withNote.length, 1, 'the note must appear exactly once');
     assert.equal(withNote[0], secs.at(-1), 'and it must be the closing page');
-    assert.match(withNote[0], /class="[^"]*\blat-split-closing\b[^"]*"/);
+    assert.match(withNote[0], /class="[^"]*\bfey-split-closing\b[^"]*"/);
     // The coda cell and the below-note wrapper survive untouched — the closing page removes
     // only the lede and the collection, so nothing about the note's own markup is rewritten.
     assert.match(withNote[0], /class="[^"]*\bcell-coda\b[^"]*"/, 'the note must stay inside a coda cell');
     assert.ok(withNote[0].includes('class="below-note"'), 'and keep its below-note wrapper');
-    assert.ok(!secs.some((x) => /lat-split-note/.test(x)), 'the compact marker is gone with the page it was for');
+    assert.ok(!secs.some((x) => /fey-split-note/.test(x)), 'the compact marker is gone with the page it was for');
   });
 
   test('both beats in one cell separate cleanly and leave no empty shell', () => {
@@ -908,7 +908,7 @@ describe('core: the universal CODA cell rides the split (lib/core/coda.js)', () 
     // Both beats close the run TOGETHER now (2026-09-01) — the direct reversal of the old
     // "the note must not follow the insight onto its own page".
     const closing = secs.at(-1);
-    assert.match(closing, /lat-split-closing/);
+    assert.match(closing, /fey-split-closing/);
     assert.ok(closing.includes('Ship it.') && closing.includes('Source: filings.'),
       'the insight and the note share the closing page');
   });
@@ -934,7 +934,7 @@ describe('core: the CLOSING page does not repeat what the COVER hoisted', () => 
 
   test('the lede appears exactly once across the run, on the cover', () => {
     const src = inner();
-    const parts = splitEnvelope('<section data-lattice-slide="8" id="s8" class="checklist form">',
+    const parts = splitEnvelope('<section data-feybon-slide="8" id="s8" class="checklist form">',
       src, chromeOf(src), { axis: 'item', per: 1 });
     assert.ok(Array.isArray(parts) && parts.length >= 3, 'expected a split');
     const copies = parts.join('').split('FRAMING-PARA').length - 1;
@@ -972,7 +972,7 @@ describe('core: the CLOSING page carries a two-beat coda without losing or break
 
   const closingOf = (inner) => {
     const { insight, note } = trailingMaterialOf(inner);
-    return closingPageFromMaterial('<section data-lattice-slide="1" class="checklist form">',
+    return closingPageFromMaterial('<section data-feybon-slide="1" class="checklist form">',
       { header: '' }, [...insight, ...note], 'checklist', 'T');
   };
 
@@ -1018,7 +1018,7 @@ describe('core: the CLOSING page carries a two-beat coda without losing or break
       );
       // An empty stage is correct on the CLOSING page (the beats ride the coda cell beside
       // it); anywhere else it means the body was dropped.
-      if (!/lat-split-(?:insight|closing)/.test(sec)) {
+      if (!/fey-split-(?:insight|closing)/.test(sec)) {
         assert.doesNotMatch(sec, /<div class="cell-stage"><\/div>/, 'no body section may ship an empty stage');
       }
     }
@@ -1055,18 +1055,18 @@ describe('core: roleOpenTag drops a card-row stamp the swapped class no longer e
   const tag = '<section class="inventory form" data-family="tall" data-align="middle" data-align-coda="fill">';
 
   test('a content cover loses both attributes, as the runtime would leave it', () => {
-    const out = roleOpenTag(tag, 'content lat-split-cover form split-cover-inventory', true, 'cover', 'inventory');
+    const out = roleOpenTag(tag, 'content fey-split-cover form split-cover-inventory', true, 'cover', 'inventory');
     assert.doesNotMatch(out, /\sdata-align(-coda)?=/);
   });
 
   test('a page still governed by the layout keeps the engine stamp untouched', () => {
-    const out = roleOpenTag('<section class="inventory align-spread form" data-family="tall" data-align="spread">', 'inventory form lat-split-native', false, 'body', 'inventory');
+    const out = roleOpenTag('<section class="inventory align-spread form" data-family="tall" data-align="spread">', 'inventory form fey-split-native', false, 'body', 'inventory');
     assert.match(out, /\sdata-align="spread"/);
   });
 });
 
 describe('core: roleOpenTag carries the authored modifiers as data', () => {
-  const tag = '<section id="s1" class="split-panel cat-3 proof dark form" data-lattice-slide="4">';
+  const tag = '<section id="s1" class="split-panel cat-3 proof dark form" data-feybon-slide="4">';
 
   test('the modifiers are stamped; the layout token, `form` and the canvas axis are not', () => {
     const out = roleOpenTag(tag, 'content split-panel-split split-panel-cover form', true, 'cover');
@@ -1083,8 +1083,8 @@ describe('core: roleOpenTag carries the authored modifiers as data', () => {
   });
 
   test('a slide with no modifiers gets no attribute at all', () => {
-    const plain = '<section id="s2" class="checklist form" data-lattice-slide="5">';
-    const out = roleOpenTag(plain, 'content lat-split-cover form', true, 'cover');
+    const plain = '<section id="s2" class="checklist form" data-feybon-slide="5">';
+    const out = roleOpenTag(plain, 'content fey-split-cover form', true, 'cover');
     assert.ok(!/data-split-mods/.test(out), `an empty attribute was stamped: ${out}`);
   });
 
@@ -1099,7 +1099,7 @@ describe('core: roleOpenTag carries the authored modifiers as data', () => {
     // legitimately hold — an entity, an angle bracket, an apostrophe — which the reader hands
     // over intact and which has no business in a selector.
     for (const hostile of ['a&quot;b', 'a<b', "a'b", 'a>b', 'a&amp;b', 'a{b', 'a=b']) {
-      const t = `<section id="s3" class="split-panel ${hostile} cat-1 form" data-lattice-slide="6">`;
+      const t = `<section id="s3" class="split-panel ${hostile} cat-1 form" data-feybon-slide="6">`;
       const out = roleOpenTag(t, 'content split-panel-split split-panel-cover form', true, 'cover');
       const attr = (out.match(/\sdata-split-mods="([^"]*)"/) || [])[1];
       assert.equal(attr, 'cat-1', `'${hostile}' reached the attribute as '${attr}'`);
@@ -1109,7 +1109,7 @@ describe('core: roleOpenTag carries the authored modifiers as data', () => {
   });
 
   test('a raw quote in the class value cannot reach the attribute — the reader bounds it', () => {
-    const t = '<section id="s4" class="split-panel x"y cat-1 form" data-lattice-slide="7">';
+    const t = '<section id="s4" class="split-panel x"y cat-1 form" data-feybon-slide="7">';
     const out = roleOpenTag(t, 'content split-panel-split split-panel-cover form', true, 'cover');
     const attr = (out.match(/\sdata-split-mods="([^"]*)"/) || [])[1];
     assert.ok(!/["<>]/.test(attr ?? ''), `a markup character reached the attribute: '${attr}'`);
@@ -1126,7 +1126,7 @@ describe('core: roleOpenTag carries the authored modifiers as data', () => {
   // dropping the FIRST token dropped the author's modifier and kept the layout, which is the
   // exact defect the attribute exists to fix. Both orders, same answer.
   test('a modifier-first _class keeps the modifier and drops the layout', () => {
-    const flipped = '<section id="s9" class="cat-3 split-panel proof form" data-lattice-slide="8">';
+    const flipped = '<section id="s9" class="cat-3 split-panel proof form" data-feybon-slide="8">';
     const out = roleOpenTag(flipped, 'content split-panel-split split-panel-cover form', true, 'cover');
     const mods = (out.match(/\sdata-split-mods="([^"]*)"/) || [])[1].split(' ');
     assert.ok(mods.includes('cat-3'), `the authored category was dropped: ${mods.join('|')}`);
@@ -1136,19 +1136,19 @@ describe('core: roleOpenTag carries the authored modifiers as data', () => {
 
   // …and the SHARED cover's role string names the layout the other way (`split-cover-<layout>`),
   // so both forms have to be read. This is the case that made deriving-from-the-role-string look
-  // wrong the first time it was tried: `content lat-split-cover form` names no layout at all,
+  // wrong the first time it was tried: `content fey-split-cover form` names no layout at all,
   // and a naive derivation stamped `checklist` — the layout wearing a modifier's clothes.
   test('the shared cover reads `split-cover-<layout>` and still drops the layout', () => {
-    const t = '<section id="s10" class="compact checklist form" data-lattice-slide="9">';
-    const out = roleOpenTag(t, 'content lat-split-cover split-cover-checklist form', true, 'cover');
+    const t = '<section id="s10" class="compact checklist form" data-feybon-slide="9">';
+    const out = roleOpenTag(t, 'content fey-split-cover split-cover-checklist form', true, 'cover');
     const mods = (out.match(/\sdata-split-mods="([^"]*)"/) || [])[1].split(' ');
     assert.deepEqual(mods, ['compact'], `got ${mods.join('|')}`);
   });
 
   test('a layout with no modifiers gets no attribute, whichever token comes first', () => {
     for (const cls of ['checklist form', 'form checklist']) {
-      const t = `<section id="s11" class="${cls}" data-lattice-slide="10">`;
-      const out = roleOpenTag(t, 'content lat-split-cover split-cover-checklist form', true, 'cover');
+      const t = `<section id="s11" class="${cls}" data-feybon-slide="10">`;
+      const out = roleOpenTag(t, 'content fey-split-cover split-cover-checklist form', true, 'cover');
       assert.ok(!/data-split-mods/.test(out), `'${cls}' stamped an attribute: ${out}`);
     }
   });
@@ -1166,7 +1166,7 @@ describe('core: roleOpenTag carries the authored modifiers as data', () => {
     ['compare-options (split-compare)', 'accent split-compare form', 'accent split-compare form', 'split-compare'],
   ]) {
     test(`${label}: the passed layout token wins where the role string names no layout`, () => {
-      const t = `<section id="s12" class="${cls}" data-lattice-slide="11">`;
+      const t = `<section id="s12" class="${cls}" data-feybon-slide="11">`;
       const out = roleOpenTag(t, role, false, 'body', layout);
       const mods = (out.match(/\sdata-split-mods="([^"]*)"/) || [])[1].split(' ');
       assert.ok(!mods.includes(layout), `the layout token reached the attribute: ${mods.join('|')}`);
@@ -1176,7 +1176,7 @@ describe('core: roleOpenTag carries the authored modifiers as data', () => {
     test(`${label}: and the same answer with the layout token authored FIRST`, () => {
       const flipped = cls.split(' ');
       flipped.unshift(flipped.splice(flipped.indexOf(layout), 1)[0]);
-      const t = `<section id="s13" class="${flipped.join(' ')}" data-lattice-slide="12">`;
+      const t = `<section id="s13" class="${flipped.join(' ')}" data-feybon-slide="12">`;
       const out = roleOpenTag(t, role, false, 'body', layout);
       const mods = (out.match(/\sdata-split-mods="([^"]*)"/) || [])[1].split(' ');
       assert.ok(!mods.includes(layout), `the layout token reached the attribute: ${mods.join('|')}`);
@@ -1195,15 +1195,15 @@ describe('core: roleOpenTag carries the authored modifiers as data', () => {
   // a `split-panel cat-3` cover is re-classed `content …`, so `section.split-panel.cat-3` can no
   // longer match it and the modifier has to ride as data. A SOURCE-SLICED page never loses its
   // classes: `code-cards` and the native-slice strategies rebuild the page from the authored
-  // markup and emit `class="accent code lat-split-native"`, so they carry no attribute and need
+  // markup and emit `class="accent code fey-split-native"`, so they carry no attribute and need
   // none. Measured on a real render of `accent code` at portrait: cover `accent`, body pages
   // none — which reads as a disagreement and is not one. Found by the HARD RULE #25 checker.
   test('every page of a run stamps the same modifiers, where the role class replaced the authored one', () => {
-    const t = '<section id="s14" class="accent split-compare form" data-lattice-slide="13">';
+    const t = '<section id="s14" class="accent split-compare form" data-feybon-slide="13">';
     const pages = [
-      roleOpenTag(t, 'content lat-split-cover split-cover-split-compare form', true, 'cover', 'split-compare'),
+      roleOpenTag(t, 'content fey-split-cover split-cover-split-compare form', true, 'cover', 'split-compare'),
       roleOpenTag(t, 'accent split-compare form', false, 'body', 'split-compare'),
-      roleOpenTag(t, 'content lat-split-closing split-closing-split-compare form', false, 'closing', 'split-compare'),
+      roleOpenTag(t, 'content fey-split-closing split-closing-split-compare form', false, 'closing', 'split-compare'),
     ];
     const mods = pages.map((x) => (x.match(/\sdata-split-mods="([^"]*)"/) || [])[1]);
     assert.deepEqual(mods, ['accent', 'accent', 'accent'], `the run disagreed with itself: ${mods.join(' / ')}`);
@@ -1214,9 +1214,9 @@ describe('core: roleOpenTag carries the authored modifiers as data', () => {
   // channel there. `withRole` is what the source-slicing strategies stamp with, and it must not
   // touch the class attribute at all.
   test('a source-sliced page keeps the authored classes instead, untouched', () => {
-    const t = '<section id="s15" class="accent code form" data-lattice-slide="14">';
-    const out = withRole(t.replace(/(\sclass=")[^"]*(")/, '$1accent code form lat-split-native$2'), 'body');
-    assert.match(out, /\sclass="accent code form lat-split-native"/, `the authored classes were altered: ${out}`);
+    const t = '<section id="s15" class="accent code form" data-feybon-slide="14">';
+    const out = withRole(t.replace(/(\sclass=")[^"]*(")/, '$1accent code form fey-split-native$2'), 'body');
+    assert.match(out, /\sclass="accent code form fey-split-native"/, `the authored classes were altered: ${out}`);
     assert.ok(!/data-split-mods/.test(out), 'a source-sliced page stamped an attribute it does not need');
   });
 });
@@ -1267,9 +1267,9 @@ describe('split-envelope — EVERY arm that reaches the sibling coda Cell is pin
 
   test('injectTrailing seats a coda Cell BESIDE the stage, never inside it', () => {
     const page = '<div class="cell-stage"><ul><li>a</li></ul></div>';
-    const cell = '<div class="cell-coda lat-split-note" data-dock="column"><div class="below-note"><p>N</p></div></div>';
+    const cell = '<div class="cell-coda fey-split-note" data-dock="column"><div class="below-note"><p>N</p></div></div>';
     const out = injectTrailing(page, cell);
-    assert.match(out, /<\/div><div class="cell-coda lat-split-note"/, 'cell was not seated after the stage');
+    assert.match(out, /<\/div><div class="cell-coda fey-split-note"/, 'cell was not seated after the stage');
     const stage = out.slice(out.indexOf('<div class="cell-stage">'), out.indexOf('<div class="cell-coda'));
     assert.ok(!stage.includes('cell-coda'), 'the stage swallowed the injected cell');
   });
@@ -1277,9 +1277,9 @@ describe('split-envelope — EVERY arm that reaches the sibling coda Cell is pin
   test('existingNoteIn finds a marked note riding in the sibling cell', () => {
     const withNote =
       '<div class="cell-stage"><ul><li>a</li></ul></div>' +
-      '<div class="cell-coda lat-split-note" data-dock="column"><div class="below-note"><p>N</p></div></div>';
+      '<div class="cell-coda fey-split-note" data-dock="column"><div class="below-note"><p>N</p></div></div>';
     const found = existingNoteIn(withNote);
     assert.ok(found, 'a note already on the page was not found — the next pass would duplicate it');
-    assert.match(found.outer, /lat-split-note/);
+    assert.match(found.outer, /fey-split-note/);
   });
 });

@@ -15,8 +15,8 @@ import { BOOT_CACHE_MAX, BOOT_SRC_LS, decksReady, deckVaultSettled, loadDeckList
 const mem = installMemoryStorage();
 const tab = installMemoryStorage('sessionStorage');
 
-const INDEX = 'lattice-studio-deck-index';
-const ACTIVE = 'lattice-studio-active';
+const INDEX = 'feybon-studio-deck-index';
+const ACTIVE = 'feybon-studio-active';
 const deckA = '---\nsize: square\n---\n# Alpha\n\n- one\n';
 const deckB = '# Beta\n\n- two\n';
 let vault: VaultHandle;

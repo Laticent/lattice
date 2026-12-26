@@ -43,8 +43,8 @@ describe('a row\'s `>` description', () => {
     const t = template(h, 0);
     assert.match(t, /^<li><p>Hi <strong>bold/, 'the description is the first detail entry');
     assert.match(t, /<strong>bold<\/strong>/);
-    assert.match(t, /class="lat-pill"/);
-    assert.match(t, /class="lat-spark"/);
+    assert.match(t, /class="fey-pill"/);
+    assert.match(t, /class="fey-spark"/);
     assert.match(t, /<ul>[\s\S]*we[\s\S]*us[\s\S]*<\/ul>/, 'the sub-list survives');
     assert.doesNotMatch(h.replace(/<template[\s\S]*?<\/template>/g, ''), /<blockquote>/, 'no stray quote on the slide');
     assert.deepEqual(findings(OWNER, 'chart-row-quote-unread'), []);

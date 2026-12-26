@@ -1,6 +1,6 @@
 // On-demand loader for the highlight.js grammars a deck's fences name.
 //
-// The engine bundle carries highlight.js CORE and Lattice's shell grammar, and no
+// The engine bundle carries highlight.js CORE and Feybon's shell grammar, and no
 // other grammar: the code plugin's browser loader loads nothing up front
 // (lib/plugins/code/shared/load-grammar.browser.js), so a deck pays for exactly the
 // languages it uses, as the CLI does (engineering/decisions/2026-10-15-code-plugin.md
@@ -43,7 +43,7 @@ interface Manifest {
 	/** Each fetchable grammar: its file, and the grammars it embeds. */
 	languages: Record<string, { file: string; bytes: number; requires?: string[] }>;
 	aliases: Record<string, string>;
-	/** The grammars built into the engine bundle (Lattice's shell grammar), name →
+	/** The grammars built into the engine bundle (Feybon's shell grammar), name →
 	 *  aliases. Never fetched; recorded so the manifest is a COMPLETE answer to "what
 	 *  can this renderer color", which is what the language picker needs. */
 	bundled?: Record<string, string[]>;
@@ -118,7 +118,7 @@ function injectGrammar(url: string): Promise<boolean> {
 			// several concurrent injections, and draining on each arrival keeps a slow
 			// file from holding up one that already landed.
 			try {
-				window.LatticePlayground?.drainLanguages?.();
+				window.FeybonPlayground?.drainLanguages?.();
 			} catch {
 				/* a malformed grammar costs one fence its color, never the render */
 			}
@@ -134,7 +134,7 @@ function injectGrammar(url: string): Promise<boolean> {
 		const s = document.createElement('script');
 		s.src = safeSrc;
 		s.async = true;
-		s.setAttribute('data-lattice-hljs', '');
+		s.setAttribute('data-feybon-hljs', '');
 		s.addEventListener('load', () => done(true));
 		s.addEventListener('error', () => done(false));
 		document.head.appendChild(s);
@@ -192,7 +192,7 @@ export function languageFiles(tags: string[], manifest: Manifest, registered: (n
  */
 export async function ensureFenceLanguages(markdown: string, base?: string | null): Promise<string[]> {
 	if (typeof window === 'undefined' || typeof document === 'undefined') return [];
-	const pg = window.LatticePlayground;
+	const pg = window.FeybonPlayground;
 	if (!pg?.missingLanguages) return []; // an engine bundle older than this feature
 
 	let missing: string[];
@@ -220,7 +220,7 @@ export async function ensureFenceLanguages(markdown: string, base?: string | nul
 	// One final drain covers a grammar whose script fired `load` before this module
 	// attached its listener (a warm HTTP cache does exactly that).
 	try {
-		return window.LatticePlayground?.drainLanguages?.() ?? [];
+		return window.FeybonPlayground?.drainLanguages?.() ?? [];
 	} catch {
 		return [];
 	}
@@ -233,7 +233,7 @@ export async function ensureFenceLanguages(markdown: string, base?: string | nul
  *
  * Shares this module's per-base memo, so the picker and the renderer make ONE
  * request between them, and returns null rather than throwing when the engine
- * bundle is not on the page yet: the picker then shows its Lattice and deck groups
+ * bundle is not on the page yet: the picker then shows its Feybon and deck groups
  * and fills the rest in when the manifest lands.
  */
 export async function loadHljsManifest(base?: string | null): Promise<Manifest | null> {

@@ -1,10 +1,10 @@
 /**
- * Unit: Lente's Lattice adapter (lib/core/lente-host.mjs), the Lattice deck as a Lente Doc, in Node as the CLI loads it
+ * Unit: Lente's Feybon adapter (lib/core/lente-host.mjs), the Feybon deck as a Lente Doc, in Node as the CLI loads it
  * (engineering/decisions/2026-12-11-lente-deck-state-machine.md §8.2; spine slice 1,
  * engineering/decisions/2026-11-28-slide-spine-on-segno.md §9).
  *
  * What the Studio's side holds is in docs/src/lib/deck-outline/deck-outline.test.ts (incremental equals full on the
- * corpus, its failing arm, ids through structural edits); the generic core on a host with no Lattice code is in
+ * corpus, its failing arm, ids through structural edits); the generic core on a host with no Feybon code is in
  * docs/src/lib/lente/doc.test.ts. This file holds the adapter on the spine's fixture decks (below).
  */
 
@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { pages } from '@laticent/lente';
 import { setBoundaryPluginsOff } from '../../../lib/core/boundary-parser.mjs';
-import { deckBodyStart, latticeDocAdapter, openDeck, pageOf, pageRuns, partTexts, writtenSlideSpans } from '../../../lib/core/lente-host.mjs';
+import { deckBodyStart, feybonDocAdapter, openDeck, pageOf, pageRuns, partTexts, writtenSlideSpans } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
 // The spine's fixture decks (engineering/decisions/2026-11-28-slide-spine-on-segno.md §10), F1 to F8. They live here, not
@@ -34,14 +34,14 @@ const FIXTURES = {
   // Lente's F13 (engineering/decisions/2026-12-11-lente-deck-state-machine.md §11): two dividers, one hidden, a divider
   // class set by `carry`, and slides before the first. A carried class that ends the run closes it; a `light` divider opens a
   // section like any divider (the one rule, lib/core/section-boundary.mjs; the owner, 2026-12-18, events 38b5ea5a and 2a27495f).
-  "F13-sections.md": "---\npalette: lattice\n---\n\n# Cover\n\n---\n\n# Agenda\n\n---\n\n<!-- @meta{layout=divider, hide} -->\n\n# Backstage\n\n---\n\n# Rehearsal notes\n\n---\n\n<!-- @meta{class=divider, carry} -->\n\n# Results\n\n---\n\n<!-- @meta{class=content, carry} -->\n\n# Revenue\n\n---\n\n<!-- @meta{layout=divider, variant=light} -->\n\n# A closer look\n\n---\n\n```md\n<!-- @meta{layout=divider} -->\n```\n\n# Code, not a divider\n",
+  "F13-sections.md": "---\npalette: feybon\n---\n\n# Cover\n\n---\n\n# Agenda\n\n---\n\n<!-- @meta{layout=divider, hide} -->\n\n# Backstage\n\n---\n\n# Rehearsal notes\n\n---\n\n<!-- @meta{class=divider, carry} -->\n\n# Results\n\n---\n\n<!-- @meta{class=content, carry} -->\n\n# Revenue\n\n---\n\n<!-- @meta{layout=divider, variant=light} -->\n\n# A closer look\n\n---\n\n```md\n<!-- @meta{layout=divider} -->\n```\n\n# Code, not a divider\n",
 };
 const fixture = (name) => FIXTURES[name];
 const texts = (doc) => doc.units.map((_, i) => doc.unitText(i).trim());
 
-describe('lente-host: the Lattice deck as a Doc', () => {
+describe('lente-host: the Feybon deck as a Doc', () => {
   it('names its levels section, slide, part, pane', () => {
-    assert.deepEqual({ ...latticeDocAdapter.kinds }, { group: 'section', unit: 'slide', part: 'part', piece: 'pane' });
+    assert.deepEqual({ ...feybonDocAdapter.kinds }, { group: 'section', unit: 'slide', part: 'part', piece: 'pane' });
   });
 
   it('cuts every fixture into the written slides the kernel cuts', () => {
@@ -219,7 +219,7 @@ describe('lente-host: the Lattice deck as a Doc', () => {
     const { createEngine } = require('../../../lib/engine/index.js');
     for (const pre of ['', '\uFEFF', '\uFEFF\uFEFF']) {
       const text = `${pre}---\nsplit: rule\n---\n\n# A\n\n## B\n`;
-      const engine = (createEngine().render(text, 'lattice').html.match(/<section\b/g) || []).length;
+      const engine = (createEngine().render(text, 'feybon').html.match(/<section\b/g) || []).length;
       assert.equal(openDeck(text).units.reduce((n, u) => n + u.parts.length, 0), engine, JSON.stringify(pre));
     }
   });
@@ -299,7 +299,7 @@ describe('lente-host: pages equal the engine`s shown pages', () => {
   const require = createRequire(import.meta.url);
   const { createEngine } = require('../../../lib/engine/index.js');
   const lintCore = require('../../../lib/authoring/lint-core.js');
-  const shown = (text) => (createEngine().render(text, 'lattice').html.match(/<section\b[^>]*>/g) || []).filter((s) => !/\sdata-lattice-hidden\b/.test(s)).length;
+  const shown = (text) => (createEngine().render(text, 'feybon').html.match(/<section\b[^>]*>/g) || []).filter((s) => !/\sdata-feybon-hidden\b/.test(s)).length;
   const piecesFor = (text) => (unit) => (lintCore.paneSplitLine(unit, text) >= 0 ? 2 : 1);
   for (const [name, want] of [['F1-split-and-hidden.md', 5], ['F2-leading-link-definition.md', 2], ['F3-empty-slide.md', 3], ['F4-tall-panes.md', 2], ['F7-hidden-split.md', 2]]) {
     it(`${name}: ${want} pages, as the engine shows`, () => {
@@ -331,10 +331,10 @@ describe('lente-host: pageOf round-trips every stamp of a render', () => {
   const lintCore = require('../../../lib/authoring/lint-core.js');
   // The engine's document carries no stamp; the split path stamps it with this call, as every render reader then sees it.
   const { stampSlideNumbers } = require('../../../lib/engine/split-gate.js');
-  const sections = (text) => (stampSlideNumbers(createEngine().render(text, 'lattice').html).match(/<section\b[^>]*>/g) || []).map((tag) => ({
-    stamp: /\sdata-lattice-slide="([^"]*)"/.exec(tag)?.[1] ?? '',
-    hidden: /\sdata-lattice-hidden\b/.test(tag),
-    number: Number(/\sdata-lattice-pagination="(\d+)"/.exec(tag)?.[1] ?? 0),
+  const sections = (text) => (stampSlideNumbers(createEngine().render(text, 'feybon').html).match(/<section\b[^>]*>/g) || []).map((tag) => ({
+    stamp: /\sdata-feybon-slide="([^"]*)"/.exec(tag)?.[1] ?? '',
+    hidden: /\sdata-feybon-hidden\b/.test(tag),
+    number: Number(/\sdata-feybon-pagination="(\d+)"/.exec(tag)?.[1] ?? 0),
   }));
   const sized = (text, size) => (text.startsWith('---\n') ? text.replace(/^---\n(?:size: \w+\n)?/, `---\nsize: ${size}\n`) : `---\nsize: ${size}\npagination: true\n---\n\n${text}`);
   for (const name of Object.keys(FIXTURES)) {
@@ -392,15 +392,15 @@ describe('lente-host: pageOf round-trips every stamp of a render', () => {
 });
 
 // One hide rule for every reader of a slide's text (review of #4119 at f8e272a): the Studio's writer and the diagnostics
-// (`slideHidden`), the Doc (`rules.hidden`, which `pages` reads) and the engine's `data-lattice-hidden` agree on each
+// (`slideHidden`), the Doc (`rules.hidden`, which `pages` reads) and the engine's `data-feybon-hidden` agree on each
 // shape, two records on one line included: the engine expands only a whole record per block, so that line hides nothing.
 describe('lente-host: every hide reader agrees with the engine', async () => {
   const require = createRequire(import.meta.url);
   const { createEngine } = require('../../../lib/engine/index.js');
   const { slideHidden } = await import('../../../lib/core/slide-hidden.mjs');
   const engineHidden = (slide) => {
-    const tags = createEngine().render(`# A\n\n---\n\n${slide}`, 'lattice').html.match(/<section\b[^>]*>/g) || [];
-    return /\sdata-lattice-hidden\b/.test(tags[1] ?? '');
+    const tags = createEngine().render(`# A\n\n---\n\n${slide}`, 'feybon').html.match(/<section\b[^>]*>/g) || [];
+    return /\sdata-feybon-hidden\b/.test(tags[1] ?? '');
   };
   const cases = {
     record: '<!-- @meta{hide} -->\n\n# B\n',
@@ -422,7 +422,7 @@ describe('lente-host: every hide reader agrees with the engine', async () => {
     it(name, () => {
       const want = engineHidden(text);
       assert.equal(slideHidden(text), want, 'slideHidden');
-      assert.equal(latticeDocAdapter.rules.hidden(text), want, 'rules.hidden');
+      assert.equal(feybonDocAdapter.rules.hidden(text), want, 'rules.hidden');
     });
   }
   it('the engine hides on a whole record and on nothing else here', () => {

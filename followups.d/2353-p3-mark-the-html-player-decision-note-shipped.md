@@ -4,12 +4,12 @@ priority: P3
 recorded: 2026-09-24
 area: docs
 severity: low
-swimlane: engineering/decisions/2026-07-07-html-lattice-player.md
+swimlane: engineering/decisions/2026-07-07-html-feybon-player.md
 ---
 
-# Mark the HTML Lattice player decision note as shipped
+# Mark the HTML Feybon player decision note as shipped
 
-why now   — engineering/decisions/2026-07-07-html-lattice-player.md still reads
+why now   — engineering/decisions/2026-07-07-html-feybon-player.md still reads
             `status: proposed` (index ☐), but its sibling note says the player "shipped
             CLI-only across #798–#824" and `--player` is a live flag. Same stale-index trap
             #2353 closed for the Studio webpage export

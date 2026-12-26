@@ -1,13 +1,13 @@
 ---
 status: in-progress
-summary: Audit of Lattice's agentic engineering process (command center, ship pipeline, verification, knowledge) and the plan to publish its best parts as a project-agnostic Claude Code plugin, Cabina, published from Laticent/cabina, tiered solo to fleet and measured on real models.
+summary: Audit of Feybon's agentic engineering process (command center, ship pipeline, verification, knowledge) and the plan to publish its best parts as a project-agnostic Claude Code plugin, Cabina, published from Laticent/cabina, tiered solo to fleet and measured on real models.
 ---
 
 # The agentic process kit: audit and plan
 
-**Status:** in-progress (2026-12-09; plan approved the same day). The owner asked for Lattice's workflow (the command center, the
+**Status:** in-progress (2026-12-09; plan approved the same day). The owner asked for Feybon's workflow (the command center, the
 ship flow, the verification process) as one comprehensive skill plugin that works on any project.
-The test the owner set: "if I were to start Lattice from scratch, would I have all the skills I need
+The test the owner set: "if I were to start Feybon from scratch, would I have all the skills I need
 to ensure an excellent outcome?" This note is the audit that answers "what is genuinely good", and
 the plan that answers the owner's test.
 
@@ -95,12 +95,12 @@ drops the prose mass, gates what is now self-attested, and adds the missing laye
 - **Plan:** approved as written below.
   *Amended 2026-12-09, owner's word "5 commits in PR #4013":* the five approved PRs ship as five
   slices, one commit each, in PR #4013.
-- **Source:** in Lattice, published to Laticent/skills by CI, like the design kit.
+- **Source:** in Feybon, published to Laticent/skills by CI, like the design kit.
   *Superseded 2026-12-12 (owner, menu answer on #4013, "Retarget to own repo"):* published to its own
-  repository, Laticent/cabina, labeled "measured inside Lattice only". See §Publishing as Cabina.
+  repository, Laticent/cabina, labeled "measured inside Feybon only". See §Publishing as Cabina.
 - **Name:** `command-center`, installed as `command-center@laticent`.
   *Superseded 2026-12-12 (owner):* the plugin is **Cabina**, installed as `cabina@cabina`. Inside
-  Lattice the role keeps its name, command center, and so does the `command-center` skill.
+  Feybon the role keeps its name, command center, and so does the `command-center` skill.
 - **Evals:** run here, as subagents on Haiku, Sonnet and Opus; no OpenRouter spend. This is the
   owner's explicit exception to the Opus-only rule (#27), and it holds for these evals only: measuring
   the skills across model tiers is the point.
@@ -109,7 +109,7 @@ drops the prose mass, gates what is now self-attested, and adds the missing laye
 
 One plugin, `command-center`, published beside `design` in Laticent/skills. *(Superseded 2026-12-12: the
 plugin is Cabina, in Laticent/cabina; see §Publishing as Cabina.)* Every skill is small, rule-dense,
-self-contained (no Lattice paths, no rule numbers) and names its adoption level. A project uses one
+self-contained (no Feybon paths, no rule numbers) and names its adoption level. A project uses one
 skill or all of them.
 
 **Adoption ladder.** **L0 solo:** one human, one session; the session asks the human directly.
@@ -125,7 +125,7 @@ form when its platform tool (session API, merge queue) is missing.
 | Coordination | `relay` (baton, rescue) · `command-center` (one asker, gate lines, the human's word) · `fleet` (plan gate, claims, collisions, board, desks) · `shortcuts` (code prints the answer) | L1 / L2 |
 | Improvement | `retro` (new: rule telemetry, retire, GC, calibration, eval the skills) | all |
 
-**Agents** (shipped in the plugin, stripped of Lattice footers): `checker`, `red-team`, `inversion`,
+**Agents** (shipped in the plugin, stripped of Feybon footers): `checker`, `red-team`, `inversion`,
 `fact-checker`, `scout`, `inventory`, `ci-triage`, `prose-checker`, `seam-census`, `blast-radius`,
 `contradictions`, a generalized `docs-auditor`, and three new ones: `security-reviewer`,
 `intent-checker`, `test-quality-checker`. The model is a config value, not a pin.
@@ -139,13 +139,13 @@ platform tools it has.
 
 1. **Build gate.** `tools/build-command-center-kit.mjs`, modeled on `tools/build-design-kit.mjs`,
    validates `engineering/kit/` in `build:check` and writes `dist/command-center-kit/`. It fails on a
-   Lattice name, path, script, rule number or product word in any kit file, a link that leaves the plugin
+   Feybon name, path, script, rule number or product word in any kit file, a link that leaves the plugin
    or resolves to nothing, a skill or agent description over 200 characters, a SKILL.md over 3,000
    tokens, a manifest that disagrees with the folders, or a CR or BOM.
 Evals 2 and 3 run as subagents on Haiku, Sonnet and Opus, each scored by code from its saved reply.
 
 2. **Route eval.** Given the skill descriptions and a task, does a model load the right skill?
-3. **Replay eval.** Lattice's incident history is the test corpus: for each recorded incident (the
+3. **Replay eval.** Feybon's incident history is the test corpus: for each recorded incident (the
    quadruple merge summary, the drift rebases, the self-graded card), does a model with the skill avoid
    it where a model without it does not? Scored by code where possible.
 4. **From-scratch proof.** Run `bootstrap` on an empty throwaway repo and ship one feature through
@@ -227,7 +227,7 @@ GitHub App can write to it; no new secret.
 
 - **Shape.** `tools/build-kit-repos.mjs` writes `dist/kit-repos/cabina/`: a one-plugin marketplace
   named `cabina` (`.claude-plugin/marketplace.json`), the plugin at `plugins/cabina/`, and a README that
-  leads with its description and carries the "Measured inside Lattice only" label. The description is
+  leads with its description and carries the "Measured inside Feybon only" label. The description is
   interim (owner, 2026-12-12, choice D3 on #4058): "Run a fleet of AI coding sessions without babysitting
   them: one place to steer them, a separate checker grading every change, and no work lost when a session
   dies." The afk-window and "checked by code" claims return once the cabina-core plan (K2, K5) makes them
@@ -248,5 +248,5 @@ GitHub App can write to it; no new secret.
   is cut or fixed first, and a returning claim (the afk window, "checked by code") is checked the same
   way when it comes back.
 
-Later and separate: Lattice adopts the kit for itself, with its own rules as the Lattice adapter, which
+Later and separate: Feybon adopts the kit for itself, with its own rules as the Feybon adapter, which
 would cut its own process prose by most of the 113k tokens.

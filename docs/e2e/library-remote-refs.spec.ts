@@ -16,7 +16,7 @@ import { expect, expectNotice, gotoStudio, test } from './studio-fixture';
 // and there must be none. The motion card must still draw the art, so the strip is not a
 // blanking.
 
-const BEACON = 'beacon.lattice-e2e.invalid';
+const BEACON = 'beacon.feybon-e2e.invalid';
 
 async function openLibrary(page: Parameters<typeof gotoStudio>[0]) {
 	const docked = page.getByRole('button', { name: 'Open Library' });
@@ -79,7 +79,7 @@ test('a remote reference in a gallery or in motion art never leaves the Studio',
 	// notice above is raised only once the import, gate included, has finished.
 	expect(hits).toEqual([]);
 
-	const evidence = process.env.LATTICE_EVIDENCE_DIR;
+	const evidence = process.env.FEYBON_EVIDENCE_DIR;
 	if (evidence) {
 		fs.writeFileSync(`${evidence}/remote-refs.network.json`, JSON.stringify({ beacon: BEACON, control, requests: hits, notice: noticeText, motionCard: drawn }, null, 2));
 		await page.screenshot({ path: `${evidence}/remote-refs.library.png` });

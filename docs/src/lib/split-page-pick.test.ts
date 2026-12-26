@@ -28,7 +28,7 @@ describe('pageLines', () => {
 		expect(pageLines('<p>a &amp;lt;b&amp;gt; &amp; c &lt;d&gt;</p>')).toEqual(['a &lt;b&gt; & c <d>']);
 	});
 	it('reads no script, style or split chrome as page text', () => {
-		const html = '<section><style>p{}</style><p>Row</p><script>x()</script><div class="lat-split-rel"><span>Next</span></div><div class="cell-footer"><span>2.2</span></div></section>';
+		const html = '<section><style>p{}</style><p>Row</p><script>x()</script><div class="fey-split-rel"><span>Next</span></div><div class="cell-footer"><span>2.2</span></div></section>';
 		expect(pageLines(html)).toEqual(['row']);
 	});
 	it('puts each block on its own line, nested blocks included', () => {
@@ -63,7 +63,7 @@ describe('pickSplitPage', () => {
 	});
 	it('sends a short card title to its own page, not to a later row that mentions the word', () => {
 		const card = (title: string, body: string, next?: string) =>
-			`<section><h2>Levers <span>(cont.)</span></h2><ul><li><p><strong>${title}</strong></p><ul><li>${body}</li></ul></li></ul>${next ? `<div class="lat-split-rel"><span class="lat-split-label">${next}</span></div>` : ''}</section>`;
+			`<section><h2>Levers <span>(cont.)</span></h2><ul><li><p><strong>${title}</strong></p><ul><li>${body}</li></ul></li></ul>${next ? `<div class="fey-split-rel"><span class="fey-split-label">${next}</span></div>` : ''}</section>`;
 		const run = [
 			'<section><h2>Levers</h2><div class="split-cover-lead">Fulfillment →</div></section>',
 			card('Fulfillment', 'Same-day share rose.', 'Returns'),

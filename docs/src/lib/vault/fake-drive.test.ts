@@ -98,16 +98,16 @@ describe('auth', () => {
 describe('files', () => {
 	it('creates a folder tree and uploads into it, with checksums and appProperties', async () => {
 		const { drive, a } = setup();
-		const root = await a.folder('Lattice');
+		const root = await a.folder('Feybon');
 		const decks = await a.folder('Decks', [root]);
-		const up = await a.upload({ name: 'Q3.md', parents: [decks], appProperties: { latticeId: 'd1' } }, '# Q3\n');
+		const up = await a.upload({ name: 'Q3.md', parents: [decks], appProperties: { feybonId: 'd1' } }, '# Q3\n');
 		const meta = await a.get(up.id, 'id,name,parents,appProperties,headRevisionId,md5Checksum,sha256Checksum,size,mimeType');
-		expect(meta).toMatchObject({ name: 'Q3.md', parents: [decks], appProperties: { latticeId: 'd1' }, size: '5', mimeType: 'text/markdown' });
+		expect(meta).toMatchObject({ name: 'Q3.md', parents: [decks], appProperties: { feybonId: 'd1' }, size: '5', mimeType: 'text/markdown' });
 		expect(meta.sha256Checksum).toBe(createHash('sha256').update('# Q3\n').digest('hex'));
 		expect(meta.md5Checksum).toBe(createHash('md5').update('# Q3\n').digest('hex'));
 		expect(meta.headRevisionId).toBe(up.headRevisionId);
 		expect(await a.text(up.id)).toBe('# Q3\n');
-		expect(drive.files().map((f) => f.path)).toEqual(['Lattice', 'Lattice/Decks', 'Lattice/Decks/Q3.md']);
+		expect(drive.files().map((f) => f.path)).toEqual(['Feybon', 'Feybon/Decks', 'Feybon/Decks/Q3.md']);
 	});
 
 	it('returns only the default fields when none are asked for, as Drive does', async () => {
@@ -143,21 +143,21 @@ describe('files', () => {
 
 	it('merges appProperties, deletes a key set to null, and refuses one over 124 bytes', async () => {
 		const { a } = setup();
-		const { id } = await a.upload({ name: 'a.md', appProperties: { latticeId: 'd1', sha256: 'aa' } }, 'a');
-		expect((await a.patch(id, { appProperties: { sha256: null, extra: 'e' } })).appProperties).toEqual({ latticeId: 'd1', extra: 'e' });
+		const { id } = await a.upload({ name: 'a.md', appProperties: { feybonId: 'd1', sha256: 'aa' } }, 'a');
+		expect((await a.patch(id, { appProperties: { sha256: null, extra: 'e' } })).appProperties).toEqual({ feybonId: 'd1', extra: 'e' });
 		const res = await a.call(`/drive/v3/files/${id}`, { method: 'PATCH', body: JSON.stringify({ appProperties: { k: 'v'.repeat(124) } }) });
 		expect(res.status).toBe(400);
 	});
 
 	it('trashes a folder and everything under it, and untrashes it', async () => {
 		const { drive, a } = setup();
-		const root = await a.folder('Lattice');
+		const root = await a.folder('Feybon');
 		const { id } = await a.upload({ name: 'a.md', parents: [root] }, 'a');
 		await a.patch(root, { trashed: true });
 		expect(await a.get(id, 'trashed,explicitlyTrashed')).toEqual({ trashed: true, explicitlyTrashed: false });
 		expect((await a.list("trashed = false")).files).toEqual([]);
 		drive.web().untrash(root);
-		expect((await a.list("trashed = false")).files.map((f: { name: string }) => f.name).sort()).toEqual(['Lattice', 'a.md']);
+		expect((await a.list("trashed = false")).files.map((f: { name: string }) => f.name).sort()).toEqual(['Feybon', 'a.md']);
 	});
 
 	it('refuses a request whole: a refused update stores no content, no name and no change', async () => {
@@ -281,12 +281,12 @@ describe('files', () => {
 });
 
 describe('search', () => {
-	it('finds the Lattice root deterministically: by name, type, parent and not trashed, oldest first', async () => {
+	it('finds the Feybon root deterministically: by name, type, parent and not trashed, oldest first', async () => {
 		const { drive, a } = setup();
-		const first = await a.folder('Lattice');
+		const first = await a.folder('Feybon');
 		drive.advance(1000);
-		await a.folder('Lattice');
-		const q = "name = 'Lattice' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false";
+		await a.folder('Feybon');
+		const q = "name = 'Feybon' and mimeType = 'application/vnd.google-apps.folder' and 'root' in parents and trashed = false";
 		const res = await a.list(q, '&orderBy=createdTime');
 		expect(res.files.map((f: { id: string }) => f.id)[0]).toBe(first);
 		expect(res.files).toHaveLength(2);
@@ -478,7 +478,7 @@ describe('a seeded changes-feed model test', () => {
 		const pick = <T>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
 		const a = client(drive.device('a'), drive.token());
 		const t0 = await a.startToken();
-		const root = await a.folder('Lattice');
+		const root = await a.folder('Feybon');
 		const sub = [await a.folder('X', [root]), await a.folder('Y', [root])];
 		const folders = [root, ...sub];
 		const parentOf = (id: string) => drive.files().find((f) => f.id === id)?.parents[0] as string;

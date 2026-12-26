@@ -63,7 +63,7 @@ test(`choosing a different placement does not move a border frame's heading on t
 // The Playground is a separate route with its own preview frame (`#preview`); it runs the same runtime twin.
 for (const tag of ['', ' @webkit-tablet', ' @gecko']) {
 	test(`the Playground preview draws the full-bleed bar as two strips and holds a border frame still${tag}`, async ({ page }) => {
-		const KEY = 'lattice-docs-pg-source';
+		const KEY = 'feybon-docs-pg-source';
 		const deck = (edge: string) =>
 			`---\ntitle: Bar\nspectrum: ${edge}\n---\n\n<!-- @meta{layout=split-panel} -->\n\n## The panel claims\n\n- One\n  - First supporting line.\n\n---\n\n## A plain heading\n\n- One\n  - First supporting line.\n`;
 		const preview = page.frameLocator('#preview');

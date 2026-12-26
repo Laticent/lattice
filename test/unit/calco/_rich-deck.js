@@ -50,7 +50,7 @@ module.exports = () => ({
   title: 'Rich & <deck>',
   subject: 'Every feature',
   author: 'Calco test',
-  company: 'Lattice · test',
+  company: 'Feybon · test',
   backgrounds: [{ color: '#003d66' }, { image: ONE_PX_JPEG }],
   slides: [
     {

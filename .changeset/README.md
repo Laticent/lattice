@@ -15,7 +15,7 @@ can also write it by hand; the name only has to be unique.
 
 ```markdown
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 "@laticent/battuta": patch
 ---
 
@@ -60,7 +60,7 @@ are the curated `release-notes/1.0.0.md`.
 
 `changelog.d/<slug>.<category>.md` fragments are accepted exactly as before (the
 contract is `changelog.d/README.md`). At release time `tools/changesets.js`
-converts each pending fragment into a changeset for `@laticent/lattice`, with the
+converts each pending fragment into a changeset for `@laticent/feybon`, with the
 bump its category always picked: `removed` or a `**Breaking:**` bullet is major;
 `added`, `changed` and `deprecated` are minor; `fixed` and `security` are patch.
 The first bullet becomes the first line. A fragment cannot name a library, so a

@@ -143,8 +143,8 @@ export default function NavActions({
 						<SheetHeader className="border-b">
 							<SheetClose asChild>
 								<a href={homeHref} className="flex items-center gap-2">
-									<img src={`${homeHref}lattice-mark-min.svg`} alt="" width={26} height={26} />
-									<SheetTitle className="font-display text-xl">Lattice</SheetTitle>
+									<img src={`${homeHref}feybon-mark-min.svg`} alt="" width={26} height={26} />
+									<SheetTitle className="font-display text-xl">Feybon</SheetTitle>
 								</a>
 							</SheetClose>
 						</SheetHeader>

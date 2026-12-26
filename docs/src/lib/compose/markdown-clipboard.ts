@@ -20,7 +20,7 @@ import { innerFrontMatter } from '../front-matter';
 import { normalizeSourceText } from '../normalize-source-text';
 import { CLIP_ORIGIN } from './clip-origin';
 import { deckSchema, SEP, serializeSlideNode, slideContent } from './deck-doc';
-import { latticeMarkdownSerializer } from './deck-markdown';
+import { feybonMarkdownSerializer } from './deck-markdown';
 import { hasLossyConstruct, parseDeck } from './deck-source';
 import { takePendingSelection } from './pending-selection';
 import { isRawBlockText } from './raw-block';
@@ -314,9 +314,9 @@ export function sliceToMarkdown(slice: Slice, state: EditorState): string {
 		});
 		if (plain) return block.textContent;
 		const para = deckSchema.nodes.paragraph.create(null, block.content);
-		return latticeMarkdownSerializer.serialize(deckSchema.nodes.slide.create(null, para)).replace(/\n+$/, '');
+		return feybonMarkdownSerializer.serialize(deckSchema.nodes.slide.create(null, para)).replace(/\n+$/, '');
 	}
-	return latticeMarkdownSerializer.serialize(only).replace(/\n+$/, '');
+	return feybonMarkdownSerializer.serialize(only).replace(/\n+$/, '');
 }
 
 /** A drag that carries files (a deck from the desktop), not text or a node from the editor itself. */

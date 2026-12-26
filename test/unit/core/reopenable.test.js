@@ -1,6 +1,6 @@
 /**
- * The re-openable kernel (lib/core/reopenable.js): the `.lattice` builder and the PDF / PPTX
- * embed that both the Studio's "Re-openable in Lattice" and the CLI's `--reopenable` call.
+ * The re-openable kernel (lib/core/reopenable.js): the `.feybon` builder and the PDF / PPTX
+ * embed that both the Studio's "Re-openable in Feybon" and the CLI's `--reopenable` call.
  *
  * The Studio's reader and its byte-exact round trips are pinned in
  * docs/src/components/studio/deck-import.test.ts, which now reaches this kernel through the
@@ -17,9 +17,9 @@ const k = require('../../../lib/core/reopenable');
 
 const SOURCE = '# Halcyon — revue\n\n<!-- @note{keep} -->\n\n---\n\n## Two\n';
 
-describe('buildLatticeZip', () => {
+describe('buildFeybonZip', () => {
   test('writes deck.md verbatim, the manifest, and package folders with no folder entries', async () => {
-    const bytes = await k.buildLatticeZip(JSZip, {
+    const bytes = await k.buildFeybonZip(JSZip, {
       source: SOURCE,
       title: 'Halcyon',
       now: 5,
@@ -28,7 +28,7 @@ describe('buildLatticeZip', () => {
     const zip = await JSZip.loadAsync(bytes);
     assert.deepEqual(Object.keys(zip.files).sort(), ['deck.md', 'manifest.json', 'packages/component/probe/probe.bin', 'packages/component/probe/probe.styles.css']);
     assert.equal(await zip.file('deck.md').async('string'), SOURCE);
-    assert.deepEqual(JSON.parse(await zip.file('manifest.json').async('string')), k.buildLatticeManifest('Halcyon', [], 5));
+    assert.deepEqual(JSON.parse(await zip.file('manifest.json').async('string')), k.buildFeybonManifest('Halcyon', [], 5));
     assert.deepEqual([...(await zip.file('packages/component/probe/probe.bin').async('uint8array'))], [0, 1, 2]);
   });
 
@@ -37,16 +37,16 @@ describe('buildLatticeZip', () => {
     // differ. Mocked, not slept (#32): the 1.1 s sleep this replaced crossed a DOS-time step only when it straddled one.
     t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 1, 12, 0, 0) });
     const at = new Date(0);
-    const a = await k.buildLatticeZip(JSZip, { source: SOURCE, title: 't', date: at });
+    const a = await k.buildFeybonZip(JSZip, { source: SOURCE, title: 't', date: at });
     t.mock.timers.tick(2_000);
-    const b = await k.buildLatticeZip(JSZip, { source: SOURCE, title: 't', date: at });
+    const b = await k.buildFeybonZip(JSZip, { source: SOURCE, title: 't', date: at });
     assert.ok(Buffer.from(a).equals(Buffer.from(b)));
     const zip = await JSZip.loadAsync(a);
     assert.equal(zip.file('deck.md').date.getUTCFullYear(), 1980);
   });
 
   test('the manifest falls back to a title and an empty comment list', () => {
-    assert.deepEqual(k.buildLatticeManifest('', null, 0), { format: 'lattice', version: k.LATTICE_VERSION, title: 'Untitled deck', engine: 'lattice', generatedAt: 0, comments: [] });
+    assert.deepEqual(k.buildFeybonManifest('', null, 0), { format: 'feybon', version: k.FEYBON_VERSION, title: 'Untitled deck', engine: 'feybon', generatedAt: 0, comments: [] });
   });
 });
 
@@ -58,7 +58,7 @@ describe('embedInPdfBytes', () => {
     return doc.save();
   }
 
-  test('attaches deck.lattice as the Source, keeps the title, and runs beforeSave', async () => {
+  test('attaches deck.feybon as the Source, keeps the title, and runs beforeSave', async () => {
     const payload = new Uint8Array([9, 8, 7]);
     let saw = null;
     const out = await k.embedInPdfBytes(pdfLib, await plainPdf(), payload, { beforeSave: (doc) => { saw = doc; } });
@@ -87,21 +87,21 @@ describe('embedInPptxBytes', () => {
     const out = await k.embedInPptxBytes(JSZip, await plainPptx(), payload);
     const zip = await JSZip.loadAsync(out);
     assert.deepEqual([...(await zip.file(k.PPTX_EMBED_PART).async('uint8array'))], [1, 2, 3]);
-    assert.ok(!zip.files['lattice/'], 'no folder entry');
+    assert.ok(!zip.files['feybon/'], 'no folder entry');
     assert.equal(await zip.file('ppt/presentation.xml').async('string'), '<p:presentation/>');
     // Idempotent: a second pass adds nothing twice.
     const again = await JSZip.loadAsync(await k.embedInPptxBytes(JSZip, out, payload));
     const types = await again.file('[Content_Types].xml').async('string');
     const rels = await again.file('_rels/.rels').async('string');
-    assert.equal(types.match(/Extension="lattice"/g).length, 1);
+    assert.equal(types.match(/Extension="feybon"/g).length, 1);
     assert.equal(rels.split(k.PPTX_EMBED_REL).length - 1, 1);
-    assert.match(rels, /Id="rIdLattice1"/);
+    assert.match(rels, /Id="rIdFeybon1"/);
   });
 
   test('picks a free relationship id', async () => {
-    const out = await k.embedInPptxBytes(JSZip, await plainPptx('<Relationships><Relationship Id="rIdLattice1" Type="x" Target="y"/></Relationships>'), new Uint8Array([1]));
+    const out = await k.embedInPptxBytes(JSZip, await plainPptx('<Relationships><Relationship Id="rIdFeybon1" Type="x" Target="y"/></Relationships>'), new Uint8Array([1]));
     const rels = await (await JSZip.loadAsync(out)).file('_rels/.rels').async('string');
-    assert.match(rels, /Id="rIdLattice2" Type="https:\/\/github\.com\/Laticent\/lattice\/relationships\/deck-source"/);
+    assert.match(rels, /Id="rIdFeybon2" Type="https:\/\/github\.com\/Laticent\/lattice\/relationships\/deck-source"/);
   });
 
   test('refuses a package it cannot extend rather than shipping one PowerPoint must repair', async () => {

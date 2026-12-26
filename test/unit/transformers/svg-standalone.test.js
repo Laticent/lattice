@@ -96,19 +96,19 @@ describe('finalizeStandaloneSvg', () => {
 // ── The file's own token definitions ────────────────────────────────────────────
 // `flattenSvgStyles({ collectTokens: true })` deliberately leaves a scheme-varying
 // paint as `fill:var(--token)` so the exported player can re-theme it, and hands the
-// resolved values out on `data-lattice-tokens`. This half turns that into the file's
+// resolved values out on `data-feybon-tokens`. This half turns that into the file's
 // own `svg{…}` rule. The bake is browser-only; everything below is the pure half, so
 // it is exercised here on hand-built markup.
 describe('finalizeStandaloneSvg — the file\'s own token definitions', () => {
   const withTokens = (css, rest) =>
-    `<svg viewBox="0 0 10 10" data-lattice-tokens="${css}"${rest || ''}><rect/></svg>`;
+    `<svg viewBox="0 0 10 10" data-feybon-tokens="${css}"${rest || ''}><rect/></svg>`;
 
   test('turns the attribute into a root-scoped rule and strips the attribute itself', () => {
     const out = finalizeStandaloneSvg(withTokens('--chart-cat-1:rgb(30, 58, 95);'), { xmlProlog: false });
-    assert.match(out, /<style type="text\/css"><!\[CDATA\[\n?\[data-lattice-scope="[a-z0-9]+"\]\{--chart-cat-1:rgb\(30, 58, 95\);\}/);
+    assert.match(out, /<style type="text\/css"><!\[CDATA\[\n?\[data-feybon-scope="[a-z0-9]+"\]\{--chart-cat-1:rgb\(30, 58, 95\);\}/);
     // The attribute is scratch space between the two halves of one export — it must
     // never survive into the file, where it would publish the palette a second time.
-    assert.doesNotMatch(out, /data-lattice-tokens/);
+    assert.doesNotMatch(out, /data-feybon-tokens/);
   });
 
   // An SVG `<style>` is DOCUMENT-scoped wherever the file ends up, so a bare `svg{…}`
@@ -117,9 +117,9 @@ describe('finalizeStandaloneSvg — the file\'s own token definitions', () => {
   // the same `--heatmap-step5-ink`.
   test('scopes the rule to its own root, and never with a bare svg selector', () => {
     const out = finalizeStandaloneSvg(withTokens('--a:red;'), { xmlProlog: false });
-    const scope = out.match(/data-lattice-scope="([^"]+)"/)?.[1] ?? '';
+    const scope = out.match(/data-feybon-scope="([^"]+)"/)?.[1] ?? '';
     assert.match(scope, /^[a-z0-9]+$/, 'the root takes a generated scope');
-    assert.ok(out.includes(`[data-lattice-scope="${scope}"]{--a:red;}`), 'the rule selects that scope');
+    assert.ok(out.includes(`[data-feybon-scope="${scope}"]{--a:red;}`), 'the rule selects that scope');
     assert.doesNotMatch(out, /CDATA\[\s*svg\{/, 'never a bare svg{} selector');
   });
 
@@ -128,31 +128,31 @@ describe('finalizeStandaloneSvg — the file\'s own token definitions', () => {
     const redAgain = finalizeStandaloneSvg(withTokens('--a:red;'), { xmlProlog: false });
     const blue = finalizeStandaloneSvg(withTokens('--a:blue;'), { xmlProlog: false });
     assert.equal(red, redAgain, 'byte-stable — a re-export must not churn the file');
-    const scopeOf = (t) => t.match(/data-lattice-scope="([^"]+)"/)?.[1] ?? '';
+    const scopeOf = (t) => t.match(/data-feybon-scope="([^"]+)"/)?.[1] ?? '';
     assert.notEqual(scopeOf(red), scopeOf(blue), 'two different palettes cannot collide on one page');
   });
 
   // The first cut of the scoping reused the root's `id` when it had one — and a
   // Mermaid export ALWAYS has one, numbered per deck from 1. So two decks on two
-  // themes both emitted `#lattice-mmd-1{…}` and the second re-palettized the first:
+  // themes both emitted `#feybon-mmd-1{…}` and the second re-palettized the first:
   // the exact bug the scoping was written to fix, reinstated for every diagram.
   test('two files sharing a root id still get different scopes', () => {
-    const one = '<svg id="lattice-mmd-1" viewBox="0 0 10 10" data-lattice-tokens="--a:red;"><rect/></svg>';
-    const two = '<svg id="lattice-mmd-1" viewBox="0 0 10 10" data-lattice-tokens="--a:blue;"><rect/></svg>';
+    const one = '<svg id="feybon-mmd-1" viewBox="0 0 10 10" data-feybon-tokens="--a:red;"><rect/></svg>';
+    const two = '<svg id="feybon-mmd-1" viewBox="0 0 10 10" data-feybon-tokens="--a:blue;"><rect/></svg>';
     const a = finalizeStandaloneSvg(one, { xmlProlog: false });
     const b = finalizeStandaloneSvg(two, { xmlProlog: false });
-    const scopeOf = (t) => t.match(/data-lattice-scope="([^"]+)"/)?.[1] ?? '';
+    const scopeOf = (t) => t.match(/data-feybon-scope="([^"]+)"/)?.[1] ?? '';
     assert.notEqual(scopeOf(a), scopeOf(b), 'a shared root id must not become a shared selector');
     // And the author's own id survives — it can be the target of url(#…) or
     // aria-labelledby inside the same file, so we never rewrite it.
-    assert.ok(a.includes('id="lattice-mmd-1"'), "the source's own id is left alone");
+    assert.ok(a.includes('id="feybon-mmd-1"'), "the source's own id is left alone");
     assert.equal(a.match(/ id=/g).length, 1, 'exactly one id attribute');
   });
 
   test('an unusable root id yields no second id attribute', () => {
     for (const bad of ['1starts-with-a-digit', 'has:a:colon', '']) {
       const out = finalizeStandaloneSvg(
-        `<svg id="${bad}" viewBox="0 0 10 10" data-lattice-tokens="--a:red;"><rect/></svg>`, { xmlProlog: false });
+        `<svg id="${bad}" viewBox="0 0 10 10" data-feybon-tokens="--a:red;"><rect/></svg>`, { xmlProlog: false });
       assert.equal(out.match(/ id=/g).length, 1, `id="${bad}" produced a duplicate id attribute`);
     }
   });
@@ -167,7 +167,7 @@ describe('finalizeStandaloneSvg — the file\'s own token definitions', () => {
       xmlProlog: false, fontFaceCss: '@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}',
     });
     assert.equal(out.match(/<style/g).length, 1);
-    assert.ok(out.search(/\[data-lattice-scope="[a-z0-9]+"\]\{--a:red;\}/) < out.indexOf('@font-face'),
+    assert.ok(out.search(/\[data-feybon-scope="[a-z0-9]+"\]\{--a:red;\}/) < out.indexOf('@font-face'),
       'tokens precede the faces');
   });
 
@@ -175,7 +175,7 @@ describe('finalizeStandaloneSvg — the file\'s own token definitions', () => {
     for (const ok of ['rgb(30, 58, 95)', 'rgba(1, 2, 3, 0.5)', 'oklab(0.55 0.02 -0.11)',
       'oklch(62% 0.13 264 / 0.4)', '#11131780', 'red', 'none', 'currentColor']) {
       const out = finalizeStandaloneSvg(withTokens(`--t:${ok};`), { xmlProlog: false });
-      assert.match(out, /\[data-lattice-scope="[a-z0-9]+"\]\{--t:/, `should admit ${ok}`);
+      assert.match(out, /\[data-feybon-scope="[a-z0-9]+"\]\{--t:/, `should admit ${ok}`);
       assert.ok(out.includes(`--t:${ok};`), `should carry ${ok} verbatim`);
     }
   });
@@ -201,7 +201,7 @@ describe('finalizeStandaloneSvg — the file\'s own token definitions', () => {
   test('one bad declaration drops itself, not the good ones beside it', () => {
     const out = finalizeStandaloneSvg(
       withTokens('--good:red;--bad:url(//x);--also-good:rgb(1, 2, 3);'), { xmlProlog: false });
-    assert.match(out, /\[data-lattice-scope="[a-z0-9]+"\]\{--good:red;--also-good:rgb\(1, 2, 3\);\}/);
+    assert.match(out, /\[data-feybon-scope="[a-z0-9]+"\]\{--good:red;--also-good:rgb\(1, 2, 3\);\}/);
   });
 
   test('reads the attribute at an attribute BOUNDARY, not wherever the name appears', () => {
@@ -210,7 +210,7 @@ describe('finalizeStandaloneSvg — the file\'s own token definitions', () => {
     // list"; tokenizing the attribute list cannot, because every value is "-quoted
     // and so cannot contain a " of its own.
     const out = finalizeStandaloneSvg(
-      '<svg aria-label=" data-lattice-tokens=" viewBox="0 0 10 10"><rect/></svg>', { xmlProlog: false });
+      '<svg aria-label=" data-feybon-tokens=" viewBox="0 0 10 10"><rect/></svg>', { xmlProlog: false });
     assert.match(out, /viewBox="0 0 10 10"/);
     assert.doesNotMatch(out, /<style/);
   });
@@ -341,19 +341,19 @@ describe('applyCollectedTokens — the rasterizer path\'s definitions', () => {
   };
 
   test('moves each definition onto the root\'s own inline style and strips the scratch attribute', () => {
-    const el = rootOf('data-lattice-tokens="--chart-cat-1:rgb(30, 58, 95);--chart-cat-2:#ff0000;"');
+    const el = rootOf('data-feybon-tokens="--chart-cat-1:rgb(30, 58, 95);--chart-cat-2:#ff0000;"');
     assert.equal(applyCollectedTokens(el), 2);
     assert.equal(el.style.getPropertyValue('--chart-cat-1'), 'rgb(30, 58, 95)');
     assert.equal(el.style.getPropertyValue('--chart-cat-2'), '#ff0000');
     // Scratch space between the two halves of one export — a clone that keeps it
     // publishes the deck's resolved palette into whatever happens to the element next.
-    assert.equal(el.hasAttribute('data-lattice-tokens'), false);
+    assert.equal(el.hasAttribute('data-feybon-tokens'), false);
   });
 
   test('a paint that references the token now resolves against the root', () => {
     // The whole point: the definition has to be INHERITABLE by the descendants the
     // bake wrote `var()` onto, not merely present somewhere on the element.
-    const dom = new JSDOM('<!doctype html><body><svg data-lattice-tokens="--c:#336699;"><rect style="fill:var(--c)"/></svg></body>');
+    const dom = new JSDOM('<!doctype html><body><svg data-feybon-tokens="--c:#336699;"><rect style="fill:var(--c)"/></svg></body>');
     const svg = dom.window.document.querySelector('svg');
     applyCollectedTokens(svg);
     const rect = dom.window.document.querySelector('rect');
@@ -368,9 +368,9 @@ describe('applyCollectedTokens — the rasterizer path\'s definitions', () => {
   });
 
   test('strips the attribute even when nothing in it is admitted', () => {
-    const el = rootOf('data-lattice-tokens="notatoken:red;"');
+    const el = rootOf('data-feybon-tokens="notatoken:red;"');
     assert.equal(applyCollectedTokens(el), 0);
-    assert.equal(el.hasAttribute('data-lattice-tokens'), false);
+    assert.equal(el.hasAttribute('data-feybon-tokens'), false);
   });
 
   test('a missing or style-less element is tolerated, never thrown from', () => {
@@ -402,9 +402,9 @@ describe('parseTokenDecls — the shared grammar', () => {
     // The drift arm. If one reader ever grows its own filter, this fails.
     const css = '--ok:rgb(1, 2, 3);--nope:url(//evil/x);--fine:#abc;';
     const fromFile = finalizeStandaloneSvg(
-      `<svg viewBox="0 0 10 10" data-lattice-tokens="${css}"><rect/></svg>`, { xmlProlog: false });
+      `<svg viewBox="0 0 10 10" data-feybon-tokens="${css}"><rect/></svg>`, { xmlProlog: false });
     const fileNames = new Set(Array.from(fromFile.matchAll(/(--[a-zA-Z0-9-]+)\s*:/g), (m) => m[1]));
-    const dom = new JSDOM(`<!doctype html><body><svg data-lattice-tokens="${css}"></svg></body>`);
+    const dom = new JSDOM(`<!doctype html><body><svg data-feybon-tokens="${css}"></svg></body>`);
     const el = dom.window.document.querySelector('svg');
     applyCollectedTokens(el);
     const domNames = new Set(parseTokenDecls(css).map(([n]) => n));

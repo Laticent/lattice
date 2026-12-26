@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · charts on a phone page"
+header: "Feybon · charts on a phone page"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

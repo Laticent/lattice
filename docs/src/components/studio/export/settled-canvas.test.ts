@@ -98,7 +98,7 @@ describe('embeddedPictures', () => {
 		expect(embeddedPictures(svgUrl(xml))).toEqual([png, jpg]);
 	});
 
-	it('leaves fonts and utf-8 SVGs alone (a theme mask, `logo: lattice`): WebKit draws those the first time', () => {
+	it('leaves fonts and utf-8 SVGs alone (a theme mask, `logo: feybon`): WebKit draws those the first time', () => {
 		const xml = '<svg><style>@font-face{src:url(data:font/woff2;base64,AAAA)}@font-face{src:url(data:application/font-woff;base64,BBBB)}@font-face{src:url(data:application/x-font-ttf;base64,CCCC)}</style><img src="data:image/svg+xml,%3Csvg/%3E"/></svg>';
 		expect(embeddedPictures(svgUrl(xml))).toEqual([]);
 	});

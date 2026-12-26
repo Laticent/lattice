@@ -221,7 +221,7 @@ function measureInPage(force) {
     const cls = typeof el.className === 'string' ? el.className : '';
     if (tag === 'header') return 'header';
     if (tag === 'footer') return 'footer';
-    if (/\blat-pagination\b/.test(cls)) return 'pagination';
+    if (/\bfey-pagination\b/.test(cls)) return 'pagination';
     if (/\b(marker-rail|overflow-tab|illegible-tab|fixme-tab)\b/.test(cls)) return 'alarm'; // engine tabs: chrome with no text node of their own
     if (/\bdeck-logo\b/.test(cls)) return 'logo'; // the deck mark: an image, so no text node, but it is chrome
     if (/^h[1-6]$/.test(tag)) return 'heading';
@@ -235,7 +235,7 @@ function measureInPage(force) {
     if (all.length === force.total) {
       for (const [i, cls] of force.marks) {
         all[i].classList.add(cls);
-        all[i].setAttribute('data-lattice-overflow-marker', 'author');
+        all[i].setAttribute('data-feybon-overflow-marker', 'author');
       }
     }
   }

@@ -20,8 +20,8 @@ summary: A deck `spectrum:` register (on / off / solid) to white-label the rainb
 
 The **spectrum** — the rainbow gradient bar every `<section>` carries on its top
 border (`base.elements.css`), and that a `divider` slide carries as a left rail
-(`divider.styles.css`) — is the Lattice brand signature. A consultancy rendering a
-deck under a **client's** mandated brand cannot ship the Lattice rainbow: they need
+(`divider.styles.css`) — is the Feybon brand signature. A consultancy rendering a
+deck under a **client's** mandated brand cannot ship the Feybon rainbow: they need
 it gone, or replaced with the client's single brand color. The status-marker red-team
 (§9) reframed the "make the spectrum configurable" option as exactly this — a
 **white-label** need, distinct from status markers — and deferred it to its own PR.

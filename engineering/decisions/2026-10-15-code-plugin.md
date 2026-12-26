@@ -69,7 +69,7 @@ Four read-only agents mapped the current wiring; the numbers below were re-measu
   (`docs/src/lib/ensure-hljs-language.ts`). The common build is about 161 KB minified, 53 KB gz, inside
   a 497 KB gz bundle.
 - No highlight.js runs in any exported deck's browser code. Export-to-Marp ships the fence source and
-  lets the recipient's marp-core highlight it, without Lattice's shell grammar
+  lets the recipient's marp-core highlight it, without Feybon's shell grammar
   (`lib/core/marp-fidelity.js:194-204`).
 
 **The code layouts add no highlighting.** `code` is CSS and a manifest. `compare-code` splits columns on
@@ -103,7 +103,7 @@ formats code.
 | 4 | Mermaid source is tokenized, then `mermaid.hydrate.js:585` reads `textContent`, and Mermaid's own CSS flattens the token colors on a diagram slide | `host.js:141-145`, `mermaid.styles.css` | **Kept, deliberately.** The colors show when the Mermaid plugin is off, where the source is what the reader sees; tokenizing costs well under a millisecond. Re-stated in slice 4 after a first reading wrongly said the colors always showed. |
 | 5 | The full 192-language build loads in every process, ~105 ms | Measured above | Core + per-deck languages (§4) |
 | 6 | `section code.hljs` never matches; the engine emits no `hljs` class | `highlight-js.css:16`, `highlight-js.docs.md:33-35` | Deleted; the plugin's stylesheet targets what it emits |
-| 7 | `registerShellHljs` ships dead in `lattice-runtime-min.js` | Runtime bundle | Moves into the plugin, off the runtime's graph |
+| 7 | `registerShellHljs` ships dead in `feybon-runtime-min.js` | Runtime bundle | Moves into the plugin, off the runtime's graph |
 | 8 | Two copies of the shell-fence detector: `shellFenceFindings` has no production caller; `lint-core.js:6175` re-implements it | `fence-languages.js:190` | One kernel, called by lint |
 | 9 | Export-to-Marp loses the shell grammar, so a command list renders with no color there | `marp-fidelity.js:194-204` | The Marp bundle carries the plugin's grammar registration (§7, open item) |
 | 10 | Stale docs: `design/theming.md:213-221` maps five classes to the wrong tokens; `highlight-js.css:1-11` names a deleted file; `focus.js:14-16` cites retired HARD RULE #12; `compare-code.styles.css:51-53` contradicts its own font size; `derive.js` omits two tokens; `plugin.schema.json:383` names a hydrate value the enum rejects | Agent reports, file:line above | Rewritten with the change that makes them true |
@@ -127,7 +127,7 @@ markdown  ──▶  bakes (async)  ──▶  markdown-it render (sync)  ──
   panel, unhighlighted: the deck still reads.
 - **`code-format`** — *superseded by decision 5 (§9).* As first built it was a plugin with a bake that
   rewrote fence bodies before every render. It is now an authoring tool (`lib/authoring/code-format/`):
-  `lattice fmt` and the Studio's Format command rewrite the source once, and the render never formats.
+  `feybon fmt` and the Studio's Format command rewrite the source once, and the render never formats.
   It never filled an extension point; the earlier text here said it would.
 
 Why two plugins and not one: they fail differently (a formatter throws on invalid code; a highlighter
@@ -349,7 +349,7 @@ Proof:
    inversion lens showed the render-time design's costs: the Studio preview jumped between raw and formatted
    code as the author typed, `focus=` and `mark=` counted lines the editor never showed (so their lint had to
    be switched off), and a formatter upgrade would re-lay every deck that had ever asked. Formatting now
-   rewrites the source: `lattice fmt` and the Studio's **Format code blocks** command format every block a
+   rewrites the source: `feybon fmt` and the Studio's **Format code blocks** command format every block a
    formatter reads except `format=off`; a record's `format` (or `code: format`) means "keep this block
    formatted", which the Studio does when the author leaves the editor. The render never formats, so
    code-format stopped being a render plugin and moved to `lib/authoring/code-format/`.
@@ -411,9 +411,9 @@ Proof:
   ledger row.
 - 2026-10-15: slice 7, the demo deck (`examples/code-plugin.md`). Rendering it through marp-cli found a third
   export gap: a plain-slide fence in Marp had no panel, because Marp renders a bare `<pre>` and the panel rule keyed
-  on the `lat-code` class Lattice's renderer adds. The rule gained a second selector for that shape, wrapped whole in
+  on the `fey-code` class Feybon's renderer adds. The rule gained a second selector for that shape, wrapped whole in
   `:where()` so the engine's own match keeps its specificity (the engine PDF is pixel-identical). A drawn fence is
-  left out by its `data-lattice-hydrate` / `data-lattice-settle` marker, so the code plugin names no other plugin.
+  left out by its `data-feybon-hydrate` / `data-feybon-settle` marker, so the code plugin names no other plugin.
   `wrap` also gained a two-column hanging indent, because without numbers a wrapped continuation read as a new line.
 - 2026-10-15: review and rework. The adversarial trio (red team, inversion, checker) ran on the branch. The
   owner's calls on its forks are decisions 5–7 above. Formatting moved to authoring time: the bake, its worker,
@@ -425,7 +425,7 @@ Proof:
   `parseIndexList` caps a range at 10,000 lines: `focus=1-20000000` took 7 s and then crashed the whole lint.
 - 2026-10-15: slice 9, copy buttons (decision 7). The render writes only a marker, `<pre data-copy>`; the
   buttons are drawn by `lib/core/code-copy.mjs`, one self-contained function with two hosts. The runtime
-  draws them on a document whose builder stamped `data-lattice-live-media` (the Studio preview, the
+  draws them on a document whose builder stamped `data-feybon-live-media` (the Studio preview, the
   Playground, Present), which no capture frame or print document carries. The HTML player, which ships no
   runtime, inlines the function by its source only for a deck that has a marked block, and skips it while a
   video is recorded. Neither a plugin pass nor a hydrate could carry it: a pass must declare a bake, a hydrate
@@ -438,8 +438,8 @@ Proof:
 
 - 2026-10-15: copy buttons, after the rebase. The Studio's thumbnail grids (the slide overview, the slide
   and Reshape pickers, chat figures, print options) render through `preview-pool.tsx`, and their frames carry
-  `data-lattice-live-media` too, so a copy-enabled block drew two tiny buttons in every tile. Every pooled tile
-  now passes `thumbnail` to `DeckPreview`, which stamps `<html data-lattice-thumbnail>` (single-slide-render.ts),
+  `data-feybon-live-media` too, so a copy-enabled block drew two tiny buttons in every tile. Every pooled tile
+  now passes `thumbnail` to `DeckPreview`, which stamps `<html data-feybon-thumbnail>` (single-slide-render.ts),
   and the runtime draws no buttons there. It is a builder-side signal, not a size guess, and it leaves the
   overflow watcher alone (`specimen` is the flag that silences it). Checked in the real Studio's slide overview
   (`code-copy.spec.ts`) and in `test/unit/runtime/code-copy-surfaces.test.js`, whose thumbnail arm fails
@@ -452,7 +452,7 @@ Proof:
   buttons where nobody could use them: its slide card takes no pointer events, its next-slide tile is a
   miniature, and its audience window is a projection. The owner named the Studio, the Playground and the HTML
   player; Present was this note's addition and is withdrawn. The tile flag became `chromeless`
-  (`<html data-lattice-chromeless>`, "watched, not read"), set on every preview-pool tile, both Present frames
+  (`<html data-feybon-chromeless>`, "watched, not read"), set on every preview-pool tile, both Present frames
   and the stage window. The Studio e2e now also clicks "Copy as HTML" through the tap bridge, the cross-realm
   path where the frame's `ClipboardItem` is written by the page's clipboard.
 - 2026-10-16: follow-up, formatter options (followups.d/2710-p2, the owner's three picks). `indent=2|4|tab` and

@@ -10,7 +10,7 @@
 // of the latest state (coalescing, bounded by the frame rate rather than a fixed timer).
 // ADAPTIVE: a cheap render (a section/body patch, ~2ms) reschedules on the next frame for
 // instant live feedback; a heavy render — a full srcdoc rewrite (theme/mode/size reparse)
-// OR one that simply TOOK too long (a big-deck O(N) `__latticeFit` reflow, a fat/math slide)
+// OR one that simply TOOK too long (a big-deck O(N) `__feybonFit` reflow, a fat/math slide)
 // — coalesces on a short trailing timer so it can't strobe / storm. An in-flight guard
 // applies backpressure (never overlap two renders on the one iframe); a watchdog clears the
 // guard if a render never settles (a hung engine/theme load) so edits can't wedge. A frame that
@@ -39,7 +39,7 @@ export type FrameSchedulerOptions = {
 	 * even if the host reported a cheap patch — so the NEXT render coalesces instead of
 	 * firing next-frame. This is the safety valve the single-slide sibling added after its
 	 * red-team pass (`DeckPreview.tsx` HEAVY_RENDER_MS): a filmstrip patch is NOT the ~2ms
-	 * single-slide patch — `patchSections` ends every patch with an O(N-section) `__latticeFit`
+	 * single-slide patch — `patchSections` ends every patch with an O(N-section) `__feybonFit`
 	 * reflow ("a layout storm on large decks", deck-preview.js). Without this, a 50-slide deck
 	 * would run that storm every frame while typing. Default 50 (matches the sibling).
 	 */

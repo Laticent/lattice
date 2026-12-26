@@ -274,7 +274,7 @@ The rules the owner chose:
   without a click moves nothing.
 - **Reload:** the caret is saved on Fuoco's idle lane (`playground-focus.ts`), keyed by a fingerprint of the deck text,
   and restored only when the text is the same. Fuoco itself still persists nothing; the Playground owns the key
-  (`lattice-docs-pg-caret`). The first cut reused `lattice-docs-pg-focus`, which is the Focus-mode toggle's key: the
+  (`feybon-docs-pg-caret`). The first cut reused `feybon-docs-pg-focus`, which is the Focus-mode toggle's key: the
   e2e spec caught it reading back `0`, and a saved caret would have broken Focus mode on the next load.
 
 Verified on Chromium and WebKit at phone width (emulation: `e2e/playground-tab-switch.spec.ts`); a real iPhone is UNVERIFIED.

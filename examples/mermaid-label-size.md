@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · Mermaid label size"
+header: "Feybon · Mermaid label size"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -96,15 +96,15 @@ erDiagram
 
 `05 · Context and packet labels`
 
-## The author writes; Lattice publishes to the CDN.
+## The author writes; Feybon publishes to the CDN.
 
 ```mermaid
 C4Context
   Person(user, "Author")
-  System(lattice, "Lattice", "Renders decks")
+  System(feybon, "Feybon", "Renders decks")
   System_Ext(cdn, "CDN")
-  Rel(user, lattice, "Writes")
-  Rel(lattice, cdn, "Publishes")
+  Rel(user, feybon, "Writes")
+  Rel(feybon, cdn, "Publishes")
 ```
 
 ---

@@ -3,7 +3,7 @@
 // The docs build composes the default deck's whole preview stylesheet (Cuoio, light, HD, no math
 // faces) with the engine's own ThemeStore and stages it as theme-font-urls.mjs `PREPARED_PREVIEW_FILE`
 // (sync-playground-assets.mjs). The Studio's focused preview renders its first slide from it instead
-// of fetching, registering and composing lattice.css plus the palette (single-slide-render.ts,
+// of fetching, registering and composing feybon.css plus the palette (single-slide-render.ts,
 // lib/engine/index.js). It lives apart from theme-fetch.ts so the pages that never use it (the home
 // page's previews, the Playground) do not carry it: studio-boot.ts loads it eagerly, and the renderer
 // reaches it by dynamic import, which in the Studio resolves from the module already loaded.

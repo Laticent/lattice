@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 cover-layout: light
 pagination: true
-footer: "Lattice · cover register"
+footer: "Feybon · cover register"
 logo: sample:logo-acme-mark.svg
 ---
 

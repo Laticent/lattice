@@ -1,5 +1,5 @@
 {
-  "//": "Isolated STANDALONE typecheck for the Fuoco library. It compiles ONLY the framework-free core with DOM libs and `types: []` \u2014 no repo tsconfig, no @types/node, no React. If the core ever grows a dependency on the host (Lattice's deck outliner lives OUTSIDE this folder, in src/lib/deck-outline), this fails. Run: `npm run check:fuoco`. The import-boundary gate (tools/check-ownership.js checkFuocoBoundary) guards runtime imports; this guards the type surface.",
+  "//": "Isolated STANDALONE typecheck for the Fuoco library. It compiles ONLY the framework-free core with DOM libs and `types: []` \u2014 no repo tsconfig, no @types/node, no React. If the core ever grows a dependency on the host (Feybon's deck outliner lives OUTSIDE this folder, in src/lib/deck-outline), this fails. Run: `npm run check:fuoco`. The import-boundary gate (tools/check-ownership.js checkFuocoBoundary) guards runtime imports; this guards the type surface.",
   "compilerOptions": {
     "strict": true,
     "noEmit": true,

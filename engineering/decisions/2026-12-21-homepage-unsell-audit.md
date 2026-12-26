@@ -34,7 +34,7 @@ followed · follows `2026-12-04-home-story-plan.md` (the approved page) and issu
   off one engine and matches the others." (`docs/src/pages/features.astro:117`, and again in the page
   description at `:153`). That is the first fix, and it is off the homepage.
 - **Most of its new sections would undo the page the owner approved on 2026-12-04** (§8): a
-  guarantees strip, a "Why deterministic?" lesson, a "Where Lattice draws the line" block and a
+  guarantees strip, a "Why deterministic?" lesson, a "Where Feybon draws the line" block and a
   split between the app and code add four sections to a five-scene story, with about 3 KB of room left under the HTML size limit.
 - **What the plan takes** (§9): fix what is false now; add one true storage line to the first screen's
   small print; then build an honest limit line and a line for people who build with code, and the
@@ -50,9 +50,9 @@ trade-offs; keep discovery calm and buying mechanics easy to find; and lead the 
 **Part 2** applies them to lattice.style. It says the homepage's best "unsell" material sits on
 /comparison/ and /story/. It proposes six changes: a line contrasting deterministic rendering with
 AI-template cleanup in the hero; a strip of "Architectural Guarantees" with seven claims (local-first and
-offline, no Lattice server, AGPL-3.0 with an output exception, pixel-identical PDF, PPTX, PNG and HTML,
+offline, no Feybon server, AGPL-3.0 with an output exception, pixel-identical PDF, PPTX, PNG and HTML,
 diffable in git, WCAG-AA by default, any model through your own OpenRouter account or AI turned off);
-a "The AI writes; the engine renders" teaching section; a "Where Lattice draws the line" block (no
+a "The AI writes; the engine renders" teaching section; a "Where Feybon draws the line" block (no
 transitions, a slower first deck, files and diffs over multiplayer cursors); a split between the app and code (Studio
 versus the command line and agents); and a closing 90-second test (open a deck, swap the theme,
 export a vector PDF). §4 to §6 quote each claim they check.
@@ -113,7 +113,7 @@ Principles 3 and 6 rest on vendor survey data, misquoted. So the research is a r
 | Claim | Verdict | Evidence |
 |---|---|---|
 | The Wednesday 9:00 PM to Thursday 9:40 AM arc, with 9:40 PM, 10:20 PM and 9:02 AM beats | Confirmed | `HeroWalkthrough.tsx:73`; `docs/src/pages/index.astro:139,154,173` |
-| "Write what you mean… The assistant sharpens it" is the hero line | **Half right** | The lead is "Write what you mean, like a memo. Lattice designs each slide as you go." (`HeroCopy.tsx:17`). "The assistant sharpens it. You approve." is the drawing's second caption (`HeroWalkthrough.tsx:35`) |
+| "Write what you mean… The assistant sharpens it" is the hero line | **Half right** | The lead is "Write what you mean, like a memo. Feybon designs each slide as you go." (`HeroCopy.tsx:17`). "The assistant sharpens it. You approve." is the drawing's second caption (`HeroWalkthrough.tsx:35`) |
 | The strongest candor is "buried two clicks deep" on /comparison/ and /story/ | **Wrong** | Comparison is in the top bar on every page (`docs/src/lib/nav.mjs:46`): one click. Story is in the footer |
 | The /comparison/ quotes ("Consistency is the tell", "The AI writes; the engine renders", "your first deck still takes longer than a prompt into Gamma", the Keynote line, "Don't take our word for it") | Confirmed | `comparison.astro:63,214,230,386,389,781` |
 | /story/ frames craft as Function · Form · Substance · Finish | Confirmed | `docs/src/content/docs/story.md:52` | <!-- rename-vocabulary: keep (quotes the old site copy) -->
@@ -132,7 +132,7 @@ install, no settings changed.
 | Pixel-identical PDF, PPTX, PNG and HTML | **Not true** | Default PowerPoint is one picture per slide (`lib/export/pptx-export.js:1-5`). The editable export keeps charts as pictures. The command-line PDF is vector, so not pixels at all. Same input twice gives the same file (`test/integration/export/pdf-reproducible.test.js`). Nothing compares formats | "Render the same source twice and you get the same file." | No. Too technical for this page; it belongs on /features/ |
 | WCAG-AA by default | **Partly** | Only palette text colors are gated (`test/unit/palette/structural-text-contrast.test.js`). Nothing covers an author's own colors or images | "Every palette's text meets WCAG AA, light and dark." | No. Already on /comparison/ and /features/ |
 | Runs offline in browser or CLI | **Partly** | The service worker caches pages *after* a first visit, and only in production. The command line needs Node and a browser installed (`faq.md:45-47`) | "After your first visit, the Studio keeps working offline." | Not yet. Needs a check on a real phone first |
-| No Lattice server sees your deck | **True, with caveats** | Decks live in the browser's storage (IndexedDB, `faq.md:100`); no analytics (`faq.md:121`). Features you turn on send data to the service you chose: the AI provider, encrypted live sessions over public relays, optional Google Drive | "Your decks stay in your browser." | **Yes**, in the small print (§9, item 3) |
+| No Feybon server sees your deck | **True, with caveats** | Decks live in the browser's storage (IndexedDB, `faq.md:100`); no analytics (`faq.md:121`). Features you turn on send data to the service you chose: the AI provider, encrypted live sessions over public relays, optional Google Drive | "Your decks stay in your browser." | **Yes**, in the small print (§9, item 3) |
 | AGPL-3.0 with an output exception "freeing every slide" | **Overstated** | The exception covers the engine code embedded in an HTML export. A PDF or PowerPoint needs no exception, and your content was never covered (`README.md` §License; `LICENSE-EXCEPTIONS`). The owner asked on 2026-11-27 that license wording be drafted carefully and approved by them (`2026-11-27-initiative-3540-map.md`, D2) | — | No. License wording needs the owner's approval, and "Free and open source" already ships |
 | Bring any model via your own OpenRouter, or disable AI | **Partly** | Four providers (OpenRouter, Gemini, Anthropic, OpenAI) and on-device models (`ApiKeyPanel.tsx:14`; `faq.md:113`). No off switch: with no key connected, there is no AI | "Use your own key, or none." | Not needed. "The assistant helps only when you ask." already carries it |
 | Diffable in git | **Partly** | True for the command line. Studio decks live in the browser and export a `.md` (`ShareSheet.tsx:19`) | "Decks are plain Markdown." | No. Developer-door material |
@@ -185,7 +185,7 @@ editor text, and the resting frame is clean. Reviewers of this page should captu
 |---|---|---|---|
 | 2026-12-02 | "The home page leads with the outcome; AI is the second point." | `owner-profile.md` | Leading with AI-tool pain (doctrine 1) or "The AI writes; the engine renders" as a section (doctrine 4) |
 | 2026-12-04 | Five scenes; the Studio section and the three quality cards **leave** the main scroll to pay for them (pick 6, `cut`) | `2026-12-04-home-story-plan.md` §12, §16.3 | Adding a guarantees strip, a rubric section, a trade-offs block and a door fork back in |
-| 2026-12-04 | Rule 1: "The visitor or their room is the subject of every headline. 'Lattice' is in none." | same plan, §4 | "Where Lattice draws the line" as a headline |
+| 2026-12-04 | Rule 1: "The visitor or their room is the subject of every headline. 'Feybon' is in none." | same plan, §4 | "Where Feybon draws the line" as a headline |
 | 2026-12-04 | Five real readers read the built page; their words decide (slice 7). *Reversed on 2026-12-21, next row* | same plan, §12 | Rewriting the page on a doctrine before the readers have read it |
 | 2026-12-21 | **Reversed by the owner:** "switch to I look and decide". The owner judges homepage changes by looking at the built versions; readers become optional outside eyes, never a gate | this session, after §9's first draft proposed a reader test | Gating any line on a reader test |
 | (#3763) | "drop the install and download talk" from the hero | `HeroCopy.tsx:24-25` | A command-line door in or near the hero |
@@ -260,12 +260,12 @@ you click?"
   the close with and without it, side by side, and decides.
   **Size:** S, about 200 bytes of HTML. **Conflicts:** none if it stays small print.
 
-### 5. Make "How Lattice compares" findable from the code entry point, not only from Marp
+### 5. Make "How Feybon compares" findable from the code entry point, not only from Marp
 
 - **Section:** the footer's "Building with code" row (`sections.tsx:425`).
-- **Problem:** "How Lattice compares" links to `/comparison/#vs-marp`, so a reader who wants the
+- **Problem:** "How Feybon compares" links to `/comparison/#vs-marp`, so a reader who wants the
   candor table lands mid-page on the Marp section.
-- **Proposal:** link `/comparison/` (top), or rename it "How Lattice compares to Marp" if the anchor
+- **Proposal:** link `/comparison/` (top), or rename it "How Feybon compares to Marp" if the anchor
   is deliberate.
 - **Risk:** none. **Size:** XS. **Conflicts:** none.
 
@@ -289,7 +289,7 @@ JavaScript. No item needs a ceiling raise.
 | A three-item "Architectural Guarantees" strip | Six of its seven claims are untrue as worded (§6); the one true claim fits in the existing small print (item 3) |
 | A "Why deterministic?" rubric section, and "The AI writes; the engine renders" on the homepage | It reverses the owner's 2026-12-02 call (AI second) and the 2026-12-04 five-scene cut. It already lives on /comparison/, one click away in the top bar |
 | Naming Gamma, Tome and Copilot pain in the hero | AI pain makes AI the subject. The drift scene already makes the point ("They already match") without naming anyone |
-| "Where Lattice draws the line" as a section | It breaks rule 1 (no "Lattice" in a headline). One of its three limits is wrong (co-editing exists), and another, "deck #1 takes longer", is a cost, not a choice. Item 4 keeps the one limit that is a real choice |
+| "Where Feybon draws the line" as a section | It breaks rule 1 (no "Feybon" in a headline). One of its three limits is wrong (co-editing exists), and another, "deck #1 takes longer", is a cost, not a choice. Item 4 keeps the one limit that is a real choice |
 | The 90-second "export a vector PDF" test | The Studio's PDF is an image PDF (§6). A test the visitor can fail on the default path is worse than no test |
 | Splitting Studio and Playground in the top bar | Their nav descriptions already differ. The overlap is one sentence on /libraries/. If it needs fixing, that is a nav change for another line of work, not the homepage |
 

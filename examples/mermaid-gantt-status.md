@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · Mermaid gantt status"
+header: "Feybon · Mermaid gantt status"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

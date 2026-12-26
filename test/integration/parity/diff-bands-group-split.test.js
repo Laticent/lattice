@@ -134,14 +134,14 @@ before(() => {
   const md = path.join(dir, 'deck.md');
   fs.writeFileSync(md, DECK);
   const pdf = path.join(dir, 'deck.pdf');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   log = `${r.stdout}${r.stderr}`;
   const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
   pages = splitSections(html.slice(html.indexOf('<section'))).filter((p) => p.type === 'section')
-    // Less the run's relationship signal (`.lat-split-rel`), which names the next page's first entry on purpose.
-    .map((p) => ({ slide: (p.openTag.match(/data-lattice-slide="(\d+)/) || [])[1], openTag: p.openTag, role: (p.openTag.match(/data-split-role="([a-z]+)"/) || [])[1], inner: p.inner }))
-    .map((p) => ({ ...p, text: p.inner.replace(/<div class="lat-split-rel"[\s\S]*?<\/div>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }));
+    // Less the run's relationship signal (`.fey-split-rel`), which names the next page's first entry on purpose.
+    .map((p) => ({ slide: (p.openTag.match(/data-feybon-slide="(\d+)/) || [])[1], openTag: p.openTag, role: (p.openTag.match(/data-split-role="([a-z]+)"/) || [])[1], inner: p.inner }))
+    .map((p) => ({ ...p, text: p.inner.replace(/<div class="fey-split-rel"[\s\S]*?<\/div>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }));
 });
 after(() => {
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
@@ -171,7 +171,7 @@ test('NUMBERS: a page of groups restarts each group\'s count, as the whole slide
   const body = pages.filter((p) => p.slide === '2' && p.role === 'body');
   assert.ok(body.length >= 2, `the grouped default splits: ${body.length} body pages`);
   assert.ok(body.some((p) => /data-split-nth="2"/.test(p.inner)), 'a page opens partway through the groups');
-  for (const p of body) assert.doesNotMatch(p.openTag, /--lat-split-offset/, 'no run offset on a page of groups');
+  for (const p of body) assert.doesNotMatch(p.openTag, /--fey-split-offset/, 'no run offset on a page of groups');
 });
 
 test('ROSTERS: a team-profile sides split repeats no person', () => {

@@ -13,7 +13,7 @@ import { ensureAssetUrlsFor, studioSamplesBase } from './media-urls';
 const SAMPLE_PX = 24;
 const LOAD_MS = 4000;
 /** The cache's storage key; the version moves when the estimate or its inputs change meaning. */
-const CACHE_KEY = 'lattice-photo-ink:v3';
+const CACHE_KEY = 'feybon-photo-ink:v3';
 const CACHE_MAX = 200;
 /** A kept answer is trusted for a week: an `asset:` name or a web URL can come to hold a different photo. */
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;

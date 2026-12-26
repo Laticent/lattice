@@ -53,7 +53,7 @@ export type DrawHostDeps = {
 /** A named point on the page's timeline (`performance.getEntriesByType('mark')`), so a slow first draw can be read phase by phase. */
 const mark = (name: string) => {
 	try {
-		performance.mark(`lattice-draw:${name}`);
+		performance.mark(`feybon-draw:${name}`);
 	} catch {
 		/* no performance timeline: nothing to mark */
 	}
@@ -189,7 +189,7 @@ export function createDrawHost(deps: DrawHostDeps): DrawHost {
 		frame.setAttribute('aria-hidden', 'true');
 		frame.setAttribute('tabindex', '-1');
 		frame.title = `${kind} draw frame`;
-		frame.dataset.latticeDrawFrame = kind;
+		frame.dataset.feybonDrawFrame = kind;
 		// Laid out, not `display:none`: the libraries measure text, which a frame with no layout cannot.
 		frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:900px;border:0;visibility:hidden';
 		const f: Frame = {
@@ -261,12 +261,12 @@ export function createDrawHost(deps: DrawHostDeps): DrawHost {
 								// is another document's; jsdom leaves it null.
 								if (e.source && e.source !== window) return;
 								const d = e.data as { t?: unknown; id?: unknown } | null;
-								if (d?.t !== 'lattice-draw-hello-check' || d.id !== id) return;
+								if (d?.t !== 'feybon-draw-hello-check' || d.id !== id) return;
 								view.removeEventListener('message', onCheck);
 								if (!shellSaidHello) reject(new Error(OFFLINE_SHELL_MESSAGE));
 							};
 							view.addEventListener('message', onCheck);
-							view.postMessage({ t: 'lattice-draw-hello-check', id }, '*');
+							view.postMessage({ t: 'feybon-draw-hello-check', id }, '*');
 						}, OFFLINE_HELLO_MS)
 					: undefined;
 				onReady = () => {

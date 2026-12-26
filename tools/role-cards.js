@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Role cards (#4058 S3, cabina-core K4): what a session reads first, built from the core plus the
- * Lattice overlay, with a drift gate.
+ * Feybon overlay, with a drift gate.
  *
  *   npm run role-cards              write engineering/roles/<role>.md from its two sources
  *   npm run role-cards -- --check   the drift gate (also run by build:check, `checkRoleCards`): exit 1
@@ -13,9 +13,9 @@
  *
  * The core (tools/cabina/core/roles/<role>.yaml) is the role in words any project and any coding host
  * can use: no commands, no paths, no product names. The overlay (engineering/roles/overlay/<role>.yaml)
- * adds Lattice's commands and the rule each row points to. A row's `do` (or `text`) is the core's words
+ * adds Feybon's commands and the rule each row points to. A row's `do` (or `text`) is the core's words
  * followed by the overlay's, so the overlay can add to a core row but never change or drop one. An
- * overlay row whose id is not in the core is a Lattice-only row and brings its own `when`.
+ * overlay row whose id is not in the core is a Feybon-only row and brings its own `when`.
  *
  * Each `rule:` names a doc and a heading (`engineering/hard-rules.md §#31`). The gate hashes that
  * heading's section (to the next heading of the same or a higher level, fenced code skipped, whitespace
@@ -36,7 +36,7 @@ const ROLES = ['command-center', 'worker'];
 const LISTS = { who: 'text', do: 'do', never: 'text' };
 const ROW_KEYS = new Set(['id', 'when', 'do', 'text', 'rule', 'see', 'after']);
 /** Words that tie a line to one project or host: they belong in the overlay, never the core. */
-const NOT_CORE = /\bnpm\b|\bnode\b|tools\/|engineering\/|\.claude\/|\bLattice\b|\bGitHub\b|\bClaude\b|#\d|`/;
+const NOT_CORE = /\bnpm\b|\bnode\b|tools\/|engineering\/|\.claude\/|\bFeybon\b|\bGitHub\b|\bClaude\b|#\d|`/;
 
 const read = (root, f) => fs.readFileSync(path.join(root, f), 'utf8');
 const asList = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
@@ -109,7 +109,7 @@ function extendCoreRow(at, field, base, row, problems) {
   base.see.push(...asList(row.see));
 }
 
-/** Add one overlay row to `rows`: words appended to its core row, or a Lattice-only row placed `after` one. Pure on its inputs. */
+/** Add one overlay row to `rows`: words appended to its core row, or a Feybon-only row placed `after` one. Pure on its inputs. */
 function overlayRow(where, list, field, rows, row, problems) {
   const at = where('overlay', list, row);
   for (const k of Object.keys(row)) if (!ROW_KEYS.has(k)) problems.push(`${at}: unknown key \`${k}\``);
@@ -162,7 +162,7 @@ const cell = (s) => String(s).replace(/\s*\n\s*/g, ' ').replace(/[\\|]/g, '\\$&'
 
 /** The card's markdown. Pure. */
 function render(card) {
-  const src = `\`${CORE_DIR}/${card.role}.yaml\` (the core) and \`${OVERLAY_DIR}/${card.role}.yaml\` (the Lattice overlay)`;
+  const src = `\`${CORE_DIR}/${card.role}.yaml\` (the core) and \`${OVERLAY_DIR}/${card.role}.yaml\` (the Feybon overlay)`;
   const out = [
     `# Role card — ${card.title}`,
     '',

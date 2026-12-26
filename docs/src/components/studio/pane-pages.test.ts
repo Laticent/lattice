@@ -49,7 +49,7 @@ function deck(size?: string) {
 }
 
 function rendered(doc: string) {
-	return sectionsOf(engine.render(doc, 'lattice').html);
+	return sectionsOf(engine.render(doc, 'feybon').html);
 }
 
 /** The map the Studio hands the preview: Lente's pages per written slide, with this module's pane rule. */
@@ -174,7 +174,7 @@ describe('foldPages — narration keeps projecting through a split', () => {
 
 describe('paneMarkerLayouts — the components a deck puts in a pane', () => {
 	it('reads every marker spelling through the shared reader, unique, in order', () => {
-		const src = ['<!-- @meta{pane=bar no-title} -->', '<!-- @meta{pane=list} -->', '<!-- @meta{pane="table"} -->', '<!-- @meta{pane="kpi sides"} -->', '<!-- @meta{footer=x, pane="bar"} -->', '<!-- lat-meta: {"carry":false,"d":{"pane":"quote"}} -->'].join('\n\n');
+		const src = ['<!-- @meta{pane=bar no-title} -->', '<!-- @meta{pane=list} -->', '<!-- @meta{pane="table"} -->', '<!-- @meta{pane="kpi sides"} -->', '<!-- @meta{footer=x, pane="bar"} -->', '<!-- fey-meta: {"carry":false,"d":{"pane":"quote"}} -->'].join('\n\n');
 		expect(paneMarkerLayouts(src)).toEqual(['bar', 'list', 'table', 'kpi', 'quote']);
 	});
 	it('names nothing for `no-title` alone, a note, or a record with no pane', () => {

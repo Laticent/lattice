@@ -48,17 +48,17 @@ test('a paginated deck paints its true page number on the slice path', async ({ 
 		// Present moves its counter on the click, but the frame repaints only when the coalesced render
 		// lands. Wait until the FRAME shows this slide; reading it straight after the counter can catch
 		// a stale slide (a HARD RULE #32 race: once in 48 runs at 8 workers, "9" with the counter at 8).
-		await expect(sec).toHaveAttribute('data-lattice-pagination', String(slide));
+		await expect(sec).toHaveAttribute('data-feybon-pagination', String(slide));
 		seen.push(
 			await sec.evaluate((el) => ({
-				n: el.getAttribute('data-lattice-pagination') ?? '',
-				tot: el.getAttribute('data-lattice-pagination-total') ?? '',
+				n: el.getAttribute('data-feybon-pagination') ?? '',
+				tot: el.getAttribute('data-feybon-pagination-total') ?? '',
 				// TWO painters exist and which one runs depends on the slide's frame: the universal
-				// `section::after` (content: attr(data-lattice-pagination)) and the form-frame's
-				// `<span class="lat-pagination">`. Read whichever this deck actually uses — asserting
+				// `section::after` (content: attr(data-feybon-pagination)) and the form-frame's
+				// `<span class="fey-pagination">`. Read whichever this deck actually uses — asserting
 				// only `::after` passes vacuously as "none" on a form-framed slide.
 				badge:
-					(el.querySelector('.lat-pagination')?.textContent || '').trim() ||
+					(el.querySelector('.fey-pagination')?.textContent || '').trim() ||
 					getComputedStyle(el, '::after').content,
 			})),
 		);

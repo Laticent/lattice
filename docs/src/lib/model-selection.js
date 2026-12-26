@@ -13,7 +13,7 @@
 //   Readiness never writes it: a selection that is not ready reads warming / needs-key /
 //   unavailable, and nothing substitutes another backend or provider.
 // - `last` remembers the user's last pick per provider, so switching back restores it. It
-//   replaces the old per-provider `lattice-db-${p}-model` keys.
+//   replaces the old per-provider `feybon-db-${p}-model` keys.
 // - A one-time, idempotent migration folds the legacy keys into the records and removes them.
 // - Every write announces `db-model-changed` (chat) / `db-voice-changed` (voice); another tab's
 //   write arrives as a `storage` event, which `watchSelectionStorage` turns into the same events.
@@ -21,16 +21,16 @@
 // - A record can be NOT SET (`source: 'none'`, `provider: ''`): nothing chosen yet. Only
 //   `fillUnset` (a connection exists) and the author's pick move it to set, and a set record never
 //   goes back (engineering/decisions/2026-11-08-studio-ai-routes-ux.md §2 rule 1).
-// - The image reader (`lattice-studio-image-selection`) is `{ mode: 'same' }` (follow the chat
+// - The image reader (`feybon-studio-image-selection`) is `{ mode: 'same' }` (follow the chat
 //   model, the default) or `{ mode: 'own', provider, model }`.
 //
 // engineering/decisions/2026-11-07-studio-model-spine.md, 2026-11-08-studio-ai-routes-ux.md
 
 import { providerKeyState } from './openrouter-key.js';
 
-export const CHAT_SELECTION_KEY = 'lattice-studio-chat-selection';
-export const VOICE_SELECTION_KEY = 'lattice-studio-voice-selection';
-export const IMAGE_SELECTION_KEY = 'lattice-studio-image-selection';
+export const CHAT_SELECTION_KEY = 'feybon-studio-chat-selection';
+export const VOICE_SELECTION_KEY = 'feybon-studio-voice-selection';
+export const IMAGE_SELECTION_KEY = 'feybon-studio-image-selection';
 const VERSION = 1;
 
 /** Chat providers. Cloud: OpenRouter and the direct-key providers. Device: the on-device tiers. */
@@ -54,18 +54,18 @@ export const DEFAULT_VOICE = UNSET_VOICE;
 /** The order connections fill a Not-set selection in (rule 1): OpenRouter, then the direct keys. */
 export const FILL_ORDER = Object.freeze(['openrouter', 'gemini', 'anthropic', 'openai']);
 
-const SETTINGS_LS = 'lattice-studio-settings';
+const SETTINGS_LS = 'feybon-studio-settings';
 const OLD_DEFAULT_IMAGE_MODEL = '~anthropic/claude-sonnet-latest';
 
 // Legacy keys, read once by the migration and then removed.
 const LEGACY = {
-	provider: 'lattice-db-provider',
-	orModel: 'lattice-db-or-model',
-	directModel: (p) => `lattice-db-${p}-model`,
-	voiceRung: 'lattice-studio-voice-rung',
-	voiceOrModel: 'lattice-studio-voice-or-model',
-	voiceOr: 'lattice-studio-voice-or',
-	voiceKokoro: 'lattice-studio-voice-kokoro',
+	provider: 'feybon-db-provider',
+	orModel: 'feybon-db-or-model',
+	directModel: (p) => `feybon-db-${p}-model`,
+	voiceRung: 'feybon-studio-voice-rung',
+	voiceOrModel: 'feybon-studio-voice-or-model',
+	voiceOr: 'feybon-studio-voice-or',
+	voiceKokoro: 'feybon-studio-voice-kokoro',
 };
 
 const hasWindow = typeof window !== 'undefined';
@@ -403,7 +403,7 @@ export function connectedProviders() {
 }
 
 /** The event that announces a fill, with what was filled: the Studio shell turns it into one notice. */
-export const SELECTION_FILLED_EVENT = 'lattice:selection-filled';
+export const SELECTION_FILLED_EVENT = 'feybon:selection-filled';
 
 /**
  * Run the fill from what is stored, and announce it. The Studio calls this at startup and after

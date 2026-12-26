@@ -6,7 +6,7 @@ summary: >
   real audio lives in ONE file, docs/src/playground/voice-model.js, and ~40% of it is a
   general-purpose WebAudio engine (owned AudioContext, decode + buffer/blob cache, in-flight
   dedup, bounded pause-gated concurrency scheduler, iOS unlock + ringer-switch fix,
-  latency-compensated clock, WAV/PCM encode) entangled with ~60% Lattice-specific glue (the TTS
+  latency-compensated clock, WAV/PCM encode) entangled with ~60% Feybon-specific glue (the TTS
   rung ladder, OpenRouter fetch, the Kokoro worker, localStorage prefs, "what to say"). New
   surfaces re-implementing playback would each re-derive the hard iOS/latency/cost hardening,
   badly. DECISION: extract the general 40% into docs/src/lib/suono/ with the SAME contract shape
@@ -16,7 +16,7 @@ summary: >
   cursor rides and emits the measured sentence onsets Cadenza re-anchors to. Boundary: bytes-only
   — Suono NEVER fetches a URL, touches the network, holds a key, or imports remote code, so HARD
   RULE #24 (our OpenRouter key) is satisfied by construction and there is no SSRF surface. The
-  TTS ladder + prefs stay ABOVE it in Lattice (voice-model.js becomes a thin Suono consumer, a
+  TTS ladder + prefs stay ABOVE it in Feybon (voice-model.js becomes a thin Suono consumer, a
   later slice). Enforcement is a gate: an import-boundary gate now (checkSuonoBoundary, mirroring
   checkCadenzaBoundary), and — once voice-model is migrated — a repo-wide "no raw AudioContext /
   new Audio() / speechSynthesis outside Suono" ownership gate that makes "everyone doing their
@@ -51,11 +51,11 @@ slices below, each its own PR.
 
 ## 1. Why this exists — one file, two jobs, no seam
 
-Every byte of audio in Lattice today plays through one module: `docs/src/playground/voice-model.js`
+Every byte of audio in Feybon today plays through one module: `docs/src/playground/voice-model.js`
 (~1180 lines). Reading it end to end (see the 2026-07-11 audio investigation) shows it is really
 **two libraries fused with no seam:**
 
-| The general 40% (→ Suono) | The Lattice-specific 60% (stays above) |
+| The general 40% (→ Suono) | The Feybon-specific 60% (stays above) |
 |---|---|
 | One owned `AudioContext`, lazy, never per-utterance, never closed | The rung ladder (openrouter → kokoro → speechSynthesis → silent) |
 | `decodeAudioData` (callback form for old Safari), fresh-`ArrayBuffer` replay safety | OpenRouter `/audio/speech` fetch + the BYO-key handshake |
@@ -95,7 +95,7 @@ So the intended stack is:
      ▲  onItemStart({ onsetMs, durationMs })  +  clockMs()   ← the seam this doc formalizes
   Suono    (plays the bytes, owns the clock, schedules the sequence)
      ▲  produce(item) → bytes
-  Lattice  (the rung ladder: which model/voice, OpenRouter/Kokoro, the prefs)  ← stays app-side
+  Feybon   (the rung ladder: which model/voice, OpenRouter/Kokoro, the prefs)  ← stays app-side
 ```
 
 ## 3. Scope — what Suono is, and is deliberately NOT
@@ -157,7 +157,7 @@ seq.warm(items, { signal, concurrency: 1 });  // prefetch bytes into the cache, 
 ```
 
 The "DSL" is that descriptor — declarative data the caller hands in, the way Cadenza hands you a
-track. `produce` is where the Lattice rung ladder plugs in; `keyOf` is where Lattice's
+track. `produce` is where the Feybon rung ladder plugs in; `keyOf` is where Feybon's
 `rung+model+voice+speed+text` key plugs in. **Suono never learns what those mean** — it caches by
 the opaque string, dedups in-flight `produce` calls for the same key, schedules with bounded
 concurrency, pause-gates the scheduler (so a pause can't silently synthesize — and bill — the rest
@@ -227,12 +227,12 @@ falls out of §3's "not a fetcher":
 1. **Bytes-only — no network, no URL, no key, ever.** Suono has no `fetch`, takes no URL, and holds
    no credential. This is not a convention; it is the design. Two payoffs:
    - **HARD RULE #24 (our `OPEN_ROUTER_KEY`) is satisfied by construction.** The key cannot leak
-     through code that has no network and no key parameter. The OpenRouter fetch stays in Lattice's
+     through code that has no network and no key parameter. The OpenRouter fetch stays in Feybon's
      `produce`, above the library.
    - **No SSRF surface.** A caller (or a malicious deck that reaches `produce`) cannot make Suono
      request an arbitrary host, because Suono requests nothing.
 2. **No remote code.** Suono never `import()`s a CDN URL. The Kokoro `esm.run` import + its worker
-   stay in Lattice's adapter (`voice-model.js` / `kokoro-worker.js`), outside the boundary.
+   stay in Feybon's adapter (`voice-model.js` / `kokoro-worker.js`), outside the boundary.
 3. **Decode-bomb guard.** `decode()` rejects bytes over a configurable cap (default 32 MB) before
    handing them to `decodeAudioData`, so a pathological "clip" can't OOM the tab.
 4. **Zero-dependency, pure core.** `encode.*` and `cache.*` are `node:`-and-relative only and
@@ -260,14 +260,14 @@ recreate* audio objects? The answers are a deliberate design, not an accident:
 - **Sequential batch — playing many clips in order — IS the sequencer.** `stage.sequence({ items,
   produce })` is exactly "play this batch of N files back to back," with prefetch, breath gaps, and
   barge-in. `warm(items)` **preloads** a batch (bytes *and* decoded buffers) so a later play skips the
-  full cold start. This is the batching Lattice needs.
+  full cold start. This is the batching Feybon needs.
 - **Concurrent batch — playing clips AT ONCE (layering/mixing) — is a scheduler POLICY, not a core
   capability.** The hardened `stage` (owned context, decode+cache, iOS unlock, declick, clock) is
   concurrency-agnostic; the *sequencer* is what serializes. The stage already permits overlapping
   `play()` (each call returns its own `PlayHandle`; `stopAll()` and `dispose()` track **every** live
   source, not just the latest — the multi-play-safety fix in this line of work). So a future consumer
   wanting layered audio adds a *second scheduler over the same stage* — it never touches the hardened
-  core. **Lattice must never mix voices**, so no concurrent player ships here; a full mixer/effects/bus
+  core. **Feybon must never mix voices**, so no concurrent player ships here; a full mixer/effects/bus
   graph stays out of the core by design (§3) — that's a different, much larger library.
 - **The instance model — reuse the expensive, recreate only the cheap-and-mandatory:**
 
@@ -280,7 +280,7 @@ recreate* audio objects? The answers are a deliberate design, not an accident:
   | `GainNode` (declick) | **new per play** | Bound to its per-play source; pooling saves nothing measurable. |
 
   There is no more performant model available: the per-play allocations are unavoidable and
-  negligible, and everything expensive is already reused. This holds for both Lattice and broader
+  negligible, and everything expensive is already reused. This holds for both Feybon and broader
   npm use.
 
 ## 7. What the skeleton in this PR contains
@@ -512,7 +512,7 @@ until next slide").
   scheduler + cost control + dedup — the exact fragmentation this exists to kill. Rejected: the
   scheduler is the load-bearing, bug-dense part; a library that omits it isn't worth the seam.
 - **Full generalization incl. a source/rung registry.** Absorb the ladder shape (register named
-  sources with `ready()`/`synth()`). More powerful, but it bakes Lattice's TTS assumptions
+  sources with `ready()`/`synth()`). More powerful, but it bakes Feybon's TTS assumptions
   (rung names, availability semantics) into a "general" library and drags the network/key concern
   back over the boundary. Rejected: `produce(item) → bytes` already generalizes "a source" without
   Suono knowing it's TTS at all.

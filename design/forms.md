@@ -53,7 +53,7 @@ all".
 > the coupling rung.** `engineering/decisions/2026-06-16-form-manifest-medium-independent-contract.md`
 > uses *Medium/Heavy* for how tightly the manifest drives the CSS (§2 "we
 > deliberately do not jump to Medium/Heavy"); that is a coupling decision, and
-> Lattice sits on the *light* rung. The **rendering medium** above is what a Frame
+> Feybon sits on the *light* rung. The **rendering medium** above is what a Frame
 > renders INTO. The same ADR is the one that fixed this direction — 2D CSS as the
 > first renderer, a spatial renderer as the thought experiment that shaped the
 > manifest and was explicitly not scheduled ("Not building VR").
@@ -70,7 +70,7 @@ structural nouns**.
 
 ## 1. The reframe
 
-Today a Lattice slide is **content with chrome bolted on**. `section` is a flex
+Today a Feybon slide is **content with chrome bolted on**. `section` is a flex
 column; the eyebrow and title *flow* as the first content children; header,
 footer, pagination, and logo are absolutely positioned at repeated magic-number
 insets; marks and tints are pseudo-elements. There is **no slide-level
@@ -80,7 +80,7 @@ it is the direct cause of the chrome-over-content collisions cataloged in
 `engineering/decisions/2026-06-13-islands-sketch-density-collisions.md`.
 
 **Form** is the fix, and it is not a new concept — it is the **composition axis
-Lattice already ships** (`design/design-system.md`: Function · **Form** ·
+Feybon already ships** (`design/design-system.md`: Function · **Form** ·
 Substance), finally given a complete model instead of a frozen
 twelve-value enum. Form answers one question: *how is this slide composed?* The
 answer is a tree of three things:
@@ -104,7 +104,7 @@ That single sentence is the whole system. Everything else is detail.
 > body — `engineering/decisions/2026-09-25-panes-two-components-one-slide.md`.
 
 The name is exact, not decorative: in letterpress a *forme* is the type locked
-into a *frame* so every pull prints in identical, fixed position. A Lattice Form
+into a *frame* so every pull prints in identical, fixed position. A Feybon Form
 is the same idea — a composition locked to a coordinate frame so it renders
 deterministically at any resolution.
 
@@ -560,7 +560,7 @@ This is the entire point. A chart or a Mermaid graph needs a parent with
 made the content box *content-driven* (height = whatever the content is) — the
 wrong order of causality. A Cell, being a grid track of a fixed-size slide,
 **computes to px before its content lays out**, at any resolution. It is the same
-philosophy as the rest of Lattice: layouts are *palette-blind* (palettes supply
+philosophy as the rest of Feybon: layouts are *palette-blind* (palettes supply
 color); Cells are *resolution-blind* (the `size:` directive supplies the pixels).
 
 ### The gap + clip guarantee — Cells never touch or bleed
@@ -758,7 +758,7 @@ top-left-anchors its content is geometry, not a board deck.
 
 ## 7. The designer / author split — Form is a "structural theme"
 
-Form draws the create/consume line exactly where Lattice already draws it for
+Form draws the create/consume line exactly where Feybon already draws it for
 color:
 
 | | **Palette** | **Form** |
@@ -771,7 +771,7 @@ color:
 
 A palette is a designer-owned **color** bundle an author selects; a Frame is a
 designer-owned **structure** bundle an author selects. Same contract, orthogonal
-axis. Lattice ships default Frames; designers add more; authors pick one and fill
+axis. Feybon ships default Frames; designers add more; authors pick one and fill
 its Cells.
 
 > **What ships vs. what's proposed:** Frame *selection* ships today, but the author
@@ -850,7 +850,7 @@ mirrors the header's top (`bottom: var(--frame-inset-y)`), so header↔footer ar
 symmetric by construction — the header's top/left padding equals the footer's
 bottom/left padding. By **default the band hugs the bottom edge**; the **`footer-inset`**
 universal modifier lifts it into the frame so the bottom inset mirrors the top. The
-page number is a real `<span class="lat-pagination">`, not a `section::after` pseudo —
+page number is a real `<span class="fey-pagination">`, not a `section::after` pseudo —
 a page number is content, not decoration (the decorative numbered-divider numeral stays
 a pseudo).
 
@@ -917,10 +917,10 @@ The engine + emulator apply it at render time via `applyFormToHtml` →
 that Marp built without our render-time pass — reproduces the same result on the
 live DOM via `lib/forms/form-default.js`, reusing that same `formToggleClass` so
 the sovereign set stays single-sourced (HARD RULE 1). This is what lets an Export-to-Marp
-bundle (`lattice.css` + `lattice-runtime.js` + a palette) compose as Form at all.
+bundle (`feybon.css` + `feybon-runtime.js` + a palette) compose as Form at all.
 
 > **This passage used to describe an opt-out, and described it wrongly even then.**
-> It said `form: off` applied only on Lattice's own engine paths "so the runtime
+> It said `form: off` applied only on Feybon's own engine paths "so the runtime
 > composes Form there regardless" — which stopped being true once the export began
 > baking the front matter into the document and the runtime started reading it
 > (`engineering/decisions/2026-07-08-runtime-form-default.md`). Both halves are moot

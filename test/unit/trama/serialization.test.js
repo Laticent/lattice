@@ -25,7 +25,7 @@ describe('trama — serialization', () => {
 
   test('the kernel rebuilt from its own source lays a chart out', () => {
     const K = new Function(`return (${trama.graphLayoutKernel.toString()})`)()();
-    const geo = K.layout({ shapes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b' }] }, { a: { w: 96, h: 42 }, b: { w: 96, h: 42 } }, {}, globalThis.__latticeDagre);
+    const geo = K.layout({ shapes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b' }] }, { a: { w: 96, h: 42 }, b: { w: 96, h: 42 } }, {}, globalThis.__feybonDagre);
     assert.ok(geo?.nodes?.a && geo.routes.length === 1);
   });
 
@@ -57,11 +57,11 @@ describe('trama — serialization', () => {
   test('the published CLI bundle carries Trama inline, not as a runtime require', (t) => {
     // Trama is a workspace package, not a dependency: outside the repo nothing resolves
     // it, and the CLI swallowed the throw and exported every flowchart as tiles.
-    const bundle = path.join(__dirname, '../../../dist/lattice.js');
-    const why = skipUnlessCI(!fs.existsSync(bundle), 'dist/lattice.js not built');
+    const bundle = path.join(__dirname, '../../../dist/feybon.js');
+    const why = skipUnlessCI(!fs.existsSync(bundle), 'dist/feybon.js not built');
     if (why) return t.skip(why);
     const src = fs.readFileSync(bundle, 'utf8');
-    assert.ok(!/require\(["']@laticent\/trama["']\)/.test(src), 'dist/lattice.js requires @laticent/trama at runtime');
+    assert.ok(!/require\(["']@laticent\/trama["']\)/.test(src), 'dist/feybon.js requires @laticent/trama at runtime');
     assert.ok(src.includes('graphLayoutKernel'), 'the kernel is inlined');
   });
 });

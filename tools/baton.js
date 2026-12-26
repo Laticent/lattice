@@ -38,7 +38,7 @@
  * Options: --no-fetch (trust local origin/<branch>). --git (status: read the line with git fetch + git log,
  *   as take does, instead of GitHub's compare API; the API read takes ~2 s, a fetch in a shallow clone
  *   took 123.6 s on 2026-12-11).
- * branch defaults to the current branch. Your session id comes from LATTICE_SESSION or the cloud
+ * branch defaults to the current branch. Your session id comes from FEYBON_SESSION or the cloud
  * harness's CLAUDE_CODE_REMOTE_SESSION_ID.
  *
  * Exit codes (the dangerous direction is a false "free", so anything unclear is not 0):
@@ -285,7 +285,7 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
     const branch = (o.branch || branchNow() || '').replace(/^(refs\/heads\/|refs\/remotes\/|remotes\/)?(origin\/)?/, '');
     if (!branch) throw new relay.RelayError('no branch given and HEAD is detached', 64);
     const me = relay.sessionId(env);
-    if (!me && o.verb !== 'status') throw new relay.RelayError(`${o.verb} needs your session id: set LATTICE_SESSION=session_<id>`, 64);
+    if (!me && o.verb !== 'status') throw new relay.RelayError(`${o.verb} needs your session id: set FEYBON_SESSION=session_<id>`, 64);
     const at = now;
     if (o.verb === 'rescue') return rescue(branch, me, { gitRun, fetch: o.fetch, out, api, now: at });
 
@@ -388,7 +388,7 @@ function run(argv, { env = process.env, git = relay.readHead, gitRun = realGit, 
     const restamped = parsed?.session !== me;
     if (restamped) {
       const actor = relay.resolveActor(env, relay.loadRoster());
-      body = relay.setLivingLine(body, 'holder', `${actor.status === 'ok' ? actor.name : 'unsigned (LATTICE_ACTOR not set)'} · ${me}`);
+      body = relay.setLivingLine(body, 'holder', `${actor.status === 'ok' ? actor.name : 'unsigned (FEYBON_ACTOR not set)'} · ${me}`);
       body = relay.setLivingLine(body, 'since', new Date(at).toISOString());
     }
     body = relay.setLivingLine(body, 'baton', 'released');

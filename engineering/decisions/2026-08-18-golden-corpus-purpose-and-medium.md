@@ -165,7 +165,7 @@ written up there as "a cheap thing to try."
 4 with **0 changed pixels**. 8 of 8 galleries byte-identical. Attacked directly, it
 held on every case built against it — KaTeX, mermaid, 10 real `<img>`, `state-chart`
 (the case an in-code comment claims `networkidle0` covers), the async overflow
-marker, and a deliberately delayed remote image. **There is no network in a Lattice
+marker, and a deliberately delayed remote image. **There is no network in a Feybon
 render for `networkidle0` to wait on**: no engine CSS references an external `url()`,
 palette `@import`s are inlined at build, and nothing emits `loading="lazy"`. Font
 correctness rests on the explicit force-load after each navigation, not on the wait.
@@ -302,7 +302,7 @@ see:
 
 - `lib/core/accessibility-textures.js:71-78` declares literal hex ramps **in
   JavaScript** — *"LITERAL hex (no var, no CSS)"* — injected into every export via
-  `lattice-emulator.js:761`. A hand-maintained duplicate of the token table, painting
+  `feybon-emulator.js:761`. A hand-maintained duplicate of the token table, painting
   the `a11y-*` palettes, `onyx`, `concrete` and print mode.
 - `checkHexLiterals` matches **hex only**. `image.styles.css:404-405,417` paints
   scrim gradients and caption ink as `rgba()` literals; `video.styles.css` the same
@@ -375,7 +375,7 @@ independent choices; the first draft coupled them.
    flattens the wobble afterwards (`if (node.look !== 'handDrawn') { options.roughness = 0 }`),
    `roughness` is a multiplier applied AFTER the random draws are taken, and rough.js's
    `_line` spends one draw on `divergePoint = 0.2 + random(o) * 0.2` that is never scaled
-   by it. Lattice emitted `handDrawnSeed` only under `look: handDrawn`, so a classic deck
+   by it. Feybon emitted `handDrawnSeed` only under `look: handDrawn`, so a classic deck
    fell through to Mermaid's default `0`, which rough.js reads as `Math.random()`. Both
    control points stay ON the segment between the endpoints, so the cubic IS that segment
    wherever they land — which is why it rasterizes pixel-identical and why a pixel oracle

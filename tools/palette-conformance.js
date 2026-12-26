@@ -49,7 +49,7 @@ function observe(c) {
   // `parents` maps a theme name a case imports to the case file that holds its CSS, so a composing case can be
   // measured against what it inherits; a name it does not map is out of reach (spec/PALETTE-1.0.md §4.3).
   const parentCss = (name) => (c.parents?.[name] ? fs.readFileSync(path.join(CASES_DIR, `${c.parents[name]}.css`), 'utf8') : null);
-  const r = gateThemeCss(c.css, { knownThemes: c.knownThemes ?? ['lattice'], parentCss });
+  const r = gateThemeCss(c.css, { knownThemes: c.knownThemes ?? ['feybon'], parentCss });
   const of = (level) => r.findings.filter((f) => f.level === level);
   return {
     ok: r.ok,

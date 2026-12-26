@@ -1,4 +1,4 @@
-// CodeMirror 6 editor for the Lattice playground.
+// CodeMirror 6 editor for the Feybon playground.
 //
 // Lightweight, on-brand replacement for the plain <textarea>: markdown syntax
 // highlighting with basic Mermaid highlighting inside ```mermaid fences, themed
@@ -30,7 +30,7 @@ import { activeLineTheme, activeLineVars, editorChrome, editorChromeCoarse } fro
 import { buildVocabSets, deckPluginsOffFor, findingsToDiagnostics } from '../lib/editor-diagnostics.js';
 import { guardFireOnce, onceDiagnostics } from '../lib/fire-once.js';
 import { lintTheme, lintThemeCoarse, tooltipShell } from '../lib/lint-theme.js';
-import { latticeAutocomplete } from './complete.js';
+import { feybonAutocomplete } from './complete.js';
 import { readFrontMatter } from './deck-config.js';
 import { typeaheadContext } from './slide-context.js';
 
@@ -51,11 +51,11 @@ function normalizeTypeahead(mode) {
 	return mode === 'all' || mode === 'off' ? mode : 'class';
 }
 
-// A plugin's fence grammar (keywords, highlighter) lives in its own `editor.mjs` (spec/LPM.md §4.11), read through
+// A plugin's fence grammar (keywords, highlighter) lives in its own `editor.mjs` (spec/FPM.md §4.11), read through
 // lib/plugins/editor-grammars.generated.mjs below.
 
 
-// Fenced-code highlighting. The languages Lattice authors actually use (per the
+// Fenced-code highlighting. The languages Feybon authors actually use (per the
 // layout samples: js, python, sql, plus mermaid and the common config/markup
 // formats) are bundled EAGERLY as ready LanguageDescriptions, so ```fences
 // highlight immediately — no first-use lag while a lazy chunk loads. Everything
@@ -63,7 +63,7 @@ function normalizeTypeahead(mode) {
 // markdown matches a fence's info string against these by name/alias in order,
 // so the eager entries win for the languages we care about.
 const EAGER_LANGUAGES = [
-	// Each plugin's editor grammar (its `editor.mjs`, spec/LPM.md §4.11), first, so a plugin's fence highlights as its own.
+	// Each plugin's editor grammar (its `editor.mjs`, spec/FPM.md §4.11), first, so a plugin's fence highlights as its own.
 	...EDITOR_GRAMMARS.map((g) => LanguageDescription.of({ name: g.fence, alias: [...g.alias], support: new LanguageSupport(StreamLanguage.define(g.parser)) })),
 	LanguageDescription.of({ name: 'javascript', alias: ['js', 'jsx', 'node'], support: javascript() }),
 	LanguageDescription.of({ name: 'typescript', alias: ['ts'], support: javascript({ typescript: true }) }),
@@ -76,7 +76,7 @@ const EAGER_LANGUAGES = [
 	LanguageDescription.of({ name: 'html', alias: ['htm'], support: html() }),
 ];
 
-// Highlight palette mapped onto Lattice CSS tokens. CodeMirror needs concrete
+// Highlight palette mapped onto Feybon CSS tokens. CodeMirror needs concrete
 // colors per tag, but we point them at var(--token) so they track the palette.
 // CONTRAST-REPAIRED VIA THE SHARED SYNTAX INK TIER (#1688). Every row that used to read
 // `var(--accent)` or `var(--text-muted)` now reads the derived `--syntax-*-ink` token instead,
@@ -86,7 +86,7 @@ const EAGER_LANGUAGES = [
 // pairs. This is the PUBLIC Playground editor, a larger surface than the Studio's CodeField, and
 // it carried the same defect; a checker caught that the first cut of #1688 repaired only the
 // smaller one. The tier is emitted onto the same `html[data-palette][data-mode]` blocks this page
-// already resolves its tokens from (docs/src/styles/lattice-tokens.generated.css), so this is a
+// already resolves its tokens from (docs/src/styles/feybon-tokens.generated.css), so this is a
 // re-point, not a new mechanism. `--text-heading` and `--text-body` stay: both ARE AA by
 // contract, and repointing them would be a redesign rather than a repair.
 //
@@ -96,7 +96,7 @@ const EAGER_LANGUAGES = [
 // Exported for `syntax-highlight-parity.test.ts`, which pins every row to a token that is AA
 // against the canvas. Nothing else imports it — the export exists so the gate can see it, the
 // same reason Foundry's audit reduction was extracted.
-export const latticeHighlight = HighlightStyle.define([
+export const feybonHighlight = HighlightStyle.define([
 	{ tag: t.heading, color: 'var(--text-heading)', fontWeight: '700' },
 	{ tag: [t.strong], color: 'var(--text-heading)', fontWeight: '700' },
 	{ tag: [t.emphasis], fontStyle: 'italic' },
@@ -121,7 +121,7 @@ export const latticeHighlight = HighlightStyle.define([
 
 // Editor chrome themed off the page tokens so it matches the playground shell
 // and recolours with the palette/mode (CSS vars resolve live on every paint).
-const latticeTheme = EditorView.theme({
+const feybonTheme = EditorView.theme({
 	// Canvas, ink, gutter, caret and the focus ring come from the shared module so
 	// this editor and the Studio's cannot drift again (HARD RULE #15). Type size,
 	// padding, line-height and the gutter divider are passed in because they
@@ -363,9 +363,9 @@ const TOOLTIP_CSS = `
    literal, and one would end it.) */`;
 
 function ensureTooltipTheme() {
-	if (typeof document === 'undefined' || document.getElementById('lattice-cm-tooltip-theme')) return;
+	if (typeof document === 'undefined' || document.getElementById('feybon-cm-tooltip-theme')) return;
 	const style = document.createElement('style');
-	style.id = 'lattice-cm-tooltip-theme';
+	style.id = 'feybon-cm-tooltip-theme';
 	style.textContent = TOOLTIP_CSS;
 	document.head.appendChild(style);
 }
@@ -458,7 +458,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	ensureTooltipTheme(); // global popup theme (reaches CM's detached tooltip layer)
 	// The autocomplete extension lives in a Compartment so the on/off preference
 	// can reconfigure it live (built once with the vocab; toggled to [] when off).
-	const autocompleteExt = latticeAutocomplete({ vocab, catalog, themes, finishes });
+	const autocompleteExt = feybonAutocomplete({ vocab, catalog, themes, finishes });
 	const autocompleteComp = new Compartment();
 
 	// Inline validation source — runs the SAME pure lint-core the Coach panel
@@ -478,8 +478,8 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	// The bundle the lint runs in, and the `off` set its boundary parser was last pointed at.
 	let authoringCore = null;
 	let offApplied = '';
-	// THE DECK'S PLUGIN ADMISSION, for the lint's own parser copy (spec/LPM.md §3.2.1). A host that
-	// narrowed the playground's default set (`LatticePlayground.setPluginDefaults`) renders a deck
+	// THE DECK'S PLUGIN ADMISSION, for the lint's own parser copy (spec/FPM.md §3.2.1). A host that
+	// narrowed the playground's default set (`FeybonPlayground.setPluginDefaults`) renders a deck
 	// without math, so a `---` inside `$$` splits a slide there; the lint must split it the same way
 	// or its findings land on the wrong slide. The Studio does this through plugin-admission.ts;
 	// that module imports this bundle eagerly, so the Playground editor, which loads it lazily, does
@@ -490,7 +490,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	// finding on the slide after a `---` inside `$$` was numbered with math off and mapped with it on,
 	// and its underline fell onto the next slide's first line as a zero-width mark.
 	const followAdmission = (src) => {
-		const off = deckPluginsOffFor(src, globalThis.window?.LatticePlayground?.pluginAdmission, authoringCore.PLUGIN_NAMES || []);
+		const off = deckPluginsOffFor(src, globalThis.window?.FeybonPlayground?.pluginAdmission, authoringCore.PLUGIN_NAMES || []);
 		const key = off.join(',');
 		if (key === offApplied) return;
 		offApplied = key;
@@ -702,7 +702,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 				highlightActiveLine(),
 				highlightActiveLineGutter(),
 				// Marks the editor while any range is non-empty, so the theme can stand the
-				// active-line band down for the duration (see the rule in `latticeTheme`). A
+				// active-line band down for the duration (see the rule in `feybonTheme`). A
 				// computed facet rather than a ViewPlugin: it is a pure function of the
 				// selection, and `compute(['selection'], …)` re-runs exactly when that changes.
 				EditorView.editorAttributes.compute(['selection'], (state) =>
@@ -711,7 +711,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 				history(),
 				indentOnInput(),
 				bracketMatching(),
-				syntaxHighlighting(latticeHighlight),
+				syntaxHighlighting(feybonHighlight),
 				markdown({
 					base: markdownLanguage,
 					// Eager (immediate) languages first, then the full lazy-loaded set
@@ -740,7 +740,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 				// bottom edge (and a slide can be centered). The Playground matches it; a fixed-height specimen
 				// (`autoHeight`) has no scroller to scroll in.
 				...(autoHeight ? [] : [scrollPastEnd()]),
-				latticeTheme,
+				feybonTheme,
 				...(autoHeight ? [autoHeightTheme] : []),
 				// lintKeymap: F8 / Shift-F8 cycle findings, Ctrl-Shift-M opens the lint
 				// panel (where each finding's Quick fix is one click). Alt-Shift-F applies
@@ -773,18 +773,18 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	// there is no band for a base theme to win. See the note where the selection rule
 	// used to be.)
 	// A host that changes the playground's plugin defaults with NO edit
-	// (`LatticePlayground.setPluginDefaults` fires this event) changes where the lint splits a
+	// (`FeybonPlayground.setPluginDefaults` fires this event) changes where the lint splits a
 	// deck, so the lint re-runs then too — as the Studio's rail re-reads on the same event.
 	const relint = () => {
 		if (vocab) view.dispatch({ effects: admissionChanged.of(null) });
 	};
-	globalThis.addEventListener?.('lattice:plugin-defaults', relint);
+	globalThis.addEventListener?.('feybon:plugin-defaults', relint);
 	return {
 		getValue: () => view.state.doc.toString(),
 		setValue: (text) => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }),
 		focus: () => view.focus(),
 		destroy: () => {
-			globalThis.removeEventListener?.('lattice:plugin-defaults', relint);
+			globalThis.removeEventListener?.('feybon:plugin-defaults', relint);
 			showWatch?.disconnect();
 			view.destroy();
 		},

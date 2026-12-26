@@ -1,11 +1,11 @@
 ---
 // Override of Starlight's ThemeProvider. Sets the theme attributes before
 // first paint (FOUC-free) from the SAME localStorage keys the rest of the
-// site uses (lattice-docs-palette / -mode), so a palette/mode chosen on the
+// site uses (feybon-docs-palette / -mode), so a palette/mode chosen on the
 // landing or playground is already applied when the docs zone loads.
 //
 // We set three attributes on <html>:
-//   data-mode    — drives the site palette tokens (lattice-tokens.generated.css)
+//   data-mode    — drives the site palette tokens (feybon-tokens.generated.css)
 //   data-palette — which shipped palette
 //   data-theme   — Starlight's own switch (its base CSS + code-block themes);
 //                  kept in lockstep with data-mode.
@@ -35,14 +35,14 @@ import PwaHead from './site/PwaHead.astro';
 		function read(key) {
 			try { return localStorage.getItem(key); } catch (e) { return null; }
 		}
-		var palette = read('lattice-docs-palette');
+		var palette = read('feybon-docs-palette');
 		if (palette) root.setAttribute('data-palette', palette);
 		else if (!root.getAttribute('data-palette')) root.setAttribute('data-palette', 'cuoio');
 
 		// 'system' (the default, and an explicit stored choice) resolves from the OS.
 		// Only a PINNED 'light'/'dark' is taken literally — data-mode never carries
 		// 'system'. Kept in step with docs/src/lib/site-chrome.ts.
-		var mode = read('lattice-docs-mode');
+		var mode = read('feybon-docs-mode');
 		if (mode !== 'light' && mode !== 'dark') {
 			mode = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 		}

@@ -18,8 +18,8 @@ import { expect, readStorage, test } from './studio-fixture';
 const PANEL = '[data-testid="viewport-debug-overlay"]';
 const GRIP = `${PANEL} .dp-grip`; // the drag-handle contract hook (not the cursor-grab utility)
 const CLOSE = `${PANEL} .dp-close`;
-const POS_KEY = 'lattice-viewport-debug-pos';
-const PREF_KEY = 'lattice-viewport-debug';
+const POS_KEY = 'feybon-viewport-debug-pos';
+const PREF_KEY = 'feybon-viewport-debug';
 
 /** Bounding box or a hard failure — narrows the type for the `.x`/`.width` reads below. */
 async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {

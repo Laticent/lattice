@@ -27,7 +27,7 @@ test.beforeAll(async ({ browserName: _engine }, testInfo) => {
 	test.setTimeout(300_000);
 	fs.mkdirSync(testInfo.outputDir, { recursive: true });
 	html = path.join(testInfo.outputDir, 'chart-detail-reveal.html');
-	const res = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(ROOT, 'examples', 'chart-detail-reveal.md'), html, '--player', '-q'], {
+	const res = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(ROOT, 'examples', 'chart-detail-reveal.md'), html, '--player', '-q'], {
 		cwd: ROOT,
 		encoding: 'utf8',
 		timeout: 280_000,
@@ -35,7 +35,7 @@ test.beforeAll(async ({ browserName: _engine }, testInfo) => {
 	});
 	expect(res.status, `the export itself succeeded — stderr: ${(res.stderr || '').slice(-800)}`).toBe(0);
 	hostile = path.join(testInfo.outputDir, 'hostile.html');
-	const res2 = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), HOSTILE_DECK, hostile, '--player', '-q'], {
+	const res2 = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), HOSTILE_DECK, hostile, '--player', '-q'], {
 		cwd: ROOT,
 		encoding: 'utf8',
 		timeout: 280_000,
@@ -44,7 +44,7 @@ test.beforeAll(async ({ browserName: _engine }, testInfo) => {
 	expect(res2.status, `the hostile export succeeded — stderr: ${(res2.stderr || '').slice(-800)}`).toBe(0);
 });
 
-const CARD = '.cenno.lattice-chart-card';
+const CARD = '.cenno.feybon-chart-card';
 const FUNNEL = '.lp-frame.lp-active .funnel-svg';
 const slideIndex = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.lp-frame')].findIndex((f) => f.classList.contains('lp-active')));
 
@@ -209,7 +209,7 @@ test('author styles in a detail never escape the card: the page stays the player
 	});
 	for (const hit of hits) expect(hit, 'nothing the author styled covers the player').not.toMatch(/^(metax|bodyx)$/);
 	const link = await page.evaluate(() => {
-		const host = [...document.querySelectorAll('.lattice-chart-card [data-cenno-part=footer] *')].find((e) => e.shadowRoot);
+		const host = [...document.querySelectorAll('.feybon-chart-card [data-cenno-part=footer] *')].find((e) => e.shadowRoot);
 		const a = host?.shadowRoot?.querySelector('#metax') as HTMLElement | null;
 		return a ? { style: a.getAttribute('style'), position: getComputedStyle(a).position } : null;
 	});

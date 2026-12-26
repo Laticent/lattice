@@ -2,7 +2,7 @@
  * read — what a picture is, from its header alone: format, pixel size, whether it may carry
  * transparency, and the turn a browser applies when it paints it (the EXIF Orientation, 1 to 8).
  *
- * ONE READER. Lattice had four, and they disagreed on real files (a second EXIF block, an EXIF
+ * ONE READER. Feybon had four, and they disagreed on real files (a second EXIF block, an EXIF
  * block after the frame header, junk bytes between JPEG segments, an orientation of 9). Each
  * disagreement is a row in read.test.ts, settled by what Chromium, WebKit and Firefox actually
  * paint; the rules below follow that evidence, not any one old reader.
@@ -104,7 +104,7 @@ function isSvgText(b: Bytes): boolean {
 /**
  * Read a picture's header. Null when the bytes are not a PNG, JPEG, GIF, WebP or AVIF, or the header
  * is cut short or states an impossible size. An SVG is recognized by `imageFormat` but has no pixel
- * size here: its box is the markup's `width`/`height`/`viewBox`, which Lattice reads with the inline
+ * size here: its box is the markup's `width`/`height`/`viewBox`, which Feybon reads with the inline
  * posters (lib/core/image-aspect.js `aspectFromSvgTag`).
  */
 export function readImage(b: Uint8Array): ImageInfo | null {

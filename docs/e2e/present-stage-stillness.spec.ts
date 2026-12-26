@@ -25,7 +25,7 @@ test('the Stage press changes the console at once, and no control moves on its o
 	const stage = await popup;
 	// The LAST thing a Stage does on the way up: it says `ready`, and the console renders the rail into it. A move the
 	// console makes because the Stage is live has happened by the time the rail is there.
-	await expect(stage.locator('#latt-rail [role="group"]')).toHaveCount(1);
+	await expect(stage.locator('#fey-rail [role="group"]')).toHaveCount(1);
 	await layoutSettled(page);
 	await still.stop();
 

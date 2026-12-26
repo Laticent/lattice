@@ -86,7 +86,7 @@ describe('the front-matter register family', () => {
   });
 
   test('a bundle deck\'s settings block is front matter, as the engine and lint-core read it', () => {
-    const block = (top, inBlock) => `---\nmarp: true\n${top}\n---\n<script type="application/lattice-settings">\n${inBlock}\n</script>\n\n# A\n`;
+    const block = (top, inBlock) => `---\nmarp: true\n${top}\n---\n<script type="application/feybon-settings">\n${inBlock}\n</script>\n\n# A\n`;
     for (const src of [block('palette: indaco', 'finish: atriumm'), block('palette: indaco', 'finish: atriumm').replace(/\n/g, '\r\n')]) {
       const found = lintDeck(src, { vocab }).filter((f) => f.rule === 'deck/unknown-finish');
       assert.equal(found.length, 1);
@@ -114,7 +114,7 @@ describe('the front-matter register family', () => {
       repeat: (kv, k) => `---\n${kv}\n${kv.split(':')[0]}: ${k}\n---\n\n# A\n`,
       repeatLast: (kv, k) => `---\n${kv.split(':')[0]}: ${k}\n${kv}\n---\n\n# A\n`,
       blockBody: (kv) => `---\nstyle: |\n  ${kv}\n---\n\n# A\n`,
-      settings: (kv) => `---\nmarp: true\n---\n<script type="application/lattice-settings">\n${kv}\n</script>\n\n# A\n`,
+      settings: (kv) => `---\nmarp: true\n---\n<script type="application/feybon-settings">\n${kv}\n</script>\n\n# A\n`,
       tabs: (kv) => `---\n${kv.replace(': ', ':\t')}\t\n---\n\n# A\n`,
     };
     const key = (f) => `${f.rule.replace(/^deck\//, '')}|${f.message}`;

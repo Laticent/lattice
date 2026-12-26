@@ -1,7 +1,7 @@
 /**
  * THE BYTE-IDENTITY PROOF of the slide-metadata record (engineering/decisions/2026-10-17-meta-record.md §9 steps 2, 5
  * and 6): every shipped deck (`examples/`, the baseline decks, the exemplars) written back in the old directive-comment
- * form and migrated with `lattice migrate meta` renders the same HTML and CSS, byte for byte, as the deck we ship. So an
+ * form and migrated with `feybon migrate meta` renders the same HTML and CSS, byte for byte, as the deck we ship. So an
  * author's old deck, migrated, is the deck the record form promised. Since the cut (slice E) the comment form itself
  * sets nothing, and the second arm holds that too: written back and NOT migrated, the corpus renders differently.
  */
@@ -22,7 +22,7 @@ const decks = [
 
 test('every shipped deck, written in the old comment form and migrated, renders byte-identical HTML and CSS', async () => {
   // Write each deck's records back as directive comments (`recordsToComments`, the form an old deck was written in), run
-  // the migration an author runs (`lattice migrate meta`: the typed `layout=` field, adjacent records merged per scope),
+  // the migration an author runs (`feybon migrate meta`: the typed `layout=` field, adjacent records merged per scope),
   // and render: it must match the shipped deck exactly. A record that holds a reader note has no comment spelling and
   // stays as written.
   const { migrateDeckText } = await import('../../../lib/cli/migrate-meta.mjs');

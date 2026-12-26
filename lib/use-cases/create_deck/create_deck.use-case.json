@@ -3,7 +3,7 @@
 	"id": "create_deck",
 	"title": "Create a deck",
 	"describe": {
-		"chat": "Create a NEW deck from complete Lattice Markdown (front matter, then slides separated by ---), for when the author asks for a new deck rather than a change to this one. It does not happen yet: the author sees the title and outline and confirms. Call it once per turn, after drafting the whole deck; then tell the author it is ready for them to confirm. The open deck is not changed."
+		"chat": "Create a NEW deck from complete Feybon Markdown (front matter, then slides separated by ---), for when the author asks for a new deck rather than a change to this one. It does not happen yet: the author sees the title and outline and confirms. Call it once per turn, after drafting the whole deck; then tell the author it is ready for them to confirm. The open deck is not changed."
 	},
 	"tier": "act",
 	"effects": [
@@ -21,7 +21,7 @@
 			},
 			"markdown": {
 				"type": "string",
-				"description": "The whole deck in Lattice Markdown."
+				"description": "The whole deck in Feybon Markdown."
 			}
 		},
 		"required": [

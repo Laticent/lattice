@@ -19,7 +19,7 @@ test('topbar theme picker sets the active palette and persists it @journey-6', a
 	await expect.poll(() => paletteAttr(page)).toBe('cuoio'); // the default we are moving OFF
 	await pickTheme(page, 'Burgundy');
 
-	await expect.poll(() => readStorage(page, 'lattice-studio-palette')).toBe('burgundy');
+	await expect.poll(() => readStorage(page, 'feybon-studio-palette')).toBe('burgundy');
 	await expect.poll(() => paletteAttr(page)).toBe('burgundy');
 });
 
@@ -30,6 +30,6 @@ test('the command palette also switches the theme', async ({ page }) => {
 	await page.getByPlaceholder('Search or run a command…').fill('burgundy');
 	await page.getByRole('option', { name: /burgundy/i }).first().click();
 
-	await expect.poll(() => readStorage(page, 'lattice-studio-palette')).toBe('burgundy');
+	await expect.poll(() => readStorage(page, 'feybon-studio-palette')).toBe('burgundy');
 	await expect.poll(() => paletteAttr(page)).toBe('burgundy');
 });

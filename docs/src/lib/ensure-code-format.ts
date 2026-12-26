@@ -2,7 +2,7 @@
 // engineering/decisions/2026-10-15-code-plugin.md §6 and §9).
 //
 // Formatting is an AUTHORING step: it rewrites the deck's source in the editor, where the author
-// sees it, through the same planner and formatters as `lattice fmt`. The render never formats, so
+// sees it, through the same planner and formatters as `feybon fmt`. The render never formats, so
 // the editor, the preview, `focus=`/`mark=` and the line-range lint all count the same lines.
 // Two callers, both in Editor.tsx: the "Format code" command (every block a formatter reads, except
 // `format=off`) and format-on-blur (only the blocks whose record, or the deck's `code:` default,

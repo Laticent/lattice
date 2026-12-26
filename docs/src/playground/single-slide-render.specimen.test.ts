@@ -1,7 +1,7 @@
 // #1463 — the SPECIMEN flag on the rendered frame, and the shared-memo refcount.
 //
 // A SPECIMEN is a catalog sample the author did not write and cannot edit — the add-slide
-// gallery's tiles. `options.specimen` stamps `<html data-lattice-specimen>` on the
+// gallery's tiles. `options.specimen` stamps `<html data-feybon-specimen>` on the
 // frame it writes, and the engine runtime reads that to route its overflow / type-floor
 // watcher to `off` — the level that installs no probe, no observer and no resize
 // handler, so a grid of ~33 frames is not running ~33 of them to draw marks nobody can
@@ -26,7 +26,7 @@ import { renderMarkdown } from '../lib/render-engine';
 import { __resetLiveRenderersForTest, clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
 const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
-const HTML = '<article class="lattice"><section class="form" id="1"><div class="cell-stage"><h1>One</h1></div></section></article>';
+const HTML = '<article class="feybon"><section class="form" id="1"><div class="cell-stage"><h1>One</h1></div></section></article>';
 
 beforeEach(() => {
 	class RO {
@@ -35,7 +35,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockReset();
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html: HTML, css: '' }));
 	clearDeckMemo();
@@ -54,9 +54,9 @@ const DECK_SCOPED = '<!-- @meta{header=Q3 Review} -->\n\ndeck body';
 // single-slide slice path — which uses the slice cache, not the memo, and would make every
 // assertion below vacuous. (That fallback is itself deliberate; see the deck-context suite.)
 const section = (n: number) =>
-	`<section class="form" id="${n}" data-lattice-pagination="${n}" data-lattice-pagination-total="3">` +
+	`<section class="form" id="${n}" data-feybon-pagination="${n}" data-feybon-pagination-total="3">` +
 	`<div class="cell-stage"><h1>Slide ${n}</h1></div></section>`;
-const DECK3 = `<article class="lattice">\n${section(1)}\n${section(2)}\n${section(3)}\n</article>`;
+const DECK3 = `<article class="feybon">\n${section(1)}\n${section(2)}\n${section(3)}\n</article>`;
 
 /** Mount a host, render slide `index` of the deck through its own renderer, and hand back the
  *  renderer so the caller can dispose it the way a recycled tile does. */
@@ -161,12 +161,12 @@ async function srcdocFor(specimen?: boolean): Promise<string> {
 }
 
 describe('the specimen flag on the rendered frame (#1463)', () => {
-	it('stamps <html data-lattice-specimen> when the host renders catalog specimens', async () => {
+	it('stamps <html data-feybon-specimen> when the host renders catalog specimens', async () => {
 		const doc = await srcdocFor(true);
-		// `[ >]`, not `>`: the tag can also carry `data-lattice-diagrams` when the render
+		// `[ >]`, not `>`: the tag can also carry `data-feybon-diagrams` when the render
 		// injects Mermaid. The assertion is about the specimen flag being FIRST and
 		// well-formed, not about it being alone.
-		expect(doc).toMatch(/^<!doctype html><html data-lattice-specimen[ >]/);
+		expect(doc).toMatch(/^<!doctype html><html data-feybon-specimen[ >]/);
 	});
 
 	it('leaves the tag bare for a full-size host — every other preview keeps its watcher', async () => {
@@ -174,25 +174,25 @@ describe('the specimen flag on the rendered frame (#1463)', () => {
 		// own preview, the landing islands and the specimens all take this path, and
 		// e2e/reader-alarms.spec.ts' positive control depends on their watcher still running.
 		const doc = await srcdocFor(undefined);
-		// Bare of the specimen flag. (`data-lattice-live-media` is on every on-screen frame: a loading
+		// Bare of the specimen flag. (`data-feybon-live-media` is on every on-screen frame: a loading
 		// picture paints there, lib/core/image-painting.js. The write's own number comes last: `stampWrite`.)
-		expect(doc).toMatch(/^<!doctype html><html data-lattice-live-media data-lattice-preview data-lattice-write="\d+"><head>/);
-		expect(doc).not.toContain('data-lattice-specimen');
+		expect(doc).toMatch(/^<!doctype html><html data-feybon-live-media data-feybon-preview data-feybon-write="\d+"><head>/);
+		expect(doc).not.toContain('data-feybon-specimen');
 	});
 
 	it('an explicit false is the same as omitting it', async () => {
-		expect(await srcdocFor(false)).not.toContain('data-lattice-specimen');
+		expect(await srcdocFor(false)).not.toContain('data-feybon-specimen');
 	});
 
 	// The other flag this tag can carry: `mermaid.css` hides an un-tagged Mermaid fence's
-	// ink ONLY under `[data-lattice-diagrams]`, because hiding a diagram's source is right
+	// ink ONLY under `[data-feybon-diagrams]`, because hiding a diagram's source is right
 	// only where something is going to DRAW it. These renders inject no Mermaid, so they
 	// must make no such claim — which is the same property that keeps an export, whose
 	// runtime is stripped, showing the source of a fence the CLI could not substitute.
 	// See engineering/decisions/2026-09-05-diagram-fence-flash.md §4A.
 	it('claims no diagrams when it injects no Mermaid', async () => {
-		expect(await srcdocFor(undefined)).not.toContain('data-lattice-diagrams');
-		expect(await srcdocFor(true)).not.toContain('data-lattice-diagrams');
+		expect(await srcdocFor(undefined)).not.toContain('data-feybon-diagrams');
+		expect(await srcdocFor(true)).not.toContain('data-feybon-diagrams');
 	});
 
 	it('does not disturb the rest of the document — the theme style still carries its id', async () => {
@@ -200,15 +200,15 @@ describe('the specimen flag on the rendered frame (#1463)', () => {
 		// tag would be a parse problem the flag has no business causing.
 		//
 		// Asserted as three facts rather than one literal string. This used to match
-		// `<head><meta charset="utf-8"><style id="lattice-theme">` as one span, which pinned
+		// `<head><meta charset="utf-8"><style id="feybon-theme">` as one span, which pinned
 		// the ADJACENCY of the charset meta and the theme style — more than the fast path
 		// needs, and it went red the moment the preview CSP meta was added between them
 		// (#1753). What the fast path actually requires is that the head opens well and the
 		// style is findable by id; a `<meta>` in between is exactly what a head is for.
 		const doc = await srcdocFor(true);
 		expect(doc).toContain('<head><meta charset="utf-8">');
-		expect(doc).toContain('<style id="lattice-theme">');
+		expect(doc).toContain('<style id="feybon-theme">');
 		// It opens <body>, ahead of the slide (#4194 moved it out of <head>; the shared-sheet suite pins why).
-		expect(doc.indexOf('<style id="lattice-theme">')).toBeLessThan(doc.indexOf('<article'));
+		expect(doc.indexOf('<style id="feybon-theme">')).toBeLessThan(doc.indexOf('<article'));
 	});
 });

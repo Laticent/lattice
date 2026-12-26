@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · mindmap branch colors"
+header: "Feybon · mindmap branch colors"
 footer: "Feature deck"
 ---
 

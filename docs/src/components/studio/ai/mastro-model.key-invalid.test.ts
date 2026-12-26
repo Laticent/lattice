@@ -6,7 +6,7 @@ import { createMastroModel } from './mastro-model.js';
 // A 401 from any OpenRouter call made with the stored key now marks it rejected until a
 // new key is written. (engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md §2)
 
-const KEY = 'lattice-db-or-key';
+const KEY = 'feybon-db-or-key';
 type M = {
 	availability: () => { openRouterReady: boolean; openRouterKeyInvalid: boolean };
 	openRouterAccount: () => Promise<unknown>;

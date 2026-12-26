@@ -93,14 +93,14 @@ function declsForSelector(css, pred) {
 
 const isRoot = (s) => /^:root(:root)?$/.test(s);
 /**
- * `section.dark:not(.print):not([data-lattice-print])` and friends — the pin,
+ * `section.dark:not(.print):not([data-feybon-print])` and friends — the pin,
  * however it is qualified. Every `:not()` sits on the SECTION COMPOUND; see the
  * packed-selector test below for why an ancestor gate is not an option.
  */
 const pinMatcher = (cls) => (s) =>
   new RegExp(`^section\\.${cls}(\\[[\\w-]+\\]|:not\\([.\\w[\\]-]+\\))*$`).test(s);
 
-const BASE_VARS = declsForSelector(fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'), isRoot);
+const BASE_VARS = declsForSelector(fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8'), isRoot);
 
 /** Every `<pattern>` in the shipped defs → the fill baked into its `<rect>`. */
 function bakedPatternFills() {
@@ -294,7 +294,7 @@ describe('texture-polarity', () => {
     // loses `print`: an ungated pin put baked print ink (dark) on a dark chip at
     // ~2.7:1. `:not(.print)` is the reason print output stays byte-identical.
     //
-    // The `[data-lattice-slide-bake]` qualifier that used to be required here is GONE
+    // The `[data-feybon-slide-bake]` qualifier that used to be required here is GONE
     // (#1332 step 4). It existed because the two paths disagreed about granularity —
     // this one baked per slide, the runtime baked once from the first section — so the
     // pins were right on one path and wrong on the other. Step 3 ended that; both bake
@@ -308,7 +308,7 @@ describe('texture-polarity', () => {
       while ((m = re.exec(css))) {
         // Only rules that actually select a POLARITY-PINNED set need the guard;
         // :root's scheme-aware wiring is untouched by print.
-        if (!/url\(#latt-[a-z]+-tex-(light|dark)-\d+\)/.test(m[2])) continue;
+        if (!/url\(#fey-[a-z]+-tex-(light|dark)-\d+\)/.test(m[2])) continue;
         for (const sel of m[1].split(',').map((s) => s.trim())) {
           // A literal leading `section` compound, or packTheme (and marp-core) rewrite
           // the rule into a slide DESCENDANT and it silently never matches.
@@ -369,14 +369,14 @@ describe('texture-polarity', () => {
       + 'both render paths now share, so it distinguishes nothing (#1332 step 4)');
     assert.equal(stampSlideBake, undefined, 'resolve-color-mode still exports stampSlideBake');
     assert.doesNotMatch(
-      fs.readFileSync(path.join(ROOT, 'lattice.js'), 'utf8'),
+      fs.readFileSync(path.join(ROOT, 'feybon.js'), 'utf8'),
       /stampSlideBake\(/,
       'the emulator still stamps the retired marker',
     );
     for (const theme of ['onyx', 'concrete', 'a11y-base']) {
       const css = fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8');
-      assert.doesNotMatch(stripComments(css), /data-lattice-slide-bake/,
-        `palettes/${theme}/${theme}.css still qualifies a selector on [data-lattice-slide-bake], which nothing `
+      assert.doesNotMatch(stripComments(css), /data-feybon-slide-bake/,
+        `palettes/${theme}/${theme}.css still qualifies a selector on [data-feybon-slide-bake], which nothing `
         + 'stamps any more — every rule behind it is dead, and a scheme-pinned slide loses its '
         + 'texture polarity entirely');
     }
@@ -394,7 +394,7 @@ describe('texture-polarity', () => {
     // `section.dark:not(.print)` match — selecting the dark-polarity chip set, built for
     // white ink, under print-baked DARK ink. ~2.7:1.
     //
-    // `data-lattice-slide-bake` (and before it a `data-lattice-print` guard) papered
+    // `data-feybon-slide-bake` (and before it a `data-feybon-print` guard) papered
     // over exactly that. The disagreement is gone instead: `print` is no longer
     // droppable (lib/core/color-mode.js slidePinEvictsDeckToken), so the CSS and the
     // bake agree by construction and `:not(.print)` is the sufficient guard the pins
@@ -404,14 +404,14 @@ describe('texture-polarity', () => {
     // was a source-text match and that is what let it be removed unnoticed.
     const { createEngine } = require('../../../lib/engine');
     const engine = createEngine();
-    for (const rel of [path.join('dist', 'lattice.css'), path.join('palettes', 'onyx', 'onyx.css')]) {
+    for (const rel of [path.join('dist', 'feybon.css'), path.join('palettes', 'onyx', 'onyx.css')]) {
       engine.addThemes([fs.readFileSync(path.join(ROOT, rel), 'utf8')]);
     }
     const { html } = engine.render(
       '---\nmarp: true\npalette: onyx\ncolor-mode: print\n---\n\n'
       + '<!-- @meta{layout=diagram} -->\n\n## plain\n\ntext\n\n---\n\n'
       + '<!-- @meta{layout=diagram, class=dark} -->\n\n## pins its own scheme\n\ntext\n',
-      'lattice',
+      'feybon',
     );
     const classes = [...html.matchAll(/<section[^>]*class="([^"]*)"/g)].map((m) => m[1].split(/\s+/));
     assert.equal(classes.length, 2, 'expected two sections');
@@ -511,19 +511,19 @@ describe('texture-polarity', () => {
     // THE ASSERTION THIS GATE WAS MISSING. packTheme (and marp-core, for an
     // Export-to-Marp bundle) scopes every theme rule off its LEFTMOST COMPOUND: a
     // literal leading `section` means the slide itself, anything else is rewritten as
-    // a slide DESCENDANT. The pins were first written `html:not([data-lattice-print])
+    // a slide DESCENDANT. The pins were first written `html:not([data-feybon-print])
     // section.dark:not(.print)`, which packed to
-    //     article.lattice > section html:not([data-lattice-print]) section.dark
+    //     article.feybon > section html:not([data-feybon-print]) section.dark
     // — an <html> inside a <section>, unmatchable — so the #1323 fix was DEAD on the
     // Studio/Playground and Export-to-Marp paths while passing every other assertion
     // here, because those read raw theme source and never ask what ships.
     // engineering/gotchas.md documents the trap; this is what enforces it.
     const { composeCss } = require('../../../lib/engine/css.js');
-    const baseLatticeCss = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+    const baseFeybonCss = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
 
     for (const theme of ['onyx', 'concrete', 'a11y-base']) {
       const themeCss = fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8');
-      const out = composeCss({ themeCss, baseLatticeCss });
+      const out = composeCss({ themeCss, baseFeybonCss });
       const packed = String(typeof out === 'string' ? out : out.css);
 
       const rules = [...packed.matchAll(/([^{}]*)\{([^{}]*)\}/g)]

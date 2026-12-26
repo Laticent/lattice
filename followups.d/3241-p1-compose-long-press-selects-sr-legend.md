@@ -13,7 +13,7 @@ source: https://github.com/Laticent/lattice/pull/3241
 
 why now   — PR 3241's iOS Simulator runs, and nightly 44744978068 (ios-safari-studio-ipad), saw a long press on Compose text
             end with the selection in the screen-reader-only legend of the Read/Write/Craft fieldset ("Workspace stop") on
-            the iPad and in the hidden "Lattice Studio" heading on the iPhone, instead of the word under the finger.
+            the iPad and in the hidden "Feybon Studio" heading on the iPhone, instead of the word under the finger.
             Not reproduced as a Studio defect on the iOS Simulator; real iPad/iPhone UNVERIFIED.
 what we know — the simulator's long press selects the word, then on release moves the selection to the text above and left
             of the finger, on any page: on a bare page with no Studio code, a long press in an editable paragraph ended on

@@ -30,7 +30,7 @@ test('a theme selects the galleries on it and on its dark or light partner', () 
 });
 
 test('an unclassified path selects EVERY gallery — the default is the safe direction', () => {
-	for (const p of ['lib/core/anything.js', 'lib/base/base.treatments.css', 'lattice.js', 'package-lock.json', 'lib/samples/a.png', 'lib/authoring/lint-core.js', 'tools/check-player-contrast.js', 'tools/check-slide-contrast.js', 'tools/player-contrast-select.js', 'lib/layouts/chart/shared.css', 'tools/build-css.js', 'tools/build.js', 'tools/build-runtime.js', 'tools/build-plugin-registry.js', 'tools/build-stage-catalog.js']) {
+	for (const p of ['lib/core/anything.js', 'lib/base/base.treatments.css', 'feybon.js', 'package-lock.json', 'lib/samples/a.png', 'lib/authoring/lint-core.js', 'tools/check-player-contrast.js', 'tools/check-slide-contrast.js', 'tools/player-contrast-select.js', 'lib/layouts/chart/shared.css', 'tools/build-css.js', 'tools/build.js', 'tools/build-runtime.js', 'tools/build-plugin-registry.js', 'tools/build-stage-catalog.js']) {
 		assert.equal(pick([p]).length, 3, `${p} must select all`);
 	}
 });

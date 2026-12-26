@@ -3,7 +3,7 @@ marp: true
 size: story
 palette: indaco
 pagination: true
-header: "Lattice · roadmap portrait"
+header: "Feybon · roadmap portrait"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

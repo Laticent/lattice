@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * What the app said, in an e2e test. Toasts are OFF in every spec: the config's storage pin (e2e/storage-pin.ts) sets
- * `lattice-notices: record`, and lib/notify.ts then appends each notice to `window.__latticeNotices` instead of drawing
+ * `feybon-notices: record`, and lib/notify.ts then appends each notice to `window.__feybonNotices` instead of drawing
  * a pill (its "Record mode" header). Nothing floats over the next control, so no spec dismisses, waits out or steps
  * around a toast. Read the log here; press a notice's action ("Undo") through `pressNotice`.
  *
@@ -27,7 +27,7 @@ const matches = (text: Text, m: string) => (typeof text === 'string' ? m.include
 
 /** Every notice this page raised, oldest first. Throws when the page has no log (toasts render, or notify never loaded). */
 export async function notices(page: Page): Promise<Notice[]> {
-	const log = await page.evaluate(() => (window as unknown as { __latticeNotices?: unknown }).__latticeNotices ?? null);
+	const log = await page.evaluate(() => (window as unknown as { __feybonNotices?: unknown }).__feybonNotices ?? null);
 	if (!Array.isArray(log)) throw new Error('notices: this page has no notice log (it renders its toasts, or lib/notify.ts never loaded)');
 	return log as Notice[];
 }
@@ -44,7 +44,7 @@ export async function expectNotice(page: Page, text: Text, { timeout }: { timeou
 		.poll(
 			async () => {
 				// Right after a load the log may not exist yet: notify.ts creates it when its chunk runs.
-				const log = await page.evaluate(() => (window as unknown as { __latticeNotices?: Notice[] }).__latticeNotices ?? null);
+				const log = await page.evaluate(() => (window as unknown as { __feybonNotices?: Notice[] }).__feybonNotices ?? null);
 				if (!log) return 'no notice log on this page yet';
 				hit = log.findLast((n) => matches(text, n.message) || (n.description != null && matches(text, n.description)));
 				return hit ? true : log.map((n) => n.message);
@@ -83,9 +83,9 @@ export async function pressNotice(page: Page, text: Text, label = 'Undo', { time
 	await expectNotice(page, text, { timeout });
 	await page.evaluate(
 		({ source, flags, label }) => {
-			const w = window as unknown as { __latticeNotices: (Notice & { press?: (label: string) => void })[] };
+			const w = window as unknown as { __feybonNotices: (Notice & { press?: (label: string) => void })[] };
 			const re = new RegExp(source, flags);
-			const entry = w.__latticeNotices.findLast((n) => re.test(n.message) || (n.description != null && re.test(n.description)));
+			const entry = w.__feybonNotices.findLast((n) => re.test(n.message) || (n.description != null && re.test(n.description)));
 			if (!entry) throw new Error(`pressNotice: no notice matching ${re}`);
 			if (!entry.open) throw new Error(`pressNotice: "${entry.message}" is no longer on screen, so "${label}" cannot be pressed`);
 			if (!entry.actions.includes(label)) throw new Error(`pressNotice: "${entry.message}" has no "${label}" (it has: ${entry.actions.join(', ') || 'none'})`);
@@ -109,7 +109,7 @@ const KEPT = 'e2e-kept-notices';
  */
 export async function keepNotices(page: Page): Promise<void> {
 	await page.addInitScript((key) => {
-		// lib/notify.ts appends to an existing `__latticeNotices` array, so this one sees every raise.
+		// lib/notify.ts appends to an existing `__feybonNotices` array, so this one sees every raise.
 		const log: { message: string; description?: string }[] = [];
 		log.push = (...items) => {
 			try {
@@ -121,7 +121,7 @@ export async function keepNotices(page: Page): Promise<void> {
 			}
 			return Array.prototype.push.apply(log, items);
 		};
-		(window as unknown as { __latticeNotices: unknown[] }).__latticeNotices = log;
+		(window as unknown as { __feybonNotices: unknown[] }).__feybonNotices = log;
 	}, KEPT);
 }
 

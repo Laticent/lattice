@@ -160,7 +160,7 @@ entirely" anyway, off the screenshot. The measurement was there and was overrule
 **Second pass (also wrong, differently).** Reverting the gate left the control on all 61 and
 treated that as the answer. It was not. Refuting the premise settled a RENDERING question,
 and the report had asked an EDITORIAL one. A table on a title slide renders beautifully and
-is still the wrong slide — Lattice's whole proposition is that the engine holds the design
+is still the wrong slide — Feybon's whole proposition is that the engine holds the design
 line, so "it renders" was never the bar.
 
 **Third pass (too narrow).** The door was withheld on layouts whose anatomy is a single
@@ -346,7 +346,7 @@ disguises, and the fix that looked right the first two times was not.
 3. **A wait that waits for the wrong thing.** Polling for a NON-EMPTY clipboard is satisfied
    by the previous test's contents. Polling for a marker read from `innerText` compares the
    RENDERED text against the SOURCE: Compose upper-cases the eyebrow in CSS, so the clipboard
-   held `Why Lattice` while the marker said `WHY LATTICE`, and a correct copy timed out.
+   held `Why Feybon` while the marker said `WHY FEYBON`, and a correct copy timed out.
 
 Settled by clearing the clipboard to a sentinel before each copy, so "not the sentinel"
 means "this copy" unconditionally. 44 consecutive passes under the back-to-back repeat that

@@ -1,5 +1,5 @@
 /**
- * `sample:<name>` — the one way a deck names Lattice's sample art (lib/samples/).
+ * `sample:<name>` — the one way a deck names Feybon's sample art (lib/samples/).
  *
  * Three things are pinned here:
  *   1. The grammar and the resolver (lib/core/remote-ref.js `sampleName`,

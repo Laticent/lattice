@@ -16,7 +16,7 @@ shared `_chart-family/` kernel. Behavioral claims were verified against the
 **Method:** seven parallel auditors (one per bucket-group), each required to
 cite file:line evidence on *both* sides of every finding — the manifest claim
 **and** the CSS/transform reality — plus a deterministic phantom-variant scan
-of `dist/lattice.css`. Raw per-bucket reports were compiled in
+of `dist/feybon.css`. Raw per-bucket reports were compiled in
 `.scratch/manifest-audit/`.
 
 ## What "backs" a claim (why naive checks over-report)

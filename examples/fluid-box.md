@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · fluid-box viewer"
+header: "Feybon · fluid-box viewer"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -75,7 +75,7 @@ header: "Lattice · fluid-box viewer"
 ## One flag, one toggle.
 
 - Export a fluid viewer
-  - `lattice deck.md out.pdf --fluid` writes `out.html` as the viewer; the PDF is unchanged.
+  - `feybon deck.md out.pdf --fluid` writes `out.html` as the viewer; the PDF is unchanged.
 - It is opt-in, off by default
   - The viewer opens fluid on a phone and as the authored deck on a laptop; a pill toggles between them.
 - Reflow is wired; density is next

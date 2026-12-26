@@ -4,7 +4,7 @@
 // the same string set in a probe span using ONLY the webfont family (after explicitly loading it) and ONLY the fallback family.
 import { createRequire } from 'node:module';
 
-const require = createRequire('/workspace/lattice/docs/package.json');
+const require = createRequire('/workspace/feybon/docs/package.json');
 const pw = require('playwright');
 const O = 'http://localhost:4321';
 const targets = [['/overview/', '.sl-markdown-content p', 'h1'], ['/guides/authoring/', '.sl-markdown-content p', 'h1'], ['/components/comparison/verdict-grid/', '.cpage p', 'h1'], ['/libraries/suono/learn/', '.cat-prose p', 'h1'], ['/libraries/', '.cat-lede, .cat-hero p, main p', 'h1'], ['/features/', 'main h1 + p, main p', 'h1']];

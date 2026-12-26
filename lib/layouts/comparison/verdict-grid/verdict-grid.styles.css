@@ -65,7 +65,7 @@ section.verdict-grid > .cell-stage > ul > li > ul { display:flex; flex-wrap:wrap
 section.verdict-grid > .cell-stage > ul > li > ul > li:not(:last-child) { display:inline-flex; align-items:center; font-size:var(--fs-body); font-weight:400; color:var(--text-body); line-height:1; white-space:nowrap; }
 /* `[/]` does not apply: the label is struck and muted, as the badge was. Placement and text
  * only, through the pill's own ink hook; the pill's edge, fill and padding stay its own. */
-section.verdict-grid .lat-pill:has(> .lat-pill-lead > .lat-state.skip) { --lat-pill-ink:var(--text-muted); text-decoration:line-through; text-decoration-color:color-mix(in srgb, var(--muted-mark) 60%, transparent); }
+section.verdict-grid .fey-pill:has(> .fey-pill-lead > .fey-state.skip) { --fey-pill-ink:var(--text-muted); text-decoration:line-through; text-decoration-color:color-mix(in srgb, var(--muted-mark) 60%, transparent); }
 /* Body text (last nested li) — reset inherited card-title styles */
 section.verdict-grid > .cell-stage > ul > li > ul > li:last-child { width:100%; font-size:var(--fs-body); font-weight:400; color:var(--text-body); line-height:var(--lh-snug); background:none; border:none; border-radius:0; padding:0; display:block; }
 section.verdict-grid > .cell-stage > ul > li:last-child > ul > li:last-child { padding-inline-end:3.125cqi; }
@@ -123,11 +123,11 @@ section.verdict-grid > .cell-stage {
 /* ── Width reflow (lib/base/base.card-reflow.css). The family rule above answers the deck's
  * aspect; this answers the box's width. Below 24em of the content area a card would be under
  * about 11.5em, so the grid goes to one column, the same form a tall deck gets. */
-@container lat-cards (width < 24em) {
-  section.verdict-grid.verdict-grid > .cell-stage > ul:not(.lat-reflow-held) {
-    flex-direction: column; flex-wrap: nowrap; justify-content: var(--align-v); --lat-narrow: 1;
+@container fey-cards (width < 24em) {
+  section.verdict-grid.verdict-grid > .cell-stage > ul:not(.fey-reflow-held) {
+    flex-direction: column; flex-wrap: nowrap; justify-content: var(--align-v); --fey-narrow: 1;
   }
-  section.verdict-grid.verdict-grid > .cell-stage > ul:not(.lat-reflow-held) > li {
+  section.verdict-grid.verdict-grid > .cell-stage > ul:not(.fey-reflow-held) > li {
     width: auto; flex: var(--align-grow) 0 var(--align-basis); min-height: min-content; justify-content: safe center;
   }
 }

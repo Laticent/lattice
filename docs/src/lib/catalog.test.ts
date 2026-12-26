@@ -54,7 +54,7 @@ describe('catalog content', () => {
 				expect(Array.isArray(data.reference) && data.reference.length).toBeTruthy();
 			});
 
-			it('teaches in the fixed order: problem, idea, how, where else, Lattice, limits', () => {
+			it('teaches in the fixed order: problem, idea, how, where else, Feybon, limits', () => {
 				// Headings outside code only: a sample slide in a fence has its own `##` lines.
 				const prose = body.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\s*$/gm, '');
 				const h2 = [...prose.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
@@ -79,9 +79,9 @@ describe('catalog content', () => {
 					expect(demo).toContain(`<DemoBar slug="${f.slug}" />`);
 				});
 
-				it('names its hub group and where Lattice uses it', () => {
+				it('names its hub group and where Feybon uses it', () => {
 					expect(typeof data.group).toBe('string');
-					expect(typeof data.inLattice).toBe('string');
+					expect(typeof data.inFeybon).toBe('string');
 				});
 			}
 		});

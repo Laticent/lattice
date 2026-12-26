@@ -19,13 +19,13 @@ const { JSDOM } = require('jsdom');
 const MarkdownIt = require('markdown-it');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const { LIST_ROW_OWNERS, ownsListRows } = require(path.join(ROOT, 'lib/core/resolve-inline-code.js'));
 const core = require(path.join(ROOT, 'lib/authoring/lint-core.js'));
 const { bootRuntime } = require('../../helpers/runtime-boot');
 
 const deck = (cls, body) => ['---', 'palette: indaco', '---', '', `<!-- @meta{class=${cls}} -->`, '', body].join('\n');
-const render = (md) => new JSDOM(latticeEngine.createEngine().render(md).html).window.document;
+const render = (md) => new JSDOM(feybonEngine.createEngine().render(md).html).window.document;
 
 test('the owners come from the manifests: the two graph charts and hub-spoke, and only layouts that declare it', () => {
   // hub-spoke joined for its icon record (`{icon=…}`, the inline-icons note § 14).
@@ -52,7 +52,7 @@ test('engine: a state-chart row keeps its style record', () => {
   const doc = render(deck('state-chart', '## Machine.\n\n- A `start`\n  - -> B\n- B `{done, c2}`'));
   const names = [...doc.querySelectorAll('.state-node')].map((n) => n.getAttribute('data-label'));
   assert.deepEqual(names, ['A', 'B'], 'the record styled B instead of joining its name');
-  assert.equal(doc.querySelectorAll('.lat-pill').length, 0);
+  assert.equal(doc.querySelectorAll('.fey-pill').length, 0);
 });
 
 test('engine: a flowchart row keeps its style record; a pill elsewhere on the slide still draws', () => {
@@ -63,14 +63,14 @@ test('engine: a flowchart row keeps its style record; a pill elsewhere on the sl
   assert.equal(triage.getAttribute('data-shape'), 'diamond', 'the record styled the shape');
   assert.ok(![...doc.querySelectorAll('[data-shape]')].some((n) => /diamond/i.test(n.textContent)),
     'no shape is named after the style word');
-  assert.equal(doc.querySelectorAll('.lat-pill').length, 1, 'the eyebrow pill, not on a row, still draws');
+  assert.equal(doc.querySelectorAll('.fey-pill').length, 1, 'the eyebrow pill, not on a row, still draws');
   // Control: the same row on a slide whose layout does not own its rows becomes a pill.
   const ctl = render(deck('list', '## List.\n\n- Triage `{diamond, c2}`'));
-  assert.equal(ctl.querySelectorAll('li .lat-pill').length, 1);
+  assert.equal(ctl.querySelectorAll('li .fey-pill').length, 1);
 });
 
 test('runtime: the DOM mirror leaves an owned row\'s span as code', async () => {
-  const bundle = path.join(ROOT, 'dist', 'lattice-runtime.js');
+  const bundle = path.join(ROOT, 'dist', 'feybon-runtime.js');
   const md = new MarkdownIt();
   const markup = (cls) => `<section class="${cls}">${md.render('- Triage `{diamond, c2}`\n- Intake `\\{LIVE}`\n\nText `{BETA, c2}`.')}</section>`;
   const boot = async (cls) => {
@@ -82,15 +82,15 @@ test('runtime: the DOM mirror leaves an owned row\'s span as code', async () => 
     return dom.window.document;
   };
   const owned = await boot('flowchart');
-  assert.equal(owned.querySelectorAll('li .lat-pill').length, 0, 'the row span stays for the chart');
-  assert.equal(owned.querySelectorAll('p .lat-pill').length, 1, 'a prose span still draws');
+  assert.equal(owned.querySelectorAll('li .fey-pill').length, 0, 'the row span stays for the chart');
+  assert.equal(owned.querySelectorAll('p .fey-pill').length, 1, 'a prose span still draws');
   // An escape is still an escape on an owned row: the backslash comes off and the span is
   // stamped, before the ownership gate (the engine path does the same).
   const esc = [...owned.querySelectorAll('li code')].find((c) => c.textContent.includes('LIVE'));
   assert.equal(esc.textContent, '{LIVE}');
-  assert.ok(esc.hasAttribute('data-lat-escaped'), 'stamped, so the chart reads it as name text');
+  assert.ok(esc.hasAttribute('data-fey-escaped'), 'stamped, so the chart reads it as name text');
   const ctl = await boot('content');
-  assert.equal(ctl.querySelectorAll('li .lat-pill').length, 1, 'control: an unowned row draws the pill');
+  assert.equal(ctl.querySelectorAll('li .fey-pill').length, 1, 'control: an unowned row draws the pill');
 });
 
 test('lint: no pill warning on a span the flowchart owns', () => {
@@ -137,7 +137,7 @@ test('hub-spoke owns only the rows it reads; its detail sublist renders pills as
   assert.equal(ownedRowDepth(['list']), 0);
   const engine = require(path.join(ROOT, 'lib/engine'));
   const deck = (cls) => `---\npalette: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n## T\n\n- Hub \`{icon=server}\`\n  - A \`{LIVE, tag}\`\n    - detail \`{LIVE, tag}\`\n  - B\n`;
-  const pills = (cls) => (engine.render(deck(cls)).html.match(/class="lat-pill"/g) || []).length;
+  const pills = (cls) => (engine.render(deck(cls)).html.match(/class="fey-pill"/g) || []).length;
   assert.equal(pills('hub-spoke'), 1, 'only the detail row makes a pill');
   assert.equal(pills('hub-spoke tiered'), 0, 'under tiered the third level is a leaf row, owned');
 });

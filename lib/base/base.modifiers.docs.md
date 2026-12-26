@@ -2,7 +2,7 @@
 
 # Base modifiers and registers — the reference
 
-Every class word a slide accepts without a layout declaring it, by group, and every front-matter register with the groups it stamps. `lattice lint` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.
+Every class word a slide accepts without a layout declaring it, by group, and every front-matter register with the groups it stamps. `feybon lint` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.
 
 ## Which kind of word is it
 
@@ -14,7 +14,7 @@ Every class word a slide accepts without a layout declaring it, by group, and ev
 | switch | A modifier spelled `no-X` or `with-X`, X a name in lib/core/switches.mjs (`no-footer`, `with-period`). |
 | register | A front-matter key (`spectrum:`, `card-tag:`); it stamps the words of the groups it names below on every slide. |
 | universal content | Markdown the engine detects (the eyebrow, the coda, the below-note, pills, marks) and `_directive:` comments; never a class word. |
-| engine class | Stamped by the engine (`lat-*`, `cat-N`, `progress-N`, `color-*`); an author never types it, and lint flags one that is typed. |
+| engine class | Stamped by the engine (`fey-*`, `cat-N`, `progress-N`, `color-*`); an author never types it, and lint flags one that is typed. |
 
 ## Modifier groups
 

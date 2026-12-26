@@ -1,4 +1,4 @@
-// Scenario: the Lattice docs site (Studio · landing · Playground) — the first consumer of the
+// Scenario: the Feybon docs site (Studio · landing · Playground) — the first consumer of the
 // reusable perf-torture engine (tools/perf-torture/engine.mjs). A scenario is pure app-knowledge:
 // WHERE to drive (surfaces), WHAT a "user does X once" is (cycles), WHICH app-specific counters to
 // observe (probes), and WHAT a leaked object looks like (retainerTarget). The engine owns the
@@ -217,7 +217,7 @@ const CYCLES = {
 const PREP = {
 	async readaloud(page, opts) {
 		const key = process.env.TORTURE_TTS_KEY;
-		if (opts.tts && key) { await page.evaluate((k) => { try { localStorage.setItem('lattice-db-or-key', k); } catch {} }, key); console.error('    readaloud: VOICED (operator key via TORTURE_TTS_KEY — spends budget)'); }
+		if (opts.tts && key) { await page.evaluate((k) => { try { localStorage.setItem('feybon-db-or-key', k); } catch {} }, key); console.error('    readaloud: VOICED (operator key via TORTURE_TTS_KEY — spends budget)'); }
 		else console.error('    readaloud: captions-only (muted; no synth, no spend)');
 		await clickSel(page, 'button[aria-label="Present"]'); await wait(page, 900);
 		if (opts.tts && key) { await page.click('button[aria-label^="Voice off"]').catch(() => {}); await wait(page, 300); }
@@ -265,7 +265,7 @@ export default {
 			// `listeners` metric carried ~1 phantom add PER INTERACTING CYCLE that no real user hits, which is
 			// exactly what fooled #1139 into "confirming" a compose leak. The torture engine reads all metrics
 			// over CDP, never through the overlay, so `?perf` bought nothing but contamination. The overlay is
-			// gated on the `lattice-perf-overlay` pref (default off), so a bare `/studio` never loads
+			// gated on the `feybon-perf-overlay` pref (default off), so a bare `/studio` never loads
 			// web-vitals. Selector determinism comes from the CRAFT-posture `setup` below, not from `?perf`.
 			// Confirm the honest surface with: `npm run torture -- --scenario studio --cycle idle,compose --listeners`.
 			url: '/studio', ready: STUDIO_READY, settle: 1500,
@@ -288,8 +288,8 @@ export default {
 				await page.evaluate((model) => {
 					// Built at run time, not written as one literal: main's key-shape check (tools/check-ownership.js
 					// checkKeyShapedLiterals) flags the shape whether or not a key is real. A stand-in; the speech is stubbed.
-					localStorage.setItem('lattice-db-or-key', ['sk', 'or', 'v1', 'torture-stand-in-0000'].join('-'));
-					localStorage.setItem('lattice-studio-voice-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'openrouter', model, voice: 'Kore' }));
+					localStorage.setItem('feybon-db-or-key', ['sk', 'or', 'v1', 'torture-stand-in-0000'].join('-'));
+					localStorage.setItem('feybon-studio-voice-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'openrouter', model, voice: 'Kore' }));
 				}, NARRATION_MODEL);
 				await page.reload({ waitUntil: 'networkidle0', timeout: 90000 });
 				await settle(page, STUDIO_READY, 30000);
@@ -306,7 +306,7 @@ export default {
 	probes: (page) => page.evaluate(() => {
 		const q = (s) => { try { return document.querySelectorAll(s).length; } catch { return -1; } };
 		let themeCount = -1;
-		try { const PG = window.LatticePlayground || window.PG; if (PG?.themes) themeCount = (PG.themes.size ?? PG.themes.length ?? Object.keys(PG.themes).length); } catch {}
+		try { const PG = window.FeybonPlayground || window.PG; if (PG?.themes) themeCount = (PG.themes.size ?? PG.themes.length ?? Object.keys(PG.themes).length); } catch {}
 		// Decoded narration the page still holds, in MB of Float32 samples; -1 off the narration cycle.
 		const t = window.__narrationTally;
 		let liveDecodedMB = -1;
@@ -321,5 +321,5 @@ export default {
 	probeFloors: { liveIframes: 0.1, cmEditors: 0.1, themeCount: 0.4, liveDecodedMB: 0.1 },
 	// What a leaked object looks like for the `--retainers` walk: the big (~560KB) retained theme-CSS
 	// / engine-scaffold strings. (Detached-realm targeting via `--realm` is generic, in the engine.)
-	retainerTarget: (name, self) => self >= 200000 && /lattice-min\.css|lattice-engine scaffold|<article class="lattice">/.test(name),
+	retainerTarget: (name, self) => self >= 200000 && /feybon-min\.css|feybon-engine scaffold|<article class="feybon">/.test(name),
 };

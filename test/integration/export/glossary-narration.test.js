@@ -4,7 +4,7 @@
  * The render appends a glossary slide the source does not contain. The Studio (Present, the
  * narration bake, the "Captions (.vtt)" download) drops that section through
  * `withoutAutoGlossary` and never narrates it, because Present never shows it; the CLI's
- * `resolveReadAlong` has to leave the same page silent, or `lattice video deck.md` reads four
+ * `resolveReadAlong` has to leave the same page silent, or `feybon video deck.md` reads four
  * definitions the Studio export of the same deck never says. And the closing line has to be
  * checked against the last AUTHORED slide, as the Studio checks it: compared against the silent
  * glossary page, a deck whose last slide already thanks the room would thank it twice on the CLI
@@ -39,17 +39,17 @@ We welcome your questions now.
 `;
 
 test('the glossary page is silent and the closing is not said twice', { timeout: 900000 }, () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-gloss-narr-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-gloss-narr-'));
   try {
     const src = path.join(dir, 'deck.md');
     fs.writeFileSync(src, DECK);
     const out = path.join(dir, 'deck.html');
-    const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), src, out, '--captions', '-q'], {
+    const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), src, out, '--captions', '-q'], {
       cwd: ROOT, encoding: 'utf8', timeout: 900000,
     });
     assert.equal(res.status, 0, `render failed:\n${res.stderr}`);
     const html = fs.readFileSync(out, 'utf8');
-    assert.equal((html.match(/<section\b[^>]*data-lattice-slide/g) || []).length, 3, 'the glossary slide was rendered');
+    assert.equal((html.match(/<section\b[^>]*data-feybon-slide/g) || []).length, 3, 'the glossary slide was rendered');
     const parts = fs.readdirSync(dir).filter((f) => /^deck\.\d+\.vtt$/.test(f)).sort();
     assert.deepEqual(parts, ['deck.01.vtt', 'deck.02.vtt'], 'the two authored slides are captioned, the glossary is not');
     const vtt = fs.readFileSync(path.join(dir, 'deck.vtt'), 'utf8').replace(/<\d{2}:\d{2}:\d{2}\.\d{3}>/g, ''); // WebVTT word timestamps

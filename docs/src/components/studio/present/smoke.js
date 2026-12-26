@@ -21,7 +21,7 @@
 //
 // Hooks, never class names: `[data-immersive]` on Present's dialog, `[data-present-chrome="top"]`, and
 // `[data-smoke="pill"]` / `[data-smoke="flat"]` on the dock's row and its two groups. On the Stage the same
-// material dresses `#latt-chrome .latt-rail` and the caption plate.
+// material dresses `#fey-chrome .fey-rail` and the caption plate.
 
 const EASE = 'var(--ease-out)';
 
@@ -42,7 +42,7 @@ const TOKENS = `
 --smk-shadow: 0 10px 30px -10px color-mix(in srgb, var(--bg-inverse) 60%, transparent), 0 2px 8px -2px color-mix(in srgb, var(--bg-inverse) 35%, transparent);
 `;
 
-const SURFACES = '[data-immersive], #latt-chrome, .latt-cc-over';
+const SURFACES = '[data-immersive], #fey-chrome, .fey-cc-over';
 const TOP = '[data-immersive] [data-present-chrome="top"]';
 const PILL = '[data-immersive] [data-smoke="pill"]';
 const CHROME = `:is(${TOP}, [data-immersive] [data-present-chrome="dock"])`;
@@ -59,7 +59,7 @@ ${SURFACES}{${TOKENS}}
   html[data-mode] :is(${TOP}, [data-immersive] [data-present-chrome="dock"]){--accent: var(--smk-acc-up); --on-accent: var(--bg-inverse);}
 }
 /* The material. */
-${TOP}, ${PILL}, [data-immersive] [data-present-chrome="dock"] .latt-rail, #latt-chrome .latt-rail{
+${TOP}, ${PILL}, [data-immersive] [data-present-chrome="dock"] .fey-rail, #fey-chrome .fey-rail{
   background: var(--smk-bg); -webkit-backdrop-filter: var(--smk-blur); backdrop-filter: var(--smk-blur);
   box-shadow: inset 0 0 0 1px var(--smk-edge), inset 0 1px 0 0 var(--smk-catch), var(--smk-shadow);
   color: var(--smk-ink); border-radius: 999px;
@@ -87,38 +87,38 @@ ${PILL}{width: max-content; max-width: 100%; padding: 4px; gap: 2px; letter-spac
    a hairline track ON the screen's bottom edge, the way a video player draws its progress, so the bottom inset holds
    only the dock, exactly as the top inset holds only the top pill. The Stage draws its rail the same way. */
 ${TOP}, ${PILL}{min-height: calc(var(--smk-ctl) + 8px); align-items: center;}
-[data-immersive] [data-present-chrome="dock"] .latt-rail{left: calc(50% - 50vw); right: calc(50% - 50vw);}
-#latt-chrome .latt-rail{left: 0; right: 0;}
-[data-immersive] [data-present-chrome="dock"] .latt-rail, #latt-chrome .latt-rail{position: absolute; bottom: 0; width: auto; margin: 0; padding: 0; gap: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;}
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-title{display: none;}
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-track, :is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-segs{gap: 2px;}
+[data-immersive] [data-present-chrome="dock"] .fey-rail{left: calc(50% - 50vw); right: calc(50% - 50vw);}
+#fey-chrome .fey-rail{left: 0; right: 0;}
+[data-immersive] [data-present-chrome="dock"] .fey-rail, #fey-chrome .fey-rail{position: absolute; bottom: 0; width: auto; margin: 0; padding: 0; gap: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;}
+:is([data-immersive] [data-present-chrome="dock"], #fey-chrome) .fey-rail-title{display: none;}
+:is([data-immersive] [data-present-chrome="dock"], #fey-chrome) .fey-rail-track, :is([data-immersive] [data-present-chrome="dock"], #fey-chrome) .fey-rail-segs{gap: 2px;}
 /* Every control on smoke: a ghost at rest, the accent on a solid chip when on. */
 /* ONE CONTROL SIZE: every control 32px tall, 16px icons, 13px labels; an icon-only control is a 32px square. */
-${CHROME} button:not(.latt-rail-seg){min-height: var(--smk-ctl); min-width: var(--smk-ctl); padding-block: 0; padding-inline: 10px; font-size: 13px; line-height: 1; align-items: center; justify-content: center; text-align: center; gap: 6px;}
-${CHROME} button:not(.latt-rail-seg):has(> svg:only-child){padding-inline: 0; width: var(--smk-ctl); height: var(--smk-ctl);}
-${CHROME} button:not(.latt-rail-seg) > svg:not([data-voice-ring]){width: 16px; height: 16px;}
+${CHROME} button:not(.fey-rail-seg){min-height: var(--smk-ctl); min-width: var(--smk-ctl); padding-block: 0; padding-inline: 10px; font-size: 13px; line-height: 1; align-items: center; justify-content: center; text-align: center; gap: 6px;}
+${CHROME} button:not(.fey-rail-seg):has(> svg:only-child){padding-inline: 0; width: var(--smk-ctl); height: var(--smk-ctl);}
+${CHROME} button:not(.fey-rail-seg) > svg:not([data-voice-ring]){width: 16px; height: 16px;}
 ${CHROME} button{border-color: transparent; background-color: transparent; color: var(--smk-ink-2); box-shadow: none; transition: transform 120ms ${EASE}, background-color 150ms ${EASE}, color 150ms ${EASE};}
-${CHROME} button:active:not(:disabled):not(.latt-rail-seg){transform: scale(.97);}
+${CHROME} button:active:not(:disabled):not(.fey-rail-seg){transform: scale(.97);}
 ${CHROME} :is(button[aria-pressed="true"], button.bg-primary){background-color: var(--smk-acc); color: var(--smk-on);}
 ${CHROME} button.bg-primary{box-shadow: 0 0 0 1px color-mix(in srgb, var(--smk-ink) 18%, transparent);}
 ${TOP} > [data-smoke="lens"] :is(button, span){border-color: transparent; background-color: transparent; color: var(--smk-ink);}
 ${CHROME} button:focus-visible{outline: 2px solid var(--smk-ink); outline-offset: 2px;}
 ${CHROME} button:disabled{opacity: .38;}
-@media (hover: hover) and (pointer: fine){${CHROME} button:not(:disabled):not([aria-pressed="true"]):not(.bg-primary):not(.latt-rail-seg):hover{background-color: var(--smk-hover); color: var(--smk-ink);}}
-/* The rail's segments are buttons too, but they are a 4px track with their own hit area (.latt-rail-hit): the 44px
+@media (hover: hover) and (pointer: fine){${CHROME} button:not(:disabled):not([aria-pressed="true"]):not(.bg-primary):not(.fey-rail-seg):hover{background-color: var(--smk-hover); color: var(--smk-ink);}}
+/* The rail's segments are buttons too, but they are a 4px track with their own hit area (.fey-rail-hit): the 44px
    rule must not reach them, or the rail swells into a tall empty capsule (measured on a phone). Same reach plus a class. */
 @media (pointer: coarse){${SURFACES}{--smk-ctl: 44px;}}
 /* The rail on smoke, in Present and on the Stage. */
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-title{color: var(--smk-ink-2); letter-spacing: .18em;}
+:is([data-immersive] [data-present-chrome="dock"], #fey-chrome) .fey-rail-title{color: var(--smk-ink-2); letter-spacing: .18em;}
 /* The track carries the pills' rim: a 3px bar of --smk-bg alone was dark on dark over a dark slide, and the rail
    vanished on the Stage (round-5 screenshots of #3849, the welcome deck's title slide). */
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-fill[data-tier="track"]{background: var(--smk-bg) !important; box-shadow: inset 0 0 0 1px var(--smk-edge);}
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) .latt-rail-seg[aria-current="step"] .latt-rail-fill[data-tier="track"]{background: color-mix(in srgb, var(--smk-tint) 92%, var(--smk-ink)) !important;}
-:is([data-immersive] [data-present-chrome="dock"], #latt-chrome) :is(.latt-rail-fill, .latt-rail-run, .latt-rail-head, .latt-rail-seg){height: 3px; border-radius: 0;}
+:is([data-immersive] [data-present-chrome="dock"], #fey-chrome) .fey-rail-fill[data-tier="track"]{background: var(--smk-bg) !important; box-shadow: inset 0 0 0 1px var(--smk-edge);}
+:is([data-immersive] [data-present-chrome="dock"], #fey-chrome) .fey-rail-seg[aria-current="step"] .fey-rail-fill[data-tier="track"]{background: color-mix(in srgb, var(--smk-tint) 92%, var(--smk-ink)) !important;}
+:is([data-immersive] [data-present-chrome="dock"], #fey-chrome) :is(.fey-rail-fill, .fey-rail-run, .fey-rail-head, .fey-rail-seg){height: 3px; border-radius: 0;}
 /* The caption plate: the same smoke, the same edge. The band lets the plate's shadow out. */
-.latt-cc-over .latt-cc-band, .latt-cc-over .latt-cc{overflow: visible;}
-.latt-cc-over .latt-cc-line[data-state="now"]{color: var(--smk-ink); background: var(--smk-bg); box-shadow: inset 0 0 0 1px var(--smk-edge), var(--smk-shadow); border-radius: 1.1em; padding: .18em .6em; font-weight: 600; letter-spacing: .005em;}
-.latt-cc-over .latt-cc-line[data-state="now"] .latt-cc-w[data-spoken]{color: var(--smk-ink);}
+.fey-cc-over .fey-cc-band, .fey-cc-over .fey-cc{overflow: visible;}
+.fey-cc-over .fey-cc-line[data-state="now"]{color: var(--smk-ink); background: var(--smk-bg); box-shadow: inset 0 0 0 1px var(--smk-edge), var(--smk-shadow); border-radius: 1.1em; padding: .18em .6em; font-weight: 600; letter-spacing: .005em;}
+.fey-cc-over .fey-cc-line[data-state="now"] .fey-cc-w[data-spoken]{color: var(--smk-ink);}
 /* The voice's load ring (PresentOverlay VoiceLoadRing) inside a pill: 3px clear of the button, so it stays inside the
    pill's own 4px, and its track is the pill's catch-light. */
 [data-immersive] [data-voice-ring]{inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px);}

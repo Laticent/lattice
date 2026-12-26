@@ -1,0 +1,20 @@
+{
+  "title": "A title is clamped to one line of at most 120 characters",
+  "spec": "FEYBON-FILE-1.0",
+  "section": "5",
+  "entries": {
+    "deck.md": "---\npalette: indaco\n---\n\n# Q3 board review\n\n---\n\n## Revenue\n\nUp 12%.\n",
+    "manifest.json": {
+      "format": "feybon",
+      "version": 1,
+      "title": "Line one\n\nline two xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "engine": "feybon",
+      "generatedAt": 0,
+      "comments": []
+    }
+  },
+  "expect": {
+    "ok": true,
+    "title": "Line one line two xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  }
+}

@@ -38,7 +38,7 @@ describe('read-along-core bundle exposes the shared narration kernel', () => {
 	});
 
 	it('narrateRadar speaks the auto-fit scale', () => {
-		const md = ['<!-- @meta{layout=radar} -->', '', '## X.', '', '- Lattice', '  - Performance `9`'].join('\n');
+		const md = ['<!-- @meta{layout=radar} -->', '', '## X.', '', '- Feybon', '  - Performance `9`'].join('\n');
 		expect(narrateRadar(md)).toContain('scale of zero to ten');
 	});
 

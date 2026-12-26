@@ -25,8 +25,8 @@ import { ASSET_STORE, openDB, reqAsPromise } from './library/asset-db.js';
 import { KINDS, type MediaRow } from './media-store';
 import { mediaDirection, mediaPath, studioVault, withMediaLock } from './media-vault';
 
-/** Where the move's one backup lives. Under `.lattice/`, Lattice's own records (design §6.1). */
-export const BACKUP_PATH = '.lattice/backups/before-vault.zip';
+/** Where the move's one backup lives. Under `.feybon/`, Feybon's own records (design §6.1). */
+export const BACKUP_PATH = '.feybon/backups/before-vault.zip';
 
 /** The most photo and video bytes the move takes on. Past it the backup would hold the library in memory several
  *  times over (one copy per photo, the zip, its bytes) and could not be restored whole anyway
@@ -39,10 +39,10 @@ export const MAX_DEAD_ATTEMPTS = 3;
 
 /** A localStorage count of attempts started and never finished, cleared when one ends. Never read as the move's
  *  state: rows are that. */
-const ATTEMPT_KEY = 'lattice-media-move-attempt';
+const ATTEMPT_KEY = 'feybon-media-move-attempt';
 /** Set once this device has written the move's backup, so deleting the backup never makes a later run (a photo
  *  that keeps failing to move, say) pack the whole workspace again on every start. */
-export const BACKED_UP_KEY = 'lattice-media-move-backed-up';
+export const BACKED_UP_KEY = 'feybon-media-move-backed-up';
 const ls = {
 	get: (k: string) => {
 		try {
@@ -64,7 +64,7 @@ const deadAttempts = () => Number(ls.get(ATTEMPT_KEY)) || 0;
 /** Set once this device's count has been cleared for the closed-page rule (vault slice 3). Before it, a reload during
  *  the move counted as a death, so three short visits could end the move for good; such a device gets one fresh set
  *  of attempts, once. A move that really crashes still stops after `MAX_DEAD_ATTEMPTS` more. */
-export const ATTEMPT_RESET_KEY = 'lattice-media-move-attempt-reset';
+export const ATTEMPT_RESET_KEY = 'feybon-media-move-attempt-reset';
 const attemptDied = () => {
 	if (ls.get(ATTEMPT_RESET_KEY) !== '1') {
 		// The mark first, read back: a near-full localStorage that refuses it must not clear the count on every start,
@@ -167,7 +167,7 @@ export function moveMediaIntoVault(deps: MoveDeps = {}): Promise<MoveReport> {
 			const stopForgiving = forgiveAttemptOnLeave(ATTEMPT_KEY, deadAttempts());
 			markAttempt(true);
 			try {
-				const have = await vault.list('.lattice/backups').catch(() => []);
+				const have = await vault.list('.feybon/backups').catch(() => []);
 				if (!have.some((e) => e.path === BACKUP_PATH) && ls.get(BACKED_UP_KEY) !== '1') {
 					try {
 						const pack = deps.pack ?? (async (now: number) => (await import('./workspace-backup')).packWorkspace(now));
@@ -218,7 +218,7 @@ export type MoveBackReport = {
 /** How many photos the last move-back on this device left in the vault: 0 once every one is back. Written after every
  *  run, so support (and the `'rows'` release's notes) can see a device that is not done. The revert does not wait on
  *  it, because no number reaches us from a device: the revert keeps the vault reader instead (as-built note §Undo). */
-export const MOVE_BACK_LEFT_KEY = 'lattice-media-move-back-left';
+export const MOVE_BACK_LEFT_KEY = 'feybon-media-move-back-left';
 
 /** Put `bytes` back into one row that still names `path`, as a Blob or, where the engine refuses a Blob (a Safari
  *  private window), as an ArrayBuffer: the two shapes the Studio wrote before slice 2. Resolves whether it did. */
@@ -283,7 +283,7 @@ export function moveMediaOutOfVault(vaultIn?: Vault | null): Promise<MoveBackRep
 			}
 		}
 		ls.set(MOVE_BACK_LEFT_KEY, String(report.failed));
-		if (report.failed) console.warn(`Lattice: ${report.failed} photo(s) could not move back out of the storage vault yet; they still read, and the next start tries again.`);
+		if (report.failed) console.warn(`Feybon: ${report.failed} photo(s) could not move back out of the storage vault yet; they still read, and the next start tries again.`);
 		return report;
 	});
 }
@@ -297,7 +297,7 @@ export function settleMediaStorage(): Promise<MoveReport | MoveBackReport> {
 export async function preMoveBackup(vault?: Vault | null): Promise<{ bytes: number } | null> {
 	const v = vault !== undefined ? vault : await studioVault();
 	if (!v) return null;
-	const e = (await v.list('.lattice/backups').catch(() => [])).find((x) => x.path === BACKUP_PATH);
+	const e = (await v.list('.feybon/backups').catch(() => [])).find((x) => x.path === BACKUP_PATH);
 	return e ? { bytes: e.bytes } : null;
 }
 

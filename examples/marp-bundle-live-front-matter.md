@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 header: "Deck settings · one rule everywhere"
-footer: "Lattice · switches"
+footer: "Feybon · switches"
 class: no-progress no-footer
 ---
 
@@ -103,7 +103,7 @@ _The old `callout-off`, `motion-on` and `finish-none` spellings are retired; `li
 marp: true
 theme: indaco
 ---
-<script type="application/lattice-settings">
+<script type="application/feybon-settings">
 class: no-progress no-footer
 </script>
 ```

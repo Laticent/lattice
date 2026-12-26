@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · label sets"
+header: "Feybon · label sets"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

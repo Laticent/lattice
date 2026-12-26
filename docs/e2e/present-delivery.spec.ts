@@ -78,12 +78,12 @@ async function watchFoci(dialog: import('@playwright/test').Locator): Promise<()
 		new MutationObserver((records) => {
 			for (const r of records) {
 				const node = r.target as Element;
-				if (r.attributeName !== 'class' || !node.classList.contains('lat-guide-dim') || (r.oldValue ?? '').includes('lat-guide-dim')) continue;
+				if (r.attributeName !== 'class' || !node.classList.contains('fey-guide-dim') || (r.oldValue ?? '').includes('fey-guide-dim')) continue;
 				const t = Date.now();
 				const last = w.__foci[w.__foci.length - 1];
 				if (last && t - last.t < 400) continue;
 				// The moment is named by what STAYED full: the dimmed peer's sibling that is not dimmed.
-				const focused = [...(node.parentElement?.children ?? [])].find((c) => c.tagName === node.tagName && !c.classList.contains('lat-guide-dim'));
+				const focused = [...(node.parentElement?.children ?? [])].find((c) => c.tagName === node.tagName && !c.classList.contains('fey-guide-dim'));
 				w.__foci.push({ t, text: (focused?.textContent ?? '').trim().slice(0, 40) });
 			}
 		}).observe(el, { attributes: true, attributeOldValue: true, subtree: true, attributeFilter: ['class'] });
@@ -140,15 +140,15 @@ test('somber focuses the key beat: the rest recedes gently, with no cursor and n
 	// prose slide the key is the list's FIRST item, not the top-ranked figure — a deliberate change
 	// (guide storyboards, engineering/decisions/2026-09-27-guide-storyboards.md §7: "the key is what
 	// §6 names and the goldens can pin"), pinned in guide-conductor.test.ts as well.
-	await expect(slide.locator('li.lat-guide-dim')).toHaveCount(4, { timeout: 30_000 });
-	const focused = slide.locator('ul > li:not(.lat-guide-dim)');
+	await expect(slide.locator('li.fey-guide-dim')).toHaveCount(4, { timeout: 30_000 });
+	const focused = slide.locator('ul > li:not(.fey-guide-dim)');
 	await expect(focused).toHaveCount(1);
 	await expect(focused).toContainText('Hiring continued on plan');
 	// Somber recedes as deeply as restrained (owner, 2026-09-27), once and slowly; the target keeps its own opacity.
-	await expect.poll(() => slide.locator('li.lat-guide-dim').first().evaluate((e) => Number(getComputedStyle(e).opacity)), { timeout: 5_000 }).toBeCloseTo(0.7, 1);
+	await expect.poll(() => slide.locator('li.fey-guide-dim').first().evaluate((e) => Number(getComputedStyle(e).opacity)), { timeout: 5_000 }).toBeCloseTo(0.7, 1);
 	expect(await focused.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
 	// Never the deck's own focus classes.
-	await expect(slide.locator('.lat-focus, .lat-recede')).toHaveCount(0);
+	await expect(slide.locator('.fey-focus, .fey-recede')).toHaveCount(0);
 	expect(await page.locator(CURSOR).evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
 	expect(await ink()).toBe(0);
 });
@@ -156,24 +156,24 @@ test('somber focuses the key beat: the rest recedes gently, with no cursor and n
 test('the slide reads along only with the captions off: the caption already does it', async ({ page }) => {
 	const said = (dialog: import('@playwright/test').Locator) =>
 		dialog.frameLocator('[aria-label="Presented slide"] iframe.live').locator('body').evaluate(() => {
-			const h = (window as unknown as { CSS: { highlights?: Map<string, { size: number }> } }).CSS.highlights?.get('lat-said');
+			const h = (window as unknown as { CSS: { highlights?: Map<string, { size: number }> } }).CSS.highlights?.get('fey-said');
 			return h ? h.size : 0;
 		});
 	const dialog = await present(page, DENSE('restrained'));
 	// Captions on (the default): the slide never carries a second copy of the words.
-	await expect(dialog.frameLocator('[aria-label="Presented slide"] iframe.live').locator('li.lat-guide-dim').first()).toBeVisible({ timeout: 30_000 });
+	await expect(dialog.frameLocator('[aria-label="Presented slide"] iframe.live').locator('li.fey-guide-dim').first()).toBeVisible({ timeout: 30_000 });
 	// "Nothing changes" is the claim, so sample every frame, from one focused bullet until the Guide moves to the
 	// next: the whole of a bullet is read in between, which is exactly when a read-along would mark its words. The
-	// most lat-said ranges any frame carried must be zero.
+	// most fey-said ranges any frame carried must be zero.
 	const seen = await dialog.frameLocator('[aria-label="Presented slide"] iframe.live').locator('body').evaluate(
 		(body) =>
 			new Promise<number>((resolve) => {
 				const w = window as unknown as { CSS: { highlights?: Map<string, { size: number }> } };
-				const focused = () => [...body.querySelectorAll('li:not(.lat-guide-dim)')].map((li) => li.textContent).join('|');
+				const focused = () => [...body.querySelectorAll('li:not(.fey-guide-dim)')].map((li) => li.textContent).join('|');
 				const first = focused();
 				let most = 0;
 				const tick = () => {
-					most = Math.max(most, w.CSS.highlights?.get('lat-said')?.size ?? 0);
+					most = Math.max(most, w.CSS.highlights?.get('fey-said')?.size ?? 0);
 					if (focused() === first) requestAnimationFrame(tick);
 					else resolve(most);
 				};
@@ -203,10 +203,10 @@ test('while the Guide plays the chart hover is off, and pausing hands the chart 
 	const frame = dialog.frameLocator('[aria-label="Presented slide"] iframe.live');
 	const card = page.locator('[data-slot="popover-content"], .db-pp-chartpop').filter({ hasText: /\S/ });
 	// Playing: the Guide has focused a bar.
-	await expect(frame.locator('rect.bar-mark.lat-guide-dim').first()).toBeAttached({ timeout: 60_000 });
+	await expect(frame.locator('rect.bar-mark.fey-guide-dim').first()).toBeAttached({ timeout: 60_000 });
 	const hoverBar = async () => {
 		// A bar the Guide receded, so a working hover would visibly take it over.
-		const target = frame.locator('rect.bar-mark.lat-guide-dim').first();
+		const target = frame.locator('rect.bar-mark.fey-guide-dim').first();
 		const box = (await target.boundingBox()) ?? (await frame.locator('rect.bar-mark').first().boundingBox());
 		if (!box) throw new Error('no bar on screen');
 		await page.mouse.move(box.x + box.width / 2 - 30, box.y + box.height / 2 - 30);
@@ -218,7 +218,7 @@ test('while the Guide plays the chart hover is off, and pausing hands the chart 
 	expect(await frame.locator('rect.bar-mark').evaluateAll((els) => els.filter((e) => (e as HTMLElement).style.opacity !== '').length)).toBe(0);
 	// Pause: the Guide lets go of the chart…
 	await dialog.getByRole('button', { name: 'Pause' }).click();
-	await expect(frame.locator('.lat-guide-dim')).toHaveCount(0);
+	await expect(frame.locator('.fey-guide-dim')).toHaveCount(0);
 	// …and the pointer has it: hovering a bar opens its card.
 	await page.mouse.move(5, 5);
 	const bar = await frame.locator('rect.bar-mark[data-mark="2"]').boundingBox();
@@ -229,7 +229,7 @@ test('while the Guide plays the chart hover is off, and pausing hands the chart 
 	// Play again: the card goes, the hover's dimming goes, and the Guide's focus comes back.
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	await expect(card).toHaveCount(0);
-	await expect(frame.locator('rect.bar-mark.lat-guide-dim').first()).toBeAttached({ timeout: 30_000 });
+	await expect(frame.locator('rect.bar-mark.fey-guide-dim').first()).toBeAttached({ timeout: 30_000 });
 	expect(await frame.locator('rect.bar-mark').evaluateAll((els) => els.filter((e) => (e as HTMLElement).style.opacity !== '').length)).toBe(0);
 });
 
@@ -247,15 +247,15 @@ test('pausing on a later sentence of a block and playing again brings the focus 
 	].join('\n');
 	const dialog = await present(page, deck);
 	const frame = dialog.frameLocator('[aria-label="Presented slide"] iframe.live');
-	const now = page.locator('.latt-cc-line[data-state="now"]');
+	const now = page.locator('.fey-cc-line[data-state="now"]');
 	await expect(now).toContainText('It beat the forecast', { timeout: 90_000 });
-	await expect(frame.locator('li.lat-guide-dim').first()).toBeAttached();
+	await expect(frame.locator('li.fey-guide-dim').first()).toBeAttached();
 	await dialog.getByRole('button', { name: 'Pause' }).click();
-	await expect(frame.locator('.lat-guide-dim')).toHaveCount(0);
+	await expect(frame.locator('.fey-guide-dim')).toHaveCount(0);
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	// Back on the same sentence, with the ARR bullet focused again.
-	await expect(frame.locator('li.lat-guide-dim').first()).toBeAttached({ timeout: 2_000 });
-	await expect(frame.locator('li:not(.lat-guide-dim)', { hasText: 'ARR closed' })).toHaveCount(1);
+	await expect(frame.locator('li.fey-guide-dim').first()).toBeAttached({ timeout: 2_000 });
+	await expect(frame.locator('li:not(.fey-guide-dim)', { hasText: 'ARR closed' })).toHaveCount(1);
 });
 
 // THE DOCKED CAPTION CRAWL MOVES ON THE SHARED CURVE (engineering/motion.md rule 1: ease-in-out moves something already
@@ -274,7 +274,7 @@ test('the docked caption crawl slides each sentence in 300 ms on ease-in-out', a
 		const w = window as unknown as { __crawl: { ms: number; easing: string }[] };
 		w.__crawl = [];
 		const f = () => {
-			const track = document.querySelector('.latt-cc-band .latt-cc-track');
+			const track = document.querySelector('.fey-cc-band .fey-cc-track');
 			for (const a of track?.getAnimations() ?? []) {
 				const t = a as CSSTransition;
 				if (t.transitionProperty === 'transform' && !w.__crawl.length) {
@@ -286,7 +286,7 @@ test('the docked caption crawl slides each sentence in 300 ms on ease-in-out', a
 		requestAnimationFrame(f);
 	});
 	await present(page, deck);
-	await expect(page.locator('.latt-cc-line[data-state="now"]')).toContainText('It beat the forecast', { timeout: 90_000 });
+	await expect(page.locator('.fey-cc-line[data-state="now"]')).toContainText('It beat the forecast', { timeout: 90_000 });
 	const crawl = await page.evaluate(() => (window as unknown as { __crawl: { ms: number; easing: string }[] }).__crawl);
 	expect(crawl[0]).toEqual({ ms: 300, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' });
 });

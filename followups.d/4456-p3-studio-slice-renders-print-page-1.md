@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/4456
 # The Studio preview and Present print the wrong page number on a paginated portrait deck
 
 why now   — `examples/lente-pages.md` (portrait, `pagination: true`), walked in the Studio at 1440 px on 2026-12-21: the
-            PDF numbers the pages 2 to 7, but the preview and Present print `data-lattice-pagination` 1 on "Three
+            PDF numbers the pages 2 to 7, but the preview and Present print `data-feybon-pagination` 1 on "Three
             things", 1 and 2 on the two heading parts, 1 and 2 on the two panes, and 1 on the close. The split pill
             reads "1 · 1 of 2" on the panes slide, which the PDF numbers 5. Measured the same on `main`.
 where     — the slice route's offset (`supplyablePosition`, lib/diagnostics/slice-equivalence-core.mjs) for a deck whose

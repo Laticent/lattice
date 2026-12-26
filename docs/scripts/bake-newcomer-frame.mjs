@@ -62,7 +62,7 @@ async function main() {
 		const { createEngineBridge } = await vite.ssrLoadModule('/src/lib/playground-engine.ts');
 		const { readPlan, resolveLayout, fingerprint } = await vite.ssrLoadModule('/src/lib/playground-controller.ts');
 		const { renderDeck } = await vite.ssrLoadModule('/src/playground/deck-render.js');
-		win.LatticeDeckPreview = { renderDeck };
+		win.FeybonDeckPreview = { renderDeck };
 
 		// The newcomer's deck: the first layout's walk plan, joined the way `startWalk` joins it.
 		const component = resolveLayout(pg.catalog, null).name;

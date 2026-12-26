@@ -43,12 +43,12 @@ describe('the address comes only from the author\'s record (§4.5)', () => {
   });
 
   test('a scheme the allowlist refuses draws nothing', () => {
-    assert.doesNotMatch(html(deck('content', '`@image{"javascript:alert(1)"}`')), /data-lattice-media="image"/);
+    assert.doesNotMatch(html(deck('content', '`@image{"javascript:alert(1)"}`')), /data-feybon-media="image"/);
   });
 
   test('a record in a sentence stays code, and lint says so', () => {
     const md = deck('content', 'See `@image{photo.jpg}` here.');
-    assert.doesNotMatch(html(md), /data-lattice-media="image"/);
+    assert.doesNotMatch(html(md), /data-feybon-media="image"/);
     const f = lintText(md, buildVocab());
     assert.ok((f.findings || f).some((x) => x.rule === 'image-not-alone'));
   });
@@ -57,12 +57,12 @@ describe('the address comes only from the author\'s record (§4.5)', () => {
 describe('the slide places the picture', () => {
   test('an image slide: the layout\'s panel, exactly where `![bg](x)` put it', () => {
     const rec = html(deck('image', '`@image{photo.jpg}`'));
-    assert.match(rec, /<div class="lattice-bg lattice-bg-full" data-lattice-media="image"[^>]*style="background-image:url\('photo\.jpg'\)"><\/div><div class="image-text">/);
+    assert.match(rec, /<div class="feybon-bg feybon-bg-full" data-feybon-media="image"[^>]*style="background-image:url\('photo\.jpg'\)"><\/div><div class="image-text">/);
   });
 
   test('`mirror` puts the panel on the left; `bleed` makes it the background; a collage keeps it a tile', () => {
-    assert.match(html(deck('image mirror', '`@image{photo.jpg}`')), /lattice-bg lattice-bg-left/);
-    assert.match(html(deck('content dark bleed', '`@image{photo.jpg}`')), /lattice-bg lattice-bg-full/);
+    assert.match(html(deck('image mirror', '`@image{photo.jpg}`')), /feybon-bg feybon-bg-left/);
+    assert.match(html(deck('content dark bleed', '`@image{photo.jpg}`')), /feybon-bg feybon-bg-full/);
     const col = html(deck('collage', '- `@image{a.jpg, title="A", frame=mat}`\n- `@image{b.jpg, title="B"}`'));
     assert.match(col, /<li class="collage-tile" data-label="A"><img src="a\.jpg" alt="A"/);
     assert.doesNotMatch(col, /data-frame="mat"/, 'a collage tile ignores the frame');
@@ -86,12 +86,12 @@ describe('Marp\'s keywords to Markdown\'s picture, the record\'s shortcut (§8 d
   test('the migrated line is the slide\'s placed picture, as the record was', () => {
     for (const cls of ['image', 'image mirror', 'content dark bleed']) {
       const out = html(deck(cls, migrateBgLine('![bg](p.jpg "The lake")', cls.split(' ')).record));
-      assert.match(out, /class="lattice-bg/, cls);
+      assert.match(out, /class="feybon-bg/, cls);
     }
   });
 
   test('the class line gains the word once', () => {
-    // Written as a record (the one spelling Lattice writes, record note §15): an old class comment moves into one.
+    // Written as a record (the one spelling Feybon writes, record note §15): an old class comment moves into one.
     assert.equal(classLineWith('<!-- @meta{layout=image} -->', 'mirror'), '<!-- @meta{layout=image, class=mirror} -->');
     assert.equal(classLineWith('<!-- @meta{layout=image, class=mirror} -->', 'mirror'), '<!-- @meta{layout=image, class=mirror} -->');
     assert.equal(classLineWith('<!-- @meta{layout=image} -->', 'mirror'), '<!-- @meta{layout=image, class=mirror} -->');
@@ -119,7 +119,7 @@ describe('every `![bg]` the engine no longer reads is named, and `--fix` only re
 
   test('a `![bg]` in prose keeps the slide\'s real photo out of its panel, and the lint says why', () => {
     const md = deck('image', '![The lake](sample:photo-wide.svg)\n\nSee the map ![bg](logo.svg) here.');
-    assert.doesNotMatch(html(md), /class="lattice-bg /, 'rule 5: the kernel declines the photo');
+    assert.doesNotMatch(html(md), /class="feybon-bg /, 'rule 5: the kernel declines the photo');
     assert.equal(keyword(md).length, 1, 'and the lint names the `![bg]` that caused it');
   });
 
@@ -145,7 +145,7 @@ describe('every `![bg]` the engine no longer reads is named, and `--fix` only re
     // The fix adds `bleed` to the `_class:` line; the meta migration then writes that line as a record (it runs last).
     assert.match(out, /<!-- @meta\{content, class=dark bleed\} -->/);
     assert.match(out, /^!\[The lake\]\(photo\.jpg\)$/m);
-    assert.match(html(out), /class="lattice-bg /);
+    assert.match(html(out), /class="feybon-bg /);
     assert.equal(keyword(out).length, 0);
   });
 
@@ -154,7 +154,7 @@ describe('every `![bg]` the engine no longer reads is named, and `--fix` only re
     const out = fixed(md);
     assert.match(out, /<!-- @meta\{layout=content, class=dark bleed\} -->/);
     assert.equal((out.match(/<!--/g) || []).length, 1, 'one settings comment, not two');
-    assert.match(html(out), /class="lattice-bg /);
+    assert.match(html(out), /class="feybon-bg /);
   });
 
   test('a carried class is never the slide\'s own: the fix writes a record of its own, so later slides stay as they were', () => {
@@ -180,7 +180,7 @@ describe('every `![bg]` the engine no longer reads is named, and `--fix` only re
 
   test('a Library photo described "BG …" is the author\'s words, so it is still placed', () => {
     const out = engine.render('<!-- @meta{layout=image} -->\n\n# Team\n\n![](asset:team)\n', undefined, { assetUrls: { team: 'https://x.example/t.jpg' }, assetAlts: { team: 'BG team at the offsite' } }).html;
-    assert.match(out, /class="lattice-bg /);
+    assert.match(out, /class="feybon-bg /);
   });
 });
 
@@ -203,7 +203,7 @@ describe('Export-to-Marp writes Marp\'s own spelling', () => {
 describe('the trio\'s findings on slice 3 stay fixed', () => {
   test('an entity in the address stays text inside `url(\'…\')`: no quote, no second url, nothing remote', () => {
     const out = html(deck('image', '`@image{"x&#39;&#41;;position:fixed;background-image:url&#40;&#39;http://attacker.example/a.png"}`'));
-    const style = /<div class="lattice-bg[^>]*style="([^"]*)"/.exec(out)[1];
+    const style = /<div class="feybon-bg[^>]*style="([^"]*)"/.exec(out)[1];
     const decoded = new JSDOM(`<div style="${style}"></div>`).window.document.querySelector('div').getAttribute('style');
     assert.equal((decoded.match(/url\(/g) || []).length, 1, decoded);
     assert.equal(decoded.indexOf("')"), decoded.length - 2, 'the url string closes only at its end');
@@ -250,7 +250,7 @@ describe('the trio\'s findings on slice 3 stay fixed', () => {
 });
 
 describe('Markdown\'s picture is the record\'s shortcut on a slide that places one (owner, 2026-11-10)', () => {
-  const panel = (out) => /<div class="lattice-bg[^"]*"[^>]*>/.exec(out)?.[0] ?? null;
+  const panel = (out) => /<div class="feybon-bg[^"]*"[^>]*>/.exec(out)?.[0] ?? null;
 
   test('an image slide, a mirrored one and a bleed slide place `![title](src "description")` as the record would', () => {
     const md = '![A lake](sample:photo-wide.jpg "At dawn")';
@@ -259,7 +259,7 @@ describe('Markdown\'s picture is the record\'s shortcut on a slide that places o
       assert.equal(panel(html(deck(cls, md))), panel(html(deck(cls, rec))), cls);
       assert.ok(panel(html(deck(cls, md))), `${cls}: a panel`);
     }
-    assert.match(panel(html(deck('image mirror', md))), /lattice-bg-left/);
+    assert.match(panel(html(deck('image mirror', md))), /feybon-bg-left/);
   });
 
   test('anywhere else, and in a collage, it stays an ordinary picture', () => {
@@ -302,7 +302,7 @@ describe('Markdown\'s picture is the record\'s shortcut on a slide that places o
 
   test('an entity in the address stays text inside `url(\'…\')`', () => {
     const out = html(deck('image', '![x](x&#39;&#41;;background-image:url&#40;&#39;http://attacker.example/a.png)'));
-    const style = /<div class="lattice-bg[^>]*style="([^"]*)"/.exec(out)?.[1];
+    const style = /<div class="feybon-bg[^>]*style="([^"]*)"/.exec(out)?.[1];
     if (style) {
       const decoded = new JSDOM(`<div style="${style}"></div>`).window.document.querySelector('div').getAttribute('style');
       assert.equal((decoded.match(/url\(/g) || []).length, 1, decoded);
@@ -321,7 +321,7 @@ describe('Markdown\'s picture is the record\'s shortcut on a slide that places o
   test('a deck with the image plugin switched off keeps the ordinary picture', () => {
     const off = engine.createEngine({ plugins: { disabled: ['image'] } });
     const out = off.render(deck('image', '![A lake](sample:photo-wide.jpg)')).html;
-    assert.equal(/data-lattice-media="image"/.test(out), false);
+    assert.equal(/data-feybon-media="image"/.test(out), false);
   });
 });
 
@@ -343,7 +343,7 @@ describe('Export-to-Marp places the shortcut as it places the record', () => {
 });
 
 describe('the engine and Export-to-Marp agree on which picture is placed (inversion on #3126)', () => {
-  // The shared table (test/fixtures/placed-picture-cases.json): the engine places the picture when it draws a `.lattice-bg`
+  // The shared table (test/fixtures/placed-picture-cases.json): the engine places the picture when it draws a `.feybon-bg`
   // panel with the image plugin's marker for that address; the export when it writes `![bg](address…)`. Compose answers the
   // same table in docs/src/lib/compose/placed-picture-parity.test.ts, so the three readers agree through it.
   const { cases } = require('../../fixtures/placed-picture-cases.json');
@@ -352,7 +352,7 @@ describe('the engine and Export-to-Marp agree on which picture is placed (invers
   for (const { name, md, addr, placed } of cases) {
     test(name, () => {
       const html = e.render(md).html;
-      const engineSays = new RegExp(`<div class="lattice-bg[^"]*" data-lattice-media="image"[^>]*url\\('${esc(addr)}'\\)`).test(html);
+      const engineSays = new RegExp(`<div class="feybon-bg[^"]*" data-feybon-media="image"[^>]*url\\('${esc(addr)}'\\)`).test(html);
       const exportSays = withImageMarkdown(md, {}, ctxFor('image')).includes(`![bg](${addr}`);
       assert.equal(engineSays, placed, `the engine (${name})`);
       assert.equal(exportSays, placed, `the export (${name})`);
@@ -414,7 +414,7 @@ describe('the shortcut hands its record a marker, not a pasted photo\'s address 
     const read = readStats.recordChars - before;
     assert.ok(read > 0 && read < 200, `the record held ${read} characters`);
     assert.ok(out.includes(`style="background-image:url('${photo}')"`), 'the panel draws the author\'s address, byte for byte');
-    assert.doesNotMatch(out, /lattice-held-src/);
+    assert.doesNotMatch(out, /feybon-held-src/);
   });
 
   test('held or written whole, the slide renders the same bytes', () => {
@@ -428,9 +428,9 @@ describe('the shortcut hands its record a marker, not a pasted photo\'s address 
 
   test('a title that spells the marker, or an address that is not plain base64, is written whole', () => {
     let before = readStats.recordChars;
-    const out = html(slide('image', `![lattice-held-src](${photo} "Taken at dusk")`));
+    const out = html(slide('image', `![feybon-held-src](${photo} "Taken at dusk")`));
     assert.ok(readStats.recordChars - before > payload.length, 'a marker in the title: written whole');
-    assert.ok(out.includes(`url('${photo}')`) && out.includes('aria-label="lattice-held-src"'));
+    assert.ok(out.includes(`url('${photo}')`) && out.includes('aria-label="feybon-held-src"'));
     // A base64 body with a percent escape in it is not plain base64: the figure escapes it as it always has.
     const svg = `data:image/png;base64,${'QUJD'.repeat(1200)}%3D`;
     before = readStats.recordChars;

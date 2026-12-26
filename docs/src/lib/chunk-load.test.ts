@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BEFORE_SWAP_MS, chunkLoadMessage, isChunkLoadError, messageForFailure, recoverStaleDeploy } from './chunk-load';
 
 // #1242. The matcher is the whole mechanism: everything downstream (the ErrorBoundary card,
-// the Share/PDF/.lattice toasts) branches on it, so a miss shows the user the wrong
+// the Share/PDF/.feybon toasts) branches on it, so a miss shows the user the wrong
 // diagnosis and a false positive hides a genuine crash behind a reload prompt.
 describe('isChunkLoadError', () => {
 	// Verbatim shapes, per engine, captured from real rejections — not copied from docs.
@@ -80,7 +80,7 @@ describe('chunkLoadMessage', () => {
 });
 
 describe('messageForFailure', () => {
-	// The async import sites (Share, PDF, .lattice) never reach an ErrorBoundary, and their
+	// The async import sites (Share, PDF, .feybon) never reach an ErrorBoundary, and their
 	// own copy blames the deck, the file, or the backup for what is really a stale tab.
 	it('replaces a caller message that would blame the wrong thing', () => {
 		const err = new Error('Failed to fetch dynamically imported module: /_astro/drawing-board-export.abc.js');
@@ -90,7 +90,7 @@ describe('messageForFailure', () => {
 	});
 
 	it('leaves a genuine failure message alone', () => {
-		expect(messageForFailure(new Error('zip is corrupt'), 'Could not read that .lattice file.')).toBe('Could not read that .lattice file.');
+		expect(messageForFailure(new Error('zip is corrupt'), 'Could not read that .feybon file.')).toBe('Could not read that .feybon file.');
 	});
 });
 
@@ -101,7 +101,7 @@ describe('recoverStaleDeploy', () => {
 
 	it('hands the markers to the inline script’s hook and returns its answer', async () => {
 		const hook = vi.fn(() => Promise.resolve(true));
-		vi.stubGlobal('window', { __latticeStaleDeploy: hook });
+		vi.stubGlobal('window', { __feybonStaleDeploy: hook });
 		await expect(recoverStaleDeploy(['/playground/v/abc/'])).resolves.toBe(true);
 		expect(hook).toHaveBeenCalledWith(['/playground/v/abc/'], undefined);
 	});
@@ -110,14 +110,14 @@ describe('recoverStaleDeploy', () => {
 		await expect(recoverStaleDeploy()).resolves.toBe(false);
 		vi.stubGlobal('window', {});
 		await expect(recoverStaleDeploy()).resolves.toBe(false);
-		vi.stubGlobal('window', { __latticeStaleDeploy: () => Promise.reject(new Error('boom')) });
+		vi.stubGlobal('window', { __feybonStaleDeploy: () => Promise.reject(new Error('boom')) });
 		await expect(recoverStaleDeploy()).resolves.toBe(false);
 	});
 
 	it('gives the host’s save BEFORE_SWAP_MS, then refuses the swap', async () => {
 		vi.useFakeTimers();
 		try {
-			vi.stubGlobal('window', { __latticeStaleDeploy: (_m: string[], before: () => Promise<void>) => before().then(() => true, () => false) });
+			vi.stubGlobal('window', { __feybonStaleDeploy: (_m: string[], before: () => Promise<void>) => before().then(() => true, () => false) });
 			const answer = recoverStaleDeploy(['/playground/v/abc/'], () => new Promise<void>(() => {}));
 			await vi.advanceTimersByTimeAsync(BEFORE_SWAP_MS);
 			await expect(answer).resolves.toBe(false);

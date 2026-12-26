@@ -1,12 +1,12 @@
 /**
  * THE VAULT PROBE (PROBE=vault), run INSIDE /proto/vault/ by WebDriver (run.mjs) on Mobile Safari in the iOS Simulator.
  * It checks slice 1 of engineering/decisions/2026-11-22-local-first-drive-storage.md on the one engine Playwright
- * cannot drive: that the browser vault opens (OPFS + IndexedDB `lattice-vault`), writes through its worker's
+ * cannot drive: that the browser vault opens (OPFS + IndexedDB `feybon-vault`), writes through its worker's
  * `createSyncAccessHandle`, and reads every file back after a real reload, with a clean startup scan.
  * docs/e2e/vault.spec.ts checks the same on Chromium, Linux WebKit and Gecko.
  *
- * Two halves, because the reload is the point: `latticeVaultProbe()` writes, run.mjs reloads the page for real, and
- * `latticeVaultAfterReload(seed)` reads back. Each resolves to `{ ok, error, steps, ua, width }`. A vault that refuses
+ * Two halves, because the reload is the point: `feybonVaultProbe()` writes, run.mjs reloads the page for real, and
+ * `feybonVaultAfterReload(seed)` reads back. Each resolves to `{ ok, error, steps, ua, width }`. A vault that refuses
  * to open (`unavailable`, as WebKit does in an ephemeral session) is a failed step that names the reason, not a hang.
  * Plain browser JS on purpose: WebDriver's execute-script sends source text.
  */
@@ -25,7 +25,7 @@ async function vaultProbeReady() {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-async function latticeVaultProbe() {
+async function feybonVaultProbe() {
 	const steps = [];
 	const step = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
 	const out = { ok: false, error: null, steps, ua: navigator.userAgent, width: innerWidth, seed: null };
@@ -49,7 +49,7 @@ async function latticeVaultProbe() {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-async function latticeVaultAfterReload(seed) {
+async function feybonVaultAfterReload(seed) {
 	const steps = [];
 	const step = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
 	const out = { ok: false, error: null, steps, ua: navigator.userAgent, width: innerWidth };

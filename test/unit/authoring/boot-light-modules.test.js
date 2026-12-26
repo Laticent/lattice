@@ -2,7 +2,7 @@
  * THE STUDIO'S BOOT READS THREE SMALL MODULES, NEVER THE LINT CORE (engineering/decisions/2026-12-19-studio-lighthouse.md,
  * task 4). The pane map reads lib/core/pane-split.mjs, the title field lib/authoring/title-guess.mjs, and the pill
  * editor's kernels (esm/inline-editors.js) lib/authoring/pill-fit.js. Each is still the lint core's own code: lint-core.js
- * re-exports the same function objects, so `lattice lint`, the map and the field cannot drift (HARD RULES #1, #7). And
+ * re-exports the same function objects, so `feybon lint`, the map and the field cannot drift (HARD RULES #1, #7). And
  * none of them may reach lint-core.js, or the 256 KB the split took off the main thread comes back.
  */
 const test = require('node:test');
@@ -53,7 +53,7 @@ for (const rel of ['lib/core/pane-split.mjs', 'lib/authoring/title-guess.mjs', '
 test('the build refuses an inline-editors entry that reaches lint-core.js', () => {
   const fake = (inlineImports) => ({
     inputs: {
-      'lattice-lint:lint': { imports: [{ path: 'lint-boundary-parser:lib/core/boundary-parser.mjs' }] },
+      'feybon-lint:lint': { imports: [{ path: 'lint-boundary-parser:lib/core/boundary-parser.mjs' }] },
       'lint-boundary-parser:lib/core/boundary-parser.mjs': { imports: [] },
       'lib/authoring/inline-editors.js': { imports: inlineImports },
       'lib/authoring/lint-core.js': { imports: [] },

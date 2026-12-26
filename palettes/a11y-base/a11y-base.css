@@ -1,6 +1,6 @@
 /* @theme a11y-base
  *
- * Lattice · Accessibility base — shared foundation for the a11y-* CVD themes
+ * Feybon · Accessibility base — shared foundation for the a11y-* CVD themes
  * ════════════════════════════════════════════════════════════════════════════
  * Carries a `@theme a11y-base` directive ONLY so the engine can register it as
  * an import target (lib/engine/themes.js keys themes by @theme name) — it is NOT
@@ -32,7 +32,7 @@
  * color alone separates only ~1–2 categories under dichromacy, so the heavy
  * lifting is the non-color channels below — categorical TEXTURE patterns,
  * status GLYPHS, and per-series LINE-STYLES. The texture <pattern> <defs> these
- * fills reference (`url(#latt-a11y-dual-tex-N)`, both schemes) are emitted by the engine on every
+ * fills reference (`url(#fey-a11y-dual-tex-N)`, both schemes) are emitted by the engine on every
  * render (lib/core/accessibility-textures.js) — the one engine seam; same-
  * document paint-server refs, so they resolve everywhere including WebKit.
  */
@@ -255,30 +255,30 @@
    * to mermaid.css on specificity). Chart-family (--chart-cat wedges/funnel/radar)
    * keeps its own wiring below. See
    * engineering/decisions/2026-07-16-universal-texture-channel.md. */
-  --cat-1-texture: url(#latt-a11y-dual-tex-1);
-  --cat-2-texture: url(#latt-a11y-dual-tex-2);
-  --cat-3-texture: url(#latt-a11y-dual-tex-3);
-  --cat-4-texture: url(#latt-a11y-dual-tex-4);
-  --cat-5-texture: url(#latt-a11y-dual-tex-5);
-  --cat-6-texture: url(#latt-a11y-dual-tex-6);
-  --cat-7-texture: url(#latt-a11y-dual-tex-7);
-  --cat-8-texture: url(#latt-a11y-dual-tex-8);
-  --cat-9-texture: url(#latt-a11y-dual-tex-9);
-  --cat-10-texture: url(#latt-a11y-dual-tex-10);
-  --cat-11-texture: url(#latt-a11y-dual-tex-11);
-  --cat-12-texture: url(#latt-a11y-dual-tex-12);
+  --cat-1-texture: url(#fey-a11y-dual-tex-1);
+  --cat-2-texture: url(#fey-a11y-dual-tex-2);
+  --cat-3-texture: url(#fey-a11y-dual-tex-3);
+  --cat-4-texture: url(#fey-a11y-dual-tex-4);
+  --cat-5-texture: url(#fey-a11y-dual-tex-5);
+  --cat-6-texture: url(#fey-a11y-dual-tex-6);
+  --cat-7-texture: url(#fey-a11y-dual-tex-7);
+  --cat-8-texture: url(#fey-a11y-dual-tex-8);
+  --cat-9-texture: url(#fey-a11y-dual-tex-9);
+  --cat-10-texture: url(#fey-a11y-dual-tex-10);
+  --cat-11-texture: url(#fey-a11y-dual-tex-11);
+  --cat-12-texture: url(#fey-a11y-dual-tex-12);
 
   /* Native-chart textures (pie, funnel, bars, …), routed through a token so a pinned slide can
    * swap the set: both schemes at the page; the dark side on a dark slide; the literal light set on
    * a light or printed slide (print's own rules name it too, lib/base/base.print-textures.css). */
-  --a11y-chart-tex-1: url(#latt-a11y-dual-chart-tex-1);
-  --a11y-chart-tex-2: url(#latt-a11y-dual-chart-tex-2);
-  --a11y-chart-tex-3: url(#latt-a11y-dual-chart-tex-3);
-  --a11y-chart-tex-4: url(#latt-a11y-dual-chart-tex-4);
-  --a11y-chart-tex-5: url(#latt-a11y-dual-chart-tex-5);
-  --a11y-chart-tex-6: url(#latt-a11y-dual-chart-tex-6);
-  --a11y-chart-tex-7: url(#latt-a11y-dual-chart-tex-7);
-  --a11y-chart-tex-8: url(#latt-a11y-dual-chart-tex-8);
+  --a11y-chart-tex-1: url(#fey-a11y-dual-chart-tex-1);
+  --a11y-chart-tex-2: url(#fey-a11y-dual-chart-tex-2);
+  --a11y-chart-tex-3: url(#fey-a11y-dual-chart-tex-3);
+  --a11y-chart-tex-4: url(#fey-a11y-dual-chart-tex-4);
+  --a11y-chart-tex-5: url(#fey-a11y-dual-chart-tex-5);
+  --a11y-chart-tex-6: url(#fey-a11y-dual-chart-tex-6);
+  --a11y-chart-tex-7: url(#fey-a11y-dual-chart-tex-7);
+  --a11y-chart-tex-8: url(#fey-a11y-dual-chart-tex-8);
 }
 
 /* (The texture <defs> no longer read any token — they paint LITERAL grayscale
@@ -475,11 +475,11 @@ section.radar .radar-poly[data-series="4"] { stroke-dasharray: 4 3 !important; }
 section.radar .radar-poly[data-series="5"] { stroke-dasharray: 11 4 1 4 !important; }
 
 /* ── TEXTURE CHANNEL UNDER A PINNED SCHEME ──
- * The :root textures above are scheme-AWARE (`latt-a11y-dual-tex`): they resolve
+ * The :root textures above are scheme-AWARE (`fey-a11y-dual-tex`): they resolve
  * color-scheme at the page, which a per-slide pin (`_class: dark` / `light`) on the
  * SECTION cannot reach (#1323). So a pinned slide points the channel at a set with
  * the polarity baked in. A DARK slide inherits onyx's `section.dark` pin
- * (`latt-onyx-tex-dark`): the same deep-gray fills under the same #f5f5f5 ink as
+ * (`fey-onyx-tex-dark`): the same deep-gray fills under the same #f5f5f5 ink as
  * this palette's dark side, so it needs no rule here. A LIGHT slide must not take
  * onyx's light set, whose ink (#8a8a8a) is not this palette's (#1a1a1a), so this
  * rule re-asserts the literal a11y light set.
@@ -490,41 +490,41 @@ section.radar .radar-poly[data-series="5"] { stroke-dasharray: 11 4 1 4 !importa
  * did not, and lost. texture-polarity.test.js resolves the real cascade (specificity
  * first, source order as tie-break) and fails if they drift apart. */
 section.dark:not(.print) {
-  --a11y-chart-tex-1: url(#latt-a11y-chart-tex-dark-1);
-  --a11y-chart-tex-2: url(#latt-a11y-chart-tex-dark-2);
-  --a11y-chart-tex-3: url(#latt-a11y-chart-tex-dark-3);
-  --a11y-chart-tex-4: url(#latt-a11y-chart-tex-dark-4);
-  --a11y-chart-tex-5: url(#latt-a11y-chart-tex-dark-5);
-  --a11y-chart-tex-6: url(#latt-a11y-chart-tex-dark-6);
-  --a11y-chart-tex-7: url(#latt-a11y-chart-tex-dark-7);
-  --a11y-chart-tex-8: url(#latt-a11y-chart-tex-dark-8);
+  --a11y-chart-tex-1: url(#fey-a11y-chart-tex-dark-1);
+  --a11y-chart-tex-2: url(#fey-a11y-chart-tex-dark-2);
+  --a11y-chart-tex-3: url(#fey-a11y-chart-tex-dark-3);
+  --a11y-chart-tex-4: url(#fey-a11y-chart-tex-dark-4);
+  --a11y-chart-tex-5: url(#fey-a11y-chart-tex-dark-5);
+  --a11y-chart-tex-6: url(#fey-a11y-chart-tex-dark-6);
+  --a11y-chart-tex-7: url(#fey-a11y-chart-tex-dark-7);
+  --a11y-chart-tex-8: url(#fey-a11y-chart-tex-dark-8);
 }
 
 section.print,
 section.light:not(.print),
 section.color-light:not(.print) {
-  --a11y-chart-tex-1: url(#latt-a11y-chart-tex-1);
-  --a11y-chart-tex-2: url(#latt-a11y-chart-tex-2);
-  --a11y-chart-tex-3: url(#latt-a11y-chart-tex-3);
-  --a11y-chart-tex-4: url(#latt-a11y-chart-tex-4);
-  --a11y-chart-tex-5: url(#latt-a11y-chart-tex-5);
-  --a11y-chart-tex-6: url(#latt-a11y-chart-tex-6);
-  --a11y-chart-tex-7: url(#latt-a11y-chart-tex-7);
-  --a11y-chart-tex-8: url(#latt-a11y-chart-tex-8);
+  --a11y-chart-tex-1: url(#fey-a11y-chart-tex-1);
+  --a11y-chart-tex-2: url(#fey-a11y-chart-tex-2);
+  --a11y-chart-tex-3: url(#fey-a11y-chart-tex-3);
+  --a11y-chart-tex-4: url(#fey-a11y-chart-tex-4);
+  --a11y-chart-tex-5: url(#fey-a11y-chart-tex-5);
+  --a11y-chart-tex-6: url(#fey-a11y-chart-tex-6);
+  --a11y-chart-tex-7: url(#fey-a11y-chart-tex-7);
+  --a11y-chart-tex-8: url(#fey-a11y-chart-tex-8);
 }
 
 section.light:not(.print),
 section.color-light:not(.print) {
-  --cat-1-texture: url(#latt-a11y-tex-1);
-  --cat-2-texture: url(#latt-a11y-tex-2);
-  --cat-3-texture: url(#latt-a11y-tex-3);
-  --cat-4-texture: url(#latt-a11y-tex-4);
-  --cat-5-texture: url(#latt-a11y-tex-5);
-  --cat-6-texture: url(#latt-a11y-tex-6);
-  --cat-7-texture: url(#latt-a11y-tex-7);
-  --cat-8-texture: url(#latt-a11y-tex-8);
-  --cat-9-texture: url(#latt-a11y-tex-9);
-  --cat-10-texture: url(#latt-a11y-tex-10);
-  --cat-11-texture: url(#latt-a11y-tex-11);
-  --cat-12-texture: url(#latt-a11y-tex-12);
+  --cat-1-texture: url(#fey-a11y-tex-1);
+  --cat-2-texture: url(#fey-a11y-tex-2);
+  --cat-3-texture: url(#fey-a11y-tex-3);
+  --cat-4-texture: url(#fey-a11y-tex-4);
+  --cat-5-texture: url(#fey-a11y-tex-5);
+  --cat-6-texture: url(#fey-a11y-tex-6);
+  --cat-7-texture: url(#fey-a11y-tex-7);
+  --cat-8-texture: url(#fey-a11y-tex-8);
+  --cat-9-texture: url(#fey-a11y-tex-9);
+  --cat-10-texture: url(#fey-a11y-tex-10);
+  --cat-11-texture: url(#fey-a11y-tex-11);
+  --cat-12-texture: url(#fey-a11y-tex-12);
 }

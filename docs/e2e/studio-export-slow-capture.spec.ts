@@ -20,7 +20,7 @@ const HOLD_MS = 25_000;
 test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	test.setTimeout(240_000);
 	let held = 0;
-	await page.route('**/lattice-capture-frame.html*', async (route) => {
+	await page.route('**/feybon-capture-frame.html*', async (route) => {
 		held++;
 		await new Promise((r) => setTimeout(r, HOLD_MS)); // flaky-ok: the hold IS the stimulus (a slow shell), not a wait; the oracle is the download
 		await route.continue();
@@ -39,18 +39,18 @@ test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webki
 
 // The other arm: a shell that never answers. The export waits its budget (deck-export.js `captureOpenBudget`), then
 // fails with the real reason, never with "Nothing to export yet", and makes no file. The e2e build lets the page shorten
-// the budget (`__latticeCaptureBudgetMs`), so the arm waits 15 s, still past the 10 s first wait, instead of the full
+// the budget (`__feybonCaptureBudgetMs`), so the arm waits 15 s, still past the 10 s first wait, instead of the full
 // minute on each of six engines; the shell is never answered, so the length of the wait changes nothing the oracle reads.
 const NEVER_BUDGET_MS = 15_000;
 
 test('a PDF export whose capture shell never loads says so and makes no file @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	test.setTimeout(120_000);
 	await page.addInitScript((ms) => {
-		(window as unknown as { __latticeCaptureBudgetMs?: number }).__latticeCaptureBudgetMs = ms;
+		(window as unknown as { __feybonCaptureBudgetMs?: number }).__feybonCaptureBudgetMs = ms;
 	}, NEVER_BUDGET_MS);
 	let held = 0;
 	// Never continued: the request stays open until the page closes.
-	await page.route('**/lattice-capture-frame.html*', () => { held++; });
+	await page.route('**/feybon-capture-frame.html*', () => { held++; });
 	let downloads = 0;
 	page.on('download', () => { downloads++; });
 	await gotoStudio(page);

@@ -17,7 +17,7 @@ phone canvas.
 
 > **Mechanism superseded (2026-07-27).** The family MODEL below — four structural
 > families, `wide` · `square` · `tall` · `strip`, and where each one reflows — is
-> still canonical. The *trigger* is not: `@container lattice (aspect-ratio …)`
+> still canonical. The *trigger* is not: `@container feybon (aspect-ratio …)`
 > measures the section's CONTENT box, which drifts off the deck aspect and left the
 > whole square tier inert (#1218). Components now select the `data-family` stamp the
 > engine derives from the deck geometry. Read
@@ -36,7 +36,7 @@ phone canvas.
 
 ## 1. What already exists (so we extend, not reinvent)
 
-Lattice already ships **two** size mechanisms, solving two *different* problems.
+Feybon already ships **two** size mechanisms, solving two *different* problems.
 Naming them precisely is what makes the remaining gap legible.
 
 1. **Resolution** — HD ↔ 4K, *same shape*. Solved cleanly
@@ -63,7 +63,7 @@ mechanism touches.
 
 ## 2. The reframe — "size" is the wrong noun; three things are tangled in it
 
-The single diagnostic fact: **Lattice uses container _units_ (`cqi`) everywhere
+The single diagnostic fact: **Feybon uses container _units_ (`cqi`) everywhere
 and container _queries_ (`@container (…)`) nowhere — zero of them.** Adaptation is
 a *deck-global, build-time stamp*, never a *box-local response*. Three
 consequences follow:
@@ -128,7 +128,7 @@ thing that works when a layout is nested in a Cell.
    `container-name: slide`. Every Cell that bounds content (the
    `masthead`/`stage`/`footer` bands, and each `split`/`grid` Cell) gets
    `container-type: size; container-name: cell`.
-2. **Express the four families as a shared breakpoint set.** Because Lattice
+2. **Express the four families as a shared breakpoint set.** Because Feybon
    *builds* its CSS, a small codegen helper expands a `@family tall { … }` author
    shorthand into the right `@container cell (aspect-ratio …)` block, so the four
    thresholds live in **one** place (HARD RULE #7 spirit — don't duplicate the
@@ -264,10 +264,10 @@ A `@container` rule **cannot style its own container element** — only
 descendants. So a layout's reflow splits in two:
 
 - **Descendant structure** (a metric grid `> ol`, a card grid `> ul`, the option
-  cells) — reflows via `@container lattice (aspect-ratio …)`. This is the box-local
+  cells) — reflows via `@container feybon (aspect-ratio …)`. This is the box-local
   win and it composes with nesting.
 - **The section element's *own* layout** (e.g. `split-compare`'s
-  `flex-direction`) — a `@container lattice` rule on the section would be querying
+  `flex-direction`) — a `@container feybon` rule on the section would be querying
   the very box it's trying to restyle, and silently no-ops. For a **full-slide**
   layout this is fine: the deck orientation *is* the layout's box, so the
   section-element stack stays on the `data-orientation` stamp. It is not a
@@ -314,13 +314,13 @@ sign-off**. So:
 - **Shipped now:** box-local reflow of *descendants* of the section (every pilot
   layout) — no nested container, no re-basing. This is the bulk of the value.
 - **Staged behind sign-off:** the engine `--_sec-1cqi` px stamp, after which a
-  Cell can become a `lattice` container and a layout will reflow to *its cell*
-  with type still slide-anchored. The foundation (shared `lattice` container name)
+  Cell can become a `feybon` container and a layout will reflow to *its cell*
+  with type still slide-anchored. The foundation (shared `feybon` container name)
   is in place; only the scale anchor is missing.
 
 **Sweep rule:** do **not** make a Cell a `container-type: size` until the engine
 stamps a px `--_sec-1cqi`. Until then, a layout reflows against the *section*
-(which is a `lattice` container) — correct for full-slide use, future-proof for
+(which is a `feybon` container) — correct for full-slide use, future-proof for
 nesting.
 
 ### Manifest field: `adapt.families`, not `families`
@@ -347,13 +347,13 @@ shipping layout — see the staged anchor above.
 The four thresholds live once in `lib/adaptive/families.js` (CSS `@container`
 can't read `var()`, so the numbers are literal in each layout's CSS);
 `test/unit/adaptive/families.test.js` scans every layout stylesheet and fails
-if a `@container lattice (aspect-ratio …)` uses a non-canonical boundary.
+if a `@container feybon (aspect-ratio …)` uses a non-canonical boundary.
 
 ## 12. Sweep — batch 1 (2026-06-19)
 
 Step 4 of §8, continued from the pilot. Five more layouts converted to box-local
 reflow, each by mirroring its existing `[data-orientation]` reflow into an
-`@container lattice (aspect-ratio …)` block at **matched specificity** (the doubled
+`@container feybon (aspect-ratio …)` block at **matched specificity** (the doubled
 class `section.X.X` reaches the same `(0,2,N)` the attribute selector had) and
 keeping the `[data-orientation]` rule as the documented fallback:
 
@@ -416,7 +416,7 @@ the query is inert above 1.05 aspect / the stamp is `landscape`), then given an
 **Two findings worth keeping (so the next batch doesn't relearn them):**
 
 - **A descendant reflow can still be beaten by an auto margin.** `actors`' chip is a
-  `.lat-pill`, and the universal pill rule (`base.modifiers`) sets `margin-left: auto`
+  `.fey-pill`, and the universal pill rule (`base.modifiers`) sets `margin-left: auto`
   to right-anchor it. An auto margin beats `justify-self` in grid, so the chip stayed
   right until the reflow also set `margin-left: 0`. Check for `margin: auto` before
   trusting `justify-self`/`justify-items` in a reflow.

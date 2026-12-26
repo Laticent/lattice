@@ -17,11 +17,11 @@
 /** @type {Array<[string, (f: string) => boolean]>} */
 const KINDS = [
 	['export', (f) => /^lib\/export\//.test(f) && !/\.generated\./.test(f)],
-	['slide layout', (f) => /^lib\/(layouts|layout|forms)\//.test(f) || (/^lib\/base\/.*\.css$/.test(f) && !/base\.tokens\.css$/.test(f)) || f === 'lattice.css'],
+	['slide layout', (f) => /^lib\/(layouts|layout|forms)\//.test(f) || (/^lib\/base\/.*\.css$/.test(f) && !/base\.tokens\.css$/.test(f)) || f === 'feybon.css'],
 	['theme token', (f) => /^palettes\//.test(f) || /^lib\/(tokens|theme)\//.test(f) || /^lib\/base\/base\.tokens\.css$/.test(f)],
 	['finish', (f) => /^lib\/finishes\//.test(f)],
 	['chart / diagram', (f) => /^lib\/plugins\//.test(f)],
-	['engine', (f) => /^lib\/(engine|core|runtime|integrations|transformers|typography|motion|adaptive)\//.test(f) || f === 'lattice.js'],
+	['engine', (f) => /^lib\/(engine|core|runtime|integrations|transformers|typography|motion|adaptive)\//.test(f) || f === 'feybon.js'],
 	['desktop', (f) => /^desktop\//.test(f)],
 	['studio ui', (f) => /^docs\/src\/(components\/(studio|playground|ui|catalog|craft|map-rail|model|proto)|lib|playground|styles)\//.test(f)],
 	['docs site', (f) => /^docs\/src\/(pages|content|components)\//.test(f)],  // rename-vocabulary: keep (docs/src/components/ is the site's React UI)

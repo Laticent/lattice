@@ -501,7 +501,7 @@ measurement, and most undo a defect a render or the adversarial review found:
   plain, on a deck that set no finish.
 - **The `--player` export ships only the finish rules the deck's marks match.** A
   finish repaints through `light-dark()`, and the player lowers every such rule
-  into its `#lattice-dual-mode` block once per scheme scope, a block the CSS prune
+  into its `#feybon-dual-mode` block once per scheme scope, a block the CSS prune
   never touches. Carried whole, the rules outweighed the deck stylesheet (1.37 MB),
   and the prune, which then chose its target by size, pruned the wrong block.
   `dropUnusedMarksRules` (`lib/export/player-core.mjs`) cuts them against

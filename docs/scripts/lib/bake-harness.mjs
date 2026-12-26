@@ -41,7 +41,7 @@ export function unescapeAttr(s) {
 
 /** The pane's `--bg-alt` for a palette and mode, as the page's computed style would return it. */
 export function paneBackground(palette, mode) {
-	const sheet = fs.readFileSync(path.join(DOCS, 'src/styles/lattice-tokens.generated.css'), 'utf8');
+	const sheet = fs.readFileSync(path.join(DOCS, 'src/styles/feybon-tokens.generated.css'), 'utf8');
 	const rule = new RegExp(`html\\[data-palette="${palette}"\\]\\[data-mode="${mode}"\\]\\{([^}]*)\\}`).exec(sheet);
 	const v = rule && /(?:^|;)--bg-alt:([^;]*)/.exec(rule[1]);
 	if (!v) throw new Error(`bake: no --bg-alt for ${palette}/${mode}`);
@@ -87,7 +87,7 @@ export async function importEngine(dist, engineUrl, win) {
 	for (const f of fs.readdirSync(path.dirname(engineFile)).filter((n) => /^chart-[a-z0-9-]+\.js$/.test(n))) {
 		await import(pathToFileURL(path.join(path.dirname(engineFile), f)).href);
 	}
-	if (!win.LatticePlayground) throw new Error('bake: the engine did not register window.LatticePlayground');
+	if (!win.FeybonPlayground) throw new Error('bake: the engine did not register window.FeybonPlayground');
 }
 
 /**

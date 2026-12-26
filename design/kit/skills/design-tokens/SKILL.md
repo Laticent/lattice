@@ -38,7 +38,7 @@ license: Apache-2.0
 | Signals | `--pass` · `--fail` · `--warn` · `--pass-bg` · `--fail-bg` · `--warn-bg` |
 | Categories | `--cat-N-pale` · `--cat-N-edge` · `--cat-N-text` · `--on-cat-pale` · `--on-cat-edge` (see `design-color`) |
 
-Lattice ships four color-vision palettes as variants of one palette: deuteranopia and protanopia
+Feybon ships four color-vision palettes as variants of one palette: deuteranopia and protanopia
 (red-green), tritanopia (blue-yellow) and achromatopsia (separates series by lightness alone).
 
 Sources: `design/theming.md`, `lib/base/base.tokens.css`, `palettes/indaco/indaco.css`,

@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 venue: hall
 pagination: true
-header: "Lattice · venue-ready QR cards"
+header: "Feybon · venue-ready QR cards"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

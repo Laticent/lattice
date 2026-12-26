@@ -1,13 +1,13 @@
 /**
- * Unit: `materialize` through Lattice's cut (lib/core/lente-cut.mjs; docs/src/lib/lente/materialize.ts), the state
+ * Unit: `materialize` through Feybon's cut (lib/core/lente-cut.mjs; docs/src/lib/lente/materialize.ts), the state
  * machine note's §5.2 table row by row, and each of #1853's refusal reasons.
  */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { approvalHash, lensKeep, materialize, openDoc } from '@laticent/lente';
-import { cutFrontMatter, keepsFrontMatterKey, latticeCutAdapter, lensPreviewDeck } from '../../../lib/core/lente-cut.mjs';
-import { latticeDocAdapter } from '../../../lib/core/lente-host.mjs';
+import { cutFrontMatter, feybonCutAdapter, keepsFrontMatterKey, lensPreviewDeck } from '../../../lib/core/lente-cut.mjs';
+import { feybonDocAdapter } from '../../../lib/core/lente-host.mjs';
 
 const FRONT = (lens) => `---\nmarp: true\npalette: indaco\nauthor: Ada Slide\ncustom-key: x\nlenses:\n  brief: { ${lens} }\nlens-default: brief\n---\n\n`;
 const BODY = [
@@ -20,50 +20,50 @@ const BODY = [
 
 /** The deck with `brief` approved over its current content (as the Studio's Approve writes it). */
 function approved(body = BODY, extra = 'label: Brief, base: none') {
-  const draft = openDoc(latticeCutAdapter, FRONT(extra) + body);
+  const draft = openDoc(feybonCutAdapter, FRONT(extra) + body);
   const slides = draft.units.map((_, i) => draft.unitText(i).trim());
-  const h = approvalHash(slides, draft.registry, 'brief', latticeCutAdapter.rules.tags);
+  const h = approvalHash(slides, draft.registry, 'brief', feybonCutAdapter.rules.tags);
   return FRONT(`${extra}, approved: "${h}"`) + body;
 }
 
 describe('materialize: the refusal reasons (#1853), fail closed', () => {
   it('unknown, unapproved, drifted, hidden and empty each name themselves', () => {
-    assert.deepEqual(materialize(openDoc(latticeCutAdapter, approved()), 'nope'), { ok: false, reason: 'unknown' });
-    assert.deepEqual(materialize(openDoc(latticeCutAdapter, FRONT('label: Brief, base: none') + BODY), 'brief'), { ok: false, reason: 'unapproved' });
+    assert.deepEqual(materialize(openDoc(feybonCutAdapter, approved()), 'nope'), { ok: false, reason: 'unknown' });
+    assert.deepEqual(materialize(openDoc(feybonCutAdapter, FRONT('label: Brief, base: none') + BODY), 'brief'), { ok: false, reason: 'unapproved' });
     const drifted = approved().replace('# Five', '# Five, edited');
-    assert.deepEqual(materialize(openDoc(latticeCutAdapter, drifted), 'brief'), { ok: false, reason: 'drifted' });
-    assert.deepEqual(materialize(openDoc(latticeCutAdapter, approved(BODY, 'label: Brief, base: none, hidden: true')), 'brief'), { ok: false, reason: 'hidden' });
+    assert.deepEqual(materialize(openDoc(feybonCutAdapter, drifted), 'brief'), { ok: false, reason: 'drifted' });
+    assert.deepEqual(materialize(openDoc(feybonCutAdapter, approved(BODY, 'label: Brief, base: none, hidden: true')), 'brief'), { ok: false, reason: 'hidden' });
     const none = BODY.replaceAll('lens=brief', 'lens=other');
-    assert.deepEqual(materialize(openDoc(latticeCutAdapter, FRONT('label: Brief, base: none, approved: "sha256:x"') + none), 'brief'), { ok: false, reason: 'empty' });
+    assert.deepEqual(materialize(openDoc(feybonCutAdapter, FRONT('label: Brief, base: none, approved: "sha256:x"') + none), 'brief'), { ok: false, reason: 'empty' });
   });
 
   it('a single lens whose first member is hidden is empty, not its second member', () => {
     const body = '<!-- @meta{lens=brief, hide} -->\n# A\n\n---\n\n<!-- @meta{lens=brief} -->\n# B\n';
     const deck = approved(body, 'label: Ask, base: none, single: true');
-    assert.deepEqual(materialize(openDoc(latticeCutAdapter, deck), 'brief'), { ok: false, reason: 'empty' });
+    assert.deepEqual(materialize(openDoc(feybonCutAdapter, deck), 'brief'), { ok: false, reason: 'empty' });
   });
 
   it('broken: a host without a cut, and a cut that does not re-parse into the lens', () => {
     const deck = approved();
-    assert.equal(materialize(openDoc(latticeDocAdapter, deck), 'brief').reason, 'broken');
-    const merging = { ...latticeCutAdapter, cut: { cut: (doc, keep) => keep.map((i) => doc.unitText(i)).join('\n') } };
+    assert.equal(materialize(openDoc(feybonDocAdapter, deck), 'brief').reason, 'broken');
+    const merging = { ...feybonCutAdapter, cut: { cut: (doc, keep) => keep.map((i) => doc.unitText(i)).join('\n') } };
     const r = materialize(openDoc(merging, deck), 'brief');
     assert.equal(r.reason, 'broken');
     assert.match(r.detail, /holds 1 units, the lens 3/);
   });
 
   it('an approval the Studio wrote (over its trimmed slides) verifies here', () => {
-    const doc = openDoc(latticeCutAdapter, approved());
+    const doc = openDoc(feybonCutAdapter, approved());
     assert.deepEqual(lensKeep(doc, 'brief'), { ok: true, keep: [0, 2, 4] });
   });
 });
 
 describe('materialize: what the lens deck holds (§5.2)', () => {
-  const r = materialize(openDoc(latticeCutAdapter, approved()), 'brief');
+  const r = materialize(openDoc(feybonCutAdapter, approved()), 'brief');
 
   it('holds the members in author order, hidden ones out', () => {
     assert.equal(r.ok, true);
-    const back = openDoc(latticeCutAdapter, r.text);
+    const back = openDoc(feybonCutAdapter, r.text);
     assert.deepEqual(
       back.units.map((_, i) => back.unitText(i).match(/^# .*$/m)[0]),
       ['# One', '# Three', '# Five'],
@@ -89,7 +89,7 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
     const body = `<!-- @meta{lens=brief} -->\n# A\n\nSee [the doc][q].\n\n---\n\n# Out\n\n[q]: https://example.com/a "${title}"\n`;
     const original = {};
     boundaryParser.parse(body, original);
-    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    const out = materialize(openDoc(feybonCutAdapter, approved(body)), 'brief');
     assert.equal(out.ok, true);
     const env = {};
     boundaryParser.parse(out.text.slice(out.text.indexOf('\n---\n', 4) + 5), env);
@@ -98,7 +98,7 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
 
   it('a carry record that also hides its own slide carries its class, never the hide (slide-scope keys stay home)', () => {
     const body = '<!-- @meta{lens=brief} -->\n# A\n\n---\n\n<!-- @meta{hide, class=invert, carry} -->\n# Out\n\n---\n\n<!-- @meta{lens=brief} -->\n# C\n';
-    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    const out = materialize(openDoc(feybonCutAdapter, approved(body)), 'brief');
     assert.equal(out.ok, true, out.detail);
     assert.match(out.text, /<!-- @meta\{class=invert, carry\} -->\n\n# C/);
     assert.doesNotMatch(out.text, /hide/);
@@ -107,7 +107,7 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
   it('a carried label keeps its escapes, so the link still finds it (the checker)', async () => {
     const { boundaryParser } = await import('../../../lib/core/boundary-parser.mjs');
     const body = '<!-- @meta{lens=brief} -->\n# A\n\nSee [the doc][a\\]b].\n\n---\n\n# Out\n\n[a\\]b]: https://example.com/x\n';
-    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    const out = materialize(openDoc(feybonCutAdapter, approved(body)), 'brief');
     assert.equal(out.ok, true);
     const env = {};
     const html = boundaryParser.render(out.text.slice(out.text.indexOf('\n---\n', 4) + 5), env);
@@ -117,7 +117,7 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
   it('the definition that wins in the full deck wins in the cut: a left-out slide\'s earlier one beats a kept later one', async () => {
     const { boundaryParser } = await import('../../../lib/core/boundary-parser.mjs');
     const body = '# Out\n\n[q]: https://example.com/first\n\n---\n\n<!-- @meta{lens=brief} -->\n# A\n\nSee [it][q].\n\n[q]: https://example.com/second\n';
-    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    const out = materialize(openDoc(feybonCutAdapter, approved(body)), 'brief');
     assert.equal(out.ok, true);
     const html = boundaryParser.render(out.text.slice(out.text.indexOf('\n---\n', 4) + 5), {});
     assert.match(html, /href="https:\/\/example\.com\/first"/);
@@ -130,7 +130,7 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
 
   it('a carry record\'s header, footer and lens tag stay behind: they never run on, so they would restyle the kept slide', () => {
     const body = '<!-- @meta{lens=brief} -->\n# A\n\n---\n\n<!-- @meta{class=invert, footer="Out", lens=other, carry} -->\n# B\n\n---\n\n<!-- @meta{footer="Only", carry} -->\n# C\n\n---\n\n<!-- @meta{lens=brief} -->\n# D\n';
-    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    const out = materialize(openDoc(feybonCutAdapter, approved(body)), 'brief');
     assert.equal(out.ok, true);
     assert.match(out.text, /<!-- @meta\{class=invert, carry\} -->\n\n# D/);
     assert.doesNotMatch(out.text, /Out|Only|other/);
@@ -138,7 +138,7 @@ describe('materialize: what the lens deck holds (§5.2)', () => {
 
   it('a carry record after the last kept slide goes', () => {
     const body = '<!-- @meta{lens=brief} -->\n# A\n\n---\n\n<!-- @meta{class=invert, carry} -->\n# B\n';
-    const out = materialize(openDoc(latticeCutAdapter, approved(body)), 'brief');
+    const out = materialize(openDoc(feybonCutAdapter, approved(body)), 'brief');
     assert.equal(out.ok, true);
     assert.doesNotMatch(out.text, /invert/);
   });
@@ -169,7 +169,7 @@ describe('the front-matter allowlist', () => {
 
 describe('the Lenses panel preview (§4.3): the deck --lens ships, before approval', () => {
   it('cuts an unapproved lens to the same text materialize writes once it is approved', () => {
-    const shipped = materialize(openDoc(latticeCutAdapter, approved()), 'brief');
+    const shipped = materialize(openDoc(feybonCutAdapter, approved()), 'brief');
     const draft = FRONT('label: Brief, base: none') + BODY;
     const preview = lensPreviewDeck(draft, [0, 2, 4], 5);
     assert.equal(preview.slice(preview.indexOf('\n---\n', 4)), shipped.text.slice(shipped.text.indexOf('\n---\n', 4)));

@@ -32,7 +32,7 @@ test.beforeAll(async ({ browserName: _engine }, testInfo) => {
 	html = path.join(dir, 'collage.html');
 	// Same hand-off as export-subresource-engines.spec.ts: the emulator needs a Chrome binary, and
 	// this tier already installs Playwright's.
-	const res = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(ROOT, 'examples', 'collage.md'), html, '--player', '-q'], {
+	const res = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(ROOT, 'examples', 'collage.md'), html, '--player', '-q'], {
 		cwd: ROOT,
 		encoding: 'utf8',
 		timeout: 280_000,

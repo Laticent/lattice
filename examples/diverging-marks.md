@@ -2,7 +2,7 @@
 marp: true
 palette: a11y-achromatopsia
 pagination: true
-header: "Lattice · diverging marks"
+header: "Feybon · diverging marks"
 terms:
   SMB: small and midsize business
 ---

@@ -1,4 +1,4 @@
-// Connection-first warming for the Lattice render engine bundle
+// Connection-first warming for the Feybon render engine bundle
 // (the ESM `esm/engine.js` and its chunks; see engine-base.ts). This is the ONLY heavy thing
 // on the site; the pages themselves are cheap (Astro's built-in `prefetch`
 // handles HTML hover-prefetch). WRAP, DON'T REINVENT — this never loads or
@@ -102,7 +102,7 @@ const handled = new Set<string>();
 export function warmEngine(engineUrl: string, opts: { allowEager?: boolean } = {}): void {
 	if (typeof window === 'undefined' || !engineUrl) return;
 	// Already loaded (e.g. an app page that injects it directly) → nothing to warm.
-	if ((window as Window & { LatticePlayground?: unknown }).LatticePlayground) return;
+	if ((window as Window & { FeybonPlayground?: unknown }).FeybonPlayground) return;
 	if (handled.has(engineUrl)) return;
 	handled.add(engineUrl);
 
@@ -128,13 +128,13 @@ export function warmEngine(engineUrl: string, opts: { allowEager?: boolean } = {
 
 // Idempotent: skip if the engine arrived in the meantime, if a prefetch link is
 // already present, or if the real <script> was injected (load-engine.ts marks
-// it data-lattice-engine — its fetch already populates the cache). This is also
+// it data-feybon-engine — its fetch already populates the cache). This is also
 // the guard for the intent path, where listeners may sit armed for a while.
 export function injectPrefetch(engineUrl: string): void {
-	if ((window as Window & { LatticePlayground?: unknown }).LatticePlayground) return;
+	if ((window as Window & { FeybonPlayground?: unknown }).FeybonPlayground) return;
 	const href = cssEscape(engineUrl);
 	if (document.querySelector(`link[rel="prefetch"][href="${href}"]`)) return;
-	if (scriptTagFor('data-lattice-engine', engineUrl)) return;
+	if (scriptTagFor('data-feybon-engine', engineUrl)) return;
 	const link = document.createElement('link');
 	link.rel = 'prefetch';
 	link.href = engineUrl;

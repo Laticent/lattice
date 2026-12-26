@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · callouts on plans and networks · placed by measure"
+header: "Feybon · callouts on plans and networks · placed by measure"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

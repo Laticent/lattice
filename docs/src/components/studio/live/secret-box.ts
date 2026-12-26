@@ -4,7 +4,7 @@
 // kept in IndexedDB: a script can ask WebCrypto to use it, but nothing can read its bytes, so a
 // copy of the browser's storage on disk is not a copy of the secrets.
 
-const DB = 'lattice-live';
+const DB = 'feybon-live';
 const STORE = 'keys';
 
 function db(): Promise<IDBDatabase> {

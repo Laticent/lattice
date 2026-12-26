@@ -43,7 +43,7 @@ function lineAround(text: string, span: Span): Span {
  *   line would lose author text or orphan the block.
  * - When the line is the only content of the language's header (front matter), the whole header
  *   goes. An empty `---`/`---` block reads on to the next `---`, so it would turn the first slide
- *   into front matter: the bug PR #2947 fixed in Lattice's old fixer.
+ *   into front matter: the bug PR #2947 fixed in Feybon's old fixer.
  */
 export function deleteLine(text: string, span: Span, header: Span | null): Edit | EngineSkip {
 	if (text.slice(span.from, span.to).replace(/\n$/, '').includes('\n')) return { skip: 'not-alone', detail: 'the span covers more than one line' };

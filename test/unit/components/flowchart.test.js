@@ -145,7 +145,7 @@ describe('flowchart — a forged model cannot inject markup (HARD RULE #22)', ()
   const { document } = dom.window;
   // THE SERIALIZED PASS, not the imported function: this is the script the emulator ships,
   // so running it here also proves it closes over nothing (a free variable throws).
-  dom.window.__latticeDagre = globalThis.__latticeDagre;
+  dom.window.__feybonDagre = globalThis.__feybonDagre;
   dom.window.eval(browserJs());
   const svg = document.querySelector('svg.flowchart-svg');
 
@@ -198,13 +198,13 @@ describe('flowchart — live layout: a redraw in the typing preview runs in a wo
       '<svg class="flowchart-svg"><title>Flowchart</title></svg></div></div></div>';
   };
   const setup = (liveAttr, mode = 'answer', wrap = (h) => `<section class="flowchart">${h}</section>`) => {
-    const dom = new JSDOM(`<!doctype html><html${liveAttr ? ' data-lattice-live-layout' : ''}><head><script src="https://example.test/lattice-dagre.js"></script></head>` +
+    const dom = new JSDOM(`<!doctype html><html${liveAttr ? ' data-feybon-live-layout' : ''}><head><script src="https://example.test/feybon-dagre.js"></script></head>` +
       `<body>${wrap(figHtml(['Alpha', 'Beta', 'Gamma']))}</body></html>`, { runScripts: 'outside-only' });
     const w = dom.window;
     // A virtual clock (HARD RULE #32, F2): the pipeline's own timers (the 300 ms REWRAP_AFTER pause, the 3 s worker
     // DEADLINE) and the stand-in worker's 5 ms answer fire when the test advances time, never on the machine's.
     const clock = virtualClock(w);
-    w.__latticeDagre = globalThis.__latticeDagre;
+    w.__feybonDagre = globalThis.__feybonDagre;
     const K = graphLayoutKernel();
     const log = { posts: [], sources: [], answered: 0 };
     w.URL.createObjectURL = () => 'blob:test';
@@ -218,7 +218,7 @@ describe('flowchart — live layout: a redraw in the typing preview runs in a wo
         if (mode === 'silent') return;
         // 'nolines': a search answers the way a search that picks dagre's layout does (no
         // `lines`); the first draw (synchronous, the real kernel) still pins a grid.
-        const out = () => { const g = K.layout(d.model, d.sizes, d.opts, globalThis.__latticeDagre); if (mode === 'nolines' && g && d.opts.wrap) delete g.lines; return g; };
+        const out = () => { const g = K.layout(d.model, d.sizes, d.opts, globalThis.__feybonDagre); if (mode === 'nolines' && g && d.opts.wrap) delete g.lines; return g; };
         w.setTimeout(() => { log.answered++; this.onmessage({ data: { id: d.id, geo: mode === 'null' ? null : JSON.parse(JSON.stringify(out())) } }); }, 5);
       }
       terminate() {}
@@ -276,13 +276,13 @@ describe('flowchart — live layout: a redraw in the typing preview runs in a wo
     const t = setup(true);
     t.edit(['Alpha', 'Beta', 'Delta']);
     assert.equal(t.log.sources.length, 1);
-    assert.match(t.log.sources[0], /^importScripts\("https:\/\/example\.test\/lattice-dagre\.js"\);/);
+    assert.match(t.log.sources[0], /^importScripts\("https:\/\/example\.test\/feybon-dagre\.js"\);/);
     // A worker's globals, nothing of the page's: importScripts stands in for loading dagre.
     const vm = require('node:vm');
     const replies = [];
     const self = { postMessage: (m) => replies.push(m) };
     self.self = self;
-    self.importScripts = () => { self.__latticeDagre = globalThis.__latticeDagre; };
+    self.importScripts = () => { self.__feybonDagre = globalThis.__feybonDagre; };
     vm.createContext(self);
     vm.runInContext(t.log.sources[0], self);
     const job = t.log.posts[0];

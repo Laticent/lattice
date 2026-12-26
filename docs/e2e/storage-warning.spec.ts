@@ -15,7 +15,7 @@ const refuse = () => {
 	const w = window as unknown as { __persistAsks: number; __refusals: number };
 	w.__persistAsks = 0;
 	w.__refusals = 0;
-	window.addEventListener('lattice:storage-refused', () => w.__refusals++);
+	window.addEventListener('feybon:storage-refused', () => w.__refusals++);
 	if (navigator.storage)
 		navigator.storage.persist = async () => {
 			w.__persistAsks++;
@@ -54,11 +54,11 @@ test('@smoke a new empty deck is nothing to lose: a reload does not warn', async
 	await saidNothing(page);
 	// An empty deck stores '' as its text; that is not the person's work yet.
 	await page.evaluate(() => {
-		const index = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]');
+		const index = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || '[]');
 		index.push({ id: 'deck-empty-e2e', title: 'Untitled deck', builtin: false });
-		localStorage.setItem('lattice-studio-deck-index', JSON.stringify(index));
-		localStorage.setItem('lattice-studio-src-deck-empty-e2e', JSON.stringify(''));
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'deck-empty-e2e', slideIndex: 0 }));
+		localStorage.setItem('feybon-studio-deck-index', JSON.stringify(index));
+		localStorage.setItem('feybon-studio-src-deck-empty-e2e', JSON.stringify(''));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'deck-empty-e2e', slideIndex: 0 }));
 	});
 	await page.reload();
 	await saidNothing(page);

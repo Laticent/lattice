@@ -21,7 +21,7 @@ const { pathToFileURL } = require('node:url');
 const { trackPageWork } = require('../../helpers/page-settle');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const BUNDLE = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
+const BUNDLE = path.join(ROOT, 'dist', 'feybon-pdf-compose-min.js');
 const DECKS = ['test/integration/baseline-decks/gallery.md', 'examples/data-viz-gallery.md'];
 
 // Runs in the page: one shot with each sheet, compared in the page (a 4K slide is 33 MB of pixels a shot, so the pictures
@@ -36,7 +36,7 @@ const TAKE = `window.compareSheets = async (el) => {
     FileReader.prototype.readAsDataURL = function (blob) { if (blob.type === 'image/svg+xml') bytes += blob.size; return encode.call(this, blob); };
     const t0 = performance.now();
     try {
-      const c = await globalThis.LatticePdfCompose.captureSlideCanvas(el, { scale: 1, sheet, toDataUri: read });
+      const c = await globalThis.FeybonPdfCompose.captureSlideCanvas(el, { scale: 1, sheet, toDataUri: read });
       const ms = performance.now() - t0;
       const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       c.width = 0;
@@ -63,7 +63,7 @@ window.pageSvgText = async (el) => {
   const encode = FileReader.prototype.readAsDataURL;
   FileReader.prototype.readAsDataURL = function (blob) { if (blob.type === 'image/svg+xml') text = blob.text(); return encode.call(this, blob); };
   try {
-    await globalThis.LatticePdfCompose.captureSlideCanvas(el, { scale: 1, sheet: 'page' });
+    await globalThis.FeybonPdfCompose.captureSlideCanvas(el, { scale: 1, sheet: 'page' });
   } finally {
     FileReader.prototype.readAsDataURL = encode;
   }
@@ -81,7 +81,7 @@ window.linkTheSheet = async () => {
   await document.fonts.ready;
 };`;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-slide-sheet-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-slide-sheet-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 // The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one). The copy is
@@ -93,7 +93,7 @@ function render(deck, mode) {
 	const md = path.join(tmp, `${path.basename(deck, '.md')}-${mode}.md`);
 	fs.writeFileSync(md, text);
 	const out = path.join(tmp, `${path.basename(deck, '.md')}-${mode}.html`);
-	const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, out, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+	const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, out, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
 	assert.equal(r.status, 0, r.stderr);
 	return out;
 }
@@ -110,7 +110,7 @@ const ARMS = DECKS.flatMap((deck) => [
 for (const { deck, mode, linked } of ARMS) {
 	{
 		test(`the slide's own sheet draws what the page's sheet draws: ${deck}, ${mode}${linked ? ', linked sheet' : ''}`, { timeout: 600_000 }, async () => {
-			assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/lattice-pdf-compose-min.js)');
+			assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/feybon-pdf-compose-min.js)');
 			const puppeteer = require('puppeteer');
 			const html = render(deck, mode);
 			const launch = { headless: 'new', protocolTimeout: 120_000, args: ['--no-sandbox', '--allow-file-access-from-files'] };
@@ -127,7 +127,7 @@ for (const { deck, mode, linked } of ARMS) {
 				await page.addScriptTag({ content: fs.readFileSync(BUNDLE, 'utf8') });
 				await page.addScriptTag({ content: TAKE });
 				if (linked) await page.evaluate(() => linkTheSheet());
-				const handles = await page.$$('section[data-lattice-slide]');
+				const handles = await page.$$('section[data-feybon-slide]');
 				assert.ok(handles.length > 20, `the deck rendered its slides (${handles.length})`);
 				// The first shot reads the linked sheet; every later one is served from the read-once cache.
 				const first = linked ? await handles[0].evaluate((el) => pageSvgText(el)) : null;

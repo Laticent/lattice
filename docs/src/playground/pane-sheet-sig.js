@@ -9,15 +9,15 @@
 // or changes what a pane holds or how, gets the new sheet — a list typed into a pane rendered as
 // bare lines, and a chart at the wrong scale, until a reload.
 
-/** Every class on every `<lat-pane>` in `sections` — the same set the engine builds its pane
+/** Every class on every `<fey-pane>` in `sections` — the same set the engine builds its pane
  *  rules from (lib/engine/index.js `paneCss.paneClasses`: a layout AND its modifiers, since
  *  `section.list.takeaway …` reaches a pane only when `takeaway` is on one) — sorted, as one
  *  string, or ''. */
 export function paneLayoutsSig(sections) {
 	const names = new Set();
 	for (const sec of sections) {
-		if (sec.indexOf('<lat-pane') === -1) continue;
-		for (const m of sec.matchAll(/<lat-pane\b[^>]*\sclass="([^"]*)"/g)) {
+		if (sec.indexOf('<fey-pane') === -1) continue;
+		for (const m of sec.matchAll(/<fey-pane\b[^>]*\sclass="([^"]*)"/g)) {
 			for (const c of m[1].trim().split(/\s+/)) if (c) names.add(c);
 		}
 	}

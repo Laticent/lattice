@@ -41,7 +41,7 @@ schedulePostMutation(check);
 with **`subtree`, `childList`, `characterData` and `attributes` all on**,
 coalesced to one dispatch per animation frame. So any DOM change anywhere in the
 document — including an attribute write — scheduled a scan of **every**
-`section[data-lattice-slide]`. Per section, per tick:
+`section[data-feybon-slide]`. Per section, per tick:
 
 | Pass | Cost |
 |---|---|
@@ -164,7 +164,7 @@ verdict, and by nothing else:
 | fonts settling | yes | every measurement was against fallback metrics |
 | `resize` (debounced) | yes | every box changed |
 | `scroll` (debounced) | **no** | no verdict changed; new slides merely entered the band |
-| `window.latticeSweep.sweep()` | yes | the host says its render landed |
+| `window.feybonSweep.sweep()` | yes | the host says its render landed |
 | the watcher's own class / attribute writes | **no** | this is the cycle, cut at the root |
 
 That last row is the structural fix. The sweep rides the **existing**
@@ -209,7 +209,7 @@ viewport 1200×800.
 Two whole classes of render target, not corner cases. A printed document and an
 **Export-to-Marp bundle** are never scrolled by anyone — and that bundle renders
 *through this runtime* inside marp-cli, where it is the only marker producer
-(`tools/export-marp.js` ships `lattice-runtime.min.js`; the emulator's
+(`tools/export-marp.js` ships `feybon-runtime.min.js`; the emulator's
 full-document watcher is not on that path). A band-scoped sweep measures the
 first viewport and stops. That is the silent clip `2026-07-30` made `reader` the
 export default to prevent, reintroduced one layer down. The third row is its own
@@ -229,7 +229,7 @@ stop it being the last word:
 - **A max wait on the interactive debounce.** A trailing debounce is right for an
   edit burst and wrong for a continuous gesture; 250ms of pending work now runs
   rather than being pushed out again.
-- **`window.latticeSweep.complete()`**, for a host that wants every slide to have
+- **`window.feybonSweep.complete()`**, for a host that wants every slide to have
   a verdict *now* without waiting out the idle timer. It is deliberately a
   different entry point from `sweep({ all: true })`: same coverage, an order of
   magnitude apart, because `sweep()` invalidates first. The bench measured the
@@ -282,7 +282,7 @@ author cannot read past is its own outage.
 
 The **boot** sweep is guarded for a different reason: everything after it is
 registration (the font re-measure, the content hook, both listeners,
-`window.latticeSweep`). Letting a throw escape there would disable the watcher
+`window.feybonSweep`). Letting a throw escape there would disable the watcher
 for the document's whole life over one bad frame — where the old shape lost only
 three registrations to the same throw. That is a pre-existing fragility this
 change would otherwise have made materially worse (HARD RULE #18).
@@ -469,7 +469,7 @@ on "it looks the same".
   silently moved it inside the clone boundary; the capture host builds its srcdoc
   with no export-settings block, so it resolves to `author`. Without a rule, a
   delivered raster would have gained a yellow FIX ME chip and a yellow outline on
-  any overflowing slide. `.lattice-exporting` (the export-safe face the capture
+  any overflowing slide. `.feybon-exporting` (the export-safe face the capture
   already stamps) now suppresses both — verified by reading computed styles
   through a simulated capture: shown on screen, hidden during capture, restored
   after. The ring and the "Overflows" tab are NOT included: they are section
@@ -477,11 +477,11 @@ on "it looks the same".
   a real question but a pre-existing one this change neither caused nor worsens.
 
   The first cut of that rule did not match anything, and how it failed is worth
-  keeping: written as `.lattice-exporting > .fixme-tab`, it came out of the
-  packer as `article.lattice > section .lattice-exporting > .fixme-tab` — a rule
+  keeping: written as `.feybon-exporting > .fixme-tab`, it came out of the
+  packer as `article.feybon > section .feybon-exporting > .fixme-tab` — a rule
   requiring the class to be a DESCENDANT of a slide, when the capture puts it ON
   the slide. Same leading-compound trap `lib/core/leading-is.js` exists for, and
-  the same one the `data-lattice-overflow-marker` gate rides on the section to
+  the same one the `data-feybon-overflow-marker` gate rides on the section to
   avoid. It was caught by measuring the computed style, not by reading the
   selector — which is the only way it *could* have been caught.
 - **The berth list is now DERIVED, not re-typed.** The inversion counted five
@@ -509,7 +509,7 @@ on "it looks the same".
   prose, which derails the depth-aware walker into returning nothing — measured on
   a real sidecar. It slices the head prefix off at the first real slide, which is
   exactly what `resplitDoc` already does for the identical hazard.
-- **The docs-site call sites.** `window.latticeSweep` is exposed and documented;
+- **The docs-site call sites.** `window.feybonSweep` is exposed and documented;
   `deck-preview.js` and `single-slide-render.ts` are not yet wired to it, because
   the observer path already covers the same ground within one settle window and
   rewiring the Studio's render bookkeeping is a separate change (HARD RULE #17).

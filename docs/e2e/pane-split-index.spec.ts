@@ -91,7 +91,7 @@ for (const [width, height] of [
 			const frame = livePreview(page);
 			await expect(frame.locator('section').first()).toContainText('After the split');
 			// …numbered as the PDF numbers it: the split made the panes slide two pages, so this is 4.
-			await expect(frame.locator('section').first()).toHaveAttribute('data-lattice-pagination', '4');
+			await expect(frame.locator('section').first()).toHaveAttribute('data-feybon-pagination', '4');
 			await info.attach(`after-split-${width}.png`, { path: await shot(page, info, `after-split-${width}.png`), contentType: 'image/png' });
 		});
 

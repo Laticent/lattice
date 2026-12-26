@@ -86,7 +86,7 @@ export function numberSlides(source) {
 
 // The contract handed to the cloud model (rich tier only).
 //
-// TILDE fences, not backticks. The payload is a SLIDE, and Lattice slides routinely
+// TILDE fences, not backticks. The payload is a SLIDE, and Feybon slides routinely
 // carry ```mermaid / ```math blocks — so the wrapper has to differ from the payload
 // in MARKER, not merely in length. Length is the fragile axis: it asks the model to
 // hold a counting invariant (four ticks out, three in) against its single strongest
@@ -109,7 +109,7 @@ export const EDIT_PROTOCOL =
   '- Wrap the block in a TILDE fence — NEVER backticks. The slide inside will contain ' +
   '```mermaid / ```math fences, and a backtick wrapper collides with them. If the slide ' +
   'you are editing carries its OWN ~~~ fence, make your wrapper LONGER than it (~~~~):\n' +
-  '  ~~~lattice-edit slide=3\n' +
+  '  ~~~feybon-edit slide=3\n' +
   '  <!-- @meta{cards-grid} -->\n' +
   '  ## Heading\n' +
   '  - Card title\n' +
@@ -125,7 +125,7 @@ export const EDIT_PROTOCOL =
   '[slide N] marker in the body.\n' +
   '- One block per slide changed. Keep your prose brief — the blocks carry the change. ' +
   'Only emit a block when the author actually wants the edit; otherwise just advise. ' +
-  'Follow the Lattice authoring rules above (especially card-style nesting).\n' +
+  'Follow the Feybon authoring rules above (especially card-style nesting).\n' +
   '- You have NO tools. You cannot run commands, render the deck, compile a diagram, or ' +
   'check your own output — there is no shell here. Never say you tested, ran, rendered, ' +
   'or verified anything. Describe what you changed and let the author look.';
@@ -133,13 +133,13 @@ export const EDIT_PROTOCOL =
 // ── Protocol parsing ─────────────────────────────────────────────────────────
 
 // An edit-block OPENER, anchored to its own line: a run of 3+ tildes or backticks
-// followed immediately by `lattice-edit` and its attributes. Line-anchoring matters —
+// followed immediately by `feybon-edit` and its attributes. Line-anchoring matters —
 // the old expression was unanchored and could start its match ONE CHARACTER INTO a
 // four-backtick fence, degrading it to a three-backtick match that the payload's own
 // ```mermaid then closed. See the decision doc.
-// The `(?![\w-])` is load-bearing: without it `~~~lattice-edit-example slide=2` and
-// `~~~lattice-editslide=2` both parsed as LIVE EDITS (red team). The token has to end.
-const EDIT_OPEN = /^[ \t]{0,3}(~{3,}|`{3,})lattice-edit(?![\w-])([^\n]*)$/;
+// The `(?![\w-])` is load-bearing: without it `~~~feybon-edit-example slide=2` and
+// `~~~feybon-editslide=2` both parsed as LIVE EDITS (red team). The token has to end.
+const EDIT_OPEN = /^[ \t]{0,3}(~{3,}|`{3,})feybon-edit(?![\w-])([^\n]*)$/;
 
 // CommonMark's closing-fence rule: same marker, run at least as long as the opener,
 // and NOTHING else on the line. An info-string line (```mermaid) is an OPENER and can
@@ -199,7 +199,7 @@ export function parseEdits(reply) {
   const prose = [];
   // Fence state for the model's OWN prose. An opener inside a ``` block is an EXAMPLE, not
   // an instruction — and, worse, a reply that quotes a slide from an untrusted shared deck
-  // could otherwise turn a planted `~~~lattice-edit delete=1` line into a live proposal
+  // could otherwise turn a planted `~~~feybon-edit delete=1` line into a live proposal
   // card (red team). Track the prose's fences and skip openers inside them.
   let proseFence = null;
   for (let i = 0; i < lines.length; i++) {

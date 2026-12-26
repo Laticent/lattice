@@ -72,7 +72,7 @@ describe('a staged deck delete', () => {
 		saveSource(d.id, '# Private');
 		stageDeckDelete(d.id);
 		clearAllDecks();
-		expect(localStorage.getItem('lattice-studio-staged-deletes')).toBeNull();
+		expect(localStorage.getItem('feybon-studio-staged-deletes')).toBeNull();
 		expect(restoreDeckDelete(d.id)).toBe(false);
 		expect(ids()).not.toContain(d.id);
 	});

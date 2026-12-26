@@ -32,7 +32,7 @@ describe('suggest_feedback opens nothing, on any message', () => {
 		({ chatAgent } = await loadChatAgent());
 	});
 
-	for (const message of ['I want to report a bug to the Lattice team: the PDF export crashes', 'give me feedback on my opening paragraph']) {
+	for (const message of ['I want to report a bug to the Feybon team: the PDF export crashes', 'give me feedback on my opening paragraph']) {
 		it(`"${message}": the popup stays shut and the model is told to point to /feedback`, async () => {
 			const { model, results } = fakeModel();
 			const opened = vi.fn();

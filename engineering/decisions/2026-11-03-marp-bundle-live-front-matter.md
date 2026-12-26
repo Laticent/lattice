@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: An Export-to-Marp bundle carried its front matter twice — the YAML at the top (Marp's) and a baked copy in the trailer (the runtime's) — so an edit after export did nothing for every key Marp does not read, and `class: no-progress` landed only on slides without their own `_class` (Marp's spot-replaces-global rule). Measured every host: marp-cli runs the bundle's engine; Marp for VS Code runs none of our code, its preview can fetch the deck only as last SAVED, and "Export Slide Deck…" can read nothing but what Marp rendered. Owner ruled the semantics (a deck class applies to every slide; a slide overrides with an explicit token, so `with-progress` is added) and the mechanism ("Both"): Lattice keys move into ONE settings block under the front matter, which every host renders live from the buffer; the marp-cli engine also writes the live top, and the VS Code preview re-reads the saved file (VS Code does not re-render on save, so it watches while visible). Lattice folds the block back at the engine's doors and on re-export. Also fixes `marp: true` missing from bundles of decks that had front matter.
+summary: An Export-to-Marp bundle carried its front matter twice — the YAML at the top (Marp's) and a baked copy in the trailer (the runtime's) — so an edit after export did nothing for every key Marp does not read, and `class: no-progress` landed only on slides without their own `_class` (Marp's spot-replaces-global rule). Measured every host: marp-cli runs the bundle's engine; Marp for VS Code runs none of our code, its preview can fetch the deck only as last SAVED, and "Export Slide Deck…" can read nothing but what Marp rendered. Owner ruled the semantics (a deck class applies to every slide; a slide overrides with an explicit token, so `with-progress` is added) and the mechanism ("Both"): Feybon keys move into ONE settings block under the front matter, which every host renders live from the buffer; the marp-cli engine also writes the live top, and the VS Code preview re-reads the saved file (VS Code does not re-render on save, so it watches while visible). Feybon folds the block back at the engine's doors and on re-export. Also fixes `marp: true` missing from bundles of decks that had front matter.
 ---
 
 # A Marp bundle's settings live in one place, and every host reads it live
@@ -11,7 +11,7 @@ not going to sweep it under the rug. no jank. no settling."
 ## What was wrong
 
 `lib/export/marp-bundle.js` wrote the deck's front matter twice: once at the top, where Marp reads
-it, and once as a baked JSON copy in the trailer (`application/lattice-front-matter`), which the
+it, and once as a baked JSON copy in the trailer (`application/feybon-front-matter`), which the
 runtime read (2026-07-29-export-to-marp-broken.md §2 recorded the tension and left it: "the front
 matter now lives in two places … Not taken."). Two consequences, both measured on marp-cli 4 with a
 ten-slide probe deck (two dividers, one slide per `no-*` token):
@@ -22,7 +22,7 @@ ten-slide probe deck (two dividers, one slide per `no-*` token):
 | `class: no-progress` added at the top | only the one with no `_class` of its own |
 
 The second row is Marp applying the top `class:` (Marpit: a slide's `_class` REPLACES the global
-class) while the runtime read the stale copy. Every other Lattice key (`color-mode:`, `finish:`,
+class) while the runtime read the stale copy. Every other Feybon key (`color-mode:`, `finish:`,
 `logo:`, …) edited at the top did nothing at all.
 
 The engine, Studio and Playground were never affected: they apply the deck class additively.
@@ -63,7 +63,7 @@ So: the deck **body** is the only channel every host renders live from the open 
    marp: true
    palette: indaco
    ---
-   <script type="application/lattice-settings">
+   <script type="application/feybon-settings">
    class: no-progress
    color-mode: dark
    </script>
@@ -86,7 +86,7 @@ So: the deck **body** is the only channel every host renders live from the open 
    (`deckStamped`), never a slide's own.
 5. **The rail reconciles** instead of only injecting, so a class that lands after first paint takes
    the rail with it (and back).
-6. **Back into Lattice:** `foldSettingsBlock` at the engine's three doors (render, geometry,
+6. **Back into Feybon:** `foldSettingsBlock` at the engine's three doors (render, geometry,
    paneOrientations), in lint (`lintTextWith`, and `fixLineIndex` for fixes), and first thing on
    re-export. The fold keeps EVERY line on its number, front matter included: the seam becomes YAML
    comments and `</script>` the closing fence, and a key the top shares with the block is commented
@@ -114,7 +114,7 @@ An independent checker reviewed the diff and confirmed five defects; all are fix
 | finding | fix |
 |---|---|
 | The in-browser exporter's test sliced from the old trailer marker, so it went red and its second half passed vacuously | repointed at the settings block, with the block's presence asserted first |
-| Runtime provenance lived in a side table, so a host that patched a slide IN PLACE could leave a record naming a token the slide now wrote itself; a later restamp removed the author's token | the record lives ON the slide (`data-lattice-deck-tokens`), so the host's attribute rewrite erases it with the class list it describes. Clearing the whole table on re-render was tried first and failed the other way: slides the host did not touch could never lose their stamped token |
+| Runtime provenance lived in a side table, so a host that patched a slide IN PLACE could leave a record naming a token the slide now wrote itself; a later restamp removed the author's token | the record lives ON the slide (`data-feybon-deck-tokens`), so the host's attribute rewrite erases it with the class list it describes. Clearing the whole table on re-render was tried first and failed the other way: slides the host did not touch could never lose their stamped token |
 | A column-0 comment inside a nested map split the map across the top and the block, breaking Marp's YAML | blank and comment lines wait for the next real line; indented ⇒ still inside the key |
 | `class: >-` leaked `>-` as a class token; `'a#b'` lost its `#b` | the token reader follows YAML's comment and block-scalar rules |
 | Lint never saw a bundle's block (a regression: before, its keys were on top) | lint folds the block, line for line; fixes locate on the folded text |
@@ -128,8 +128,8 @@ An independent checker reviewed the diff and confirmed five defects; all are fix
   (`no-header`, `no-footer`) reached those; now the class lives in the block, which only the runtime
   reads, so at Strict it reaches none. Measured in VS Code 1.144.1 / Marp for VS Code 3.6.1 at Strict:
   slide-level switches and page numbers (baked `_paginate`) are right; deck-wide CSS switches do not
-  apply. **Owner's ruling (2026-11-04): Lattice requires the Strict level off** — at Strict nothing
-  Lattice draws works as expected, so the bundle keeps ONE home for `class:` (the block) and the
+  apply. **Owner's ruling (2026-11-04): Feybon requires the Strict level off** — at Strict nothing
+  Feybon draws works as expected, so the bundle keeps ONE home for `class:` (the block) and the
   README's step 6 says the setting is required. Mirroring `class:` at the top (two homes; a removal
   from the block would not take) and baking it into every slide (live edits stop working) were
   declined.

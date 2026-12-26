@@ -6,7 +6,7 @@ import { layoutSettled } from './barriers';
 import { watchThroughTest } from './browser-exit';
 
 // Shared harness for the Studio E2E suite. Playwright gives each test its own
-// browser context, so `localStorage` (the `lattice-studio-*` keys) starts empty
+// browser context, so `localStorage` (the `feybon-studio-*` keys) starts empty
 // per test — no manual reset needed, and a within-test reload keeps what the app
 // persisted (which the persistence spec relies on).
 
@@ -145,10 +145,10 @@ export const CHROME = {
 	/** The brand MARK in the top bar — an `<a href>` to the site home, and a separate control
 	 *  from the launcher below it since 2026-09-05. Same accessible name as SiteHeader's
 	 *  `sh-brand`, deliberately: it is the same destination on every surface of the site. */
-	brandHome: 'Lattice — home',
+	brandHome: 'Feybon — home',
 	/** The workspace launcher in the top bar — the wordmark + chevron that opens Decks /
 	 *  Foundry / Import. It used to be the brand mark too; `brandHome` is the mark now. */
-	workspaceLauncher: 'Lattice — workspace launcher',
+	workspaceLauncher: 'Feybon — workspace launcher',
 	/** The Settings window's Craft-rail button (and the ☰ row's name). Was "Workspace settings" until
 	 *  2026-12-12. Use `openSettings`, which finds it at every width and stop. */
 	workspaceSettings: 'Settings',
@@ -295,8 +295,8 @@ export const SHARE_EXPORTS = {
 	/** One click. → `<deck>-captions.zip` — a ZIP of tracks, NOT a bare `.vtt`
 	 *  despite the row's label; a spec asserting /\.vtt$/ on it would fail. */
 	captions: { row: /^Captions \(\.vtt\)/, confirm: null },
-	/** Options step "Export Lattice project" (include photos, on by default). → `.lattice` */
-	lattice: { row: /^Lattice project/, confirm: /^Download project/ },
+	/** Options step "Export Feybon project" (include photos, on by default). → `.feybon` */
+	feybon: { row: /^Feybon project/, confirm: /^Download project/ },
 	/** One click. → `.md`. The `^` anchor matters: the "Print source" row's
 	 *  description also contains the word "Markdown". */
 	markdown: { row: /^Markdown/, confirm: null },
@@ -347,7 +347,7 @@ export async function downloadShareExport(page: Page, format: keyof typeof SHARE
 }
 
 // The live compose preview: the engine renders the deck INSIDE this srcdoc
-// iframe; `.lattice` is the slide root. Everything visual the user judges is in
+// iframe; `.feybon` is the slide root. Everything visual the user judges is in
 // here, so most cause-effect oracles read through this frame.
 export const LIVE_PREVIEW = '[aria-label="Live deck preview"] iframe.live';
 /**
@@ -377,7 +377,7 @@ export function livePreview(page: Page): FrameLocator {
 
 /** The current painted slide root inside the live preview. */
 export function currentSlide(page: Page): Locator {
-	return livePreview(page).locator('.lattice').first();
+	return livePreview(page).locator('.feybon').first();
 }
 
 /**
@@ -448,7 +448,7 @@ export async function controlReady(control: Locator): Promise<void> {
 /**
  * Wait until an overlay has REGISTERED the history entry a following `goBack()` pops.
  * `docs/src/lib/overlay-back.ts` records ownership in `history.state` under its STATE_KEY
- * (`__latticeOverlayBack`) — the observable a fixed settle was standing in for.
+ * (`__feybonOverlayBack`) — the observable a fixed settle was standing in for.
  *
  * Valid ONLY for the first overlay over a bare page: measured `false → true` at 231ms on the site
  * nav, while a DOOR transition (Menu → Themes) pushes nothing and leaves the flag already `true`,
@@ -456,7 +456,7 @@ export async function controlReady(control: Locator): Promise<void> {
  */
 export async function backEntryRegistered(page: Page): Promise<void> {
 	await expect
-		.poll(() => page.evaluate(() => (history.state as { __latticeOverlayBack?: boolean } | null)?.__latticeOverlayBack === true), { timeout: 10_000 })
+		.poll(() => page.evaluate(() => (history.state as { __feybonOverlayBack?: boolean } | null)?.__feybonOverlayBack === true), { timeout: 10_000 })
 		.toBe(true);
 }
 
@@ -558,24 +558,24 @@ export function readStorage(page: Page, key: string): Promise<string | null> {
 }
 
 /**
- * The active deck's persisted source. The seeded deck's `lattice-studio-src-<id>`
+ * The active deck's persisted source. The seeded deck's `feybon-studio-src-<id>`
  * key only appears after the first edit (nothing is written on load), so we scan
  * for it rather than depend on a deck index that isn't persisted until a deck op.
  * Front-matter and editor edits debounce ~400ms, so read this via `expect.poll`.
  */
 export function persistedSource(page: Page): Promise<string> {
 	return page.evaluate(() => {
-		const key = Object.keys(window.localStorage).find((k) => k.startsWith('lattice-studio-src-'));
+		const key = Object.keys(window.localStorage).find((k) => k.startsWith('feybon-studio-src-'));
 		return key ? (window.localStorage.getItem(key) ?? '') : '';
 	});
 }
 
-/** The `lattice-studio-<prefix>-<deckId>` value for the first matching deck key. */
+/** The `feybon-studio-<prefix>-<deckId>` value for the first matching deck key. */
 export function persistedByPrefix(page: Page, prefix: string): Promise<string | null> {
 	return page.evaluate((p) => {
 		const key = Object.keys(window.localStorage).find((k) => k.startsWith(p));
 		return key ? window.localStorage.getItem(key) : null;
-	}, `lattice-studio-${prefix}-`);
+	}, `feybon-studio-${prefix}-`);
 }
 
 /**
@@ -587,7 +587,7 @@ export function persistedCheckpoints(page: Page): Promise<Record<string, number>
 	return page.evaluate(
 		() =>
 			new Promise<Record<string, number>>((resolve) => {
-				const req = indexedDB.open('lattice-studio-versions');
+				const req = indexedDB.open('feybon-studio-versions');
 				req.onerror = () => resolve({});
 				req.onsuccess = () => {
 					const db = req.result;
@@ -645,7 +645,7 @@ export function stripNote(page: Page): Locator {
 
 /**
  * Navigate to the Studio and wait until the engine has painted. The rendered
- * `.lattice` is the universal ready signal across viewports (the preview pane is
+ * `.feybon` is the universal ready signal across viewports (the preview pane is
  * the default at every width, and the engine only paints after the island
  * hydrates and loads on demand — so this also proves the shell is interactive).
  * On mobile/tablet the editor lives behind the Edit pane, so we do NOT gate on it
@@ -665,7 +665,7 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 	const storeSource = base.info().project.name !== COMPOSE_DEFAULT_PROJECT;
 	await page.addInitScript(({ source }) => {
 		try {
-			const k = 'lattice-studio-settings';
+			const k = 'feybon-studio-settings';
 			const cur = JSON.parse(localStorage.getItem(k) || '{}');
 			// SOURCE, not the shipped Compose default (2026-11-10-compose-first.md): the editor helpers below type into the
 			// Markdown editor, and the suite was written against it. A spec that is about Compose clicks into it as
@@ -676,12 +676,12 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 			// the full panel they were written against. Basic's own contract is pinned in
 			// StudioShell.test.tsx / SlideContext.test.tsx.
 			// engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md.
-			localStorage.setItem('lattice-studio-settings-tier', JSON.stringify('advanced'));
+			localStorage.setItem('feybon-studio-settings-tier', JSON.stringify('advanced'));
 			// DECK TEXT IN LOCALSTORAGE, not the shipped storage vault (vault slice 3): the suite's helpers and many specs
-			// read and seed `lattice-studio-src-<id>` keys, so the fixture keeps decks there with the documented way back,
-			// `lattice-deck-storage: local`. A spec about the vault (deck-vault.spec.ts) sets the key to `vault` first,
+			// read and seed `feybon-studio-src-<id>` keys, so the fixture keeps decks there with the documented way back,
+			// `feybon-deck-storage: local`. A spec about the vault (deck-vault.spec.ts) sets the key to `vault` first,
 			// and this leaves any value already there alone.
-			if (localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'local');
+			if (localStorage.getItem('feybon-deck-storage') === null) localStorage.setItem('feybon-deck-storage', 'local');
 		} catch {
 			/* storage unavailable — the app falls back to its default */
 		}
@@ -712,14 +712,14 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 	// between them as already delivered (the checker on #3150, compose-soft-break).
 	await page.addInitScript(() => {
 		type Caret = [Node | null, number, Node | null, number] | null;
-		const w = window as unknown as { __latticeDeliveredCaret?: Caret };
+		const w = window as unknown as { __feybonDeliveredCaret?: Caret };
 		const snap = (): Caret => {
 			const s = document.getSelection();
 			return s ? [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset] : null;
 		};
-		w.__latticeDeliveredCaret = snap();
+		w.__feybonDeliveredCaret = snap();
 		document.addEventListener('selectionchange', () => {
-			w.__latticeDeliveredCaret = snap();
+			w.__feybonDeliveredCaret = snap();
 		});
 	});
 	// A code editor's state (the deck editor by default), for `setCodeEditorContent`'s failure report (expectEditorIs).
@@ -757,7 +757,7 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 				sameView,
 			};
 		};
-		(window as unknown as { __latticeEditorSnap: (label?: string) => unknown }).__latticeEditorSnap = (label = 'Deck source') => {
+		(window as unknown as { __feybonEditorSnap: (label?: string) => unknown }).__feybonEditorSnap = (label = 'Deck source') => {
 			// Never throws: the snapshot rides a call every `setEditorContent` makes, so an error here would fail passing runs.
 			try {
 			const el = document.querySelector(`[aria-label="${label}"]`);
@@ -779,7 +779,7 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 				//   (`observing` false, or a selection in a widget, whose mutations `readMutation` skips), and it is back to
 				//   the old lines when a redraw erased it. The f09d4d4 red was that: observer on, no gate set, the same view, the
 				//   old lines. Its cause was a hover's layout read measuring without a flush over a typed paragraph whose read
-				//   iOS had deferred a frame, fixed in docs/patches (`latticeDOMWaiting`).
+				//   iOS had deferred a frame, fixed in docs/patches (`feybonDOMWaiting`).
 				// - `observing`, `queued`, `flushPending`: its MutationObserver connected, records waiting, a read deferred
 				//   to the next frame (`flushSoon`, which iOS uses for an inserted block).
 				// - `iosKey`, `composing`, `readOnly`, `editable`: the other gates that hold or discard a DOM change.
@@ -790,7 +790,7 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 			// The shell's probe describes the DECK's source, so only the deck editor's report carries it: next to a Foundry
 			// editor's length, the deck's length would read as a desync that never happened.
 			if (label !== 'Deck source') return editor;
-			const shell = (window as unknown as { __latticeFiloProbe?: () => { source?: string; filo?: string | null; echoes?: number; echoNewest?: string | null } }).__latticeFiloProbe?.();
+			const shell = (window as unknown as { __feybonFiloProbe?: () => { source?: string; filo?: string | null; echoes?: number; echoNewest?: string | null } }).__feybonFiloProbe?.();
 			return {
 				...editor,
 				shellLength: typeof shell?.source === 'string' ? shell.source.length : null,
@@ -808,9 +808,9 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 	});
 	// A Library photo's bytes, wherever they are stored: in its Workbench row (a Blob, or an ArrayBuffer where the
 	// engine refuses a Blob), or, since vault slice 2, in the storage vault the row names (`vault`), read through the
-	// vault's own index from OPFS or from `lattice-vault-blobs`. Specs that check the STORED bytes (EXIF stripped,
-	// the orientation baked in) call `window.__latticeRowBlob(row)` inside `page.evaluate`, so none of them has to
-	// know the layout (2026-11-27-vault-slice-2-as-built.md). It opens `lattice-vault` only for a row that names a
+	// vault's own index from OPFS or from `feybon-vault-blobs`. Specs that check the STORED bytes (EXIF stripped,
+	// the orientation baked in) call `window.__feybonRowBlob(row)` inside `page.evaluate`, so none of them has to
+	// know the layout (2026-11-27-vault-slice-2-as-built.md). It opens `feybon-vault` only for a row that names a
 	// vault file, so it never creates that database before the vault does.
 	await page.addInitScript(() => {
 		const open = (name: string) =>
@@ -825,24 +825,24 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 				q.onsuccess = () => res(q.result as T);
 				q.onerror = () => rej(q.error);
 			});
-		(window as unknown as { __latticeRowBlob: (row: { blob?: Blob; data?: ArrayBuffer; vault?: string; mime?: string }) => Promise<Blob> }).__latticeRowBlob = async (row) => {
+		(window as unknown as { __feybonRowBlob: (row: { blob?: Blob; data?: ArrayBuffer; vault?: string; mime?: string }) => Promise<Blob> }).__feybonRowBlob = async (row) => {
 			if (row.blob) return row.blob;
 			if (row.data) return new Blob([row.data], { type: row.mime });
 			if (!row.vault) throw new Error('e2e: the row holds no bytes and names no vault file');
-			const index = await open('lattice-vault');
+			const index = await open('feybon-vault');
 			const rec = await get<{ sha256: string; deleted?: boolean } | undefined>(index, 'entries', row.vault);
 			const backing = await get<string | undefined>(index, 'meta', 'blobBacking');
 			index.close();
 			if (!rec || rec.deleted) throw new Error(`e2e: the vault has no file at ${row.vault}`);
 			let bytes: Blob;
 			if (backing === 'indexeddb') {
-				const blobs = await open('lattice-vault-blobs');
+				const blobs = await open('feybon-vault-blobs');
 				const r = await get<{ blob?: Blob; data?: ArrayBuffer }>(blobs, 'blobs', rec.sha256);
 				blobs.close();
 				bytes = r.blob ?? new Blob([r.data as ArrayBuffer]);
 			} else {
 				const top = await navigator.storage.getDirectory();
-				const shard = await (await (await top.getDirectoryHandle('lattice-vault')).getDirectoryHandle('blobs')).getDirectoryHandle(rec.sha256.slice(0, 2));
+				const shard = await (await (await top.getDirectoryHandle('feybon-vault')).getDirectoryHandle('blobs')).getDirectoryHandle(rec.sha256.slice(0, 2));
 				bytes = await (await shard.getFileHandle(rec.sha256)).getFile();
 			}
 			return new Blob([bytes], { type: row.mime });
@@ -872,7 +872,7 @@ export async function caretSettled(page: Page): Promise<void> {
 			page.evaluate(() => {
 				const s = document.getSelection();
 				if (!s) return true;
-				const d = (window as unknown as { __latticeDeliveredCaret?: [Node | null, number, Node | null, number] | null }).__latticeDeliveredCaret;
+				const d = (window as unknown as { __feybonDeliveredCaret?: [Node | null, number, Node | null, number] | null }).__feybonDeliveredCaret;
 				return !!d && d[0] === s.anchorNode && d[1] === s.anchorOffset && d[2] === s.focusNode && d[3] === s.focusOffset;
 			}),
 		)
@@ -934,7 +934,7 @@ export async function pressSettled(page: Page, key: string): Promise<void> {
  * about 2x the worst paint observed under deliberate 4x CPU oversubscription. That
  * it matches the budget `studio-instant-shell.spec.ts` already spends on the same
  * iframe is a cross-check, not the reason: those specs wait for the iframe ELEMENT,
- * a strictly earlier and cheaper milestone than `.lattice` rendering inside it.
+ * a strictly earlier and cheaper milestone than `.feybon` rendering inside it.
  *
  * It is the budget for the WHOLE wait, not per stage — `waitForStudioPaint` runs
  * both halves against one deadline. That matters because a `beforeEach` and its
@@ -966,8 +966,8 @@ function isWaitTimeout(e: unknown): e is Error {
  *  and no address naming one (`?deck=`, 2026-12-20-studio-deck-in-the-url.md). A seed that wrote storage ends with it. */
 export async function reloadAsNewTab(page: Page, deckId: string): Promise<void> {
 	await page.evaluate((id) => {
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
-		sessionStorage.removeItem('lattice-studio-tab-deck');
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
+		sessionStorage.removeItem('feybon-studio-tab-deck');
 		history.replaceState(history.state, '', location.pathname + location.hash);
 	}, deckId);
 	await page.reload();
@@ -976,7 +976,7 @@ export async function reloadAsNewTab(page: Page, deckId: string): Promise<void> 
 
 /**
  * Wait until the Studio has painted the pane it shows. Usually that is the live
- * preview, and the signal is a non-empty `.lattice` in it: the engine only paints
+ * preview, and the signal is a non-empty `.feybon` in it: the engine only paints
  * after the island hydrates and loads on demand, so it also proves the shell is
  * interactive.
  *
@@ -1007,7 +1007,7 @@ export async function waitForStudioPaint(page: Page, { timeout = FIRST_PAINT_TIM
 	const started = Date.now();
 	const deadline = started + budget;
 	let stalled = 'the live preview never rendered a slide root';
-	let target = `\`${LIVE_PREVIEW}\` » \`.lattice\``;
+	let target = `\`${LIVE_PREVIEW}\` » \`.feybon\``;
 	try {
 		// Whichever the Studio settles on first: a slide root in the live preview, or the phone shell hiding the preview
 		// pane (`inert`) because it shows the editor. Each wait swallows its own late rejection so the loser cannot surface
@@ -1351,13 +1351,13 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
 	// The same call also keeps a snapshot of the editor in the page (no round trip, a few property reads) for the
 	// failure message below; it is read back only if the deck does not match.
 	const iosKeyPath = await page.evaluate((label) => {
-		const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[] };
-		w.__latticeSetContentBefore = w.__latticeEditorSnap?.(label);
+		const w = window as unknown as { __feybonSetContentBefore?: unknown; __feybonEditorSnap?: (label: string) => unknown; __feybonEditorInputs?: string[] };
+		w.__feybonSetContentBefore = w.__feybonEditorSnap?.(label);
 		// A latch the shell cannot clear (it empties its echo list on its own writes): each input event that reaches the
 		// editor's DOM from here on, and CodeMirror's length a frame later, once it has read that input. A typed input means
 		// the typing reached the editor; none means it never did. A length that did not move means CodeMirror dropped it.
 		const inputs: string[] = [];
-		w.__latticeEditorInputs = inputs;
+		w.__feybonEditorInputs = inputs;
 		const host = document.querySelector(`[aria-label="${label}"]`);
 		const onInput = (e: Event) => {
 			// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle (as deckEditorFingerprint does).
@@ -1409,11 +1409,11 @@ export async function setCodeEditorContent(page: Page, label: string, text: stri
  * welcome deck, after an 88-character deck was typed over it. So the typing either never landed or something put the old
  * deck back. 60 runs under load did not repeat it, and probes ruled out focus leaving the editor. A mismatch now reports the editor before the typing (snapshotted in the page call the helper already
  * makes) and after: where focus is, CodeMirror's length and selection, whether it has focus, and, for the deck editor
- * only, the shell's own source length (`__latticeFiloProbe`). That names which of the two happened. Every editor this
+ * only, the shell's own source length (`__feybonFiloProbe`). That names which of the two happened. Every editor this
  * helper fills gets the same report; another editor's leaves out the deck shell's fields, which do not describe it.
  * Passing runs pay nothing extra. A report with CodeMirror's own state (the `cm` fields) named that cause of the
  * welcome-deck red: CodeMirror's hover ran a layout read that measured without reading a typed paragraph iOS had
- * deferred, and the measure's redraw erased it. The fix is in docs/patches (`latticeDOMWaiting`), not here.
+ * deferred, and the measure's redraw erased it. The fix is in docs/patches (`feybonDOMWaiting`), not here.
  */
 async function expectEditorIs(page: Page, label: string, text: string): Promise<void> {
 	try {
@@ -1423,8 +1423,8 @@ async function expectEditorIs(page: Page, label: string, text: string): Promise<
 	} catch (e) {
 		const report = await page
 			.evaluate((label) => {
-				const w = window as unknown as { __latticeSetContentBefore?: unknown; __latticeEditorSnap?: (label: string) => unknown; __latticeEditorInputs?: string[] };
-				return JSON.stringify({ before: w.__latticeSetContentBefore ?? null, inputs: w.__latticeEditorInputs ?? null, after: w.__latticeEditorSnap?.(label) ?? null });
+				const w = window as unknown as { __feybonSetContentBefore?: unknown; __feybonEditorSnap?: (label: string) => unknown; __feybonEditorInputs?: string[] };
+				return JSON.stringify({ before: w.__feybonSetContentBefore ?? null, inputs: w.__feybonEditorInputs ?? null, after: w.__feybonEditorSnap?.(label) ?? null });
 			}, label)
 			.catch((err: unknown) => `(the report could not be read: ${String(err)})`);
 		if (e instanceof Error) e.message += `\n\nsetCodeEditorContent (${label}) report (wanted length ${fingerprint(text).length}): ${report}`;
@@ -1709,7 +1709,7 @@ export async function openLenses(page: Page): Promise<void> {
  *  inherited-starters behavior has its own spec, lenses-inherited.spec.ts). Call before `gotoStudio`. */
 export async function withoutWorkspaceLenses(page: Page): Promise<void> {
 	await page.addInitScript(() => {
-		window.localStorage.setItem('lattice-studio-settings', JSON.stringify({ lensDefaults: false }));
+		window.localStorage.setItem('feybon-studio-settings', JSON.stringify({ lensDefaults: false }));
 	});
 }
 
@@ -1723,7 +1723,7 @@ export function checkpointLabels(page: Page): Promise<string[]> {
 	return page.evaluate(
 		() =>
 			new Promise<string[]>((resolve) => {
-				const req = indexedDB.open('lattice-studio-versions');
+				const req = indexedDB.open('feybon-studio-versions');
 				req.onerror = () => resolve([]);
 				req.onsuccess = () => {
 					const db = req.result;

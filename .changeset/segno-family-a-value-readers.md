@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A slide's background position or size that leaves a `[` open (`center [`) is now dropped, as one that leaves a `(`

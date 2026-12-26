@@ -125,7 +125,7 @@ describe('Studio — insert + render a saved local component', () => {
 	// and the Marp bundle passed nothing, so a recipient saw the slide unstyled
 	// (2026-09-23-portable-packages.md §1). Both now receive the components the deck uses.
 	// The Markdown export carries no CSS (2026-11-16-markdown-export-is-the-source.md): it is handed the component's
-	// NAME, for the note that points at .lattice. The Marp bundle still carries the CSS.
+	// NAME, for the note that points at .feybon. The Marp bundle still carries the CSS.
 	it('names the used component to the Markdown export and hands its CSS to the Marp export', async () => {
 		const user = setup();
 		await openAddSlide(user);

@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Why the live slide preview (Studio / Playground / Drawing Board) is an IFRAME and not an in-page shadow-DOM / scoped-CSS host. Modern CSS modularity (Shadow DOM, `@scope`, `@layer`, container queries) genuinely solves the "styles bleed both ways" reason — that strand is obsolete. But the iframe is load-bearing for reasons modularity does NOT touch: it is a separate DOCUMENT (its own viewport, root font-size, `@font-face` registry, and `@page` model) and a separate REALM (its own globals + a security boundary for untrusted decks, HARD RULE #22). Lattice's core promise — preview is byte-for-byte the export — and the FIT measurement both depend on document-equivalence; `rem`/`vw`/`vh`/`@font-face`/`@page` all resolve against the wrong root outside an iframe. The touch saga (2026-07-01 debug overlay) is the tax the iframe charges. Decision: keep the iframe until/unless Lattice drops export-fidelity as a promise AND stops rendering untrusted content — then a shadow-DOM preview becomes the better call.
+summary: Why the live slide preview (Studio / Playground / Drawing Board) is an IFRAME and not an in-page shadow-DOM / scoped-CSS host. Modern CSS modularity (Shadow DOM, `@scope`, `@layer`, container queries) genuinely solves the "styles bleed both ways" reason — that strand is obsolete. But the iframe is load-bearing for reasons modularity does NOT touch: it is a separate DOCUMENT (its own viewport, root font-size, `@font-face` registry, and `@page` model) and a separate REALM (its own globals + a security boundary for untrusted decks, HARD RULE #22). Feybon's core promise — preview is byte-for-byte the export — and the FIT measurement both depend on document-equivalence; `rem`/`vw`/`vh`/`@font-face`/`@page` all resolve against the wrong root outside an iframe. The touch saga (2026-07-01 debug overlay) is the tax the iframe charges. Decision: keep the iframe until/unless Feybon drops export-fidelity as a promise AND stops rendering untrusted content — then a shadow-DOM preview becomes the better call.
 last-updated: 2026-07-02
 companion:
   - ./2026-07-01-debug-bounding-boxes.md
@@ -23,7 +23,7 @@ there any reason to use an iframe for the Studio preview at all?"
 question is genuinely obsolete. What keeps the iframe load-bearing is that it is a
 separate **document** (its own viewport, root, font registry, and page model) and a
 separate **realm** (its own globals and a security boundary). Modularity gives you
-*scoping*; it does not give you a second document or a second realm — and Lattice's
+*scoping*; it does not give you a second document or a second realm — and Feybon's
 core promise and its threat model lean on both.
 
 The braid has three strands. One is cut by modern CSS. Two are not.
@@ -34,7 +34,7 @@ The braid has three strands. One is cut by modern CSS. Two are not.
 
 The historical reason for the iframe is mutual style contamination:
 
-- The **deck CSS** (`lattice.css` + a palette) is deliberately aggressive: element
+- The **deck CSS** (`feybon.css` + a palette) is deliberately aggressive: element
   selectors (`section`, `h1`, `ul`, bare `body`), resets, `!important`, `@page`, a
   fixed 1280×720 geometry, custom properties, `@font-face`.
 - The **docs site** is Tailwind + shadcn: a preflight reset and utility classes that
@@ -55,7 +55,7 @@ not.
 
 ## 3. Strand 2 — "preview === export" is a DOCUMENT property, not a scoping property
 
-This is the load-bearing strand, and it is specific to Lattice. The product's whole
+This is the load-bearing strand, and it is specific to Feybon. The product's whole
 pitch is *what you preview is byte-for-byte what you export to PDF/PPTX*. The export
 renders each slide as an isolated **document** (Chromium print / the emulator). The
 iframe preview mirrors that document context; a shadow-DOM host does not, because a
@@ -143,7 +143,7 @@ untrusted-content realm — neither of which modularity provides.
 
 **Revisit if either pillar falls:**
 
-- If Lattice ever **drops export-fidelity as a promise** (preview no longer needs to
+- If Feybon ever **drops export-fidelity as a promise** (preview no longer needs to
   equal the PDF byte-for-byte), the `rem`/`vw`/`@font-face`/`@page` objections
   evaporate, and a shadow-DOM preview becomes the better call — and would delete a
   large class of interaction pain.

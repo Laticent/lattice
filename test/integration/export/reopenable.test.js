@@ -1,6 +1,6 @@
 /**
- * Integration: `--reopenable` puts the deck's `.lattice` inside a CLI PDF / PPTX, the same
- * payload the Studio's "Re-openable in Lattice" switch embeds
+ * Integration: `--reopenable` puts the deck's `.feybon` inside a CLI PDF / PPTX, the same
+ * payload the Studio's "Re-openable in Feybon" switch embeds
  * (engineering/decisions/2026-10-05-reopenable-exports.md §8).
  *
  * The oracle is the payload's `deck.md`, compared byte for byte with the file the CLI read.
@@ -30,7 +30,7 @@ const { spawnSync } = require('node:child_process');
 const JSZip = require('jszip');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const TIMEOUT = 180000;
 const NOTE = 'reopenable private note 4b1e';
 
@@ -44,7 +44,7 @@ const DECK = [
   '- 94% of accounts renewed.', '',
 ].join('\n');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-reopenable-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-reopenable-'));
 
 /** A preload that moves the child's `Date` 400 days ahead, so a run reads a clock no earlier run could. */
 function shiftedClock() {
@@ -72,7 +72,7 @@ function exportDeck(out, extra = [], env = {}, deck = DECK) {
   return { ...r, bytes: fs.existsSync(out) ? fs.readFileSync(out) : null };
 }
 
-/** The `deck.lattice` attachment of a PDF, read the way the Studio reads it (by name). */
+/** The `deck.feybon` attachment of a PDF, read the way the Studio reads it (by name). */
 async function pdfPayload(bytes) {
   const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRawStream } = require('pdf-lib');
   const zlib = require('node:zlib');
@@ -80,7 +80,7 @@ async function pdfPayload(bytes) {
   const names = doc.catalog.lookup(PDFName.of('Names'), PDFDict).lookup(PDFName.of('EmbeddedFiles'), PDFDict).lookup(PDFName.of('Names'), PDFArray);
   for (let i = 0; i + 1 < names.size(); i += 2) {
     const spec = names.lookup(i + 1, PDFDict);
-    if (spec.lookup(PDFName.of('UF')).decodeText() !== 'deck.lattice') continue;
+    if (spec.lookup(PDFName.of('UF')).decodeText() !== 'deck.feybon') continue;
     assert.equal(spec.lookup(PDFName.of('AFRelationship')).decodeText(), 'Source');
     const stream = spec.lookup(PDFName.of('EF'), PDFDict).lookup(PDFName.of('F'));
     assert.ok(stream instanceof PDFRawStream);
@@ -91,11 +91,11 @@ async function pdfPayload(bytes) {
 
 async function pptxPayload(bytes) {
   const zip = await JSZip.loadAsync(bytes);
-  const part = zip.file('lattice/deck.lattice');
+  const part = zip.file('feybon/deck.feybon');
   return part ? Buffer.from(await part.async('uint8array')) : null;
 }
 
-async function readLattice(payload) {
+async function readFeybon(payload) {
   const zip = await JSZip.loadAsync(payload);
   return {
     source: await zip.file('deck.md').async('string'),
@@ -105,37 +105,37 @@ async function readLattice(payload) {
 }
 
 describe('--reopenable (CLI)', () => {
-  test('PDF and PPTX carry the same .lattice, and its deck.md is the source byte for byte', { timeout: TIMEOUT }, async () => {
+  test('PDF and PPTX carry the same .feybon, and its deck.md is the source byte for byte', { timeout: TIMEOUT }, async () => {
     const dir = tmp();
     const pdf = exportDeck(path.join(dir, 'deck.pdf'));
     const pptx = exportDeck(path.join(dir, 'deck.pptx'));
-    assert.match(pdf.stdout, /re-openable in Lattice/);
-    assert.match(pptx.stdout, /re-openable in Lattice/);
+    assert.match(pdf.stdout, /re-openable in Feybon/);
+    assert.match(pptx.stdout, /re-openable in Feybon/);
 
     const fromPdf = await pdfPayload(pdf.bytes);
     const fromPptx = await pptxPayload(pptx.bytes);
-    assert.ok(fromPdf, 'the PDF carries deck.lattice');
-    assert.ok(fromPptx, 'the PPTX carries lattice/deck.lattice');
+    assert.ok(fromPdf, 'the PDF carries deck.feybon');
+    assert.ok(fromPptx, 'the PPTX carries feybon/deck.feybon');
     assert.ok(fromPdf.equals(fromPptx), 'one builder: the two payloads are the same bytes');
 
-    const { source, manifest, paths } = await readLattice(fromPdf);
+    const { source, manifest, paths } = await readFeybon(fromPdf);
     assert.equal(source, DECK, 'deck.md is the source as written');
-    assert.deepEqual(manifest, { format: 'lattice', version: 1, title: 'Halcyon quarterly', engine: 'lattice', generatedAt: 0, comments: [] });
+    assert.deepEqual(manifest, { format: 'feybon', version: 1, title: 'Halcyon quarterly', engine: 'feybon', generatedAt: 0, comments: [] });
     assert.deepEqual(paths.sort(), ['deck.md', 'manifest.json'], 'no packages, no folder entries');
 
     // The PPTX package declares the part, so PowerPoint opens it without offering a repair.
     const zip = await JSZip.loadAsync(pptx.bytes);
-    assert.match(await zip.file('[Content_Types].xml').async('string'), /<Default Extension="lattice" ContentType="application\/vnd\.lattice\+zip"\/>/);
-    assert.match(await zip.file('_rels/.rels').async('string'), /Type="https:\/\/github\.com\/Laticent\/lattice\/relationships\/deck-source" Target="lattice\/deck\.lattice"/);
+    assert.match(await zip.file('[Content_Types].xml').async('string'), /<Default Extension="feybon" ContentType="application\/vnd\.feybon\+zip"\/>/);
+    assert.match(await zip.file('_rels/.rels').async('string'), /Type="https:\/\/github\.com\/Laticent\/lattice\/relationships\/deck-source" Target="feybon\/deck\.feybon"/);
   });
 
-  test('the --editable PPTX carries the same .lattice beside its embedded fonts', { timeout: TIMEOUT }, async () => {
+  test('the --editable PPTX carries the same .feybon beside its embedded fonts', { timeout: TIMEOUT }, async () => {
     const dir = tmp();
     const plain = exportDeck(path.join(dir, 'plain.pptx'));
     const edited = exportDeck(path.join(dir, 'edited.pptx'), ['--editable']);
-    assert.match(edited.stdout, /editable: .*re-openable in Lattice/);
+    assert.match(edited.stdout, /editable: .*re-openable in Feybon/);
     const payload = await pptxPayload(edited.bytes);
-    assert.ok(payload, 'the editable PPTX carries lattice/deck.lattice');
+    assert.ok(payload, 'the editable PPTX carries feybon/deck.feybon');
     assert.ok(payload.equals(await pptxPayload(plain.bytes)), 'the same payload as the picture PPTX');
     const zip = await JSZip.loadAsync(edited.bytes);
     assert.ok(Object.keys(zip.files).some((n) => n.startsWith('ppt/fonts/')), 'the fonts survive the embed');
@@ -144,7 +144,7 @@ describe('--reopenable (CLI)', () => {
   test('--strip-notes scrubs the embedded deck too', { timeout: TIMEOUT }, async () => {
     const dir = tmp();
     const { bytes } = exportDeck(path.join(dir, 'deck.pdf'), ['--strip-notes']);
-    const { source } = await readLattice(await pdfPayload(bytes));
+    const { source } = await readFeybon(await pdfPayload(bytes));
     assert.ok(!source.includes(NOTE), 'the note is gone from the payload');
     assert.match(source, /94% of accounts renewed/, 'the slide text is not');
   });
@@ -165,7 +165,7 @@ describe('--reopenable (CLI)', () => {
   test('PPTX: --strip-notes --strip-say scrub the embedded deck', { timeout: TIMEOUT }, async () => {
     const deck = DECK.replace('- 94%', '<!-- @say{private narration 7c2a} -->\n\n- 94%');
     const { bytes } = exportDeck(path.join(tmp(), 'deck.pptx'), ['-q', '--strip-notes', '--strip-say'], {}, deck);
-    const { source } = await readLattice(await pptxPayload(bytes));
+    const { source } = await readFeybon(await pptxPayload(bytes));
     assert.ok(!source.includes(NOTE) && !source.includes('private narration 7c2a'), source);
   });
 
@@ -177,8 +177,8 @@ describe('--reopenable (CLI)', () => {
     fs.writeFileSync(path.join(dir, 'probe-box.styles.css'), 'section.probe-box { outline: 7px solid var(--accent); }');
     fs.writeFileSync(path.join(dir, 'probe-box.gallery.md'), '<!-- @meta{class=probe-box} -->\n\n## probe-box\n');
     const deck = '<!-- @meta{class=probe-box} -->\n\n## Boxed\n';
-    const { bytes } = exportDeck(path.join(tmp(), 'deck.pdf'), ['-q'], { LATTICE_HOME: home }, deck);
-    const { source, paths } = await readLattice(await pdfPayload(bytes));
+    const { bytes } = exportDeck(path.join(tmp(), 'deck.pdf'), ['-q'], { FEYBON_HOME: home }, deck);
+    const { source, paths } = await readFeybon(await pdfPayload(bytes));
     assert.equal(source, deck);
     assert.deepEqual(paths.filter((p) => p.startsWith('packages/')).sort(), [
       'packages/component/probe-box/probe-box.gallery.md',
@@ -187,7 +187,7 @@ describe('--reopenable (CLI)', () => {
     ]);
   });
 
-  // `-p` themes the render, not the deck, so the `.lattice` re-opens in another theme. Both
+  // `-p` themes the render, not the deck, so the `.feybon` re-opens in another theme. Both
   // arms run: a warning that fired on every `-p` would pass the first and fail the second.
   test('-p on a deck that names another theme warns, naming both themes and the fix', { timeout: TIMEOUT }, () => {
     const r = exportDeck(path.join(tmp(), 'deck.pdf'), ['-q', '-p', 'indaco']);

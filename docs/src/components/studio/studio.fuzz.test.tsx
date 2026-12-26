@@ -27,11 +27,11 @@ console.info(`studio.fuzz: seed ${SEED} (replay with FUZZ_SEED=${SEED})`);
 // Review" is active and the panels are docked (not the newcomer welcome deck).
 beforeEach(() => {
 	localStorage.clear();
-	localStorage.setItem('lattice-studio-deck-index', JSON.stringify([
+	localStorage.setItem('feybon-studio-deck-index', JSON.stringify([
 		{ id: 'q3-board', title: 'Q3 Board Review', builtin: true },
 		{ id: 'product-strategy', title: 'FY27 Product Strategy', builtin: true },
 	]));
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
 });
 afterEach(() => {
 	cleanup();

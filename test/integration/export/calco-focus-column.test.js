@@ -24,7 +24,7 @@ th,td{padding:8px 16px;text-align:left}
 .f{background:#e8f0fa;box-shadow:inset 3px 0 0 #069,inset -3px 0 0 #069}
 thead .f{box-shadow:inset 3px 0 0 #069,inset -3px 0 0 #069,inset 0 3px 0 #069}
 tbody tr:last-child .f{box-shadow:inset 3px 0 0 #069,inset -3px 0 0 #069,inset 0 -3px 0 #069}
-</style></head><body><section id="s" data-lattice-slide="1"><table>
+</style></head><body><section id="s" data-feybon-slide="1"><table>
 <thead><tr><th>Criterion</th><th>Chorus</th><th class="f">Sprig</th></tr></thead>
 <tbody><tr><td>Speed</td><td>Slow</td><td class="f">Fast</td></tr>
 <tr><td>Setup</td><td>1 day</td><td class="f">Same day</td></tr></tbody>
@@ -49,7 +49,7 @@ th,td{padding:8px 16px;text-align:left}
 tr.f td{background:#e8f0fa;box-shadow:inset 0 3px 0 #069,inset 0 -3px 0 #069}
 tr.f td:first-child{box-shadow:inset 0 3px 0 #069,inset 0 -3px 0 #069,inset 3px 0 0 #069}
 tr.f td:last-child{box-shadow:inset 0 3px 0 #069,inset 0 -3px 0 #069,inset -3px 0 0 #069}
-</style></head><body><section id="s" data-lattice-slide="1"><table>
+</style></head><body><section id="s" data-feybon-slide="1"><table>
 <tbody><tr><td>Speed</td><td>Slow</td><td>Fast</td></tr>
 <tr class="f"><td>Setup</td><td>1 day</td><td>Same day</td></tr>
 <tr><td>Cost</td><td>Low</td><td>High</td></tr></tbody>
@@ -68,7 +68,7 @@ section{width:1280px;height:720px;position:relative;background:#fff;color:#123;i
 .card{background:#eef;border:2px solid #446;padding:20px;width:400px;font-size:40px}
 .card p{margin:0}
 .cover{position:absolute;left:330px;top:90px;width:300px;height:120px;background:#c00;z-index:3}
-</style></head><body><section id="s" data-lattice-slide="1">
+</style></head><body><section id="s" data-feybon-slide="1">
 <div class="panel"><div class="card"><p>Card text here long</p><p>Second para</p></div></div><div class="cover"></div>
 </section></body></html>`;
 
@@ -81,7 +81,7 @@ ul{position:absolute;left:64px;top:200px;width:600px;list-style:none;padding:0;d
 li{background:#f2f5fa;border:1px solid #898e95;border-radius:10px;padding:20px;font-size:20px}
 li.f{background:#d8e6f1;outline:2.3125px solid #006fa8;outline-offset:-2.3125px}
 li p{margin:0}
-</style></head><body><section id="s" data-lattice-slide="1">
+</style></head><body><section id="s" data-feybon-slide="1">
 <ul><li class="f"><p>Signal Intake</p></li><li><p>Scoring Model</p></li></ul>
 </section></body></html>`;
 

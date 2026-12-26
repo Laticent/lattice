@@ -592,7 +592,7 @@ function opt(args, name) {
 function actorLine(env) {
   const relay = require('./relay-core');
   const a = relay.resolveActor(env, relay.loadRoster());
-  return `${a.status === 'ok' ? a.name : 'unsigned (LATTICE_ACTOR not set)'} · ${relay.sessionId(env) || 'session_unknown'}`;
+  return `${a.status === 'ok' ? a.name : 'unsigned (FEYBON_ACTOR not set)'} · ${relay.sessionId(env) || 'session_unknown'}`;
 }
 
 function prFor(branch, api) {
@@ -606,7 +606,7 @@ function save({ cwd, env, api, out, pct, local, state, reason, taker }) {
   const { file, text } = readOwn(cwd);
   const branch = currentBranch(cwd);
   const updates = { owner: actorLine(env), updated: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), state, reason: reason || null, taker: taker || null };
-  if (pct) updates.checkpoint = `${pct}% (${env.LATTICE_ACTOR || 'unknown'})`;
+  if (pct) updates.checkpoint = `${pct}% (${env.FEYBON_ACTOR || 'unknown'})`;
   if (!local) {
     const pr = prFor(branch, api);
     if (pr) updates.pr = pr;

@@ -1,9 +1,9 @@
 ---
 title: Using the command line
-description: Render, share and check Lattice decks from a terminal — copy-and-paste recipes for everyday tasks and for the advanced ones.
+description: Render, share and check Feybon decks from a terminal — copy-and-paste recipes for everyday tasks and for the advanced ones.
 ---
 
-The `lattice` command turns a Markdown deck into a PDF, a PowerPoint, images,
+The `feybon` command turns a Markdown deck into a PDF, a PowerPoint, images,
 or a web page. This page is a set of recipes: find the task, copy the command,
 change the file names. Every flag is listed in the
 [CLI reference](/reference/cli/).
@@ -11,7 +11,7 @@ change the file names. Every flag is listed in the
 The one rule to learn first: **the output file's extension picks the format.**
 
 ```sh
-npx lattice deck.md deck.pdf
+npx @laticent/feybon deck.md deck.pdf
 ```
 
 Change `deck.pdf` to `deck.pptx` and you get a PowerPoint instead. Everything
@@ -19,10 +19,10 @@ else is an option you add after the two file names.
 
 ## Before you start
 
-You need **Node 22.17 or newer**. Install Lattice into your project:
+You need **Node 22.17 or newer**. Install Feybon into your project:
 
 ```sh
-npm install @laticent/lattice
+npm install @laticent/feybon
 ```
 
 Or clone the repository, which also gives you the helper scripts in
@@ -34,54 +34,52 @@ cd lattice
 npm install
 ```
 
-Either way, `npm install` downloads the headless Chromium that Lattice renders
+Either way, `npm install` downloads the headless Chromium that Feybon renders
 with. The render itself needs no network and no account.
 
-Every command on this page runs the copy installed in your project, which is
-what `npx lattice` finds. Outside a project, use `npx @laticent/lattice` (or
-install it globally with `npm install -g @laticent/lattice` and type `lattice`):
-the unscoped `lattice` package on npm belongs to someone else, so a bare
-`npx lattice` in an empty folder downloads that package instead.
+Every command on this page starts with `npx @laticent/feybon`. Inside your
+project it runs the copy you installed; outside a project, npx fetches the
+package first (once it is published). To type `feybon` alone, install it globally with
+`npm install -g @laticent/feybon`.
 
-Installed, the command also answers to `lat`, for less typing: `lat deck.md deck.pdf`.
-The same caution applies, since `lat` on npm is someone else's package too. Type `lat`
-after an install, never `npx lat` in a folder without Lattice.
+A global install also gives you `fey`, a shorter name: `fey deck.md deck.pdf`.
+Never run `fey` through `npx`: the unscoped `fey` package on npm is someone else's.
 
 To check it works, ask for the version:
 
 ```sh
-npx lattice --version
+npx @laticent/feybon --version
 ```
 
-`npx lattice --help` prints one screen: the output formats and the options most
-decks need. `npx lattice --help all` prints every option, the same list as the
+`npx @laticent/feybon --help` prints one screen: the output formats and the options most
+decks need. `npx @laticent/feybon --help all` prints every option, the same list as the
 [CLI reference](/reference/cli/).
 
 ### Turn on Tab completion
 
-With `lattice` on your `PATH` (a global install, or `npx lattice` replaced by a
+With `feybon` on your `PATH` (a global install, or `npx @laticent/feybon` replaced by a
 shell alias), one line makes Tab complete subcommands, every option, the values
 an option takes (palettes, `--size` canvases, `--paper` sheets, plugin names)
 and the packages you installed:
 
 | Shell | Add this line |
 |---|---|
-| bash (3.2 or newer) | `eval "$(lattice completion bash)"` in `~/.bashrc` |
-| zsh | `source <(lattice completion zsh)` in `~/.zshrc`, after `compinit` |
-| fish | run `mkdir -p ~/.config/fish/completions && lattice completion fish > ~/.config/fish/completions/lattice.fish` once |
-| PowerShell | `lattice completion powershell \| Out-String \| Invoke-Expression` in your `$PROFILE` |
+| bash (3.2 or newer) | `eval "$(feybon completion bash)"` in `~/.bashrc` |
+| zsh | `source <(feybon completion zsh)` in `~/.zshrc`, after `compinit` |
+| fish | run `mkdir -p ~/.config/fish/completions && feybon completion fish > ~/.config/fish/completions/feybon.fish` once |
+| PowerShell | `feybon completion powershell \| Out-String \| Invoke-Expression` in your `$PROFILE` |
 
-`lattice completion <shell>` only prints a script; it never edits a file. Paths
+`feybon completion <shell>` only prints a script; it never edits a file. Paths
 still complete as before, narrowed to the files that fit: `.md` for the deck,
 the output formats for the output. Open a new shell after you reinstall
-Lattice somewhere else, so the script finds the new copy.
+Feybon somewhere else, so the script finds the new copy.
 
 ## Everyday tasks
 
 ### Render a PDF
 
 ```sh
-npx lattice deck.md deck.pdf
+npx @laticent/feybon deck.md deck.pdf
 ```
 
 The PDF keeps real text: you can select it, search it, and copy from it. The
@@ -97,8 +95,8 @@ without editing it, pass `--size`. Try `square`, `portrait`, `story`,
 `mobile-landscape` or `4K`:
 
 ```sh
-npx lattice deck.md square.pdf --size square
-npx lattice deck.md story.png --size story
+npx @laticent/feybon deck.md square.pdf --size square
+npx @laticent/feybon deck.md story.png --size story
 ```
 
 ### Pick a palette
@@ -108,28 +106,28 @@ the same deck in a different palette without editing it, name one on the
 command line:
 
 ```sh
-npx lattice deck.md deck.pdf cuoio
+npx @laticent/feybon deck.md deck.pdf cuoio
 ```
 
 The same thing with a named flag, which reads better in scripts:
 
 ```sh
-npx lattice deck.md -o deck.pdf -p cuoio
+npx @laticent/feybon deck.md -o deck.pdf -p cuoio
 ```
 
 To see every palette you can name:
 
 ```sh
-npx lattice packages list --type palette
+npx @laticent/feybon packages list --type palette
 ```
 
-A palette on the command line beats the `LATTICE_PALETTE` environment variable,
+A palette on the command line beats the `FEYBON_PALETTE` environment variable,
 which beats the deck's `palette:`. The default is `cuoio`.
 
 ### Make a PowerPoint
 
 ```sh
-npx lattice deck.md deck.pptx
+npx @laticent/feybon deck.md deck.pptx
 ```
 
 Each slide becomes one full-bleed image, so the PowerPoint looks exactly like
@@ -139,7 +137,7 @@ To edit the text, add `--editable`. Every paragraph becomes a real text box in
 the deck's font, over a picture of the slide with the text removed:
 
 ```sh
-npx lattice deck.md deck.pptx --editable
+npx @laticent/feybon deck.md deck.pptx --editable
 ```
 
 Charts, diagrams and equations stay part of the picture. The `.pptx` carries the
@@ -153,11 +151,11 @@ avatar) can sit off its words. Install the deck's fonts, or use the picture
 ### Make a LibreOffice deck
 
 ```sh
-npx lattice deck.md deck.odp             # one picture per slide
-npx lattice deck.md deck.odp --editable  # real text boxes, fonts embedded
+npx @laticent/feybon deck.md deck.odp             # one picture per slide
+npx @laticent/feybon deck.md deck.odp --editable  # real text boxes, fonts embedded
 ```
 
-Lattice writes the `.odp` itself, so you do not need LibreOffice to export. The
+Feybon writes the `.odp` itself, so you do not need LibreOffice to export. The
 editable `.odp` carries the deck's fonts, so it looks the same on any machine
 with LibreOffice Impress.
 
@@ -166,16 +164,16 @@ with LibreOffice Impress.
 One PNG per slide, numbered `deck.001.png`, `deck.002.png`, and so on:
 
 ```sh
-npx lattice deck.md deck.png
+npx @laticent/feybon deck.md deck.png
 ```
 
 For JPEG or WebP, or for thumbnails and chart files in one download, ask for a
 `.zip` image set:
 
 ```sh
-npx lattice deck.md slides.zip
-npx lattice deck.md slides.zip --image-format webp --image-size 1x
-npx lattice deck.md slides.zip --image-format jpeg --image-quality 80 --no-svg
+npx @laticent/feybon deck.md slides.zip
+npx @laticent/feybon deck.md slides.zip --image-format webp --image-size 1x
+npx @laticent/feybon deck.md slides.zip --image-format jpeg --image-quality 80 --no-svg
 ```
 
 By default the zip holds full-size PNGs, a `thumbnails/` folder, and an
@@ -189,15 +187,15 @@ Print mode draws the deck in black ink on white, and gives chart series
 hatching and dot patterns so they still read in grayscale:
 
 ```sh
-npx lattice deck.md handout.pdf --print
+npx @laticent/feybon deck.md handout.pdf --print
 ```
 
 To fit each slide onto office paper with a safe margin, add `--paper`. Use
-`auto` to let Lattice pick the sheet, or name `letter`, `legal` or `a4`:
+`auto` to let Feybon pick the sheet, or name `letter`, `legal` or `a4`:
 
 ```sh
-npx lattice deck.md handout.pdf --print --paper a4
-npx lattice deck.md handout.pdf --paper letter --orientation portrait
+npx @laticent/feybon deck.md handout.pdf --print --paper a4
+npx @laticent/feybon deck.md handout.pdf --paper letter --orientation portrait
 ```
 
 `--paper` pages are images, so the text is no longer selectable.
@@ -209,7 +207,7 @@ viewers, with a soft fade between slides. You still advance the slides
 yourself:
 
 ```sh
-npx lattice deck.md talk.pdf --present
+npx @laticent/feybon deck.md talk.pdf --present
 ```
 
 ## Sharing a deck
@@ -221,7 +219,7 @@ offline, opens with a double-click, and offers three views: Present, Read
 Slides and Read Article.
 
 ```sh
-npx lattice deck.md deck.html --player
+npx @laticent/feybon deck.md deck.html --player
 ```
 
 The player's bar reads, left to right: the deck's title, the three views, Speaker
@@ -238,7 +236,7 @@ Your speaker notes travel with the player so that you can present from it. If
 you are sending it to someone else, strip them first:
 
 ```sh
-npx lattice deck.md deck.html --player --strip-notes
+npx @laticent/feybon deck.md deck.html --player --strip-notes
 ```
 
 The player shows a deck's motion when the deck turns it on. To ship still
@@ -250,8 +248,8 @@ add `--narrate`. It uses the same optional voice install as
 [a narrated video](#render-a-narrated-video):
 
 ```sh
-npx lattice deck.md deck.html --player --player-mode dark
-npx lattice deck.md deck.html --player --narrate --strip-notes
+npx @laticent/feybon deck.md deck.html --player --player-mode dark
+npx @laticent/feybon deck.md deck.html --player --narrate --strip-notes
 ```
 
 A player loads nothing from the web, so a picture from a web address ships as
@@ -262,7 +260,7 @@ each time the file opens. With JavaScript off nothing loads, and the banner
 lists each picture as a link instead:
 
 ```sh
-npx lattice deck.md deck.html --player --player-consent https://images.example.com
+npx @laticent/feybon deck.md deck.html --player --player-consent https://images.example.com
 ```
 
 Only pictures drawn as `<img>` are offered. A web photo that a slide places
@@ -280,7 +278,7 @@ headings, paragraphs and lists, with charts and tables as figures. Reader
 modes and "summarize this page" tools can read it.
 
 ```sh
-npx lattice deck.md article.html --read
+npx @laticent/feybon deck.md article.html --read
 ```
 
 ### Make the deck readable on a phone
@@ -289,7 +287,7 @@ npx lattice deck.md article.html --read
 portrait on a phone. Readers swipe between slides.
 
 ```sh
-npx lattice deck.md deck.html --fluid
+npx @laticent/feybon deck.md deck.html --fluid
 ```
 
 If you pass both `--fluid` and `--player`, `--player` wins.
@@ -301,14 +299,14 @@ them. `--lens` exports one view with the other slides left out of the file. The
 view must be approved in the Studio's Reader views panel, and unchanged since:
 
 ```sh
-npx lattice deck.md board.pdf --lens brief
+npx @laticent/feybon deck.md board.pdf --lens brief
 ```
 
 Speaker notes and say lines stay home; add `--lens-notes` for your own copy. A slide
 your CSS picks by its place in the deck (`section:nth-of-type(3)`) keeps that styling in
 the view, wherever the view shows it. CSS that picks a slide by its neighbor
 (`section + section`) would move onto another slide once slides drop, so the export
-refuses and names the page. Select the slide by a class instead. A `.lattice` is the deck itself, not an export, so
+refuses and names the page. Select the slide by a class instead. A `.feybon` is the deck itself, not an export, so
 `--lens` refuses one: export the view as a PDF, PowerPoint, HTML or images.
 
 ### Send one file with every reader view
@@ -317,8 +315,8 @@ refuses and names the page. Select the slide by a class instead. A `.lattice` is
 their own from the View menu in the player's bar. Name the views, or say `all`:
 
 ```sh
-npx lattice deck.md deck.html --player --lenses all
-npx lattice deck.md deck.html --player --lenses full,board
+npx @laticent/feybon deck.md deck.html --player --lenses all
+npx @laticent/feybon deck.md deck.html --player --lenses full,board
 ```
 
 `all` is every approved view; the full deck goes only when you name it, as in the
@@ -333,21 +331,21 @@ can re-render the deck. The source includes your speaker notes, so combine it
 with `--strip-notes` if the notes are private:
 
 ```sh
-npx lattice deck.md deck.pdf --embed-source
-npx lattice deck.md deck.pdf --embed-source --strip-notes
+npx @laticent/feybon deck.md deck.pdf --embed-source
+npx @laticent/feybon deck.md deck.pdf --embed-source --strip-notes
 ```
 
 ### Send a PDF or PowerPoint someone can edit
 
-`--reopenable` puts the whole deck inside a `.pdf` or `.pptx` as a `.lattice`
+`--reopenable` puts the whole deck inside a `.pdf` or `.pptx` as a `.feybon`
 project. Whoever you send it to opens the Studio, picks **Import deck…** in the
 deck switcher, and gets the deck back to edit, exactly as you wrote it. It is
-the same file the Studio's "Re-openable in Lattice" switch writes, so the two
+the same file the Studio's "Re-openable in Feybon" switch writes, so the two
 tools' exports open the same way.
 
 Review comments never go in. Hidden slides do, and so do speaker notes unless
 you add `--strip-notes`. A palette or layout you installed with
-`lattice packages add` travels with the deck.
+`feybon packages add` travels with the deck.
 
 The deck travels as written, so its palette is the one in its front matter.
 If you pick the export's palette with `-p` instead, the PDF shows that palette but the
@@ -355,17 +353,17 @@ deck re-opens in its own, and the CLI warns you. Put `palette: <name>` in the
 deck to make the palette travel.
 
 ```sh
-npx lattice deck.md deck.pdf --reopenable --strip-notes
-npx lattice deck.md deck.pptx --reopenable
+npx @laticent/feybon deck.md deck.pdf --reopenable --strip-notes
+npx @laticent/feybon deck.md deck.pptx --reopenable
 ```
 
-### Render a Lattice project from the Studio
+### Render a Feybon project from the Studio
 
-A `.lattice` file renders like a deck. Pass it where the `.md` would go:
+A `.feybon` file renders like a deck. Pass it where the `.md` would go:
 
 ```sh
-npx lattice deck.lattice deck.pdf
-npx lattice deck.lattice deck.pptx
+npx @laticent/feybon deck.feybon deck.pdf
+npx @laticent/feybon deck.feybon deck.pptx
 ```
 
 The CLI reads the file with the same checks the Studio uses when you open one.
@@ -374,27 +372,27 @@ The photos the deck names come from the file as the Library stored them, so
 like any other picture, so `--images original` keeps them exactly as stored.
 
 The saved palettes, layouts and plugins the file carries are used for this
-render only. Nothing is installed into `~/.lattice`, and the packages you did
+render only. Nothing is installed into `~/.feybon`, and the packages you did
 install still work alongside them. A package the file carries wins over an
 installed one of the same name, and the CLI says so. A
 layout that runs code still needs your approval: approve it at its exact
-code with `lattice packages trust`, or add `--trust` to run the code the file
+code with `feybon packages trust`, or add `--trust` to run the code the file
 carries for this one render.
 
 ```sh
-npx lattice deck.lattice deck.pdf --trust
+npx @laticent/feybon deck.feybon deck.pdf --trust
 ```
 
-The CLI also writes one. Name the output `.lattice` and you get the project file
+The CLI also writes one. Name the output `.feybon` and you get the project file
 without a render: the deck, the installed palette and layouts it uses, and its
 photos.
 
 ```sh
-npx lattice deck.md deck.lattice
-npx lattice deck.lattice copy.lattice
+npx @laticent/feybon deck.md deck.feybon
+npx @laticent/feybon deck.feybon copy.feybon
 ```
 
-Photos that came in a `.lattice` go through the same cleaner on the way in, so a
+Photos that came in a `.feybon` go through the same cleaner on the way in, so a
 photo the Studio made comes back out exactly as it was, and a camera original
 someone packed by hand loses its location. Photos from an
 `assets/` folder go the way the Studio keeps an original when you add it to the
@@ -423,7 +421,7 @@ captions, `@alt` is the slide's alt text for a screen reader, and `@handout` is
 for someone reading the deck alone. A plain `<!-- comment -->` is none of them:
 it reaches no export, like a comment in code. A deck written with the old
 `say:`, `describe:` or `reader:` comments, or with plain comments as speaker
-notes, is rewritten by `npx lattice migrate notes deck.md`.
+notes, is rewritten by `npx @laticent/feybon migrate notes deck.md`.
 
 Speaker notes stay in by default, so you can present your own file from any
 computer. They ride inside every PDF (hidden), the PowerPoint notes pane, and
@@ -433,17 +431,17 @@ switches change what ships:
 
 ```sh
 # Write the notes to deck.notes.txt as well
-npx lattice deck.md deck.pdf --notes
+npx @laticent/feybon deck.md deck.pdf --notes
 
 # Show a clickable note icon on every slide that has one
-npx lattice deck.md deck.pdf --notes-icon
+npx @laticent/feybon deck.md deck.pdf --notes-icon
 
 # Draw the A1–H8 grid over every picture, to read the cell a callout names (for=C3)
-npx lattice deck.md draft.pdf --grid
+npx @laticent/feybon deck.md draft.pdf --grid
 
 # Remove every @note, and every plain comment, from every copy:
 # the PDF, the HTML and any embedded source
-npx lattice deck.md deck.pdf --strip-notes
+npx @laticent/feybon deck.md deck.pdf --strip-notes
 ```
 
 `--strip-notes` keeps the three public notes: `@say`, `@alt` (the recipient's
@@ -454,7 +452,7 @@ deck, plus one `deck.01.vtt` per slide. Each slide reads its own content
 unless you wrote an `@say` for it.
 
 ```sh
-npx lattice deck.md deck.pdf --captions
+npx @laticent/feybon deck.md deck.pdf --captions
 ```
 
 `--strip-say` removes the `@say` lines you wrote yourself and keeps the
@@ -464,7 +462,7 @@ does not touch `@say` lines.
 ## Check a deck before you render it
 
 The lint and overflow commands below run from a clone of the repository;
-`lattice layouts` runs anywhere Lattice is installed.
+`feybon layouts` runs anywhere Feybon is installed.
 
 ### Lint the deck
 
@@ -490,25 +488,25 @@ The linter exits with `1` when it finds an error (or any finding, with
 
 ### Start a slide from a skeleton
 
-`lattice layouts` lists every layout, grouped by what it is for, with how many
+`feybon layouts` lists every layout, grouped by what it is for, with how many
 items each holds; `--charts` lists only the chart kinds. `skeleton` prints a
 working slide of any layout, ready to paste into a deck, and `docs` prints its
 full guide: when to use it, its slots and its variants. `docs` also prints a
 plugin's guide, such as `plugin/mermaid`.
 
 ```sh
-npx lattice layouts
-npx lattice layouts --charts
-npx lattice layouts skeleton kpi
-npx lattice layouts docs kpi
-npx lattice layouts docs plugin/mermaid
+npx @laticent/feybon layouts
+npx @laticent/feybon layouts --charts
+npx @laticent/feybon layouts skeleton kpi
+npx @laticent/feybon layouts docs kpi
+npx @laticent/feybon layouts docs plugin/mermaid
 ```
 
 The skeleton starts at the layout comment, so add a `---` line before it when
 you append it to a deck:
 
 ```sh wrap hangingIndent=4
-{ printf '\n---\n\n'; npx lattice layouts skeleton kpi; } >> deck.md
+{ printf '\n---\n\n'; npx @laticent/feybon layouts skeleton kpi; } >> deck.md
 ```
 
 In a clone of the repository, `node tools/new-slide.js kpi` prints the same.
@@ -520,14 +518,14 @@ A slide with more content than fits is clipped, and the render prints an
 itself, render a proof with the author marker:
 
 ```sh
-npx lattice deck.md proof.pdf --overflow-marker author
+npx @laticent/feybon deck.md proof.pdf --overflow-marker author
 ```
 
 The marker draws a red ring and an "Overflows" flag on each clipped slide.
 The default, `reader`, draws a calm "Content clipped" tag instead, and `off`
 draws nothing. The terminal warning prints at every level.
 
-To make `author` your standing default, set `LATTICE_OVERFLOW_MARKER=author`
+To make `author` your standing default, set `FEYBON_OVERFLOW_MARKER=author`
 in your shell.
 
 ## Advanced tasks
@@ -535,11 +533,11 @@ in your shell.
 ### Render every deck in a folder
 
 The command renders one deck at a time, so loop in the shell. `-q` keeps the
-output to errors only, and Lattice creates the `out/` folder if it is missing:
+output to errors only, and Feybon creates the `out/` folder if it is missing:
 
 ```sh
 for f in decks/*.md; do
-  npx lattice "$f" "out/$(basename "${f%.md}").pdf" -q || echo "FAILED: $f"
+  npx @laticent/feybon "$f" "out/$(basename "${f%.md}").pdf" -q || echo "FAILED: $f"
 done
 ```
 
@@ -547,17 +545,17 @@ done
 
 ```sh
 for p in indaco cuoio ardesia; do
-  npx lattice deck.md "out/deck-$p.pdf" -p "$p" -q
+  npx @laticent/feybon deck.md "out/deck-$p.pdf" -p "$p" -q
 done
 ```
 
 ### Use a palette for a whole session
 
-Set `LATTICE_PALETTE` once and every render in that shell uses it:
+Set `FEYBON_PALETTE` once and every render in that shell uses it:
 
 ```sh
-export LATTICE_PALETTE=cuoio
-npx lattice deck.md deck.pdf
+export FEYBON_PALETTE=cuoio
+npx @laticent/feybon deck.md deck.pdf
 ```
 
 ### Install a palette or layout made in the Studio
@@ -566,9 +564,9 @@ Palettes, layouts, finishes and motion made in the Studio are **packages**.
 Install one once, and any deck can name it:
 
 ```sh
-npx lattice packages check brand.zip   # test the package without installing it
-npx lattice packages add brand.zip     # install it
-npx lattice packages list              # everything shipped and installed
+npx @laticent/feybon packages check brand.zip   # test the package without installing it
+npx @laticent/feybon packages add brand.zip     # install it
+npx @laticent/feybon packages list              # everything shipped and installed
 ```
 
 A palette named after a shipped one installs under a new name, and `add` tells
@@ -577,48 +575,48 @@ you which. A package that carries code asks you to approve it during `add`;
 type and name:
 
 ```sh
-npx lattice packages add brand.zip --replace
-npx lattice packages remove palette/brand
+npx @laticent/feybon packages add brand.zip --replace
+npx @laticent/feybon packages remove palette/brand
 ```
 
 To share a package, export it to a zip. This works for shipped packages too:
 
 ```sh
-npx lattice packages export palette/brand -o brand.zip
+npx @laticent/feybon packages export palette/brand -o brand.zip
 ```
 
-Lattice ships a small motion library: `npx lattice packages list --type motion`
+Feybon ships a small motion library: `npx @laticent/feybon packages list --type motion`
 names the scenes. A deck never names a motion package. The Studio's Library
 lists the shipped scenes on its Motion tab, and Insert copies one into the deck,
 so the deck still renders on a machine without it.
 
-Packages live in `~/.lattice/packages`. Set `LATTICE_HOME` to move the store,
+Packages live in `~/.feybon/packages`. Set `FEYBON_HOME` to move the store,
 or pass `--packages <folder>` to use a different store for one run, renders
 included:
 
 ```sh
-npx lattice deck.md deck.pdf --packages ./team-packages
+npx @laticent/feybon deck.md deck.pdf --packages ./team-packages
 ```
 
 ### Approve a layout that runs code
 
-Some layouts carry code. Lattice runs that code only after you approve
+Some layouts carry code. Feybon runs that code only after you approve
 it, in a browser with no network. A deck that uses an unapproved layout
 stops with the layout's name and the command to approve it:
 
 ```sh
-npx lattice packages trust component/org-chart     # show the code, then ask
-npx lattice packages trust component/org-chart --yes
-npx lattice packages untrust component/org-chart
+npx @laticent/feybon packages trust component/org-chart     # show the code, then ask
+npx @laticent/feybon packages trust component/org-chart --yes
+npx @laticent/feybon packages untrust component/org-chart
 ```
 
-If the code changes, Lattice asks again. Run without a terminal, `packages add`
+If the code changes, Feybon asks again. Run without a terminal, `packages add`
 cannot ask, so it installs the package unapproved; approve it afterward with
 `trust`.
 
 When Chromium's OS sandbox is off for that code, the approval prompt says so,
 with the reason and the fix, and every render repeats that it is off. If
-Lattice runs as root, as it often does in a container, the fix is to set
+Feybon runs as root, as it often does in a container, the fix is to set
 `CHROME_PATH` to a Chromium that an unprivileged user can run. On Ubuntu 23.10
 and later, AppArmor stops the sandbox of a browser it has no profile for, such
 as the Chrome that puppeteer downloads, even for an ordinary user. There the
@@ -638,7 +636,7 @@ In a clone of the repository, `packages new plugin` scaffolds a plugin in
 fixtures. Then rebuild and run the plugin tests, as the command tells you:
 
 ```sh
-npx lattice packages new plugin demo-plot
+npx @laticent/feybon packages new plugin demo-plot
 npm run build
 npm run test:plugins
 ```
@@ -647,12 +645,12 @@ To write it somewhere else for review, add `--dir`. The plugin lands in
 `<dir>/<name>/`:
 
 ```sh
-npx lattice packages new plugin demo-plot --dir ./review
+npx @laticent/feybon packages new plugin demo-plot --dir ./review
 ```
 
 ### Render a narrated video
 
-`lattice video` turns a deck into an MP4 with a spoken voice-over and a caption
+`feybon video` turns a deck into an MP4 with a spoken voice-over and a caption
 track, plus a `.vtt` caption file beside it. It voices the deck with Kokoro, the
 same on-device voice the Studio uses, so you need no account and no key.
 
@@ -666,10 +664,10 @@ npm i --no-save kokoro-js@1.2.1 @breezystack/lamejs@1.2.7
 Then render:
 
 ```sh
-npx lattice video deck.md talk.mp4
-npx lattice video deck.md talk.mp4 --mode dark --fps 60
-npx lattice video deck.md phone.mp4 --size mobile-landscape   # fills a phone held sideways
-npx lattice video deck.md talk.mp4 --no-guide --no-captions
+npx @laticent/feybon video deck.md talk.mp4
+npx @laticent/feybon video deck.md talk.mp4 --mode dark --fps 60
+npx @laticent/feybon video deck.md phone.mp4 --size mobile-landscape   # fills a phone held sideways
+npx @laticent/feybon video deck.md talk.mp4 --no-guide --no-captions
 ```
 
 By default the video follows the narration with the Guide, the focus and
@@ -680,20 +678,20 @@ Already have a narrated export from the Studio (**Share → Webpage**, with
 is voiced again:
 
 ```sh
-npx lattice video talk.html talk.mp4 --lead-in 2000 --outro 3000
+npx @laticent/feybon video talk.html talk.mp4 --lead-in 2000 --outro 3000
 ```
 
 Video needs a Chrome that can encode H.264, such as Chrome for Testing. Point
-`CHROME_PATH` at it if Lattice picks the wrong browser.
+`CHROME_PATH` at it if Feybon picks the wrong browser.
 
 ### Check a deck, and move it to new spellings
 
-`lattice lint` checks a deck without rendering it, and `--fix` rewrites what it
+`feybon lint` checks a deck without rendering it, and `--fix` rewrites what it
 can, in place. Run it after an upgrade that renames a key or a class:
 
 ```sh
-npx lattice lint deck.md
-npx lattice lint --fix deck.md
+npx @laticent/feybon lint deck.md
+npx @laticent/feybon lint --fix deck.md
 ```
 
 Each finding names the slide, the rule and the fix. The exit code is 1 when an
@@ -702,18 +700,18 @@ too).
 
 ### Format the code in a deck
 
-`lattice fmt` pretty-prints a deck's fenced code blocks in place, with
+`feybon fmt` pretty-prints a deck's fenced code blocks in place, with
 Prettier, ruff (Python) or sql-formatter (SQL), whichever reads the block's
 language:
 
 ```sh
-npx lattice fmt deck.md
-npx lattice fmt deck.md --check    # exit 1 if a block would change, for CI
+npx @laticent/feybon fmt deck.md
+npx @laticent/feybon fmt deck.md --check    # exit 1 if a block would change, for CI
 ```
 
 A block whose `@code{…}` record says `format=off` keeps its text, and
 `width=48` in a record sets that block's line width. The formatters are
-optional dependencies; if one is missing, `lattice fmt` names the package to
+optional dependencies; if one is missing, `feybon fmt` names the package to
 install.
 
 ### Allow web images
@@ -723,7 +721,7 @@ address shows as a placeholder, and the run tells you how many it left out.
 To fetch them:
 
 ```sh
-npx lattice deck.md deck.pdf --allow-remote
+npx @laticent/feybon deck.md deck.pdf --allow-remote
 ```
 
 Fetching an image tells its server that someone opened the deck. Local files
@@ -731,19 +729,19 @@ and the bundled fonts, diagrams and math always work offline.
 
 ### When a PDF viewer shows something wrong
 
-Lattice writes the PDF itself: one photo of each slide's background, with the
+Feybon writes the PDF itself: one photo of each slide's background, with the
 words, charts and links drawn on top as real text and shapes. If a viewer
 still gets something wrong, try these one at a time:
 
 ```sh
 # One full-page image per slide. The most compatible, but the text is not selectable.
-npx lattice deck.md deck.pdf --raster
+npx @laticent/feybon deck.md deck.pdf --raster
 
-# Print with Chrome's own PDF printer instead of Lattice's writer
-npx lattice deck.md deck.pdf --chrome-pdf
+# Print with Chrome's own PDF printer instead of Feybon's writer
+npx @laticent/feybon deck.md deck.pdf --chrome-pdf
 
 # Keep SVG images as vectors (they are converted to 2x PNG by default)
-npx lattice deck.md deck.pdf --keep-vector-images
+npx @laticent/feybon deck.md deck.pdf --keep-vector-images
 ```
 
 ### A very large deck times out
@@ -752,7 +750,7 @@ Each render step has a 90-second watchdog. On slow hardware with a very large
 deck, raise it:
 
 ```sh
-LATTICE_RENDER_WATCHDOG_MS=300000 npx lattice deck.md deck.pdf
+FEYBON_RENDER_WATCHDOG_MS=300000 npx @laticent/feybon deck.md deck.pdf
 ```
 
 ### Hand a deck to someone who uses Marp
@@ -773,11 +771,11 @@ check.
 
 | What you see | What to do |
 |---|---|
-| `error: palette not found: brand` | Check the spelling against `npx lattice packages list --type palette`, or install the theme with `packages add` |
+| `error: palette not found: brand` | Check the spelling against `npx @laticent/feybon packages list --type palette`, or install the theme with `packages add` |
 | `error: unsupported output extension` | Use `.pdf`, `.pptx`, `.odp`, `.png`, `.zip` or `.html`. For JPEG or WebP, use a `.zip` with `--image-format` |
 | `error: unknown option` | Check the flag in the [CLI reference](/reference/cli/). Flags that take a value accept `--flag value` and `--flag=value` |
 | The render says it cannot find a browser | Set `CHROME_PATH` to a Chrome or Chromium on your machine |
-| Installing Lattice fails to download Chrome behind a company proxy | Install `proxy-agent` next to Lattice (`npm install proxy-agent`) so the download uses your `HTTPS_PROXY`, or install with `PUPPETEER_SKIP_DOWNLOAD=1` and set `CHROME_PATH` to a Chrome you already have |
+| Installing Feybon fails to download Chrome behind a company proxy | Install `proxy-agent` next to Feybon (`npm install proxy-agent`) so the download uses your `HTTPS_PROXY`, or install with `PUPPETEER_SKIP_DOWNLOAD=1` and set `CHROME_PATH` to a Chrome you already have |
 | A web image shows as a placeholder | Add `--allow-remote` |
 | `OVERFLOW — 1 slide exceed the frame` | The slide holds more than fits. Render with `--overflow-marker author` to see it, then cut or split the content |
 

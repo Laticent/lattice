@@ -9,7 +9,7 @@ const DECK = '---\nsplit: headings\n---\n\n# Alpha\n\na\n\n## Bravo\n\nb\n\n## C
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 for (const [name, width, height] of [['phone', 390, 844], ['tablet', 820, 1180]]) {
 	const ctx = await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: name === 'phone' });
-	await ctx.addInitScript(() => localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' })));
+	await ctx.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' })));
 	const p = await ctx.newPage();
 	const log = (m) => console.log(`[${name}] ${m}`);
 	await p.goto(BASE, { waitUntil: 'networkidle' });

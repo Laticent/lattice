@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · status triplets"
+header: "Feybon · status triplets"
 footer: "Each palette curates its status fill, ink and edge"
 ---
 

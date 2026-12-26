@@ -1,7 +1,7 @@
 /**
  * Integration: an `@video{…}` record in an Export-to-Marp bundle, through the real tool.
  *
- * Marp runs none of Lattice's markdown-it rules, so the bundle rewrites a record that is its own paragraph into a plain Markdown link
+ * Marp runs none of Feybon's markdown-it rules, so the bundle rewrites a record that is its own paragraph into a plain Markdown link
  * (lib/plugins/video/shared/video-marp-export.js). This drives the real artifact: tools/export-marp.js, `marp` from the registry with the
  * bundle's own config, then the page in Chromium. It holds three things a unit test on the string cannot: Marp reads the link as the
  * rewrite intends, a hostile address or title adds no second link and no markup, and a record the engine leaves as code stays code.
@@ -99,7 +99,7 @@ describe('an @video record in an Export-to-Marp bundle — real marp-cli, real C
     page.on('request', (req) => (req.url().startsWith('file:') ? req.continue() : req.abort()));
     await page.goto(require('node:url').pathToFileURL(path.join(bundle, 'out.html')).href, { waitUntil: 'networkidle0' });
     // A signal, not a duration (HARD RULE #32): the runtime marks the root once its first pass has run.
-    await page.waitForFunction(() => document.documentElement.dataset.latticeRuntime === 'loaded', { timeout: 60000 });
+    await page.waitForFunction(() => document.documentElement.dataset.feybonRuntime === 'loaded', { timeout: 60000 });
   });
   after(async () => { if (browser) await browser.close(); });
 
@@ -128,8 +128,8 @@ describe('an @video record in an Export-to-Marp bundle — real marp-cli, real C
     const why = skipUnlessCI(Boolean(skip), skip);
     if (why) return t.skip(why);
     assert.ok(md.includes('- `@video{"https://vimeo.com/76979871"'), 'the export left the list-item record as written');
-    await page.waitForFunction(() => !!document.querySelector('li > figure[data-lattice-media="video"]'), { timeout: 60000 });
-    assert.equal(await page.$eval('li > figure[data-lattice-media="video"] a.video-poster', (a) => a.getAttribute('href')), 'https://vimeo.com/76979871');
+    await page.waitForFunction(() => !!document.querySelector('li > figure[data-feybon-media="video"]'), { timeout: 60000 });
+    assert.equal(await page.$eval('li > figure[data-feybon-media="video"] a.video-poster', (a) => a.getAttribute('href')), 'https://vimeo.com/76979871');
   });
 
   test('a record in running text stays code, as the engine prints it', async (t) => {

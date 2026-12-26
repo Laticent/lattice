@@ -1,7 +1,7 @@
 // @vitest-environment node
-// `materialize` on a host that is not Lattice (engineering/decisions/2026-12-11-lente-deck-state-machine.md §5.2): a
+// `materialize` on a host that is not Feybon (engineering/decisions/2026-12-11-lente-deck-state-machine.md §5.2): a
 // course, as in ./doc.test.ts. The core picks the units, refuses with one named reason, and re-parses what the host's cut
-// writes. Lattice's cut is held by test/unit/core/lente-cut.test.js.
+// writes. Feybon's cut is held by test/unit/core/lente-cut.test.js.
 
 import { describe, expect, it } from 'vitest';
 import { cut, FENCE } from './course-cut.fixture.js';
@@ -38,7 +38,7 @@ function approvedCourse() {
 	return course_(approvalHash(draft.units.map((_, i) => draft.unitText(i).trim()), draft.registry, 'brief', lensLine));
 }
 
-describe('materialize on a course, with no Lattice code', () => {
+describe('materialize on a course, with no Feybon code', () => {
 	it('keeps the lens\'s shown lessons, in order, and nothing else', () => {
 		const r = materialize(openDoc(course(), approvedCourse()), 'brief');
 		expect(r).toMatchObject({ ok: true, text: '# Intro\n====\n# Wrap' });

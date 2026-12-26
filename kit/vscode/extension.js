@@ -1,9 +1,9 @@
 /**
- * Lattice layouts for VS Code: the layout names, offered only where a layout name goes.
+ * Feybon layouts for VS Code: the layout names, offered only where a layout name goes.
  *
  * THE PROBLEM. The kit's snippets (tools/build-snippets.js) carry every layout, but a snippet
  * has no idea where the cursor is. With Markdown quick suggestions on, VS Code matched their
- * prefixes against ordinary prose and opened the menu on 21 of 30 words (prefix `lattice-kpi`),
+ * prefixes against ordinary prose and opened the menu on 21 of 30 words (prefix `feybon-kpi`),
  * 284 of 400 (`/kpi`) and 108 of 150 (`::kpi`), measured in VS Code 1.145.2 with Marp for VS Code
  * 3.6.1 (followups.d/3122-p3, now closed). VS Code skips a prefix's leading symbols and matches
  * loosely across the name, so no snippet prefix keeps prose quiet.
@@ -53,7 +53,7 @@ function activate(context) {
       return layouts.map((l) => {
         const item = new vscode.CompletionItem(l.name, vscode.CompletionItemKind.EnumMember);
         item.range = range;
-        item.detail = `Lattice · ${l.bucket}`;
+        item.detail = `Feybon · ${l.bucket}`;
         item.documentation = new vscode.MarkdownString(l.summary || '');
         return item;
       });

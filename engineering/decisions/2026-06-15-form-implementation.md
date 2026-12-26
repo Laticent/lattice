@@ -40,7 +40,7 @@ direct children of `section` permanently, and there is no `.cell-stage` wrapper.
 ## 2. Verified ground truth (rendered, not assumed)
 
 Rendered `examples/` content under the Form toggle at HD via the owned engine
-(`lattice-emulator.js`), 2026-06-15. The docs and prior notes **disagreed** on
+(`feybon-emulator.js`), 2026-06-15. The docs and prior notes **disagreed** on
 the chart state; the render settles it:
 
 - **Chart collapse was REAL and severe (now FIXED — see `2026-06-15-form-chart-clip.md`).**

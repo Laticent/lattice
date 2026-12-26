@@ -30,7 +30,7 @@ test('manifest is linked from both page shells and parses', async ({ page, reque
 	// The Studio IS the app: installing launches the editor, not the homepage
 	// (2026-07-03-pwa-studio-identity.md). Scope stays site-wide so docs open
 	// inside the installed window.
-	expect(manifest.name).toBe('Lattice Studio');
+	expect(manifest.name).toBe('Feybon Studio');
 	expect(manifest.start_url).toBe('/studio/');
 	expect(manifest.scope).toBe('/');
 	expect(manifest.display).toBe('standalone');
@@ -73,7 +73,7 @@ test('service worker activates and serves navigation offline', async ({ page }) 
 
 		// Visited page → served from the runtime cache.
 		await page.reload();
-		await expect(page).toHaveTitle(/Lattice/);
+		await expect(page).toHaveTitle(/Feybon/);
 		// Unvisited page → the branded offline fallback.
 		await page.goto(`${origin}/never-visited-while-online/`);
 		await expect(page.getByRole('heading', { name: "You're offline" })).toBeVisible();

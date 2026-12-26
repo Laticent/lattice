@@ -55,7 +55,7 @@ describe('component search — pure logic', () => {
 
 describe('ComponentIndexIsland', () => {
 	it('renders every card when no query, and narrows on search', () => {
-		render(<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/lattice/" />);
+		render(<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/feybon/" />);
 		// All three present in the grouped view.
 		expect(screen.getByRole('heading', { name: 'verdict-grid' })).toBeInTheDocument();
 		expect(screen.getByRole('heading', { name: 'timeline-list' })).toBeInTheDocument();
@@ -69,15 +69,15 @@ describe('ComponentIndexIsland', () => {
 	});
 
 	it('shows the empty state when nothing matches', () => {
-		render(<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/lattice/" />);
+		render(<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/feybon/" />);
 		fireEvent.change(screen.getAllByLabelText(/search layouts/i)[0], { target: { value: 'zzzznope' } });
 		expect(screen.getByText(/no layouts match/i)).toBeInTheDocument();
 	});
 
 	it('hrefs go through the base path', () => {
-		render(<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/lattice/" />);
+		render(<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/feybon/" />);
 		const link = screen.getByRole('heading', { name: 'verdict-grid' }).closest('a');
-		expect(link).toHaveAttribute('href', '/lattice/layouts/comparison/verdict-grid/');
+		expect(link).toHaveAttribute('href', '/feybon/layouts/comparison/verdict-grid/');
 	});
 });
 
@@ -85,8 +85,8 @@ describe('ComponentNavIsland', () => {
 	it('shares the store with the index — typing in the index filters the nav', () => {
 		render(
 			<>
-				<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/lattice/" />
-				<ComponentNavIsland catalog={catalog} lenses={lenses} base="/lattice/" current="verdict-grid" />
+				<ComponentIndexIsland catalog={catalog} lenses={lenses} base="/feybon/" />
+				<ComponentNavIsland catalog={catalog} lenses={lenses} base="/feybon/" current="verdict-grid" />
 			</>,
 		);
 		const nav = screen.getByRole('navigation', { name: /layouts/i });
@@ -99,7 +99,7 @@ describe('ComponentNavIsland', () => {
 	});
 
 	it('marks the current component with aria-current', () => {
-		render(<ComponentNavIsland catalog={catalog} lenses={lenses} base="/lattice/" current="verdict-grid" />);
+		render(<ComponentNavIsland catalog={catalog} lenses={lenses} base="/feybon/" current="verdict-grid" />);
 		const current = screen.getByRole('link', { name: 'verdict-grid' });
 		expect(current).toHaveAttribute('aria-current', 'page');
 		expect(screen.getByRole('link', { name: 'All layouts' })).not.toHaveAttribute('aria-current', 'page');

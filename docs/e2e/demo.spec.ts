@@ -23,7 +23,7 @@ async function startTour(page: import('@playwright/test').Page, tourId = 'first-
 
 /** The ids of every deck titled "My First Deck" in the persisted index (empty before any run). */
 async function firstDeckIds(page: import('@playwright/test').Page): Promise<string[]> {
-	const raw = await readStorage(page, 'lattice-studio-deck-index');
+	const raw = await readStorage(page, 'feybon-studio-deck-index');
 	if (!raw) return [];
 	try {
 		return (JSON.parse(raw) as { id: string; title?: string }[]).filter((d) => d.title === FIRST_DECK).map((d) => d.id);
@@ -159,7 +159,7 @@ test('Start without sound runs the narrated tour on captions', async ({ page }) 
 	await page.goto('/studio/?welcome=1');
 	await page.getByRole('button', { name: 'Start without sound' }).click({ timeout: 30_000 });
 	await expect(page.locator(STAGE)).toBeVisible();
-	await expect(page.getByText('Welcome to Lattice. I’ll show you around.')).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByText('Welcome to Feybon. I’ll show you around.')).toBeVisible({ timeout: 15_000 });
 });
 
 // THE LAYOUT PROMISE: a tour walks the screen it needs and puts the visitor's own back. Start the Present

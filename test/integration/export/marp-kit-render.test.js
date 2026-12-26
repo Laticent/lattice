@@ -1,5 +1,5 @@
 /**
- * Integration: Lattice's two Marp hand-off artifacts, rendered by REAL marp-cli.
+ * Integration: Feybon's two Marp hand-off artifacts, rendered by REAL marp-cli.
  *
  * WHY THIS FILE EXISTS. Nothing in CI rendered either of them. Every defect found
  * in #1325 passed lint, `build:check` and ~4,900 unit tests, and every one of them
@@ -128,7 +128,7 @@ const DIAGRAM_PAGE_TEXT = 'Marp parses';
 /** Every marp-cli invocation: the browser Chromium needs, and where to find it. */
 function marpEnv() {
 	const env = { ...process.env };
-	// Only the `LATTICE_MARP_CLI=range` route fetches from the registry; it runs what it fetches with
+	// Only the `FEYBON_MARP_CLI=range` route fetches from the registry; it runs what it fetches with
 	// lifecycle scripts off, so no install hook executes in a job with the repo checked out.
 	env.npm_config_ignore_scripts = 'true';
 	// CHROME_NO_SANDBOX is marp-cli's OWN documented lever, and on a GitHub
@@ -199,7 +199,7 @@ function runMarp(args, cwd, timeout = TIMEOUT) {
  * that outlived its parent: 22 red integration runs in 30 days (#3045).
  *
  * The version is still captured and reported in every failure message, so a red
- * gate on the `LATTICE_MARP_CLI=range` route (the newest release in
+ * gate on the `FEYBON_MARP_CLI=range` route (the newest release in
  * `MARP_SUPPORT.cli.range`) can be told apart from "we broke it".
  */
 let preflight = null;
@@ -249,8 +249,8 @@ const FIXTURES = [
 		display: '.katex-display',
 		stage(dir) {
 			const out = path.join(dir, 'export');
-			// The kit's sample is a MARP deck (`_class:` is Marp's own directive there), and since the cut Lattice reads
-			// only `@meta{…}` records (slice E), so the export is fed the sample as Lattice source: migrated, in a copy.
+			// The kit's sample is a MARP deck (`_class:` is Marp's own directive there), and since the cut Feybon reads
+			// only `@meta{…}` records (slice E), so the export is fed the sample as Feybon source: migrated, in a copy.
 			// It names no local file, so the copy renders the same.
 			const { migrateMetaSource } = require('../../../lib/authoring/meta-migrate.mjs');
 			const { META_MIGRATE_KIT } = require('../../../lib/core/meta-scan.mjs');
@@ -326,7 +326,7 @@ for (const fixture of FIXTURES) {
 			await page.evaluate(() => document.fonts.ready);
 			// Mermaid draws asynchronously and the tooltip pin runs on its completion.
 			await page.waitForFunction(
-				() => document.querySelector('[data-lattice-hydrate="mermaid"][data-lattice-settle="rendered"]') !== null,
+				() => document.querySelector('[data-feybon-hydrate="mermaid"][data-feybon-settle="rendered"]') !== null,
 				{ timeout: 30000 },
 			);
 		}, { timeout: TIMEOUT });
@@ -453,7 +453,7 @@ for (const fixture of FIXTURES) {
 		test('the runtime threw no uncaught exception anywhere in the deck', { timeout: TIMEOUT }, async (t) => {
 			const why = skipUnlessCI(Boolean(skipReason), skipReason);
 			if (why) return t.skip(why);
-			assert.deepEqual(pageErrors, [], `lattice-runtime raised uncaught errors on a Marp-rendered deck:\n${pageErrors.join('\n')}`);
+			assert.deepEqual(pageErrors, [], `feybon-runtime raised uncaught errors on a Marp-rendered deck:\n${pageErrors.join('\n')}`);
 		});
 
 		/**
@@ -548,7 +548,7 @@ for (const fixture of FIXTURES) {
 		 * sheets registered." It does not: the engine bundle and the palette each
 		 * declare `--accent` independently, so it resolves from the palette ALONE.
 		 * Both a red team and an independent checker broke it the same way — drop
-		 * `lattice-min.css` from `themeSet` (exactly the failure this test names) and
+		 * `feybon-min.css` from `themeSet` (exactly the failure this test names) and
 		 * the deck renders in Times New Roman on a transparent background while
 		 * `--accent` still answers. The assertion the change marketed as load-bearing
 		 * was the one a mutation walked straight through.
@@ -571,7 +571,7 @@ for (const fixture of FIXTURES) {
 				};
 			});
 
-			assert.ok(styling.fsH1, '--fs-h1 resolves — declared ONLY in the engine bundle, so this is the proof lattice CSS registered and Marpit scoped it');
+			assert.ok(styling.fsH1, '--fs-h1 resolves — declared ONLY in the engine bundle, so this is the proof feybon CSS registered and Marpit scoped it');
 			assert.ok(styling.accent, '--accent resolves — the palette registered too');
 			assert.notEqual(styling.bg, 'rgba(0, 0, 0, 0)', 'the slide has a painted background, not the transparent default');
 		});

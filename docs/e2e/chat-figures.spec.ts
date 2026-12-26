@@ -2,7 +2,7 @@ import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
 
 // A FIGURE IN A CHAT REPLY IS DRAWN, ON THE REAL SURFACE.
 //
-// A reply that carries a ```mermaid, ```math or ```lattice fence shows the diagram, the equation or
+// A reply that carries a ```mermaid, ```math or ```feybon fence shows the diagram, the equation or
 // the slide in the bubble — drawn by the engine and runtime the deck is drawn by, in the deck's
 // theme — instead of printing source. Each figure is a tile in the chat's own PreviewPool, so the
 // number of live frames stays small however many figures a conversation holds
@@ -10,7 +10,7 @@ import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
 // RULE #24): the seeded key is a throwaway string and every openrouter.ai request is fulfilled here.
 
 const FIG = (i: number) => ['```mermaid', 'flowchart LR', `  A["Raw ${i}"] --> B["Classify"]`, '  B --> C["Decide"]', '```'].join('\n');
-const REPLY = ["Here's the pipeline:", '', FIG(1), '', 'The identity behind slide 3:', '', '```math', 'E = mc^2 + \\frac{1}{2}', '```', '', 'And how the slide would read:', '', '```lattice', '<!-- @meta{layout=content} -->', '## The one slide', '', '- First point', '- Second point', '```', '', ...Array.from({ length: 11 }, (_, i) => FIG(i + 2).concat('\n')), 'Done.'].join('\n');
+const REPLY = ["Here's the pipeline:", '', FIG(1), '', 'The identity behind slide 3:', '', '```math', 'E = mc^2 + \\frac{1}{2}', '```', '', 'And how the slide would read:', '', '```feybon', '<!-- @meta{layout=content} -->', '## The one slide', '', '- First point', '- Second point', '```', '', ...Array.from({ length: 11 }, (_, i) => FIG(i + 2).concat('\n')), 'Done.'].join('\n');
 
 const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
 
@@ -25,8 +25,8 @@ for (const [w, h] of [
 			test.setTimeout(120_000);
 			await page.addInitScript(() => {
 				try {
-					localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-					localStorage.setItem('lattice-db-dedup', 'off');
+					localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+					localStorage.setItem('feybon-db-dedup', 'off');
 				} catch {
 					/* storage unavailable — the spec fails loudly on the missing control */
 				}

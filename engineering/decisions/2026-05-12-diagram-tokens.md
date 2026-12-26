@@ -6,7 +6,7 @@ summary: Migration from --mermaid-* to --diagram-* tokens with palette-blind rol
 # Diagram tokens — eliminate Mermaid nomenclature, AA-test the brand
 
 **Date:** 2026-05-12
-**Branch:** `claude/investigate-themecss-lattice-rkKD0`
+**Branch:** `claude/investigate-themecss-feybon-rkKD0`
 **Status:** design + implementation, single PR
 
 > **Historical context.** This note captures the migration from
@@ -51,8 +51,8 @@ Three contamination points in the previous architecture:
   `--mermaid-primary-color` / `--mermaid-pie-*` zoo.
 - **Drop `themeCSS`.** Move the per-diagram CSS overrides (~540 lines) out
   of the post-sentinel section of each palette into the bottom of
-  `lattice.css` under a "DIAGRAM OVERRIDES" section header. Every render
-  path already loads lattice.css, so the rules cascade onto the inline
+  `feybon.css` under a "DIAGRAM OVERRIDES" section header. Every render
+  path already loads feybon.css, so the rules cascade onto the inline
   SVG naturally — no Mermaid `themeCSS` init parameter needed. The
   emulator's sentinel-extraction + var-resolution + selector-rewrite
   passes are deleted.
@@ -128,12 +128,12 @@ palettes/<name>.css  ─┬─ :root tokens (--mermaid-*)
                         section .section-N { fill: var(--mermaid-pie-purple) }
                         ...
 
-lattice-emulator.js  ── splits palette on sentinel
+feybon-emulator.js  ── splits palette on sentinel
                      ── resolves var() to hex literals
                      ── strips `section ` prefix
                      ── injects via Mermaid's %%{init}%% themeCSS
 
-lattice-runtime.js   ── ignores sentinel; whole palette loads as page CSS
+feybon-runtime.js   ── ignores sentinel; whole palette loads as page CSS
                      ── selectors cascade onto in-DOM SVG naturally
 ```
 
@@ -143,15 +143,15 @@ After:
 palettes/<name>.css  ── :root tokens only (--diagram-*)
                         (no sentinel, no overrides block)
 
-lattice.css          ── layout engine + DIAGRAM OVERRIDES section
+feybon.css          ── layout engine + DIAGRAM OVERRIDES section
                         (palette-blind selectors using var(--diagram-*),
                         appended at the bottom under a clearly marked
                         section header)
 
-lattice-emulator.js  ── no sentinel logic
+feybon-emulator.js  ── no sentinel logic
                      ── no themeCSS injection
                      ── mmdc SVG is embedded inline in host HTML;
-                        host stylesheet (palette + lattice) cascades onto
+                        host stylesheet (palette + feybon) cascades onto
                         the SVG at PDF-rasterize time — same mechanism
                         the runtime preview already uses
 ```
@@ -160,7 +160,7 @@ lattice-emulator.js  ── no sentinel logic
 
 | Symptom | Root cause | Fix |
 |---|---|---|
-| Timeline first period (`section--1`) renders unstyled | Mermaid's `f = r % h - 1` offset; both Mermaid's auto-CSS and our overrides start at `.section-0` | `lattice-diagram.css` adds `.section--1` rules paired with `.section-0` |
+| Timeline first period (`section--1`) renders unstyled | Mermaid's `f = r % h - 1` offset; both Mermaid's auto-CSS and our overrides start at `.section-0` | `feybon-diagram.css` adds `.section--1` rules paired with `.section-0` |
 | 7th+ period of long timelines reads white-on-pale | Mermaid auto-emits `.section-${r-1} text { fill: cScaleLabel${r} }`; we never set `cScaleLabel*` so Mermaid derives white from our mid-tone cScale | Both renderers now set `cScaleLabel0..11 = --text-heading` (and the band-text tokens are tested) |
 | Inconsistent contrast across diagrams | No AA assertion | `test/unit/contrast.test.js` asserts 4.5:1 across every band/text pair |
 

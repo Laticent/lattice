@@ -373,7 +373,7 @@ strict.** The `leadingSpaces`-exact-match check §10 shipped to fix the detail-s
 axis/item/task line's raw indentation to match the FIRST sibling's byte-for-byte. But CommonMark/markdown-it
 does not require that — a sibling list item only needs to be indented enough to belong to the list; an
 ordinary typo (2 spaces vs. 3 on a second axis line) still renders as a plain sibling in real markdown-it.
-Red team's proof: `` - Lattice / - Performance `9` / [one extra space] - Pricing `95` `` — real
+Red team's proof: `` - Feybon / - Performance `9` / [one extra space] - Pricing `95` `` — real
 `radar.transform.js` counts BOTH axes (scale 0–100); the exact-match fix excluded Pricing as if it were a
 detail line, corrupting the scale down to "zero to ten" — reintroducing the exact "confidently wrong number"
 failure class §10 existed to close, just via a typo instead of a genuine detail sublist. Confirmed identically

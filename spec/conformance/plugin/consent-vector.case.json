@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "The consent digest: kinds sorted as whole strings, slot lengths in UTF-16 code units, return fields with their defaults",
   "section": "7.5",
   "manifest": {
@@ -59,6 +59,6 @@
   "expect": {
     "valid": true,
     "door": "admit",
-    "consent": "c0b78dc910c16107d73242941b570c8c7db22198860f0a7486256419d3797d61"
+    "consent": "70546383a308f74b50a39c01001b26bee9dd8f99a3a816a98c08a8a32b94bf0a"
   }
 }

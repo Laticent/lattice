@@ -74,7 +74,7 @@ function render(data, enf, exists) {
     '',
     '# Standing contracts — the index',
     '',
-    'What Lattice guarantees on every change, and the record that set each guarantee: a decision note, or a',
+    'What Feybon guarantees on every change, and the record that set each guarantee: a decision note, or a',
     'HARD RULE. One row per non-functional requirement in',
     '[requirements.yml](../../engineering/requirements/requirements.yml), plus each functional one that cites a',
     'decision note. The note holds the reasoning; the requirement holds the value and the test. Read the value,',

@@ -11,7 +11,7 @@ summary: A Windows-authored deck exported in the WRONG PALETTE because one front
 
 A Windows-authored deck declaring `palette: cuoio` exported **entirely in the default palette**,
 silently. `lib/core/resolve-palette.js` was the one front-matter reader of ~55 whose regex lacked
-`\r?`, and the CLI (`lattice.js`, then `lattice-emulator.js`) calls it on raw file text *outside* the engine's `render()`, so
+`\r?`, and the CLI (`feybon.js`, then `feybon-emulator.js`) calls it on raw file text *outside* the engine's `render()`, so
 nothing downstream could rescue it.
 
 Rendered, through the real pipeline, with `main` in a worktree as the control:
@@ -39,7 +39,7 @@ design is exactly the accuracy of the boundary list — so the list *is* the des
 
 A list kept in prose rots. It rotted **twice inside this change**:
 
-1. `.gitattributes` first named "`lattice-emulator.js` and the Studio's import path are the other
+1. `.gitattributes` first named "`feybon-emulator.js` and the Studio's import path are the other
    two" when the real count was six.
 2. Its replacement, a shared helper, claimed to be "the ONE function that enforces it in
    `docs/src`" while `docs/src/lib/compose/deck-source.ts` had been doing byte-identical work since
@@ -76,7 +76,7 @@ The boundaries themselves:
 |---|---|
 | `.gitattributes` — `* text=auto eol=lf` | a Windows clone checks out LF and cannot commit CRLF back |
 | `lib/engine/index.js` — `render()` **and** `geometry()` | the engine's two public doors; both parse front matter, so both must agree |
-| `lattice.js` — `readFileOrDie` (the CLI; it was `lattice-emulator.js` when this note was written) | the CLI's only door for author text; **the one that actually fixes #1349** |
+| `feybon.js` — `readFileOrDie` (the CLI; it was `feybon-emulator.js` when this note was written) | the CLI's only door for author text; **the one that actually fixes #1349** |
 | `tools/lint-deck.js` — the file read | without it a Windows author got *different lint advice for identical content* |
 | `lib/core/resolve-palette.js` | normalizes its own input rather than growing another `\r?` |
 | `docs/src/lib/normalize-source-text.ts` | the shared `docs/src` helper; the Studio's three ingests call it |

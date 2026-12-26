@@ -57,7 +57,7 @@ and `svg-label` together are 126 KB of source that ships in every release.
 ## 3. Where the helpers live: three shapes
 
 **A. The toolkit ships INTO the sandbox.** The pure helpers are bundled once, as a
-frozen, versioned file (`lattice-toolkit-v1.js`), and loaded inside the sandbox next to
+frozen, versioned file (`feybon-toolkit-v1.js`), and loaded inside the sandbox next to
 the user's transform. The transform calls them as ordinary functions. The host exposes
 nothing callable; the only channel is one message in (the slide's data) and one message
 out (an HTML string).
@@ -107,7 +107,7 @@ both places, where a Node process has nothing to measure with.
 
 - **Costs:** a page per render adds start-up time, bounded by reusing one page for every
   slide of every code package in a render. Every output format already launches the
-  browser (`renderExport` in `lattice-emulator.js` runs for all of them, `.html`
+  browser (`renderExport` in `feybon-emulator.js` runs for all of them, `.html`
   included), so no output gains a browser it didn't have.
 - **Verified (2026-09-26), with a network log; and a CSP alone is NOT enough.** The page is
   `lib/core/code-sandbox.js`. A real local HTTP + WebSocket server and two UDP sockets counted
@@ -201,7 +201,7 @@ The person exporting is not asked: the export always does this. The sandbox prov
 thing, `measure(text, font)`, because text measurement needs a page and the sandbox is one.
 
 **Why.** Three properties no shared toolkit gives together: export of any layout we ship
-always works (the package brings what it needs); the receiver needs nothing but a Lattice
+always works (the package brings what it needs); the receiver needs nothing but a Feybon
 that runs code packages; and we promise nothing about our internal helpers, which stay free
 to change. A shared toolkit would make every helper in it a permanent API and a review
 surface, and an exporter cannot know which toolkit version the receiver runs.
@@ -215,7 +215,7 @@ several packages are exported together is a possible later optimization, still a
 
 **The contract changes from §5.** `transform(slide, kit)` stays, but `kit` is only
 `{ measure }`; helpers are ordinary imports the export bundles. A stranger writes a package
-the same way: import from Lattice's helpers, and the export freezes them in.
+the same way: import from Feybon's helpers, and the export freezes them in.
 
 **Open inside this decision, now settled.** `contact`, `wifi` and `video` did not bundle for a
 neutral platform: their shared QR-card module reaches `qrcode`, whose Node entry pulls `fs`.
@@ -292,19 +292,19 @@ The CLI now runs a third-party code package, after the user approves its code. (
 is §10, which also moved the package itself into a worker in both doors.) The adversarial trio
 reviewed the first cut, and most of this section is what that review changed.
 
-**Consent, pinned to the bytes and the layer** (`lib/packages/trust.js`). `lattice packages add`
+**Consent, pinned to the bytes and the layer** (`lib/packages/trust.js`). `feybon packages add`
 installs a code package once the gate accepts its shape, prints what the code is (file, size,
 SHA-256) and what contains it, including the OS layer this machine gives it and, when that layer is
-off, why and how to put it on, and asks. The answer is recorded in `$LATTICE_HOME/trust.json`
+off, why and how to put it on, and asks. The answer is recorded in `$FEYBON_HOME/trust.json`
 against the SHA-256 of `transform.js` and the layer the text showed. One changed byte asks again,
 and a render whose browser can give the package only a weaker layer than the one approved is
 refused before any of the package's code runs. `--trust` answers yes without a prompt; with no
-terminal and no `--trust` nothing is approved; `lattice packages trust` and `untrust` give and
+terminal and no `--trust` nothing is approved; `feybon packages trust` and `untrust` give and
 withdraw it later. The file lives outside the store on purpose: a zip can't carry its own approval,
 and `--packages <dir>` moves where packages are read from, never where consent is kept. A render a
 code package claims a slide of without approval exits 1 with its name, digest and the `trust`
 command (§3.5 point 1: never a silent render without the transform). Consent and render measure the
-same browser: the resolver moved out of `lattice-emulator.js` into `lib/core/chrome-exec.js`, after
+same browser: the resolver moved out of `feybon-emulator.js` into `lib/core/chrome-exec.js`, after
 the inversion lens approved "on" on one browser and rendered "off" on another.
 
 **The shape a door runs** (`lib/packages/gate.js` `refuseCode`). Only a layout carries code;
@@ -345,8 +345,8 @@ by `createSlideSanitizer`'s new `filterAttr` in the same pass):
   file for a later pass to read. The red team did exactly that: a logo mask naming a local file,
   which the CLI's logo-mark pass read into the export. The first rule (drop only remote addresses)
   also dropped the author's own backgrounds, which the CLI writes as `file://` URLs.
-- An ENGINE CHANNEL marker survives only if it was handed: a `data-lattice-*` attribute and a
-  `lattice-*` class. The inversion lens forged a speaker note (`aside.lattice-notes`) that
+- An ENGINE CHANNEL marker survives only if it was handed: a `data-feybon-*` attribute and a
+  `feybon-*` class. The inversion lens forged a speaker note (`aside.feybon-notes`) that
   `--strip-notes` then shipped.
 - The section's own tag stays the engine's (its id, slide attributes, style); the package gives the
   class list, which keeps every class it was handed (the door puts back any it leaves off, §11), and
@@ -360,7 +360,7 @@ by `createSlideSanitizer`'s new `filterAttr` in the same pass):
 every slide of their galleries, give the same bytes through the door's sanitizer page as the
 export's Node sanitizer makes of the in-repo render (316 slide runs, 177 changed by sanitizing).
 Since the two sides get the same input, that proves the page matches Node, not that nothing is
-lost, so a census pins what the door removes from our own 29: `journey`'s `data-lattice-desc` (an
+lost, so a census pins what the door removes from our own 29: `journey`'s `data-feybon-desc` (an
 engine-namespaced attribute it was not handed), and `video`'s poster link `href`, thumbnail `style`
 (addresses its transform builds from the bullet's text) and `target` (stripped from every slide).
 
@@ -383,7 +383,7 @@ ONE printable line (`printableLine`: control characters, newlines, line separato
 overrides become `?`), so none can clear the screen or pose as a status line of ours.
 
 **A bundler for an installed CLI: none ships.** An installed code package is already a
-self-contained bundle, so `lattice packages export` zips it as it is, and its digest, and so a
+self-contained bundle, so `feybon packages export` zips it as it is, and its digest, and so a
 receiver's approval, survive the round trip. A third-party author bundles with their own tools
 into the one ES-module shape; esbuild stays a development dependency.
 
@@ -401,20 +401,20 @@ the render say so with that reason and the remedy (a Chromium the unprivileged u
 were measured on.
 
 **Measured as a non-root Linux user** (2026-09-28, `tools/verify-code-sandbox.mjs`, uid 1001,
-Chromium 141): Lattice reports "on", and every renderer reads `Seccomp: 2` under that uid; the
+Chromium 141): Feybon reports "on", and every renderer reads `Seccomp: 2` under that uid; the
 approved package drew with 0 requests to the log server, whose control reached it. As root with a
 Chromium `nobody` can run, the same tool measured "on" as uid 65534; with puppeteer's browser under
-`/root`, "OFF" and `Seccomp: 0`, which is what Lattice said.
+`/root`, "OFF" and `Seccomp: 0`, which is what Feybon said.
 
 **On GitHub's macOS, Windows and Ubuntu runners** (2026-09-28, the same tool with
 `--non-interactive`, run 36443137686): all eight steps pass on each. On macOS and Windows the
 approved package drew from the facts with 0 requests to the log server (whose control reached it),
 the unapproved render was refused, the door test passed 6 of 6 with 1 skip (the root-only Linux
-arm), and Lattice reported "on by the platform's default (not measured here)"; the tool found no
+arm), and Feybon reported "on by the platform's default (not measured here)"; the tool found no
 `--no-sandbox` on the browser or any of its renderers (3 on Windows). What no runner can read is the
 system's own verdict: Activity Monitor's Sandbox column on macOS, and Process Explorer's integrity
 level on Windows. Those two need a person, and the tool asks for them when one runs it. On Ubuntu
-24.04 as the ordinary runner user, AppArmor stops Chrome's sandbox from starting, and Lattice
+24.04 as the ordinary runner user, AppArmor stops Chrome's sandbox from starting, and Feybon
 reports OFF, truthfully. Its remedy was wrong there: "set CHROME_PATH to a Chromium the unprivileged
 user can run" cannot help when AppArmor blocks user namespaces for every unprivileged program
 without a profile. So the layer now carries a `reason` (`os-sandbox.js` `offReason`), and the
@@ -438,7 +438,7 @@ where `nobody` can run it, the sandboxed launch fails and the remedy first said 
 wrong: `nobody` could not `unshare -U` under Docker's default seccomp profile with the AppArmor sysctl
 at 0, and could, with Chrome's sandbox measured on, under `--security-opt seccomp=unconfined` with the
 sysctl still at 1. So `offReason` checks for a container's seccomp filter before AppArmor, and names
-the container's seccomp profile (`container-seccomp`). A container is a filter on Lattice's own process
+the container's seccomp profile (`container-seccomp`). A container is a filter on Feybon's own process
 AND on pid 1 (`processSeccompFiltered`): in Docker pid 1 read Seccomp 2 too, while a hardened systemd
 unit filters the service but not systemd, and there AppArmor may still be the obstacle (the checker).
 The same runs showed `tools/verify-code-sandbox` step 7 reading the container's Seccomp 2 on renderers
@@ -453,19 +453,19 @@ filter, browser 0).
 **Every remedy, applied** (2026-10-06, after the rebase onto `main`; runs 37503507515, 37504450370,
 37504942480). A remedy is right only if following it turns the sandbox on, so each was applied:
 - **AppArmor** (a hardened systemd unit, `SystemCallFilter=~@reboot @swap …`, as the runner user):
-  Lattice's process reads Seccomp 2, pid 1 reads 0, so it is not called a container, and the remedy
+  Feybon's process reads Seccomp 2, pid 1 reads 0, so it is not called a container, and the remedy
   names AppArmor. With the sysctl set to 0, the same unit's sandbox comes on: renderers 4 filters,
   browser 3. (`SystemCallFilter=@system-service`, an allow-list, stops Chromium from starting at all,
   with or without its sandbox; that is the unit's limit, not a remedy case.)
 - **Container seccomp** (Docker, root, browser outside `/root`): remedy `container-seccomp`; under
   `--security-opt seccomp=unconfined` the sandbox comes on (1 filter vs 0).
 - **A container whose profile ALLOWS user namespaces** (rootless Podman 4, default profile): every
-  process reads Seccomp 2, Lattice reports "on", and the renderers carry 2 filters against the
+  process reads Seccomp 2, Feybon reports "on", and the renderers carry 2 filters against the
   browser's 1, so Chromium's own filter is there. That is the case `rendererSandboxed` reads by mode
   alone, now measured true.
 - **CHROME_PATH** (Docker, root, browser under `/root`): remedy `CHROME_PATH`; the browser outside
   `/root` is the case above.
-All 8 steps passed in every case, and on windows-, macos- and ubuntu-latest. Lattice's own "on" measurement
+All 8 steps passed in every case, and on windows-, macos- and ubuntu-latest. Feybon's own "on" measurement
 (`rendererSandboxed`) still reads the mode alone, so in a filtered container it would read "on" from
 the container's filter. The OFF cases measured here never reach it (they launched with
 `--no-sandbox`), and a Chromium that starts without `--no-sandbox` has refused to run without a
@@ -651,7 +651,7 @@ read them as comments too. Run from `claude/sandbox-probe-run` (run 37540765206)
   imports only in the shape the CLI accepts (the shared `refuseCode`), and never renamed; its
   `transform.js` rides in the record's package carry, so it saves, lists and exports unchanged.
 - **Consent**, pinned to the SHA-256 of the code, in THIS browser's storage only
-  (`lattice-code-package-approvals`), never in a deck, a backup or a `.lattice` file, so no file can
+  (`feybon-code-package-approvals`), never in a deck, a backup or a `.feybon` file, so no file can
   grant itself consent. Until then a claimed slide renders as the engine drew it, with a note, and
   a notice above the preview (`CodePackagesNotice.tsx`) says what the code is (size, SHA-256) and
   what contains it, and offers "Run it". The notice reads the deck's SOURCE (class directives, front
@@ -724,8 +724,8 @@ parity test logs how many class tokens the door strips from each (from 5 for `vi
   class like `acme-language-mermaid` still handed it a diagram. An own-name class containing
   `mermaid`, `language-` or `functionplot` is dropped, and a Mermaid block in the output may name only
   the addresses a handed block named (`doorFinish`), else the output is refused.
-- A code package may not take a name that starts a class Lattice uses (`chart` would add
-  `chart-frame`, `logo` would add `logo-wall`), nor a runtime stem (`lat`, `lattice`, `mermaid`…):
+- A code package may not take a name that starts a class Feybon uses (`chart` would add
+  `chart-frame`, `logo` would add `logo-wall`), nor a runtime stem (`fey`, `feybon`, `mermaid`…):
   `codeNameRefusal`, at `add`, at the Studio's import and at render.
 - An `id` lives in the package's name or is one it was handed (a deck's `url(#id)` takes the first
   element with it), and the runtime's markers (`data-mermaid-*`, `data-img-*`,
@@ -774,7 +774,7 @@ Headings, paragraphs and list items carry `text` and `runs`: the text cut where 
 each run `{ text, code?, pill?, strong?, em?, del?, mark?, math?, href? }`. A list item also carries
 `paragraphs` (each paragraph of a loose item) and its nested `items`. Text is plain: inline markup
 gone, entities decoded, white space collapsed, math as its TeX. Runs keep what that loses, which is
-what Lattice's own grammar uses to carry meaning: `` `12` `` is a value (our charts read a code span
+what Feybon's own grammar uses to carry meaning: `` `12` `` is a value (our charts read a code span
 as a number, `lib/core/chart-values.js`), `` `{DONE}` `` a state (the engine's pill), `**Owner:**` a
 label, and a link keeps its address. The running `<header>` and `<footer>` the engine writes into
 every section are chrome, not content: their text is in `directives`, not in `blocks`.
@@ -791,7 +791,7 @@ DevTools protocol's object transfer hung on facts nested 150 deep.
 **Why read them from the rendered section, not from the markdown.** The door's slot sits in the
 engine's HTML registry (§9), where the markdown is long gone, and a pane renders there as a
 one-slide deck of its own. The HTML at the slot still holds every distinction a package needs (the
-`<code>`, the pill's `span.lat-pill`, the `href`); only flattening would lose them, and `runs` keeps
+`<code>`, the pill's `span.fey-pill`, the `href`); only flattening would lose them, and `runs` keeps
 them. The promise holds because the DOOR owns the mapping: when our markup changes,
 `slide-facts.mjs` changes with it. The first test in `test/unit/cli/slide-facts.test.js` renders one
 slide of every kind through the real engine and pins the whole facts object, so an engine change
@@ -823,7 +823,7 @@ slide ("dropped the slide's own classes content form"). `doorFinish` now puts th
 back, which yields exactly the section a package that kept them yields, so no new state is reachable
 (the red team checked; `code-door.test.js` pins it).
 
-**Measured.** The CLI (real `lattice-emulator.js`, HTML with `--allow-remote`): `dateline` draws its
+**Measured.** The CLI (real `feybon-emulator.js`, HTML with `--allow-remote`): `dateline` draws its
 rows from the facts' list, plain (`**Kickoff**` arrives as `Kickoff`, a link as its words), paints
 with a token it found in `facts.tokens`, finds the facts frozen, and its attempt to send `facts.text`
 to the log server reaches nothing (0 requests). With the CLI door's `facts` forced to `null` the test
@@ -847,7 +847,7 @@ three points this section does not settle:
    draws the wrong thing. **Decided (owner, 2026-09-28): declare it now, no deferred version debt.**
    A code package's manifest must carry `"facts": <version>`. `factsRefusal`
    (`lib/packages/code-shape.mjs`, beside `FACTS_VERSION` and `FACTS_VERSIONS`, today `[1]`) refuses
-   a missing, malformed or unknown one, and `refuseCode` calls it, so `lattice packages add`, every
+   a missing, malformed or unknown one, and `refuseCode` calls it, so `feybon packages add`, every
    CLI render (the gate re-runs there) and the Studio's Library import refuse the same packages in
    the same words. Each door then hands the package facts in the version its manifest declared
    (`slideInput(claim, tokens, version)`), which throws for an undeclared one: a Studio package saved

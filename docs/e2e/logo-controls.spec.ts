@@ -6,7 +6,7 @@ import { CHROME, gotoStudio, openDeckSettingsAt, openSection, persistedSource, s
 // Position row says which chrome the berth hides. The engine side is covered in
 // test/unit/parsing/markdown-it-plugins.test.js; this pins the Inspector's writes.
 
-const DECK = '---\nmarp: true\npalette: indaco\nlogo: lattice\n---\n\n# Logo controls\n\nBody\n';
+const DECK = '---\nmarp: true\npalette: indaco\nlogo: feybon\n---\n\n# Logo controls\n\nBody\n';
 
 /**
  * Open a picker and choose a row, with the row already on screen and the list at rest when the click is sent. A row
@@ -45,20 +45,20 @@ test(`@crosswidth Logo controls write their words on the logo line at ${label} (
 	const position = page.getByRole('combobox', { name: 'Choose logo placement' });
 	await expect(position).toContainText('Top right');
 	await choose(page, 'Choose logo placement', 'Bottom center');
-	await expect.poll(() => source()).toContain('logo: "lattice bottom-center"');
+	await expect.poll(() => source()).toContain('logo: "feybon bottom-center"');
 	await expect(page.getByText('Hides the footer text.')).toBeVisible();
 
 	await choose(page, 'Choose logo color', 'Accent + ink');
-	await expect.poll(() => source()).toContain('logo: "lattice bottom-center accent-ink"');
+	await expect.poll(() => source()).toContain('logo: "feybon bottom-center accent-ink"');
 
 	await choose(page, 'Choose logo size', 'Large');
-	await expect.poll(() => source()).toContain('logo: "lattice bottom-center accent-ink lg"');
+	await expect.poll(() => source()).toContain('logo: "feybon bottom-center accent-ink lg"');
 
 	// Back to defaults: the words go and the file stays.
 	await choose(page, 'Choose logo placement', 'Auto — Top right', true);
 	await choose(page, 'Choose logo color', 'Auto — Watermark');
 	await choose(page, 'Choose logo size', 'Auto — Medium');
-	await expect.poll(() => source()).toMatch(/^logo: lattice$/m);
+	await expect.poll(() => source()).toMatch(/^logo: feybon$/m);
 
 	await page.screenshot({ path: testInfo.outputPath(`logo-controls-${label}.png`) });
 });

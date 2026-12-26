@@ -14,9 +14,9 @@ beforeEach(() => m.clear());
 
 describe('storage copy', () => {
 	it.each(['syncing', 'paused', 'offline', 'quota', 'folder-missing', 'update-required', 'mismatch', 'error', 'off'])('with Drive connected but sync %s: the words and the backup reminder are the ones without Drive', (phase) => {
-		m.set('lattice:drive', 'on');
-		m.set('lattice:drive-account', JSON.stringify({ v: 1 }));
-		m.set('lattice:drive-sync-phase', phase);
+		m.set('feybon:drive', 'on');
+		m.set('feybon:drive-account', JSON.stringify({ v: 1 }));
+		m.set('feybon:drive-sync-phase', phase);
 		expect(driveConnected()).toBe(false);
 		expect(backupNudgeLine(2)).toBe('2 decks live only in this browser.');
 	});
@@ -29,15 +29,15 @@ describe('storage copy', () => {
 	});
 
 	it('with the flag on but no account connected: the same as without Drive', () => {
-		m.set('lattice:drive', 'on');
+		m.set('feybon:drive', 'on');
 		expect(driveConnected()).toBe(false);
 		expect(backupNudgeLine(3)).not.toBeNull();
 	});
 
 	it('with Drive connected: no line claims the decks never leave the device', () => {
-		m.set('lattice:drive', 'on');
-		m.set('lattice:drive-account', JSON.stringify({ v: 1 }));
-		m.set('lattice:drive-sync-phase', 'synced');
+		m.set('feybon:drive', 'on');
+		m.set('feybon:drive-account', JSON.stringify({ v: 1 }));
+		m.set('feybon:drive-sync-phase', 'synced');
 		expect(driveConnected()).toBe(true);
 		expect(decksLiveLine()).toMatch(/your own Google Drive/);
 		expect(backupNudgeLine(3)).toBeNull();

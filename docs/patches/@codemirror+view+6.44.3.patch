@@ -6,9 +6,9 @@ index 4727146..714c335 100644
      }
  }
  
-+// Lattice patch (docs/patches/README.md): whether the observer holds DOM changes it has not applied yet (records
++// Feybon patch (docs/patches/README.md): whether the observer holds DOM changes it has not applied yet (records
 +// waiting, or a read deferred to the next frame), which a measure must read before it redraws.
-+function latticeDOMWaiting(observer) {
++function feybonDOMWaiting(observer) {
 +    return observer.delayedFlush >= 0 || observer.pendingRecords().length > 0;
 +}
  const LineBreakPlaceholder = "\uffff";
@@ -19,10 +19,10 @@ index 4727146..714c335 100644
              throw new Error("Reading the editor layout isn't allowed during an update");
          if (this.updateState == 0 /* UpdateState.Idle */ && this.measureScheduled > -1)
 -            this.measure(false);
-+            // Lattice patch (docs/patches/README.md): flush when DOM changes are waiting. Unflushed, this measure's
++            // Feybon patch (docs/patches/README.md): flush when DOM changes are waiting. Unflushed, this measure's
 +            // redraw drops them: on iOS a typed paragraph's read is deferred a frame, and a hover's `posAtCoords` in
 +            // that frame erased the typing (setCodeEditorContent on webkit-phone).
-+            this.measure(latticeDOMWaiting(this.observer));
++            this.measure(feybonDOMWaiting(this.observer));
      }
      /**
      Schedule a layout measurement, optionally providing callbacks to
@@ -34,9 +34,9 @@ index 71fdc32..dda80eb 100644
      }
  }
  
-+// Lattice patch (docs/patches/README.md): whether the observer holds DOM changes it has not applied yet (records
++// Feybon patch (docs/patches/README.md): whether the observer holds DOM changes it has not applied yet (records
 +// waiting, or a read deferred to the next frame), which a measure must read before it redraws.
-+function latticeDOMWaiting(observer) {
++function feybonDOMWaiting(observer) {
 +    return observer.delayedFlush >= 0 || observer.pendingRecords().length > 0;
 +}
  const LineBreakPlaceholder = "\uffff";
@@ -47,10 +47,10 @@ index 71fdc32..dda80eb 100644
              throw new Error("Reading the editor layout isn't allowed during an update");
          if (this.updateState == 0 /* UpdateState.Idle */ && this.measureScheduled > -1)
 -            this.measure(false);
-+            // Lattice patch (docs/patches/README.md): flush when DOM changes are waiting. Unflushed, this measure's
++            // Feybon patch (docs/patches/README.md): flush when DOM changes are waiting. Unflushed, this measure's
 +            // redraw drops them: on iOS a typed paragraph's read is deferred a frame, and a hover's `posAtCoords` in
 +            // that frame erased the typing (setCodeEditorContent on webkit-phone).
-+            this.measure(latticeDOMWaiting(this.observer));
++            this.measure(feybonDOMWaiting(this.observer));
      }
      /**
      Schedule a layout measurement, optionally providing callbacks to

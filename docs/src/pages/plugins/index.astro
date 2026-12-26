@@ -1,7 +1,7 @@
 ---
 // The Plugins hub — what a plugin is, the ones an author writes, how they load, and how to
 // write one. The cards come from src/content/catalog/plugins/; the explainer below them is the
-// author's view of lib/plugins/README.md and spec/LPM.md, without the internals. Two shipped
+// author's view of lib/plugins/README.md and spec/FPM.md, without the internals. Two shipped
 // plugins get a note rather than a card (chart-family is plumbing; anima's format is not
 // settled), so the cards list only what an author can usefully write today.
 import { getCollection } from 'astro:content';
@@ -20,7 +20,7 @@ const count = WORDS[plugins.length] ?? String(plugins.length);
 
 <CatalogLayout
 	title="Plugins — new things you can write on any slide"
-	description="Math, Mermaid diagrams, sparks, pills, icons, avatars, function plots, highlighted code, images and video: plugins add a syntax that works on any Lattice slide. Each has a live demo and a plain-language guide."
+	description="Math, Mermaid diagrams, sparks, pills, icons, avatars, function plots, highlighted code, images and video: plugins add a syntax that works on any Feybon slide. Each has a live demo and a plain-language guide."
 >
 	<section class="cat-hero">
 		<div class="wrap">
@@ -29,7 +29,7 @@ const count = WORDS[plugins.length] ?? String(plugins.length);
 				<h1 class="cat-h1">Plugins teach your Markdown new tricks.</h1>
 				<p class="cat-lede">
 					A plugin adds something you can write on any slide: an equation, a diagram, a word-sized chart, a label, an icon, a face, a graph, a clip, a picture.
-					Every one is on by default, and costs nothing until a slide uses it. Pills are always on. The Studio is Lattice's editor in the
+					Every one is on by default, and costs nothing until a slide uses it. Pills are always on. The Studio is Feybon's editor in the
 					browser; the Playground is the try-it page on this site. Both draw everything below.
 				</p>
 				<ul class="cat-traits" aria-label="What they have in common">
@@ -63,7 +63,7 @@ const count = WORDS[plugins.length] ?? String(plugins.length);
 					<p><code>$E = mc^2$</code> in a sentence, a <code>```mermaid</code> block, <code>`^&#123;database&#125;`</code> in inline code. Each plugin reads its own small piece of Markdown.</p>
 				</li>
 				<li class="cat-step">
-					<h3>Lattice loads what the deck uses</h3>
+					<h3>Feybon loads what the deck uses</h3>
 					<p>Every plugin is on by default, but its heavy parts — a diagram library, a set of drawings — load only for a deck that writes its syntax. A deck with no diagrams never downloads the diagram library.</p>
 				</li>
 				<li class="cat-step">
@@ -86,7 +86,7 @@ const count = WORDS[plugins.length] ?? String(plugins.length);
 					<tbody>
 						<tr><th scope="row">A plugin</th><td>Something new you can write, on any slide</td><td>Write its syntax anywhere</td><td>A <code>```mermaid</code> block on an ordinary slide</td></tr>
 						<tr><th scope="row"><a href={url('layouts/')}>A layout</a></th><td>A design for a whole slide</td><td><code>&lt;!-- _class: diagram --&gt;</code> at the top of a slide</td><td>The <code>diagram</code> slide, designed around a Mermaid block</td></tr>
-						<tr><th scope="row"><a href={url('libraries/')}>A library</a></th><td>A standalone part of Lattice you can use in your own app</td><td>Install it and call it from code</td><td>Trama, which lays out Lattice's own flowcharts</td></tr>
+						<tr><th scope="row"><a href={url('libraries/')}>A library</a></th><td>A standalone part of Feybon you can use in your own app</td><td>Install it and call it from code</td><td>Trama, which lays out Feybon's own flowcharts</td></tr>
 					</tbody>
 				</table>
 			</div>
@@ -97,7 +97,7 @@ const count = WORDS[plugins.length] ?? String(plugins.length);
 		<div class="wrap">
 			<div class="cat-section-head">
 				<h2 class="cat-h2" id="control">When you want more control</h2>
-				<p>Most decks never need any of this. It's here for decks that travel between tools, and for teams that run Lattice themselves.</p>
+				<p>Most decks never need any of this. It's here for decks that travel between tools, and for teams that run Feybon themselves.</p>
 			</div>
 			<ul class="cat-note-list">
 				<li><strong>List the plugins a deck relies on.</strong> <span>A <code>plugins: [math, mermaid]</code> line in the deck's front matter (the settings block at the top of the file) loads those plugins wherever the deck is opened, even in a setup that starts with fewer plugins on. It only ever adds; it never removes one.</span></li>
@@ -111,7 +111,7 @@ const count = WORDS[plugins.length] ?? String(plugins.length);
 		<div class="wrap">
 			<div class="cat-section-head">
 				<h2 class="cat-h2" id="hood">Under the hood</h2>
-				<p>Two more plugins ship with Lattice. You'll see them in the Studio's Plugins tab, but you won't write them yourself.</p>
+				<p>Two more plugins ship with Feybon. You'll see them in the Studio's Plugins tab, but you won't write them yourself.</p>
 			</div>
 			<ul class="cat-note-list">
 				<li><strong>Chart family</strong> <span>The machinery behind every chart slide — bar, line, Gantt and the rest. It has no syntax of its own; a chart slide loads it. Switched off, a chart slide shows the list it was written as.</span></li>
@@ -130,15 +130,15 @@ const count = WORDS[plugins.length] ?? String(plugins.length);
 				</p>
 			</div>
 			<div class="cat-prose" style="padding-bottom: 20px">
-				<pre><code>lattice packages new plugin my-plugin</code></pre>
+				<pre><code>feybon packages new plugin my-plugin</code></pre>
 			</div>
 			<p class="cat-lede" style="font-size: 16px; padding-bottom: 20px">
-				Today that means working in a copy of the Lattice repository: the plugin contract is still a draft, and
+				Today that means working in a copy of the Feybon repository: the plugin contract is still a draft, and
 				publishing plugins on their own comes later.
 			</p>
 			<div class="cat-actions">
 				<a class="cat-btn" href={`${GH}lib/plugins/README.md`}>The plugin guide <span class="ico ico-arrow-right" aria-hidden="true"></span></a>
-				<a class="cat-btn" href={`${GH}spec/LPM.md`}>The plugin contract (draft) <span class="ico ico-arrow-right" aria-hidden="true"></span></a>
+				<a class="cat-btn" href={`${GH}spec/FPM.md`}>The plugin contract (draft) <span class="ico ico-arrow-right" aria-hidden="true"></span></a>
 			</div>
 		</div>
 	</section>

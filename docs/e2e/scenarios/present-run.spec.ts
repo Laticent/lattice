@@ -18,7 +18,7 @@ test('a presenter traverses the whole seeded deck to the last slide', async ({ p
 	await expect(dialog).toBeVisible();
 
 	// The presented slide renders through its own engine frame.
-	const stage = page.frameLocator('[aria-label="Presented slide"] iframe').locator('.lattice').first();
+	const stage = page.frameLocator('[aria-label="Presented slide"] iframe').locator('.feybon').first();
 	await expect(stage).not.toBeEmpty();
 
 	// Walk 1 → N with the keyboard, requiring the counter AND a painted slide at
@@ -69,7 +69,7 @@ test('the console carries the speaker note and the next slide — with no second
 
 	await expect(panel.getByText(NOTE)).toBeVisible();
 	// And the NEXT slide is really rendered, not a placeholder: its own engine frame paints.
-	await expect(panel.frameLocator('[aria-label="Next slide preview"] iframe').locator('.lattice').first()).not.toBeEmpty();
+	await expect(panel.frameLocator('[aria-label="Next slide preview"] iframe').locator('.feybon').first()).not.toBeEmpty();
 
 	// Walking to the last slide retires the preview and says so, rather than showing
 	// slide 1 again or an empty box.

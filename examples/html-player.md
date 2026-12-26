@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · HTML player"
+header: "Feybon · HTML player"
 player: true
 ---
 
@@ -53,7 +53,7 @@ So the exported file is both. It opens in **Present** mode for the room, reflows
 - Locked down
   - The slide HTML is sanitized and pinned behind a strict content-security policy.
 - Round-trips
-  - The exact source rides along, so the file re-opens into Lattice losslessly.
+  - The exact source rides along, so the file re-opens into Feybon losslessly.
 
 ---
 
@@ -78,4 +78,4 @@ Both color modes are baked in, so the file follows the reader's system preferenc
 
 ## Write once. Present, read, and share from the same file.
 
-`lattice deck.md deck.pdf --player`
+`feybon deck.md deck.pdf --player`

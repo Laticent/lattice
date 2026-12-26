@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const load = () => import('../../../lib/export/inline-url-media.mjs');
-const BASE = 'https://studio.test/lattice/studio/';
+const BASE = 'https://studio.test/feybon/studio/';
 const ORIGINS = ['https://studio.test'];
 const PNG = 'data:image/png;base64,AAAA';
 
@@ -20,7 +20,7 @@ function fakeFetch(table) {
 
 test('an <img src> relative to the page is fetched from our origin and embedded', async () => {
 	const { inlineUrlMedia } = await load();
-	const fetchDataUri = fakeFetch({ 'https://studio.test/lattice/studio/a.png': { dataUri: PNG } });
+	const fetchDataUri = fakeFetch({ 'https://studio.test/feybon/studio/a.png': { dataUri: PNG } });
 	const r = await inlineUrlMedia('<p><img src="a.png" alt="A"></p>', { baseUrl: BASE, origins: ORIGINS, fetchDataUri });
 	assert.equal(r.html, `<p><img src="${PNG}" alt="A"></p>`);
 	assert.equal(r.count, 1);
@@ -31,7 +31,7 @@ test('a ![bg] panel and a video poster (inline background-image) are embedded', 
 	const { inlineUrlMedia } = await load();
 	const fetchDataUri = fakeFetch({ 'https://studio.test/img/bg.jpg': { dataUri: PNG }, 'https://studio.test/img/poster.jpg': { dataUri: PNG } });
 	const html =
-		`<div class="lattice-bg lattice-bg-left" style="background-image:url('/img/bg.jpg')"></div>` +
+		`<div class="feybon-bg feybon-bg-left" style="background-image:url('/img/bg.jpg')"></div>` +
 		`<a class="video-poster" href="https://youtu.be/x" style="background-image:url(&quot;https://studio.test/img/poster.jpg&quot;)"></a>`;
 	const r = await inlineUrlMedia(html, { baseUrl: BASE, origins: ORIGINS, fetchDataUri });
 	assert.match(r.html, new RegExp(`url\\('${PNG}'\\)`));

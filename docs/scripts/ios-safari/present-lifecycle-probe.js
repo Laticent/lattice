@@ -10,20 +10,20 @@
  * bound (HARD RULE #32); no step judges a duration. Plain browser JS on purpose: WebDriver's execute-script sends source
  * text, not a module.
  *
- *   latticeLifecycleReady()        the Studio has hydrated; the deck's slide count and whether the rail shows
- *   latticeLifecycleWaitPicked(i, ms) wait for rail thumbnail i (0-based) to be the selected slide
- *   latticeLifecycleState()        { open, at, total }: is Present up, and its counter
- *   latticeLifecycleWaitOpen(ms)   wait for Present with a counter; returns the state either way
- *   latticeLifecycleWaitAt(n, ms)  wait for the counter to read n; returns the state either way
- *   latticeLifecycleWaitClosed(ms) wait for Present to go; returns the state either way
- *   latticeLifecycleSwipeAt()      where a left swipe runs: 70% to 20% across the presented slide, at its middle
- *   latticeLifecycleChecks(r, o)   the verdict over the driver's record (Node runs it too: it touches no DOM)
+ *   feybonLifecycleReady()        the Studio has hydrated; the deck's slide count and whether the rail shows
+ *   feybonLifecycleWaitPicked(i, ms) wait for rail thumbnail i (0-based) to be the selected slide
+ *   feybonLifecycleState()        { open, at, total }: is Present up, and its counter
+ *   feybonLifecycleWaitOpen(ms)   wait for Present with a counter; returns the state either way
+ *   feybonLifecycleWaitAt(n, ms)  wait for the counter to read n; returns the state either way
+ *   feybonLifecycleWaitClosed(ms) wait for Present to go; returns the state either way
+ *   feybonLifecycleSwipeAt()      where a left swipe runs: 70% to 20% across the presented slide, at its middle
+ *   feybonLifecycleChecks(r, o)   the verdict over the driver's record (Node runs it too: it touches no DOM)
  */
 
 /** The keepalive probe's helpers (run.mjs sends present-keepalive-probe.js first), plus a null-on-timeout wait,
  *  Present's open state and the slide rail. */
-function latticeLifecycleHelpers() {
-	const k = latticeKeepaliveHelpers();
+function feybonLifecycleHelpers() {
+	const k = feybonKeepaliveHelpers();
 	const until = (fn, ms) => k.until(fn, ms, '').catch(() => null);
 	const visible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 	const state = () => {
@@ -34,11 +34,11 @@ function latticeLifecycleHelpers() {
 	return { sleep: k.sleep, until, counter: k.counter, state, rail };
 }
 
-async function latticeLifecycleReady() {
-	const h = latticeLifecycleHelpers();
+async function feybonLifecycleReady() {
+	const h = feybonLifecycleHelpers();
 	// The Studio has hydrated once its first render has run (present-keepalive-probe.js waits on the same signal). Before
 	// that the header is the inert pre-paint skeleton, whose buttons do nothing.
-	const rendered = await h.until(() => window.__latticeRenderMetrics, 150000);
+	const rendered = await h.until(() => window.__feybonRenderMetrics, 150000);
 	if (!rendered) throw new Error("timed out after 150000 ms waiting for the Studio's first render");
 	// The rail fills from the deck's render; on a phone it is not shown at all, so wait only where it will come.
 	const rail = innerWidth >= 700 ? await h.until(() => (h.rail().length >= 5 ? h.rail() : null), 60000) : null;
@@ -46,34 +46,34 @@ async function latticeLifecycleReady() {
 }
 
 /** Did the rail tap select thumbnail i (0-based)? The rail marks its slide `aria-current="true"`. Waits up to `ms`. */
-async function latticeLifecycleWaitPicked(i, ms) {
-	const h = latticeLifecycleHelpers();
+async function feybonLifecycleWaitPicked(i, ms) {
+	const h = feybonLifecycleHelpers();
 	return !!(await h.until(() => h.rail()[i]?.getAttribute('aria-current') === 'true', ms));
 }
 
-function latticeLifecycleState() {
-	return latticeLifecycleHelpers().state();
+function feybonLifecycleState() {
+	return feybonLifecycleHelpers().state();
 }
 
-async function latticeLifecycleWaitOpen(ms) {
-	const h = latticeLifecycleHelpers();
+async function feybonLifecycleWaitOpen(ms) {
+	const h = feybonLifecycleHelpers();
 	await h.until(() => h.state().open && h.counter(), ms);
 	return h.state();
 }
 
-async function latticeLifecycleWaitAt(n, ms) {
-	const h = latticeLifecycleHelpers();
+async function feybonLifecycleWaitAt(n, ms) {
+	const h = feybonLifecycleHelpers();
 	await h.until(() => h.state().at === n, ms);
 	return h.state();
 }
 
-async function latticeLifecycleWaitClosed(ms) {
-	const h = latticeLifecycleHelpers();
+async function feybonLifecycleWaitClosed(ms) {
+	const h = feybonLifecycleHelpers();
 	await h.until(() => !h.state().open, ms);
 	return h.state();
 }
 
-function latticeLifecycleSwipeAt() {
+function feybonLifecycleSwipeAt() {
 	const s = document.querySelector('[aria-label="Presented slide"]');
 	if (!s) throw new Error('no presented slide to swipe');
 	const r = s.getBoundingClientRect();
@@ -82,20 +82,20 @@ function latticeLifecycleSwipeAt() {
 }
 
 /** How a record line reads in a step's detail. */
-function latticeLifecycleRead(s) {
+function feybonLifecycleRead(s) {
 	if (!s) return 'not reached';
 	return `${s.open ? 'open' : 'closed'} at ${s.at ?? '-'} / ${s.total ?? '-'}`;
 }
 
 /** Present is open on slide n. */
-function latticeLifecycleOn(s, n) {
+function feybonLifecycleOn(s, n) {
 	return !!s && s.open && s.at === n;
 }
 
 /** The verdict. `r` is run.mjs's record; `o.device` is 'iPad' or 'iPhone'. States reached, never durations. */
-function latticeLifecycleChecks(r, o = {}) {
-	const read = latticeLifecycleRead;
-	const on = latticeLifecycleOn;
+function feybonLifecycleChecks(r, o = {}) {
+	const read = feybonLifecycleRead;
+	const on = feybonLifecycleOn;
 	const ipad = o.device === 'iPad';
 	const [a, b, c] = ipad ? [3, 5, 2] : [1, 3, 1];
 	const pick = (p) => [!!p?.picked, p?.taps || 'not reached'];
@@ -113,4 +113,4 @@ function latticeLifecycleChecks(r, o = {}) {
 	return rows.filter(Boolean).map(([name, pass, detail]) => ({ name, pass: !!pass, detail: String(detail) }));
 }
 
-Object.assign(globalThis, { latticeLifecycleHelpers, latticeLifecycleReady, latticeLifecycleWaitPicked, latticeLifecycleState, latticeLifecycleWaitOpen, latticeLifecycleWaitAt, latticeLifecycleWaitClosed, latticeLifecycleSwipeAt, latticeLifecycleChecks });
+Object.assign(globalThis, { feybonLifecycleHelpers, feybonLifecycleReady, feybonLifecycleWaitPicked, feybonLifecycleState, feybonLifecycleWaitOpen, feybonLifecycleWaitAt, feybonLifecycleWaitClosed, feybonLifecycleSwipeAt, feybonLifecycleChecks });

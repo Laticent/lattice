@@ -60,7 +60,7 @@ deduplicated by URL. (Re-run with `serviceWorkers: 'block'` under Playwright: by
 | HTML document | 1 | 76.9KB | **yes** — re-parsed, blocks hydration |
 | Site CSS | 1 | 28.6KB | no — cache-first |
 | **Eager island JS** | **65** | **1003.5KB** | **bytes no, parse+hydrate yes** |
-| Engine JS (`lattice-playground` + `lattice-runtime`) | 2 | 484.5KB | bytes no, parse yes |
+| Engine JS (`feybon-playground` + `feybon-runtime`) | 2 | 484.5KB | bytes no, parse yes |
 | Engine palette CSS | 2 | 80.9KB | no |
 | **Fonts** | **43** | **1174.0KB** | **no** — cache-first, and no parse |
 | Everything else (manifest, icons) | 3 | 45.0KB | no |
@@ -149,7 +149,7 @@ Redundancy, by kind:
 
 | Waste | Size | Notes |
 |---|---:|---|
-| KaTeX faces on a deck with no math | **253.7KB** (20 files) | `lattice.css` declares all 20 unconditionally |
+| KaTeX faces on a deck with no math | **253.7KB** (20 files) | `feybon.css` declares all 20 unconditionally |
 | **Byte-identical *within* one scheme** | **~199.9KB** | `outfit-300/500/600` are one file; so are `jetbrains-400/500/600`, `playfair-400/700`, `playfair-italic-400/700`. Each gets its own `@font-face` at a distinct weight pointing at a distinct filename, so the frame downloads the same bytes three times |
 | Byte-identical *across* the two URL schemes | **~215.1KB** | site emits `/_astro/<name>.<hash>.woff2`, playground palettes emit `/playground/v/<ver>/themes/fonts/<name>.woff2` |
 | Same typeface, different cut | ~73KB | Caveat: `_astro/caveat-400` (74,932B) matches **no** playground file. Recoverable only with a glyph-coverage decision |
@@ -349,14 +349,14 @@ category the service worker already makes free.
 5. ☑ **Delete the vestigial `previewFontFaceCss()`** (§3) — **−226KB of duplicate woff2**.
    The two supplies declared the identical 17 family/weight/style combinations.
 6. ☑ **Gate the KaTeX faces** at the `theme-fetch.ts` seam — **20 → 0 font files on a
-   math-free deck**. The published `dist/lattice.css` is untouched, so exports still
+   math-free deck**. The published `dist/feybon.css` is untouched, so exports still
    render math with zero network.
 7. ☑ **Add a per-route byte ledger** (§7) — `docs/scripts/check-route-budget.mjs` +
    `docs/route-budget.json`, blocking in the docs build.
 
 **Deliberately demoted:** "scope `@font-face` to the active palette," which an earlier draft
 ranked first as the cheapest win. It is the **most** governed item on the list, not the
-cheapest: `dist/lattice.css` is a **published export artifact** (`package.json` `files`),
+cheapest: `dist/feybon.css` is a **published export artifact** (`package.json` `files`),
 consumed by the runtime, the engine, `player-core.mjs` and the PDF path, and its KaTeX
 faces are self-hosted deliberately (`tools/build-css.js:320-330`) so math renders with
 zero network. Changing it alters exported artifact bytes — CLAUDE.md's **stop-and-show-me
@@ -416,7 +416,7 @@ The parse figure is the one that matters. Because `/_astro/` is service-worker
 cache-first, the byte columns are a first-visit cost — but the **raw** column is re-paid
 on every launch, and the Studio's own discard loop makes launches frequent.
 
-**What did not change:** `dist/lattice.css` (a published export artifact — exports still
+**What did not change:** `dist/feybon.css` (a published export artifact — exports still
 render math with zero network), the `previewFontFaceCss()` export (`share-export.ts`
 still needs it for standalone decks), and the engine's `settleFonts` contract.
 
@@ -458,7 +458,7 @@ code. It found four real defects, all since fixed in this PR:
 |---|---|
 | **`theme-core` was still eager.** The census was *three* eager importers, not two — `theme-library.ts:14` was missed, and `theme-core.generated.js` is an esbuild CommonJS registry, so one import pulls all 7 `lib/palette/*` modules | The fix's own changelog claimed the leak was closed when half of it was open. Worth another −11KB gz |
 | **`katexFacesActive()` reported `true` before the faces were registered.** Both flags were set synchronously, ahead of the `addThemes` inside the `.then` | A second preview host would stamp `K` into its patch signature over a stylesheet still composed from the STRIPPED base — then patch math into it without rewriting the `<style>`. Fallback metrics: the exact failure the signature was added to prevent |
-| **The export path never asked for the faces.** `share-export.ts` composes from the same registered base via `renderMarkdown → cssFor → byName.get('lattice')`, and called `themes.ensure()` only | An exported PDF/PPTX/player could carry math in fallback metrics — a change to exported artifact BYTES, which CLAUDE.md makes a stop-and-show gate. It was masked only by a live preview happening to warm the faces first, an undocumented and untested invariant |
+| **The export path never asked for the faces.** `share-export.ts` composes from the same registered base via `renderMarkdown → cssFor → byName.get('feybon')`, and called `themes.ensure()` only | An exported PDF/PPTX/player could carry math in fallback metrics — a change to exported artifact BYTES, which CLAUDE.md makes a stop-and-show gate. It was masked only by a live preview happening to warm the faces first, an undocumented and untested invariant |
 | **The byte gate could silently vanish or launder a broken build.** `process.argv[1]` does not resolve symlinks where `import.meta.url` does, so a checkout under a symlinked path ran nothing and exited 0; and `measure()` skipped a referenced-but-missing chunk, under-counting a broken build into a *smaller* budget | A merge gate that quietly stops running is worse than no gate, because the build still looks clean |
 
 Two further corrections came out of it:

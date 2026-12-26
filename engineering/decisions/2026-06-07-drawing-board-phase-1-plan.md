@@ -30,7 +30,7 @@ the heaviest/riskiest piece deliberately stubbed: **zero language model.**
 
 Phase 1 is **done** when, on the live `/drawing-board` route, a user can:
 
-1. open the Drawing Board, type Lattice Markdown, and see the whole deck render
+1. open the Drawing Board, type Feybon Markdown, and see the whole deck render
    live in a scrollable filmstrip that stays in sync with the cursor;
 2. have their work autosaved to IndexedDB, see it in a deck list, and
    create/restore checkpoints;
@@ -98,14 +98,14 @@ risk-driven.
 ### Slice 1 — Editor ↔ engine heartbeat
 - **Build:** grow `docs/src/playground/editor.js` (CodeMirror 6, markdown +
   Mermaid highlighting already present) into the center panel; wire
-  `window.LatticePlayground` (already bundled in
-  `docs/public/playground/lattice-playground.js`) + the runtime into the right
+  `window.FeybonPlayground` (already bundled in
+  `docs/public/playground/feybon-playground.js`) + the runtime into the right
   panel. Debounced re-render on edit. Start from a seeded sample deck.
 - **Reuses:** the full marp client-side render path (render path #2) and
   `live-render.js`'s theme-ensure / scale logic.
 - **Kills:** "does the engine drive an arbitrary multi-slide deck, not just a
   specimen?"
-- **Acceptance:** typing Lattice Markdown updates rendered slides live in the
+- **Acceptance:** typing Feybon Markdown updates rendered slides live in the
   chosen palette.
 
 ### Slice 2 — Filmstrip + sync scroll (Spike A)

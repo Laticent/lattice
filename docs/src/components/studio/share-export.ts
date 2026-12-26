@@ -33,20 +33,20 @@ import type { StudioComponent } from './component-library';
 import { finishLineValue, finishWords } from './deck-axes';
 import { assetOpts, buildDeckRender, type DeckRender, type ExtraTheme, ensureReady, ensureTheme, type PG, type StepBound, withoutStampNonce } from './deck-render';
 import { exportSourceFor } from './export/images-override.js';
+import type { FeybonMedia } from './feybon-file';
 import type { StudioFinish } from './finish-library';
-import type { LatticeMedia } from './lattice-file';
 import type { BakeVoice } from './read-aloud';
 import type { SlideComment } from './slide-comments';
 import type { OverflowMarker } from './studio-store';
 import type { StudioTheme } from './theme-library';
-import { MAX_EMBEDDED_MEDIA_BYTES, MAX_LATTICE_MEDIA_BYTES } from './zip-limits';
+import { MAX_EMBEDDED_MEDIA_BYTES, MAX_FEYBON_MEDIA_BYTES } from './zip-limits';
 
 export { buildDeckRender, type DeckPhotos, type DeckRender, type ExtraTheme, loadDeckRenderFonts, withoutStampNonce } from './deck-render';
 
 /**
  * How long one step at the start of a Webpage export may wait: loading the engine, the theme, the math faces, the
  * Library photos, rendering the deck, loading the exporter. Each normally takes well under a second, and the slowest
- * network fetch among them (the whole `lattice.css`, about 150 KB compressed) takes a few seconds on a slow phone
+ * network fetch among them (the whole `feybon.css`, about 150 KB compressed) takes a few seconds on a slow phone
  * line. "Render the deck" is several waits under one bound (the math provider, fence grammars, plugin data, chart
  * kernels, the callout layer, code packages), each of which normally answers in well under a second; a deck that
  * needs all of them on a very slow line is the one case that could come near the bound. None of these steps had a
@@ -77,17 +77,17 @@ type ExportClock = () => number;
  * nothing waits on it any more.
  */
 export async function exportStep<T>(step: string, work: () => Promise<T>, clock: ExportClock, ms = EXPORT_STEP_MS): Promise<T> {
-	console.info(`lattice export +${clock()} ms: ${step}: started`);
+	console.info(`feybon export +${clock()} ms: ${step}: started`);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const bound = new Promise<never>((_, reject) => {
 		timer = setTimeout(() => reject(new ExportStepTimeoutError(step, ms)), ms);
 	});
 	try {
 		const value = await Promise.race([work(), bound]);
-		console.info(`lattice export +${clock()} ms: ${step}: done`);
+		console.info(`feybon export +${clock()} ms: ${step}: done`);
 		return value;
 	} catch (e) {
-		console.info(`lattice export +${clock()} ms: ${step}: failed (${(e as Error)?.message ?? e})`);
+		console.info(`feybon export +${clock()} ms: ${step}: failed (${(e as Error)?.message ?? e})`);
 		throw e;
 	} finally {
 		clearTimeout(timer);
@@ -96,7 +96,7 @@ export async function exportStep<T>(step: string, work: () => Promise<T>, clock:
 
 /** A saved layout the deck uses: its class name and its CSS. */
 export type LocalLayoutCss = { name: string; css: string };
-/** The saved Library records a deck uses — what a `.lattice` project carries along. */
+/** The saved Library records a deck uses — what a `.feybon` project carries along. */
 export type DeckPackages = { themes: StudioTheme[]; components: StudioComponent[]; finishes: StudioFinish[] };
 
 /**
@@ -126,7 +126,7 @@ function exporters(): Promise<ExportMod> {
 /** Escape text for an HTML text node / attribute value. */
 /** The bake's bookends in the shape `narrationPayload` takes (lib/export/player-core.mjs): the
  *  greeting's four variants under `greeting`, the closing under `closing`. A greeting missing a
- *  variant is left out whole, as the LTT producer would drop it anyway. */
+ *  variant is left out whole, as the FTT producer would drop it anyway. */
 function bookendsPayload(baked: Record<string, { text: string; track: unknown; cues: { audio: string | null; clip?: string; leadMs?: number }[] }> | undefined) {
 	if (!baked) return null;
 	const one = (b: (typeof baked)[string] | undefined) =>
@@ -154,13 +154,13 @@ function escAttr(s: string): string {
 
 /**
  * The document `assemblePlayer` packs (its `docHtml`), built from the CLI's own pieces: the deck
- * <style> is `exportDeckStyleText` (lib/export/export-scaffold.js), the same template lattice.js
+ * <style> is `exportDeckStyleText` (lib/export/export-scaffold.js), the same template feybon.js
  * fills, with the deck's `style:` block packed by `exportGlobalCss`; the texture <defs> are the sets
  * the page references, chosen as the CLI chooses them. Until 2026-10-17 this was a hand-written
  * mirror that carried none of the Marp system rules, no `style:` block and every texture set, so
  * the same deck packed two ways (decisions/2026-10-16-player-as-library-audit.md §11.9). The
  * skip link and `<main>` the CLI's page also carries never reach a player, so they are left out.
- * Offline by construction — the `#lattice-embedded-fonts` block is data-URI base64, not bundled URLs.
+ * Offline by construction — the `#feybon-embedded-fonts` block is data-URI base64, not bundled URLs.
  */
 /**
  * With no inlined rules, the LINK the CLI writes for a deck that holds a plugin's output: the plugin's first stylesheet by
@@ -177,7 +177,7 @@ function buildSelfContainedDoc(p: { lang: string; title: string; author: string;
 	return `<!DOCTYPE html>
 <html lang="${escAttr(p.lang)}"><head><meta charset="utf-8">
 <title>${escHtml(p.title)}</title>
-${p.author ? `<meta name="author" content="${escAttr(p.author)}">\n` : ''}<style id="lattice-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.pluginFacesCss}</style>
+${p.author ? `<meta name="author" content="${escAttr(p.author)}">\n` : ''}<style id="feybon-embedded-fonts">${sanitizeStyleText(p.fontCss)}${p.pluginFacesCss}</style>
 ${p.pluginSheet}
 <style>
 ${p.deckStyle}
@@ -219,10 +219,10 @@ type SplitSectionsCore = (html: string) => { type: 'gap' | 'section'; openTag?: 
 
 /**
  * Materialize speaker notes + accessible descriptions into the (already re-tagged)
- * sections, mirroring the CLI emulator (lattice.js): the engine emits notes
+ * sections, mirroring the CLI emulator (feybon.js): the engine emits notes
  * ONLY as raw HTML comments, so — like the emulator — lift them via the shared
- * `notesCore` and inject a `hidden` `aside.lattice-notes` (spoken by the presenter,
- * kept out of the a11y tree) plus an sr-only `p.lattice-description` referenced by
+ * `notesCore` and inject a `hidden` `aside.feybon-notes` (spoken by the presenter,
+ * kept out of the a11y tree) plus an sr-only `p.feybon-description` referenced by
  * `aria-describedby`. Without this the Studio player would silently drop both (its
  * notes sheet would find no aside, and screen-reader slide descriptions would vanish
  * — a WCAG 1.1.1 regression vs. the CLI player).
@@ -255,16 +255,16 @@ function materializeNotes(sections: string[], notesCore: NotesCore, record: Slid
 			if (!note && !description && !handout) return stripped;
 			let inject = '';
 			let sectionAttr = '';
-			if (note) inject += `<aside class="lattice-notes" hidden data-slide="${i + 1}">${escHtml(note)}</aside>`;
-			if (handout) inject += `<aside class="lattice-handout" hidden data-slide="${i + 1}">${escHtml(handout)}</aside>`;
+			if (note) inject += `<aside class="feybon-notes" hidden data-slide="${i + 1}">${escHtml(note)}</aside>`;
+			if (handout) inject += `<aside class="feybon-handout" hidden data-slide="${i + 1}">${escHtml(handout)}</aside>`;
 			if (description) {
-				const id = `lat-desc-${i + 1}`;
-				inject += `<p class="lattice-description" id="${id}">${escHtml(description)}</p>`;
+				const id = `fey-desc-${i + 1}`;
+				inject += `<p class="feybon-description" id="${id}">${escHtml(description)}</p>`;
 				sectionAttr = ` aria-describedby="${id}"`;
 			}
 			// A REPLACER, not a replacement string: `inject` carries author prose, and in a replacement string `$1`, `$&`
 			// and the rest are backreferences, so a note reading "$100" became "<section00" (the CLI fixed the same bug,
-			// lattice.js `slidesWithNotes`).
+			// feybon.js `slidesWithNotes`).
 			return stripped.replace(/^(\s*<section\b)([^>]*>)/i, (_m, open: string, rest: string) => `${open}${sectionAttr}${rest}${inject}`);
 		})
 		.join('\n');
@@ -406,7 +406,7 @@ export async function shareHtmlPlayer(
 	const clock = () => Math.round(performance.now() - began);
 	const shown = onStatus;
 	onStatus = (m: string) => {
-		console.info(`lattice export +${clock()} ms: status “${m}”`);
+		console.info(`feybon export +${clock()} ms: status “${m}”`);
 		shown?.(m);
 	};
 	const step: StepBound = (name, work) => exportStep(name, work, clock);
@@ -430,7 +430,7 @@ export async function shareHtmlPlayer(
 	// The strip-notes candidate below re-renders through the same cut, so it compares like-for-like.
 	// Loud when the bundle lacks it: the export would quietly ship each multi-element slide as one
 	// crowded page, and a portrait deck as a different file from the CLI's.
-	if (!PG.splitForPreview) console.warn('lattice: this engine bundle has no structural split; a portrait, square or mobile deck exports unsplit.');
+	if (!PG.splitForPreview) console.warn('feybon: this engine bundle has no structural split; a portrait, square or mobile deck exports unsplit.');
 	// THE MEASURED SPLIT (`fit: pack`, 2026-10-28-fit-everywhere-model.md §16): the CLI measures the
 	// deck rendered whole and packs each overflowing slide by measured height, so this export does the
 	// same, in a hidden frame built as the preview's is, before the cut. The plan it finds is reused for
@@ -472,7 +472,7 @@ export async function shareHtmlPlayer(
 						height: h,
 					})
 					.catch((e) => {
-						console.warn('lattice: the measured split failed, so this export keeps the structural split', e);
+						console.warn('feybon: the measured split failed, so this export keeps the structural split', e);
 						return null;
 					});
 			// A plan read while a face was still loading laid the text out in a fallback face: measure once more, with the
@@ -593,7 +593,7 @@ export async function shareHtmlPlayer(
 	// by the recipient from the shipped file alone, since the envelope carries this same
 	// scrubbed source to re-render (#1985). Parity with the CLI is the point: `--strip-notes`
 	// and this button are the same guarantee, and the CLI does exactly this
-	// (lattice.js, "PASS 2"). Costs one extra render, on this flag's path only.
+	// (feybon.js, "PASS 2"). Costs one extra render, on this flag's path only.
 	//
 	// FAIL-CLOSED ON FIDELITY, and the measurement lives in `strip-notes-guard.ts` — loaded on
 	// demand, because it runs when someone exports and never on the way to first paint. Keeping
@@ -623,8 +623,8 @@ export async function shareHtmlPlayer(
 			noteRecord = notesCore.slideNoteRecord(cut.sections);
 		}
 	}
-	// The engine omits `data-lattice-slide`; the CLI's emulator re-tags each section with it
-	// (lattice.js), and the player CSS + transport key off it. Split the render into
+	// The engine omits `data-feybon-slide`; the CLI's emulator re-tags each section with it
+	// (feybon.js), and the player CSS + transport key off it. Split the render into
 	// per-slide sections and re-tag them the same way, so the assembled player finds its slides.
 	// (The emulator's extra image fixups are preview-parity concerns handled the same way the
 	// Studio preview does — i.e. not here.) Then materialize speaker notes + a11y descriptions the
@@ -675,7 +675,7 @@ export async function shareHtmlPlayer(
 			// render ships as its source `<pre>`, and the author should hear that once
 			// rather than discover it in the file.
 			if (result.failed) {
-				console.warn(`lattice: ${result.failed} figure(s) (diagrams or plots) failed to render — they ship as their source, not as a drawing.`);
+				console.warn(`feybon: ${result.failed} figure(s) (diagrams or plots) failed to render — they ship as their source, not as a drawing.`);
 				// This is the LIKELIER degradation (some diagrams rendered, some did not) and it
 				// reached only the console, so an export shipping N diagrams as raw source still
 				// said "Webpage ready." The rare total failure surfaced and the common partial one
@@ -686,13 +686,13 @@ export async function shareHtmlPlayer(
 			// Count mismatch. It used to fall through with no `else`, silently shipping the
 			// un-inflated fence — one of the two most likely bake failures, and the one the
 			// `catch` below cannot see because nothing threw.
-			console.warn(`lattice: diagram bake produced ${result.sections.length} slides for a ${noteRecord.length}-slide deck; exporting without it.`);
+			console.warn(`feybon: diagram bake produced ${result.sections.length} slides for a ${noteRecord.length}-slide deck; exporting without it.`);
 			onStatus?.('Diagrams could not be rendered — exporting without them…');
 			bakeWarning = 'diagrams ship as source, not as drawings';
 		} else {
 			// `bakeDeckSections` returns null rather than throwing when the frame yields
 			// nothing usable — the other silent path.
-			console.warn('lattice: the diagram bake produced nothing usable; exporting without it.');
+			console.warn('feybon: the diagram bake produced nothing usable; exporting without it.');
 			onStatus?.('Diagrams could not be rendered — exporting without them…');
 			bakeWarning = 'diagrams ship as source, not as drawings';
 		}
@@ -703,7 +703,7 @@ export async function shareHtmlPlayer(
 		// a broken bake look like a working one: the throw fell back to the raw sections,
 		// notes and diagrams both looked plausible, and nothing said the bake never ran.
 		// Say so, loudly enough to be seen in the export UI, not just the console.
-		console.warn('lattice: diagram bake failed; the webpage export ships un-rendered diagram source.', err);
+		console.warn('feybon: diagram bake failed; the webpage export ships un-rendered diagram source.', err);
 		onStatus?.('Diagrams could not be rendered — exporting without them…');
 		bakeWarning = 'diagrams ship as source, not as drawings';
 	}
@@ -711,7 +711,7 @@ export async function shareHtmlPlayer(
 	// its number, as `stampSlideNumbers` (lib/engine/structural-split.js) keeps it for the CLI. Prepending
 	// a second attribute shadowed it, so the same split page was slide `3` here and `2.2` from the CLI.
 	const tagged = (baked ?? recordSections).map((sec, i) =>
-		/^<section\b[^>]*\sdata-lattice-slide=/i.test(sec) ? sec : sec.replace(/^<section\b/i, `<section data-lattice-slide="${i + 1}"`),
+		/^<section\b[^>]*\sdata-feybon-slide=/i.test(sec) ? sec : sec.replace(/^<section\b/i, `<section data-feybon-slide="${i + 1}"`),
 	);
 	// Belt and braces: under `--strip-notes` the render above is already note-free, so this
 	// is a second, independent guarantee that no materialized copy carries note text.
@@ -724,7 +724,7 @@ export async function shareHtmlPlayer(
 	if (stripNotes) {
 		const survivors = notesCore.auditStrippedSource(envelopeSource);
 		if (survivors.length) {
-			console.warn(`lattice: --strip-notes left ${survivors.length} comment(s) that look like speaker text.`, survivors.slice(0, 5));
+			console.warn(`feybon: --strip-notes left ${survivors.length} comment(s) that look like speaker text.`, survivors.slice(0, 5));
 			// APPEND, never overwrite. These are two INDEPENDENT degradations and both can hold on
 			// one deck; assigning here dropped a bake failure that had already been recorded, so
 			// the toast reported the audit and the diagrams-as-source problem fell back to the
@@ -763,7 +763,7 @@ export async function shareHtmlPlayer(
 	}
 	// SELF-CONTAINED, as the CLI makes it (lib/export/katex-inline.js): each woff2 the sheet names is
 	// fetched from beside it and inlined, the faces join the font block and the rules ride in
-	// `#lattice-katex`. Linked instead, the sheet's relative font urls could not load in a shared file,
+	// `#feybon-katex`. Linked instead, the sheet's relative font urls could not load in a shared file,
 	// the dead faces were stripped, and every Studio math player drew its math in fallback type
 	// (decisions/2026-10-16-player-as-library-audit.md §11.9). A font that cannot be fetched keeps its
 	// relative url, inert, exactly as the CLI keeps a font it cannot read.
@@ -837,9 +837,9 @@ export async function shareHtmlPlayer(
 				onStatus?.(p.synthesized ? `Recording narration — ${p.done} of ${p.total} sentences…` : `Reading prepared narration — ${p.done} of ${p.total}…`);
 			},
 		});
-		// The deck's narration as the player's LTT is built from it (lib/core/ltt-deck.mjs): per
+		// The deck's narration as the player's FTT is built from it (lib/core/ftt-deck.mjs): per
 		// slide, the text Cadenza timed, its full track, and one clip per cue. Captions OFF ships
-		// the same track — the LTT's core requires the words — and no band or crawl to show them.
+		// the same track — the FTT's core requires the words — and no band or crawl to show them.
 		narrationCues = {
 			captions: narration.captions,
 			voice: result.voice ? { model: result.voice.model, voice: result.voice.voice, speed: result.voice.speed } : null,
@@ -866,20 +866,20 @@ export async function shareHtmlPlayer(
 	const w = out.width || 1280;
 	const h = out.height || 720;
 	const lang = getFrontMatter(source, 'lang') || 'en';
-	const title = deckTitle || getFrontMatter(source, 'title') || 'Lattice deck';
+	const title = deckTitle || getFrontMatter(source, 'title') || 'Feybon deck';
 	// The deck's `author:`, read as every host reads it (lib/core/deck-author.js); the player carries it as its author meta.
 	const author = deckAuthorCore.deckAuthor(source);
 	// The browser engine scopes every deck rule to the live-preview wrapper
-	// (`article.lattice > section …`), but the exported player lays its `<section>`s out
-	// FLAT under `#lp-stage` — no `.lattice` ancestor — exactly like the CLI's
+	// (`article.feybon > section …`), but the exported player lays its `<section>`s out
+	// FLAT under `#lp-stage` — no `.feybon` ancestor — exactly like the CLI's
 	// `cleanDocHtml`. So un-scope the deck CSS to the CLI's shape with the CLI's own
 	// `unwrapFlatSheet`, so `section.title{…}`, tokens, and every layout rule actually
-	// match the exported slides. It unwraps rather than strips: `article.lattice > section`
+	// match the exported slides. It unwraps rather than strips: `article.feybon > section`
 	// becomes `section:where(:not(section *))`, so a `<section>` an author nests inside a
 	// slide is not styled as a slide (lib/export/unwrap-flat-sheet.mjs). Without this the file ships the full CSS but
 	// NONE of it applies — slides render as raw unstyled Markdown, and the used-selector
-	// prune then (correctly) drops every never-matching rule. `@container lattice` and
-	// `container-name:lattice` use the container NAME, not `.lattice`, so they're
+	// prune then (correctly) drops every never-matching rule. `@container feybon` and
+	// `container-name:feybon` use the container NAME, not `.feybon`, so they're
 	// untouched. (extraCss is author `section.<name>` CSS, already unscoped.)
 	//
 	// The strip alone is not the CLI's shape, and Read · Article is where that showed: the
@@ -900,10 +900,10 @@ export async function shareHtmlPlayer(
 		deckStyle,
 		a11yDefs: coreMod.texturePatternDefs(coreMod.texturePrefixesReferencedIn(`${deckStyle}\n${slides}`)),
 		slides,
-		// As the CLI writes them: the rules in `#lattice-katex`, the faces after the text faces in the one font block.
+		// As the CLI writes them: the rules in `#feybon-katex`, the faces after the text faces in the one font block.
 		// Guarded AT EACH SINK (HARD RULE #22), after the split: splitting rejoins the text on either side of every
 		// `@font-face` block, so a sheet guarded before the split could come out of it holding a live `</style>`.
-		pluginSheet: sheetRules.trim() ? `<style id="lattice-katex">${sanitizeStyleText(sheetRules)}</style>` : linkedSheet(out.html),
+		pluginSheet: sheetRules.trim() ? `<style id="feybon-katex">${sanitizeStyleText(sheetRules)}</style>` : linkedSheet(out.html),
 		pluginFacesCss: sheetFaces ? sanitizeStyleText(sheetFaces) : '',
 	});
 
@@ -942,7 +942,7 @@ export async function shareHtmlPlayer(
 			// Describes the ARTIFACT — does this file carry notes — not the FLAG that made it.
 			// Parity with the CLI export: `!stripNotes` was a one-bit answer to "did the author
 			// run the privacy flag?", in plain base64 at the bottom of a file people share. See
-			// the same field in lattice.js for the reasoning (#1833).
+			// the same field in feybon.js for the reasoning (#1833).
 			notes: !stripNotes && noteRecord.some((r) => !!r.note),
 			// Motion in a forwarded file: a separate choice from motion while presenting,
 			// because it costs bytes and it moves for a recipient the author is not there to
@@ -1007,7 +1007,7 @@ export async function renderThemeShowcase(options: SingleSlideOptions, theme: { 
 	const { showcaseDeck } = await import('./asset-bundle');
 	const render = await withExportMarker(await buildDeckRender(options, showcaseDeck(theme.label || theme.name), theme.name, 'light', { name: theme.name, css: theme.css }));
 	const ex = await exporters();
-	return ex.renderPdfBlob(render, `${theme.name}-showcase`, undefined, { deck: `${theme.name} showcase`, engine: 'lattice' });
+	return ex.renderPdfBlob(render, `${theme.name}-showcase`, undefined, { deck: `${theme.name} showcase`, engine: 'feybon' });
 }
 
 /**
@@ -1051,7 +1051,7 @@ export function embedFinishInMarkdown(source: string, finishClass?: string, fini
 	// #22 stylesheet channel — a SAVED FINISH is user- or model-authored CSS, and this
 	// splices it into a `<style>` in the markdown handed to a RECIPIENT. A `</style>` in it
 	// would end the element on their machine.
-	const block = `<style>\n/* Lattice Studio — embedded finish (self-contained: this deck keeps its surface\n   finish even where the saved finish is not installed). Generated on export. */\n${sanitizeStyleText(finishCss.trim())}\n</style>\n`;
+	const block = `<style>\n/* Feybon Studio — embedded finish (self-contained: this deck keeps its surface\n   finish even where the saved finish is not installed). Generated on export. */\n${sanitizeStyleText(finishCss.trim())}\n</style>\n`;
 	const fm = /^(---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$))/.exec(classed);
 	if (fm) return classed.slice(0, fm[0].length) + '\n' + block + '\n' + classed.slice(fm[0].length);
 	return block + '\n' + classed;
@@ -1064,13 +1064,13 @@ export type SavedLooks = { theme?: string; finish?: boolean; components?: Readon
  * The deck's Markdown, exactly as Source shows it (2026-11-16-markdown-export-is-the-source.md). Nothing is added:
  * no theme stylesheet, no finish or layout CSS. The photos the deck names ride beside the `.md` in a `.zip`.
  * A deck that uses a SAVED theme, finish or layout names it but does not carry it; the returned sentence says
- * so and points at the `.lattice` file, which carries them as packages.
+ * so and points at the `.feybon` file, which carries them as packages.
  */
 export async function shareMarkdown(source: string, name: string, deckId?: string, saved: SavedLooks = {}): Promise<string | undefined> {
 	const ex = await exporters();
 	const { named, photos } = await photosBesideDeck(source, deckId);
 	await ex.exportMarkdown(photos?.source ?? source, name, photos?.files);
-	return [latticePhotoNote(named, true, photos), savedLooksNote(saved)].filter(Boolean).join('; ') || undefined;
+	return [feybonPhotoNote(named, true, photos), savedLooksNote(saved)].filter(Boolean).join('; ') || undefined;
 }
 
 /** The toast's sentence about saved looks a Markdown file names but cannot carry, or undefined when there are none. */
@@ -1078,39 +1078,39 @@ export function savedLooksNote(saved: SavedLooks): string | undefined {
 	const parts = [saved.theme && `the saved palette “${saved.theme}”`, saved.finish && 'a saved finish', ...(saved.components ?? []).map((c) => `the saved layout “${c}”`)].filter(Boolean) as string[];
 	if (!parts.length) return undefined;
 	const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-	return `it uses ${list}, which a Markdown file names but does not carry; share a Lattice project (.lattice) to bring ${parts.length > 1 ? 'them' : 'it'} along`;
+	return `it uses ${list}, which a Markdown file names but does not carry; share a Feybon project (.feybon) to bring ${parts.length > 1 ? 'them' : 'it'} along`;
 }
 
 /** The photos a Markdown or Marp export carries, or none when the deck names none (no Library read at all). */
 async function photosBesideDeck(source: string, deckId: string | undefined) {
 	const named = (await import('./media-urls')).assetNamesIn(source);
-	const photos = named.length ? await (await import('./lattice-media')).bundlePhotos(source, deckId) : undefined;
+	const photos = named.length ? await (await import('./feybon-media')).bundlePhotos(source, deckId) : undefined;
 	return { named, photos };
 }
 
-/** The `.lattice` project file — the deck source, its review comments and the Library photos it
+/** The `.feybon` project file — the deck source, its review comments and the Library photos it
  *  names, in one zip, so all three travel with the deck (re-import restores them). `now` is stamped by
- *  the caller (app code) into the manifest; the download name gets a `.lattice` ext.
+ *  the caller (app code) into the manifest; the download name gets a `.feybon` ext.
  *
  *  `includePhotos` (on by default) packs the photos the deck names as they sit in the Library. Resolves
  *  to a reason for the toast when the file shipped without a picture the deck uses: the author turned
  *  photos off, the file would have passed the size cap, or a named photo is not in the Library. The
  *  note is written HERE because only this function knows which of the three happened. */
-export async function shareLattice(source: string, name: string, deckTitle: string, deckId: string | undefined, now: number, packages?: DeckPackages, includePhotos = true): Promise<string | undefined> {
+export async function shareFeybon(source: string, name: string, deckTitle: string, deckId: string | undefined, now: number, packages?: DeckPackages, includePhotos = true): Promise<string | undefined> {
 	const { listComments } = await import('./slide-comments');
 	const { assetNamesIn } = await import('./media-urls');
 	const named = assetNamesIn(source);
-	const photos = includePhotos && named.length ? await (await import('./lattice-media')).packLatticePhotos(source, deckId) : undefined;
-	const blob = await latticeBlob(source, deckTitle, deckId ? listComments(deckId) : [], now, packages, photos?.media);
+	const photos = includePhotos && named.length ? await (await import('./feybon-media')).packFeybonPhotos(source, deckId) : undefined;
+	const blob = await feybonBlob(source, deckTitle, deckId ? listComments(deckId) : [], now, packages, photos?.media);
 	const { downloadBlob } = await import('./download');
-	downloadBlob(`${name}.lattice`, blob);
-	return latticePhotoNote(named, includePhotos, photos);
+	downloadBlob(`${name}.feybon`, blob);
+	return feybonPhotoNote(named, includePhotos, photos);
 }
 
 const quoted = (list: string[]) => `${list.slice(0, 3).map((n) => `“${n}”`).join(', ')}${list.length > 3 ? `, and ${list.length - 3} more` : ''}`;
 
-/** The toast's sentence about photos a `.lattice` left out, or undefined when it carries every one the deck names. */
-function latticePhotoNote(named: string[], includePhotos: boolean, photos?: { omitted: string[]; missing: string[]; included: string[] }): string | undefined {
+/** The toast's sentence about photos a `.feybon` left out, or undefined when it carries every one the deck names. */
+function feybonPhotoNote(named: string[], includePhotos: boolean, photos?: { omitted: string[]; missing: string[]; included: string[] }): string | undefined {
 	if (!named.length) return undefined;
 	const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 	if (!includePhotos) return `${plural(named.length, 'the photo', 'the photos')} it names (${quoted(named)}) ${plural(named.length, 'is', 'are')} not inside this file, so anyone who opens it elsewhere sees ${plural(named.length, 'a stand-in', 'stand-ins')}`;
@@ -1118,40 +1118,40 @@ function latticePhotoNote(named: string[], includePhotos: boolean, photos?: { om
 	const missing = photos?.missing ?? named;
 	if (missing.length) parts.push(`${plural(missing.length, 'the photo', 'the photos')} ${quoted(missing)} could not be added (not in this browser's Library, or could not be read), so ${plural(missing.length, 'it shows', 'they show')} as a stand-in`);
 	const omitted = photos?.omitted ?? [];
-	if (omitted.length) parts.push(`${plural(omitted.length, 'the photo', 'the photos')} ${quoted(omitted)} would have made the file larger than ${Math.round(MAX_LATTICE_MEDIA_BYTES / 1_048_576)} MB, so ${plural(omitted.length, 'it is', 'they are')} not inside it`);
+	if (omitted.length) parts.push(`${plural(omitted.length, 'the photo', 'the photos')} ${quoted(omitted)} would have made the file larger than ${Math.round(MAX_FEYBON_MEDIA_BYTES / 1_048_576)} MB, so ${plural(omitted.length, 'it is', 'they are')} not inside it`);
 	return parts.join('; ') || undefined;
 }
 
-/** ONE builder for the `.lattice` zip — the project download and the copy a re-openable
+/** ONE builder for the `.feybon` zip — the project download and the copy a re-openable
  *  PDF / PowerPoint carries — so the two can never disagree about what a deck is. */
-async function latticeBlob(source: string, deckTitle: string, comments: SlideComment[], now: number, packages?: DeckPackages, media?: LatticeMedia): Promise<Blob> {
-	const [{ exportLatticeBlob }, pz] = await Promise.all([import('./lattice-file'), import('./package-zip')]);
+async function feybonBlob(source: string, deckTitle: string, comments: SlideComment[], now: number, packages?: DeckPackages, media?: FeybonMedia): Promise<Blob> {
+	const [{ exportFeybonBlob }, pz] = await Promise.all([import('./feybon-file'), import('./package-zip')]);
 	// The user packages the deck uses ride inside the project file, as package folders, so
 	// it opens on a machine that has never seen this Library (portable-packages §4).
 	const pkgs = packages ? [...packages.themes.map(pz.themePackage), ...packages.components.map(pz.componentPackage), ...packages.finishes.map(pz.finishPackage)] : [];
-	return exportLatticeBlob(source, deckTitle, comments, now, pkgs, media);
+	return exportFeybonBlob(source, deckTitle, comments, now, pkgs, media);
 }
 
 /**
- * The `.lattice` a re-openable PDF / PowerPoint carries (embedded-source.ts). Built from the
+ * The `.feybon` a re-openable PDF / PowerPoint carries (embedded-source.ts). Built from the
  * author's SOURCE — not the export's artifact source, which has a finish and components baked
  * in — so the recipient edits what the author wrote. COMMENTS ARE NEVER IN IT: an empty list
  * is passed whatever the deck holds (2026-10-05-reopenable-exports.md).
  */
-export async function embeddableLattice(source: string, deckTitle: string, now: number, packages?: DeckPackages, deckId?: string): Promise<{ bytes: Uint8Array; note?: string }> {
+export async function embeddableFeybon(source: string, deckTitle: string, now: number, packages?: DeckPackages, deckId?: string): Promise<{ bytes: Uint8Array; note?: string }> {
 	// The photos the deck names ride inside, up to MAX_EMBEDDED_MEDIA_BYTES (smaller than a standalone
-	// `.lattice` so the PDF or PowerPoint stays under the carrier cap the importer enforces). A deck that
+	// `.feybon` so the PDF or PowerPoint stays under the carrier cap the importer enforces). A deck that
 	// names none skips the Library read entirely.
 	const named = (await import('./media-urls')).assetNamesIn(source);
-	const photos = named.length ? await (await import('./lattice-media')).packLatticePhotos(source, deckId, MAX_EMBEDDED_MEDIA_BYTES) : undefined;
-	const bytes = new Uint8Array(await (await latticeBlob(source, deckTitle, [], now, packages, photos?.media)).arrayBuffer());
+	const photos = named.length ? await (await import('./feybon-media')).packFeybonPhotos(source, deckId, MAX_EMBEDDED_MEDIA_BYTES) : undefined;
+	const bytes = new Uint8Array(await (await feybonBlob(source, deckTitle, [], now, packages, photos?.media)).arrayBuffer());
 	// Two reasons, worded apart: a photo over the cap is in the Library and only the copy lacks it; a missing one
 	// is a stand-in on the pages too (and this note stands in for the Share sheet's own stand-in note).
 	const over = photos?.omitted ?? [];
 	const gone = photos ? photos.missing : named;
 	const parts: string[] = [];
 	if (gone.length) parts.push(`${gone.length === 1 ? 'the photo' : 'the photos'} ${quoted(gone)} could not be added (not in this browser's Library, or could not be read), so ${gone.length === 1 ? 'it shows' : 'they show'} as ${gone.length === 1 ? 'a stand-in' : 'stand-ins'} in the file and in the re-openable copy`);
-	if (over.length) parts.push(`${over.length === 1 ? 'the photo' : 'the photos'} ${quoted(over)} would pass the ${Math.round(MAX_EMBEDDED_MEDIA_BYTES / 1_048_576)} MB of photos a re-openable copy holds, so ${over.length === 1 ? 'it is' : 'they are'} not inside it and whoever opens it in Lattice sees ${over.length === 1 ? 'a stand-in' : 'stand-ins'}`);
+	if (over.length) parts.push(`${over.length === 1 ? 'the photo' : 'the photos'} ${quoted(over)} would pass the ${Math.round(MAX_EMBEDDED_MEDIA_BYTES / 1_048_576)} MB of photos a re-openable copy holds, so ${over.length === 1 ? 'it is' : 'they are'} not inside it and whoever opens it in Feybon sees ${over.length === 1 ? 'a stand-in' : 'stand-ins'}`);
 	const note = parts.join('; ') || undefined;
 	return { bytes, note };
 }
@@ -1183,7 +1183,7 @@ export function marpExportNote(removed?: {
 	const math = failed ? `${failed} ${failed === 1 ? 'equation' : 'equations'} could not be typeset and ${failed === 1 ? 'shows' : 'show'} as TeX` : '';
 	// A slide record field the bridge left out rather than truncate (a value holding `-->`, record note §7).
 	const records = removed?.recordWarnings?.length ? `a slide record could not reach Marp whole (${removed.recordWarnings.join('; ')})` : '';
-	// Lattice-only settings the bundle left out, because Marp would show them as speaker notes (lib/export/marp-directives.mjs).
+	// Feybon-only settings the bundle left out, because Marp would show them as speaker notes (lib/export/marp-directives.mjs).
 	const dropped = removed?.droppedKeys?.length ? `it left out settings Marp cannot use (${removed.droppedKeys.join(', ')}); your deck keeps them` : '';
 	return [script, refused, unclosed, math, records, dropped].filter(Boolean).join('; ') || undefined;
 }
@@ -1216,7 +1216,7 @@ export async function shareMarp(options: SingleSlideOptions, source: string, nam
 	// text (fail closed), and the toast below counts them.
 	await ensurePluginLibraries(source);
 	const removed = await ex.exportMarp(embedFinishInMarkdown(photos?.source ?? source, finishClass, finishCss), name, palette, options.themeBase, { includeAgent: true, files: photos?.files, overflowMarker: overflowMarker ?? loadSettings().overflowMarker, extraTheme: extra, components: [...components], pluginsOff: deckPluginsOff(source) });
-	return withOffFences([marpExportNote(removed), latticePhotoNote(named, true, photos)].filter(Boolean).join('; ') || undefined, source);
+	return withOffFences([marpExportNote(removed), feybonPhotoNote(named, true, photos)].filter(Boolean).join('; ') || undefined, source);
 }
 
 /** "One page per step" (the CLI's `--steps`): the capture frame expands every stepping slide into a page per step
@@ -1254,8 +1254,8 @@ export async function sharePdf(options: SingleSlideOptions, source: string, name
 	const { loadSettings } = await import('./studio-store');
 	// Resolves to a DEGRADATION reason when the export shipped something lesser — today,
 	// an image it could not load. The caller folds it into the toast; see ShareSheet.
-	// `embedSource` — the `.lattice` to carry when the author chose "Re-openable in Lattice".
-	return withOffFences(await ex.exportPdf(render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { pageFormat: loadSettings().pdfPages, writer: loadSettings().pdfWriter, annotations, embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+	// `embedSource` — the `.feybon` to carry when the author chose "Re-openable in Feybon".
+	return withOffFences(await ex.exportPdf(render, name, onStatus, { deck: name, engine: 'feybon', author: ex.deckAuthor(source) }, { pageFormat: loadSettings().pdfPages, writer: loadSettings().pdfWriter, annotations, embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** The PDF as a HANDOUT (the export's "Include handout notes"): each slide with its `@handout` words below, as the
@@ -1264,7 +1264,7 @@ export async function shareHandoutPdf(options: SingleSlideOptions, source: strin
 	const render = await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pdf'), palette, mode, extra, extraCss));
 	const ex = await exporters();
 	const { loadSettings } = await import('./studio-store');
-	return withOffFences(await ex.exportHandoutPdf(render, name, onStatus, { deck: name, engine: 'lattice', title: getFrontMatter(source, 'title') || undefined }, { pageFormat: loadSettings().pdfPages, fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportHandoutPdf(render, name, onStatus, { deck: name, engine: 'feybon', title: getFrontMatter(source, 'title') || undefined }, { pageFormat: loadSettings().pdfPages, fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** PowerPoint (image-slides, full-bleed). Each image's alt text is the slide's
@@ -1275,7 +1275,7 @@ export async function shareHandoutPdf(options: SingleSlideOptions, source: strin
 export async function sharePptx(options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, embedSource?: Uint8Array, steps = false): Promise<string | undefined> {
 	const render = withSteps(await withExportMarker(await buildDeckRender(options, exportSourceFor(source, 'pptx'), palette, mode, extra, extraCss)), steps);
 	const ex = await exporters();
-	return withOffFences(await ex.exportPptx(render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportPptx(render, name, onStatus, { deck: name, engine: 'feybon', author: ex.deckAuthor(source) }, { embedSource, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** LibreOffice (.odp) or an EDITABLE PowerPoint, through Calco (`exportOffice`): one
@@ -1284,7 +1284,7 @@ export async function sharePptx(options: SingleSlideOptions, source: string, nam
 export async function shareOffice(format: 'odp' | 'pptx', options: SingleSlideOptions, source: string, name: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, onStatus?: (m: string) => void, extraCss?: string, editable = false, embedSource?: Uint8Array, stripNotes = false, steps = false): Promise<string | undefined> {
 	const render = withSteps(await withExportMarker(await buildDeckRender(options, exportSourceFor(source, format), palette, mode, extra, extraCss)), steps);
 	const ex = await exporters();
-	return withOffFences(await ex.exportOffice(format, render, name, onStatus, { deck: name, engine: 'lattice', author: ex.deckAuthor(source) }, { editable, embedSource, stripNotes, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
+	return withOffFences(await ex.exportOffice(format, render, name, onStatus, { deck: name, engine: 'feybon', author: ex.deckAuthor(source) }, { editable, embedSource, stripNotes, images: ex.deckImageSetting(source), fonts: ex.deckFontSetting(source) }), source);
 }
 
 /** Tuning for the image-set (.zip) export — mirrors lib/export/image-set.js's config
@@ -1488,7 +1488,7 @@ export async function shareCaptions(
 	const lang = resolveNarrationMod.frontMatterLang(source); // non-English → bypass English say-as (#919)
 	// Project the ALREADY-rendered sections (no second full render — projected[i] ≡ sections[i]
 	// by construction). Failure leaves the projection empty, exactly as the CLI's does
-	// (lattice.js projectDeckSpeechFromHtml) — there is no notes fallback behind it,
+	// (feybon.js projectDeckSpeechFromHtml) — there is no notes fallback behind it,
 	// so a deck whose projection fails exports only its authored say overrides.
 	let projected: string[] = [];
 	// Parallel to `projected`, and the guard below compares against THIS array rather than the

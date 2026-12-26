@@ -16,7 +16,7 @@ source: https://github.com/Laticent/lattice/pull/3216
        why now   — Found while verifying #3216 on real Chromium 101 (playwright-core 1.21): `goto('/')` loads,
                    but a `goto` straight after it (to `/` or `/?lob-debug`) times out at 15 s waiting for `load`.
                    Requests still pending at the timeout were the hero preview's Playground assets
-                   (`/playground/v/<hash>/newcomer/light/`, `/playground/v/<hash>/themes/lattice.css`), which the
+                   (`/playground/v/<hash>/newcomer/light/`, `/playground/v/<hash>/themes/feybon.css`), which the
                    server answers in under 40 ms by curl. NOT caused by #3216: the same hang at c01d5eb without the
                    day's changes, with the service worker removed, and with the old-browser notice skipped (the
                    "Continue anyway" flag set before load). A 1.5 s pause between the two visits makes it pass.

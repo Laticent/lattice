@@ -66,8 +66,8 @@ bottleneck.**
 to the 58-slide deck. CSS is **not scoped to the layouts a deck uses**; every
 render inlines the whole layout library.
 
-Runtime shipped to the iframe is the **minified** build (`dist/lattice-runtime.min.js`
-staged as `lattice-runtime.js`, 397KB raw / 137KB gz) — *not* the 2.5MB debug
+Runtime shipped to the iframe is the **minified** build (`dist/feybon-runtime.min.js`
+staged as `feybon-runtime.js`, 397KB raw / 137KB gz) — *not* the 2.5MB debug
 artifact. The "ship the min build" win is already done.
 
 Marginal parse/layout cost inside the frame:
@@ -129,7 +129,7 @@ hydration.
    preview's first render via a new one-shot `DeckPreview` `onFirstRender` — so the
    static slide holds until the live one is ready, never a blank gap; an 8s mount
    backstop guarantees a broken engine can't trap the user behind it. **Gated** to a
-   first-time visitor on the default look (no `lattice-studio-deck-index`, indaco,
+   first-time visitor on the default look (no `feybon-studio-deck-index`, indaco,
    light) by the pre-paint seed script — for a returning user the welcome slide is
    the wrong content, so they keep the prior first paint.
    **Measured (headless Chrome, production `dist`, CPU 4×/6× + Slow-4G, n=5 median):**
@@ -227,7 +227,7 @@ the correct anti-breakout choice) and surfaced two more robustness fixes, folded
   with a corrupt key would get an empty shell). The parse now Array-guards (`idx=[]` unless
   the parsed value is an array), so it can't throw.
 - **Source-only cohort lost the shell (fixed).** A user who only ever *edited* the built-in
-  deck (an `lattice-studio-src-*` key, but no persisted index — `loadIndex()` seeds from
+  deck (an `feybon-studio-src-*` key, but no persisted index — `loadIndex()` seeds from
   `DECKS` without saving) had `bootId` undefined at pre-paint, so their valid same-deck
   snapshot was suppressed and they saw *no* shell. `bootId` now falls back to the first
   built-in deck's id — the same `?? DECKS[0]` the app boots — recovering the win for them.
@@ -249,7 +249,7 @@ emulation) showed the deck-level case is a hard **blank**, not a flash: the repl
 `snap.deckId === bootId` with `bootId = loadDeckList()[0]`, so leaving from ANY non-first deck
 failed the gate and fell through to the raw ~4s cold-boot blank (the user report: "leave the
 Studio on mobile, come back, stare at a blank slide for 4s"; iOS memory-reclaim discards the
-tab → return is a full reload). Fix: persist `{deckId, slideIndex}` under `lattice-studio-active`
+tab → return is a full reload). Fix: persist `{deckId, slideIndex}` under `feybon-studio-active`
 (`saveActiveDeck`/`loadActiveDeck`/`loadBootDeck`/`loadBootSlide` in `studio-store.ts`), boot the
 shell from it (`StudioShell.tsx`), and derive the inline `bootId` from the **same** key in
 `studio.astro` (last-active → index[0] → `DECKS[0]`, validated against index ∪ built-ins so the
@@ -290,7 +290,7 @@ uses the real faces; and the decorative overlay is `pointer-events:none` from th
 3. **Give the single-slide Studio a patch path. — SHIPPED.** `single-slide-render.ts`
    full-wrote the whole preview document on every render; it now fingerprints
    everything baked outside the `<section>` (palette·mode·geom·mermaid·author-CSS) and,
-   when unchanged, patches only the resident `.lattice` body (`patchSlideBody`) — the
+   when unchanged, patches only the resident `.feybon` body (`patchSlideBody`) — the
    parsed palette sheet and the running runtime stay put, and the runtime's observer
    re-processes the swapped section. Any sig change still full-writes. **Measured
    (production dist, real headless Chrome): a warm edit's full-document write is ~113ms
@@ -303,7 +303,7 @@ uses the real faces; and the decorative overlay is `pointer-events:none` from th
    paths now avoid the per-edit reparse.
 4. **Warm the runtime** so the cold network fetch is off the first-render critical path.
    **— SHIPPED.** The engine bundle is warmed (EngineWarm / loaded on mount), but the
-   runtime (`lattice-runtime.js`) was the one preview asset nobody fetched until the first
+   runtime (`feybon-runtime.js`) was the one preview asset nobody fetched until the first
    iframe wrote its `srcdoc` — *after* the engine finished loading. On a cold load the two
    heavy fetches were serial and the runtime landed on the first-render path: measured (built
    `dist`, headless Chrome, CPU 4× + 4Mbps/150ms, a mid-tier phone) the runtime request didn't
@@ -318,7 +318,7 @@ uses the real faces; and the decorative overlay is `pointer-events:none` from th
    lowest priority so it never competes with the render-blocking CSS / LCP element — the same
    reason A2 demoted the *engine* warm from eager — and, being used only inside a subframe, it
    sidesteps preload's "unused" warning. The URL is the SAME content-hash-versioned
-   `assetBase()+'lattice-runtime.js'` the pages' `options.runtimeUrl` resolves to, so the
+   `assetBase()+'feybon-runtime.js'` the pages' `options.runtimeUrl` resolves to, so the
    prefetch and the iframe's own `<script src>` share one cache entry (a content change bumps
    the hash and busts both). **Measured post-fix:** the runtime request starts at ~200ms (done
    ~380ms) and the first-render FRAME drops ~850ms. It does NOT move time-to-first-slide much:
@@ -334,19 +334,19 @@ uses the real faces; and the decorative overlay is `pointer-events:none` from th
    layout pages keep the static tag. Record: `2026-10-26-lighthouse-home-runtime-prefetch.md`.
 5. **Split the map basemaps out of the runtime bundle — ATTEMPTED, REVERTED (the naive
    cut breaks a shipping host).** The three pre-projected GeoJSON basemaps (`map.basemap*.json`)
-   are inlined into `dist/lattice-runtime.min.js` by `map.transform.js`'s top-level `require`s
+   are inlined into `dist/feybon-runtime.min.js` by `map.transform.js`'s top-level `require`s
    — **~60KB gz, ~44% of the runtime** (137KB→77KB gz if removed). The tempting move: stub them
    out of the runtime build, since the engine bakes every map's SVG (verified: 175 `<path>`)
    before the preview runtime loads and chart-family's `applyToDom` early-returns on the
    `.chart-frame` section, so in the Studio/Playground/emulator the runtime's map pass is a
    no-op. **An independent checker caught the flaw before commit:** "the runtime never draws
    maps" is FALSE for the **Export-to-Marp bundle** (`lib/core/marp-bundle.js`, `tools/export-marp.js`)
-   — a *Marp-native* artifact rendered by vanilla marp-cli / marp-vscode, NOT the Lattice
-   engine, where the bundled `lattice-runtime.min.js` is the **sole** client-side renderer on
+   — a *Marp-native* artifact rendered by vanilla marp-cli / marp-vscode, NOT the Feybon
+   engine, where the bundled `feybon-runtime.min.js` is the **sole** client-side renderer on
    un-baked DOM (no `.chart-frame`). There the runtime DOES call `buildMap`, and the stub renders
    a **blank map** — a user-visible regression on a "full-fidelity client-side render" promise.
    `map` IS chart-family, drawn on the same un-baked host where pie/QR/progress are drawn — it is
-   NOT a "never-used passenger." The canonical `dist/lattice-runtime.min.js` is also a public
+   NOT a "never-used passenger." The canonical `dist/feybon-runtime.min.js` is also a public
    artifact external un-baked consumers embed. Reverted; canonical runtime unchanged.
    **The correct cut keeps the basemap out of the PREVIEW's runtime only, where the engine bakes,
    while the canonical/public + Marp-export runtime keeps it** — options: (a) a second, lean
@@ -367,7 +367,7 @@ blockers, tracing that charts/mermaid re-render via the *resident* runtime's obs
 fires on script re-execution, which the patch never does), and that the sig is complete
 (`out.css` is a pure function of theme-name + geometry, both in the sig, so a patch can
 never show stale palette CSS). Folded back: a **pending-load guard**
-(`__latticePendingLoad`) so a same-sig render arriving before the outgoing full-write
+(`__feybonPendingLoad`) so a same-sig render arriving before the outgoing full-write
 srcdoc commits can't patch the wrong document (a latent race `deck-preview.js` also has;
 fixed here on the path of this change, left off-path there per #18); a comment recording
 that mermaid is keyed on the prop deliberately; and the debug overlay deferred one frame
@@ -399,7 +399,7 @@ content-accurate flag, the patch path already handles it.
 2. **Browser-side FRAME/LCP bench — SHIPPED.** `docs/scripts/frame-bench.mjs`
    (`npm run perf:frame`, from `docs/`) drives the REAL built Studio under CPU throttle
    and reports the panel's needles BY REGIME, reading raw per-render samples off a new
-   `window.__latticeRenderMetrics` tooling hook (not the overlay's EMA). It fills the gap
+   `window.__feybonRenderMetrics` tooling hook (not the overlay's EMA). It fills the gap
    the Lighthouse `npm run perf` can't: that profiles page LOAD (LCP/FCP); this profiles
    the edit→paint pipeline. **Measured (production `dist`, CPU 4×, median of 5, warm
    cache):**
@@ -437,7 +437,7 @@ already in the repo.** Key findings, all evidence-backed:
   pruning must be **selector-match-driven** (the `player-prune.js`/`snapshot-cache.js` pattern),
   not file/name-driven.
 - **Raw files aren't renderable** without the render-time `packTheme` scoping (`:root`
-  relocation, `div.lattice>section`) — they'd need pre-packing at build.
+  relocation, `div.feybon>section`) — they'd need pre-packing at build.
 - **gzip is the wrong axis** for the preview: the `srcdoc` CSS is built in-memory and never
   fetched, so minification is a ~10–20% *parse* win (not the 4× the gz figure implies), and
   splitting into N files *adds* mobile round-trips + FOUC and loses ~28% cross-file compression.
@@ -457,8 +457,8 @@ optionally serving theme/mode/size switches from an adopted pre-pruned styleshee
 preload runtime, B⑤ lazy-split transforms), where gzip actually pays.
 
 **Correction to B①'s premise (found while scoping it).** The engine map showed the
-PDF/PPTX/PNG export path (`lattice-emulator.js`) **discards `render().css`** — it inlines
-the full disk `lattice.css` and *rasterizes*, so no CSS bytes ship in those artifacts, and
+PDF/PPTX/PNG export path (`feybon-emulator.js`) **discards `render().css`** — it inlines
+the full disk `feybon.css` and *rasterizes*, so no CSS bytes ship in those artifacts, and
 the HTML player already prunes its own copy. The **only** consumer of `render().css` is the
 live browser preview. So engine-side CSS scoping of `render().css` does **not** change any
 exported artifact's bytes (no export sign-off gate fires) — and, post-B③, its remaining win
@@ -491,7 +491,7 @@ The engine bench (`npm run bench`, one render per deck) is a poor witness here �
 would report cache-hit speed and hide a cold-compose regression — so that tier now **clears the
 memo per timed render** to keep measuring true cold per-render cost (unchanged; the CLI/export
 one-shot doesn't benefit and mustn't look like it does). The interactive win is the frame-bench's
-to report. Note the engine bundle is a **committed artifact** (`docs/public/playground/lattice-playground.js`,
+to report. Note the engine bundle is a **committed artifact** (`docs/public/playground/feybon-playground.js`,
 built by `tools/build-playground.js`) that the docs build only *stages* — a `lib/engine` change is
 invisible to the preview until that bundle is rebuilt (a real gotcha hit while measuring this).
 
