@@ -22,8 +22,9 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SITE_ORIGIN = 'https://feybon.com';
 
-/** Pages the Studio's own origin keeps (the Studio itself moves to /index.html): its offline fallback and the 404 page. */
-export const KEEP_PAGES = new Set(['offline/index.html', '404.html']);
+/** Pages the Studio's own origin keeps (the Studio itself moves to /index.html): its offline fallback, the 404 page,
+ *  and the gift page, which must store its key in the Studio's own storage (src/pages/gift.astro). */
+export const KEEP_PAGES = new Set(['offline/index.html', '404.html', 'gift/index.html']);
 
 /** True for a site page: an `index.html` outside the hashed engine tree, whose sandbox and capture frames are HTML files
  *  the Studio loads by path (`playground/v/<hash>/…`). PURE. */

@@ -42,7 +42,7 @@ describe('stage-studio-origin', () => {
 			`/playground/ ${SITE_ORIGIN}/playground/ 301`,
 		]);
 		expect(SITE_ORIGIN).toBe('https://feybon.com');
-		expect([...KEEP_PAGES].sort()).toEqual(['404.html', 'offline/index.html']);
+		expect([...KEEP_PAGES].sort()).toEqual(['404.html', 'gift/index.html', 'offline/index.html']);
 	});
 
 	it('the real _headers loses only its noindex rule; every cache and CORS rule stays', () => {

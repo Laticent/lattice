@@ -14,6 +14,10 @@ describe('studio-home', () => {
 		expect(studioForward(at('https://www.feybon.com/studio'))).toBe('https://feybon.studio/');
 	});
 
+	it('feybon.com/gift/ forwards to feybon.studio/gift/ with the token in the hash, so the key lands in the Studio', () => {
+		expect(studioForward(at('https://feybon.com/gift/#g1.abc'))).toBe('https://feybon.studio/gift/#g1.abc');
+	});
+
 	it("the Studio's own origin, previews, dev and e2e builds stay where they are (no loop, no lost local Studio)", () => {
 		for (const href of [
 			'https://feybon.studio/',
