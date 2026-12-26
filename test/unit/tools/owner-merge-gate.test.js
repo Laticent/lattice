@@ -27,7 +27,7 @@ const answer = (id, answers, extra = {}) => ({
   message: { content: [{ type: 'tool_result', tool_use_id: id }] },
   ...extra,
 });
-const merge = (pr, extra = {}) => ({ tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'Laticent', repo: 'lattice', pullNumber: pr }, ...extra });
+const merge = (pr, extra = {}) => ({ tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'Laticent', repo: 'feybon', pullNumber: pr }, ...extra });
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 /** The head was pushed before the owner spoke. */
 const before0 = () => Date.parse(T0) - 60_000;
@@ -92,7 +92,7 @@ test('decide: an approved PR merges; an unapproved one, a subagent, an unread tr
     return before0();
   };
   assert.equal(g.decide(merge(3810), rows, pushed), '');
-  assert.deepEqual(seen, ['Laticent/lattice#3810'], 'the head is read from the PR the call names');
+  assert.deepEqual(seen, ['Laticent/feybon#3810'], 'the head is read from the PR the call names');
   assert.equal(g.decide({ tool_name: 'mcp__github__enable_pr_auto_merge', tool_input: { pullNumber: 3810 } }, rows, before0), '');
   assert.match(g.decide(merge(3811), rows, before0), /not said "merge #3811"/);
   assert.match(g.decide(merge(3810, { agent_id: 'x' }), rows, before0), /subagent/);
@@ -439,7 +439,7 @@ test('the gate reads no command text: a Bash call is never its to judge', () => 
 test('rollout guard: an old checkout cannot arm without --word, and only a command that runs arm-batch counts', () => {
   for (const c of [
     'node tools/arm-batch.mjs 3810 --arm',
-    'cd /home/user/lattice && node tools/arm-batch.mjs 3810 3811 --arm',
+    'cd /home/user/feybon && node tools/arm-batch.mjs 3810 3811 --arm',
     'node tools/revert.mjs 3810 --arm',
     'git fetch -q && node ./tools/arm-batch.mjs 3810 --json --arm 2>&1 | tail -5',
   ]) {
@@ -626,8 +626,8 @@ test('a hold answer about one PR keeps afk on and stops that PR under afk; a hol
   ];
   const now = Date.parse(at(10));
   assert.notEqual(g.afkSince(rows('Hold for iPhone check'), now), null);
-  assert.match(g.afkRefusal('Laticent/lattice', 4060, rows('Hold for iPhone check'), () => ({ comments: [] })), /stopped by the owner/);
-  assert.doesNotMatch(g.afkRefusal('Laticent/lattice', 4055, rows('Hold for iPhone check'), () => ({ comments: [] })), /stopped by the owner/);
+  assert.match(g.afkRefusal('Laticent/feybon', 4060, rows('Hold for iPhone check'), () => ({ comments: [] })), /stopped by the owner/);
+  assert.doesNotMatch(g.afkRefusal('Laticent/feybon', 4055, rows('Hold for iPhone check'), () => ({ comments: [] })), /stopped by the owner/);
   assert.equal(g.afkSince(rows('hold everything'), now), null);
 });
 

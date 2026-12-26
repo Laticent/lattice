@@ -213,10 +213,10 @@ test('a refusal names the events that would work now, the latest afk included', 
 test('the words cover this repository only', () => {
   const rows = [typed('merge #3811')];
   const words = [rows[0].uuid];
-  assert.equal(g.armDecision({ rows, repo: 'Laticent/lattice', pr: 3811, words, pushedAt: pushedBefore, now: NOW }), '');
-  assert.match(g.armDecision({ rows, repo: 'evil/x', pr: 3811, words, pushedAt: pushedBefore, now: NOW }), /Laticent\/lattice only/);
+  assert.equal(g.armDecision({ rows, repo: 'Laticent/feybon', pr: 3811, words, pushedAt: pushedBefore, now: NOW }), '');
+  assert.match(g.armDecision({ rows, repo: 'evil/x', pr: 3811, words, pushedAt: pushedBefore, now: NOW }), /Laticent\/feybon only/);
   const mcp = { tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'evil', repo: 'x', pullNumber: 3811 } };
-  assert.match(g.decide(mcp, rows, pushedBefore, () => null, NOW), /Laticent\/lattice only/);
+  assert.match(g.decide(mcp, rows, pushedBefore, () => null, NOW), /Laticent\/feybon only/);
 });
 
 test('Bash: a subagent never arms, and the rollout guard reads ordinary spellings of an arm run', () => {

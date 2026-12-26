@@ -104,7 +104,7 @@ async function blockedWhy(reader, repo, number, sha) {
 }
 
 export function parseArgs(argv) {
-  const o = { prs: [], json: false, arm: false, repo: 'Laticent/lattice', words: [] };
+  const o = { prs: [], json: false, arm: false, repo: 'Laticent/feybon', words: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') o.json = true;

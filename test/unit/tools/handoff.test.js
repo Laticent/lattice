@@ -495,7 +495,7 @@ test('paging: a page with more and nothing archived yet asks for the next page',
 });
 
 function handoff(pr, rec, extra = {}) {
-  return { pr, branch: `feat/b${pr}`, url: `https://github.com/Laticent/lattice/pull/${pr}`, brief: FIXTURE, record: { title: `🧊 T${pr}`, role: 'worker', desk: 'none', tags: ['line:x'], state: 'handed off: person', handedOff: true, reason: 'person', holder: `session_h${pr}`, baton: 'released', head: 'abc1234', ...rec }, tip: 'abc1234ffff', ...extra };
+  return { pr, branch: `feat/b${pr}`, url: `https://github.com/Laticent/feybon/pull/${pr}`, brief: FIXTURE, record: { title: `🧊 T${pr}`, role: 'worker', desk: 'none', tags: ['line:x'], state: 'handed off: person', handedOff: true, reason: 'person', holder: `session_h${pr}`, baton: 'released', head: 'abc1234', ...rec }, tip: 'abc1234ffff', ...extra };
 }
 
 test('restore: one create_session per person handoff, by exact title, tags and branch, with the brief and a read-back', () => {

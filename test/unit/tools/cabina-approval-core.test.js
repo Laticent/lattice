@@ -35,7 +35,7 @@ function runAlone(file, input) {
 }
 
 test('the generated gate loads and decides alone in an empty folder; the unbundled entry cannot (the failing arm)', () => {
-  const merge = { tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'Laticent', repo: 'lattice', pullNumber: 4101 }, transcript_path: '/nonexistent.jsonl' };
+  const merge = { tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'Laticent', repo: 'feybon', pullNumber: 4101 }, transcript_path: '/nonexistent.jsonl' };
   const r = runAlone(path.join(ROOT, build.OUT), merge);
   assert.equal(r.status, 0, r.stderr);
   assert.match(JSON.parse(r.stdout).hookSpecificOutput.permissionDecisionReason, /^owner-merge-gate: the session transcript could not be read/);
