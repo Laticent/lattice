@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { LIVE_RELAYS } from '../src/components/studio/live/live-relays.js';
-import { chunkTraits, classify, evaluatesCode, exemption, IMPORTED_RUNTIMES, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, SHELL_FRAMED_CHUNKS, SOCKET_ORIGINS, selfOrigins, sha256, withPageSources, withPolicy, writesInlineFrameScript } from './csp.mjs';
+import { ANALYTICS_DIRECTIVES, chunkTraits, classify, evaluatesCode, exemption, IMPORTED_RUNTIMES, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, SHELL_FRAMED_CHUNKS, SOCKET_ORIGINS, selfOrigins, sha256, withAnalytics, withPageSources, withPolicy, writesInlineFrameScript } from './csp.mjs';
 
 // The site's own origins, which every 'self' directive names beside it, as this run's environment builds them.
 const OWN = selfOrigins([]).join(' '); // as this run's environment builds it (a PR run in CI adds the preview project)
@@ -16,6 +16,20 @@ const page = (head, body = '') => `<!doctype html><html><head><meta charset="utf
 const scriptHashes = (html) => policyFor(html).match(/script-src ([^;]*)/)[1].split(' ').filter((t) => t.startsWith("'sha256-"));
 
 describe('policyFor', () => {
+	it('admits exactly the two page-view analytics hosts, each in one directive, on every page', () => {
+		expect(ANALYTICS_DIRECTIVES).toEqual({ 'script-src': ['https://static.cloudflareinsights.com'], 'connect-src': ['https://cloudflareinsights.com'] });
+		const dir = (p, d) => p.match(new RegExp(`(?:^|; )${d} ([^;]*)`))[1].split(' ');
+		const p = policyFor(page(''));
+		expect(dir(p, 'script-src')).toContain('https://static.cloudflareinsights.com');
+		expect(dir(p, 'connect-src')).toContain('https://cloudflareinsights.com');
+		// Nowhere else, and nothing wider: no wildcard host, no inline allowance.
+		expect(p.match(/cloudflareinsights/g)).toHaveLength(2);
+		expect(p).not.toMatch(/\*\.cloudflareinsights|'unsafe-inline'[^;]*script|script-src[^;]*'unsafe-inline'/);
+		// A page whose code adds its own hosts keeps them, and the analytics hosts are not doubled.
+		const twice = withAnalytics(withAnalytics({ 'connect-src': ['https://openrouter.ai'] }));
+		expect(twice['connect-src']).toEqual(['https://openrouter.ai', 'https://cloudflareinsights.com']);
+	});
+
 	it('hashes each executed inline script, exactly as written', () => {
 		const html = page('<script>var a = 1;</script>', '<script type="module">import "./x.js";</script>');
 		expect(scriptHashes(html).sort()).toEqual([sha256('var a = 1;'), sha256('import "./x.js";')].sort());
@@ -50,8 +64,10 @@ describe('policyFor', () => {
 		expect(p).toContain("frame-src 'none'");
 		expect(p).toContain("img-src 'self' https://feybon.com data: blob:");
 		expect(p).toContain("connect-src 'self' https://feybon.com");
-		// The one exception, the desktop app's Windows save channel, has its own test below.
-		expect(p.replace(' http://ipc.localhost;', ';')).not.toMatch(/https?:\/\/(?!feybon\.com)/);
+		// The exceptions have their own tests: the desktop app's Windows save channel (below) and the two page-view
+		// analytics hosts (above).
+		const rest = p.replace(' http://ipc.localhost;', ';').replace(' https://static.cloudflareinsights.com', '').replace(' https://cloudflareinsights.com', '');
+		expect(rest).not.toMatch(/https?:\/\/(?!feybon\.com)/);
 	});
 
 	// Gecko matches an inherited 'self' wrongly for a subresource the service worker answers to a srcdoc

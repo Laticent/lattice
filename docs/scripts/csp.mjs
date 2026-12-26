@@ -128,6 +128,7 @@ export function inlineScripts(html) {
  * @param {Record<string, string[]>} [allow]
  */
 export function policyFor(html, allow = {}, own = selfOrigins()) {
+	allow = withAnalytics(allow);
 	// Parse the page the way the browser does (parse5, via hast) and hash each inline script's
 	// text exactly as the parser hands it over. Pattern-matching the markup got this wrong twice
 	// (an HTML comment that says `<style>` swallowed a real element; an end tag such as
@@ -195,6 +196,24 @@ export function withPolicy(html, allow = {}, own = selfOrigins()) {
 	if (!charset) throw new Error('no <meta charset> to anchor the policy after');
 	const at = charset.index + charset[0].length;
 	return clean.slice(0, at) + meta + clean.slice(at);
+}
+
+// ── page-view analytics, on every page ──────────────────────────────────────
+// Cloudflare Web Analytics (the owner's decision, 2026-12-26: "i really want to know what pages people are looking at in
+// our docs site", then "turn it on for all three domains"). On feybon.studio the Cloudflare edge adds the beacon to every
+// HTML response, the Studio's engine frames included, so no page's own code names it: every policy admits it. Exactly
+// two hosts, each in one directive: the beacon's script, and the endpoint it reports page views to. No wildcard, and no
+// inline script (the edge's tag is an external module with its own `integrity`).
+export const ANALYTICS_DIRECTIVES = Object.freeze({
+	'script-src': Object.freeze(['https://static.cloudflareinsights.com']),
+	'connect-src': Object.freeze(['https://cloudflareinsights.com']),
+});
+
+/** `allow` plus the analytics hosts, each directive's list kept free of duplicates. PURE. */
+export function withAnalytics(allow = {}) {
+	const out = { ...allow };
+	for (const [d, hosts] of Object.entries(ANALYTICS_DIRECTIVES)) out[d] = [...new Set([...(allow[d] ?? []), ...hosts])];
+	return out;
 }
 
 // ── what a page's code can reach ────────────────────────────────────────────
