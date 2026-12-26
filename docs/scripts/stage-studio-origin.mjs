@@ -2,7 +2,7 @@
 // Stage the built site for the Studio's own origin, https://feybon.studio (#4223, owner decision 2).
 //
 // The site builds once (`npm run build` → docs/dist), and GitHub Pages serves that tree at https://feybon.com. The Studio's
-// Cloudflare Pages project serves the SAME tree, staged here into docs/dist-studio with four changes:
+// Cloudflare Pages project serves the SAME tree, staged here into docs/.studio-origin/dist with four changes:
 //   1. `/index.html` is the Studio page (a byte copy of studio/index.html, so the CSP's script hashes still hold).
 //   2. Every other page 301s to the same path on https://feybon.com (`_redirects`), and `/studio/` 301s to `/`. Every
 //      other file stays, the engine tree's HTML frames included: the Studio loads its runtime, palettes, fonts, chunks and samples by root-absolute paths.
@@ -11,7 +11,7 @@
 //      there for the PR previews.
 //   4. The web manifest opens the app at `/`, and its Docs shortcut opens https://feybon.com.
 //
-//   node docs/scripts/stage-studio-origin.mjs [--dist docs/dist] [--out docs/dist-studio]
+//   node docs/scripts/stage-studio-origin.mjs [--dist docs/dist] [--out docs/.studio-origin/dist]
 //
 // .github/workflows/studio-publish.yml runs it after the build and deploys --out.
 
@@ -107,7 +107,7 @@ function flag(argv, name, dflt) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
 	const argv = process.argv.slice(2);
 	const dist = path.resolve(flag(argv, '--dist', path.join(HERE, '../dist')));
-	const out = path.resolve(flag(argv, '--out', path.join(HERE, '../dist-studio')));
+	const out = path.resolve(flag(argv, '--out', path.join(HERE, '../.studio-origin/dist')));
 	const { redirects, files } = stage(dist, out);
 	console.log(`stage-studio-origin: ${files} files staged into ${path.relative(process.cwd(), out)}, ${redirects} redirects`);
 }

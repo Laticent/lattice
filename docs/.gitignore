@@ -67,4 +67,4 @@ test-results-phone/
 test-results-live/
 blob-report/
 # The built site staged for the Studio origin (scripts/stage-studio-origin.mjs); built, never committed.
-dist-studio/
+.studio-origin/

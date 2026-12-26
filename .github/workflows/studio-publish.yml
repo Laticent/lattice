@@ -1,0 +1,104 @@
+name: Publish the Studio (feybon.studio)
+
+# The Studio's own origin (#4223, owner decision 2). feybon.com serves the site, the docs and the
+# Playground from GitHub Pages (docs.yml); feybon.studio serves the Studio at its root from the
+# `feybon-studio` Cloudflare Pages project on the Laticent account. Both come from ONE build:
+# this job builds the same docs site docs.yml builds, then docs/scripts/stage-studio-origin.mjs
+# stages it for the Studio's origin (studio/index.html at /, every other page a 301 to the same
+# path on feybon.com, the Studio's own assets kept) and wrangler publishes that folder as the
+# project's production deployment.
+#
+# Setup: one repo secret, CLOUDFLARE_API_TOKEN (a token scoped to "Cloudflare Pages: Edit" for the
+# account below; docs-preview.yml uses the same one). The account id is not a secret (it appears
+# in the project's dashboard URL), so it is inlined.
+
+on:
+  push:
+    branches: [main]
+    # docs.yml's trigger set: the Studio is part of the same build, so whatever redeploys the site
+    # redeploys the Studio.
+    paths:
+      - 'docs/**'
+      - 'dist/**'
+      - 'palettes/**'
+      - 'lib/**'
+      # The core builders write the Studio's bundled cores, so a builder-only change reshapes the site (#4208).
+      - 'tools/build-*-core.js'
+      - 'tools/lib/share-esm.js'
+      - 'tools/lib/lastra-closure.js'
+      - 'tools/prepare.js'
+      - '.github/workflows/studio-publish.yml'
+  workflow_dispatch:
+
+# One publish at a time; let an in-progress one finish, as docs.yml does.
+concurrency:
+  group: studio-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      # Skip, but SAY SO, as docs-preview.yml does: without the token nothing can publish, and the
+      # warning plus the run summary make a lost secret visible. A boolean over a secret is allowed
+      # in an expression and never exposes its value.
+      - name: Check for Cloudflare token
+        id: guard
+        run: |
+          HAVE='${{ secrets.CLOUDFLARE_API_TOKEN != '' }}'
+          echo "have=$HAVE" >> "$GITHUB_OUTPUT"
+          if [ "$HAVE" != 'true' ]; then
+            MSG='CLOUDFLARE_API_TOKEN is not available to this run: the Studio was not published.'
+            echo "::warning title=Studio publish skipped::$MSG"
+            echo "### Studio publish skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "$MSG" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Full history without file contents, as docs.yml: the build's sitemap lastmod needs it.
+      - uses: actions/checkout@v4
+        if: steps.guard.outputs.have == 'true'
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-node@v4
+        if: steps.guard.outputs.have == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            docs/package-lock.json
+
+      # The same build docs.yml runs: root deps and bundles (the SSG instant-shell loads the engine),
+      # then the docs site.
+      - name: Install root deps and build the generated bundles
+        if: steps.guard.outputs.have == 'true'
+        run: |
+          npm ci
+          npm run build
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+      - name: Build docs site
+        if: steps.guard.outputs.have == 'true'
+        working-directory: docs
+        run: |
+          npm ci
+          npm run build
+
+      - name: Stage the Studio's origin
+        if: steps.guard.outputs.have == 'true'
+        run: node docs/scripts/stage-studio-origin.mjs
+
+      - name: Publish to Cloudflare Pages
+        if: steps.guard.outputs.have == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Not a secret: the account id is visible in the project's dashboard URL.
+          accountId: 8545f0383e6ec803f5518a048f9ae266
+          # --branch=main is the project's production branch, so this is the production deployment.
+          command: pages deploy docs/.studio-origin/dist --project-name=feybon-studio --branch=main
