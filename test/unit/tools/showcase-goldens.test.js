@@ -11,8 +11,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-
-const ROOT = path.join(__dirname, '..', '..', '..');
+const { ROOT } = require('../../helpers/render');
 const SET = '../../../tools/lib/golden-set.mjs';
 const RENDER = '../../../tools/lib/golden-render.mjs';
 const AFFECTED = '../../../tools/lib/golden-affected.mjs';
