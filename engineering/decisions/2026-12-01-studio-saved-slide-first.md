@@ -58,6 +58,11 @@ what July protected: one picture at a time, and only in the box the live slide w
   300,000 characters, and anything after Delete Everything. The details a copy is saved under are the ones of the paint
   it copies, and are checked again just before the write, so a slide change, a deck switch or an edit during the wait
   stores nothing.
+- **A baked finish glow is not a photo** (2026-12-25). Since #4437 a soft finish glow can be a picture held as a
+  `blob:` URL on the finish layer (`--fin-wash-baked`, `--fin-edge-baked`, lib/runtime/glow-apply.mjs). The copy drops
+  it with the runtime's own `showCss` and keeps the CSS glow, which the next visit's live slide also shows until its own
+  bake. Before this, a slide whose bake landed before the save was refused like a photo and never saved (Studio E2E
+  nightly 51780046921, webkit-tablet).
 - **Layer.** On a phone the preview pane is its own layer (z-index 10) and covered the shell once the app mounted:
   slide, then placeholder, then slide. A shell carrying the copy sits at z-index 11 until it leaves; dialogs and menus
   (z-index 50) still open above it.
