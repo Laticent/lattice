@@ -872,6 +872,35 @@ export function DeckPreview({
 		const dir = engineDirOf(options.engineUrl);
 		void recoverStaleDeploy(dir ? [dir] : [], beforeReload);
 	};
+	// The engine did not load: say why on the card and offer Retry (the #1551 rule; see renderOnce).
+	const engineLoadFailed = (err: unknown) => {
+		setSplitPage(null);
+		if (issuedRef.current) onSplitPageRef.current?.({ ...issuedRef.current, canSplit: false, page: null });
+		// The card says WHAT failed in words an author can act on; the browser's own message (a module URL, often
+		// wider than a phone, which clipped it on both sides) goes to the console for whoever debugs it.
+		console.warn('[preview] the slide engine did not load:', err);
+		if (isChunkLoadError(err)) recoverIfStale();
+		// A slide already on screen (the bake) is correct for this source, so keep it visible: the bar says the
+		// preview cannot follow edits until the engine loads. Measured on Chromium and WebKit: the bake was adopted
+		// and revealed when the import failed, and the full card hid a good slide (PR #3385).
+		const shown = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
+		setFailedOverSlide(!!(shown?.style.opacity && shown.style.opacity !== '0'));
+		// A render an edit scheduled also lands here while the engine is down; only a failure after the author's
+		// own Retry turns the card to Reload, and it stays Reload until the engine loads.
+		const afterRetry = retriedRef.current;
+		retriedRef.current = false;
+		setEngineFailed(true);
+		setStalled(false);
+		setReloadNeeded((was) => was || afterRetry || reloaded);
+		setFailed(true);
+		setFailedWhy('the slide engine did not load; check the connection, then Retry');
+	};
+	// True when a render begun at `epoch` outlived its mount (mountEpochRef): it must draw and report nothing.
+	const outlived = (epoch: number, clock: number) => {
+		if (epoch === mountEpochRef.current) return false;
+		if (liveLayout) previewTrace(`renderOnce ${clock} stale: the host unmounted`);
+		return true;
+	};
 	const renderOnce = async (clock: number) => {
 		if (liveLayout) previewTrace(`renderOnce ${clock}`);
 		const epoch = mountEpochRef.current;
@@ -907,33 +936,10 @@ export function DeckPreview({
 		try {
 			await engineRef.current?.whenReady();
 		} catch (err) {
-			if (epoch !== mountEpochRef.current) return undefined;
-			setSplitPage(null);
-			if (issuedRef.current) onSplitPageRef.current?.({ ...issuedRef.current, canSplit: false, page: null });
-			// The card says WHAT failed in words an author can act on; the browser's own message (a module URL, often
-			// wider than a phone, which clipped it on both sides) goes to the console for whoever debugs it.
-			console.warn('[preview] the slide engine did not load:', err);
-			if (isChunkLoadError(err)) recoverIfStale();
-			// A slide already on screen (the bake) is correct for this source, so keep it visible: the bar says the
-			// preview cannot follow edits until the engine loads. Measured on Chromium and WebKit: the bake was adopted
-			// and revealed when the import failed, and the full card hid a good slide (PR #3385).
-			const shown = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
-			setFailedOverSlide(!!(shown?.style.opacity && shown.style.opacity !== '0'));
-			// A render an edit scheduled also lands here while the engine is down; only a failure after the author's
-			// own Retry turns the card to Reload, and it stays Reload until the engine loads.
-			const afterRetry = retriedRef.current;
-			retriedRef.current = false;
-			setEngineFailed(true);
-			setStalled(false);
-			setReloadNeeded((was) => was || afterRetry || reloaded);
-			setFailed(true);
-			setFailedWhy('the slide engine did not load; check the connection, then Retry');
+			if (!outlived(epoch, clock)) engineLoadFailed(err);
 			return undefined;
 		}
-		if (epoch !== mountEpochRef.current) {
-			if (liveLayout) previewTrace(`renderOnce ${clock} stale: the host unmounted`);
-			return undefined;
-		}
+		if (outlived(epoch, clock)) return undefined;
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
 		const status = await renderRef.current();
 		if (liveLayout) previewTrace(`renderOnce ${clock} status=${status ? `${status.ok}/${status.writePath}/${status.error}` : 'undefined'}`);
