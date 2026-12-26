@@ -17,6 +17,11 @@
  * Contract: engineering/workflow/merging.md §Merging; .github/workflows/ci-stale-sweep.yml runs it hourly.
  */
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+// A sparse CI checkout carries only this file, and it passes --repo or GITHUB_REPOSITORY, so the resolver
+// (tools/lib/repo-slug.js) loads only when neither names the repository.
+const defaultRepo = () => process.env.GITHUB_REPOSITORY || createRequire(import.meta.url)('./lib/repo-slug.js').resolveRepo();
 
 /** One `gh api` call (GET unless `method`), parsed as JSON. Throws on failure. */
 export function ghApi(endpoint, method = 'GET') {
@@ -73,6 +78,6 @@ export function sweep({ repo, api = ghApi, dryRun = false }) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
-  const repo = argv.includes('--repo') ? argv[argv.indexOf('--repo') + 1] : process.env.GITHUB_REPOSITORY || 'Laticent/feybon';
+  const repo = argv.includes('--repo') ? argv[argv.indexOf('--repo') + 1] : defaultRepo();
   console.log(sweep({ repo, dryRun: argv.includes('--dry-run') }).join('\n'));
 }

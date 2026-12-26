@@ -46,3 +46,22 @@ test('the relay and the card read the resolver, never a hard-coded repository', 
   assert.doesNotMatch(src('relay-core.js'), /const REPO = '/);
   assert.match(src('fleet-meta.js'), /repo: projectRepoUrl\(json\.repo\)/);
 });
+
+// Sessions attached before the rename reach GitHub only through the old name, so a tool that names the
+// repository in a GitHub call or search reads it from the resolver; a hard-coded owner/name 403s there.
+test('no tool hard-codes the repository in a GitHub call, search or default', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dir = path.join(__dirname, '..', '..', '..', 'tools');
+  const slug = NEW.replace('/', '\\/');
+  const hardCoded = new RegExp(`(['"\`])${slug}\\1|repos\\/${slug}\\/|repo:${slug}\\b`);
+  // The merge gate pins the repository the owner's words cover; changing it is the owner's call.
+  const PINNED = new Set(['cabina/gates/owner-merge-gate.mjs']);
+  const offenders = fs
+    .readdirSync(dir, { recursive: true })
+    .map((f) => f.split(path.sep).join('/'))
+    .filter((f) => /\.(m?js|cjs)$/.test(f) && !f.includes('node_modules/') && !PINNED.has(f))
+    .filter((f) => hardCoded.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+  assert.deepEqual(offenders, [], 'read the repository with resolveRepo() from tools/lib/repo-slug.js');
+  for (const f of PINNED) assert.ok(fs.existsSync(path.join(dir, f)), `${f} is still where the pin names it`);
+});

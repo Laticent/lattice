@@ -8,6 +8,9 @@
  * a red main, a renamed path, visual and control-plane paths, a breaking fragment.
  */
 const { test, before, describe } = require('node:test');
+// The tools read the repository from the git remote (tools/lib/repo-slug.js). Pin it, so this test
+// passes on the code alone, whatever remote the checkout has (#32).
+process.env.FEYBON_REPO = 'Laticent/feybon';
 const assert = require('node:assert/strict');
 const path = require('node:path');
 

@@ -29,6 +29,7 @@
  */
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -36,6 +37,8 @@ import { promisify } from 'node:util';
 import { formatPlan, LIVING_MARKER, landBlock, planArming, waitsOn } from './arm-batch-core.mjs';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { inQueue, makeIo, stopAll } from './stop-merges.mjs';
+
+const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
 
 const CONCURRENCY = 6;
 const execFileP = promisify(execFile);
@@ -104,7 +107,7 @@ async function blockedWhy(reader, repo, number, sha) {
 }
 
 export function parseArgs(argv) {
-  const o = { prs: [], json: false, arm: false, repo: 'Laticent/feybon', words: [] };
+  const o = { prs: [], json: false, arm: false, repo: resolveRepo(), words: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') o.json = true;

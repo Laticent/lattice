@@ -25,6 +25,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { affectedGoldens } from './lib/golden-affected.mjs';
@@ -32,13 +33,15 @@ import { nightRows, nightsMarkdown } from './lib/golden-bless-nights.mjs';
 import { parseShownGoldens, prNumber, seenFromPrs } from './lib/golden-bless-verdict.mjs';
 import { galleryMdFor, isGalleryGolden } from './lib/golden-set.mjs';
 
+const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, '.scratch', 'golden-bless-nights');
 const args = process.argv.slice(2);
 const since = args.includes('--since') ? args[args.indexOf('--since') + 1] : '';
 const asJson = args.includes('--json');
 
-const repo = process.env.GITHUB_REPOSITORY || 'Laticent/feybon';
+const repo = process.env.GITHUB_REPOSITORY || resolveRepo();
 const run = (cmd, a, opts = {}) => execFileSync(cmd, a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 << 20, ...opts });
 // `gh pr view` goes through GraphQL, which some environments refuse; the REST API is enough.
 const api = (path) => JSON.parse(run('gh', ['api', '--paginate', '--slurp', path])).flat();

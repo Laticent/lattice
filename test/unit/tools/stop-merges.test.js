@@ -4,6 +4,9 @@
  * since a draft does not (live test on #3899, 2026-12-07). GitHub is stubbed.
  */
 const { test, before } = require('node:test');
+// The tools read the repository from the git remote (tools/lib/repo-slug.js). Pin it, so this test
+// passes on the code alone, whatever remote the checkout has (#32).
+process.env.FEYBON_REPO = 'Laticent/feybon';
 const assert = require('node:assert/strict');
 const path = require('node:path');
 

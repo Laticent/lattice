@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 /**
  * `npm run oracle`: the fleet's one view of its work (tools/oracle-core.mjs).
@@ -21,6 +22,8 @@ import path from 'node:path';
  */
 import { fileURLToPath } from 'node:url';
 import { priorHits } from './oracle-core.mjs';
+
+const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const [cmd, ...rest] = process.argv.slice(2);
@@ -65,7 +68,7 @@ function localSources() {
 function prior(words) {
   const hits = priorHits(localSources(), words);
   // Closed PRs whose title or body holds the words: one search call.
-  const q = `repo:Laticent/feybon is:pr is:closed ${words}`;
+  const q = `repo:${resolveRepo()} is:pr is:closed ${words}`;
   const r = spawnSync('gh', ['api', '-X', 'GET', 'search/issues', '-f', `q=${q}`, '-f', 'per_page=10', '--jq', '.items[] | "#\\(.number)\\t\\(.title)"'], { encoding: 'utf8', timeout: 30_000 });
   const prs = r.status === 0 ? r.stdout.trim().split('\n').filter(Boolean) : null;
   const out = [`PRIOR WORK — "${words}"`, `files (${hits.length})`];

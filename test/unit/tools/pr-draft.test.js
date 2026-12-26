@@ -8,6 +8,9 @@
  * fake that advances the fake's clock, so nothing waits on wall time or reaches the network.
  */
 const { test } = require('node:test');
+// The tools read the repository from the git remote (tools/lib/repo-slug.js). Pin it, so this test
+// passes on the code alone, whatever remote the checkout has (#32).
+process.env.FEYBON_REPO = 'Laticent/feybon';
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
