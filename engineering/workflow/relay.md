@@ -261,6 +261,12 @@ someone else on another session's word. **Each person sets it once** on their ow
 (settings → variable `FEYBON_ACTOR` = roster key), then starts a new session, since a variable reaches only
 sessions started after it. Check with `npm run relay -- sign`.
 
+### Which repository the tools call
+
+The relay, the baton and `npm run card` call the repository the git remote `origin` names, so they work
+before and after a repository rename (`tools/lib/repo-slug.js`). Set `FEYBON_REPO=owner/name` to call
+another; with no remote, they use the `repo` in `engineering/fleet/project.json`.
+
 ### Usage checkpoints — 25, 50, 75, 90, 97% of the weekly limit
 
 **A usage level is a checkpoint, never a stop** (owner, 2026-12-23: "Keep working"). At every level a session

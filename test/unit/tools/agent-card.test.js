@@ -1,4 +1,6 @@
 
+// The fixtures name the project's repository; pin it, so the result does not depend on this checkout's remote.
+process.env.FEYBON_REPO = 'Laticent/feybon';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

@@ -223,7 +223,8 @@ function ago(ms) {
 
 // ── GitHub, through `gh api` (REST; cloud sessions cannot use GraphQL) ──────────────────────────
 
-const REPO = 'Laticent/feybon';
+// The remote's repository, so the relay works before and after a rename (tools/lib/repo-slug.js).
+const REPO = require('./lib/repo-slug').resolveRepo();
 
 class RelayError extends Error {
   constructor(message, code = 3) {

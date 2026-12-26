@@ -7,6 +7,8 @@
  * handoff, and a second living comment appears so readers find a stale one. Every input is
  * injected, "now" included (HARD RULE #32): no clock, no network, no git.
  */
+// The fixtures name the project's repository; pin it, so the result does not depend on this checkout's remote.
+process.env.FEYBON_REPO = 'Laticent/feybon';
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');

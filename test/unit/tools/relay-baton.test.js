@@ -6,6 +6,8 @@
  * #32); the readHead cases run git against a throwaway bare "origin" in a temp directory, never this
  * repo or the network.
  */
+// The fixtures name the project's repository; pin it, so the result does not depend on this checkout's remote.
+process.env.FEYBON_REPO = 'Laticent/feybon';
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
