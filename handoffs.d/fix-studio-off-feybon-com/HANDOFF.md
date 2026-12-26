@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-studio-off-feybon-com
 state: working
-updated: 2026-12-26T18:26:30Z
+updated: 2026-12-26T18:28:35Z
 budget: 1 agent run (Opus)
 goal: feybon.com serves no Studio (/studio/ a plain 404, no forward); every site link names https://feybon.studio
 waits_on: none
@@ -27,8 +27,13 @@ None.
    - where: docs/e2e/home-studio-links, lessons, gift-link; npm run look
    - done when: green at desktop/tablet/mobile; 1440/820/390 shots sent
    - evidence: run logs, screenshots
-   - verify: cd docs && npm run build:e2e && npx playwright test e2e/home-studio-links.spec.ts e2e/lessons.spec.ts e2e/gift-link.spec.ts
-2. **P2 · checker review + card**, then `card ready #4563 <sha>` to the command center; post-merge live proof (row 10).
+   - verify: run the three specs on a build:e2e build
+2. **P2 · checker review and card**
+   - why: the merge ask needs a graded card (#28)
+   - where: PR #4563
+   - done when: card posted, card ready line sent
+   - evidence: the card
+   - verify: npm run queue:precheck exits 0
 
 ## Gotchas met
 None.
