@@ -205,7 +205,9 @@ own token, never in an automated browser, and with `spa: false`, so a `replaceSt
 else (the desktop app, a preview, a local build) it does nothing. The beacon is pinned by version and SRI;
 `BEACONS` in `csp.mjs` admits that one file and its report origin, nothing wider; `web-analytics.mjs --check` runs
 last in the build. Keep personal values out of page paths: the beacon reports the page and referrer addresses without their query and
-fragment, but with the full path (every field it sends: `privacy.md` §Page counts). Why and
+fragment, but with the full path (every field it sends: `privacy.md` §Page counts). The page-count canary
+(`page-count-canary.yml`, `npm run canary:page-counts` in `docs/`) checks the live chain after each deploy and daily
+(`engineering/testing.md` §The page-count canary). Why and
 what was measured: `engineering/decisions/2026-12-26-web-analytics.md`.
 
 ### The docs site is an installable PWA (offline cache)

@@ -3,6 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
+    "canary:page-counts": "node scripts/page-count-canary.mjs",
     "test:live": "playwright test -c playwright.live.config.ts --project=live-desktop",
     "test:live:edge": "playwright test -c playwright.live.config.ts --project=live-edge",
     "postinstall": "patch-package --error-on-fail",
