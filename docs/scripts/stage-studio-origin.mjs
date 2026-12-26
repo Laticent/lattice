@@ -12,7 +12,8 @@
 //      there for the PR previews.
 //   4. The web manifest opens the app at `/` and keeps only the Studio's shortcuts. The pages kept here link it.
 //
-//   node docs/scripts/stage-studio-origin.mjs [--dist docs/dist] [--out docs/.studio-origin/dist]
+//   node docs/scripts/stage-studio-origin.mjs [--dist docs/dist] [--public docs/public] [--out docs/.studio-origin/dist]
+//   node docs/scripts/stage-studio-origin.mjs --check-frozen [--dist docs/dist] [--public docs/public]   (the guard alone)
 //
 // .github/workflows/studio-publish.yml runs it after the build and deploys --out.
 
@@ -110,20 +111,28 @@ function walk(root, dir = '', out = []) {
 	return out;
 }
 
-/** The path patterns `_headers` marks `immutable`. Pages syntax: `:name` is one path segment, `*` anything. PURE. */
+/** The path patterns `_headers` freezes: `immutable`, or a max-age of a day (86,400 s) or more. Pages syntax: `:name` is one path segment, `*` anything. PURE. */
 export function immutablePatterns(headersText) {
 	const out = [];
 	let pattern = null;
 	for (const l of headersText.split('\n')) {
 		if (!l || l.startsWith('#')) continue;
 		if (!/^\s/.test(l)) pattern = l;
-		else if (/^\s+Cache-Control:.*\bimmutable\b/i.test(l)) out.push(pattern);
+		else if (/^\s+Cache-Control:/i.test(l) && /\bimmutable\b|\bmax-age=(\d{6,}|[89]\d{4})\b/i.test(l)) out.push(pattern);
 	}
-	return out.map((p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/:\w+/g, '[^/]+').replace(/\*/g, '.*')}$`));
+	return out.map(patternRegExp);
 }
 
-/** An Astro build file name carries a content hash: `name.HASH.ext`, `name-HASH.ext` (workers, wasm) or `ec.HASH.ext`. */
-export const HASHED_ASTRO_NAME = /[.-][\w-]{5,}\.[a-z0-9]+$/;
+/** A `_headers` path pattern as a RegExp. PURE. */
+export function patternRegExp(p) {
+	return new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/:\w+/g, '[^/]+').replace(/\*/g, '.*')}$`);
+}
+
+/** An `/_astro/` name shaped like a content-hashed one: exactly 8 base64url characters after a dot (`name.HASH.ext`) or a
+ *  dash (workers and wasm: `name-HASH.ext`), or Expressive Code's 5 after `ec.`. A SHAPE check: it rejects a plain `name.js`
+ *  or `some-module.js`, but it cannot recompute Vite's hash, so `deck-searcher.js` (8 letters after a dash) would pass.
+ *  Requiring a digit or capital would reject a real all-lowercase hash, about 1 in 1,350 files, so it does not. */
+export const HASHED_ASTRO_NAME = /(?:[.-][\w-]{8}|^_astro\/ec\.[a-z0-9]{5})\.[a-z0-9]+$/;
 
 /** Every file `_headers` would freeze for a year that is NOT covered by its content hash: an `/_astro/` name without a
  *  hash, or a `/playground/v/<hash>/` file that is missing from, or differs from, the hash's inputs (sync-playground-assets
@@ -183,7 +192,18 @@ function flag(argv, name, dflt) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
 	const argv = process.argv.slice(2);
 	const dist = path.resolve(flag(argv, '--dist', path.join(HERE, '../dist')));
+	// `--check-frozen`: only the guard, on the built site, which the PR previews deploy as it is. The docs build runs it last.
+	if (argv.includes('--check-frozen')) {
+		const publicDir = path.resolve(flag(argv, '--public', path.join(dist, '../public')));
+		const bad = frozenUnhashed(dist, publicDir, walk(dist), fs.readFileSync(path.join(dist, '_headers'), 'utf8'));
+		if (bad.length) {
+			console.error(`stage-studio-origin --check-frozen: _headers would cache ${bad.length} file(s) for a year that their URL's hash does not cover:\n  ${bad.slice(0, 20).join('\n  ')}\nNarrow the rule in docs/public/_headers, or hash the file.`);
+			process.exit(1);
+		}
+		console.log('stage-studio-origin --check-frozen: every file _headers freezes is covered by its URL hash.');
+		process.exit(0);
+	}
 	const out = path.resolve(flag(argv, '--out', path.join(HERE, '../.studio-origin/dist')));
-	const { redirects, files } = stage(dist, out);
+	const { redirects, files } = stage(dist, out, path.resolve(flag(argv, '--public', path.join(dist, '../public'))));
 	console.log(`stage-studio-origin: ${files} files staged into ${path.relative(process.cwd(), out)}, ${redirects} redirects`);
 }

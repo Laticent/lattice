@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { frozenUnhashed, isPage, KEEP_PAGES, MANIFEST_LINK, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
+import { frozenUnhashed, HASHED_ASTRO_NAME, immutablePatterns, isPage, KEEP_PAGES, MANIFEST_LINK, patternRegExp, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, '..', 'public');
@@ -73,7 +73,7 @@ describe('stage-studio-origin', () => {
 		expect(rule('/sw.js')).toEqual(['no-cache']);
 		// Cloudflare Pages joins two matching values with a comma, so `immutable` could end up beside `no-cache`.
 		// A placeholder matches one path segment, a splat anything.
-		const re = (p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/:\w+/g, '[^/]+').replace(/\*/g, '.*')}$`);
+		const re = patternRegExp;
 		const example = (p) => p.replace(/:\w+/g, 'abc123').replace(/\*/g, 'f/x.js');
 		// The folders baked after the hash (bake-newcomer-frame.mjs, bake-studio-newcomer.mjs, the home bake) can change
 		// under one URL, so no rule may freeze them; the HTML pages and the web manifest stay on Cloudflare's max-age=0.
@@ -136,6 +136,13 @@ describe('stage-studio-origin', () => {
 		put('dist', 'studio/index.html', '<link rel="apple-touch-icon" href="/i.png" />');
 		put('dist', 'site.webmanifest', '{}');
 		expect(() => stage(path.join(tmp, 'dist'), path.join(tmp, 'out'), path.join(tmp, 'public'))).toThrow(/3 file\(s\) for a year/);
+	});
+
+	it('takes an /_astro/ name as hashed only when it is shaped like one (a shape check: `deck-searcher.js` would pass), and treats a long max-age as frozen', () => {
+		for (const n of ['_astro/StudioIsland.BuwueWTU.js', '_astro/deck-search.worker-H8LUyC4Y.js', '_astro/harfbuzz-subset-CqM5puX-.js', '_astro/ec.0vx5m.css', '_astro/x.abcdefgh.js']) expect(HASHED_ASTRO_NAME.test(n), n).toBe(true);
+		for (const n of ['_astro/plain.js', '_astro/some-module.js', '_astro/deck-search.worker.js', '_astro/page-layout.css', '_astro/x.abcdefg.js', '_astro/x.abcdefghi.js']) expect(HASHED_ASTRO_NAME.test(n), n).toBe(false);
+		const frozen = immutablePatterns('/a/*\n  Cache-Control: public, max-age=31536000\n/b/*\n  Cache-Control: max-age=86400\n/c/*\n  Cache-Control: max-age=14400, must-revalidate\n/d/*\n  Cache-Control: no-cache\n');
+		expect(frozen.map(String)).toEqual([String(patternRegExp('/a/*')), String(patternRegExp('/b/*'))]);
 	});
 
 	it('stage() writes the Studio page to /index.html with only the manifest link added and drops every other page', () => {

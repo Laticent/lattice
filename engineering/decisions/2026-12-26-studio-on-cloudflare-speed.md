@@ -101,8 +101,10 @@ Time, throttled (150 ms RTT, 1.6 Mbps, 4x CPU, 390x844), medians of 5, alternate
 The default costs about 2.5 s of LCP and 2 s of load on that return; the fix leaves +5 h within noise of +0. The seconds
 are this harness's (proxy, shim, DevTools throttling) and only the difference is meaningful; the counts are exact.
 GitHub Pages' 10-minute cache does the same after 10 minutes: 325 requests left the cache at +5 h
-([`repeat-before.jsonl`](2026-12-26-studio-on-cloudflare-speed/repeat-before.jsonl); that harness's request counts
-include about 90 memory-cache hits a load, a bug fixed after the runs, the same in every arm).
+([`repeat-before.jsonl`](2026-12-26-studio-on-cloudflare-speed/repeat-before.jsonl)). The `onNetwork` counts in both
+`repeat-*.jsonl` files include about 90 memory-cache hits a load, a bug fixed after the runs and the same in every arm,
+and their byte and 304 fields read near zero: read only the timings there, and take counts from `request-counts.jsonl`
+(one run per arm, which is enough: a count does not vary with load the way a time does).
 
 ## The fix (#4562)
 
@@ -115,13 +117,18 @@ for feybon.studio:
 - `no-cache` on `/sw.js`. The browser's update check already skips the HTTP cache (`PwaHead.astro` registers the worker
   with `updateViaCache: 'none'`), so this covers only other fetches of the file.
 - Two guards. A unit test fails if any path matches two Cache-Control rules (Cloudflare joins both values with a comma,
-  which could put `immutable` beside `no-cache`) or if a baked folder, a page or the manifest is frozen. Staging refuses to
-  publish feybon.studio if a frozen file is not covered by its URL's hash: an `/_astro/` name without a hash, or a
-  playground file that differs from the hash's input in `docs/public/`.
+  which could put `immutable` beside `no-cache`) or if a baked folder, a page or the manifest is frozen. And the docs build
+  ends with `stage-studio-origin.mjs --check-frozen` (staging for feybon.studio runs the same check), so neither a preview
+  nor feybon.studio deploys a frozen file its URL hash may not cover. A frozen file is one under `immutable` or a max-age
+  of a day or more. For a playground file the check is exact: it must equal, byte for byte, the hash's input in
+  `docs/public/`. For an `/_astro/` file it checks the shape of the name only (8 hash characters, or `ec.` and 5): it
+  catches a plain `module.js`, but it cannot recompute Vite's hash.
 
 **Why `immutable` is safe, and how to undo it.** Every frozen URL changes when its bytes change, so a deploy never needs
-an old copy evicted. The one risk is a frozen file whose bytes change under the same URL; the staging guard refuses that
-before publishing. If it ever happened, browsers that cached the file keep it for up to a year and no header change
+an old copy evicted. The one risk is a frozen file whose bytes change under the same URL. For the playground folder the
+build refuses that outright; for `/_astro/` it rests on Vite naming every output by its content hash, which the build
+checks by name shape only. No build step rewrites an `/_astro/` file today (the code review checked every post-build
+writer). If it ever happened, browsers that cached the file keep it for up to a year and no header change
 reaches them; the cure is to change the URL (rebuild with a new hash), not the header.
 
 Live on the preview after deploy: HTML and the manifest `max-age=0, must-revalidate`, `/sw.js` `no-cache`, `/_astro/`,
