@@ -1,5 +1,5 @@
 ---
-title: 🚢 release notes 1.0 facts + Studio harness
+title: 🚢 1.0 facts + Studio harness
 owner: John Luke Picard · session_01DPMMjG7KYmc8NtrRNysgMt
 branch: docs/release-notes-1-0-facts
 pr: 4566
@@ -8,10 +8,10 @@ desk: none
 tags: []
 line: docs-release-notes-1-0-facts
 state: working
-updated: 2026-12-26T19:42:28Z
+updated: 2026-12-26T19:43:49Z
 budget: 2 agent runs (Opus), prose-checker and checker
-goal: fix the 1.0.0 release-doc counts and carry the macOS and Windows Studio harness evidence
-waits_on: command center dispatch of platform-suites.yml harness=4566 (macos-26, then windows-2025)
+goal: fix 1.0.0 release-doc counts; Studio evidence
+waits_on: harness dispatch (macOS, Windows)
 unblocks: none
 ---
 
