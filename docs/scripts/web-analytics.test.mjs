@@ -47,6 +47,13 @@ describe('the loader', () => {
 		for (const token of Object.values(SITE_TOKENS)) expect(token).toMatch(/^[0-9a-f]{32}$/);
 	});
 
+	it('sends each site to the Web Analytics site the account can read, never the token Pages injected', () => {
+		// The account's sites (rum/site_info/list, read 2026-12-26): feybon.com site_tag 6a38c960…, feybon.studio
+		// site_tag 9b612f79…. Pages' token 897da367… reports to a site that list does not hold, so its counts are unreadable.
+		expect(SITE_TOKENS).toEqual({ 'feybon.com': '232a3717464f4bb7882b7041dd26bba3', 'feybon.studio': '06e6f4cca8654b07ad0bc4c2d3791137' });
+		expect(Object.values(SITE_TOKENS)).not.toContain('897da3677cfa478daa6291554e2e9e4b');
+	});
+
 	it('does nothing anywhere else: the desktop app, a preview, a local build, a lookalike host', () => {
 		for (const host of [
 			'tauri.localhost',

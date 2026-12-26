@@ -86,7 +86,9 @@ The agreed plan:
   `{load: "single"}` anywhere else or in an automated browser, so no copy counts. A tag check would have been wrong:
   if Pages rotates to a version the policy refuses, its refused tag stays in the page and the Studio would count
   nothing (red-team, 2026-12-26).
-- **The Studio's token** is the one Pages Web Analytics already uses, so the Studio keeps that site's history.
+- **The Studio's token** is its own site's, `06e6f4cc…` (site_tag `9b612f79…`, created 2026-12-26). The first draft
+  reused the token Pages injected (`897da367…`), but that token's site is not in the account's Web Analytics list, so
+  the owner could not have read its counts. The Studio counted nothing before, so no history is lost.
 
 ## 4. For the owner (Cloudflare settings)
 

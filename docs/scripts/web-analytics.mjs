@@ -45,12 +45,12 @@ export const BEACON_SRC = 'https://static.cloudflareinsights.com/beacon.min.js/v
 export const BEACON_SRI = 'sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==';
 /** Where the beacon sends its report (`/cdn-cgi/rum`). */
 export const REPORT_ORIGIN = 'https://cloudflareinsights.com';
-/** Each production hostname and its Web Analytics site's token: a public beacon token, not a secret. feybon.com's is
- *  the manual-snippet token of its site on the Laticent account; feybon.studio's is the one Pages Web Analytics
- *  already uses for the feybon-studio project, so the Studio keeps its history. */
+/** Each production hostname and its Web Analytics site's token: a public beacon token, not a secret. Each is the
+ *  manual-snippet token of that host's site on the Laticent account (feybon.com: site_tag 6a38c960…; feybon.studio:
+ *  site_tag 9b612f79…, created 2026-12-26 because Pages' own token reported to a site the account could not see). */
 export const SITE_TOKENS = Object.freeze({
 	'feybon.com': '232a3717464f4bb7882b7041dd26bba3',
-	'feybon.studio': '897da3677cfa478daa6291554e2e9e4b',
+	'feybon.studio': '06e6f4cca8654b07ad0bc4c2d3791137',
 });
 
 /** The loader's source. It runs in <head>, before any other beacon can, and sets `window.__cfBeacon`, which every copy
