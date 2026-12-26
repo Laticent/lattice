@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { listPages } from './pages.mjs';
 
-const require = createRequire('/workspace/lattice/docs/package.json');
+const require = createRequire('/workspace/feybon/docs/package.json');
 const pw = require('playwright');
 
 const ENGINE = process.argv[2] || 'chromium';

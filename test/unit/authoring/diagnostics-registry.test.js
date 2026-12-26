@@ -239,26 +239,26 @@ describe('the linter\'s rule list (lib/authoring/rules.md)', () => {
   const registry = joinRegistries(specRegistry, migration);
   const code = readCode();
 
-  // A rule ID that is also an LFM word the specs must name: `focus-steps` is a record field (LFM 1.0 §2.3) and the
+  // A rule ID that is also an FFM word the specs must name: `focus-steps` is a record field (FFM 1.0 §2.3) and the
   // rule that checks it.
-  const ALSO_LFM_WORDS = new Set(['focus-steps']);
+  const ALSO_FFM_WORDS = new Set(['focus-steps']);
   test('no spec names a linter rule', () => {
     // The specs hold the protocol only; the rules belong to the linter (owner, 2026-12-05). A rule ID in a spec
     // ties the spec to one linter's list, and a migration rule ID there is a pre-1.0 form back in the spec.
-    // LPM.md is a 0.x draft the site does not publish.
-    const specs = fs.readdirSync(path.join(ROOT, 'spec')).filter((f) => f.endsWith('.md') && f !== 'LPM.md');
+    // FPM.md is a 0.x draft the site does not publish.
+    const specs = fs.readdirSync(path.join(ROOT, 'spec')).filter((f) => f.endsWith('.md') && f !== 'FPM.md');
     assert.ok(migration.rows.size >= 20 && specRegistry.rows.size >= 150, 'rules.md lost its rows');
     const named = [];
     for (const f of specs) {
       const text = fs.readFileSync(path.join(ROOT, 'spec', f), 'utf8');
       for (const id of registry.rows.keys()) {
-        if (ALSO_LFM_WORDS.has(id)) continue;
+        if (ALSO_FFM_WORDS.has(id)) continue;
         // In backticks, or quoted as in a JSON example.
         if (new RegExp(`[\`"]${id}[\`"]`).test(text)) named.push(`${f}: ${id}`);
       }
       // A family's members (`unknown-spark` from `unknown-<axis register>`) are rule IDs too.
       for (const m of text.matchAll(/[`"]([a-z0-9]+(?:-[a-z0-9]+)+)[`"]/g)) {
-        if (ALSO_LFM_WORDS.has(m[1]) || registry.rows.has(m[1])) continue;
+        if (ALSO_FFM_WORDS.has(m[1]) || registry.rows.has(m[1])) continue;
         const fam = registry.families.find((x) => x.re.test(m[1]));
         if (fam) named.push(`${f}: ${m[1]} (${fam.id})`);
       }

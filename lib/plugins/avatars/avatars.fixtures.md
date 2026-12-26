@@ -14,9 +14,9 @@ bullet is an assertion about that render:
 Our sponsor `!{Ada Okafor}` clears blockers.
 ```
 
-- renders `class="lat-avatar"`
+- renders `class="fey-avatar"`
 - renders `role="img" aria-label="Ada Okafor"`
-- renders `<svg class="lat-avatar-svg" viewBox="14 14 72 72" aria-hidden="true"`
+- renders `<svg class="fey-avatar-svg" viewBox="14 14 72 72" aria-hidden="true"`
 - omits `<code>!{Ada`
 - detect true
 
@@ -54,7 +54,7 @@ Use `!{Ada, skin=9}` here.
 ```
 
 - renders `<code>!{Ada, skin=9}</code>`
-- omits `lat-avatar`
+- omits `fey-avatar`
 - detect true
 
 ## the escape keeps the literal
@@ -64,7 +64,7 @@ Write `\!{Ada Okafor}` to show the notation.
 ```
 
 - renders `>!{Ada Okafor}</code>`
-- omits `lat-avatar`
+- omits `fey-avatar`
 
 ## ordinary code that starts with a bang stays code
 
@@ -73,7 +73,7 @@ Mark it `!important` and keep `![bg](photo.svg)` as written.
 ```
 
 - renders `<code>!important</code>`
-- omits `lat-avatar`
+- omits `fey-avatar`
 - detect false
 
 ## a deck with no avatar does not load the plugin's data
@@ -82,7 +82,7 @@ Mark it `!important` and keep `![bg](photo.svg)` as written.
 A slide with `^{database}` and `~{1 2 3}` but no faces.
 ```
 
-- omits `lat-avatar`
+- omits `fey-avatar`
 - detect false
 
 ## hostile: a script breakout in the name stays text

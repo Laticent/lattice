@@ -18,7 +18,7 @@ const usage: ChatUsage = { cost: 0.016, prompt: 18400, completion: 160, cached: 
 describe('Show work', () => {
 	it('lists what was sent, each call, and its commands behind a link', async () => {
 		render(<ChatTraceDialog trace={trace} usage={usage} open onOpenChange={() => {}} renderMarkdown={(t) => <em data-testid="md">{t}</em>} />);
-		expect(screen.getByText('Lattice primer')).toBeTruthy();
+		expect(screen.getByText('Feybon primer')).toBeTruthy();
 		expect(screen.queryByText('Reference documents')).toBeNull(); // empty parts are not listed
 		expect(screen.getByText('2 model calls')).toBeTruthy();
 		const link = screen.getByText('Read slides');
@@ -63,7 +63,7 @@ describe('Show work', () => {
 			const sheet = screen.getByTestId('chat-trace');
 			expect(sheet.getAttribute('data-slot')).toBe('sheet-content');
 			expect(sheet.className).toContain('rounded-t-2xl');
-			expect(screen.getByText('Lattice primer')).toBeTruthy();
+			expect(screen.getByText('Feybon primer')).toBeTruthy();
 			expect(screen.getByText('2 model calls')).toBeTruthy();
 		} finally {
 			vi.unstubAllGlobals();

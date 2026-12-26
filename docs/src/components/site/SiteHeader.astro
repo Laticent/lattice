@@ -97,7 +97,7 @@ const paletteLabelCss = seedablePalettes
      Deliberately here rather than in a per-route head script: this header is the thing that
      has the defect, and it is on every page. It is idempotent with the head seeds that
      already stamp `data-palette` (playground.astro, ComponentsLayout, ThemeProvider) — they
-     agree by construction, both reading `lattice-docs-palette` — and it is the only one on
+     agree by construction, both reading `feybon-docs-palette` — and it is the only one on
      the landing, which has none. -->
 {/* THE LABEL RULES. `is:inline` keeps this <style> exactly here, ABOVE the header markup:
      a processed <style> in an .astro component is moved to the end of the body, after the
@@ -115,7 +115,7 @@ const paletteLabelCss = seedablePalettes
 			// the head seeds drop such a value for the same reason.
 			var shipped = function (n) { return !!n && Object.prototype.hasOwnProperty.call(paletteLabels, n); };
 			var p = null;
-			try { p = localStorage.getItem('lattice-docs-palette'); } catch (e) {}
+			try { p = localStorage.getItem('feybon-docs-palette'); } catch (e) {}
 			// DROP a stored palette this build no longer ships, rather than merely declining to
 			// spend it. Normalizing the attribute alone was not enough: `syncFromStorage` re-reads
 			// the KEY at mount with no validation of its own and stamps it straight back, so the
@@ -124,7 +124,7 @@ const paletteLabelCss = seedablePalettes
 			// exactly this reason ("blank in my browser, fine in private browsing"); the site-wide
 			// surfaces had nothing that did, so they never recovered.
 			if (p && !shipped(p)) {
-				try { localStorage.removeItem('lattice-docs-palette'); } catch (e) {}
+				try { localStorage.removeItem('feybon-docs-palette'); } catch (e) {}
 				p = null;
 			}
 			if (!shipped(p)) p = r.getAttribute('data-palette');
@@ -135,7 +135,7 @@ const paletteLabelCss = seedablePalettes
 			// The mode PREFERENCE, which `data-mode` cannot express: System-resolved-dark and
 			// pinned-dark are the same resolved mode and a different stop.
 			var m = null;
-			try { m = localStorage.getItem('lattice-docs-mode'); } catch (e) {}
+			try { m = localStorage.getItem('feybon-docs-mode'); } catch (e) {}
 			r.setAttribute('data-mode-pref', m === 'light' || m === 'dark' ? m : 'system');
 		} catch (e) {}
 	})();
@@ -143,9 +143,9 @@ const paletteLabelCss = seedablePalettes
 
 <Wrapper class:list={['site-header', { 'is-standalone': standalone }]}>
 	<div class:list={['site-header-inner', { wide }]}>
-		<a class="sh-brand" href={homeHref} aria-label="Lattice — home">
-			<img class="sh-brand-logo" src={url('lattice-mark-min.svg')} alt="" width="30" height="30" />
-			<span class="sh-brand-mark">Lattice</span>
+		<a class="sh-brand" href={homeHref} aria-label="Feybon — home">
+			<img class="sh-brand-logo" src={url('feybon-mark-min.svg')} alt="" width="30" height="30" />
+			<span class="sh-brand-mark">Feybon</span>
 		</a>
 
 		<nav class="sh-nav" aria-label="Primary">
@@ -221,7 +221,7 @@ const paletteLabelCss = seedablePalettes
 <style>
 	/* The component owns its styles, so Astro bundles them into BOTH worlds —
 	   the standalone routes (which import landing.css) and the Starlight docs
-	   zone (customCss: lattice.css). All color goes through palette tokens. */
+	   zone (customCss: feybon.css). All color goes through palette tokens. */
 	.site-header.is-standalone {
 		position: sticky;
 		top: 0;

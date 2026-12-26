@@ -84,9 +84,9 @@ test('every line-ending convention resolves the same declared palette', () => {
 
 test('every line-ending convention renders byte-identical HTML and CSS', () => {
 	const eng = engine.createEngine();
-	const baseline = eng.render(AS.LF, 'lattice');
+	const baseline = eng.render(AS.LF, 'feybon');
 	for (const [name, src] of Object.entries(AS)) {
-		const got = eng.render(src, 'lattice');
+		const got = eng.render(src, 'feybon');
 		assert.equal(got.html, baseline.html, `${name}: rendered HTML differs from the LF baseline`);
 		assert.equal(got.css, baseline.css, `${name}: rendered CSS differs from the LF baseline`);
 	}
@@ -105,7 +105,7 @@ test('the normalization is a no-op on LF, so no already-correct artifact changes
 	// And the same, one level up, through shipped code: an LF deck resolves and renders.
 	const eng = engine.createEngine();
 	assert.equal(resolvePalette({ md: DECK_LF }).name, 'cuoio');
-	assert.ok(eng.render(DECK_LF, 'lattice').html.includes('First'));
+	assert.ok(eng.render(DECK_LF, 'feybon').html.includes('First'));
 });
 
 test('the engine\'s two public doors agree — geometry() resolves the same box render() uses', () => {
@@ -120,13 +120,13 @@ test('the engine\'s two public doors agree — geometry() resolves the same box 
 	// with the fix reverted. Measured with the real stylesheet: without the boundary, `size: 4K`
 	// resolves 3840x2160 as LF and 1280x720 as lone CR.
 	const eng = engine.createEngine();
-	eng.addThemes([fs.readFileSync(path.join(__dirname, '../../../dist/lattice.css'), 'utf8')]);
+	eng.addThemes([fs.readFileSync(path.join(__dirname, '../../../dist/feybon.css'), 'utf8')]);
 	for (const size of ['standard', '4K']) {
 		const SIZED = ['---', `size: ${size}`, '---', '', '# Sized', ''].join('\n');
-		const base = eng.geometry(SIZED, 'lattice');
+		const base = eng.geometry(SIZED, 'feybon');
 		assert.notDeepEqual(base, { width: 1280, height: 720 }, `size: ${size} must resolve to a NON-default box, or this test asserts nothing`);
 		for (const [name, src] of Object.entries({ CRLF: SIZED.replace(/\n/g, '\r\n'), CR: SIZED.replace(/\n/g, '\r') })) {
-			assert.deepEqual(eng.geometry(src, 'lattice'), base, `${name} @ size: ${size} — geometry() must resolve the same slide box as the LF deck`);
+			assert.deepEqual(eng.geometry(src, 'feybon'), base, `${name} @ size: ${size} — geometry() must resolve the same slide box as the LF deck`);
 		}
 	}
 });
@@ -138,7 +138,7 @@ test('lone CR is covered, which a reader-side `\\r?\\n` cannot be', () => {
 	// coverage is free and its absence is a silent wrong-render rather than a loud failure.
 	// Before this change a lone-CR deck rendered 365 bytes of HTML against LF's 140.
 	const eng = engine.createEngine();
-	assert.equal(eng.render(AS.CR, 'lattice').html, eng.render(AS.LF, 'lattice').html);
+	assert.equal(eng.render(AS.CR, 'feybon').html, eng.render(AS.LF, 'feybon').html);
 	assert.equal(resolvePalette({ md: AS.CR }).name, 'cuoio');
 });
 
@@ -153,7 +153,7 @@ test('export-marp reads its deck through the boundary — #1388, the ninth inges
 	// `engineering/decisions/2026-08-24-what-shipped-was-a-claim.md`). Both halves are now real —
 	// the gate lists this file, and this test drives the boundary function itself.
 	const { readTheme, readDeckSource } = require('../../../tools/export-marp.js');
-	const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'lattice-eol-marp-'));
+	const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'feybon-eol-marp-'));
 	try {
 		const LF = ['---', 'palette: cuoio', '---', '', '# Probe', ''].join('\n');
 		for (const [name, raw] of Object.entries({

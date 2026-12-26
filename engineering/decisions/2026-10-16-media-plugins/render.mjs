@@ -59,6 +59,6 @@ const themes = process.argv.slice(2).length ? process.argv.slice(2) : ['indaco',
 for (const theme of themes) {
   const md = join(out, `looks-${theme}.md`);
   writeFileSync(md, deck(theme));
-  execFileSync(process.execPath, [join(root, 'lattice.js'), md, join(out, `looks-${theme}.png`)], { stdio: 'inherit' });
+  execFileSync(process.execPath, [join(root, 'feybon.js'), md, join(out, `looks-${theme}.png`)], { stdio: 'inherit' });
 }
 console.log(`reference sheets: ${out}`);

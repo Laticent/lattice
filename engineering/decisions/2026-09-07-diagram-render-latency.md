@@ -214,7 +214,7 @@ unconditional and the first-paint delay is the accepted price. `edit-broken` now
   continuous updates. Coalescing only bites when renders are slower than typing, which is
   when it is needed.
 - **Fence-only patching is not here.** When the only delta is inside a fence, the engine
-  still runs over the slide and the `.lattice` body is still rewritten — ~15-25ms of the
+  still runs over the slide and the `.feybon` body is still rewritten — ~15-25ms of the
   original 209ms, the smaller half. It is blocked on `lib/core/mermaid-fences.js` being
   CommonJS: the docs bundler will not do named-export interop on CJS in shipped browser
   code, so it needs converting to ESM or the detection moving into the runtime. Do not
@@ -511,7 +511,7 @@ cells were measured on — the regime where a blocking render hurts most.
 **What it does NOT close, stated so nobody reads it as more than it is:**
 
 - It is one device, one session, and a subjective judgement. No number came back with it.
-- It exercises the **Studio** path, which stamps `data-lattice-swap`, so adoption chains and
+- It exercises the **Studio** path, which stamps `data-feybon-swap`, so adoption chains and
   the back-off engages. It says nothing about a host that does NOT stamp — marp-vscode, a
   third-party embedder, the `marp --html` bundle — where a checker reasoned the back-off is
   bypassed entirely and every keystroke buys a blocking render. That remains open.
@@ -527,7 +527,7 @@ will find "iOS: UNVERIFIED" in three other places and should know it was answere
 A third independent pass drove the one surface the previous two could only reason about, and
 it was a regression this branch caused.
 
-**Only two things in the tree stamp `data-lattice-swap`** — `single-slide-render.ts` (the
+**Only two things in the tree stamp `data-feybon-swap`** — `single-slide-render.ts` (the
 Studio) and `deck-preview.js` (the Playground). Everything else the runtime ships to does
 not: marp-vscode, third-party embedders, the `marp --html` bundle. There
 `adoptOutgoingDiagrams` returns early, so the arriving fence's slot is empty, so
@@ -693,7 +693,7 @@ ledger only ever ran an 8-character burst and the effect needs a longer one.
 ### What the sixth pass measured
 
 64-node fence, 24-character burst at 120ms, `main` against `20ec5c7f`, n=3 each, with only
-`lattice-runtime.js` swapped between runs and the md5 checked before every run:
+`feybon-runtime.js` swapped between runs and the md5 checked before every run:
 
 | | `main` | `20ec5c7f` |
 |---|---|---|
@@ -798,7 +798,7 @@ because the next person to look at this will have the same idea.
 ### The frontier has exactly two points
 
 One 4-node fence, 24 characters at 120ms, paired A/B in a single session with only
-`lattice-runtime.js` swapped and the md5 checked each way:
+`feybon-runtime.js` swapped and the md5 checked each way:
 
 | floor | renders in the burst | main thread | redraw after the last keystroke |
 |---|---|---|---|
@@ -1072,7 +1072,7 @@ thing it is looking for, before its null result means anything.
 
 `lib/integrations/mermaid/mermaid.css` asserts in a comment that "the Studio's offscreen EXPORT
 capture frame goes through `buildSrcdoc` with a real Mermaid URL, so it carries the attribute"
-(`data-lattice-diagrams`). It does not: `deck-export.js` passes `diagrams: false` explicitly. The
+(`data-feybon-diagrams`). It does not: `deck-export.js` passes `diagrams: false` explicitly. The
 comment predates this work and contradicts the code, which happens not to matter — it is *why* an
 untagged fence still paints its source in the capture frame, which the fix relies on — but a reader
 trusting the comment would conclude the opposite. Not pulled into this PR.
@@ -1112,7 +1112,7 @@ source window is bounded by the runtime's tagging debounce rather than by Mermai
 the same shape §4 of `2026-09-05-diagram-fence-flash.md` describes.
 
 **What is established and what is not.** The symptom reproduces every run. The withhold rule
-(`mermaid.css:145`) is present in the preview realm's stylesheet, its gate `[data-lattice-diagrams]`
+(`mermaid.css:145`) is present in the preview realm's stylesheet, its gate `[data-feybon-diagrams]`
 is stamped on `<html>` at +291ms — before the source is first inked at +391ms — the fence is
 untagged (`data-mermaid-state` null) and its `<code>` carries `language-mermaid`, and
 `code.matches()` against the rule's own selector returns true. Computed visibility is nevertheless
@@ -1277,7 +1277,7 @@ to 768 to zero text.
 
 The mechanism was predictable from the stylesheet and nobody checked it against §16.
 `mermaid.css:73` hides any fence whose `data-mermaid-state` is neither `error` nor `unavailable`,
-and that rule is **deliberately unscoped** — it does not consult `data-lattice-diagrams`, which is
+and that rule is **deliberately unscoped** — it does not consult `data-feybon-diagrams`, which is
 exactly the attribute `createCaptureFrame` withholds (`diagrams: false`). So a fence left `pending`
 by a stalled render is hidden in the capture frame, and the release at 4000 is the only thing that
 moves it to `unavailable` and lets the source paint. Remove the release and the slot collapses.
@@ -1313,7 +1313,7 @@ produced the other answer. The three that carry real weight are all in §15, wri
 sitting as §16. **§8–§13 is the opposite**: the author names controls explicitly and repeatedly, and
 in several places the control IS the finding — §8's "the control that rules out a harness artifact",
 §12's "the control is what makes it airtight: one attribute is the only difference, and it flips 8
-renders to 1", and §14/§15's "with only `lattice-runtime.js` swapped between runs and the md5
+renders to 1", and §14/§15's "with only `feybon-runtime.js` swapped between runs and the md5
 checked before every run", which is exactly the build verification §19 suspects §16 of skipping,
 used correctly two sections earlier.
 

@@ -232,8 +232,8 @@ describe('deck linter', () => {
   // one; and `print` beside a scheme word wins, as it did on the old canvas.
   test('deck-class-color-mode reads a settings block, leaves an unset key to the author, and keeps print', () => {
     const { applyAllFixes } = require('../../../lib/authoring/lint-core.js');
-    const block = '---\nmarp: true\npalette: cuoio\n---\n<script type="application/lattice-settings">\nclass: dark\nclaim: quiet\n</script>\n\n## H.\n';
-    assert.match(applyAllFixes(block, vocab), /<script type="application\/lattice-settings">\ncolor-mode: dark\nclaim: quiet/);
+    const block = '---\nmarp: true\npalette: cuoio\n---\n<script type="application/feybon-settings">\nclass: dark\nclaim: quiet\n</script>\n\n## H.\n';
+    assert.match(applyAllFixes(block, vocab), /<script type="application\/feybon-settings">\ncolor-mode: dark\nclaim: quiet/);
     for (const fm of ['class: dark\ncolor-mode:', 'color-mode: # later\nclass: dark']) {
       const f = lintText(`---\npalette: indaco\n${fm}\n---\n\n## H.\n`, { vocab }).find((x) => x.rule === 'deck-class-color-mode');
       assert.ok(f, fm);
@@ -431,7 +431,7 @@ describe('deck linter', () => {
 
   // The RENDER path repeats a retired Form shape on stderr only when the deck
   // actually moved, and it decides that from this flag rather than by matching the
-  // message prose (lattice.js). An inert value marked shape-changing would
+  // message prose (feybon.js). An inert value marked shape-changing would
   // nag a deck that renders identically; a shape-changing one marked inert would let
   // a breaking change through in silence. Both directions are pinned.
   test('`shapeChange` marks exactly the retired Form shapes that move a deck', () => {

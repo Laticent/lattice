@@ -25,7 +25,7 @@ deferred: off-path — the marp-vscode host's own state at security Disable, on 
                    same: the empty-container defect in the decision note §8.
        fix       — find why the source <pre> keeps its box after the drawing lands on this host (the settle
                    attribute the hiding rule keys on, given the host's `data-mermaid-state`), and hide it the
-                   same way the Lattice-built previews do.
+                   same way the Feybon-built previews do.
        done when — the same probe, run three times on main's runtime, shows the source hidden and no
                    overflow on the flowchart slide each time.
 ```

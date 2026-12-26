@@ -10,7 +10,7 @@ footer: "Confidential · prepared for the board"
 
 # Two fixes the theme judges asked for
 
-`Lattice · Fix · flowchart nodes and the split-panel masthead`
+`Feybon · Fix · flowchart nodes and the split-panel masthead`
 
 A flowchart reads as one process, and a side panel's masthead centers instead of sitting on its footer.
 

@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": major
+"@laticent/feybon": major
 ---
 
 The theme contract now requires twelve category colors and both color ramps, and checks their contrast.

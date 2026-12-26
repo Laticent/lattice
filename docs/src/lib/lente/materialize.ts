@@ -5,7 +5,7 @@
 // A lens that composes (§3.4) gets its composed slides written in by the host's cut too, and the re-parse counts them.
 //
 // The lens must be reader-eligible (approved, current, not staged, not empty); otherwise it fails CLOSED with one named
-// reason (#1853). Hidden units leave first, as they leave every reader lens. The host's `cut` writes the text (Lattice:
+// reason (#1853). Hidden units leave first, as they leave every reader lens. The host's `cut` writes the text (Feybon:
 // lib/core/lente-host.mjs), and the result is re-parsed: it must hold exactly the lens's units, each shown, or this
 // refuses with `broken` rather than hand back a deck that is not the one approved.
 
@@ -37,7 +37,7 @@ export function lensKeep<S>(doc: Doc<S>, lensId: string): { ok: true; keep: numb
 
 /**
  * The source of a deck that holds lens `lensId` and nothing else (§5.2), or the one reason it cannot. Speaker notes and
- * narration are still in it: the caller strips private channels with the host's audited strip (Lattice:
+ * narration are still in it: the caller strips private channels with the host's audited strip (Feybon:
  * `stripChannelsFromSource`, lib/authoring/notes-core.js), unless the lens leaves for a presenter.
  */
 export function materialize<S>(doc: Doc<S>, lensId: string): Materialized {

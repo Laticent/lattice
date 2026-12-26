@@ -29,7 +29,7 @@ export { caretProbe };
 const MIN_CHARS = 3;
 // Split CHROME is not the page's content: the forward pill names the NEXT row, the rail and the
 // footer repeat on every page. Left in, a row's title matched its own page AND the page before it.
-const CHROME = '.lat-split-rel, .lat-split-rail, .cell-footer, .marker-rail, .fixme-tab, .overflow-tab, .illegible-tab';
+const CHROME = '.fey-split-rel, .fey-split-rail, .cell-footer, .marker-rail, .fixme-tab, .overflow-tab, .illegible-tab';
 // Block boundaries become line breaks, so a row's text starts a line of its own.
 const BLOCK = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, dt, dd, figcaption, div, section, ul, ol, tr';
 

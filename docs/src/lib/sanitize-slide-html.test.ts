@@ -60,22 +60,22 @@ describe('sanitizeSlideHtml — preserves legitimate engine output', () => {
 		const html = ['~{1 3 2 5, area, end, minmax}', '~{72%}', '~{3/4, bullet, fill}'].map((t) => sparks.sparkHtml(t)).join('');
 		const out = sanitizeSlideHtml(html);
 		for (const kept of [
-			'class="lat-spark"', 'role="img"', 'aria-label="Trend, 4 points', 'data-fill=""',
+			'class="fey-spark"', 'role="img"', 'aria-label="Trend, 4 points', 'data-fill=""',
 			'preserveAspectRatio="none"', '<circle', 'stroke-dasharray=', 'transform="rotate(-90 12 12)"',
-			'class="s-area"', 'class="s-target"', 'class="lat-spark-dot s-end"', 'style="--x:97;--y:13.33"',
+			'class="s-area"', 'class="s-target"', 'class="fey-spark-dot s-end"', 'style="--x:97;--y:13.33"',
 		]) {
 			expect(out, kept).toContain(kept);
 		}
-		expect(out.match(/lat-spark-dot/g)).toHaveLength(3);
+		expect(out.match(/fey-spark-dot/g)).toHaveLength(3);
 	});
 	it('keeps inline style url() — the engine emits it for bg images + logo masks', () => {
-		expect(sanitizeSlideHtml('<div class="lattice-bg" style="background-image:url(\'/samples/a.svg\')"></div>')).toContain('url(');
+		expect(sanitizeSlideHtml('<div class="feybon-bg" style="background-image:url(\'/samples/a.svg\')"></div>')).toContain('url(');
 		expect(sanitizeSlideHtml('<span class="logo-mark" style="--logo-mask:url(\'/l.svg\')"></span>')).toContain('--logo-mask:url(');
 	});
 	it('keeps <del>/<ins>/<sup>/<sub>, tables, lists, and <section> structure', () => {
 		expect(sanitizeSlideHtml('<del>old</del><ins>new</ins><sup>1</sup><sub>2</sub>')).toBe('<del>old</del><ins>new</ins><sup>1</sup><sub>2</sub>');
 		expect(sanitizeSlideHtml('<table><thead><tr><th>a</th></tr></thead></table>')).toContain('<table>');
-		const section = sanitizeSlideHtml('<section class="lattice-slide" data-img-composition="clean"><h2>T</h2></section>');
+		const section = sanitizeSlideHtml('<section class="feybon-slide" data-img-composition="clean"><h2>T</h2></section>');
 		expect(section).toContain('<section');
 		expect(section).toContain('data-img-composition="clean"');
 		expect(section.match(/<\/section>/g)).toHaveLength(1); // section-count survives (deck-preview relies on it)

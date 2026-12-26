@@ -3,7 +3,7 @@ marp: true
 size: 4k
 palette: indaco
 pagination: true
-header: "Lattice · photo hairline at 4K"
+header: "Feybon · photo hairline at 4K"
 ---
 
 <!-- @meta{layout=title, header=""} -->

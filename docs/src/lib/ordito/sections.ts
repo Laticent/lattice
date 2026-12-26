@@ -95,7 +95,7 @@ import { scanTags } from './tags.js';
  * contained the characters ` class='x'` was read — and rewritten — in the wrong
  * place:
  *
- *   <section data-tip="write class='x' here" class="lattice">
+ *   <section data-tip="write class='x' here" class="feybon">
  *
  * read as `x`, and the rewrite tore the `data-tip` value open into bogus
  * attributes while the real class never got `form` appended, so the slide lost

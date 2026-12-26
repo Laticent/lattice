@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Chart slides in the Studio's slide map now look like the slide, in light and dark, instead of showing black fills and overlapping axis labels.

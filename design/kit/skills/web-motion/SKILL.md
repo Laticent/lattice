@@ -10,7 +10,7 @@ license: Apache-2.0
 
 The web adapter for motion. It covers the chrome around content (sheets, drawers, side panels,
 dialogs, popovers, menus, toasts, hints, press feedback, swipe to dismiss), not motion an author
-puts inside a slide or a page. The rules below are the ones Lattice holds its own interface to,
+puts inside a slide or a page. The rules below are the ones Feybon holds its own interface to,
 included word for word from its motion contract, so the two cannot drift.
 
 ## Should it move at all?

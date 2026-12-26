@@ -17,7 +17,7 @@ import { expect, test } from './studio-fixture';
 
 test.use({ serviceWorkers: 'block' });
 
-const SOURCE_KEY = 'lattice-studio-src-welcome';
+const SOURCE_KEY = 'feybon-studio-src-welcome';
 const DECK = ['# A held render', '', 'One slide, no newcomer bake.', ''].join('\n');
 const card = (page: Page) => page.locator('[aria-label="Live deck preview"] .nacre-failed').first();
 const revealed = (page: Page) =>

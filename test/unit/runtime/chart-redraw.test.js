@@ -61,7 +61,7 @@ describe('chart-redraw: a bar chart is read back from its marks', () => {
   });
 
   test('a chart with a focus or a callout keeps the exported drawing: the marks cannot carry them', () => {
-    for (const cls of ['lat-focus', 'lat-recede', 'legend-target', 'legend-text']) {
+    for (const cls of ['fey-focus', 'fey-recede', 'legend-target', 'legend-text']) {
       const body = draw('<ul><li>A <code>1</code></li><li>B <code>2</code></li></ul>');
       const el = body.querySelector('rect[data-mark]');
       el.setAttribute('class', `${el.getAttribute('class') || ''} ${cls}`);

@@ -58,7 +58,7 @@ describe('deckPages', () => {
 		expect(pagesOf(src), 'the slide fits again: Lente counts it').toBe(2);
 		off();
 		expect(heard).toBe(2);
-		expect(JSON.parse(localStorage.getItem('lattice-studio-pages') ?? '{}')[shelfInternals.fnv(slide)]).toBeUndefined();
+		expect(JSON.parse(localStorage.getItem('feybon-studio-pages') ?? '{}')[shelfInternals.fnv(slide)]).toBeUndefined();
 	});
 
 	it("lets the preview's drawing of a built-in slide win over the shipped count", () => {
@@ -80,15 +80,15 @@ describe('deckPages', () => {
 		deckRendered(src, 5);
 		expect(deckMetaFor(id), 'an export of the stored text').toBe('5 pages');
 		storeDeckPages(id, src, 4);
-		expect(JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[id][3]).toBe(4);
+		expect(JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}')[id][3]).toBe(4);
 		storeDeckPages(id, `${src}!`, 9);
-		expect(JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[id][3], 'never for other text').toBe(4);
+		expect(JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}')[id][3], 'never for other text').toBe(4);
 	});
 
 	it('Delete Everything clears the measured counts with the decks', () => {
 		deckRendered('# Cleared with the decks', 3);
 		clearAllDecks();
-		expect(localStorage.getItem('lattice-studio-pages')).toBeNull();
+		expect(localStorage.getItem('feybon-studio-pages')).toBeNull();
 		expect(pagesOf('# Cleared with the decks')).toBe(1);
 	});
 
@@ -115,7 +115,7 @@ describe('deckPages', () => {
 		off();
 		deckRendered('# Heard once', 3);
 		expect(heard).toBe(1);
-		const stored = JSON.parse(localStorage.getItem('lattice-studio-pages') ?? '{}');
+		const stored = JSON.parse(localStorage.getItem('feybon-studio-pages') ?? '{}');
 		expect(stored[shelfInternals.fnv('# Heard once')]).toBe(3);
 	});
 
@@ -124,13 +124,13 @@ describe('deckPages', () => {
 		for (let i = 0; i < 400; i++) deckRendered(`# Filler ${i}`, 2);
 		expect(pagesOf('# The oldest')).toBe(1);
 		expect(pagesOf('# Filler 399')).toBe(2);
-		expect(Object.keys(JSON.parse(localStorage.getItem('lattice-studio-pages') ?? '{}')).length).toBeLessThanOrEqual(400);
+		expect(Object.keys(JSON.parse(localStorage.getItem('feybon-studio-pages') ?? '{}')).length).toBeLessThanOrEqual(400);
 	});
 });
 
 describe('slideTotal', () => {
 	it('counts top-level slides, never a section nested inside one', () => {
 		expect(slideTotal('<section>a</section><section>b<section>inner</section></section><SECTION id="c">c</SECTION>')).toBe(3);
-		expect(slideTotal('<div class="lattice"></div>')).toBe(0);
+		expect(slideTotal('<div class="feybon"></div>')).toBe(0);
 	});
 });

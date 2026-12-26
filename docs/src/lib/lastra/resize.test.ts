@@ -1,5 +1,5 @@
 // @vitest-environment node
-// resize.ts: Lanczos-3 on RGBA. The slide camera's use of it (strips read off a canvas) is pinned in Lattice's
+// resize.ts: Lanczos-3 on RGBA. The slide camera's use of it (strips read off a canvas) is pinned in Feybon's
 // test/unit/core/slide-camera-resample.test.js; these pin the filter itself.
 import assert from 'node:assert/strict';
 import { test } from 'vitest';

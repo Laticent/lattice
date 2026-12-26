@@ -4,7 +4,7 @@
  *
  * A table switches to its narrow layout at a width in `em` (base.table-reflow.css), or, now, when the page
  * measures its grid running past the slide's edge (lib/core/table-reflow-fit.js `forceOverflowingReflow`,
- * which marks its stage `--lat-reflow-force: 1`; each layout's container query also accepts that mark).
+ * which marks its stage `--fey-reflow-force: 1`; each layout's container query also accepts that mark).
  * Raising the card width to 24em instead fixed the same tables and turned about 140 grids that fit into one
  * card per row, so it was reverted. Cases, on one square deck at the phone default:
  *   WIDE  a three-column table of long code values runs past the slide's edge in grid form: it is forced
@@ -89,14 +89,14 @@ before(async () => {
   const pdf = path.join(dir, 'deck.pdf');
   // Both streams: the CLI prints its OVERFLOW warning on STDERR (spawnSync, so a warning exit cannot hide it).
   const run = (out, extra) => {
-    const r = require('node:child_process').spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, out, '--keep-html', ...extra], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+    const r = require('node:child_process').spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, out, '--keep-html', ...extra], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
     if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
     return `${r.stdout}${r.stderr}`;
   };
   // WIDE's split export from a deck of that slide alone, so another case's slide cannot answer for it.
   const wideOnly = path.join(dir, 'wide.md');
   fs.writeFileSync(wideOnly, DECK.slice(0, DECK.indexOf('\n---\n', DECK.indexOf('## Paste the address'))) + '\n');
-  const r = require('node:child_process').spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), wideOnly, path.join(dir, 'wide.pdf')], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), wideOnly, path.join(dir, 'wide.pdf')], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   splitLog = `${r.stdout}${r.stderr}`;
   log = run(pdf, ['--no-split']);
@@ -111,12 +111,12 @@ after(async () => {
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-const tables = () => page.evaluate(() => [...document.querySelectorAll('section[data-lattice-slide]')].map((s) => {
+const tables = () => page.evaluate(() => [...document.querySelectorAll('section[data-feybon-slide]')].map((s) => {
   const stage = s.querySelector(':scope > .cell-stage');
   const ts = stage ? [...stage.querySelectorAll(':scope > table')] : [];
   if (!ts.length) return null;
   return {
-    forced: stage.style.getPropertyValue('--lat-reflow-force').trim() === '1',
+    forced: stage.style.getPropertyValue('--fey-reflow-force').trim() === '1',
     grid: ts.map((t) => getComputedStyle(t.tBodies[0].rows[0]).display === 'table-row'),
     pastEdge: Math.round(ts[0].getBoundingClientRect().right - s.getBoundingClientRect().right),
     pastEdges: ts.map((t) => Math.round(t.getBoundingClientRect().right - s.getBoundingClientRect().right)),
@@ -146,14 +146,14 @@ test('SHARED: a fitting table beside a wide one keeps its grid (the mark is the 
 });
 
 test('REJUDGE: a forced slide made wide enough loses the mark, as a live resize does', async () => {
-  const before = await page.evaluate(`(() => { const s = document.querySelectorAll('section[data-lattice-slide]')[0]; return s.querySelector(':scope > .cell-stage').style.getPropertyValue('--lat-reflow-force'); })()`);
+  const before = await page.evaluate(`(() => { const s = document.querySelectorAll('section[data-feybon-slide]')[0]; return s.querySelector(':scope > .cell-stage').style.getPropertyValue('--fey-reflow-force'); })()`);
   assert.equal(before.trim(), '1');
   const after = await page.evaluate(`(() => {
-    const s = document.querySelectorAll('section[data-lattice-slide]')[0];
+    const s = document.querySelectorAll('section[data-feybon-slide]')[0];
     for (const k of ['width', 'max-width', 'min-width']) s.style.setProperty(k, k === 'max-width' ? 'none' : '3000px', 'important');
     if (!(s.getBoundingClientRect().width > 2000)) return 'not widened';
     (${FORCE_OVERFLOWING_REFLOW_SRC})(document, new Set([s]));
-    return s.querySelector(':scope > .cell-stage').style.getPropertyValue('--lat-reflow-force');
+    return s.querySelector(':scope > .cell-stage').style.getPropertyValue('--fey-reflow-force');
   })()`);
   assert.equal(after.trim(), '', 'a slide whose grid now fits is judged afresh and unmarked');
 });

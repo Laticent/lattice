@@ -141,7 +141,7 @@ the single gate all three already call:
 |---|---|---|
 | emulator / CLI / PDF, and the browser playground | `applyToHtml` | `lib/engine` |
 | pre-chrome section body | `wrapSectionBody` | kernel helper |
-| live DOM (marp-vscode preview) | `applyToDom` | `lattice-runtime.js` |
+| live DOM (marp-vscode preview) | `applyToDom` | `feybon-runtime.js` |
 
 Covered by unit tests on the HTML and DOM paths plus the kernel helper, asserting a
 `no-note` section and an ordinary one side by side so the assertion is a difference rather

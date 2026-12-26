@@ -29,9 +29,9 @@ test('the chat request carries the corrected tool descriptions and system prompt
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}
@@ -94,9 +94,9 @@ test('the Coach finding fix carries the corrected edit-block protocol @crosswidt
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}
@@ -136,9 +136,9 @@ test('a front-matter key the prompt only names is still read in full on request 
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}

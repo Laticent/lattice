@@ -1,6 +1,6 @@
 {
     "markdown.marp.themes": [
-        "dist/lattice.css",
+        "dist/feybon.css",
         "palettes/cuoio/cuoio.css",
         "palettes/cuoio-dark/cuoio-dark.css",
         "palettes/indaco/indaco.css",

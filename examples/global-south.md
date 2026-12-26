@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Global South"
+header: "Feybon · Global South"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

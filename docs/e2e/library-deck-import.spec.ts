@@ -8,8 +8,8 @@ import { CHROME, expect, gotoStudio, isPhone, keepNotices, openChatAtWidth, open
 import { restoreAndReload } from './workspace-restore';
 
 // A deck imported through the Library (2026-11-20). On a real iPhone, "Import deck…" showed every
-// `.lattice` grayed out in Files: iOS grays out what an `accept` list does not name and has no type
-// for `.lattice`, and the device sniff that dropped the list only on iOS did not hold on the
+// `.feybon` grayed out in Files: iOS grays out what an `accept` list does not name and has no type
+// for `.feybon`, and the device sniff that dropped the list only on iOS did not hold on the
 // owner's phone. So neither picker names an `accept` on any device, and the Library takes a deck
 // instead of turning it down: it lands on Files as reference text (slide words and speaker notes)
 // and its card opens it through the same reader "Import deck…" uses.
@@ -19,7 +19,7 @@ import { restoreAndReload } from './workspace-restore';
 // CANNOT tell them apart for the pickers: under an iPhone user agent the old sniff already dropped the
 // list, so both builds show no `accept` there. It is here for the Library flow (import, Files, Open as
 // deck) in WebKit at a phone's size. Neither arm reaches the iOS Files sheet, which is the phone's own:
-// whether a `.lattice` is pickable on an iPhone is UNVERIFIED until it is tried on a device.
+// whether a `.feybon` is pickable on an iPhone is UNVERIFIED until it is tried on a device.
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -30,7 +30,7 @@ const DECK = [
 	'## Retention held\n\n- 94% of accounts renewed.\n\n<!-- @note{Open with the retention number.} -->',
 ].join('\n\n---\n\n');
 
-/** A PowerPoint made elsewhere: one slide of text and no Lattice deck inside, so the Library keeps it as reference text. */
+/** A PowerPoint made elsewhere: one slide of text and no Feybon deck inside, so the Library keeps it as reference text. */
 async function foreignPptx(): Promise<Buffer> {
 	const zip = new JSZip();
 	zip.file('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>');
@@ -40,11 +40,11 @@ async function foreignPptx(): Promise<Buffer> {
 	return zip.generateAsync({ type: 'nodebuffer' });
 }
 
-/** A `.lattice` from the kernel both writers use (lib/core/reopenable.js), as a recipient would get it. */
-async function latticeBytes(): Promise<Buffer> {
+/** A `.feybon` from the kernel both writers use (lib/core/reopenable.js), as a recipient would get it. */
+async function feybonBytes(): Promise<Buffer> {
 	const root = resolve(import.meta.dirname, '..', '..');
 	const req = createRequire(join(root, 'package.json'));
-	const bytes: Uint8Array = await req('./lib/core/reopenable.js').buildLatticeZip(req('jszip'), { source: DECK, title: 'Halcyon quarterly', comments: [], now: 0, packages: [], date: new Date(0) });
+	const bytes: Uint8Array = await req('./lib/core/reopenable.js').buildFeybonZip(req('jszip'), { source: DECK, title: 'Halcyon quarterly', comments: [], now: 0, packages: [], date: new Date(0) });
 	return Buffer.from(bytes);
 }
 
@@ -77,8 +77,8 @@ async function closeLibrary(page: Page) {
 function activeSource(page: Page): Promise<string> {
 	return page.evaluate(() => {
 		try {
-			const active = JSON.parse(localStorage.getItem('lattice-studio-active') || '{}');
-			return JSON.parse(localStorage.getItem(`lattice-studio-src-${active.deckId}`) || '""');
+			const active = JSON.parse(localStorage.getItem('feybon-studio-active') || '{}');
+			return JSON.parse(localStorage.getItem(`feybon-studio-src-${active.deckId}`) || '""');
 		} catch {
 			return '';
 		}
@@ -90,7 +90,7 @@ function activeSource(page: Page): Promise<string> {
 function storedRef(page: Page, name: string): Promise<{ text: string; deckBytes: number } | null> {
 	return page.evaluate(async (want) => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -107,9 +107,9 @@ function storedRef(page: Page, name: string): Promise<{ text: string; deckBytes:
 }
 
 async function importsADeck(page: Page, testInfo: TestInfo) {
-	const bytes = await latticeBytes();
+	const bytes = await feybonBytes();
 	await gotoStudio(page);
-	// Both pickers name no `accept`, on this engine and this user agent: a list is what grays a `.lattice` out on iOS.
+	// Both pickers name no `accept`, on this engine and this user agent: a list is what grays a `.feybon` out on iOS.
 	await expect(page.getByTestId('deck-import-input')).toHaveCount(1);
 	await expect(page.getByTestId('deck-import-input')).not.toHaveAttribute('accept', /.*/);
 	await openLibrary(page);
@@ -120,17 +120,17 @@ async function importsADeck(page: Page, testInfo: TestInfo) {
 	// The real file chooser, through the Library's own button.
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('button', { name: 'Import files', exact: true }).click();
-	await (await chooser).setFiles({ name: 'Halcyon.lattice', mimeType: 'application/octet-stream', buffer: bytes });
+	await (await chooser).setFiles({ name: 'Halcyon.feybon', mimeType: 'application/octet-stream', buffer: bytes });
 
 	// It lands on Decks, with the action to open it (followups.d/3356-p1).
-	const open = page.getByRole('button', { name: 'Open Halcyon.lattice as a deck' });
+	const open = page.getByRole('button', { name: 'Open Halcyon.feybon as a deck' });
 	await expect(open).toBeVisible({ timeout: 30_000 });
 	await expect(page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab', { name: 'Decks', exact: true })).toHaveAttribute('aria-selected', 'true');
 
 	await page.screenshot({ path: testInfo.outputPath('library-deck-card.png') });
 
 	// Its reference text is the slide words and the speaker note; the file is kept, byte for byte in size.
-	await expect.poll(() => storedRef(page, 'Halcyon.lattice')).toEqual({
+	await expect.poll(() => storedRef(page, 'Halcyon.feybon')).toEqual({
 		text: 'Deck: Halcyon quarterly\n\nSlide 1\n# Halcyon quarterly\n\nSlide 2\n## Retention held\n\n- 94% of accounts renewed.\nSpeaker notes: Open with the retention number.',
 		deckBytes: bytes.length,
 	});
@@ -140,11 +140,11 @@ async function importsADeck(page: Page, testInfo: TestInfo) {
 	await expect.poll(() => activeSource(page), { timeout: 30_000 }).toBe(DECK);
 }
 
-test('a .lattice imported through the Library lands on Decks and opens as a deck @gecko', async ({ page }, testInfo) => {
+test('a .feybon imported through the Library lands on Decks and opens as a deck @gecko', async ({ page }, testInfo) => {
 	await importsADeck(page, testInfo);
 });
 
-test('a .lattice imported through the Library lands on Decks and opens as a deck, at an iPhone\'s size and user agent @webkit-phone', async ({ page }, testInfo) => {
+test('a .feybon imported through the Library lands on Decks and opens as a deck, at an iPhone\'s size and user agent @webkit-phone', async ({ page }, testInfo) => {
 	// This project reports an iPhone, the case the old sniff already answered with no `accept`: so this arm checks the
 	// Library flow in WebKit, not the picker fix (the `@gecko` arm is the one the old code fails).
 	expect(await page.evaluate(() => navigator.userAgent)).toContain('iPhone');
@@ -162,12 +162,12 @@ test('a .lattice imported through the Library lands on Decks and opens as a deck
 test.describe('the drawn import toast', () => {
 	test.use({ storageState: RENDER_NOTICES });
 	test('at a phone\'s width, the import toast stands bottom-center, under the Library\'s search field @mobile @webkit-phone', async ({ page }) => {
-		const bytes = await latticeBytes();
+		const bytes = await feybonBytes();
 		await gotoStudio(page);
 		await openLibrary(page);
 		const chooser = page.waitForEvent('filechooser');
 		await page.getByRole('button', { name: 'Import files', exact: true }).click();
-		await (await chooser).setFiles({ name: 'Halcyon.lattice', mimeType: 'application/octet-stream', buffer: bytes });
+		await (await chooser).setFiles({ name: 'Halcyon.feybon', mimeType: 'application/octet-stream', buffer: bytes });
 		const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Added 1 reference file.' });
 		await expect(toast).toBeVisible({ timeout: 30_000 });
 		await expect(toast).toHaveAttribute('data-y-position', 'bottom');
@@ -187,31 +187,31 @@ test.describe('the drawn import toast', () => {
  * A deck ATTACHED TO THE CHAT is read and kept exactly as the Library keeps one: the chat's paperclip saves through the
  * same reader (reference-doc-ui.tsx `addOne` → library-deck-ref.ts `readLibraryReference`), so the reference text is
  * the slide words and the `@note`, the file is kept, and the Library's "Open as deck" opens it as itself. Two files
- * through the paperclip's own input: a Markdown deck, which its picker offers, and a `.lattice`, which a desktop
- * picker offers under "All files" (the paperclip's `accept` names no `.lattice`).
+ * through the paperclip's own input: a Markdown deck, which its picker offers, and a `.feybon`, which a desktop
+ * picker offers under "All files" (the paperclip's `accept` names no `.feybon`).
  */
 test('a deck attached to the chat is kept like a Library import, and opens as a deck @gecko', async ({ page }) => {
-	const bytes = await latticeBytes();
+	const bytes = await feybonBytes();
 	await gotoStudio(page);
 	await openChatAtWidth(page, 1440);
 	const device = page.getByLabel('Attach from this device');
 	await device.setInputFiles([
 		{ name: 'Halcyon.md', mimeType: 'text/markdown', buffer: Buffer.from(DECK) },
-		{ name: 'Halcyon.lattice', mimeType: 'application/octet-stream', buffer: bytes },
+		{ name: 'Halcyon.feybon', mimeType: 'application/octet-stream', buffer: bytes },
 	]);
 	const text = 'Deck: Halcyon quarterly\n\nSlide 1\n# Halcyon quarterly\n\nSlide 2\n## Retention held\n\n- 94% of accounts renewed.\nSpeaker notes: Open with the retention number.';
-	await expect.poll(() => storedRef(page, 'Halcyon.lattice'), { timeout: 30_000 }).toEqual({ text, deckBytes: bytes.length });
+	await expect.poll(() => storedRef(page, 'Halcyon.feybon'), { timeout: 30_000 }).toEqual({ text, deckBytes: bytes.length });
 	// A Markdown deck whose stored text is the file byte for byte keeps no second copy (`sourceExact`): "Open as deck"
 	// rebuilds it from that text, so it stores no deck bytes, and its card still offers the action (below).
 	// Its text is the file itself, plain reference as before this PR, `@note` included.
 	await expect.poll(() => storedRef(page, 'Halcyon.md'), { timeout: 30_000 }).toEqual({ text: DECK, deckBytes: 0 });
 
-	// Both wait in the Library with the action to open them; the .lattice opens as itself.
+	// Both wait in the Library with the action to open them; the .feybon opens as itself.
 	await page.keyboard.press('Escape');
 	await openLibrary(page);
 	await page.getByRole('tablist', { name: 'Library sections' }).getByRole('tab', { name: 'Decks', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Open Halcyon.md as a deck' })).toBeVisible({ timeout: 30_000 });
-	await page.getByRole('button', { name: 'Open Halcyon.lattice as a deck' }).click();
+	await page.getByRole('button', { name: 'Open Halcyon.feybon as a deck' }).click();
 	await expect.poll(() => activeSource(page), { timeout: 30_000 }).toBe(DECK);
 });
 
@@ -236,14 +236,14 @@ async function openBackup(page: Page, via: 'workspace' | 'library') {
 }
 
 async function backsUpAndRestoresADeck(page: Page, browser: import('@playwright/test').Browser, via: 'workspace' | 'library' = 'workspace') {
-	const bytes = await latticeBytes();
+	const bytes = await feybonBytes();
 	await gotoStudio(page);
 	await openLibrary(page);
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('button', { name: 'Import files', exact: true }).click();
-	await (await chooser).setFiles({ name: 'Halcyon.lattice', mimeType: 'application/octet-stream', buffer: bytes });
-	await expect(page.getByRole('button', { name: 'Open Halcyon.lattice as a deck' })).toBeVisible({ timeout: 30_000 });
-	await expect.poll(() => storedRef(page, 'Halcyon.lattice').then((r) => r?.deckBytes ?? 0)).toBe(bytes.length);
+	await (await chooser).setFiles({ name: 'Halcyon.feybon', mimeType: 'application/octet-stream', buffer: bytes });
+	await expect(page.getByRole('button', { name: 'Open Halcyon.feybon as a deck' })).toBeVisible({ timeout: 30_000 });
+	await expect.poll(() => storedRef(page, 'Halcyon.feybon').then((r) => r?.deckBytes ?? 0)).toBe(bytes.length);
 	// Close the Library, and on a phone the Menu it was opened from, before the Workspace sheet.
 	await closeLibrary(page);
 
@@ -267,10 +267,10 @@ async function backsUpAndRestoresADeck(page: Page, browser: import('@playwright/
 		await openBackup(fresh, via);
 		const said = await restoreAndReload(fresh, () => fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath), 90_000);
 		expect(said.some((t) => t.startsWith('Workspace restored')), `the restore said it restored; saw: ${said.join(' | ')}`).toBe(true);
-		await expect.poll(() => storedRef(fresh, 'Halcyon.lattice'), { timeout: 30_000 }).toMatchObject({ deckBytes: bytes.length });
+		await expect.poll(() => storedRef(fresh, 'Halcyon.feybon'), { timeout: 30_000 }).toMatchObject({ deckBytes: bytes.length });
 
 		await openLibrary(fresh);
-		const open = fresh.getByRole('button', { name: 'Open Halcyon.lattice as a deck' });
+		const open = fresh.getByRole('button', { name: 'Open Halcyon.feybon as a deck' });
 		await expect(open).toBeVisible({ timeout: 30_000 });
 		await open.click();
 		await expect.poll(() => activeSource(fresh), { timeout: 30_000 }).toBe(DECK);
@@ -296,12 +296,12 @@ test('the Library\'s Backup and restore dialog, at an iPhone\'s size and user ag
 });
 
 /**
- * DECKS IS ITS OWN SECTION (followups.d/3356-p1). A `.lattice` and a Markdown deck, imported through the one Import
+ * DECKS IS ITS OWN SECTION (followups.d/3356-p1). A `.feybon` and a Markdown deck, imported through the one Import
  * button, both list under Decks and open as decks; neither shows under Files. A Markdown file with no slides is notes:
  * it stays under Files and never under Decks (the owner's call on #3356). The Import button still takes any file.
  */
 async function decksSection(page: Page, testInfo: TestInfo) {
-	const bytes = await latticeBytes();
+	const bytes = await feybonBytes();
 	await gotoStudio(page);
 	await openLibrary(page);
 	const tabs = page.getByRole('tablist', { name: 'Library sections' });
@@ -319,7 +319,7 @@ async function decksSection(page: Page, testInfo: TestInfo) {
 	await tabs.getByRole('tab', { name: 'Decks', exact: true }).click();
 	await expect(page.getByText('No decks kept yet')).toBeVisible();
 
-	// A PowerPoint not made in Lattice is kept as reference text, not a deck: the import guesses Decks from the
+	// A PowerPoint not made in Feybon is kept as reference text, not a deck: the import guesses Decks from the
 	// extension, then lands on Files, where the file is, never on an empty Decks (checker finding on #3588).
 	await importFiles([{ name: 'talk.pptx', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', buffer: await foreignPptx() }]);
 	await expect(tabs.getByRole('tab', { name: 'Files', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
@@ -327,8 +327,8 @@ async function decksSection(page: Page, testInfo: TestInfo) {
 	await expect(page.getByRole('button', { name: 'Delete talk.pptx', exact: true })).toBeVisible();
 	await expect(page.getByText('No decks kept yet')).toHaveCount(0);
 
-	await importFiles([{ name: 'Halcyon.lattice', mimeType: 'application/octet-stream', buffer: bytes }]);
-	await expect(page.getByRole('button', { name: 'Open Halcyon.lattice as a deck' })).toBeVisible({ timeout: 30_000 });
+	await importFiles([{ name: 'Halcyon.feybon', mimeType: 'application/octet-stream', buffer: bytes }]);
+	await expect(page.getByRole('button', { name: 'Open Halcyon.feybon as a deck' })).toBeVisible({ timeout: 30_000 });
 	// A Markdown deck lands on Files until it is read, then on Decks once it is known to have slides.
 	await importFiles([{ name: 'Halcyon.md', mimeType: 'text/markdown', buffer: Buffer.from(DECK) }]);
 	await expect(page.getByRole('button', { name: 'Open Halcyon.md as a deck' })).toBeVisible({ timeout: 30_000 });
@@ -337,11 +337,11 @@ async function decksSection(page: Page, testInfo: TestInfo) {
 	await expect(tabs.getByRole('tab', { name: 'Files', exact: true })).toHaveAttribute('aria-selected', 'true');
 	await expect(page.getByText('notes.md')).toBeVisible({ timeout: 30_000 });
 	// Files holds the notes and no deck.
-	await expect(page.getByRole('button', { name: /^Open Halcyon\.(md|lattice) as a deck$/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /^Open Halcyon\.(md|feybon) as a deck$/ })).toHaveCount(0);
 
 	// Decks holds both decks and not the notes.
 	await tabs.getByRole('tab', { name: 'Decks', exact: true }).click();
-	await expect(page.getByRole('button', { name: 'Open Halcyon.lattice as a deck' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Open Halcyon.feybon as a deck' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Open Halcyon.md as a deck' })).toBeVisible();
 	await expect(page.getByText('notes.md')).toHaveCount(0);
 	await page.screenshot({ path: testInfo.outputPath('library-decks-section.png') });
@@ -351,10 +351,10 @@ async function decksSection(page: Page, testInfo: TestInfo) {
 	await expect.poll(() => activeSource(page), { timeout: 30_000 }).toBe(DECK);
 }
 
-test('Decks lists a .lattice and a Markdown deck, and Files keeps only the notes @smoke @gecko', async ({ page }, testInfo) => {
+test('Decks lists a .feybon and a Markdown deck, and Files keeps only the notes @smoke @gecko', async ({ page }, testInfo) => {
 	await decksSection(page, testInfo);
 });
 
-test('Decks lists a .lattice and a Markdown deck, at an iPhone\'s size and user agent @webkit-phone', async ({ page }, testInfo) => {
+test('Decks lists a .feybon and a Markdown deck, at an iPhone\'s size and user agent @webkit-phone', async ({ page }, testInfo) => {
 	await decksSection(page, testInfo);
 });

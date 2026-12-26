@@ -21,7 +21,7 @@
  * `H1 FY26 · 1,840 person-hours`, and none starts with a brace or is a bare marker.
  *
  * THE DECISION IT SPEAKS FOR is deliberate: the selector was NOT widened to accept
- * `.lat-pill`. Letting a pill be a kicker is a real capability (`{Q3 REVIEW, c2}` as
+ * `.fey-pill`. Letting a pill be a kicker is a real capability (`{Q3 REVIEW, c2}` as
  * a colored eyebrow) and the eyebrow's mono-caps, letterspaced styling would fight
  * the pill chrome — a visual design task with a review pass, not a selector edit.
  * See `engineering/decisions/2026-05-11-inline-code-directives.md`
@@ -111,7 +111,7 @@ test('the escape keeps an eyebrow an eyebrow', () => {
   // The remedy the failure message above offers has to actually work, or the test
   // is telling authors to do something that does not help. `escapedText` strips the
   // backslash and the element STAYS a `<code>` (verified in the rendered DOM:
-  // `<p><code data-lat-escaped="">{DRAFT}</code></p>` before an `<h1>`), so the
+  // `<p><code data-fey-escaped="">{DRAFT}</code></p>` before an `<h1>`), so the
   // selector still matches.
   assert.equal(dispatches('{DRAFT}'), true, 'precondition: the bare form would dispatch');
   assert.equal(dispatches('\\{DRAFT}'), false, 'the escaped form must not dispatch');

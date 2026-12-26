@@ -343,7 +343,7 @@ no ejection that a rebase would have prevented.
 Five catch-ups in the after window conflicted on `engineering/decisions/README.md`. Four
 came from heads created before #2480 merged (2026-09-29T08:56Z): that is the one-time
 conflict `2026-09-29-decision-index-rows-scatter.md` §4 predicted. The fifth is real. On
-2026-10-06 at 05:33Z, `claude/lattice-p2p-collaboration-uy2h2l` had inserted
+2026-10-06 at 05:33Z, `claude/feybon-p2p-collaboration-uy2h2l` had inserted
 `studio-live-collaboration` directly below `studio-lessons` in the Active group, and #2540
 on `main` moved `studio-lessons` to the Shipped group. A new row beside an edited row is
 the residual case that note's §5 names. So the raise path for #2480 ("zero real index-only

@@ -25,7 +25,7 @@ const { rng, gen, genForeign } = require('../../fixtures/html-ref-soups.js');
 const { charReads } = require('../../helpers/work-count');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const BASE = 'https://studio.test/lattice/studio/';
+const BASE = 'https://studio.test/feybon/studio/';
 const OPTS = { baseUrl: BASE, origins: ['https://studio.test'] };
 const show = (html) => JSON.stringify(html.length > 200 ? `${html.slice(0, 200)}…` : html);
 const encodeAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -161,7 +161,7 @@ describe('the export embeds pictures read by scanHtml and cssRefSpans (Segno R4)
     const decks = new Set();
     for (const f of files) {
       // As the Studio renders an export: `sample:` art resolves to the site's own staged copy.
-      const { html } = engine.render(fs.readFileSync(path.join(ROOT, f), 'utf8'), undefined, { samplesUrl: 'https://studio.test/lattice/samples/' });
+      const { html } = engine.render(fs.readFileSync(path.join(ROOT, f), 'utf8'), undefined, { samplesUrl: 'https://studio.test/feybon/samples/' });
       for (const anyWebOrigin of [false, true]) {
         const opts = { ...OPTS, anyWebOrigin, fetchDataUri: mixedFetch };
         const [a, b] = [await old(html, opts), await now(html, opts)];

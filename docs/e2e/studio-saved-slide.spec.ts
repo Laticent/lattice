@@ -35,7 +35,7 @@ test.describe('the saved slide @crosswidth @webkit-phone @webkit-tablet @gecko',
 		await page.goto('/studio/');
 		await page.locator(LIVE).waitFor({ state: 'visible', timeout: 45_000 });
 		// The Studio saves the slide once the preview has been still for a moment (SAVED_SLIDE_QUIET_MS), in idle slices.
-		await page.waitForFunction(() => !!localStorage.getItem('lattice-studio-saved-slide'), null, { timeout: 20_000 });
+		await page.waitForFunction(() => !!localStorage.getItem('feybon-studio-saved-slide'), null, { timeout: 20_000 });
 		await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Live deck preview"] iframe.live')?.parentElement as Element).opacity === '1');
 		const before = await page.evaluate(liveBox);
 		// What the author saw, inset 2px from the frame's edge (its shadow and rounding are the shell's own).
@@ -82,7 +82,7 @@ test.describe('the saved slide @crosswidth @webkit-phone @webkit-tablet @gecko',
 	test('paints nothing for a link that names a deck or slide', async ({ page }) => {
 		await page.goto('/studio/');
 		await page.locator(LIVE).waitFor({ state: 'visible', timeout: 45_000 });
-		await page.waitForFunction(() => !!localStorage.getItem('lattice-studio-saved-slide'), null, { timeout: 20_000 });
+		await page.waitForFunction(() => !!localStorage.getItem('feybon-studio-saved-slide'), null, { timeout: 20_000 });
 		const engine = await holdEngine(page);
 		await page.goto('/studio/?deck=welcome', { waitUntil: 'commit' });
 		await page.locator('#ssr-slidebox').waitFor({ state: 'attached' });

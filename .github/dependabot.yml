@@ -19,7 +19,7 @@ version: 2
 updates:
   - package-ecosystem: npm
     # Covers the root manifest AND every npm workspace it declares (`workspaces` in package.json:
-    # packages/lattice and the libraries under docs/src/lib/) — one resolution, one PR.
+    # packages/feybon and the libraries under docs/src/lib/) — one resolution, one PR.
     directory: /
     schedule:
       interval: monthly
@@ -84,7 +84,7 @@ updates:
       - dependency-name: "@jitl/quickjs-wasmfile-release-sync"
         update-types: ["version-update:semver-minor"]
       # Held on purpose (owner, 2026-12-13, command center: "stop offers by dagre-d3-es for now").
-      # A bump lands only in packages/lattice, while lib/core/dagre-layout.js and the bundles resolve
+      # A bump lands only in packages/feybon, while lib/core/dagre-layout.js and the bundles resolve
       # the root copy mermaid pins at 7.0.14, so two render paths would run two layout engines (HARD
       # RULE #1). Adopt a new version on every path at once, then delete this entry:
       # followups.d/3908-p2-dagre-d3-es-7-1.md.
@@ -101,7 +101,7 @@ updates:
         update-types: ["version-update:semver-minor"]
       - dependency-name: "@mediabunny/aac-encoder"
         update-types: ["version-update:semver-minor"]
-      # @tabler/icons 3.53+ redraws icons the Lattice Icons font is built from: a font rebuild, visible
+      # @tabler/icons 3.53+ redraws icons the Feybon Icons font is built from: a font rebuild, visible
       # on slides (npm run icons:font).
       - dependency-name: "@tabler/icons"
         update-types: ["version-update:semver-minor"]

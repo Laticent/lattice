@@ -27,7 +27,7 @@ export function unknownLensTokens(src: string, reg: LensRegistry): string[] {
 /** Deck-wide lens health for the review panel: an unavailable default, orphan tags, and the ladder
  *  invariant (`validateLadder`, below — the one `error` among otherwise warnings). Pure; never throws.
  *  A slide tagged one lens both ways (`brief -brief`) is not reported here: `memberOf` hides it, and
- *  Lattice's linter warns (`tag-contradiction`, lib/authoring/lint-core.js), so the rule has one home
+ *  Feybon's linter warns (`tag-contradiction`, lib/authoring/lint-core.js), so the rule has one home
  *  (HARD RULE #7). */
 export function validateRegistry(slides: string[], reg: LensRegistry): Diagnostic[] {
 	const out: Diagnostic[] = [];
@@ -107,7 +107,7 @@ export function rebaseLensTags(slides: string[], reg: LensRegistry, lensId: stri
 	const lens = reg.lenses.find((l) => l.id === lensId);
 	if (from === to || !lens) return [...slides]; // unknown lens id => nothing to rebase
 	// Membership under the OLD base is the read path's own answer (memberOf), so a slide that names the lens both ways
-	// stays out after the flip, as it was before it (LFM-1.0 §6.1): one rule, not a second copy that can drift.
+	// stays out after the flip, as it was before it (FFM-1.0 §6.1): one rule, not a second copy that can drift.
 	const old = { ...lens, base: from };
 	return (Array.isArray(slides) ? slides : []).map((slide) => applyTag(slide, lensId, memberOf(slide, old), to));
 }

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Restore tokens"
+header: "Feybon · Restore tokens"
 spectrum: solid left
 card-spectrum: solid top
 heading-rule: accent

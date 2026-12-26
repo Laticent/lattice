@@ -355,7 +355,7 @@ describe('a failed walk is retried, not stuck', () => {
       + 'retry them (or the author can read their source)');
     assert.match(RUNTIME_SRC, /for \(const preEl of fences\) resetFenceAfterFailure\(preEl\);/,
       'a failed RUN must hand its fences back too');
-    assert.match(RUNTIME_SRC, /preEl\.dataset\.latticeSettle = reclaimed\?\.has\(preEl\) \? 'unavailable' : 'pending';/,
+    assert.match(RUNTIME_SRC, /preEl\.dataset\.feybonSettle = reclaimed\?\.has\(preEl\) \? 'unavailable' : 'pending';/,
       'and the reset must send a reclaimed fence to its SOURCE, not to a hidden retry');
     assert.equal(/\.catch\(\(\) => \{\}\)\n\s*\.then\(pinMermaidTooltip\)/.test(RUNTIME_SRC), false,
       'a bare swallow on the run link strands every fence in that run');

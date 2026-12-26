@@ -25,8 +25,8 @@
  */
 
 /* ── Mermaid ── */
-/* .mermaid-svg = CLI path (lattice.js pre-renders into a wrapper).
-   Runtime path (lattice-runtime.js) does NOT wrap the original
+/* .mermaid-svg = CLI path (feybon.js pre-renders into a wrapper).
+   Runtime path (feybon-runtime.js) does NOT wrap the original
    `<pre is="marp-pre"><code class="language-mermaid">`. Marp's <pre> is
    a direct flex child of <section> with auto-scaling — wrapping it
    broke that. Instead the runtime marks state on the <pre> itself and
@@ -90,17 +90,17 @@ section.diagram > .cell-stage > .mermaid svg { width:100% !important; max-width:
  * `preserveAspectRatio` does the rest. Nothing here has to know which family it is looking
  * at.
  *
- * WHY THE RULE IS NOT HERE. The Studio's pane ships no `lattice.css` at all, so nothing
+ * WHY THE RULE IS NOT HERE. The Studio's pane ships no `feybon.css` at all, so nothing
  * written in this file reaches it — that alone forces a per-host line. Specificity settles
  * the other two: a rule here reaching the same element as `figure>svg[aria-roledescription]`
- * is (0,1,2), and it loses to `#lp-article .lp-figure svg` (1,1,1) and to `#lat-read figure
+ * is (0,1,2), and it loses to `#lp-article .lp-figure svg` (1,1,1) and to `#fey-read figure
  * svg` (1,0,2). That is what the reverted arm's `!important` was paying for. (Against the
  * Studio's own `.st-read-article figure svg`, (0,1,2), it would have TIED and source order
  * would have decided — moot, since it never arrives.)
  *
  * KEYED ON `aria-roledescription`, which every Mermaid family writes on the svg root and
  * none of our chart SVGs carry — a chart is token-driven and must keep filling its band.
- * `class` is not usable (null on sequence and pie) and neither is the svg id (`lattice-mmd-N`
+ * `class` is not usable (null on sequence and pie) and neither is the svg id (`feybon-mmd-N`
  * on every path, which also prefixes the svg's internal ids).
  *
  * THE FLOOR. The contract above scales down without limit, so a wide LR flowchart drew
@@ -112,7 +112,7 @@ section.diagram > .cell-stage > .mermaid svg { width:100% !important; max-width:
 
 /* ── A LABEL KEEPS THE TYPE MERMAID MEASURED IT AT ──
  * Mermaid sizes every node box around its label, measured at the diagram's own font
- * size (the `#lattice-mmd-N{font-size}` rule mermaid writes into the svg: 14px by default,
+ * size (the `#feybon-mmd-N{font-size}` rule mermaid writes into the svg: 14px by default,
  * or whatever a `%%{init}%%` fontSize sets), then wraps the label
  * text in a `<p>`. That `<p>` sits inside our slide, so the slide's prose rules reach
  * it: `section.content p { font-size: var(--fs-body); line-height: var(--lh-relaxed) }`
@@ -159,12 +159,12 @@ section.diagram > .cell-stage > .mermaid svg { width:100% !important; max-width:
  * engineering/decisions/2026-09-22-webkit-tspan-baseline.md §8. */
 :is(section, figure) svg[aria-roledescription] :is(g, a, text, tspan, textPath):not([dominant-baseline]) { dominant-baseline: inherit; }
 
-/* Visibility states keyed off `data-lattice-settle` on the <pre>.
+/* Visibility states keyed off `data-feybon-settle` on the <pre>.
  *
  * The source <pre> is hidden for every tagged state except "error".
  * Keeping it visible while pending/hydrating caused raw Mermaid source to
  * flash on every preview keystroke (the marp-vscode preview replaces
- * section DOM on each edit, briefly removing data-lattice-settle before our
+ * section DOM on each edit, briefly removing data-feybon-settle before our
  * runtime re-tags the fresh <pre>). The "error" state still shows the
  * source so the author can see what failed.
  *
@@ -186,19 +186,19 @@ section.diagram > .cell-stage > .mermaid svg { width:100% !important; max-width:
  * exported artifact and rendered by whatever opens that file years from now,
  * so the Selectors-3 spelling is worth the eight characters.
  *
- * Keyed on the plugin host's ONE settle state (`data-lattice-settle`, the attribute every
+ * Keyed on the plugin host's ONE settle state (`data-feybon-settle`, the attribute every
  * export capture waits on — lib/plugins/host-browser.mjs), which the runtime writes on the
- * fence's <pre> beside `data-lattice-hydrate="mermaid"`. The plugin name rides in `:where()`,
+ * fence's <pre> beside `data-feybon-hydrate="mermaid"`. The plugin name rides in `:where()`,
  * which adds no specificity, so every rule here weighs exactly what the old private
  * `data-mermaid-state` rule weighed — the collapse below is decided by that arithmetic. Only
  * the runtime tags a <pre>, so these cannot affect unrelated <pre> blocks. */
-:is(pre, marp-pre):where([data-lattice-hydrate="mermaid"])[data-lattice-settle]:not([data-lattice-settle="error"]):not([data-lattice-settle="unavailable"]) { display:none; }
-:is(pre, marp-pre):where([data-lattice-hydrate="mermaid"])[data-lattice-settle="error"]         + .mermaid        { display:none; }
-:is(pre, marp-pre):where([data-lattice-hydrate="mermaid"])[data-lattice-settle="unavailable"]   + .mermaid        { display:none; }
-:is(pre, marp-pre):where([data-lattice-hydrate="mermaid"])[data-lattice-settle="rendered"]      + .mermaid        { display:flex; }
+:is(pre, marp-pre):where([data-feybon-hydrate="mermaid"])[data-feybon-settle]:not([data-feybon-settle="error"]):not([data-feybon-settle="unavailable"]) { display:none; }
+:is(pre, marp-pre):where([data-feybon-hydrate="mermaid"])[data-feybon-settle="error"]         + .mermaid        { display:none; }
+:is(pre, marp-pre):where([data-feybon-hydrate="mermaid"])[data-feybon-settle="unavailable"]   + .mermaid        { display:none; }
+:is(pre, marp-pre):where([data-feybon-hydrate="mermaid"])[data-feybon-settle="rendered"]      + .mermaid        { display:flex; }
 /* …AND THE SAME COLLAPSE ON A FORM-WRAPPED DIAGRAM SLIDE, which the two rules above
  * could not reach. `section.diagram > .cell-stage > .mermaid { display:flex; flex:1 }`
- * (line 39) is (0,3,1); `[data-lattice-settle="error"] + .mermaid` is (0,2,1). So on every
+ * (line 39) is (0,3,1); `[data-feybon-settle="error"] + .mermaid` is (0,2,1). So on every
  * diagram slide since the masthead kernel began wrapping the body in `.cell-stage`, an
  * EMPTY `.mermaid` box kept `flex:1` and claimed half the stage — while the source <pre>,
  * also `flex:1`, got the other half. The comment above has promised "full room" for the
@@ -207,13 +207,13 @@ section.diagram > .cell-stage > .mermaid svg { width:100% !important; max-width:
  * Found by measuring the error state while adding `unavailable` beside it, not by reading
  * the specificity off the page — the arithmetic is exactly what a review gets wrong.
  * Driven in test/integration/mermaid/mermaid-unavailable.test.js. */
-section.diagram > :is(pre, marp-pre):where([data-lattice-hydrate="mermaid"]):is([data-lattice-settle="error"], [data-lattice-settle="unavailable"]) + .mermaid,
-section.diagram > .cell-stage > :is(pre, marp-pre):where([data-lattice-hydrate="mermaid"]):is([data-lattice-settle="error"], [data-lattice-settle="unavailable"]) + .mermaid { display:none; }
+section.diagram > :is(pre, marp-pre):where([data-feybon-hydrate="mermaid"]):is([data-feybon-settle="error"], [data-feybon-settle="unavailable"]) + .mermaid,
+section.diagram > .cell-stage > :is(pre, marp-pre):where([data-feybon-hydrate="mermaid"]):is([data-feybon-settle="error"], [data-feybon-settle="unavailable"]) + .mermaid { display:none; }
 
 /* …and BEFORE it is tagged, the fence paints nothing either — in a document that is
  * injecting a Mermaid renderer, and so has promised something will draw it.
  *
- * The three rules above key on `data-lattice-settle`, which exists only once the
+ * The three rules above key on `data-feybon-settle`, which exists only once the
  * runtime has run. Nothing covered the window before that, so a diagram slide painted
  * its raw Mermaid source and then swapped: measured on the Studio at 10 painted frames
  * per keystroke on an idle machine, 4 more on every navigation onto the slide, with
@@ -224,10 +224,10 @@ section.diagram > .cell-stage > :is(pre, marp-pre):where([data-lattice-hydrate="
  * its ink leaves the slot reserved and nothing on the slide moves when the SVG lands
  * (measured layout shift: 0). Hiding the box would collapse the slot and reflow twice.
  *
- * `[data-lattice-diagrams]` IS THE SAFETY ARGUMENT, and this rule shipped two wrong
+ * `[data-feybon-diagrams]` IS THE SAFETY ARGUMENT, and this rule shipped two wrong
  * versions before it. Hiding the source is only right when something is going to replace
  * it; in a document that draws no diagram nothing will, and the rule blanked the slide —
- * including in an EXPORT. `preprocessMermaid` (lattice.js) matches
+ * including in an EXPORT. `preprocessMermaid` (feybon.js) matches
  * ```` ```mermaid ```` and nothing else, so a `~~~mermaid` fence, or one carrying an
  * info-string, reaches the exported HTML unsubstituted with the runtime stripped.
  * That renders as raw source: ugly, and the author's only signal that the CLI never
@@ -246,7 +246,7 @@ section.diagram > .cell-stage > :is(pre, marp-pre):where([data-lattice-hydrate="
  * window this covers STARTS at the first paint of a full document write, which is before
  * any script of ours has run.
  *
- * THE FIRST ATTEMPT AT THIS GATE USED `data-lattice-runtime`, AND THAT WAS A DEFECT —
+ * THE FIRST ATTEMPT AT THIS GATE USED `data-feybon-runtime`, AND THAT WAS A DEFECT —
  * a name `lib/runtime/index.js` has always written on `document.documentElement` at boot.
  * So the rule turned itself ON in every document the runtime booted in, which is exactly
  * the set it was meant to spare, and on a host with the runtime but NO Mermaid (the
@@ -267,9 +267,9 @@ section.diagram > .cell-stage > :is(pre, marp-pre):where([data-lattice-hydrate="
  * `language-mermaid` and the `language-mermaid-source` the runtime renames it to.
  * See engineering/decisions/2026-09-05-diagram-fence-flash.md §4A.
  *
- * Never a fence the engine marked `data-lattice-off` (a deck that did not load this plugin):
+ * Never a fence the engine marked `data-feybon-off` (a deck that did not load this plugin):
  * no pass will ever tag it, so withholding its ink would hide the author's code for good. */
-[data-lattice-diagrams] :is(pre, marp-pre):not([data-lattice-settle]):not([data-lattice-off]) > code[class*="language-mermaid"] { visibility:hidden; }
+[data-feybon-diagrams] :is(pre, marp-pre):not([data-feybon-settle]):not([data-feybon-off]) > code[class*="language-mermaid"] { visibility:hidden; }
 
 /* Base (theme-agnostic) styling for the source <pre> in pending/error states.
  * Structural only: layout, sizing, font, whitespace. No background, no
@@ -277,10 +277,10 @@ section.diagram > .cell-stage > :is(pre, marp-pre):where([data-lattice-hydrate="
  * (see `section.diagram > pre` in palettes/indaco.css etc.). The selector
  * pair covers two paths: (1) any pre inside section.diagram (slide host,
  * styling applies even before the runtime tags it), and (2) any pre
- * tagged by the runtime in a non-slide host. `:not([data-lattice-settle=
+ * tagged by the runtime in a non-slide host. `:not([data-feybon-settle=
  * "rendered"])` steps aside once the SVG sibling takes over. */
-section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]),
-:is(pre, marp-pre):where([data-lattice-hydrate="mermaid"])[data-lattice-settle]:not([data-lattice-settle="rendered"]) {
+section.diagram :is(pre, marp-pre):not([data-feybon-settle="rendered"]),
+:is(pre, marp-pre):where([data-feybon-hydrate="mermaid"])[data-feybon-settle]:not([data-feybon-settle="rendered"]) {
   margin:0 !important;
   /* ZERO, not `var(--sp-sm) var(--sp-md)` (#1598). This box paints nothing — the
    * two lines below take the background and the border away deliberately — so
@@ -294,7 +294,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]),
    * now shares one left edge with the dek, the title and the Key Insight.
    *
    * BOTH ARMS of this selector are zeroed, including the unscoped
-   * `[data-lattice-settle]` one that reaches a non-slide host (a plain markdown
+   * `[data-feybon-settle]` one that reaches a non-slide host (a plain markdown
    * preview, the Studio's preview frame). That is deliberate and rests on the same
    * ground, not on the slide context: the two lines below strip the background and
    * the border on both arms, so the box paints nothing on any host and owes no
@@ -312,8 +312,8 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]),
   width:1152px; height:480px;
   max-width:100%;
 }
-section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
-:is(pre, marp-pre):where([data-lattice-hydrate="mermaid"])[data-lattice-settle]:not([data-lattice-settle="rendered"]) > code {
+section.diagram :is(pre, marp-pre):not([data-feybon-settle="rendered"]) > code,
+:is(pre, marp-pre):where([data-feybon-hydrate="mermaid"])[data-feybon-settle]:not([data-feybon-settle="rendered"]) > code {
   font-family:var(--font-mono);
   font-size:var(--fs-meta);
   line-height:var(--lh-base);
@@ -338,7 +338,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * automatically picks up these overrides by defining the same token
  * contract.
  *
- * Loaded by every render path as part of lattice.css. The inline SVG
+ * Loaded by every render path as part of feybon.css. The inline SVG
  * inherits these rules from the page cascade — no Mermaid `themeCSS`
  * init parameter is used. See engineering/decisions/2026-05-12-diagram-tokens.md
  * for the architectural rationale.
@@ -498,7 +498,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 /* ──────────────────────────────────────────────────────────────────────
  * CONTAINMENT BOX — the subgraph cluster's corner
  * ──────────────────────────────────────────────────────────────────────
- * A subgraph box is a containment SURFACE — the same role a Lattice card
+ * A subgraph box is a containment SURFACE — the same role a Feybon card
  * plays — and it was the one such surface in the system with square
  * corners. `border-radius` does nothing to an SVG <rect>; rounding is
  * `rx`/`ry`, and Chromium accepts those as CSS geometry properties, which
@@ -1143,26 +1143,26 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * `font-size="14"` on their group whatever the theme says).
  *
  * The shared sankey pass (shared/baked-figure.js `finishSankeySvg`, both render paths) writes each band's
- * `lattice-cat-N` class, moves the labels after the bands and strips Mermaid's inline
+ * `feybon-cat-N` class, moves the labels after the bands and strips Mermaid's inline
  * `mix-blend-mode: multiply`. Multiply darkened toward the canvas, so on a dark deck every band sank to
  * near-black; it existed only to keep labels legible under the bands, which now paint above them.
- * Mermaid's own `#id .link { mix-blend-mode: multiply }` carries an id, so the `:is(svg, #lattice-no-id)`
+ * Mermaid's own `#id .link { mix-blend-mode: multiply }` carries an id, so the `:is(svg, #feybon-no-id)`
  * lend outranks it. A band the pass leaves unclassed (its source is past the tenth bar) takes the
  * low-specificity fallback (it scores 0,0,2, under every category rule), `--cat-1-pale`, so no
  * Mermaid Tableau hex reaches a slide.
  *
  * NOT the texture channel: a pattern sampled through a thin, variable-width stroke reads as speckle. */
-:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="sankey"] g.links > g.link { mix-blend-mode: normal; stroke-opacity: 0.75; }
+:is(section, figure) :is(svg, #feybon-no-id)[aria-roledescription="sankey"] g.links > g.link { mix-blend-mode: normal; stroke-opacity: 0.75; }
 :is(section, figure) svg[aria-roledescription="sankey"] g.node-labels { font-size: inherit; }
 :is(section, figure) :where(g.links > g.link) > path { stroke: var(--cat-1-pale); }
-:is(section, figure) g.link.lattice-cat-1 > path { stroke: var(--cat-1-pale); }
-:is(section, figure) g.link.lattice-cat-2 > path { stroke: var(--cat-2-pale); }
-:is(section, figure) g.link.lattice-cat-3 > path { stroke: var(--cat-3-pale); }
-:is(section, figure) g.link.lattice-cat-4 > path { stroke: var(--cat-4-pale); }
-:is(section, figure) g.link.lattice-cat-5 > path { stroke: var(--cat-5-pale); }
-:is(section, figure) g.link.lattice-cat-6 > path { stroke: var(--cat-6-pale); }
-:is(section, figure) g.link.lattice-cat-7 > path { stroke: var(--cat-7-pale); }
-:is(section, figure) g.link.lattice-cat-8 > path { stroke: var(--cat-8-pale); }
+:is(section, figure) g.link.feybon-cat-1 > path { stroke: var(--cat-1-pale); }
+:is(section, figure) g.link.feybon-cat-2 > path { stroke: var(--cat-2-pale); }
+:is(section, figure) g.link.feybon-cat-3 > path { stroke: var(--cat-3-pale); }
+:is(section, figure) g.link.feybon-cat-4 > path { stroke: var(--cat-4-pale); }
+:is(section, figure) g.link.feybon-cat-5 > path { stroke: var(--cat-5-pale); }
+:is(section, figure) g.link.feybon-cat-6 > path { stroke: var(--cat-6-pale); }
+:is(section, figure) g.link.feybon-cat-7 > path { stroke: var(--cat-7-pale); }
+:is(section, figure) g.link.feybon-cat-8 > path { stroke: var(--cat-8-pale); }
 
 /* ── PACKET ──
  * Packet hardcodes #EFEFEF rect fills and #000000 text. Pull onto the
@@ -1178,24 +1178,24 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
 /* Packet's type, at the diagram label size. Mermaid sizes it from its own `#id .packetLabel { font-size: 12px }` and
  * `.packetByte { 10px }`, not from the diagram font, so a packet's field names printed at 13.5 px and its bit numbers at
  * 11 px beside 18 px labels elsewhere (audit, 2026-12-07). `1em` is the diagram font Mermaid sets on the root; the bit
- * numbers stay a step smaller. `:is(svg, #lattice-no-id)` lends the id specificity Mermaid's rule has, without
+ * numbers stay a step smaller. `:is(svg, #feybon-no-id)` lends the id specificity Mermaid's rule has, without
  * `!important` (the gantt rule below uses the same lend). */
-:is(section, figure) :is(svg, #lattice-no-id) text.packetLabel { font-size: 1em; }
-:is(section, figure) :is(svg, #lattice-no-id) text.packetByte { font-size: 0.75em; }
+:is(section, figure) :is(svg, #feybon-no-id) text.packetLabel { font-size: 1em; }
+:is(section, figure) :is(svg, #feybon-no-id) text.packetByte { font-size: 0.75em; }
 /* A gantt's date ticks: d3's axis writes `font-size="10"` on the axis group (`g.grid`) and Mermaid writes it again on
  * each tick's text, which printed the dates at about half the task labels. Attributes lose to any rule, so both
  * inherit the diagram's own size. */
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] :is(g.grid, g.grid text) { font-size: inherit; }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] :is(g.grid, g.grid text) { font-size: inherit; }
 /* A class diagram's cardinality labels ("1", "*"): Mermaid's `#id .edgeTerminals { font-size: 11px }` ignores the
  * diagram font, so once a diagram stopped growing past its label size (label-first) they printed at 11 px under a
  * portrait deck's 13.5 px floor. They take the packet bit numbers' step under the labels. */
-:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="classDiagram"] .edgeTerminals { font-size: 0.75em; }
+:is(section, figure) :is(svg, #feybon-no-id)[aria-roledescription="classDiagram"] .edgeTerminals { font-size: 0.75em; }
 /* Their boxes are measured at 11 px, so the larger glyph spills its box rather than being cut by it. */
-:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="classDiagram"] .edgeTerminals foreignObject { overflow: visible; }
+:is(section, figure) :is(svg, #feybon-no-id)[aria-roledescription="classDiagram"] .edgeTerminals foreignObject { overflow: visible; }
 /* A gitGraph commit id sits in its backing box: Mermaid puts the text's BASELINE on the box's vertical center (box
  * y 11.5, height 23; text y 23), so the id rode in the box's upper half and, tilted 45°, read as beside its box
  * (seen on main too). Centered on that line, the text sits in the box at any label size. */
-:is(section, figure) :is(svg, #lattice-no-id)[aria-roledescription="gitGraph"] text.commit-label { dominant-baseline: central; }
+:is(section, figure) :is(svg, #feybon-no-id)[aria-roledescription="gitGraph"] text.commit-label { dominant-baseline: central; }
 
 /* ── ARCHITECTURE ──
  * The architecture-beta renderer draws each service as an outer rect
@@ -1440,11 +1440,11 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * state-composite rect), so the deeper rungs are re-pointed here to `--mermaid-subcontainer-edge`:
  *   - a NESTED flowchart or class cluster. Mermaid draws nested subgraphs as FLAT siblings in one `g.clusters`,
  *     so depth is not in the DOM; shared/nested-clusters.js marks a cluster whose box lies inside another's
- *     `data-lattice-nested`, on both render paths.
+ *     `data-feybon-nested`, on both render paths.
  *   - a state composite's BODY (`rect.inner`, drawn over its title band), and every rect of a composite nested
  *     in another (Mermaid nests those in the DOM: the child's `g.root` sits in the parent's `g.nodes`).
  * Gated by containment-contrast.test.js, which reads these rules to learn what each depth paints. */
-:is(section, figure) g.cluster[data-lattice-nested] > rect,
+:is(section, figure) g.cluster[data-feybon-nested] > rect,
 :is(section, figure) .statediagram-cluster rect.inner,
 :is(section, figure) g.clusters:has(> .statediagram-cluster) ~ g.nodes .statediagram-cluster rect {
   stroke: var(--mermaid-subcontainer-edge) !important;
@@ -1475,7 +1475,7 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * Solid status fills (`--warn-mark`, `--mute-mark`, `--fail-mark`) turned a plan into a traffic light
  * and hid which section a bar belonged to.
  *
- * Mermaid's own `#id .active0 { fill; stroke }` rules carry an id, so the `:is(svg, #lattice-no-id)`
+ * Mermaid's own `#id .active0 { fill; stroke }` rules carry an id, so the `:is(svg, #feybon-no-id)`
  * lend outranks them with no `!important`. Its bar-text rules (`#id .activeText0 { fill: … !important }`)
  * do carry `!important`, so the text rules must too: the only way past an author `!important` is
  * another one with higher specificity. A label set OUTSIDE its bar sits on the canvas and keeps the
@@ -1487,32 +1487,32 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
  * section colors next, and the status outlines the highest (a doubled `.task` lifts them), so a status
  * width or dash always wins over the base. STATUS BY STEM: `[class*="done"]` and friends match every status at a fraction
  * of the bytes, whatever follows them. The
- * scope leads with the figure wrapper every baked or drawn diagram sits in, `[data-lattice-figure] >`,
+ * scope leads with the figure wrapper every baked or drawn diagram sits in, `[data-feybon-figure] >`,
  * not `:is(section, figure)`: the minifier expands a LEADING `:is()` into one full selector per arm,
  * which doubles every rule here and, on the id lend itself, splits off an `svg` arm with no id weight
  * that Mermaid's `#id` rules beat. A `:where(section, figure)` lead is read by the packer as a slide
  * inside a slide (test/unit/engine/css-scope.test.js). */
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:not(.vert) { stroke-width: 1.5; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.vert { stroke: var(--mermaid-stroke); }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task0, .done0, .active0, .crit0, .doneCrit0, .activeCrit0):not(.vert) { fill: var(--cat-1-texture, var(--cat-1-pale)); stroke: var(--cat-1-edge); }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task1, .done1, .active1, .crit1, .doneCrit1, .activeCrit1):not(.vert) { fill: var(--cat-2-texture, var(--cat-2-pale)); stroke: var(--cat-2-edge); }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task2, .done2, .active2, .crit2, .doneCrit2, .activeCrit2):not(.vert) { fill: var(--cat-3-texture, var(--cat-3-pale)); stroke: var(--cat-3-edge); }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task:is(.task3, .done3, .active3, .crit3, .doneCrit3, .activeCrit3):not(.vert) { fill: var(--cat-4-texture, var(--cat-4-pale)); stroke: var(--cat-4-edge); }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.task[class*="done"]:not(.vert) { stroke-dasharray: 5 4; fill-opacity: 0.55; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.task[class*="active"]:not(.vert) { stroke-width: 2.5; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] rect.task.task:is([class*="crit"], [class*="Crit"]):not(.vert) { stroke-width: 4; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] text:is([class*="activeText"], [class*="doneText"], [class*="ritText"]) { fill: var(--on-cat-pale) !important; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] text[class*="ritText"] { font-weight: 700; }
-[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"] text:is([class*="activeText"], [class*="doneText"], [class*="ritText"]):is(.taskTextOutsideLeft, .taskTextOutsideRight) { fill: var(--text-heading) !important; }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] rect.task:not(.vert) { stroke-width: 1.5; }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] rect.task.vert { stroke: var(--mermaid-stroke); }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] rect.task:is(.task0, .done0, .active0, .crit0, .doneCrit0, .activeCrit0):not(.vert) { fill: var(--cat-1-texture, var(--cat-1-pale)); stroke: var(--cat-1-edge); }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] rect.task:is(.task1, .done1, .active1, .crit1, .doneCrit1, .activeCrit1):not(.vert) { fill: var(--cat-2-texture, var(--cat-2-pale)); stroke: var(--cat-2-edge); }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] rect.task:is(.task2, .done2, .active2, .crit2, .doneCrit2, .activeCrit2):not(.vert) { fill: var(--cat-3-texture, var(--cat-3-pale)); stroke: var(--cat-3-edge); }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] rect.task:is(.task3, .done3, .active3, .crit3, .doneCrit3, .activeCrit3):not(.vert) { fill: var(--cat-4-texture, var(--cat-4-pale)); stroke: var(--cat-4-edge); }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] rect.task.task[class*="done"]:not(.vert) { stroke-dasharray: 5 4; fill-opacity: 0.55; }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] rect.task.task[class*="active"]:not(.vert) { stroke-width: 2.5; }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] rect.task.task:is([class*="crit"], [class*="Crit"]):not(.vert) { stroke-width: 4; }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] text:is([class*="activeText"], [class*="doneText"], [class*="ritText"]) { fill: var(--on-cat-pale) !important; }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] text[class*="ritText"] { font-weight: 700; }
+[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"] text:is([class*="activeText"], [class*="doneText"], [class*="ritText"]):is(.taskTextOutsideLeft, .taskTextOutsideRight) { fill: var(--text-heading) !important; }
 
 /* ── Moved from lib/integrations/highlight-js/highlight-js.css (2026-10-15), which styled the
  * diagram source block and the figure's frame and error states alongside highlight.js's token
  * colors. Those token colors are the code plugin's now (lib/plugins/code/code.styles.css); what is
  * Mermaid's lives here with the rest of Mermaid's CSS. */
 /* Diagram source <pre> — override Marp's bundled section pre/code defaults */
-section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]),
-section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code,
-section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code [class*="hljs-"] {
+section.diagram :is(pre, marp-pre):not([data-feybon-settle="rendered"]),
+section.diagram :is(pre, marp-pre):not([data-feybon-settle="rendered"]) > code,
+section.diagram :is(pre, marp-pre):not([data-feybon-settle="rendered"]) > code [class*="hljs-"] {
   background: none !important; color: var(--text-muted) !important;
 }
 
@@ -1523,8 +1523,8 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code 
  * on what is really our diagram source — visually noisy and semantically
  * misleading (mermaid is not a programming language). Force every hljs span
  * to inherit the flat code color so the block reads as a plain code block. */
-section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code [class*="hljs-"],
-:is(pre, marp-pre):where([data-lattice-hydrate="mermaid"])[data-lattice-settle]:not([data-lattice-settle="rendered"]) > code [class*="hljs-"] {
+section.diagram :is(pre, marp-pre):not([data-feybon-settle="rendered"]) > code [class*="hljs-"],
+:is(pre, marp-pre):where([data-feybon-hydrate="mermaid"])[data-feybon-settle]:not([data-feybon-settle="rendered"]) > code [class*="hljs-"] {
   color:inherit;
   font-style:inherit;
   font-weight:inherit;
@@ -1538,20 +1538,20 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code 
  * a deterministic box even when no flex parent provides one.
  *
  * :where() reduces specificity to 0 so the slide-context rule
- * (`section.diagram [data-lattice-figure]`, specificity 0,2,1) always wins. Both
+ * (`section.diagram [data-feybon-figure]`, specificity 0,2,1) always wins. Both
  * rules would otherwise be (0,2,1) and source order would let this
  * non-slide rule override the slide-context width. At HD the two values
  * coincided (1152px, which is what the slide rule's retired inset calc also
  * produced), hiding the bug; at 4K the container would be stuck at 1152px
  * instead of 3456px. The slide rule is `width: 100%` since #1598 — the same
  * specificity story, and the coincidence at HD is unchanged. */
-:where(:is(pre, marp-pre):where([data-lattice-hydrate])[data-lattice-settle="rendered"] + [data-lattice-figure]) {
+:where(:is(pre, marp-pre):where([data-feybon-hydrate])[data-feybon-settle="rendered"] + [data-feybon-figure]) {
   align-items:center; justify-content:center;
   width:1152px; height:480px;
   max-width:100%;
   box-sizing:border-box;
 }
-:is(pre, marp-pre):where([data-lattice-hydrate])[data-lattice-settle="rendered"] + [data-lattice-figure] > svg {
+:is(pre, marp-pre):where([data-feybon-hydrate])[data-feybon-settle="rendered"] + [data-feybon-figure] > svg {
   max-width:100%; max-height:100%; display:block;
 }
 
@@ -1562,11 +1562,11 @@ section.diagram :is(pre, marp-pre):not([data-lattice-settle="rendered"]) > code 
  * Studio drew a quoted diagram filling the stage, pushed the paragraphs after it out and stamped the
  * slide `overflow`, where the CLI's file fits (followups.d/2739-p11). The live preview and the
  * Studio's player bake both run this, so the Webpage export matches the CLI's `--player` again. */
-section :is(blockquote, li) > :is(pre, marp-pre)[data-lattice-hydrate][data-lattice-settle="rendered"] + [data-lattice-figure] {
+section :is(blockquote, li) > :is(pre, marp-pre)[data-feybon-hydrate][data-feybon-settle="rendered"] + [data-feybon-figure] {
   display:flex; align-items:safe center; justify-content:safe center;
   width:100%; height:auto; max-width:100%; overflow:hidden;
 }
-section :is(blockquote, li) > :is(pre, marp-pre)[data-lattice-hydrate][data-lattice-settle="rendered"] + [data-lattice-figure] > svg {
+section :is(blockquote, li) > :is(pre, marp-pre)[data-feybon-hydrate][data-feybon-settle="rendered"] + [data-feybon-figure] > svg {
   width:100% !important; max-width:100% !important; height:auto !important; max-height:none !important;
 }
 
@@ -1586,7 +1586,7 @@ section :is(blockquote, li) > :is(pre, marp-pre)[data-lattice-hydrate][data-latt
  * separation instead. Measured before and after that collapse: the <pre> goes 92px → 216px
  * and the gap to `.mermaid-error` 140px → 16px. Kept for the hosts that do not wrap a
  * diagram slide in `.cell-stage`, where the container still lays out. */
-[data-lattice-figure]:has(+ .mermaid-error) {
+[data-feybon-figure]:has(+ .mermaid-error) {
   padding-bottom:var(--sp-sm);
 }
 .mermaid-error {
@@ -1603,7 +1603,7 @@ section :is(blockquote, li) > :is(pre, marp-pre)[data-lattice-hydrate][data-latt
   box-sizing:border-box;
 }
 /* `> .cell-stage >` arm: diagram is `conformance:"strict"`, so its body — the
- * source `<pre>`, the drawn figure (`[data-lattice-figure]`), and the `.mermaid-error`
+ * source `<pre>`, the drawn figure (`[data-feybon-figure]`), and the `.mermaid-error`
  * block attached after it — hoists into `.cell-stage` on the wrapped (Form) path.
  * The bare `section.diagram >` arm keeps an unwrapped slide working. */
 /* Full width of the box that already carries the frame inset (#1598) — the error

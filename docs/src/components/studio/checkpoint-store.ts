@@ -44,7 +44,7 @@
  *  from a restored backup (`importStudioState`), so the row then counts from `source`. */
 export type Checkpoint = { id: string; ts: number; label: string; source: string; slides?: number; pinned?: true };
 
-export const SNAP_PREFIX = 'lattice-studio-snap-'; // + deckId → Checkpoint[] (legacy localStorage key; exported for the storage-overlay drift test)
+export const SNAP_PREFIX = 'feybon-studio-snap-'; // + deckId → Checkpoint[] (legacy localStorage key; exported for the storage-overlay drift test)
 export const SNAP_CAP = 25; // keep the most recent N per deck
 /** The newest SNAP_CAP versions, plus every PINNED one: the "Before the Drive edit" version a review of an outside
  *  edit saves (outside-review.ts, §6.4 of the local-first storage design: "it never falls out of the 25-version cap"). */
@@ -53,7 +53,7 @@ export function capped(newest: Checkpoint[]): Checkpoint[] {
 	return newest.filter((c) => c.pinned || kept++ < SNAP_CAP);
 }
 
-const DB_NAME = 'lattice-studio-versions';
+const DB_NAME = 'feybon-studio-versions';
 const DB_VERSION = 1;
 const STORE = 'checkpoints'; // records: Checkpoint & { deckId }, keyPath [deckId, id]
 

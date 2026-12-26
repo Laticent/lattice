@@ -13,7 +13,7 @@ export async function probe({ page, frame, sleep }) {
 		for (const t of document.querySelectorAll('.mermaidTooltip')) t.textContent = '';
 	});
 	let tooltip = null;
-	const node = await frame.$('[data-lattice-figure] > svg g.node[title]');
+	const node = await frame.$('[data-feybon-figure] > svg g.node[title]');
 	if (node) {
 		await node.scrollIntoView();
 		await sleep(300);
@@ -29,7 +29,7 @@ export async function probe({ page, frame, sleep }) {
 	});
 	const links = {};
 	for (const key of Object.keys(OWN)) {
-		const el = await frame.$(`[data-lattice-figure] > svg [id$="-${key}"]`);
+		const el = await frame.$(`[data-feybon-figure] > svg [id$="-${key}"]`);
 		if (!el) {
 			links[key] = 'missing';
 			continue;

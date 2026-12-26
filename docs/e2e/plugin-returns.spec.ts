@@ -58,7 +58,7 @@ const DECK = (body: string) => `---\nplugins: [${PLUGIN}]\n---\n\n## Plan\n\n\`\
 // one; the `@webkit-tablet` twin runs on WebKit (the desktop project skips a title naming @webkit).
 for (const tag of [' @gecko', ' @webkit-tablet']) {
 test(`a plugin's returned values: consent names them, clean ones land on the slide, a bad one disables it @smoke${tag}`, async ({ page }) => {
-	const evidence = process.env.LATTICE_EVIDENCE_DIR;
+	const evidence = process.env.FEYBON_EVIDENCE_DIR;
 	const shot = async (name: string) => {
 		if (evidence) await page.screenshot({ path: `${evidence}/plugin-returns-${name}-${test.info().project.name}.png` });
 	};
@@ -123,7 +123,7 @@ test(`a plugin's returned values: consent names them, clean ones land on the sli
 
 	// 2. CLEAN: approved, the drawing lands and the values sit on the slide's <section>, escaped.
 	await notice.getByRole('button', { name: `Approve the code of ${PLUGIN}` }).click();
-	await expect(preview.locator(`[data-lattice-plugin="${PLUGIN}"] svg.lp-${PLUGIN}-chart`)).toHaveCount(1, { timeout: 30_000 });
+	await expect(preview.locator(`[data-feybon-plugin="${PLUGIN}"] svg.lp-${PLUGIN}-chart`)).toHaveCount(1, { timeout: 30_000 });
 	const slide = preview.locator(`section[data-returned-${PLUGIN}--status]`).first();
 	await expect(slide).toHaveAttribute(`data-returned-${PLUGIN}--status`, 'late');
 	await expect(slide).toHaveAttribute(`data-returned-${PLUGIN}--note`, 'Q3 "plan" & co');
@@ -136,7 +136,7 @@ test(`a plugin's returned values: consent names them, clean ones land on the sli
 	// The strip is one line cut to the width; its title carries the whole reason.
 	await expect(notice.locator('[title]')).toHaveAttribute('title', /because its status is not one of the words it declared; nothing it drew or returned is on the page$/);
 	await expect(preview.locator(`[data-package-error="${PLUGIN}"]`)).toContainText('the plugin was disabled for this render');
-	await expect(preview.locator(`[data-lattice-plugin="${PLUGIN}"]`)).toHaveCount(0);
+	await expect(preview.locator(`[data-feybon-plugin="${PLUGIN}"]`)).toHaveCount(0);
 	await expect(preview.locator(`section[data-returned-${PLUGIN}--status]`)).toHaveCount(0);
 	await shot('violation');
 

@@ -14,7 +14,7 @@ source: https://github.com/Laticent/lattice/pull/3928
 ```text
   P3 · [no ticket] make the fix bridge read front matter after a BOM, as lint does
        why now   — on `main`, a deck that starts with U+FEFF and front matter gets no line fix from
-                   Fix all or `lattice lint --fix` (`pagination-comment-retired` measured, and the new
+                   Fix all or `feybon lint --fix` (`pagination-comment-retired` measured, and the new
                    `note-key-retired` fixes), and the run reports nothing skipped. `applyFix` alone
                    works; the driver's run does not. Suspect: bridge.js `FRONT_MATTER` has no `﻿?`
                    while lint-core's readers do, so the bridge's slide count and the lint's disagree

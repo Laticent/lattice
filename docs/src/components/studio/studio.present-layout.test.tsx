@@ -72,18 +72,18 @@ describe('Present — slide box', () => {
 		// carrying the invariant is what is asserted. The cue obeys the notices switch
 		// (lib/notify.ts `noticesRecorded`), so this case draws notices, as a toast test does.
 		localStorage.clear();
-		const g = globalThis as { __latticeNotices?: unknown[] };
-		const log = g.__latticeNotices;
-		delete g.__latticeNotices;
+		const g = globalThis as { __feybonNotices?: unknown[] };
+		const log = g.__feybonNotices;
+		delete g.__feybonNotices;
 		const { unmount } = render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} />);
 		expect(rowOf(screen.getByRole('dialog', { name: 'Present' }))?.className).toMatch(/\bpb-14\b/);
 		unmount();
-		g.__latticeNotices = log;
+		g.__feybonNotices = log;
 
 		// Cue already dismissed and no rehearsal → nothing occupies the band, so the slide
 		// gets it back. Reserving it unconditionally cost ~56px of height for a cue shown
 		// once ever (#1301 review).
-		localStorage.setItem('lattice-present-hint', '1');
+		localStorage.setItem('feybon-present-hint', '1');
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} />);
 		const row = rowOf(screen.getByRole('dialog', { name: 'Present' }));
 		expect(row?.className).not.toMatch(/\bpb-14\b/);
@@ -91,7 +91,7 @@ describe('Present — slide box', () => {
 	});
 
 	it('frames the slide with the READ stop\'s padding, so both surfaces match', () => {
-		localStorage.setItem('lattice-present-hint', '1');
+		localStorage.setItem('feybon-present-hint', '1');
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} />);
 		const row = rowOf(screen.getByRole('dialog', { name: 'Present' }));
 		// Read's preview holder is `p-4 sm:p-5`; Present matches it vertically.

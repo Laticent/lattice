@@ -57,14 +57,14 @@ const flat = useFocus(hub, (f) => f.flat);
 
 A document is text cut into **units**, and each unit into one or more **parts**. Units carry
 ids that survive edits: an edit inside a unit keeps its id, and an outliner may carry ids by text
-through a structural edit too (Lattice's does, so a slide moved, added before or deleted around
+through a structural edit too (Feybon's does, so a slide moved, added before or deleted around
 keeps its own, and of two identical slides the one you type in keeps its own). Parts are addressed by their position inside a unit. A **flat**
 number counts parts across the whole document, which is what a reader counts.
 
 | Domain | Unit | Part |
 |---|---|---|
 | A Markdown document | `#` section | `##` heading |
-| A slide deck (Lattice) | authored slide | rendered slide (heading split) |
+| A slide deck (Feybon) | authored slide | rendered slide (heading split) |
 | A transcript | timed cue | — |
 | A code file | top-level function or class | method |
 | A notebook | cell | output |
@@ -84,7 +84,7 @@ It must return `prev` itself when the text is unchanged. Fuoco ships one for pla
 
 A host with its own parser writes its own outliner. The exported helpers do the bookkeeping:
 `carryIds` keeps ids through an edit, `diffSpan` finds the edit when the editor does not say,
-`nextUnitId`, `nextRevision` and `partBaseOf` finish the outline. Lattice's slide outliner
+`nextUnitId`, `nextRevision` and `partBaseOf` finish the outline. Feybon's slide outliner
 is one of these, over a document model of its own (Lente): the ids are the model's, which the hub
 holds as opaque keys, and when an edit removes a unit the outline's `land` names the unit a reader
 on it goes to. Without `land`, the hub lands on the unit now at the removed one's position.
@@ -158,7 +158,7 @@ names it, so the host can say so with `reportUnit` and every other panel follows
 | `readSection(layout, scroll, current?)` | Both at once. |
 
 Report only the READER's scroll, never one the host made to follow the focus: a reveal read back as a request fights the
-reader. Lattice's rule for that (`lib/reader-intent.ts`, `lib/reading-follow.ts`) is a wheel, touch, scrollbar press or
+reader. Feybon's rule for that (`lib/reader-intent.ts`, `lib/reading-follow.ts`) is a wheel, touch, scrollbar press or
 paging key on the panel within 1.2 s, ended at once by another panel's navigation.
 
 ## The guarantees
@@ -181,7 +181,7 @@ moves, rail picks, steps, deletions and late reports, and checks after every act
 three agree. Each property has a **failing arm**, the same property run against a deliberately
 broken hub, which must go red. Raise the run count with `FUOCO_RUNS=5000`.
 `text-outline.test.ts` covers the splitters, id carrying and the change span.
-`deck-outline.test.ts` holds Lattice's incremental outliner to a full build on every committed
+`deck-outline.test.ts` holds Feybon's incremental outliner to a full build on every committed
 deck.
 
 ## Boundaries
@@ -193,4 +193,4 @@ package; `npm run check:fuoco` (in `docs/`) typechecks the core on its own.
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

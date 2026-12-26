@@ -1,18 +1,18 @@
-// A re-openable PDF / PowerPoint: the deck's `.lattice` project rides INSIDE the exported
+// A re-openable PDF / PowerPoint: the deck's `.feybon` project rides INSIDE the exported
 // file, so the person you sent it to can open it in the Studio and edit it.
 //
-// THE ONE RULE (2026-06-16-lattice-export-format.md §3a): carry the source, never scrape
-// the render. The payload is a whole `.lattice` zip — the same bytes "Lattice project"
-// downloads — so import reads it back through `readLatticeFile` and nothing else. There is
+// THE ONE RULE (2026-06-16-feybon-export-format.md §3a): carry the source, never scrape
+// the render. The payload is a whole `.feybon` zip — the same bytes "Feybon project"
+// downloads — so import reads it back through `readFeybonFile` and nothing else. There is
 // no second reader to drift from the first, and every guard that file already runs (size,
 // inflate budget, manifest shape, package gates) runs here too.
 //
 // WHERE IT GOES:
-//   · PDF — an embedded file attachment named `deck.lattice`, tagged `/AFRelationship
+//   · PDF — an embedded file attachment named `deck.feybon`, tagged `/AFRelationship
 //     /Source` (PDF 2.0's "this is the source of the document"). Every desktop viewer
 //     lists it in its attachments pane, which is the honest place for it: a reader can
 //     see what they were sent.
-//   · PPTX — a package part at `lattice/deck.lattice`, reached by a package-level
+//   · PPTX — a package part at `feybon/deck.feybon`, reached by a package-level
 //     relationship of our own type. OPC consumers ignore relationship types they do not
 //     know, so PowerPoint opens the file as before.
 //
@@ -23,7 +23,7 @@
 //
 // UNTRUSTED ON THE WAY BACK. An imported PDF or PPTX is a file from anyone. The carrier is
 // capped before it is parsed, the payload is capped before AND while it is inflated, and
-// the result still goes through `readLatticeFile`'s own caps.
+// the result still goes through `readFeybonFile`'s own caps.
 
 import type JSZipType from 'jszip';
 // The WRITE half — part names, payload format, the PDF attach and the PPTX repack — is the
@@ -50,16 +50,16 @@ const TOO_LARGE = 'That file is too large to open.';
 
 // ── PDF ──────────────────────────────────────────────────────────────────────
 
-/** Attach the `.lattice` payload to a finished PDF. Metadata the export already wrote
+/** Attach the `.feybon` payload to a finished PDF. Metadata the export already wrote
  *  (title, producer, keywords) is left exactly as it was. */
-export async function embedInPdf(pdf: Blob, lattice: Uint8Array): Promise<Blob> {
+export async function embedInPdf(pdf: Blob, feybon: Uint8Array): Promise<Blob> {
 	const pdfLib = await import('pdf-lib');
-	const bytes: Uint8Array = await reopenable.embedInPdfBytes(pdfLib, new Uint8Array(await pdf.arrayBuffer()), lattice);
+	const bytes: Uint8Array = await reopenable.embedInPdfBytes(pdfLib, new Uint8Array(await pdf.arrayBuffer()), feybon);
 	return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
 }
 
 /**
- * Find the `.lattice` payload in a PDF. Returns null when the PDF has none — every PDF
+ * Find the `.feybon` payload in a PDF. Returns null when the PDF has none — every PDF
  * exported before this feature, and every one exported with the switch off.
  */
 export async function extractFromPdf(pdf: Blob): Promise<Uint8Array | null> {
@@ -121,11 +121,11 @@ function filterOf(filter: unknown, { PDFArray, PDFName }: typeof import('pdf-lib
 
 async function decodeEmbeddedStream(raw: Uint8Array, filter: string): Promise<Uint8Array> {
 	// Capped on BOTH sides of the inflate: a payload that is already larger than a
-	// `.lattice` may be is refused unread, and the inflate stops at the chunk that crosses
+	// `.feybon` may be is refused unread, and the inflate stops at the chunk that crosses
 	// the cap, so a small deflate bomb cannot expand to gigabytes first.
 	if (raw.byteLength > MAX_EMBEDDED_PAYLOAD_BYTES) throw new Error(TOO_LARGE);
 	if (filter === '') return raw;
-	if (filter !== 'FlateDecode') throw new Error('That PDF’s Lattice deck is stored in a form this version cannot read.');
+	if (filter !== 'FlateDecode') throw new Error('That PDF’s Feybon deck is stored in a form this version cannot read.');
 	return inflateCapped(raw, MAX_EMBEDDED_PAYLOAD_BYTES);
 }
 
@@ -147,7 +147,7 @@ export async function inflateCapped(raw: Uint8Array, max: number): Promise<Uint8
 		}
 	} catch (e) {
 		if ((e as Error)?.message === TOO_LARGE) throw e;
-		throw new Error('That PDF’s Lattice deck is damaged.');
+		throw new Error('That PDF’s Feybon deck is damaged.');
 	}
 	const out = new Uint8Array(total);
 	let at = 0;
@@ -161,9 +161,9 @@ export async function inflateCapped(raw: Uint8Array, max: number): Promise<Uint8
 // ── PPTX ─────────────────────────────────────────────────────────────────────
 
 /** Add the payload part, its content type and the package relationship to a `.pptx`. */
-export async function embedInPptx(pptx: Blob, lattice: Uint8Array): Promise<Blob> {
+export async function embedInPptx(pptx: Blob, feybon: Uint8Array): Promise<Blob> {
 	const { default: JSZip } = await import('jszip');
-	const bytes: Uint8Array = await reopenable.embedInPptxBytes(JSZip, new Uint8Array(await pptx.arrayBuffer()), lattice);
+	const bytes: Uint8Array = await reopenable.embedInPptxBytes(JSZip, new Uint8Array(await pptx.arrayBuffer()), feybon);
 	return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: reopenable.PPTX_MIME });
 }
 

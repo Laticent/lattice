@@ -33,7 +33,7 @@ companion:
 A heatmap carries no legend, no per-cell explanation, and no author control over
 what its five tones MEAN. The ask was three things at once — a label for the
 scale, hover detail per cell, and animation — plus a standing goal: *"standardize
-on label creation across lattice for things that are sets."*
+on label creation across feybon for things that are sets."*
 
 ## What already exists (and what the ask therefore is not)
 
@@ -322,7 +322,7 @@ the mark. What varies is how much pointer travel continues after the reveal fire
 HARD RULE #18 still makes it this PR's: the change is what tipped a latent fragility
 into a failure, and the fix is one scoped rule rather than a follow-up issue.
 
-The rule is scoped twice — `:has(> .lat-chart-detail-pop)` to our card, and
+The rule is scoped twice — `:has(> .fey-chart-detail-pop)` to our card, and
 `@media (pointer: fine)` to devices that hover. The second half is not tidiness: this
 is a hover defect, a coarse pointer reveals by tap, and without the query a tap on the
 part of the card overhanging the chart's hit rectangle would fall through to Present's

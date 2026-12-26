@@ -4,7 +4,7 @@ palette: indaco
 pagination: true
 size: square
 venue: hall
-header: "Lattice · quadrant axis titles"
+header: "Feybon · quadrant axis titles"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -76,7 +76,7 @@ per-device export the spine already owns.
 ### How it composes with the balloon guard (already built)
 
 The emulator measure gate now distinguishes **structural** carousels (reduce
-horizontal extent) from **vertical paginators** (`lattice-emulator.js`,
+horizontal extent) from **vertical paginators** (`feybon-emulator.js`,
 `WIDTH_REDUCING_STRATEGIES`): a vertical paginator is marked splittable on
 *vertical* overflow only, so a too-wide table no longer futile-row-splits. RESHAPE
 gives that horizontal-overflow case a **destination**: transpose to cards, then

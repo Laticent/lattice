@@ -33,7 +33,7 @@ committed, HARD RULE #24), and read back from OpenRouter's `/generation` record:
 So Gemini costs about 30× what Kokoro does. On a ~10,000-character deck that is ~$0.19
 against ~$0.006. Given these numbers, the owner kept **hosted Kokoro as the cloud default**.
 
-The CLI part of the ask needed no change. The CLI never picks a voice: `lattice video` only
+The CLI part of the ask needed no change. The CLI never picks a voice: `feybon video` only
 reads the narration the Studio already baked into an HTML export.
 
 Two more facts came out of the same probe:
@@ -86,10 +86,10 @@ Those clips are already on disk, and defaulting to the cloud voice would quote a
 the whole deck again.
 
 **The cheapest-voice switch.** The switch sits under Workspace → General → Narration in
-Present, and `lattice-cheapest-voice` stores it (`narration-prefs.js`). When it is on,
+Present, and `feybon-cheapest-voice` stores it (`narration-prefs.js`). When it is on,
 `orModel()` resolves in this order:
 
-1. a stored pick (`lattice-<prefix>-voice-or-model`), which always wins;
+1. a stored pick (`feybon-<prefix>-voice-or-model`), which always wins;
 2. `pickCheapestTtsModel(liveCatalog)` from `docs/src/playground/tts-cost.js`;
 3. `DEFAULT_OR_TTS_MODEL`, while the catalog is loading or unreachable.
 

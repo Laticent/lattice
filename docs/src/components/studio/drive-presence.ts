@@ -1,10 +1,10 @@
 // Presence across the tabs of one browser, for Drive sync (S6c): the tab that syncs polls at the pace of the tab the
-// person is looking at. One tab syncs (the `lattice-drive-sync` Web Lock, drive-sync.ts), and it may be the one the person
+// person is looking at. One tab syncs (the `feybon-drive-sync` Web Lock, drive-sync.ts), and it may be the one the person
 // hid or left alone. Every other visible tab says so over a BroadcastChannel, every 30 s and when used, so the engine
 // counts as visible, and as used, while any tab of this browser is. Loaded only with the Drive flag on (deck-shelf-io.ts,
 // drive-sync.ts), and dependency-free, so a tab that never syncs pays a few hundred bytes for it.
 
-const CHANNEL = 'lattice-drive-presence';
+const CHANNEL = 'feybon-drive-presence';
 const BEAT_MS = 30_000;
 /** A visible tab not heard from for this long is taken as gone (closed, or frozen by the browser). */
 const PEER_TTL_MS = 45_000;

@@ -18,14 +18,14 @@ test('the Library lists the shipped scenes on its Motion tab, and Insert places 
 	await page.getByRole('button', { name: 'Filter' }).click();
 	await page.getByRole('menuitemradio', { name: 'Motions' }).click();
 
-	await expect(page.getByRole('heading', { name: 'Shipped with Lattice' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Shipped with Feybon' })).toBeVisible();
 	for (const label of ['Rotor', 'Pipeline, beat by beat', 'Arrivals', 'Ring and marker']) {
 		await expect(page.getByRole('button', { name: `Insert ${label}`, exact: true })).toBeVisible();
 	}
 
 	// THE FAILING ARM of "the All tab is the user's own shelf": the shipped cards do not show there.
 	await tabs.getByRole('tab', { name: 'All', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Shipped with Lattice' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Shipped with Feybon' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Insert Rotor', exact: true })).toHaveCount(0);
 	await tabs.getByRole('tab', { name: 'Design', exact: true }).click();
 	await page.getByRole('button', { name: 'Filter' }).click();

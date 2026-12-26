@@ -49,7 +49,7 @@
  * version of this comment said "on every shell" (it was written before #1715 retuned
  * `--text-muted`). Measured on the real EXPORT shell, 2026-08-25:
  *
- *   node lattice.js test/integration/baseline-decks/gallery.md .scratch/g.html
+ *   node feybon.js test/integration/baseline-decks/gallery.md .scratch/g.html
  *   node tools/check-slide-contrast.js .scratch/g.html
  *   → 1541 text runs, 5 below AA — none of them the running header or footer.
  *
@@ -142,7 +142,7 @@ function render(outPdf, extraArgs = []) {
   // `--keep-html`: the export-shell arm reads the `.html` sidecar beside the PDF, which is deleted
   // on success by default (P1). The `--player`/`--read` arms rewrite it into a viewer and keep it
   // regardless; passing the flag is harmless there.
-  const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), DECK, outPdf, '--keep-html', '--size', 'deck', ...extraArgs], {
+  const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), DECK, outPdf, '--keep-html', '--size', 'deck', ...extraArgs], {
     cwd: ROOT, encoding: 'utf8', timeout: 900000,
   });
   assert.equal(res.status, 0, `render failed (${extraArgs.join(' ') || 'export'}):\n${res.stderr}`);
@@ -155,7 +155,7 @@ function render(outPdf, extraArgs = []) {
   // entirely disabled. Found by an independent checker, who proved it by stubbing
   // `buildReadingArticleDocument` to return '' and watching the suite stay green.
   if (extraArgs.includes('--read')) {
-    assert.match(fs.readFileSync(html, 'utf8'), /<article id="lat-read"/,
+    assert.match(fs.readFileSync(html, 'utf8'), /<article id="fey-read"/,
       'the --read sidecar must BE the reading article; a fallback to the slide render would make this shell a duplicate of the export shell');
   }
   return html;
@@ -167,7 +167,7 @@ describe('axe — the WCAG rule set, on every shipped shell (G10)', () => {
   const shells = {};
 
   before(async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-axe-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-axe-'));
     shells['export shell'] = render(path.join(dir, 'export.pdf'));
     shells['html player'] = render(path.join(dir, 'player.pdf'), ['--player']);
     // THE THIRD SHIPPED SHELL, and it was the only one failing. `--read` writes a document

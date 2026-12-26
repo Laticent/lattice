@@ -7,7 +7,7 @@
  *
  * tools/build-segno-grammar.js compiles `frontMatterFenceSpec` with Segno's code generator into ./fence.generated.ts,
  * which ./fence.ts drives, and writes lib/core a copy of both, as one import-free ES module:
- * lib/core/front-matter-fence.mjs. The YAML lines inside the block are Lattice's register grammar, not this package's:
+ * lib/core/front-matter-fence.mjs. The YAML lines inside the block are Feybon's register grammar, not this package's:
  * lib/core/front-matter-grammar.js. Change the grammar here, then run `npm run segno-lib:build`; build:check fails while
  * a generated file or the copy is stale.
  *

@@ -1,13 +1,13 @@
 ---
 import LibraryTheme from '../../../components/LibraryTheme.astro';
 // Lastra — a standalone showcase driven by the REAL library (docs/src/lib/lastra, the `@laticent/lastra`
-// workspace, and its `/decode` subpath). A picture goes through the pipeline Lattice's exports use: read the
-// header, strip the metadata, decode, turn upright, resize with Lanczos-3, encode a JPEG; then Lattice's own
+// workspace, and its `/decode` subpath). A picture goes through the pipeline Feybon's exports use: read the
+// header, strip the metadata, decode, turn upright, resize with Lanczos-3, encode a JPEG; then Feybon's own
 // `images: optimized` thresholds say what its export would do with the file (docs/src/lib/lastra-demo.ts). The
-// three samples are examples/media's, the pictures Lattice's old header readers got wrong. A reader's own
+// three samples are examples/media's, the pictures Feybon's old header readers got wrong. A reader's own
 // file stays in the page. Reached at /libraries/lastra/; its Learn page is /libraries/lastra/learn/.
 import DemoBar from '../../../components/catalog/DemoBar.astro';
-import { EDGES, LATTICE } from '../../../lib/lastra-demo';
+import { EDGES, FEYBON } from '../../../lib/lastra-demo';
 import canoe from '../../../../../examples/media/canoe.jpg?url';
 import mug from '../../../../../examples/media/mug-exif-after-frame.jpg?url';
 import turnedPng from '../../../../../examples/media/canoe-turned.png?url';
@@ -105,12 +105,12 @@ const SAMPLES = [
 			<p class="promise">Read, clean, resize and re-encode a picture, the same in every engine.</p>
 			<p class="sub">
 				Everything below runs on the real <code>@laticent/lastra</code>, in this tab, in plain JavaScript: no canvas and no
-				browser encoder. Pick a picture and watch it go through the pipeline Lattice's exports use.
+				browser encoder. Pick a picture and watch it go through the pipeline Feybon's exports use.
 			</p>
 
 			<div class="head">
 				<h2>Pick a picture</h2>
-				<p>Two of these fooled Lattice's old header readers.</p>
+				<p>Two of these fooled Feybon's old header readers.</p>
 			</div>
 			<div class="picks" id="picks">
 				{SAMPLES.map((s, i) => (
@@ -133,12 +133,12 @@ const SAMPLES = [
 						<span class="k" id="edge-label">Long edge</span>
 						<div class="edges" id="edges" role="group" aria-labelledby="edge-label">
 							{EDGES.map((e) => (
-								<button type="button" data-edge={e} aria-pressed={e === 640 ? 'true' : 'false'}>{e}{e === LATTICE.maxEdge ? ' (Lattice)' : ''}</button>
+								<button type="button" data-edge={e} aria-pressed={e === 640 ? 'true' : 'false'}>{e}{e === FEYBON.maxEdge ? ' (Feybon)' : ''}</button>
 							))}
 						</div>
 						<label class="k" for="q">Quality</label>
-						<input class="ctl" id="q" type="range" min="10" max="100" step="1" value={LATTICE.quality} />
-						<span class="q" id="qv">{LATTICE.quality}</span>
+						<input class="ctl" id="q" type="range" min="10" max="100" step="1" value={FEYBON.quality} />
+						<span class="q" id="qv">{FEYBON.quality}</span>
 					</div>
 					<div class="verdict" id="verdict" aria-live="polite"></div>
 				</div>
@@ -152,7 +152,7 @@ const SAMPLES = [
 			</div>
 			<p class="note">
 				The first picture is the file as your browser paints it; the second is the JPEG Lastra wrote, decoded and
-				turned upright by Lastra first. The verdict uses Lattice's own thresholds for <code>images: optimized</code>,
+				turned upright by Lastra first. The verdict uses Feybon's own thresholds for <code>images: optimized</code>,
 				with the long edge and quality you set here. Lastra decodes PNG and JPEG; for any other format it still reads
 				the header, and cleans GIF and WebP.
 			</p>
@@ -290,12 +290,12 @@ const SAMPLES = [
 				const small = document.createElement('small');
 				if (plan) {
 					el.dataset.kind = 'recode';
-					head.textContent = `Lattice's export would re-encode it: ${plan.width} × ${plan.height} JPEG at ${plan.quality}.`;
+					head.textContent = `Feybon's export would re-encode it: ${plan.width} × ${plan.height} JPEG at ${plan.quality}.`;
 					small.textContent = out ? (out.accepted ? 'And it keeps the result: the JPEG above is small enough.' : 'But it keeps the original: the JPEG above is not small enough to be worth it.') : '';
 				} else {
 					el.dataset.kind = 'keep';
-					head.textContent = 'Lattice’s export keeps this file as it is.';
-					const share = out && bytes ? ` The JPEG above is ${Math.round((out.jpeg.length / bytes.length) * 100)}% of the original, which Lattice would ${out.accepted ? 'keep' : 'throw away'} if it had made it.` : '';
+					head.textContent = 'Feybon’s export keeps this file as it is.';
+					const share = out && bytes ? ` The JPEG above is ${Math.round((out.jpeg.length / bytes.length) * 100)}% of the original, which Feybon would ${out.accepted ? 'keep' : 'throw away'} if it had made it.` : '';
 					small.textContent = `Because ${reason}.${share}`;
 				}
 				el.append(head, small);

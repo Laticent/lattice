@@ -33,7 +33,7 @@
  * can still carry the delete. A write that storage refuses for quota purges the oldest tombstones and tries again, until
  * it lands or the Trash is empty: no vault write fails while the Trash holds bytes it could give back.
  *
- * THE LOCK RULE. Writers hold the `lattice-vault` lock SHARED from their blob `put` to their commit. The
+ * THE LOCK RULE. Writers hold the `feybon-vault` lock SHARED from their blob `put` to their commit. The
  * scan and the blob sweep hold it EXCLUSIVE, so neither can see a blob between its put and its commit and
  * mistake it for an orphan. Two writers storing the same new blob take a per-blob exclusive lock.
  */
@@ -65,8 +65,8 @@ class ReadFailed extends Error {
 	}
 }
 
-export const VAULT_LOCK = 'lattice-vault';
-const SEQ_LOCK = 'lattice-vault:seq';
+export const VAULT_LOCK = 'feybon-vault';
+const SEQ_LOCK = 'feybon-vault:seq';
 
 export interface ChannelLike {
 	postMessage(data: unknown): void;
@@ -143,11 +143,11 @@ export async function openVault(opts: OpenOptions): Promise<VaultHandle> {
 	};
 	const publish = (changes: Change[]) => {
 		emit(changes);
-		if (channel && !closed) channel.postMessage({ type: 'lattice-vault', changes: changes.map((c) => ({ ...c, origin: 'remote' })) });
+		if (channel && !closed) channel.postMessage({ type: 'feybon-vault', changes: changes.map((c) => ({ ...c, origin: 'remote' })) });
 	};
 	channel?.addEventListener('message', (e) => {
 		const d = e.data as { type?: string; changes?: Change[] } | null;
-		if (d?.type === 'lattice-vault' && Array.isArray(d.changes)) emit(d.changes);
+		if (d?.type === 'feybon-vault' && Array.isArray(d.changes)) emit(d.changes);
 	});
 
 	/** Queue blobs for deletion once nothing names them; the sweep runs under the exclusive lock. */

@@ -109,10 +109,10 @@ afterEach(() => {
 		/* no storage in this env */
 	}
 	// The store's per-page tab state (the deck this page booted on), where a test loaded the store (studio-store.ts).
-	(globalThis as { __latticeResetTabDeck?: () => void }).__latticeResetTabDeck?.();
-	(globalThis as { __latticeResetShellWrites?: () => void }).__latticeResetShellWrites?.();
+	(globalThis as { __feybonResetTabDeck?: () => void }).__feybonResetTabDeck?.();
+	(globalThis as { __feybonResetShellWrites?: () => void }).__feybonResetShellWrites?.();
 	// The chat store's loaded documents (chat-store.ts): a new page starts with none.
-	(globalThis as { __latticeResetChatStore?: () => void }).__latticeResetChatStore?.();
+	(globalThis as { __feybonResetChatStore?: () => void }).__feybonResetChatStore?.();
 });
 
 // EVERY FILE DRAINS ITS LAZY IMPORTS BEFORE IT ENDS. A test that opens the Studio's first-slide gate starts imports it
@@ -129,7 +129,7 @@ afterAll(async () => {
 // drawing a pill (its "Record mode" header). Read it with src/test/notices.ts; a file about the toast itself calls
 // `renderNotices()` there and draws for real. The log is all a test leaves behind, and this replaces it.
 beforeEach(() => {
-	(globalThis as { __latticeNotices?: unknown[] }).__latticeNotices = [];
+	(globalThis as { __feybonNotices?: unknown[] }).__feybonNotices = [];
 });
 
 // Radix UI primitives (Select, DropdownMenu, …) call these DOM APIs that jsdom

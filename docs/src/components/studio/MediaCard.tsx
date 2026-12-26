@@ -8,7 +8,7 @@ import { PhotoPlaceholder } from './PhotoPlaceholder';
 import { formatBytes } from './reference-doc';
 
 // One photo or video on the Images tab. Manage-only, like a reference-doc card: media is
-// not a lattice-asset, so there is no select box and no zip share. The thumbnail is an object
+// not a feybon-asset, so there is no select box and no zip share. The thumbnail is an object
 // URL minted for the card's lifetime and revoked on unmount (a leaked URL pins the Blob).
 
 /** An object URL for `blob`, minted for as long as it is shown. The Library re-reads after every save and hands back a NEW Blob

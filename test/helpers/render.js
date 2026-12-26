@@ -12,8 +12,8 @@
  *
  * Cache key inputs (any change invalidates):
  *   - source .md content
- *   - lattice.js
- *   - lattice.css + all palettes/*.css
+ *   - feybon.js
+ *   - feybon.css + all palettes/*.css
  *   - all lib/**"/"*.js AND lib/**"/"*.css, RECURSIVELY. This listed `lib/*.js` one level deep
  *     until 2026-07-27, which matched ZERO files — nothing .js sits at the top of lib/ — so the
  *     key never changed when the engine did, and a local run could pass against a render made
@@ -36,7 +36,7 @@
  *
  * Cache is DISABLED when:
  *   - CI=true (integration tests in CI must verify the real build)
- *   - LATTICE_TEST_NO_CACHE=1 (manual opt-out for debugging suspected
+ *   - FEYBON_TEST_NO_CACHE=1 (manual opt-out for debugging suspected
  *     cache-key bugs)
  *
  * Returned paths are owned by the cache (or by tmpdir in no-cache
@@ -52,14 +52,14 @@ const { execFileSync } = require('child_process');
 
 const ROOT       = path.join(__dirname, '..', '..');
 const EXAMPLES   = path.join(ROOT, 'examples');
-const THEME      = path.join(ROOT, 'dist', 'lattice.css');
-const EMULATOR   = path.join(ROOT, 'lattice.js');
+const THEME      = path.join(ROOT, 'dist', 'feybon.css');
+const EMULATOR   = path.join(ROOT, 'feybon.js');
 const MERMAID_JS = path.join(ROOT, 'lib', 'plugins', 'mermaid', 'vendor', 'mermaid.min.js');
 const LOCKFILE   = path.join(ROOT, 'package-lock.json');
 const CACHE_DIR  = path.join(ROOT, '.scratch', 'test-cache');
 
 const USE_CACHE =
-  process.env.CI !== 'true' && process.env.LATTICE_TEST_NO_CACHE !== '1';
+  process.env.CI !== 'true' && process.env.FEYBON_TEST_NO_CACHE !== '1';
 
 /**
  * Every `ext` file under `dir`, RECURSIVELY.
@@ -105,7 +105,7 @@ function emulatorCacheKey(mdPath, palette) {
     LOCKFILE,
     ...listFiles(path.join(ROOT, 'lib'), '.js'),
     // …and the CSS beside it. A layout rule decides what the render looks like every bit as much
-    // as a transform does; `dist/lattice.css` (THEME, above) is the built bundle and does cover it
+    // as a transform does; `dist/feybon.css` (THEME, above) is the built bundle and does cover it
     // in practice, but only while the bundle is up to date, which is exactly the state a test run
     // cannot assume.
     ...listFiles(path.join(ROOT, 'lib'), '.css'),
@@ -124,7 +124,7 @@ function emulatorCacheKey(mdPath, palette) {
 function tmpFile(suffix) {
   return path.join(
     os.tmpdir(),
-    `lattice-test-${process.pid}-${Date.now()}${Math.random().toString(36).slice(2, 8)}${suffix}`,
+    `feybon-test-${process.pid}-${Date.now()}${Math.random().toString(36).slice(2, 8)}${suffix}`,
   );
 }
 

@@ -21,7 +21,7 @@ const read = () => {
   const before = getComputedStyle(document.body, '::before');
   const on = before.content && before.content !== 'none';
   return {
-    runtime: document.documentElement.hasAttribute('data-lattice-runtime'),
+    runtime: document.documentElement.hasAttribute('data-feybon-runtime'),
     notice: on ? before.content.slice(0, 120) : null,
     noticeHeight: on ? before.height : null,
     noticeOpacity: before.opacity, noticeColor: before.color, noticeBackground: before.backgroundColor,

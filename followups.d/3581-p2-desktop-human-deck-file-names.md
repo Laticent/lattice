@@ -12,9 +12,9 @@ source: engineering/decisions/2026-12-19-vault-slice-10a-as-built.md
 # Desktop deck files carry ids, not their titles
 
 ```text
-  P2 · [no ticket] name each deck file after its title in the desktop Lattice folder
+  P2 · [no ticket] name each deck file after its title in the desktop Feybon folder
        why now   — slice 10a (the desktop folder) keeps deck-vault's `Decks/<id>.md`, so a person
-                   browsing ~/Documents/Lattice sees ids such as `welcome.md`, not "Q3 board review.md".
+                   browsing ~/Documents/Feybon sees ids such as `welcome.md`, not "Q3 board review.md".
                    §6.1 of the storage design makes a file's name what a person reads, and a rename a
                    move; the desk deferred it to keep 10a to one PR (Storage Desk, 2026-12-19).
        shape     — an index-only move per deck (title → safe file name, collision suffix), kept in

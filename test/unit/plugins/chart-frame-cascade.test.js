@@ -1,6 +1,6 @@
 /**
  * The chart frame's stylesheet is the chart family plugin's `styles` contribution, bundled in the
- * plugin slot of dist/lattice.css in the resolver's dependency order (lib/plugins/styles.generated.js).
+ * plugin slot of dist/feybon.css in the resolver's dependency order (lib/plugins/styles.generated.js).
  * Its place among the other plugins' sheets is therefore decided by a sort, not by a reviewed line in
  * tools/build-css.js — so a tie between two plugin sheets would be settled silently. Phase F measured
  * zero computed-style change when the sheet moved into the slot (plugin-system note §11); this pins

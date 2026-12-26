@@ -1,7 +1,7 @@
 /**
  * Speaker notes bind to RENDERED PAGES, not authored slides.
  *
- * Notes are authored per slide and injected as an `<aside class="lattice-notes">`
+ * Notes are authored per slide and injected as an `<aside class="feybon-notes">`
  * before the split runs, so the authored array is indexed by slide. Once a slide
  * paginates, that array is shorter than the page count — and `embedNotesInPdf` guards
  * on length (correctly, so it can never land a note on the wrong page), which means it
@@ -21,14 +21,14 @@ const { notesPerRenderedPage } = require('../../../lib/authoring/notes-core');
 
 const sec = (openTag, inner) => ({ openTag, inner });
 const noted = (text, slide = 1) =>
-  `<aside class="lattice-notes" hidden data-slide="${slide}">${text}</aside><ol><li>x</li></ol>`;
+  `<aside class="feybon-notes" hidden data-slide="${slide}">${text}</aside><ol><li>x</li></ol>`;
 
 test('notesPerRenderedPage', async (t) => {
   await t.test('an unsplit deck is unchanged — one note per page, in order', () => {
     assert.deepStrictEqual(notesPerRenderedPage([
-      sec('<section data-lattice-slide="1">', noted('first')),
-      sec('<section data-lattice-slide="2">', '<p>no note</p>'),
-      sec('<section data-lattice-slide="3">', noted('third', 3)),
+      sec('<section data-feybon-slide="1">', noted('first')),
+      sec('<section data-feybon-slide="2">', '<p>no note</p>'),
+      sec('<section data-feybon-slide="3">', noted('third', 3)),
     ]), ['first', null, 'third']);
   });
 
@@ -57,7 +57,7 @@ test('notesPerRenderedPage', async (t) => {
       sec('<section data-split-run="1" data-split-role="body">', noted('note A')),
       sec('<section data-split-run="2" data-split-role="cover">', '<div>B</div>'),
       sec('<section data-split-run="2" data-split-role="body">', noted('note B')),
-      sec('<section data-lattice-slide="9">', '<p>plain, no note</p>'),
+      sec('<section data-feybon-slide="9">', '<p>plain, no note</p>'),
     ]), ['note A', 'note A', 'note B', 'note B', null]);
   });
 
@@ -73,11 +73,11 @@ test('notesPerRenderedPage', async (t) => {
     // out as the author wrote it. Order matters: unescaping `&amp;` first would let a
     // literal `&amp;lt;` collapse to `<`.
     assert.deepStrictEqual(
-      notesPerRenderedPage([sec('<section data-lattice-slide="1">', noted('a &amp; b &lt;tag&gt;'))]),
+      notesPerRenderedPage([sec('<section data-feybon-slide="1">', noted('a &amp; b &lt;tag&gt;'))]),
       ['a & b <tag>'],
     );
     assert.deepStrictEqual(
-      notesPerRenderedPage([sec('<section data-lattice-slide="1">', noted('&amp;lt; stays literal'))]),
+      notesPerRenderedPage([sec('<section data-feybon-slide="1">', noted('&amp;lt; stays literal'))]),
       ['&lt; stays literal'],
     );
   });

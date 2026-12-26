@@ -4,7 +4,7 @@
  * `tools/style-needs-audit.mjs` proves the scanner against CLI renders. This script proves the LOADER:
  * for each deck it opens the real Playground twice in a fresh browser context, once with the whole
  * sheet (the default) and once with the loader, and reads the stylesheet each frame actually built
- * (`#lattice-doc`, the composed sheet after the engine's own pack and mask steps and the host's
+ * (`#feybon-doc`, the composed sheet after the engine's own pack and mask steps and the host's
  * sanitizer, so it is the bytes the user's frame holds). It then puts the SAME slide HTML in a blank
  * page under each sheet and compares every element's computed style, plus ::before and ::after, in
  * screen, print and dark. Two loads of the whole-sheet page give the noise floor (animations, time).
@@ -32,7 +32,7 @@ import { compareLive, fingerprints, pageFingerprint, pageKeys, pageSettleAnimati
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const latticeEngine = require('../lib/engine');
+const feybonEngine = require('../lib/engine');
 const { chromium, webkit } = await import(pathToFileURL(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs')).href);
 
 const argv = process.argv.slice(2);
@@ -49,8 +49,8 @@ if (sample > 0) decks = decks.filter((_, i) => i % Math.ceil(decks.length / samp
 const jobs = Math.max(1, Number(opt('--jobs', '3')));
 const engineName = opt('--engine', 'chromium');
 const base = opt('--base', 'http://localhost:4321').replace(/\/$/, '');
-const SOURCE_KEY = 'lattice-docs-pg-source';
-const STYLE_ASSET = /\/playground\/v\/[^/]+\/(?:styles\/|palettes\/lattice\.css)/;
+const SOURCE_KEY = 'feybon-docs-pg-source';
+const STYLE_ASSET = /\/playground\/v\/[^/]+\/(?:styles\/|palettes\/feybon\.css)/;
 
 /** One cold Playground session on `md`; returns the sheet its frame built and what the styles cost. */
 async function session(browser, md, mode) {
@@ -77,7 +77,7 @@ async function session(browser, md, mode) {
   for (let i = 0; i < 80 && same < 5; i++) {
     await page.waitForTimeout(250);
     const f = await frameOf();
-    const now = f ? await f.evaluate(() => document.getElementById('lattice-doc')?.textContent || '').catch(() => '') : '';
+    const now = f ? await f.evaluate(() => document.getElementById('feybon-doc')?.textContent || '').catch(() => '') : '';
     same = now && now === css ? same + 1 : 0;
     css = now;
   }
@@ -131,7 +131,7 @@ async function gateDeck(browser, deck) {
   const r = { deck, ok: false };
   let html;
   try {
-    html = latticeEngine.render(md).html;
+    html = feybonEngine.render(md).html;
   } catch (e) {
     r.error = `render: ${String(e.message).split('\n')[0].slice(0, 120)}`;
     return r;

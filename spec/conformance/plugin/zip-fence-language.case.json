@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A zip plugin may not take a code language the host highlights",
   "section": "7.2",
   "manifest": {

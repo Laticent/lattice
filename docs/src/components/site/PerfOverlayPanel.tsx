@@ -169,11 +169,11 @@ export default function Overlay() {
 
 	return (
 		<DiagnosticPanel
-			posKey="lattice-perf-overlay-pos"
+			posKey="feybon-perf-overlay-pos"
 			label="performance · live"
 			onClose={() => setPerfOverlayEnabled(false)}
 			closeLabel="Hide performance overlay"
-			id="lattice-perf-overlay"
+			id="feybon-perf-overlay"
 			panelClassName="min-w-[168px] font-mono"
 		>
 			<Group rows={VITALS} datumFor={datumFor} />

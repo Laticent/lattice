@@ -10,9 +10,9 @@ import type { NewcomerBake } from '@/playground/single-slide-render';
 const THEME_BASE = '/playground/v/abc/palettes/';
 const SHEET_URL = `${THEME_BASE}cuoio.preview-default.css`;
 // A prepared template names its fonts under the build's prefix; the sheet puts this theme base in its place.
-const TEMPLATE = "@font-face{src:url('/__lattice_theme_font_build__/palettes/fonts/a.woff2')}";
+const TEMPLATE = "@font-face{src:url('/__feybon_theme_font_build__/palettes/fonts/a.woff2')}";
 const SHEET = materializeThemeFontUrls(TEMPLATE, THEME_BASE);
-const NETWORK = "@font-face{src:url('/__lattice_theme_font_build__/palettes/fonts/net.woff2')}";
+const NETWORK = "@font-face{src:url('/__feybon_theme_font_build__/palettes/fonts/net.woff2')}";
 
 const bake = (extra: Partial<NewcomerBake> = {}): NewcomerBake =>
 	({
@@ -21,7 +21,7 @@ const bake = (extra: Partial<NewcomerBake> = {}): NewcomerBake =>
 		slideIndex: 0,
 		palette: 'cuoio',
 		flags: 'LI',
-		runtimeUrl: '/playground/v/abc/lattice-runtime.js',
+		runtimeUrl: '/playground/v/abc/feybon-runtime.js',
 		write: { html: '<section></section>', css: '', mode: 'light', drawn: true, geom: {}, extraCss: '' },
 		host: { frameSig: 'f', restyleSig: 'r', frameCss: { extraCss: '', themeCss: '' }, shownSlide: { index: 0, key: null } },
 		...extra,
@@ -69,7 +69,7 @@ describe('the light newcomer bake and its seeded sheet', () => {
 	});
 
 	it('puts back the sheet and its tail (the one rule of the dark twin) for a dark bake', async () => {
-		const RULE = 'article.lattice > :where(section):not([\\20 root]){color-scheme:dark}';
+		const RULE = 'article.feybon > :where(section):not([\\20 root]){color-scheme:dark}';
 		window.__studioPreparedSheet = Promise.resolve(TEMPLATE);
 		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE, tail: RULE }, write: { ...bake().write, mode: 'dark' } as NewcomerBake['write'] }));
 		const got = await (await take());

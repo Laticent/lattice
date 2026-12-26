@@ -17,7 +17,7 @@
  *
  * In Chromium it also records a CPU profile (CDP Profiler, 100 µs sampling) and splits each key's [key, patch] and
  * [patch, settled] windows into stages by the source file and function each sample's stack ran in, resolved through
- * the build's source maps when present (build with LATTICE_SOURCEMAP=1 in the env of `astro build` if the config
+ * the build's source maps when present (build with FEYBON_SOURCEMAP=1 in the env of `astro build` if the config
  * honours it; otherwise the minified chunk names are reported). The stage rules are STAGES below.
  *
  * Usage (needs `cd docs && npm run build:e2e && npx astro preview --port 4321` running):
@@ -73,9 +73,9 @@ export const STAGES = [
   ['editor (CodeMirror)', (s) => /@codemirror|@lezer|codemirror|components\/studio\/Editor\.tsx/.test(s)],
   ['slide rail', (s) => /SlideRail|deck-lint\.ts|StudioMap/.test(s)],
   ['sanitize', (s) => /purify|sanitiz/i.test(s)],
-  ['engine render', (s) => /lattice-playground|playground-engine|lib\/engine\/|markdown-it|katex/.test(s)],
+  ['engine render', (s) => /feybon-playground|playground-engine|lib\/engine\/|markdown-it|katex/.test(s)],
   ['preview render bridge', (s) => /single-slide-render|DeckPreview|frame-scheduler|render-metrics|playground\//.test(s)],
-  ['frame runtime', (s) => /lib\/runtime\/|lattice-runtime/.test(s)],
+  ['frame runtime', (s) => /lib\/runtime\/|feybon-runtime/.test(s)],
   ['autosave', (s) => /studio-store|use-local-save|deck-vault|vault|yjs|idb/i.test(s)],
   ['lint / coach (main thread)', (s) => /lint-client|lint-worker|\/lint\/|coach/i.test(s)],
   ['react', (s) => /react-dom|node_modules\/scheduler|node_modules\/react\//.test(s)],
@@ -154,7 +154,7 @@ await page.addInitScript(() => {
     if (R.rec) {
       R.raf.push(now());
       // The renderer's own per-render timings, read without subscribing (a listener turns on extra stats work).
-      const s = window.__latticeRenderMetrics?.latest?.();
+      const s = window.__feybonRenderMetrics?.latest?.();
       if (s && s !== lastSample) { lastSample = s; const { raw, stats, ...rest } = s; R.rs.push({ t: now(), ...rest }); }
     }
     requestAnimationFrame(tick);

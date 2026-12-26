@@ -2,7 +2,7 @@
 // The thin bar across the top of a LIBRARY demo page. Those pages keep their own chrome
 // and their own palette (each stands alone, importing nothing from the site), so this bar
 // owns its styles and takes every color from the page it sits on: text in currentColor,
-// rules and fills mixed from it. It carries the way back (Lattice › Libraries) and the
+// rules and fills mixed from it. It carries the way back (Feybon › Libraries) and the
 // Demo | Learn pair that every catalog page shares (CatalogTabs is the site-chrome twin).
 //
 // Props:  slug — the library's catalog id (src/content/catalog/libraries/<slug>.md)
@@ -19,7 +19,7 @@ const hrefs = hrefsFor(entry, url);
 
 <nav class="demo-bar" aria-label={`${entry.data.name}: demo and guide`}>
 	<div class="demo-bar-crumbs">
-		<a href={url('')}>Lattice</a>
+		<a href={url('')}>Feybon</a>
 		<span aria-hidden="true">/</span>
 		<a href={hrefs.hub}>Libraries</a>
 		<span aria-hidden="true">/</span>

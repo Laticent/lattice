@@ -3,7 +3,7 @@
  * mindful of AA"; engineering/decisions/2026-09-27-guide-storyboards.md §11).
  *
  * The live Guide focuses a part by giving it the emphasis ink and receding the rest
- * (`lib/base/base.focus.css`, `.lat-guide-*`). Over all 33 themes in both modes:
+ * (`lib/base/base.focus.css`, `.fey-guide-*`). Over all 33 themes in both modes:
  *
  *   - focused text in the accent is AA body text (4.5:1) against the slide;
  *   - somber's heading ink is too;
@@ -20,7 +20,7 @@ const path = require('node:path');
 const cc = require('../../../tools/composed-contrast.js');
 
 const CSS = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'base', 'base.focus.css'), 'utf8');
-const TEXT_DIM = Number(/\.lat-guide-dim \{\s*opacity: var\(--guide-dim, ([\d.]+)\)/.exec(CSS)?.[1]);
+const TEXT_DIM = Number(/\.fey-guide-dim \{\s*opacity: var\(--guide-dim, ([\d.]+)\)/.exec(CSS)?.[1]);
 
 const rows = [];
 for (const theme of cc.listAllThemes()) {

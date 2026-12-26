@@ -82,7 +82,7 @@ were considered but held back: their common decks overlap the groups above and
 the rest lean specialized → Freehand. Add later if there's demand.)
 
 Each archetype carries a **recommended spine** (an ordered sequence of *real*
-Lattice layouts) and the *who / one-outcome* questions for tailoring. The spine
+Feybon layouts) and the *who / one-outcome* questions for tailoring. The spine
 reuses the existing catalog + the `createOnboarding` scaffolder; the archetype →
 spine map is **data** (an authored table), not model output.
 
@@ -181,7 +181,7 @@ is Phase 2.
 
 ## Appendix A — Archetype spines (framework-grounded)
 
-Each spine is `title → … → closing` using **real Lattice layouts** (the 48 in
+Each spine is `title → … → closing` using **real Feybon layouts** (the 48 in
 the current catalog), with the framework it follows. These are the *authored data*
 the Drafting scaffolder consumes; iterate the per-archetype sequences during the
 build. (`key-insight` etc. are base modifiers, applied to a `content` slide, not

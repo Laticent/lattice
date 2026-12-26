@@ -25,8 +25,8 @@ const spoken = (heading: string, line: string) => `# ${heading}\n\n<!-- @say{${l
 
 let hours: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
-	localStorage.setItem('lattice-present-pace', 'brisk');
-	localStorage.setItem('lattice-present-slide-beat', '0');
+	localStorage.setItem('feybon-present-pace', 'brisk');
+	localStorage.setItem('feybon-present-slide-beat', '0');
 	hours = vi.spyOn(Date.prototype, 'getHours').mockReturnValue(15);
 });
 afterEach(() => {

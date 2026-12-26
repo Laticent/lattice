@@ -10,7 +10,7 @@
  *   - Term
  *     - Definition
  *
- * The runtime (lib/engine + lattice-runtime.js) transforms
+ * The runtime (lib/engine + feybon-runtime.js) transforms
  * that to a 2-column table, auto-bolds the term, and appends a brand pill
  * to the h2 spanning the alphabetic range — e.g. `A – G`.
  * Term column does not wrap — keep glossary terms short or use a hyphen
@@ -22,7 +22,7 @@ section.glossary thead th { padding:0.46875cqi var(--sp-sm) 0.78125cqi; text-ali
 section.glossary td { padding:0.46875cqi var(--sp-sm); color:var(--text-body); vertical-align:top; font-size:var(--fs-body); word-wrap:break-word; overflow-wrap:break-word; border-bottom:none; }
 section.glossary tbody tr:nth-child(odd) { background:var(--bg-alt); }
 section.glossary td:first-child,
-section.glossary td:first-child .lat-label { color:var(--accent); padding-right:var(--sp-md); white-space:nowrap; font-weight:600; }
+section.glossary td:first-child .fey-label { color:var(--accent); padding-right:var(--sp-md); white-space:nowrap; font-weight:600; }
 /* The heading is a justified row (title left · auto-derived range pill right), so it must span the
  * full lede width. The masthead-lede is a flex column with `align-items:flex-start` (masthead-lede.css),
  * which would otherwise shrink this h2 to its content and collapse the pill against the title —
@@ -32,11 +32,11 @@ section.glossary h2 { display:flex; align-items:baseline; justify-content:space-
  * markdown-it plugin as a pills-plugin pill marked `data-glossary-range`. The plugin draws it; the
  * glossary says which colors it wears and that it keeps the meta type step rather than following
  * the heading's size. */
-section.glossary h2 > .lat-pill[data-glossary-range] {
-  --lat-pill-size:var(--fs-meta);
-  --lat-pill-bg:var(--accent-soft);
-  --lat-pill-edge:var(--on-accent-soft);
-  --lat-pill-ink:var(--on-accent-soft);
+section.glossary h2 > .fey-pill[data-glossary-range] {
+  --fey-pill-size:var(--fs-meta);
+  --fey-pill-bg:var(--accent-soft);
+  --fey-pill-edge:var(--on-accent-soft);
+  --fey-pill-ink:var(--on-accent-soft);
 }
 
 /* ── Narrow: the term above its definition ──
@@ -50,7 +50,7 @@ section.glossary h2 > .lat-pill[data-glossary-range] {
      engine's 18em pairs switch: the pane catalog lets a glossary take a 35% side pane, which
      measures 17.8em on a 16:9 slide, and that layout keeps its table as it did before this
      rule existed (measured, indaco, hd). This rule skips a table the slide fit check held
-     (`lat-reflow-held`, lib/core/table-reflow-fit.js), so on a slide it stands only where it
+     (`fey-reflow-held`, lib/core/table-reflow-fit.js), so on a slide it stands only where it
      fits, and a slide's `no-table-reflow` keeps the two columns;
    - the deck's `strip` family (the mobile @size), unchanged
      (engineering/decisions/2026-06-18-component-adaptive-sizing.md). It stacks whatever the
@@ -74,18 +74,18 @@ section.glossary > .cell-stage { container-type: inline-size; }
    on story@laptop: "The author's / stated / expectation,"). Wrapping between its words, a term's
    column is never wider than its longest word, and the table's own auto layout gives the definition
    the rest. A one-word term renders exactly as before. */
-@container lattice (width < 23em) {
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td:first-child,
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td:first-child .lat-label { white-space: normal; }
+@container feybon (width < 23em) {
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) td:first-child,
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) td:first-child .fey-label { white-space: normal; }
 }
 
-@container lattice (width < 17em) {
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) thead { display: none; }
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held),
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) tbody,
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) tr,
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td { display: block; }
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) tbody tr { padding: var(--sp-2xs) var(--sp-sm); }
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td { padding: 0; }
-  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) td:first-child { white-space: normal; padding: 0 0 0.15em; }
+@container feybon (width < 17em) {
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) thead { display: none; }
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held),
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) tbody,
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) tr,
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) td { display: block; }
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) tbody tr { padding: var(--sp-2xs) var(--sp-sm); }
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) td { padding: 0; }
+  section.glossary.glossary:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) td:first-child { white-space: normal; padding: 0 0 0.15em; }
 }

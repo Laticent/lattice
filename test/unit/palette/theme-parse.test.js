@@ -575,7 +575,7 @@ describe('theme-parse — hazards', () => {
       for (const f of THEME_FILES) {
         const record = parseTheme(readTheme(f));
         const composes = themeRecordView(record).atRules
-          .some((a) => a.name === 'import' && !/^(['"])lattice\1;?$/.test(a.prelude.trim()));
+          .some((a) => a.name === 'import' && !/^(['"])feybon\1;?$/.test(a.prelude.trim()));
         if (composes) continue; // inherits its tokens; the record alone cannot audit
         checked++;
         const audit = auditBoth(themeTokenMap(record), { level: 'gate' });

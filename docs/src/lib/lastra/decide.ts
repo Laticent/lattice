@@ -1,7 +1,7 @@
 /**
  * decide — whether a picture is worth re-encoding, and whether the re-encode is worth keeping.
  *
- * Every threshold is the caller's: lastra holds no defaults and no words. (Lattice turns its `images:` line into these
+ * Every threshold is the caller's: lastra holds no defaults and no words. (Feybon turns its `images:` line into these
  * numbers in lib/core/image-policy.js.) Only PNG and JPEG are planned: they are the formats a recode decodes and a JPEG
  * replaces; any other format is kept as it is.
  */

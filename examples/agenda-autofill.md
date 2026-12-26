@@ -2,13 +2,13 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Agenda"
+header: "Feybon · Agenda"
 footer: "Acme · Q3 board review"
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 # The agenda writes itself.
 

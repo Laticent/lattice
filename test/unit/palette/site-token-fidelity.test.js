@@ -1,7 +1,7 @@
 /**
  * Unit: the docs site reads the deck themes' tokens, not copies of them.
  *
- * tools/build-docs-portal.js `paletteCss()` writes docs/src/styles/lattice-tokens.generated.css,
+ * tools/build-docs-portal.js `paletteCss()` writes docs/src/styles/feybon-tokens.generated.css,
  * the one sheet the docs site, the Playground and the Studio chrome theme from. These tests hold
  * the four things engineering/decisions/2026-11-28-site-token-fidelity.md fixed:
  *   1. every token family the site paints with is emitted WHOLE, on every palette and mode;
@@ -104,7 +104,7 @@ describe('site token fidelity', () => {
     ];
     const dir = path.join(ROOT, 'docs/src/styles');
     const sheets = fs.readdirSync(dir).filter((f) => f.endsWith('.css') && !f.includes('.generated.'));
-    assert.ok(sheets.includes('landing.css') && sheets.includes('lattice.css'));
+    assert.ok(sheets.includes('landing.css') && sheets.includes('feybon.css'));
     for (const f of sheets) {
       const src = fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       for (const t of owned) {

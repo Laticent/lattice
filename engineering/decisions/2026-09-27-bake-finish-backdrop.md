@@ -53,7 +53,7 @@ image with an alpha channel per cleared slide and is superseded by this.
 
 ## 5. Mechanism
 
-`bakeFinishBackdropsInPage` in `lattice-emulator.js` runs just before `page.pdf()`, after the
+`bakeFinishBackdropsInPage` in `feybon-emulator.js` runs just before `page.pdf()`, after the
 SVG-image rasterization pass (`2026-07-02-pdf-export-portability.md`), while the page is still
 in screen media, so it captures the Studio's face.
 
@@ -63,7 +63,7 @@ in screen media, so it captures the Studio's face.
   mask element is removed.
 - **Texture.** The finish generator publishes `--fin-texture-geo` (pattern and period) and
   `--fin-texture-ink` (the screen face's line color). `planLiveLayers` redraws the pattern as an
-  inline SVG under the mark: grid, pinstripe, ruled, hatch, lattice and contour as 1px lines
+  inline SVG under the mark: grid, pinstripe, ruled, hatch, weave and contour as 1px lines
   placed where the CSS gradient puts them, rings as circles, dots as dots. Each line is cut into
   3px runs, each run drawn at the nearest of 12 opacity levels given by the strength times what
   the Studio's blurred clear layer leaves at that point. The result is at most 12 solid paths.

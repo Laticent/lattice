@@ -34,7 +34,7 @@ const http = require('node:http');
 const net = require('node:net');
 const dgram = require('node:dgram');
 
-const SENTINEL = Buffer.from('lattice-test-udp-sentinel');
+const SENTINEL = Buffer.from('feybon-test-udp-sentinel');
 
 /**
  * @param {import('node:net').Server} server  a listening TCP server (an `http.Server` included)

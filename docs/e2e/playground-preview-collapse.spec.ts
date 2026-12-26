@@ -9,7 +9,7 @@ import { expect, type Page, test } from '@playwright/test';
  *   - collapse, type on another slide, expand: the preview shows the caret's slide.
  */
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 const SLIDES = 14;
 const TAGS = '@crosswidth @gecko @webkit-tablet';
 
@@ -24,7 +24,7 @@ async function open(page: Page) {
 	await page.addInitScript(
 		([key, src]) => {
 			localStorage.setItem(key, src);
-			sessionStorage.removeItem('lattice-docs-pg-split-collapsed');
+			sessionStorage.removeItem('feybon-docs-pg-split-collapsed');
 		},
 		[SOURCE_KEY, deck],
 	);
@@ -41,7 +41,7 @@ const shownSlide = (page: Page) =>
 		const win = f.contentWindow as Window;
 		let best = 0;
 		let bestSeen = 0;
-		f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').forEach((el, i) => {
+		f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').forEach((el, i) => {
 			const r = el.getBoundingClientRect();
 			const seen = Math.max(0, Math.min(win.innerHeight, r.bottom) - Math.max(0, r.top));
 			if (seen > bestSeen) {
@@ -57,7 +57,7 @@ const scrollPreviewTo = (page: Page, n: number) =>
 	page.evaluate((i) => {
 		const f = document.getElementById('preview') as HTMLIFrameElement;
 		const win = f.contentWindow as Window;
-		const el = f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]')[i - 1] as HTMLElement | undefined;
+		const el = f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]')[i - 1] as HTMLElement | undefined;
 		if (!el) return;
 		const r = el.getBoundingClientRect();
 		win.scrollTo({ top: r.top + win.scrollY - (win.innerHeight - r.height) / 2, behavior: 'auto' });
@@ -77,7 +77,7 @@ async function probe(page: Page) {
 			const win = f.contentWindow as Window | null;
 			let best = 0;
 			let bestSeen = 0;
-			f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').forEach((el, i) => {
+			f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').forEach((el, i) => {
 				const r = el.getBoundingClientRect();
 				const seen = Math.max(0, Math.min(win?.innerHeight ?? 0, r.bottom) - Math.max(0, r.top));
 				if (seen > bestSeen) {
@@ -158,5 +158,5 @@ test(`collapse, type on another slide, expand: the preview shows the caret's sli
 	const runs = await stop();
 	expect(runs[runs.length - 1]).toBe(3);
 	expect(runs.filter((n) => n !== 3 && n !== 9)).toEqual([]);
-	await expect(page.frameLocator('#preview').locator('section[data-lattice-slide="3"]')).toContainText('edited');
+	await expect(page.frameLocator('#preview').locator('section[data-feybon-slide="3"]')).toContainText('edited');
 });

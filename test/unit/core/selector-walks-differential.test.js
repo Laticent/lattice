@@ -198,7 +198,7 @@ function oldWidenForPanes(css, classes, components) {
 function sheets() {
   const tracked = execFileSync('git', ['ls-files', '*.css'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
   const built = fs.existsSync(path.join(ROOT, 'dist')) ? fs.readdirSync(path.join(ROOT, 'dist')).filter((f) => f.endsWith('.css')).map((f) => `dist/${f}`) : [];
-  assert.ok(built.includes('dist/lattice.css'), 'dist/lattice.css is missing: run `npm run build` first');
+  assert.ok(built.includes('dist/feybon.css'), 'dist/feybon.css is missing: run `npm run build` first');
   return [...tracked, ...built].map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]);
 }
 
@@ -214,7 +214,7 @@ function rng(seed) {
 }
 const SEED = 0x5a1d;
 const FRAGMENTS = [
-  'section', 'section.kpi', 'section.cards-grid', ' .cell-stage', ' > ', ' ul', ' li', '.lat-pane-host', ':is(', ':not(', ':where(',
+  'section', 'section.kpi', 'section.cards-grid', ' .cell-stage', ' > ', ' ul', ' li', '.fey-pane-host', ':is(', ':not(', ':where(',
   '(', ')', '[', ']', '[data-x="a,b"]', '[data-y=")"]', ',', ', ', ' ', '\n', '{', '}', ';', ':', 'color: red', '@media print',
   '@keyframes k', '@-webkit-keyframes w', '@import url(x.css)', '"/*"', "'}'", '"{"', '/* c */', '/* , ; { */', 'url(a/*b)',
   'url( a )', 'content:', 'from', 'to', '0%', 'h1', '.a', '.b', 'p',

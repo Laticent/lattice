@@ -1,13 +1,13 @@
 ---
 status: in-progress
-summary: The use-case layer — every Lattice capability as one manifest plus a pure kernel, run through one dispatcher by hosts (the Studio chat first, then the palette and an MCP server) — so any agent reads a deck semantically and deterministically and changes it through typed ops the slide spine owns, with staging, confirmation and state sync defined once.
+summary: The use-case layer — every Feybon capability as one manifest plus a pure kernel, run through one dispatcher by hosts (the Studio chat first, then the palette and an MCP server) — so any agent reads a deck semantically and deterministically and changes it through typed ops the slide spine owns, with staging, confirmation and state sync defined once.
 ---
 
 # The use-case layer
 
 **Asked (2026-11-17).** After the agent-readiness audit
 (`2026-11-17-architect-tools-agent-readiness.md`), the owner asked whether the manifest structure
-and the bridge layer had been designed. They had not. The owner set the bar: **Lattice will have an
+and the bridge layer had been designed. They had not. The owner set the bar: **Feybon will have an
 MCP server, and the design must be scalable, sustainable and performant.** A first draft went to the
 adversarial trio (red team, Munger inversion, independent checker). Their findings, and four owner
 decisions taken on them, shaped this version. It builds nothing.
@@ -32,7 +32,7 @@ decisions taken on them, shaped this version. It builds nothing.
    **Command**), which the spine's applier applies atomically against a base revision (an
    **Optimistic Offline Lock**), grouped in a changeset (a **Unit of Work**).
 4. **One dispatcher, many hosts.** The dispatcher gates, validates, runs and checks. A **host** (the
-   Studio chat, the palette, `lattice mcp`) reads state, commits changesets, asks the person, and
+   Studio chat, the palette, `feybon mcp`) reads state, commits changesets, asks the person, and
    formats results. The Studio chat is built first.
 5. **Hosts that write without a review card inherit the Studio's Auto safeguards**, and nothing a
    client can answer counts as the author's confirmation.
@@ -61,7 +61,7 @@ decisions taken on them, shaped this version. It builds nothing.
         │
  dispatcher                          lib/use-cases/dispatch.mjs: gate → validate → limits → kernel → check → stage/commit → format
         │
- hosts                               studio-chat (first) · palette · mcp-files (`lattice mcp`) · test host
+ hosts                               studio-chat (first) · palette · mcp-files (`feybon mcp`) · test host
         │
  spine                               the deck model and applyOps: slides, pages, ids, structural edits (its own design)
 ```
@@ -92,7 +92,7 @@ measured wording is never traded for a compromise.
 | `destructive` | true when any call may remove or overwrite author content (a map edit that can delete an entry is destructive) |
 | `idempotent` | true only if a run-twice test shows no further change, in every host |
 | `confirm` | `never` · `act` · `always` (never auto-approved, in any mode or host) |
-| `humanGated` | metadata only a person may set through Lattice's own UI (lens approval); ops that would write it are refused for every other origin |
+| `humanGated` | metadata only a person may set through Feybon's own UI (lens approval); ops that would write it are refused for every other origin |
 | `input` | JSON Schema 2020-12: `type: object`, `additionalProperties: false`, every property described, every string, array and map **size-bounded** |
 | `output` | JSON Schema for `data`; the generator wraps it in the result envelope (§6.6) |
 | `errors` | each code with its meaning and alternatives. The gate checks both directions: a code a kernel returns must be declared, and a declared code must be exercised by an example or a test |
@@ -302,10 +302,10 @@ interface Host {
 |---|---|---|---|---|
 | **`studio-chat`** (first) | the open deck | Review: a card. Auto: apply with a History checkpoint when `autoHold` allows, else a card | the Studio UI | yes |
 | **`palette`** | the open deck | apply through `setSource(…, { origin: 'palette' })`; the person pressed it | the Studio UI | yes |
-| **`mcp-files`** (`lattice mcp`) | `.md` files under one root | **stage, then submit**: draft calls stage into a changeset; `submit_changeset` writes it only if its check is clean (no lint or review errors; fit run, or reported "not run"), it holds no `slide.delete` and no op from a `destructive: true` use case, at most `max(2, ⌈n/2⌉)` slides are replaced, inserted, moved or copied, and the deck is unchanged on disk since the base revision. Otherwise it is held until a person confirms (§6.4). These are `autoHold`'s rules extended to the new op kinds; its `aborted`, `via` and `live` rules describe a chat turn and have no file-host equivalent | §6.4 | via the CLI's Chromium, without `--allow-remote` |
+| **`mcp-files`** (`feybon mcp`) | `.md` files under one root | **stage, then submit**: draft calls stage into a changeset; `submit_changeset` writes it only if its check is clean (no lint or review errors; fit run, or reported "not run"), it holds no `slide.delete` and no op from a `destructive: true` use case, at most `max(2, ⌈n/2⌉)` slides are replaced, inserted, moved or copied, and the deck is unchanged on disk since the base revision. Otherwise it is held until a person confirms (§6.4). These are `autoHold`'s rules extended to the new op kinds; its `aborted`, `via` and `live` rules describe a chat turn and have no file-host equivalent | §6.4 | via the CLI's Chromium, without `--allow-remote` |
 | **`test`** | fixtures | apply in memory | scripted | stubbed |
 
-The test host proves the dispatcher is host-agnostic before any MCP code. A public `lattice
+The test host proves the dispatcher is host-agnostic before any MCP code. A public `feybon
 use-case --json` command waits until someone asks for it, because its output would become a contract.
 
 **The desktop app's MCP host** is not designed here; the app does not exist. Appendix A lists what it
@@ -318,7 +318,7 @@ held changeset.** A non-destructive `confirm: act` use case may accept a form an
 can give itself; that is the one exception, and it is stated, not implied. In order of preference on
 `mcp-files`:
 
-1. **A page Lattice opens itself.** `lattice mcp` serves a one-time confirm page on `127.0.0.1` and
+1. **A page Feybon opens itself.** `feybon mcp` serves a one-time confirm page on `127.0.0.1` and
    opens it in the default browser with a one-time token that is **never sent to the client**. The
    page accepts approval only with that token. A URL-mode elicitation (or, without one, the tool
    result) only tells the person to look for the page, and carries no token. The spec requires a
@@ -368,10 +368,10 @@ One `Result`, formatted per host:
 ### 6.7 Docs are resources
 
 `read_component`, `read_guide` and `read_front_matter` become MCP resource templates
-(`lattice://component/{name}`, `lattice://guide/{topic}`, `lattice://front-matter/{key}`) with caching
+(`feybon://component/{name}`, `feybon://guide/{topic}`, `feybon://front-matter/{key}`) with caching
 hints (a MUST on `resources/list`, `resources/templates/list` and `resources/read`), loaded only when
 needed. The chat keeps them as tools. Deck status is
-`lattice://deck/{id}/status` with `ttlMs: 0`, `cacheScope: "private"`, and its update notifications
+`feybon://deck/{id}/status` with `ttlMs: 0`, `cacheScope: "private"`, and its update notifications
 are debounced.
 
 ## 7. Validation without ajv at runtime
@@ -391,11 +391,11 @@ unminified; the first slice measures what it costs gzipped in the Studio's route
 ## 8. The file host's safety
 
 - **Confinement:** `realpath` and per-layout `O_NOFOLLOW` (`openat2` with `RESOLVE_BENEATH` where
-  the platform has it). A `.lattice` that is a symlink is refused; it is created with mode `0700`.
+  the platform has it). A `.feybon` that is a symlink is refused; it is created with mode `0700`.
   Windows drive, UNC and `\\?\` paths, alternate streams and device names are refused.
-- **The walk** skips `.lattice/`, follows no symlinks, and is capped by count and depth.
+- **The walk** skips `.feybon/`, follows no symlinks, and is capped by count and depth.
 - **History** files are content-addressed, not `.md`, created with `O_EXCL`, kept under a retention
-  cap, and `.lattice/` gets a `.gitignore` when first created. History holds text the author deleted,
+  cap, and `.feybon/` gets a `.gitignore` when first created. History holds text the author deleted,
   and the docs say so.
 - **Writes:** compare inode, mtime and size immediately before the rename and retry once; hold a lock
   file per root; preserve the deck's line endings and BOM (the host is a markdown ingest under
@@ -433,7 +433,7 @@ unminified; the first slice measures what it costs gzipped in the Studio's route
 3. **Semantic read use cases for the chat** (§4).
 4. **Ops on the spine** (after 0b): the card renders ops; `proposalFromDraft` is deleted.
 5. **New edit use cases for the chat**: `set_front_matter_map`, `move_slides`.
-6. **`lattice mcp`**: the read toolset and the docs resources first, then the editing toolsets with
+6. **`feybon mcp`**: the read toolset and the docs resources first, then the editing toolsets with
    staging, confirmation and the file-host safety of §8.
 7. **The palette's deck-editing commands.**
 
@@ -482,7 +482,7 @@ How to work in the folder: `lib/use-cases/README.md`.
 
 ### 10.2 Step 2, as built (2026-11-28)
 
-Step 2 shipped the validators of §7, enforced on every use case. Lattice is not generally available, so no
+Step 2 shipped the validators of §7, enforced on every use case. Feybon is not generally available, so no
 caller's existing behavior is held: the contract is the schema, the validator enforces it, and the handler
 trusts what reaches it. Where a schema was wrong about what a tool should accept, the schema was fixed.
 

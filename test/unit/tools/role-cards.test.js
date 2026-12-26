@@ -1,6 +1,6 @@
 /**
  * Unit: the role cards (#4058 S3, cabina-core K4): tools/role-cards.js builds each card from the core
- * (tools/cabina/core/roles/) and the Lattice overlay (engineering/roles/overlay/), and its drift gate
+ * (tools/cabina/core/roles/) and the Feybon overlay (engineering/roles/overlay/), and its drift gate
  * fails on a stale card, a broken source or a cited rule whose text changed since the stamp. Each arm
  * runs on a copy of the real sources in a temp folder, so the failing arms never touch the tree.
  */

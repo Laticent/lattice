@@ -93,7 +93,7 @@ describe('chatComplete — activity labels (the status line is never blank)', ()
 describe('the transport never swaps the model on a tools request', () => {
 	it('a "no endpoints" 404 on a tools request reaches the caller, with no retry on the default model', async () => {
 		const { createMastroModel } = await import('./ai/mastro-model.js');
-		localStorage.setItem('lattice-db-or-key', 'test-key');
+		localStorage.setItem('feybon-db-or-key', 'test-key');
 		selectChat({ provider: 'openrouter', model: 'some/model-without-tool-choice' });
 		const sent: string[] = [];
 		const realFetch = globalThis.fetch;
@@ -107,7 +107,7 @@ describe('the transport never swaps the model on a tools request', () => {
 			expect(sent).toEqual(['some/model-without-tool-choice']);
 		} finally {
 			globalThis.fetch = realFetch;
-			localStorage.removeItem('lattice-db-or-key');
+			localStorage.removeItem('feybon-db-or-key');
 			selectChat({ provider: 'openrouter', model: '' });
 		}
 	});
@@ -149,7 +149,7 @@ describe('a failed request says why, instead of an empty reply', () => {
 describe('checker pass: failures name their cause', () => {
 	it('an error OpenRouter sends inside a 200 stream rejects a tools request instead of ending as an empty reply', async () => {
 		const { createMastroModel } = await import('./ai/mastro-model.js');
-		localStorage.setItem('lattice-db-or-key', 'test-key');
+		localStorage.setItem('feybon-db-or-key', 'test-key');
 		const realFetch = globalThis.fetch;
 		const frames = [
 			'data: {"id":"gen-1","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"t1","function":{"name":"edit_slides","arguments":"{\\"edits\\":[{"}}]}}]}\n\n',
@@ -174,7 +174,7 @@ describe('checker pass: failures name their cause', () => {
 			expect(calls).toEqual([]);
 		} finally {
 			globalThis.fetch = realFetch;
-			localStorage.removeItem('lattice-db-or-key');
+			localStorage.removeItem('feybon-db-or-key');
 		}
 	});
 
@@ -490,7 +490,7 @@ describe('checker pass: failures name their cause', () => {
 describe('the transport reports a tool call the moment its name arrives', () => {
 	it('fires onToolStart once per call, before the arguments finish, and leaves the call clean', async () => {
 		const { createMastroModel } = await import('./ai/mastro-model.js');
-		localStorage.setItem('lattice-db-or-key', 'test-key');
+		localStorage.setItem('feybon-db-or-key', 'test-key');
 		const frames = [
 			{ id: 'g1', choices: [{ delta: { tool_calls: [{ index: 0, id: 'c1', function: { name: 'edit_', arguments: '' } }] } }] },
 			{ choices: [{ delta: { tool_calls: [{ index: 0, function: { name: 'slides', arguments: '{"slide":2,' } }] } }] },
@@ -511,7 +511,7 @@ describe('the transport reports a tool call the moment its name arrives', () => 
 			expect(calls).toEqual([{ id: 'c1', type: 'function', function: { name: 'edit_slides', arguments: '{"slide":2,"markdown":"x"}' } }]);
 		} finally {
 			globalThis.fetch = realFetch;
-			localStorage.removeItem('lattice-db-or-key');
+			localStorage.removeItem('feybon-db-or-key');
 		}
 	});
 });

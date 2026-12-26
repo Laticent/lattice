@@ -22,7 +22,7 @@ let pendingSave = null;
 /** Retire the waiting iOS Save toast, if there is one. */
 export function dismissPendingSave() {
 	if (pendingSave && typeof window !== 'undefined') {
-		window.dispatchEvent(new CustomEvent('lattice:notify-dismiss', { detail: { handle: pendingSave } }));
+		window.dispatchEvent(new CustomEvent('feybon:notify-dismiss', { detail: { handle: pendingSave } }));
 	}
 	pendingSave = null;
 }

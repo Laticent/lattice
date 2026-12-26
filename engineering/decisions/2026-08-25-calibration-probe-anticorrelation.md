@@ -49,7 +49,7 @@ machine that wrote it:
   (`engineering/workflow/performance.md` §Performance).
 
 Both rest on one assumption: **the probe — a stock markdown-it parse of a 2200-line
-document, no Lattice plugins — tracks the engine's speed on the same box.**
+document, no Feybon plugins — tracks the engine's speed on the same box.**
 
 ## What the bless measured
 
@@ -153,7 +153,7 @@ the blessed file, which is exactly that ratio (9.91 for `charts`, 32.55 for
 `stress`) — so it runs far more iterations of far less work. That makes it the run's most sensitive instrument to
 exactly what a shared sandbox supplies — scheduler jitter, a noisy neighbor, a JIT
 tier-up landing in a different sample window — and the least representative of a
-Lattice render, which spends its time in plugins and CSS the probe deliberately
+Feybon render, which spends its time in plugins and CSS the probe deliberately
 excludes. `PROBE_BAND` was sized as if the probe were the steady quantity and the
 engine the variable one. Measured here, it is the other way round.
 

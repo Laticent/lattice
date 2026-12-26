@@ -11,12 +11,12 @@
  *   4. prove the detector works on this engine: an <img onerror> written into the same frame MUST set the
  *      flag, or "nothing ran" would be vacuous (a CSP or a broken check reads the same as a safe page).
  *
- * The file defines one global function, `latticeStudioProbe()`, which resolves to a plain JSON result.
+ * The file defines one global function, `feybonStudioProbe()`, which resolves to a plain JSON result.
  * Plain browser JS on purpose: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeStudioProbe() {
-	latticeWatch();
+async function feybonStudioProbe() {
+	feybonWatch();
 	const DECK = [
 		'---',
 		'marp: true',
@@ -64,7 +64,7 @@ async function latticeStudioProbe() {
 	/** Replace the deck source the way a person pasting does: one insertText into the focused editor. */
 	const setDeck = async (text) => {
 		// Re-taps the Markdown source pane until the editor shows, and never taps the inert skeleton (show-editor.js, #2911).
-		const el = await latticeShowDeckEditor();
+		const el = await feybonShowDeckEditor();
 		el.focus();
 		if (el instanceof HTMLTextAreaElement) {
 			el.select();
@@ -108,15 +108,15 @@ async function latticeStudioProbe() {
 	const check = async (when) => {
 		const doc = await until(() => {
 			const d = frameDoc();
-			return d?.querySelector('.lattice section li span[title]') ? d : null;
+			return d?.querySelector('.feybon section li span[title]') ? d : null;
 		}, 60000, `${when}: the payload slide in the preview frame`).catch((e) => {
 			throw new Error(`${e.message} (${previewState()})`);
 		});
-		await until(() => doc.querySelector('.lattice section li .lat-run'), 15000, `${when}: the inline-run wrapper`);
+		await until(() => doc.querySelector('.feybon section li .fey-run'), 15000, `${when}: the inline-run wrapper`);
 		step(`${when}: inline-run wrapped the item`, true);
-		const title = doc.querySelector('.lattice section li span[title]').getAttribute('title');
+		const title = doc.querySelector('.feybon section li span[title]').getAttribute('title');
 		step(`${when}: the attribute keeps its text`, title === TITLE, JSON.stringify(title));
-		const imgs = doc.querySelectorAll('.lattice img').length;
+		const imgs = doc.querySelectorAll('.feybon img').length;
 		step(`${when}: no <img> element in the slide`, imgs === 0, `${imgs} found`);
 		await sleep(1500); // give any error event a chance to fire before reading the flag
 		const pwned = window.__pwned ?? frame()?.contentWindow?.__pwned;
@@ -125,28 +125,28 @@ async function latticeStudioProbe() {
 
 	try {
 		// The Studio has booted and rendered once. Not "the editor exists": a phone opens on the preview and mounts the
-		// editor only when its pane is shown, which setDeck does through latticeShowDeckEditor (#2911).
-		// A timeout here (iPhone, dispatch 44880480869) means the module that sets `__latticeRenderMetrics` never loaded: the
+		// editor only when its pane is shown, which setDeck does through feybonShowDeckEditor (#2911).
+		// A timeout here (iPhone, dispatch 44880480869) means the module that sets `__feybonRenderMetrics` never loaded: the
 		// page's own scripts stalled before any render. Say how far the page got (followups.d/3368-p1 tracks the stall).
-		await until(() => window.__latticeRenderMetrics, 150000, "the Studio's first render (its render metrics)").catch((e) => {
+		await until(() => window.__feybonRenderMetrics, 150000, "the Studio's first render (its render metrics)").catch((e) => {
 			let finished = 'unreadable';
 			try {
 				const done = performance.getEntriesByType('resource').map((r) => r.name);
 				// A file missing from a FULL resource list (250 entries by default) is unknown, not unfetched (the checker on #3368).
 				const absent = done.length >= 250 ? 'not seen (the list holds only 250)' : 'NO';
-				finished = `${done.length} resources; ${['/_astro/', 'esm/engine.js', 'lattice.css'].map((f) => `${f} ${done.some((n) => n.includes(f)) ? 'yes' : absent}`).join(', ')}`;
+				finished = `${done.length} resources; ${['/_astro/', 'esm/engine.js', 'feybon.css'].map((f) => `${f} ${done.some((n) => n.includes(f)) ? 'yes' : absent}`).join(', ')}`;
 			} catch {}
 			const sw = navigator.serviceWorker?.controller;
-			throw new Error(`${e.message} (page ${document.readyState}; ${previewState()}; engine ${window.LatticePlayground ? 'loaded' : 'NOT loaded'}; finished: ${finished}; controlled ${sw ? sw.state : 'no'}; ${latticeStallReport()}; ${latticeBootReport()})`);
+			throw new Error(`${e.message} (page ${document.readyState}; ${previewState()}; engine ${window.FeybonPlayground ? 'loaded' : 'NOT loaded'}; finished: ${finished}; controlled ${sw ? sw.state : 'no'}; ${feybonStallReport()}; ${feybonBootReport()})`);
 		});
 		// THE NEWCOMER BAKE on Safari (single-slide-render.ts `adoptBake`, PR #3102). This page is a first visit (only the
 		// settings key is seeded), so the head fetched the bake and the editing preview answered it: `adopted`, or
 		// `refused:written` when the engine wrote first (a race, so a speed question, not a fault). Any other refusal means
 		// the bake no longer matches what Safari renders, which is a bug. The value is reported either way.
-		const bake = await until(() => document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-lattice-bake'), 30000, 'the newcomer bake answered (data-lattice-bake)');
+		const bake = await until(() => document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-feybon-bake'), 30000, 'the newcomer bake answered (data-feybon-bake)');
 		step('the newcomer bake was adopted, or lost only the race to the engine', bake === 'adopted' || bake === 'refused:written', bake);
 		const paths = [];
-		window.__latticeRenderMetrics.on((s) => paths.push(String(s.writePath)));
+		window.__feybonRenderMetrics.on((s) => paths.push(String(s.writePath)));
 
 		await setDeck(DECK);
 		await check('first write');
@@ -156,7 +156,7 @@ async function latticeStudioProbe() {
 		await until(() => paths.includes('patch'), 30000, `a patch render (saw: ${paths.join(',') || 'none'})`);
 		step('the edit took the patch write path', true, paths.join(','));
 		const h1 = await until(() => {
-			const t = frameDoc()?.querySelector('.lattice section h1')?.textContent?.trim();
+			const t = frameDoc()?.querySelector('.feybon section h1')?.textContent?.trim();
 			return t === EDITED ? t : null;
 		}, 30000, 'the edited heading in the preview');
 		step('the edited heading is on screen', true, h1);
@@ -169,24 +169,24 @@ async function latticeStudioProbe() {
 		// (engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md §4, "The second wall").
 		const doc = frameDoc();
 		const holder = doc.createElement('div');
-		holder.innerHTML = '<img src="x-probe-inline.png" onerror="top.__latticeProbeInline = 1">';
+		holder.innerHTML = '<img src="x-probe-inline.png" onerror="top.__feybonProbeInline = 1">';
 		const control = doc.createElement('img');
 		control.onerror = () => {
-			window.__latticeProbeRan = 1;
+			window.__feybonProbeRan = 1;
 		};
 		control.src = 'x-probe-missing.png';
 		holder.appendChild(control);
 		doc.body.appendChild(holder);
-		await until(() => window.__latticeProbeRan === 1, 10000, 'the detector control: an onerror set on purpose in the frame');
+		await until(() => window.__feybonProbeRan === 1, 10000, 'the detector control: an onerror set on purpose in the frame');
 		step('detector control: a handler set on purpose DOES run and is seen', true);
 		// Both images point at missing files and fail together; give the inline one's error the
 		// same window the payload checks above get, then read its flag.
 		await sleep(1500);
-		const inline = window.__latticeProbeInline ?? frame()?.contentWindow?.__latticeProbeInline;
-		step('the frame refuses an inline onerror= attribute (the script-src second wall)', inline === undefined, `__latticeProbeInline = ${inline}`);
+		const inline = window.__feybonProbeInline ?? frame()?.contentWindow?.__feybonProbeInline;
+		step('the frame refuses an inline onerror= attribute (the script-src second wall)', inline === undefined, `__feybonProbeInline = ${inline}`);
 		holder.remove();
 		// Every render above was the real one, not a bounded wait's fallback (#2988): none logged one.
-		const fell = latticeFallbacks();
+		const fell = feybonFallbacks();
 		step('no preview render fell back (measured split, splitter)', fell.length === 0, fell.join(' | ') || 'none');
 		result.ok = true;
 	} catch (e) {

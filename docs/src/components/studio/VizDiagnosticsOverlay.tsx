@@ -44,7 +44,7 @@ function Overlay() {
 
 	return (
 		<DiagnosticPanel
-			posKey="lattice-viz-overlay-pos"
+			posKey="feybon-viz-overlay-pos"
 			label="viz diagnostics · live"
 			onClose={() => setVizOverlayEnabled(false)}
 			closeLabel="Hide viz diagnostics"

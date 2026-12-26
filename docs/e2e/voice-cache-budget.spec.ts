@@ -75,9 +75,9 @@ for (const tags of ['@crosswidth @gecko', '@webkit-tablet @webkit-phone'])
 		await page.waitForFunction(() => 'createVoiceModel' in ((window as unknown as { __budget?: object }).__budget ?? {}));
 		const r = await page.evaluate(async () => {
 			const { AUDIO_CACHE_MAX_BYTES, createVoiceModel } = (window as unknown as { __budget: { AUDIO_CACHE_MAX_BYTES: number; createVoiceModel: (o: object) => Record<string, (...a: unknown[]) => Promise<unknown>> } }).__budget;
-			localStorage.setItem('lattice-present-narration-cache', '0'); // the device store off: only the memory cache holds clips
-			localStorage.setItem('lattice-budget-voice-rung', 'openrouter');
-			localStorage.setItem('lattice-budget-voice-or-model', 'google/gemini-3.1-flash-tts-preview'); // answers raw PCM
+			localStorage.setItem('feybon-present-narration-cache', '0'); // the device store off: only the memory cache holds clips
+			localStorage.setItem('feybon-budget-voice-rung', 'openrouter');
+			localStorage.setItem('feybon-budget-voice-or-model', 'google/gemini-3.1-flash-tts-preview'); // answers raw PCM
 			const PCM_BYTES = 1_500_000; // about 31 s of 24 kHz 16-bit mono
 			const asked: string[] = [];
 			const fetchImpl = async (_url: string, init: { body: string }) => {

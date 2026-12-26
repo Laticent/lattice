@@ -77,11 +77,11 @@ test('the preview shows the front-matter style on the slide each rule picks, and
 	// The sheet rides in the frame's author <style>, after the engine sheet (the CLI's order).
 	const order = await currentSlide(page).evaluate((root) => {
 			const ids = [...root.ownerDocument.querySelectorAll('style[id], link[id]')].map((e) => e.id);
-			const theme = root.ownerDocument.getElementById('lattice-theme')?.textContent ?? '';
-		return { ids, hasRule: theme.includes('lattice-pos-n0p3') && theme.includes('220, 0, 0') };
+			const theme = root.ownerDocument.getElementById('feybon-theme')?.textContent ?? '';
+		return { ids, hasRule: theme.includes('feybon-pos-n0p3') && theme.includes('220, 0, 0') };
 	});
 	expect(order.hasRule).toBe(true);
-	expect(order.ids.indexOf('lattice-sheet')).toBeLessThan(order.ids.indexOf('lattice-theme'));
+	expect(order.ids.indexOf('feybon-sheet')).toBeLessThan(order.ids.indexOf('feybon-theme'));
 });
 
 test('a deck whose places the preview cannot trust takes no positional rule in the preview, rather than a wrong one', async ({ page }) => {
@@ -103,7 +103,7 @@ test('a deck whose places the preview cannot trust takes no positional rule in t
 test('Present shows it on the same slide', async ({ page }) => {
 	const present = await enterPresent(page);
 	await page.keyboard.press('Home');
-	const h2 = present.frameLocator('iframe').first().locator('.lattice h2').first();
+	const h2 = present.frameLocator('iframe').first().locator('.feybon h2').first();
 	await expect(h2).toHaveText('One');
 	await page.keyboard.press('ArrowRight');
 	await expect(h2).toHaveText('Three');
@@ -188,7 +188,7 @@ test('in Read · Article, a figure the deck fixes over the page stays inside the
 		'`@image{sample:photo-wide.jpg, title="The lake"}`',
 	].join('\n');
 	await setEditorContent(page, deck);
-	await expect(livePreview(page).locator('section.image .lattice-bg[data-lattice-media="image"]')).toHaveCount(1, { timeout: 60_000 });
+	await expect(livePreview(page).locator('section.image .feybon-bg[data-feybon-media="image"]')).toHaveCount(1, { timeout: 60_000 });
 	await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
 	await page.getByRole('button', { name: CHROME.readArticle }).click();
 	const article = page.locator('article.st-read-article');

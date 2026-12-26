@@ -5,12 +5,12 @@ order: 8
 promise: Share a link, let people in, edit together. No server of your own.
 intro: Tavola adds live co-editing to a web app with nothing but a link. Your guest opens it and knocks, you let them in, and you're both editing the same document, browser to browser. You run no collaboration server, and nobody gets your document until you admit them.
 group: Sharing and exporting
-inLattice: Powers the Studio's Live panel.
+inFeybon: Powers the Studio's Live panel.
 mark: /tavola-mark.svg
 useWhen: You want a colleague editing with you for ten minutes — without accounts, without uploading the file, and without running a sync service.
 facts:
   - { k: Package, v: '@laticent/tavola' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: "The browser (and Node, for tests)" }
   - { k: Dependencies, v: "None (Trystero optional, for browser-to-browser; Yjs, y-protocols and lib0 optional, for the Yjs adapter)" }
   - { k: License, v: Apache-2.0 }
@@ -57,7 +57,7 @@ npm install @laticent/tavola yjs
 npm install trystero@0.26.0
 ```
 
-> Tavola publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/tavola`.
+> Tavola publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/tavola`.
 
 A host and a guest in one process, over Tavola's in-memory network:
 
@@ -112,9 +112,9 @@ In a real app, share `formatLink(location.href, link)`, read it on the guest's s
 - **Small-group live features** beyond text: chat, a voice call, synchronized timers, "follow the presenter".
 - **Testing collaboration logic** with no network at all.
 
-## How Lattice uses it
+## How Feybon uses it
 
-Tavola powers the **Live** panel in the Studio, Lattice's editor in the browser. The Studio builds live cursors, presence, follow mode, chat, and audio and video calls on top of it. The Lattice engine and its command-line tool don't use it.
+Tavola powers the **Live** panel in the Studio, Feybon's editor in the browser. The Studio builds live cursors, presence, follow mode, chat, and audio and video calls on top of it. The Feybon engine and its command-line tool don't use it.
 
 ### Presence, and where each member is
 

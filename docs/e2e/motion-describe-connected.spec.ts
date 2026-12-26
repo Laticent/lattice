@@ -40,8 +40,8 @@ const REFUSED = '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><de
 async function mockModel(page: Parameters<typeof gotoStudio>[0], content: string) {
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable — the test fails loudly on the missing control */
 		}

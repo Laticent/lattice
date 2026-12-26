@@ -18,13 +18,13 @@ const renders = shards.reduce((s, x) => s + x.rendered, 0);
 
 // --- producer corpora
 const list = (cmd) => execSync(cmd, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 }).trim().split('\n').filter(Boolean);
-const codeFiles = list(`git ls-files 'lib/**' 'docs/src/**' 'packages/**' 'kit/**' lattice.js | grep -E '\\.(js|mjs|cjs|ts|tsx|astro|jsx|json)$' | grep -v -E '\\.manifest\\.json$|/fixtures?/|\\.test\\.'`);
+const codeFiles = list(`git ls-files 'lib/**' 'docs/src/**' 'packages/**' 'kit/**' feybon.js | grep -E '\\.(js|mjs|cjs|ts|tsx|astro|jsx|json)$' | grep -v -E '\\.manifest\\.json$|/fixtures?/|\\.test\\.'`);
 const docFiles = list(`git ls-files | grep -E '(\\.docs\\.md|\\.manifest\\.json)$|^design/.*\\.md$|^lib/.*README\\.md$'`);
 const read = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch { return ''; } };
 const code = codeFiles.map((f) => ({ f, t: read(f) }));
 const docs = docFiles.map((f) => ({ f, t: read(f) }));
-const { buildLatticeIndex } = require(ROOT + '/tools/style-needs-lattice.js');
-const rt = buildLatticeIndex({ verified: false }).runtime;
+const { buildFeybonIndex } = require(ROOT + '/tools/style-needs-feybon.js');
+const rt = buildFeybonIndex({ verified: false }).runtime;
 const runtime = new Set([...rt.c, ...rt.a].map((x) => x.toLowerCase()));
 
 const wordRe = (tok) => new RegExp(`(^|[^A-Za-z0-9_-])${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^A-Za-z0-9_-])`);

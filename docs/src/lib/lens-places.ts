@@ -41,7 +41,7 @@ export function useLensPlaces(deck: string): boolean {
 						timer = setTimeout(() => attempt(tries + 1), RETRY_MS[tries]);
 						return;
 					}
-					console.warn('lattice: the lens place rewrite did not load; slides keep the places as written', e);
+					console.warn('feybon: the lens place rewrite did not load; slides keep the places as written', e);
 					setGaveUp(true);
 				},
 			);
@@ -58,7 +58,7 @@ export function useLensPlaces(deck: string): boolean {
  * A deck made of some of `full`'s slides (Present's presented set: hidden slides out, or a lens's slides), with every
  * rule that picks a slide by its place rewritten to the place each slide takes in it, so a slide keeps the look its
  * place in the full deck gave it, as the CLI's player and `--lens` do (lib/core/lente-places.mjs). `places` is each
- * slide's full-deck slide, 1-based; `adapter` is the lens cut's (lib/core/lente-cut.mjs `latticeCutAdapter`), passed in
+ * slide's full-deck slide, 1-based; `adapter` is the lens cut's (lib/core/lente-cut.mjs `feybonCutAdapter`), passed in
  * so this module, which the Studio loads at boot, does not pull the cut in with it. As written until the rewrite has loaded (`useLensPlaces`), and when nothing moved.
  */
 export function withPresentedPlaces(deck: string, places: readonly number[], full: Doc<unknown>, adapter: unknown): string {

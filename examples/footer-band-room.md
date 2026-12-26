@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Footer band"
+header: "Feybon · Footer band"
 footer: "Acme · Q3 board review"
 progress-track: on
 ---
@@ -11,7 +11,7 @@ progress-track: on
 
 # The footer keeps its room
 
-`Lattice · Fix · footer band`
+`Feybon · Fix · footer band`
 
 A slide without a section rail gives the rail's space back to the footer's words.
 

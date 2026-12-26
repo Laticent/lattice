@@ -250,6 +250,6 @@ Committed PDFs on `main` have not moved since the 10-08 bless (#2598).
 
 **A correction to §1.** §1 says every index conflict in its PR set came from a head made
 before #2480. One outside that set did not: on 2026-10-06 at 05:33Z,
-`claude/lattice-p2p-collaboration-uy2h2l` conflicted on the index alone, with #2480 already
+`claude/feybon-p2p-collaboration-uy2h2l` conflicted on the index alone, with #2480 already
 in its history (`2026-09-28-rebase-only-on-conflict.md` §6). #2622 has since removed the
 file from the tree, so it cannot recur.

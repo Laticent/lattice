@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · full-bleed bar"
+header: "Feybon · full-bleed bar"
 ---
 
 <!-- @note{These layouts claim the whole slide, so their spectrum bar is an overlay strip laid over the art, not a border

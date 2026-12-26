@@ -103,7 +103,7 @@ const { execFileSync } = require('node:child_process');
 const { resolveChrome } = require('./lib/resolve-chrome');
 
 const ROOT = path.join(__dirname, '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const FIXTURE = process.argv.find((a) => a.endsWith('.md'))
   || path.join(ROOT, 'test', 'fixtures', 'chart-fit.md');
 
@@ -147,7 +147,7 @@ const SANCTIONED_CLIPS = [
 // The four supported deck shapes. `size:` is the front-matter key the emulator
 // reads; landscape is the default and takes no key.
 // `autosplit` is ON for portrait/square/strip and omitted for landscape, mirroring the
-// engine: `AUTOSPLIT_APPLIES` (lattice.js) makes it a no-op on a landscape
+// engine: `AUTOSPLIT_APPLIES` (feybon.js) makes it a no-op on a landscape
 // deck, and it is the supported answer for a portrait slide that cannot fit — a
 // roadmap paginates its phase cards rather than clipping (#1209). Measuring portrait
 // WITHOUT it would gate a configuration the engine does not intend anyone to ship.
@@ -247,7 +247,7 @@ async function measure(page, slack, vbSlack) {
       // a future sovereign Frame holding a measured body would land on it.
       const holder = stage || sec;
       {
-        const body = holder.querySelector(':scope > .chart-body, :scope > [data-lattice-figure], :scope > pre, :scope > marp-pre');
+        const body = holder.querySelector(':scope > .chart-body, :scope > [data-feybon-figure], :scope > pre, :scope > marp-pre');
         if (body?.getClientRects().length) {
           const sr = holder.getBoundingClientRect();
           const sc = getComputedStyle(holder);

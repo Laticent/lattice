@@ -5,12 +5,12 @@ order: 14
 promise: Lint and fix text, with rules that have to prove they work.
 intro: A lint rule is a small program that is easy to get subtly wrong. It fires on the text it was meant to leave alone, or its fix doesn't remove what it found, or the fix breaks the document it was cleaning up. Squadra makes every rule carry its own examples and runs them before the rule may load, then sends every fix through one driver that checks it kept the document's shape.
 group: Writing and editing
-inLattice: Applies every fix behind "Fix all" in the Studio and `lint:deck --fix`.
+inFeybon: Applies every fix behind "Fix all" in the Studio and `lint:deck --fix`.
 mark: /squadra-mark.svg
 useWhen: You write lint rules for a format of your own, and a rule that is quietly wrong costs your authors more than a missing one.
 facts:
   - { k: Package, v: '@laticent/squadra' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -56,7 +56,7 @@ Install it:
 npm install @laticent/squadra
 ```
 
-> Squadra publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/squadra`.
+> Squadra publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/squadra`.
 
 A rule is a function with metadata. `visit` maps a node kind to a handler; the driver walks each tree once and calls every rule that visits it:
 
@@ -138,9 +138,9 @@ The README lists all of them. The fix driver makes these promises at run time, a
 - **An editor's quick fixes**: lenient mode drops a broken rule instead of crashing the editor, and says which rule and why.
 - **Rules from a source you don't control**: a ruleset marked untrusted has every fix capped at "suggested", so nothing it offers applies on its own.
 
-## How Lattice uses it
+## How Feybon uses it
 
-Every "Fix all" in Lattice goes through Squadra's fix driver: the Studio and the Playground in the browser, and `lint:deck --fix` on the command line. Lattice's own deck rules are not Squadra rules yet; their fixes reach the driver through a producer, so each one gets the driver's checks. The browser loads the driver only when an author presses Fix all.
+Every "Fix all" in Feybon goes through Squadra's fix driver: the Studio and the Playground in the browser, and `lint:deck --fix` on the command line. Feybon's own deck rules are not Squadra rules yet; their fixes reach the driver through a producer, so each one gets the driver's checks. The browser loads the driver only when an author presses Fix all.
 
 Before switching, we ran the old fix loop and the driver on the same inputs and compared the decks they produced, measured on 2026-10-29:
 
@@ -156,6 +156,6 @@ On the second set the driver took 84 seconds where the old loop took 471, becaus
 ## What it doesn't do
 
 - **It can't prove a rule is right everywhere.** The examples prove the rule fires where its author said and stays quiet where they said; they say nothing about text nobody wrote an example for. Diff a migrated rule against the system it replaces, on real inputs.
-- **It ships no languages yet.** You write the language plugin for your format. Markdown, YAML and JSON reference languages are the next milestones, with Lattice's deck language built on them.
+- **It ships no languages yet.** You write the language plugin for your format. Markdown, YAML and JSON reference languages are the next milestones, with Feybon's deck language built on them.
 - **It can't stop a rule that loops forever without calling it.** JavaScript can't interrupt a function, so the op budget only counts calls into Squadra. Run rules you don't trust in a worker you can terminate.
 - **It doesn't write files or watch them.** It takes text and returns text and findings; the command-line tool, the cache and editor integration are your app's, or a later milestone's.

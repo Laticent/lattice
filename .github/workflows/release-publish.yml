@@ -24,8 +24,8 @@ on:
     # bumps nothing, which is why the changelogs are listed too). The plan step
     # below makes every other push that touches these files a quiet no-op.
     paths:
-      - 'packages/lattice/package.json'
-      - 'packages/lattice/CHANGELOG.md'
+      - 'packages/feybon/package.json'
+      - 'packages/feybon/CHANGELOG.md'
       - 'docs/src/lib/*/package.json'
       - 'docs/src/lib/*/CHANGELOG.md'
   workflow_dispatch: # recovery: re-run against main after a partial failure
@@ -141,7 +141,7 @@ jobs:
           # A release candidate (1.0.0-rc.1, on npm's `next` tag) is a GitHub pre-release and never "Latest".
           if [ "$PRERELEASE" = "true" ]; then latest=(--prerelease --latest=false); else latest=(--latest); fi
           gh release create "v$V" \
-            "release/lattice-v$V.zip" \
+            "release/feybon-v$V.zip" \
             --title "v$V" \
             --notes-file "release/notes-v$V.md" \
             --verify-tag \

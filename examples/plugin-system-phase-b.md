@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · plugin system, phase B"
+header: "Feybon · plugin system, phase B"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

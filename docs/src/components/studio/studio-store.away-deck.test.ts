@@ -1,4 +1,4 @@
-// A deck whose file left the desktop Lattice folder (vault slice 10a): it leaves the list, but its history stays, as a
+// A deck whose file left the desktop Feybon folder (vault slice 10a): it leaves the list, but its history stays, as a
 // deck in the vault Trash keeps its bytes. These pin the store's half: checkpoints, chat and comments survive the
 // away, the deck takes its old list entry back when its file returns, and only a week away (or the person's own
 // delete) ends the history.

@@ -1,4 +1,4 @@
 {
-  "$comment": "Names a registry retired (EXTENDING-1.0 \u00a73). No later entry, plugin or host key may take one. Once a 1.x release adds a name, it stays; never regenerate this list from the live registries. Lattice 1.0 has retired nothing, so the list starts empty.",
+  "$comment": "Names a registry retired (EXTENDING-1.0 \u00a73). No later entry, plugin or host key may take one. Once a 1.x release adds a name, it stays; never regenerate this list from the live registries. Feybon 1.0 has retired nothing, so the list starts empty.",
   "frontMatterKeys": []
 }

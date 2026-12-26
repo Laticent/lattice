@@ -10,7 +10,7 @@ import * as scale from './preview-image-scale';
 const remoteRef = remoteRefModule as unknown as scale.RemoteRefLike;
 /** What single-slide-render hands the rewrite: remote-ref itself, and the reader's allowed web
  *  origins (the site's own origin and the page's `blob:` Library photos are allowed besides). */
-const ALLOWED = ['https://lattice.example', 'https://images.example'];
+const ALLOWED = ['https://feybon.example', 'https://images.example'];
 // Work counts and a regex trace in place of stopwatches (HARD RULE #32, F1). The root's helpers are CommonJS.
 const req = createRequire(import.meta.url);
 const { charReads } = req('../../../test/helpers/work-count.js') as {
@@ -31,9 +31,9 @@ const DOCS_PATTERNS: Record<string, string> = {
 };
 const deps = (allowed = ALLOWED): [scale.RemoteRefLike, string[]] => [remoteRef, allowed];
 
-const BASE = 'https://lattice.example/studio/';
+const BASE = 'https://feybon.example/studio/';
 const PHOTO = 'https://images.example/photo-1.jpg';
-const panel = (url: string) => `<section class="image"><div class="lattice-bg" style="background-image:url(&quot;${url}&quot;);background-size:cover"></div><h2>Hi</h2></section>`;
+const panel = (url: string) => `<section class="image"><div class="feybon-bg" style="background-image:url(&quot;${url}&quot;);background-size:cover"></div><h2>Hi</h2></section>`;
 
 let posted: { id: number; url: string; tier: number }[] = [];
 let created = 0;
@@ -99,7 +99,7 @@ describe('preview-sized photo copies', () => {
 		expect(out.pending).toBe(1);
 		expect(out.html).not.toContain(PHOTO);
 		expect(out.html).toContain('background-image:none');
-		expect(out.html).toContain('<div data-lattice-painting="" class="lattice-bg"');
+		expect(out.html).toContain('<div data-feybon-painting="" class="feybon-bg"');
 		expect(posted).toEqual([{ id: expect.any(Number), url: PHOTO, tier: 640, shape: 0.75, wrap: false }]);
 	});
 
@@ -116,7 +116,7 @@ describe('preview-sized photo copies', () => {
 		expect(after.pending).toBe(0);
 		expect(after.html).toContain(`url(blob:${BASE}`);
 		expect(after.html).not.toContain(PHOTO);
-		expect(after.html).not.toContain('data-lattice-painting');
+		expect(after.html).not.toContain('data-feybon-painting');
 		expect(sized).toHaveBeenCalledWith(expect.stringMatching(/^blob:/), 640, 480);
 		scale.onCopySized(null);
 	});
@@ -177,7 +177,7 @@ describe('preview-sized photo copies', () => {
 
 	it('resolves a relative address against the page, as the frame would', () => {
 		scale.rewrite(panel('/images/team.jpg'), 640, new EventTarget(), BASE, ...deps());
-		expect(posted[0].url).toBe('https://lattice.example/images/team.jpg');
+		expect(posted[0].url).toBe('https://feybon.example/images/team.jpg');
 	});
 
 	it('stops the worker once idle, which is what gives its full-size decode back', () => {
@@ -215,7 +215,7 @@ describe('what the rewrite must never touch', () => {
 			`<section><script type="text/plain"><div style="background:url(${EVIL})"></div></script></section>`,
 		];
 		// Even with every origin allowed, none of these is a background the frame would paint.
-		const everything = deps(['https://evil.example', 'https://lattice.example']);
+		const everything = deps(['https://evil.example', 'https://feybon.example']);
 		for (const html of shapes) expect(scale.rewrite(html, 640, new EventTarget(), BASE, ...everything).html).toBe(html);
 		// (The <img>'s own same-origin src is a photo and gets a copy; nothing from evil.example is queued.)
 		expect(posted.filter((j) => j.url.includes('evil'))).toHaveLength(0);
@@ -225,7 +225,7 @@ describe('what the rewrite must never touch', () => {
 		const shapes = [
 			'<section style="--background-image:&quot;url(\\&quot;https://images.example/a.jpg\\&quot;)&quot;"></section>',
 			'<svg><path style="fill:url(#grad)"></path></svg>',
-			'<div class="lattice-bg" style="background-image:url(#grad)"></div>',
+			'<div class="feybon-bg" style="background-image:url(#grad)"></div>',
 			'<span class="logo-mark" style="mask-image:url(https://images.example/logo.png)"></span>',
 			'<section style="--deck-logo-filter:url(#deck-logo-tint-1)"></section>',
 		];
@@ -240,11 +240,11 @@ describe('what the rewrite must never touch', () => {
 		expect(out.html).toContain('background-image:none;');
 		expect(out.html).toContain(`--background-image:&quot;url(\\&quot;${PHOTO}`);
 		// The Underpainting is drawn on image panels only, so a section is not stamped with it.
-		expect(out.html).not.toContain('data-lattice-painting');
+		expect(out.html).not.toContain('data-feybon-painting');
 	});
 
 	it('reads a crafted tag in linear time (the regex took ~3 s on 3.4 KB)', () => {
-		const crafted = `<section><div class="lattice-bg" style="background-image:url(${PHOTO})"></div>${`<a"`.repeat(4000)}'</section>`;
+		const crafted = `<section><div class="feybon-bg" style="background-image:url(${PHOTO})"></div>${`<a"`.repeat(4000)}'</section>`;
 		// Counted, not timed: every character searched, sliced or read by code (3.3x the input measured), and every
 		// regex the rewrite ran, each linear by recheck. A backtracking tag regex has no count, so the trace holds it.
 		// (The stopwatch this replaced read the suite's fake clock, `vi.useFakeTimers()` above, so it always saw 0 ms.)
@@ -340,7 +340,7 @@ describe('the cache, the queue and the worker', () => {
 	it('warms a relative prefetch address under the same key the rewrite uses, so it is not fetched twice', () => {
 		expect(scale.warm('/images/team.jpg', 640, BASE)).toBe(true);
 		scale.rewrite(panel('/images/team.jpg'), 640, new EventTarget(), BASE, ...deps());
-		expect(posted.map((j) => j.url)).toEqual(['https://lattice.example/images/team.jpg']);
+		expect(posted.map((j) => j.url)).toEqual(['https://feybon.example/images/team.jpg']);
 	});
 });
 
@@ -350,7 +350,7 @@ describe('round 2 of the review', () => {
 		const out = scale.rewrite(html, 640, new EventTarget(), BASE, ...deps()).html;
 		const img = new DOMParser().parseFromString(out, 'text/html').querySelector('img');
 		expect(img?.getAttribute('src'), 'the rewrite created a src attribute').toBeNull();
-		expect([...(img?.attributes ?? [])].map((a) => a.name).sort()).toEqual(['alt', 'data-lattice-painting', 'style']);
+		expect([...(img?.attributes ?? [])].map((a) => a.name).sort()).toEqual(['alt', 'data-feybon-painting', 'style']);
 	});
 
 	it('reads a style attribute in one linear pass (the per-url rescan took ~43 s on 384 KB)', () => {
@@ -365,17 +365,17 @@ describe('round 2 of the review', () => {
 	it('attributes each url to its own declaration, through strings and parentheses that hold ; and :', () => {
 		const html = `<div style="font-family:'a;b:c';mask:url(&quot;/m.png&quot;);background-image:url(/x.jpg)"></div>`;
 		scale.rewrite(html, 640, new EventTarget(), BASE, ...deps());
-		expect(posted.map((j) => j.url)).toEqual(['https://lattice.example/x.jpg']);
+		expect(posted.map((j) => j.url)).toEqual(['https://feybon.example/x.jpg']);
 	});
 
 	it('leaves an image-set() alone: none is not a valid candidate, and the browser loads only one', () => {
-		const html = '<div class="lattice-bg" style="background-image:image-set(url(/a.jpg) 1x, url(/b.jpg) 2x)"></div>';
+		const html = '<div class="feybon-bg" style="background-image:image-set(url(/a.jpg) 1x, url(/b.jpg) 2x)"></div>';
 		expect(scale.rewrite(html, 640, new EventTarget(), BASE, ...deps()).html).toBe(html);
 		expect(posted).toHaveLength(0);
 	});
 
 	it('reads the first style attribute only, as the browser does', () => {
-		const html = '<div class="lattice-bg" style style="background-image:url(/a.jpg)"></div>';
+		const html = '<div class="feybon-bg" style style="background-image:url(/a.jpg)"></div>';
 		expect(scale.rewrite(html, 640, new EventTarget(), BASE, ...deps()).html).toBe(html);
 		expect(posted).toHaveLength(0);
 	});
@@ -402,7 +402,7 @@ describe('round 2 of the review', () => {
 		scale.rewrite(panel('/images/team.jpg'), 640, new EventTarget(), BASE, ...deps());
 		reply({ id: posted[0].id, blob: new Blob(['x']), width: 640, height: 960 });
 		expect(sized).toHaveBeenCalledWith('/images/team.jpg', 640, 960);
-		expect(sized).toHaveBeenCalledWith('https://lattice.example/images/team.jpg', 640, 960);
+		expect(sized).toHaveBeenCalledWith('https://feybon.example/images/team.jpg', 640, 960);
 		scale.onCopySized(null);
 	});
 

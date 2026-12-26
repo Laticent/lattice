@@ -31,7 +31,7 @@ export const OPEN_RY = 18;
 
 const byId: Record<string, GNode> = Object.fromEntries(NODES.map((n) => [n.id, n]));
 
-/** A node's point at drill depth d (0 = the lattice, 1 = drilled into Layout). */
+/** A node's point at drill depth d (0 = the map, 1 = drilled into Layout). */
 export function gpos(n: GNode, d: number) {
   return { x: n.x + (n.dx - n.x) * d, y: n.y + (n.dy - n.y) * d, z: n.z + (n.dz - n.z) * d };
 }
@@ -64,9 +64,9 @@ export function graphTransform(rx: number, ry: number, scale: number) {
 /** The fit scale for a stage width: the script measures it; the CSS default computes the same from --cw-w. */
 export const fitScale = (stageWidth: number) => Math.max(0.4, Math.min(0.8, stageWidth / 620));
 
-/** The caption per phase: 0 the lattice, 1 drilling in, 2 the slide. The markup opens on CAPS[0]. */
+/** The caption per phase: 0 the map, 1 drilling in, 2 the slide. The markup opens on CAPS[0]. */
 export const CAPS = [
-  '<span class="cw-cap-lead">Scroll</span> — the concept lattice, a 3D map of the model. Keep scrolling to drill into <b>Layout</b>.',
+  '<span class="cw-cap-lead">Scroll</span> — the concept map, a 3D map of the model. Keep scrolling to drill into <b>Layout</b>.',
   '<span class="cw-cap-lead">Drilling in</span> — the other decisions fall away; <b>Layout</b> opens into <b>Frame · Cell · Tile</b>.',
   '<span class="cw-cap-lead">The slide</span> — those layers are a real slide’s z-planes, assembling into one composed slide.',
 ];

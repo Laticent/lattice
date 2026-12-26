@@ -1,12 +1,12 @@
 ---
 status: shipped
-summary: P2 of the Marp replacement — put the emulator on lattice-engine, deleting the bespoke regex parser for one markdown impl
+summary: P2 of the Marp replacement — put the emulator on feybon-engine, deleting the bespoke regex parser for one markdown impl
 ---
 
-# P2 — put the emulator on `lattice-engine`
+# P2 — put the emulator on `feybon-engine`
 
 **Status:** DONE — the emulator renders through `lib/engine`; `parseSlide` is
-deleted and the `LATTICE_EMULATOR_ENGINE` flag is gone (see the final **Progress
+deleted and the `FEYBON_EMULATOR_ENGINE` flag is gone (see the final **Progress
 log** entry). Corpus flip A/B gated the swap to zero regressions. Implements **P2** of
 [`2026-06-10-marp-replacement-proposal.md`](2026-06-10-marp-replacement-proposal.md)
 §9, sequenced after the owned CSS emitter (merged). Written before code because
@@ -15,8 +15,8 @@ the target is the shipped `bin`/`main`, and the migration is not a drop-in.
 ## Goal
 
 Replace the emulator's bespoke regex markdown parser (`parseSlide` /
-`parseInline` in `lattice-emulator.js`, ~230 lines) with `lattice-engine`, so
-Lattice has **one** markdown implementation instead of two. The emulator keeps
+`parseInline` in `feybon-emulator.js`, ~230 lines) with `feybon-engine`, so
+Feybon has **one** markdown implementation instead of two. The emulator keeps
 owning everything else it does (CLI, palette resolution, Mermaid pre-render,
 Puppeteer → PDF, the HTML sidecar).
 
@@ -49,7 +49,7 @@ That coupling is why it can't be `require`d in isolation today.
 
 Per-slide directives (`_class`/`_header`/`_footer`/`_paginate`/
 `_backgroundColor`) + deck-`class:` propagation, `![bg …]` backgrounds, fenced
-code (highlight.js), `latticeplot` interception, `$$`/`$` math, heading-period
+code (highlight.js), `feybonplot` interception, `$$`/`$` math, heading-period
 add/strip, list/table parsing, then the registry HTML transforms. **The engine
 already does all of these** — it runs the *same* `lib/integrations/marp/
 plugins.js` + `lib/transformers/registry` that `marp.config.js` does, which is
@@ -68,9 +68,9 @@ what the shared plugins already produce," not "re-implement features."
    delete the emulator's. Risk: the `$`-delimiter guards must match (currency
    prose like `$400M`), which the engine already handles per the parity sweep.
 3. **Page chrome / pagination.** `parseSlide` emits per-slide header/footer +
-   `data-lattice-pagination` + `bgColor`; the engine emits the same via its
+   `data-feybon-pagination` + `bgColor`; the engine emits the same via its
    plugins. Verify the engine's section attributes match what the emulator's
-   page-assembly + `marpSystemCss` + `dist/lattice.css` expect.
+   page-assembly + `marpSystemCss` + `dist/feybon.css` expect.
 4. **Non-modular binary.** `parseSlide` is mid-script, not exported. The swap
    carves one call site (`rawSlides.map(parseSlide)`), but the surrounding globals
    and assembly must keep working.
@@ -98,12 +98,12 @@ what the shared plugins already produce," not "re-implement features."
 
 ### 2026-06-11 — flagged engine path + gap inventory
 
-The seam now branches on **`LATTICE_EMULATOR_ENGINE=1`** (default OFF, so the
+The seam now branches on **`FEYBON_EMULATOR_ENGINE=1`** (default OFF, so the
 shipped `bin`/`main` stays on `parseSlide`). The engine path:
 `engine.render(rawMd, paletteName)` (rawMd = the mermaid-preprocessed source
 *with* front matter, so the engine's directive layer resolves the globals) →
 `splitTopLevelSections` (depth-counted, nested split-panels stay nested) →
-re-tag each `<section>` with `data-lattice-slide="N"` (the **one** attribute the
+re-tag each `<section>` with `data-feybon-slide="N"` (the **one** attribute the
 engine omits that the page template's sizing / overflow watcher / PDF pagination
 key off) → downstream `applyDeckLogoToHtml` is **skipped** (the engine already
 injected the logo). `parseSlide` is untouched and still default.
@@ -150,7 +150,7 @@ to `parseSlide` is the wrong bar — it would freeze the bespoke parser's *bugs*
   sub-pixel difference, visually identical → **noise, accept.**
 - **Legal takeaway divider (slide 4) — NOT a regression; a pipeline gap.** The
   `.below-note` hairline wrap (trailing `<p>` after a structural block) is
-  **bespoke to `parseSlide`** (`lattice-emulator.js`, the "Universal below-note"
+  **bespoke to `parseSlide`** (`feybon-emulator.js`, the "Universal below-note"
   block), *not* in the shared plugins/registry — so marp-cli and the engine never
   produced it. The emulator has silently diverged from marp here all along (the
   cross-renderer gate only checks page counts). Dropping it makes the emulator
@@ -241,7 +241,7 @@ are improvements/noise so far); (d) flip the default + delete `parseSlide`.
 ### 2026-06-12 — (c) full-corpus flip A/B triaged; one blocker: `![bg]` split backgrounds (P1.1)
 
 Built `tools/emulator-flip-ab.mjs` — renders every deck through the emulator's two
-internal paths (default `parseSlide` vs `LATTICE_EMULATOR_ENGINE=1`), rasterizes at
+internal paths (default `parseSlide` vs `FEYBON_EMULATOR_ENGINE=1`), rasterizes at
 72 dpi, and per-page md5-diffs them. This is the permanent flip-safety gate. Full
 light corpus (indaco): **67 decks, 19 with diffs, 91 differing pages, and zero
 page-count / structural slide drops** — which is exactly why the page-count
@@ -256,7 +256,7 @@ Every differing page falls into three categories:
 | sub-pixel (status icons, anti-aliasing) | noise — visually identical | compare-prose (×11), split-compare, obligation-matrix, roadmap s3, math s9 |
 
 **The one blocker — `![bg]` advanced backgrounds.** `parseSlide` has bespoke
-`![bg right]` → `lattice-bg` / `image-asset` / `image-text` handling; marp-cli gets
+`![bg right]` → `feybon-bg` / `image-asset` / `image-text` handling; marp-cli gets
 the equivalent from Marpit's inline-SVG advanced background (the PDF path,
 `inlineSVG:true`). But **lib/engine implements only basic-mode `![bg]`**
 (`inlineSVG:false`, the web-runtime path): `lib/engine/background-image.js` collapses
@@ -286,7 +286,7 @@ Two corrections to the entry above, from actually building the fix + re-triaging
 without lumping:
 
 1. **The `![bg]` fix is NOT P1.1 / Marpit inline-SVG.** The emulator's PDF path
-   renders the image layout as lattice's OWN `lattice-bg` / `image-asset` /
+   renders the image layout as feybon's OWN `feybon-bg` / `image-asset` /
    `image-text` structure, not Marpit's inline-SVG split containers — so the fix is
    to lift parseSlide's `![bg]` handling into a shared kernel
    (`lib/core/bg-image.js`: `liftBgImages` markdown pre-pass + `wrapImageText` HTML
@@ -334,7 +334,7 @@ The gate work and the flip both landed:
    Corpus: **69 → 54** differing pages, every one improvement/noise — **no
    structure-needing regressions remain.**
 2. **The flip:** `engineSlides()` is now the emulator's only parse path. The
-   `LATTICE_EMULATOR_ENGINE` flag and the `USE_ENGINE` ternaries are gone.
+   `FEYBON_EMULATOR_ENGINE` flag and the `USE_ENGINE` ternaries are gone.
 3. **`parseSlide` deleted** (~620 lines) plus the now-dead helpers it alone fed:
    `parseInline`, the KaTeX `extractMath`/`restoreMath` pipeline (the engine
    renders math itself; the emulator only links KaTeX's CSS), the `hljs` require
@@ -380,7 +380,7 @@ has a viable replacement.** Two things are easy to conflate:
   (CLAUDE.md). `lib/runtime/index.js` is a *passenger* that post-processes the DOM
   marp-vscode already produced; remove marp-vscode and there is **no in-repo preview
   pane left**. So marp stays a hard dependency of the dev loop until a viable
-  `lattice-engine`-powered VS Code preview/extension exists to replace it
+  `feybon-engine`-powered VS Code preview/extension exists to replace it
   (**Scope 2** in `2026-06-10-marp-replacement-proposal.md` §6 — a separate, larger
   effort not yet started). P2–P4 deliberately keep marp-vscode and its
   compatibility shims (`scaffold.css`, the `data-marpit-*` attributes). **Do

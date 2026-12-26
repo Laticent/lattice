@@ -98,7 +98,7 @@ const TEXT_ELEMENT = /(?:^|[\s>+~(,])(?:text|tspan|textPath)(?=$|[.#:[\s>+~),])/
 const TEXT_CLASS = /\.[\w-]*(?:label|text|title|value|caption|tick|name)[\w-]*/i;
 /**
  * `color` on an SVG graphic (an icon, a spark, a logo) feeds currentColor to shapes: graphic use, not text.
- * A graphic class ENDS in icon, spark, swatch or svg (`.lat-icon`, `.fc-key-swatch`, `.logo-mark-svg`);
+ * A graphic class ENDS in icon, spark, swatch or svg (`.fey-icon`, `.fc-key-swatch`, `.logo-mark-svg`);
  * `.icon-label` is text.
  */
 const GRAPHIC_CLASS = /^(?:[\w-]+-)?(?:icon|spark|swatch|svg)$/i;
@@ -764,7 +764,7 @@ function main(argv) {
   const baseline = fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : {};
   const frozen = baseline.known ?? {};
   const { fresh, stale } = ratchet(rows, frozen, baseline.declared ?? {});
-  console.log(`\n  Lattice · Seam gate (${listSheets().length} sheets, ${rows.length} text rules)\n`);
+  console.log(`\n  Feybon · Seam gate (${listSheets().length} sheets, ${rows.length} text rules)\n`);
   for (const c of ['ok', 'ground-unknown', 'declared-decorative', 'declared-graphic', 'finish-overridden', ...VIOLATIONS]) console.log(`  ${String(by(c)).padStart(5)}  ${c}`);
   console.log(`  ${String(rows.filter((r) => r.finish && r.cls !== 'finish-overridden').length).padStart(5)}  scored rows a chart finish may override, on some marks or browsers (--json: finish)`);
   for (const k of fresh) console.log(`  ✗ new violation: ${k}`);

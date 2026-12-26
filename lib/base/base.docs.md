@@ -14,7 +14,7 @@ that any layout can opt into.
 | `base.variants.css` | Universal opt-in variants — `dark`, `mirror`, `numbered`, `silent`, state markers, tone tokens. Composed via a slide's `@meta{class=…}`. |
 | `base.treatments.css` | 27 treatment utility classes — 12 tints (`tint-corner at-tl`, `tint-vignette`, etc.) and 11 marks (`mark-orbit`, `mark-seeds`, etc.) plus `no-treatment` — for peripheral atmospheric accents. |
 | `base.sketch.css` | The `sketch` **mode** (rendering hand) — a deck-wide hand-drawn skin (handwriting type, drawn boxes, and rough.js-drawn lines). Palette-blind; set via `drawing:` or `class:` / a slide's `@meta{class=sketch}`. |
-| `base.finish.css` | The `field` zone of the Finish family — 9 premium **stacked-layer** built-in finishes (`finish-atrium/meridian/strata/halo/ledger/nimbus/loom/savile/gallery`) on a per-role custom-property compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`), so layers combine by z-index instead of being either/or. `no-finish` opts a slide out. **Rich-on-screen / safe-on-export:** each preset's slot DEFAULT is the richer "dissolving" screen look (directional fades to `transparent` — alpha the browser composites cleanly), with an `--fin-*-opaque` mirror holding the PDF-clean opaque value (every full-bleed fade ends on `var(--fin-canvas)`). One guarded block flips the slots to the opaque mirror for BOTH export paths — `@media print` (CLI vector PDF) and `.lattice-exporting` (the Studio html-to-image raster tags each section before capture) — so the screen is rich while every PDF/PPTX stays opaque-clean (an alpha area-fade bakes to a gray cloud in print-to-PDF). Both faces are palette-blind (`color-mix(var(--accent)/var(--fin-canvas))`), no masks, no `url()`; only the screen face uses alpha. **Glow bake:** a finish whose wash is a radial glow (mesh, corner-glow, spotlight) also writes `--fin-bake`, its numbers; on a live screen under 2× (not lite) the runtime draws that glow once with a fine grain (2 px grain on a slower machine) as a palette picture (lib/runtime/glow-bake.mjs) and puts it on the `.finish-layer` (`--fin-wash-baked`, a vignette in `--fin-edge-baked`) only before the slide's first paint or while it is off screen (lib/runtime/glow-apply.mjs), and a screen-only rule swaps it into the wash and edge slots, so a browser that does not dither, or a scaled Present slide, shows no rings and no visible swap; print, exports, print mode and `no-finish` keep the CSS glow (engineering/decisions/2026-12-21-finish-banding.md). **`--fin-canvas` is the surface THIS SLIDE paints** — `var(--bg)` by default, `--bg-inverse` on the frames that paint an inverse panel (`title`/`closing`/`divider`/`topic`), `var(--accent)` on the six accent covers (the five the splitter emits plus the shared `lat-split-cover`) in **every** mode, `var(--panel-fill)` on a `split-panel` cover carrying a category, and `var(--img-matte)`/`var(--scene-matte)` on the `image` and `scene` compositions that paint the matte — which is what keeps a finish from washing out a frame that paints its own canvas (#1656). It follows the frame **only where the frame actually keeps that canvas**, and after #2291 that is a question about `print` alone: `print` remaps the consumed tokens and `section.print` resets the surface, so a frame that loses the surface to it excludes it. `accent` / `no-spectrum` / `spectrum-<edge>` used to out-specify a frame's own rule and every arm here carried a mode-scoped group excluding them; none of the three was painting a canvas (each draws or removes a *bar* and restated the color while doing it), so they say `background-image` now and the exclusions are gone with them. The accent covers are **not** scoped to `dark` (they were until #2294): a cover paints `var(--accent)` in every mode, and the two arms differ only on print — `section.print` is bundled after the five layout sheets and takes their field, while `section.lat-split-cover` is bundled after `section.print` and keeps it. Print has a **fourth** answer: `section.print[data-split-role="cover"]` de-floods any role-stamped cover to `var(--bg-inverse)`, so `--fin-canvas` mirrors it on the same stamp rather than on a frame class. `topic` differs by DOM shape AND by variant, so it takes three arms: `section.topic:not(:has(> ul.tile-track))` restates its canvas at (0,2,2), so a trackless topic holds it under everything, print included, and carries no condition at all; a topic carrying its track is back at (0,1,1) and loses it as `title` does; but `section.topic.fact` (0,2,1) restates it again and out-specifies `section.print` (0,1,1), so a **fact** slide keeps its inverse panel under print even when tracked — measured, `topic fact print` with the track is rgb(236,236,236) while the plain tracked arm was sending `--fin-canvas` to white. Selected deck-wide via the `finish:` register or per-slide via `@meta{class=finish finish-<name>}`. See `engineering/decisions/2026-06-30-finish-the-surface-layer.md`. |
+| `base.finish.css` | The `field` zone of the Finish family — 9 premium **stacked-layer** built-in finishes (`finish-atrium/meridian/strata/halo/ledger/nimbus/loom/savile/gallery`) on a per-role custom-property compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`), so layers combine by z-index instead of being either/or. `no-finish` opts a slide out. **Rich-on-screen / safe-on-export:** each preset's slot DEFAULT is the richer "dissolving" screen look (directional fades to `transparent` — alpha the browser composites cleanly), with an `--fin-*-opaque` mirror holding the PDF-clean opaque value (every full-bleed fade ends on `var(--fin-canvas)`). One guarded block flips the slots to the opaque mirror for BOTH export paths — `@media print` (CLI vector PDF) and `.feybon-exporting` (the Studio html-to-image raster tags each section before capture) — so the screen is rich while every PDF/PPTX stays opaque-clean (an alpha area-fade bakes to a gray cloud in print-to-PDF). Both faces are palette-blind (`color-mix(var(--accent)/var(--fin-canvas))`), no masks, no `url()`; only the screen face uses alpha. **Glow bake:** a finish whose wash is a radial glow (mesh, corner-glow, spotlight) also writes `--fin-bake`, its numbers; on a live screen under 2× (not lite) the runtime draws that glow once with a fine grain (2 px grain on a slower machine) as a palette picture (lib/runtime/glow-bake.mjs) and puts it on the `.finish-layer` (`--fin-wash-baked`, a vignette in `--fin-edge-baked`) only before the slide's first paint or while it is off screen (lib/runtime/glow-apply.mjs), and a screen-only rule swaps it into the wash and edge slots, so a browser that does not dither, or a scaled Present slide, shows no rings and no visible swap; print, exports, print mode and `no-finish` keep the CSS glow (engineering/decisions/2026-12-21-finish-banding.md). **`--fin-canvas` is the surface THIS SLIDE paints** — `var(--bg)` by default, `--bg-inverse` on the frames that paint an inverse panel (`title`/`closing`/`divider`/`topic`), `var(--accent)` on the six accent covers (the five the splitter emits plus the shared `fey-split-cover`) in **every** mode, `var(--panel-fill)` on a `split-panel` cover carrying a category, and `var(--img-matte)`/`var(--scene-matte)` on the `image` and `scene` compositions that paint the matte — which is what keeps a finish from washing out a frame that paints its own canvas (#1656). It follows the frame **only where the frame actually keeps that canvas**, and after #2291 that is a question about `print` alone: `print` remaps the consumed tokens and `section.print` resets the surface, so a frame that loses the surface to it excludes it. `accent` / `no-spectrum` / `spectrum-<edge>` used to out-specify a frame's own rule and every arm here carried a mode-scoped group excluding them; none of the three was painting a canvas (each draws or removes a *bar* and restated the color while doing it), so they say `background-image` now and the exclusions are gone with them. The accent covers are **not** scoped to `dark` (they were until #2294): a cover paints `var(--accent)` in every mode, and the two arms differ only on print — `section.print` is bundled after the five layout sheets and takes their field, while `section.fey-split-cover` is bundled after `section.print` and keeps it. Print has a **fourth** answer: `section.print[data-split-role="cover"]` de-floods any role-stamped cover to `var(--bg-inverse)`, so `--fin-canvas` mirrors it on the same stamp rather than on a frame class. `topic` differs by DOM shape AND by variant, so it takes three arms: `section.topic:not(:has(> ul.tile-track))` restates its canvas at (0,2,2), so a trackless topic holds it under everything, print included, and carries no condition at all; a topic carrying its track is back at (0,1,1) and loses it as `title` does; but `section.topic.fact` (0,2,1) restates it again and out-specifies `section.print` (0,1,1), so a **fact** slide keeps its inverse panel under print even when tracked — measured, `topic fact print` with the track is rgb(236,236,236) while the plain tracked arm was sending `--fin-canvas` to white. Selected deck-wide via the `finish:` register or per-slide via `@meta{class=finish finish-<name>}`. See `engineering/decisions/2026-06-30-finish-the-surface-layer.md`. |
 
 ---
 
@@ -54,7 +54,7 @@ laptop, so the two get the same layout. Nothing to author: every layout below do
 - **Which layouts.** agenda, checklist, list, list-steps, statute-stack, regulatory-update,
   authority-chain, glossary, list-tabular, inventory, premise, math (`matrix`), topic (`fact`),
   video, and the split cover's lead-in.
-- **For layout CSS.** Reflow with `@container lattice (width < 34em | 23em | 17em)`, no
+- **For layout CSS.** Reflow with `@container feybon (width < 34em | 23em | 17em)`, no
   other value (a test pins the three), and lay a multi-column grid on
   `grid-template-columns: var(--fluid-cols)` with `--col-max` set: as many columns as keep 24
   characters each, never more than designed.
@@ -111,7 +111,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   ratio in `class=`, 25–75 in 5% steps (default 50/50): `@meta{columns, class=ratio-40-60}`,
   `@meta{rows, class=ratio-35-65}` (`layout=columns` is the long form). The ratio
   is a class word like any other, so it takes a dash, never a slash: `60/40` is not a valid CSS
-  class name, sets no ratio, and `lattice lint` gives the rewrite. They are layouts
+  class name, sets no ratio, and `feybon lint` gives the rewrite. They are layouts
   like any other (`lib/layouts/arrangement/`), of a special kind: a HOST, whose body is two other
   layouts (manifest `hosts: panes`). The ratio and `no-spine` are its modifiers; other words
   in the same `class=` (`dark`) apply to the slide as they always do. A second layout named
@@ -146,17 +146,17 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   ("Revenue by line", "Findings by vendor"). Keep it short: a label reads best at five words or
   fewer. A pane shows one label, so an eyebrow pill written above
   its `###` joins it: `` `Shortlist` `` over `### Cleared` renders "Shortlist · Cleared", and
-  `lattice lint` suggests writing it that way. Side by side, the two headings share a row, so both
+  `feybon lint` suggests writing it that way. Side by side, the two headings share a row, so both
   bodies start on one line even when one heading wraps.
   `no-title` hides it from the eye and keeps it in the document, for screen readers, the Read
   view and the outline: `<!-- @meta{pane=image no-title} -->`. A pane with no `###` takes its
   heading from its record instead, not shown: `<!-- @meta{pane=chart, title=Revenue by line} -->`.
-  `lattice lint` warns on a pane with neither (`title-missing`), with a guess from its words, so
+  `feybon lint` warns on a pane with neither (`title-missing`), with a guess from its words, so
   someone who was not in the room can tell what it holds.
 - **A pane brings only its layout's content.** A `>` Key Insight or a `— ` note that closes
   a pane — the trailing run, where you write a conclusion — is the slide's, set below both panes.
   A `>` in the middle of a pane is a quotation, part of that pane's argument, and stays. Two Key
-  Insights on one slide crowd it, and `lattice lint` says so (`pane-insight`). A layout that uses
+  Insights on one slide crowd it, and `feybon lint` says so (`pane-insight`). A layout that uses
   the element itself (a `quote`'s attribution, a chart's caption) keeps it, and so does a pane
   that is nothing but a quote and its `— ` attribution.
 - A **spine** marks the seam between the panes: the same accent rule, fading at both ends,
@@ -170,13 +170,13 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
 - **A pairing that does not fit is never drawn.** If both panes fit the other direction at the same
   shares, the slide re-orients (side by side becomes stacked, or the reverse). If not, it splits
   into one slide per pane — each an ordinary slide of its layout under the same title, the
-  Key Insight and note closing the last. `lattice lint` tells you which (`pane-arrange`).
+  Key Insight and note closing the last. `feybon lint` tells you which (`pane-arrange`).
 - **Each pane has a budget.** Write a pane's content tighter than a whole slide's — about half the
   words per item. At that density a `list` pane holds 6 items side by side and 4 in a stacked band,
   a `table` 7 rows at 65%, a `bar` chart 8 bars. A narrower pane holds proportionally fewer, and so
   does a pane with a visible title, by the share of the pane its title takes (about 9% side by
   side, a fifth of a stacked 50/50 band).
-- `lattice lint` names each problem before you render: `pane-arrange` (the slide will re-orient or
+- `feybon lint` names each problem before you render: `pane-arrange` (the slide will re-orient or
   split), `pane-overflow` (past the budget), `pane-crowd` (past the comfortable count),
   `pane-layout` (a ratio off the grid, a third pane, fewer than two, a modifier the layout does
   not know, a deck-wide `class: columns`), `pane-title` (a pill above a pane title) and
@@ -201,7 +201,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   pane has room; a radar scales into its pane as it would on a slide.
 - **The old pane comments are not read.** The engine no longer reads `<!-- _pane: … -->`,
   `<!-- pane: list -->` or `<!-- panes: 40/60 -->`: each is a lint error
-  (`legacy-directive-comment`), and `lattice migrate meta` or `lattice lint --fix` rewrites the deck
+  (`legacy-directive-comment`), and `feybon migrate meta` or `feybon lint --fix` rewrites the deck
   as `@meta` records.
 
 Known limits while it is experimental: a Mermaid diagram scales into its pane, so it draws small
@@ -346,7 +346,7 @@ and tints it:
 
 A bare trailing `` `code` `` is plain inline code in every layout. Until 2026-10 a trailing code span was promoted to
 a pill by its position (the "universal pill rule"); that rule, its `pill-tag` transformer and the per-layout copies
-of its chrome are gone. `lattice lint` warns `bare-row-pill` where a layout used to draw a pill from a bare span and
+of its chrome are gone. `feybon lint` warns `bare-row-pill` where a layout used to draw a pill from a bare span and
 names the spelling to write. A label with a comma needs quotes, `` `{"Dana Whitfield, VP Sales"}` ``.
 
 **One exception: `collage` reads the trailing span as photo hints.** On a `collage` slide a
@@ -361,7 +361,7 @@ will not wrap — it just makes a wide pill.
 
 **Pills share one structure, not one color.** Every pill draws its geometry — radius, proportional (em-based)
 padding, the body sans, weight and tracking — in the pills plugin, from the `--pill-*` tokens in `base.tokens.css`
-that only that plugin reads. A layout sets color, case, tracking or size through `--lat-pill-edge`, `-bg`, `-ink`,
+that only that plugin reads. A layout sets color, case, tracking or size through `--fey-pill-edge`, `-bg`, `-ink`,
 `-case`, `-tracking`, `-size`, `-cap` and `-scale` (`lib/plugins/pills/pills.docs.md` § For layouts), never the
 pill's border, fill, padding or radius. The `checkHandRolledPills` gate holds that line: no stylesheet outside the
 plugin reads a `--pill-*` token, except two named exceptions that wait on the checks note. Elements that look like a
@@ -396,7 +396,7 @@ audience should remember from a card-grid slide.
 renders the callout unless it declares `coda: { claims: ["blockquote"] }` in its
 manifest. Thirteen do. **The four anchors — `title`, `closing`, `divider`, `topic` —
 take no coda at all**: they open and close the argument, and a takeaway belongs on the
-content slide it sums up (owner, 2026-11-20); `lattice lint` flags a `>` written on one.
+content slide it sums up (owner, 2026-11-20); `feybon lint` flags a `>` written on one.
 Six more because a blockquote IS part of the layout: `quote` (the quotation),
 `math` (a display equation), `redline` (the old and new passages), and the three QR
 posters, `contact`, `wifi` and `gift-card`, whose card fills the stage. Three more
@@ -415,7 +415,7 @@ into it. The figure itself never splits, and a chart's own caption stays with it
 footer line, if it has one, moves to that closing page too. A deck that does not measure
 (`fit: heal`, `trim` or `report`), a `fit-report` slide, and the Studio's Present and slide
 overview keep the insight under the figure, and the chart is drawn for the room beside it. A
-16:9 slide never splits, so it is unchanged. `lattice lint`'s `verbose-key-insight` still asks
+16:9 slide never splits, so it is unchanged. `feybon lint`'s `verbose-key-insight` still asks
 for about 18 words.
 
 Don't derive the answer from that paragraph — read `authoring.blocks` in
@@ -486,7 +486,7 @@ The history of these lists — claims that protected selectors nothing emitted
 rather than deriving it from either list here (#1651).
 
 **On Marp, both blocks need the runtime.** The coda is built by the same kernel in
-`lattice-runtime-min.js`; without it (the VS Code preview at its default security,
+`feybon-runtime-min.js`; without it (the VS Code preview at its default security,
 *Strict*) a trailing `> …` is a plain quote and the paragraph is body text with only
 a CSS-drawn hairline. The kit's README, *Fidelity*, has the measurement.
 
@@ -621,7 +621,7 @@ position, and keying on it drops the register for a hand-authored `.below-note` 
 Form transform folds into `.cell-stage`.)
 
 *(One name list survives, and it is not this one: the CSS-only fallback tier, for a
-Marp deck that loads `lattice.css` without the runtime and so has no coda cell. It is
+Marp deck that loads `feybon.css` without the runtime and so has no coda cell. It is
 derived from the catalog by `test/unit/transformers/coda-fallback-union.test.js`,
 which fails on a missing name and on a stale one.)*
 
@@ -698,7 +698,7 @@ is consumed by a label.
 
 **Authoring is plain.** Write the slot label as the first line of each
 list item — no bold, no syntax. The build pipeline lifts it into the
-engine's label, `<span class="lat-label">`, because in these named-slot
+engine's label, `<span class="fey-label">`, because in these named-slot
 layouts the leading text is structurally a slot label, not editorial
 emphasis. Authors don't carry presentational markup.
 
@@ -712,7 +712,7 @@ reads the whole sentence; `--fix` keeps the bold word as the tag and nests the
 rest as the first body line. The same holds on every layout whose item lead is its title, value or term
 (cards, ledgers, `kpi`, `inventory`, `glossary`, `citation-card`, `math
 matrix`): titles come from nesting (`- Title` / `  - body`) or from a
-heading, never from bold. `lattice lint` flags a bold lead there
+heading, never from bold. `feybon lint` flags a bold lead there
 (`bold-lead`) and `--fix` rewrites it (W3 of
 `engineering/decisions/2026-11-19-deterministic-authoring-audit.md`).
 
@@ -757,7 +757,7 @@ heading, never from bold. `lattice lint` flags a bold lead there
 
 Every layout answers one question the same way: **does the marker you type mean anything here?**
 The layout's manifest declares the answer (`lists`), and the engine enforces it before the
-layout sees the slide (`lib/core/list-contract.js`), so the docs, the render and `lattice lint` agree.
+layout sees the slide (`lib/core/list-contract.js`), so the docs, the render and `feybon lint` agree.
 
 | Contract | Layouts | `1.` | `-` |
 |---|---|---|---|
@@ -774,7 +774,7 @@ Each layout reads as many list levels as it was designed for: the item, then its
 line (a card's text, a KPI's detail, a step's body), and on a few layouts one level more (a kanban
 card's tag line, a flowchart connection inside a group). The contract covers exactly those levels.
 
-**A list shape the layout was not designed for gets a warning, not a look.** `lattice lint` and the
+**A list shape the layout was not designed for gets a warning, not a look.** `feybon lint` and the
 Studio report `list-depth-unsupported` for:
 
 - **a list nested deeper than the layout reads**, such as a sublist under an `agenda` section;
@@ -1031,7 +1031,7 @@ rail) > the layout's default. The list, one row per switch, is the docs page
 [Switches](/reference/switches/) (`docs/src/content/docs/reference/switches.md`);
 the table and the rule are `lib/core/switches.mjs`. The old spellings
 (`callout-off`, `spectrum-on`, `row-label`, `finish-none`, …) were retired outright,
-and `lattice lint` rewrites each one.
+and `feybon lint` rewrites each one.
 
 ## Common modifiers
 
@@ -1152,7 +1152,7 @@ proxy for line count, so wide-set text can clip without it firing).
 <!-- @meta{divider, class=light numbered} --> → same series, no restart
 ```
 
-The number is stamped as `data-lat-section` by `lib/core/section-index.js` and read
+The number is stamped as `data-fey-section` by `lib/core/section-index.js` and read
 with `attr()` — it is NOT a CSS counter, because a counter cannot count across Marp's
 per-slide containers and produced `01` on every divider there. Authors do not number
 sections manually. Where nothing stamps it (a surface that runs no script and that we
@@ -1173,7 +1173,7 @@ by their eyebrow instead. If a slide needs a visible footer, it cannot also be
 **A heading is required, and the count advances either way.** The numeral rides
 the heading's pseudo, so a numbered divider with no heading paints nothing — but
 it still increments the series, so the next divider reads one higher. A deck
-that does this silently skips a number; `lattice lint` does not catch it.
+that does this silently skips a number; `feybon lint` does not catch it.
 
 The numeral rides the slide HEADING's `::after`, so a `numbered` slide needs
 its heading — the required slot here anyway. It deliberately does NOT ride
@@ -1199,7 +1199,7 @@ token (`SILENCED_NAMES` in `lib/core/switches.mjs`).
 
 ### `sketch`
 
-The hand-drawn **mode** (`drawing: sketch` in front matter, or the `sketch` class on one slide) — a deck-wide skin that swaps Lattice into a
+The hand-drawn **mode** (`drawing: sketch` in front matter, or the `sketch` class on one slide) — a deck-wide skin that swaps Feybon into a
 hand-drawn register: felt-tip headings (`--sketch-font-display`, Caveat),
 a legible hand-sans for prose (`--sketch-font-body`, Shantell Sans), and
 the card surface of
@@ -1397,7 +1397,7 @@ manifest wins over the deck. Nothing else sets a slide's page number.
 ### `with-period` / `no-period`
 
 Typography variant pair. Default behavior: layouts that end headings
-with a period (the Lattice editorial convention) — but some layouts
+with a period (the Feybon editorial convention) — but some layouts
 default to no-period. The pair lets authors override on a per-slide
 basis.
 
@@ -1740,7 +1740,7 @@ One canvas is genuinely unanswerable, and one is not:
 
 ```yaml
 ---
-logo: lattice bottom-center accent-ink lg   # the file (a built-in name, or a path / URL of your own), then optional words
+logo: feybon bottom-center accent-ink lg   # the file (a built-in name, or a path / URL of your own), then optional words
 ---
 ```
 
@@ -1749,7 +1749,7 @@ after the file and what each does are in `lib/base/_logo/logo.docs.md` § Author
 placement hides the header, footer or page number in that band, because the brand wins.
 
 **A name, or a path — and the difference decides where your deck works.**
-`logo: lattice` is a BUILT-IN: the engine inlines Lattice's own mark, so it
+`logo: feybon` is a BUILT-IN: the engine inlines Feybon's own mark, so it
 paints on every surface — the CLI, the Playground, the Studio, an exported
 `.html` opened offline, a phone. It is the only built-in, deliberately.
 
@@ -1759,7 +1759,7 @@ deck FILE is. `logo: ./acme-logo.svg` resolves for the CLI, which knows the
 same line 404s — and a failed image load stops the PDF export outright (it
 says so now). For your own mark on a web surface, give a URL the viewer can
 fetch, or a `data:` URI. To try the feature with a placeholder mark, write
-`logo: sample:logo-acme-mark.svg`: a `sample:` name is one of Lattice's own
+`logo: sample:logo-acme-mark.svg`: a `sample:` name is one of Feybon's own
 sample pictures (`lib/samples/README.md`), and it resolves on every surface.
 
 **Which URLs a logo may name.** A relative path, `https:`, a `data:image/…` URL,
@@ -1780,9 +1780,9 @@ independently.
 
 1. `lib/engine` — `applyDeckLogoToHtml(html, markdown)` runs in
    the `render()` wrapper alongside `applyChartFamilyToHtml`.
-2. `lattice.js` — `require()`s the same helper from
+2. `feybon.js` — `require()`s the same helper from
    `lib/engine` and calls it on the assembled HTML.
-3. `lattice-runtime.js` — `applyDeckLogoFromFrontMatter()` mirrors
+3. `feybon-runtime.js` — `applyDeckLogoFromFrontMatter()` mirrors
    the same DOM injection at view time for published HTML decks.
 
 ⚠️ **Not in the marp-vscode preview.** An Export-to-Marp bundle opened
@@ -1849,9 +1849,9 @@ opens a CSS attribute selector, an array index and a citation.
 ### `{x}` is not a checkbox
 
 Braces make a pill, so `` `{x}` `` would be a pill containing the letter `x`. The six
-markers are **reserved** inside `{}` and render literal, with a `lattice lint` suggestion
+markers are **reserved** inside `{}` and render literal, with a `feybon lint` suggestion
 pointing at `` `[x]` `` — the bracket form above. With options after it (`` `{x, c2}` ``,
-`` `{x, icon=code}` ``) the span was meant as a pill, so `lattice lint` warns `pill-literal` instead:
+`` `{x, icon=code}` ``) the span was meant as a pill, so `feybon lint` warns `pill-literal` instead:
 pick another label, or drop it for an icon-only pill (`` `{icon=code}` ``).
 
 ## Composition syntax
@@ -1882,7 +1882,7 @@ slide can override it, and whether it may name a layout at all.
 | `<!-- @meta{class=…} -->` | that slide | — | yes (`@meta{kpi}`) |
 
 The old comment spellings, `<!-- class: … -->` and `<!-- _class: … -->`, are not read: each is a
-lint error, and `lattice migrate meta` rewrites them as the records above.
+lint error, and `feybon migrate meta` rewrites them as the records above.
 
 The front-matter register is appended to **every** slide, including one that
 names its own layout — that is what makes `class: no-note` or `class: safe`
@@ -1991,7 +1991,7 @@ the reference, not the photo (a workspace backup carries the photo).
 file's name without its extension, lowercased (letters, digits, `-` and `_`); pictures and clips only (`.jpg` `.png`
 `.gif` `.webp` `.avif` `.svg` `.mp4` `.webm` `.mov`). Two files with one name (`logo.png`, `logo.svg`): the first in
 alphabetical order is used and the run names the other. A file whose real path is outside the deck folder (a symlink)
-is not listed. A name the folder lacks draws the missing-image stand-in, and `lattice lint` warns
+is not listed. A name the folder lacks draws the missing-image stand-in, and `feybon lint` warns
 (`asset-missing`), naming the slide.
 
 **You write the picture; the photo's own details fill in the rest.**
@@ -2006,7 +2006,7 @@ is not listed. A name the folder lacks draws the missing-image stand-in, and `la
 - **Missing photos.** A name the Library does not hold (the photo was deleted, or the deck is open in another browser)
   draws the missing-image stand-in, and an export still finishes.
 
-Where a photo's description, credit and date come from, and what Lattice keeps and removes from the file (the location is
+Where a photo's description, credit and date come from, and what Feybon keeps and removes from the file (the location is
 always removed): `engineering/decisions/2026-10-12-library-media-assets.md` § Editing a photo's metadata.
 
 ---

@@ -12,7 +12,7 @@ summary: >
   takes identity as an argument, the legacy `add(css)` survives for the published API with
   its scan bounded to the file header, and a nameless registration throws instead of
   returning a `false` nobody checked. `@theme` stays in source CSS — unlike `@size` — because
-  `@laticent/lattice/palettes/<name>.css` is a published export README.md documents as a Marp
+  `@laticent/feybon/palettes/<name>.css` is a published export README.md documents as a Marp
   palette file. Verified later against real marp-cli: without the directive it does not throw —
   it WARNS and renders the deck completely unstyled at exit 0, a silent failure, which makes
   the case for keeping the directive stronger still (§1).
@@ -39,7 +39,7 @@ engine. It had no business in a stylesheet.
 
 **`@theme` is IDENTITY, and identity travels with content.** Two hard constraints:
 
-- **`@laticent/lattice/palettes/<name>.css` is a published package export**, and `README.md`
+- **`@laticent/feybon/palettes/<name>.css` is a published package export**, and `README.md`
   documents it as *"a Marp theme file"*. Without the directive the palette does not register.
   **Verified against real marp-cli 4.5.0 / marp-core 4.4.0 on 2026-08-16** (this note
   originally said "Marpit throws", taken from its documented behavior rather than observed —
@@ -68,11 +68,11 @@ had the name:
 
 | Site | The name it holds |
 |---|---|
-| `docs/src/lib/theme-fetch.ts:125,134` | the literal `'lattice'` it just fetched |
+| `docs/src/lib/theme-fetch.ts:125,134` | the literal `'feybon'` it just fetched |
 | `docs/src/lib/theme-fetch.ts:157,171` | `name` — the parameter of the enclosing `register(name)` |
 | `docs/src/components/studio/share-export.ts:63` | `extra.name` (`ExtraTheme = { name, css }`), returned on the next line |
 | `docs/src/lib/single-slide-render.ts:800` | `extra.name`, used eight lines later |
-| `lattice-emulator.js:1605` | `paletteName` — `palettePath` is `palettes/${paletteName}.css` |
+| `feybon-emulator.js:1605` | `paletteName` — `palettePath` is `palettes/${paletteName}.css` |
 | `tools/emulator-engine-parity.mjs:47` | the `palette` variable |
 
 `theme-fetch.ts:157` is the whole argument in one line:
@@ -92,7 +92,7 @@ What the search actually cost was **correctness**, in two ways:
 
 - **An unbounded scan on the failure path.** A sheet with no directive scanned the entire
   buffer before giving up — hundreds of µs to ~1 ms depending on content (183.6 µs over a
-  synthetic 1.5 MB sheet; 884 µs forcing a full traversal of `dist/lattice.css`).
+  synthetic 1.5 MB sheet; 884 µs forcing a full traversal of `dist/feybon.css`).
 - **A silent no-op.** It then returned `false`, which **no caller checks**. The palette
   vanished and the deck rendered scaffold-only with no signal.
 
@@ -118,7 +118,7 @@ promise nothing kept.
 1. **`ThemeStore.add(name, css)`** — the contract. The form is decided by true ARITY (a rest
    parameter), not by the value of either argument; §7.4 records the two narrower tests that
    were wrong. `add(css)` remains for external consumers (`./engine` is a published export;
-   `window.LatticePlayground.addThemes` is documented API), with its scan **bounded to the
+   `window.FeybonPlayground.addThemes` is documented API), with its scan **bounded to the
    first 4096 characters** — the directive is a header comment by construction (max offset
    1005 across all 70 shipped stylesheets), so the bound removes the unbounded miss. On the
    named path a broken registration **throws** — missing/non-string name AND missing/non-string
@@ -127,12 +127,12 @@ promise nothing kept.
    additive, so no version break.
 3. **Every registration site in the gated roots migrated**, except the two that
    legitimately cannot pass a name: the engine's own legacy dispatch in
-   `lib/engine/index.js`, and `lattice-emulator.js`'s layout-CSS slot *under the `--css`
-   override only* — its default path constructs `dist/lattice.css` and now passes
-   `lattice`. Both are sanctioned with their reason, and the gate fails on a **stale**
+   `lib/engine/index.js`, and `feybon-emulator.js`'s layout-CSS slot *under the `--css`
+   override only* — its default path constructs `dist/feybon.css` and now passes
+   `feybon`. Both are sanctioned with their reason, and the gate fails on a **stale**
    sanction so the list cannot rot. `test/**` is deliberately out of scope (§7.7).
 4. **`checkThemeIdentity`** — filename ≡ manifest `name` ≡ `@theme`, for every palette, plus
-   `lib/_theme.css` declaring `@theme lattice` (the name all 32 palettes `@import`).
+   `lib/_theme.css` declaring `@theme feybon` (the name all 32 palettes `@import`).
 5. **`checkThemeRegistrationCallSites`** — registrations that hand over a stylesheet without
    its name are rejected, in `lib/`, `docs/src/`, `tools/` and the emulator. It walks a real
    **TypeScript AST** (already a devDependency; handles `.js`/`.mjs`/`.ts`/`.tsx`), catching
@@ -175,7 +175,7 @@ overclaimed, and the numbers below are the ones that reproduce.
   With a **negative control** proving the harness discriminates: base + `{name, css}`
   collapses to **1** distinct CSS hash across all 4224 rows (objects are meaningless to
   the old `add`), against **192** on HEAD.
-- **Real artifact** (HARD RULE #23): `size: story` through `lattice-emulator.js` gives
+- **Real artifact** (HARD RULE #23): `size: story` through `feybon-emulator.js` gives
   `MediaBox [0 0 810 1440]`, 56945 bytes, on both the default and the `--css` path.
 - **Both gates fire.** `checkThemeIdentity`: `@theme` vs filename, `lib/_theme.css`
   renamed, a palette with no directive. `checkThemeRegistrationCallSites`: a reverted
@@ -226,7 +226,7 @@ durable lesson, not the final green.
    same behavior. Now gated.
 4. **A NAMED registration could still silently no-op.** Branching on
    `cssText === undefined` conflated "one argument" with "a missing stylesheet", so
-   `add('lattice', undefined)` took the legacy path, discarded the given name, and
+   `add('feybon', undefined)` took the legacy path, discarded the given name, and
    scanned the NAME as css. A sentinel default parameter did not fix it either — an
    explicit `undefined` triggers a default. The branch is now on true arity via a rest
    parameter, and **the stylesheet is validated too**: `add(name, null)` used to return
@@ -240,8 +240,8 @@ durable lesson, not the final green.
    forgotten is an ordinary call shape on a published CJS export. `addThemes` now treats
    an entry as named only if it actually carries `name`/`css`.
 6. **The emulator sanction rested on a false premise.** It claimed the layout-CSS slot
-   "has no name to pass". The DEFAULT branch constructs `dist/lattice.css` itself
-   (`lattice-emulator.js:404`), so the name is unambiguously `lattice` — and that is 100%
+   "has no name to pass". The DEFAULT branch constructs `dist/feybon.css` itself
+   (`feybon-emulator.js:404`), so the name is unambiguously `feybon` — and that is 100%
    of real usage. Only a caller-supplied `--css` sheet has an unknowable identity. The
    default path now passes the name; the sanction is narrowed to the override.
 7. **Counting.** "Eight in-repo registration sites" was scoped, unstated, to the gated

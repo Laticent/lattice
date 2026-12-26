@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · callout marks"
+header: "Feybon · callout marks"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -21,9 +21,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## Each label names the part it shows.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{"Mark, drawn on its target", x=79-87, y=0.3-5.7}, {"Leader, from mark to label", x=80-94, y=6-11}, {"Number, then the label", x=90-99.4, y=83.8-90.4}], mark=box}`
+`@callout{[{"Mark, drawn on its target", x=82-90, y=0.3-5.7}, {"Leader, from mark to label", x=80-94, y=6-11}, {"Number, then the label", x=90-99.4, y=83.8-90.4}], mark=box}`
 
 ---
 
@@ -33,9 +33,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## The key lists each number's label.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{"Number, on the mark", x=79-87, y=0.3-5.7}, {"Key, the numbered labels", x=3.6-47.6, y=12.5-99}], style=pin}`
+`@callout{[{"Number, on the mark", x=82-90, y=0.3-5.7}, {"Key, the numbered labels", x=3.6-47.6, y=12.5-99}], style=pin}`
 
 ---
 
@@ -45,9 +45,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## A frame holds a whole control.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{Present, x=79-87, y=0.3-5.7}, {Compose or Source, x=3.8-16.8, y=6-11}, {Slide pager, x=80-94, y=6-11}], mark=box}`
+`@callout{[{Present, x=82-90, y=0.3-5.7}, {Compose or Source, x=3.8-16.8, y=6-11}, {Slide pager, x=80-94, y=6-11}], mark=box}`
 
 ---
 
@@ -57,9 +57,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## A ring leaves its middle clear.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{Light or dark, x=73, y=3}, {Coach, x=1.8, y=11.6}, {New slide, x=90-99.4, y=83.8-90.4, mark=ring}]}`
+`@callout{[{"Light or dark, in the menu", x=97.9, y=3}, {Coach, x=1.8, y=11.6}, {New slide, x=90-99.4, y=83.8-90.4, mark=ring}]}`
 
 ---
 
@@ -69,7 +69,7 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## Corners frame without a box.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
 `@callout{[{The editor, x=3.6-47.6, y=12.5-99}, {The live preview, x=49.4-98.6, y=29-73.2}], mark=brackets}`
 
@@ -81,9 +81,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## An underline points at words.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{The deck's name, x=14-27.6, y=1.6-4.4}, {The slide's title, x=58.2-89.9, y=48.9-53.6}], mark=underline}`
+`@callout{[{The deck's name, x=14.3-27.9, y=1.6-4.4}, {The slide's title, x=58.2-89.9, y=48.9-53.6}], mark=underline}`
 
 ---
 
@@ -93,9 +93,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## A dot marks a spot too small to frame.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{First line, x=4.6, y=13.9}, {Share, x=88.3, y=3}, {Hide the preview, x=97.9, y=8.4}], mark=dot}`
+`@callout{[{First line, x=4.6, y=13.9}, {Share, x=91.3, y=3}, {Hide the preview, x=97.9, y=8.4}], mark=dot}`
 
 ---
 
@@ -105,9 +105,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## A quieter mark lets the picture lead.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{"Present, at 100", x=79-87, y=0.3-5.7}, {"Pager, at 60", x=80-94, y=6-11, opacity=60}, {"Reshape, at 30", x=29.8-37.3, y=6.2-10.8, opacity=30}], mark=box}`
+`@callout{[{"Present, at 100", x=82-90, y=0.3-5.7}, {"Pager, at 60", x=80-94, y=6-11, opacity=60}, {"Reshape, at 30", x=29.8-37.3, y=6.2-10.8, opacity=30}], mark=box}`
 
 ---
 
@@ -117,9 +117,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## One color per kind of control.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{"Present, primary", x=79-87, y=0.3-5.7}, {"Pager, cat-2", x=80-94, y=6-11, color=cat-2}, {"Tabs, cat-3", x=3.8-16.8, y=6-11, color=cat-3}, {"New slide, cat-5", x=90-99.4, y=83.8-90.4, color=cat-5}], mark=brackets}`
+`@callout{[{"Present, primary", x=82-90, y=0.3-5.7}, {"Pager, cat-2", x=80-94, y=6-11, color=cat-2}, {"Tabs, cat-3", x=3.8-16.8, y=6-11, color=cat-3}, {"New slide, cat-5", x=90-99.4, y=83.8-90.4, color=cat-5}], mark=brackets}`
 
 ---
 
@@ -129,9 +129,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## A finer mark suits a busy screen.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{"Present, fine", x=79-87, y=0.3-5.7, weight=fine}, {"Pager, regular", x=80-94, y=6-11}, {"New slide, bold", x=90-99.4, y=83.8-90.4, weight=bold}], mark=box}`
+`@callout{[{"Present, fine", x=82-90, y=0.3-5.7, weight=fine}, {"Pager, regular", x=80-94, y=6-11}, {"New slide, bold", x=90-99.4, y=83.8-90.4, weight=bold}], mark=box}`
 
 ---
 
@@ -141,9 +141,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## Set each label the way the slide needs.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{"Present, plate", x=79-87, y=0.3-5.7, label=plate}, {"Pager, plain", x=80-94, y=6-11}, {"New slide, tag", x=90-99.4, y=83.8-90.4, label=tag, color=cat-5}], mark=box}`
+`@callout{[{"Present, plate", x=82-90, y=0.3-5.7, label=plate}, {"Pager, plain", x=80-94, y=6-11}, {"New slide, tag", x=90-99.4, y=83.8-90.4, label=tag, color=cat-5}], mark=box}`
 
 ---
 
@@ -153,9 +153,9 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## A spotlight dims the picture alone.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{Present, x=79-87, y=0.3-5.7, spotlight}, {New slide, x=90-99.4, y=83.8-90.4, spotlight}], mark=box}`
+`@callout{[{Present, x=82-90, y=0.3-5.7, spotlight}, {New slide, x=90-99.4, y=83.8-90.4, spotlight}], mark=box}`
 
 ---
 
@@ -165,6 +165,6 @@ A callout on a picture now picks its mark: a frame, a ring, corners, an underlin
 
 ## Or the whole slide, when the moment needs it.
 
-![The Lattice Studio, writing a deck](media/studio-craft.png)
+![The Feybon Studio, writing a deck](media/studio-craft.png)
 
-`@callout{[{Present, x=79-87, y=0.3-5.7, spotlight}, {New slide, x=90-99.4, y=83.8-90.4, spotlight}], mark=box, dim=slide}`
+`@callout{[{Present, x=82-90, y=0.3-5.7, spotlight}, {New slide, x=90-99.4, y=83.8-90.4, spotlight}], mark=box, dim=slide}`

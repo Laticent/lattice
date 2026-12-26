@@ -55,7 +55,7 @@ The refactor solves against four constraints:
    whether the deck renders at HD (1280×720), 4K (3840×2160), or any
    custom size.
 
-2. **Readability across output formats.** Lattice exports to PDF, HTML,
+2. **Readability across output formats.** Feybon exports to PDF, HTML,
    and PowerPoint. The harshest constraint sets the floor: projected
    slide-deck viewing at ~20 ft distance requires body text ≥ 24 pt
    minimum (APA / MS / Adobe presentation guidelines).
@@ -246,14 +246,14 @@ revertable.
 
 - Rewrite the `--fs-*` block in `lib/base/base.tokens.css` to declare the 10 new tokens
 - Below them, declare every legacy token as an alias (`--fs-2xl: var(--fs-h2)`, …) so existing layout CSS continues to work
-- Rebuild `lattice.css`. No layout touched. **No visual changes** (legacy CSS resolves through aliases unchanged)
+- Rebuild `feybon.css`. No layout touched. **No visual changes** (legacy CSS resolves through aliases unchanged)
 - Verify: `npm test` + 9 parity tests green. No PDF regen
 
 ### Phase 2 — Base element migration
 **Commit:** `base(elements): map h1–h6 to new fs-h tokens`
 
 - Update `lib/base/base.elements.css` `section h1`…`section h6` rules to point at `--fs-h1` … `--fs-h6` directly (drop alias indirection)
-- Rebuild `lattice.css`
+- Rebuild `feybon.css`
 - **First intentional visual change** — body and headings grow on every slide
 - Pixel-diff every gallery; reviewer evaluates "looks bigger, in a good way" once
 - Update integration test expectations if page-counts drift

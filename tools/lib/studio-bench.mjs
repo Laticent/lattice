@@ -27,7 +27,7 @@ export async function studioPage(browser) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   await page.addInitScript(() => {
-    try { localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })); } catch {}
+    try { localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })); } catch {}
   });
   return page;
 }

@@ -18,7 +18,7 @@ why now   — design §10 slice 2 names "photos, videos, PDFs, palettes and othe
             move, a sync in slice 6 has to read two stores.
 where     — docs/src/components/studio/reference-doc-store.ts (a PDF `blob` or `data`, a deck `deckData`);
             library/asset-store.js palette, layout, finish, scene and plugin records (text in the row, versioned by
-            asset-history.js); docs/src/playground/narration-store.js (its own database, `lattice-narration`, a cache).
+            asset-history.js); docs/src/playground/narration-store.js (its own database, `feybon-narration`, a cache).
             Follow media-vault.ts and media-vault-move.ts: bytes in the vault, metadata in the row, one move.
 done when — each kind's bytes are in the vault under §6.1's folder (`Library/Documents`, `Library/Themes`, …, `Audio`),
             the move covers it under the same backup, and the narration cache's eviction still works.

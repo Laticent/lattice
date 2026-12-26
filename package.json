@@ -1,7 +1,7 @@
 {
-  "name": "lattice-workspace",
+  "name": "feybon-workspace",
   "private": true,
-  "description": "The Lattice repository root: scripts, devDependencies and workspaces. The engine publishes from packages/lattice/ as @laticent/lattice.",
+  "description": "The Feybon repository root: scripts, devDependencies and workspaces. The engine publishes from packages/feybon/ as @laticent/feybon.",
   "workspaces": [
     "docs/src/lib/anima",
     "docs/src/lib/cadenza",
@@ -24,10 +24,10 @@
     "docs/src/lib/trama",
     "docs/src/lib/veduta",
     "docs/src/lib/vetrina",
-    "packages/lattice"
+    "packages/feybon"
   ],
   "scripts": {
-    "build:gallery-jargon": "node lattice.js examples/gallery-jargon.md examples/gallery-jargon.pdf",
+    "build:gallery-jargon": "node feybon.js examples/gallery-jargon.md examples/gallery-jargon.pdf",
     "build": "node tools/build.js",
     "build:uncommitted": "node tools/build.js --only-uncommitted",
     "build:check": "node tools/build.js --check --exclude-uncommitted",
@@ -158,8 +158,8 @@
     "squadra:reference-diff": "node tools/squadra-reference-diff.js",
     "battuta-lib:build": "node tools/build-battuta-lib.js",
     "battuta-lib:check": "node tools/build-battuta-lib.js --check",
-    "ltt-schema:build": "node tools/build-ltt-schema.js",
-    "ltt-schema:check": "node tools/build-ltt-schema.js --check",
+    "ftt-schema:build": "node tools/build-ftt-schema.js",
+    "ftt-schema:check": "node tools/build-ftt-schema.js --check",
     "suono-lib:build": "node tools/build-suono-lib.js",
     "suono-lib:check": "node tools/build-suono-lib.js --check",
     "dist-readme:build": "node tools/build-dist-readme.js",

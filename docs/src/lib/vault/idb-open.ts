@@ -3,7 +3,7 @@
 //
 // A database that exists with NO object stores holds nothing, and no version-1 open can ever give it stores: the
 // upgrade that creates them runs only when the database is new. Something that opens the database by name without a
-// version, before the vault first does, makes exactly that: `indexedDB.open('lattice-vault')` in a test helper or a
+// version, before the vault first does, makes exactly that: `indexedDB.open('feybon-vault')` in a test helper or a
 // probe (#4252: docs/e2e/typed-text-invariant.spec.ts `storedDecks`, the iPhone journey probe). The vault then failed
 // to open in that browser for good, the Studio kept decks in localStorage, and no tab heard another's saves. So an
 // empty database is deleted and made again, under a Web Lock and checked again inside it, so two tabs never delete one
@@ -66,7 +66,7 @@ function deleteDb(idb: IDBFactory, name: string, graceMs: number): Promise<void>
 		// database new once that connection closes, so the next load repairs it.
 		del.onblocked = () => {
 			timer ??= setTimeout(() => {
-				console.warn('lattice: the storage vault could not be repaired: another connection holds its empty database open');
+				console.warn('feybon: the storage vault could not be repaired: another connection holds its empty database open');
 				reject(new VaultError('unavailable', `vault: the empty ${name} database is held open by another connection`));
 			}, graceMs);
 		};
@@ -102,5 +102,5 @@ export async function openVaultDb(
 		await deleteDb(idb, name, graceMs);
 		return openV1(idb, name, create, what, openTimeoutMs);
 	};
-	return locks ? locks.request(`lattice-vault-idb-repair:${name}`, repair) : repair();
+	return locks ? locks.request(`feybon-vault-idb-repair:${name}`, repair) : repair();
 }

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · progress"
+header: "Feybon · progress"
 ---
 
 <!-- @meta{title, class=silent} -->

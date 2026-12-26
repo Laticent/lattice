@@ -20,7 +20,7 @@ the design and three forks. The agent-native desk dispatched this note on 2026-1
 
 **The answer in six lines.**
 
-1. The spine grows inside Lente (`@laticent/lente`), fed Segno's model and Lattice's slide rules by a `lib/core` host adapter (§1).
+1. The spine grows inside Lente (`@laticent/lente`), fed Segno's model and Feybon's slide rules by a `lib/core` host adapter (§1).
 2. A written slide has a session id. The spine's own edits carry ids exactly; guessing is only for typing (§2).
 3. A slide is addressed by id, or by fingerprint and ordinal resolved against a base revision (§3).
 4. `applyOps` is atomic, refuses what it cannot apply exactly, and returns receipts with no new states (§5, §6).
@@ -71,7 +71,7 @@ Fine for a caret; wrong for an edit an agent made by id. §2 fixes it.
 ```
 deck text
   └─ Segno DeckModel + model tokens (lib/core/deck-model.mjs, model-tokens.mjs)
-       └─ the Lattice host adapter (lib/core/lente-host.mjs)   Lattice's slide rules, injected
+       └─ the Feybon host adapter (lib/core/lente-host.mjs)   Feybon's slide rules, injected
             └─ the spine, inside Lente (@laticent/lente)        zero-dependency, no parser
                  ├─ slides     written blocks: id, fingerprint, hidden?, panes?
                  ├─ sections   heading parts of a slide: (slide, k)
@@ -106,12 +106,12 @@ imports from outside its folder, no DOM, no parser. That works the way Lente alr
   gate compares registries parsed by a real YAML reader. Lente's own registry reader is line-based
   (`docs/src/lib/lente/registry.ts:105-115`) and stays the read path's. Lente's spine code is generic
   over the three, and hashes with its own synchronous `sha256Hex` (`docs/src/lib/lente/hash.ts:42`).
-- **Lattice fills them** in one host adapter, `lib/core/lente-host.mjs`, from Segno's model
-  (`deckModel`, `updateDeckModel`, `modelTokens`) and Lattice's own rules (`headingSplitPoints`, the hide
+- **Feybon fills them** in one host adapter, `lib/core/lente-host.mjs`, from Segno's model
+  (`deckModel`, `updateDeckModel`, `modelTokens`) and Feybon's own rules (`headingSplitPoints`, the hide
   directive, `panes.js`), and `Parsers` from `bodyModel` and, for front matter, the front-matter island (`lib/core/front-matter-island.mjs`) for where the block ends plus js-yaml, already a `lib/core` dependency (`lib/core/resolve-narration.mjs`), for what it holds. The engine's own `parseFrontMatter` (`lib/engine/directives.js:61`) reads flat keys only, so it cannot be the lens gate's parser. So there is
   still one parser and one model of the deck (D5), and the CLI and the Studio reach the same code (HARD
-  RULE #1). **Slice 1 adds a published dependency:** `@laticent/lattice` does not depend on
-  `@laticent/lente` today (`packages/lattice/package.json`), and slice 1 adds it, as `lib/` already
+  RULE #1). **Slice 1 adds a published dependency:** `@laticent/feybon` does not depend on
+  `@laticent/lente` today (`packages/feybon/package.json`), and slice 1 adds it, as `lib/` already
   depends on `@laticent/segno-languages`.
 - **An edit can never approve a lens.** Lente has no separate approval writer: `approvalHash` lives in
   the read path (`project.ts`), and the Studio's Approve writes its value. `applyOps` may call
@@ -120,14 +120,14 @@ imports from outside its folder, no DOM, no parser. That works the way Lente alr
   boundary, is the wall. Slice 5's tests hold it with a failing arm. `checkLenteBoundary` checks only
   imports that leave the folder, so this note claims nothing from it.
 - **What changes for Lente.** Its scope (the package description and README), a minor version bump, and
-  a test that its spine runs on a fake `DeckSource` and fake `Parsers` with no Lattice code at all. The
+  a test that its spine runs on a fake `DeckSource` and fake `Parsers` with no Feybon code at all. The
   boundary gate does not change.
 
 ## 2. Identity
 
 | Thing | Public identity | Lifetime |
 |---|---|---|
-| **Written slide** | `s<n>~<nonce>`: Fuoco's number plus a random nonce minted once per session | one session: a page load in the Studio, a process for `lattice mcp`. The nonce carries across every edit and every `applyOps` in that session |
+| **Written slide** | `s<n>~<nonce>`: Fuoco's number plus a random nonce minted once per session | one session: a page load in the Studio, a process for `feybon mcp`. The nonce carries across every edit and every `applyOps` in that session |
 | **Heading section** | `(slide id, k)`, `k` 0-based among the slide's sections | as its slide |
 | **Pane** | `(slide id, pane n)` | as its slide |
 | **Page** | a position in a view, never an address for an edit | one view |
@@ -145,7 +145,7 @@ imports from outside its folder, no DOM, no parser. That works the way Lente alr
   even all of it, keeps its id, as now: to the editor that is typing, not a delete.
 
 **An id from another session is `NOT_FOUND`**, because the nonce differs. A restarted
-`lattice mcp` cannot hand an old `s14` to a new slide.
+`feybon mcp` cannot hand an old `s14` to a new slide.
 
 **Recommendation: ids stay in memory (fork 2, option A).** Nothing is written into the file.
 
@@ -204,7 +204,7 @@ The Studio's numeric `rev` (`fuoco/outline.ts:44`) stays as an in-page memo key 
 ## 5. `applyOps`
 
 `applyOps(spine, ops, { base })` returns the next spine (text and ids) and a receipt per op, or refuses
-the whole changeset. (Built 2026-12-12 as Lente's `applyOps(doc, ops, { base })`, with Lattice's writer in
+the whole changeset. (Built 2026-12-12 as Lente's `applyOps(doc, ops, { base })`, with Feybon's writer in
 `docs/src/lib/lente-write.mjs`; the state machine note §8.1 says what was built.)
 
 - **Spine ops.** §5.2's five (`slide.replace`, `slide.insert`, `slide.delete`, `slide.move`,
@@ -277,7 +277,7 @@ revision, not on text alone.
 
 **Recommendation: option D.** The spine owns `written` and `pages`; a render owns its pages, and the
 spine translates. Every render reader calls one spine function,
-`pageOf(spine, stamp) → { slide, section, k }`, to map `data-lattice-slide="N.k"` back to a slide.
+`pageOf(spine, stamp) → { slide, section, k }`, to map `data-feybon-slide="N.k"` back to a slide.
 Nothing else counts on its own. The engine's page numbering keeps running, and a test holds its shown
 numbers equal to `pages` at `wide`, where nothing auto-splits. The spine keeps no render map, so no
 render can be folded into the wrong revision.
@@ -286,7 +286,7 @@ render can be folded into the wrong revision.
 
 | What | Owner | Why |
 |---|---|---|
-| The spine inside Lente, and its Lattice host adapter: views, ids, addressing, revision, `applyOps`, receipts | spine slices 1 and 5 (§9), dispatched by desk:agent-native under E3 | §10 step 0b |
+| The spine inside Lente, and its Feybon host adapter: views, ids, addressing, revision, `applyOps`, receipts | spine slices 1 and 5 (§9), dispatched by desk:agent-native under E3 | §10 step 0b |
 | **Required vs advisory checks** (which findings hold a changeset, which only report) | **E3, the use-case layer**: one table in `lib/use-cases/`, read by the dispatcher's step 7 | the spine refuses only what is structurally wrong; policy is the layer's, once for every host |
 | §10 step 4: the card renders ops; `proposalFromDraft` (`architect-agent.ts:1217`) is deleted; the chat stops calling `setSource` directly | E3, after slices 1 and 5 | the card is the chat host's |
 | §10 step 7: the palette's deck verbs (`studio-commands.ts:34-40`, wired in `StudioShell.tsx:8560-8566`) become use cases | E3, the palette host, after step 4 | they already call `deck-ops.ts` and `hide-ops.ts`, which become the applier |
@@ -305,7 +305,7 @@ them rather than building on the interim adapter: that would be the second model
 
 | # | Slice | Replaces | Proof it owes |
 |---|---|---|---|
-| 1 | **Spine core, in Lente, with its `lib/core/lente-host.mjs` adapter**: the `DeckSource`, `SlideRules` and `Parsers` seams, slides, ids (typing passes with retirement), sections from `modelTokens`, panes, hidden, the one normalization, lazy fingerprint and revision through Lente's own synchronous hash, the id nonce. `buildDeckIndex` becomes its adapter | `assignIds`, `sectionsOf` and its `boundaryParser.parse`, the unit build in `deck-outline.ts` | the deck-outline suite green; incremental equals full on the corpus; F8 shows retirement; `deck parses/key` stays 0; hash cost measured; Lente's spine passes on a fake `DeckSource` and fake `Parsers` with no Lattice code; `checkLenteBoundary` unchanged and green |
+| 1 | **Spine core, in Lente, with its `lib/core/lente-host.mjs` adapter**: the `DeckSource`, `SlideRules` and `Parsers` seams, slides, ids (typing passes with retirement), sections from `modelTokens`, panes, hidden, the one normalization, lazy fingerprint and revision through Lente's own synchronous hash, the id nonce. `buildDeckIndex` becomes its adapter | `assignIds`, `sectionsOf` and its `boundaryParser.parse`, the unit build in `deck-outline.ts` | the deck-outline suite green; incremental equals full on the corpus; F8 shows retirement; `deck parses/key` stays 0; hash cost measured; Lente's spine passes on a fake `DeckSource` and fake `Parsers` with no Feybon code; `checkLenteBoundary` unchanged and green |
 | 5 | **`applyOps`, in Lente, where nothing it returns can add or change an `approved` value (the §5 gate)**: the seven ops, exact or refused, receipts, the parsed lens gate, front-matter bytes held, comment fix-ups, ids carried by construction | the structural edits in `deck-ops.ts` and `hide-ops.ts` as Studio modules. Inventory first: about 18 Studio importers of `deck-ops`, its imports (`deck-outline`, `fuoco/outline`, `docs/src/lib/front-matter`, `slice-equivalence-core`), and the front-matter module's move to `lib/` (§5.3) | property tests (apply then inverse is the identity; a refused changeset leaves the text unchanged); F6, F9, F10; the gate refuses every YAML spelling of `approved`; failing arms, repeat and load runs (#34) |
 | 2 | **Counts**: every counter reads its view, per the table in §7 | `studio-store.slideCount`, coach `countSlides`, `deck-ops.slideCount` and `renderedCount`, `architect-edits.slideCount` (stays `written`: it feeds `autoHold`), `ShareSheet`'s count (stays `written`: it bounds comment annotations in the PDF), `galleries.mjs slideCount` | each view's own proof: a `written` count equals the written slides; a `pages` count equals the PDF's shown pages at `wide`; F1, F2, F4, F7. **Visible**: the deck chip stops counting hidden slides, so the slice ships a demo deck and screenshots (#9). Stored version-history counts keep their old meaning, and the slice says so |
 | 3 | **Written-slide splitters, one front-matter definition** (built 2026-12-12, `feat/lente-titles`: `splitTopLevel`, `fmChunks`, `deckFrontMatter` and `deckBody` live in `lib/core/slide-boundaries.mjs`; `tier-filter.splitDeck` keeps its cut, because it runs in the 4 KB `exemplar-core` browser bundle on our own LF exemplars and the kernel would bring the boundary parser into it; the inline YAML readers are `followups.d/4071-p3-front-matter-readers-to-one-definition.md`) | `docs/src/lib/deck-lint.ts` `splitSlides`, `splitTopLevel` in `slide-split.js` **and its copy** in `architect-edits.js`, `review-core.splitSlides`, `slice-equivalence-core.splitSlides`, `deckSlides`, `tier-filter.splitDeck`, every `FRONT_MATTER` pattern the census lists | lint, review and coach output byte-identical on the corpus, except that lint findings gain page numbers beside their written-slide numbers; F2 keeps its definition through a rejoin; F5 parses as the engine does |
@@ -350,7 +350,7 @@ No fork is open.
 
 | Fork | Options | Recommendation | Cost |
 |---|---|---|---|
-| **1. Where the spine lives** | **A.** `lib/core/deck-spine.mjs`, beside the deck model, reached directly as `lib/` code is. **B.** Lente's core moved to `lib/` and grown into the spine. **C.** Inside `@laticent/segno-languages` as part of its deck language | **A.** The spine is Lattice's meaning of slides (heading split, hide, panes), which the owner kept out of Segno's package (2026-11-22: "standard languages only"). Lente reads written slides; making it own the deck gives a reader view the deck's structure. §5.3's `@laticent/*` route is for workspace libraries; the spine is core, not a library | A: one core module and an adapter in `deck-outline.ts`. B: changes a published package's scope and its boundary gate. C: puts Lattice's semantics into a package meant for other hosts |
+| **1. Where the spine lives** | **A.** `lib/core/deck-spine.mjs`, beside the deck model, reached directly as `lib/` code is. **B.** Lente's core moved to `lib/` and grown into the spine. **C.** Inside `@laticent/segno-languages` as part of its deck language | **A.** The spine is Feybon's meaning of slides (heading split, hide, panes), which the owner kept out of Segno's package (2026-11-22: "standard languages only"). Lente reads written slides; making it own the deck gives a reader view the deck's structure. §5.3's `@laticent/*` route is for workspace libraries; the spine is core, not a library | A: one core module and an adapter in `deck-outline.ts`. B: changes a published package's scope and its boundary gate. C: puts Feybon's semantics into a package meant for other hosts |
 | **2. Ids in memory or stored** | **A.** In memory, opaque, per spine instance; fingerprints across sessions. **B.** Written into each slide as a `@meta` key. **C.** A sidecar file beside the deck | **A.** B cannot be undone after 1.0, and A can grow into B or C additively (§2) | A: a reconnecting client uses fingerprints, and identical slides need an ordinal. B: every writer of deck text must keep ids unique, and pasted slides collide. C: a second file to keep in step with the deck, which every host and `git` must carry |
 | **3. Who owns page splitting** | **A.** The spine also folds each render's page map into a `rendered` view. **B.** The spine owns source-side pages; every render reader counts its own pages. **C.** The spine runs the auto-split itself. **D.** The spine owns source-side pages and translates any render's stamps to slides with one function | **D.** One source-side count, and one translation for what only a render knows | A: a render map depends on size, plan and revision, so the spine would have to key and expire it, and could serve a stale one. B: every reader keeps its own count, the follow-up's complaint. C: the spine would need the rendered document. D: render readers change to call `pageOf` (slice 6) |
 | **4. Resolve addresses against the base, or in order** (amends use-case-layer §5.2) | **A.** Numbers and fingerprints resolve once against the base revision; only ids flow through the changeset. **B.** Keep §5.2: each op's address is evaluated against the result of the earlier ops | **A.** The caller read the base, so its numbers mean the base; under B an insert earlier in the same changeset silently shifts a later number onto a different slide | A: §5.2 changes its documented rule (done in this PR). B: a caller must renumber its own later ops by hand, and a fingerprint of a slide it replaced earlier is `NOT_FOUND` |

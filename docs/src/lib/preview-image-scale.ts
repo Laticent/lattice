@@ -53,11 +53,11 @@
 // and the prefetch makes the same wrapped copy ahead for the photos on nearby slides. So a prose photo's FIRST view in a session can still decode its
 // original once; the prefetch makes the neighbors' copies ahead (followups.d/2998-p1).
 //
-// WHILE A COPY IS BEING MADE, an image panel (`.lattice-bg`) shows the Underpainting
+// WHILE A COPY IS BEING MADE, an image panel (`.feybon-bg`) shows the Underpainting
 // (lib/core/image-painting.js) with no picture under it; a full-slide background stays blank (only
 // panels draw the painting). A copy already made at another tier stands in meanwhile, so resizing the
 // pane never blanks a photo it has shown. When the copy lands, every host that asked for it gets
-// `lattice:preview-images-ready` and re-renders, with the copy's size known up front — under the
+// `feybon:preview-images-ready` and re-renders, with the copy's size known up front — under the
 // original's address too, so the slide stamps its final layout from the first paint thereafter.
 //
 // Without Worker / createImageBitmap / OffscreenCanvas, or once the worker has failed to start (a
@@ -80,9 +80,9 @@ export const JOB_TIMEOUT_MS = 30_000;
 /** How long a photo the worker could not read waits before it is tried again (keeping its original). */
 export const FAILURE_RETRY_MS = 5 * 60_000;
 /** The event a host receives when a copy it was waiting for is ready (or when a zoom outgrew it). */
-export const READY_EVENT = 'lattice:preview-images-ready';
+export const READY_EVENT = 'feybon:preview-images-ready';
 /** Fired on `window` by lib/preview-zoom.ts on every zoom paint; this module waits for them to stop. */
-export const ZOOM_EVENT = 'lattice:preview-zoom';
+export const ZOOM_EVENT = 'feybon:preview-zoom';
 /** How long the zoom paints must stop for before a host is measured again. */
 export const ZOOM_SETTLE_MS = 250;
 
@@ -451,9 +451,9 @@ function zoomSettled() {
 }
 
 // ── The markup rewrite ────────────────────────────────────────────────────────────────
-const PAINTING = 'data-lattice-painting';
+const PAINTING = 'data-feybon-painting';
 /** On an <img> shown as its copy: the original's address. */
-export const ORIGINAL = 'data-lattice-original';
+export const ORIGINAL = 'data-feybon-original';
 /** The only declarations a photo is scaled in. */
 const PHOTO_PROPS = new Set(['background', 'background-image']);
 
@@ -602,7 +602,7 @@ export function rewrite(html: string, tier: number, host: EventTarget, base: str
 		edits.push(style.quote ? [style.vFrom, style.vTo, next] : [style.vFrom, style.vTo, `"${next.replace(/"/g, '&quot;')}"`]);
 		if (waiting) {
 			pending++;
-			// The Underpainting is drawn on image panels only (`section [data-lattice-painting]`), as the
+			// The Underpainting is drawn on image panels only (`section [data-feybon-painting]`), as the
 			// runtime draws it; a full-slide background stays blank meanwhile.
 			if (t.name !== 'section' && !t.attrs.some((a) => a.name === PAINTING)) edits.push([t.nameEnd, t.nameEnd, ` ${PAINTING}=""`]);
 		}

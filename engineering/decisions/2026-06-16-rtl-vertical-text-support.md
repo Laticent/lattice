@@ -40,7 +40,7 @@ things have to be true for the slide to read correctly:
    (cursive joining, conjunct reordering), not just a glyph swap. Today every
    such deck silently falls back to serif/`system-ui`.
 
-Today Lattice does **none** of this. `lang:` is parsed (`directives.js:34`) but
+Today Feybon does **none** of this. `lang:` is parsed (`directives.js:34`) but
 inert — it lands as `data-lang`/`--lang` on the section and nothing consumes it.
 No `dir` directive exists. Every layout uses physical `left`/`right` CSS. The
 font stacks are Latin-only. (Full current-state audit in the task thread; the
@@ -154,7 +154,7 @@ matras and forms conjuncts; Arabic joins cursively). And **Noto is a *coverage*
 font, not a boardroom one** — defaulting every script to one Noto weight
 collapses the display/body contrast that carries a 10/10 slide's hierarchy.
 
-So the rule is **match the register, not the letterforms.** Lattice's Latin
+So the rule is **match the register, not the letterforms.** Feybon's Latin
 identity is Playfair Display (high-contrast *editorial serif*) for `--font-display`
 + Outfit (clean *geometric sans*) for `--font-body`. Each script gets its
 editorial face in the display slot and its clean workhorse in the body slot.

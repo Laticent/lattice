@@ -47,7 +47,7 @@ test('@crosswidth playground: loading a gallery flips to Preview and the deck pa
 
 	// The deck genuinely paints inside the preview iframe (visible + real slides).
 	const preview = page.frameLocator('#preview');
-	await expect(preview.locator('.lattice')).toBeVisible({ timeout: 12_000 });
+	await expect(preview.locator('.feybon')).toBeVisible({ timeout: 12_000 });
 	await expect(preview.locator('section').first()).toBeVisible();
 });
 
@@ -186,7 +186,7 @@ test('@crosswidth a Galleries click waits for hydration, not just for the button
 // The Playground has had a pre-paint snapshot replay for as long as it has had a preview: a
 // cached last slide, painted into `.pg-ssr-shell` before the island hydrates, so a reload shows
 // a real slide instead of an empty pane. It was dead. Every clause of its gate passed except
-// one — it compared the snapshot's hash against `lattice-docs-pg-source`, the visitor's DRAFT,
+// one — it compared the snapshot's hash against `feybon-docs-pg-source`, the visitor's DRAFT,
 // which only exists once they have typed into the editor. A visitor who only picks layouts
 // never writes one, so the comparison was "96ae8e9b" against the hash of the empty string, the
 // replay was rejected, `data-pg-shell` was never set, and the preview pane stayed a void for
@@ -200,7 +200,7 @@ test('a reload replays the cached slide before the engine renders', async ({ pag
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 	// Let a real session produce a real snapshot — the capture is the app's own, not hand-fed.
 	await expect(page.locator('#pg-split-preview')).toBeVisible();
-	await expect.poll(async () => await page.evaluate(() => !!localStorage.getItem('lattice-docs-pg-last-slide')), { timeout: 30_000 }).toBe(true);
+	await expect.poll(async () => await page.evaluate(() => !!localStorage.getItem('feybon-docs-pg-last-slide')), { timeout: 30_000 }).toBe(true);
 
 	// Watch for the attribute across the whole reload: it is raised pre-paint and dropped again
 	// when the live filmstrip takes over, so polling after the fact would miss it entirely.
@@ -242,12 +242,12 @@ test('the default Edit deck\'s first-paint snapshot stays under half its size ca
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator('#pg-split-preview')).toBeVisible();
 	await expect
-		.poll(async () => (notStored.length ? -1 : await page.evaluate(() => (localStorage.getItem('lattice-docs-pg-last-slide') || '').length)), {
+		.poll(async () => (notStored.length ? -1 : await page.evaluate(() => (localStorage.getItem('feybon-docs-pg-last-slide') || '').length)), {
 			timeout: 45_000,
 			message: 'no first-slide snapshot was stored',
 		})
 		.not.toBe(0);
 	expect(notStored, notStored.join('\n')).toEqual([]);
-	const units = await page.evaluate(() => (localStorage.getItem('lattice-docs-pg-last-slide') || '').length);
+	const units = await page.evaluate(() => (localStorage.getItem('feybon-docs-pg-last-slide') || '').length);
 	expect(units, `the default Edit deck's snapshot is ${units} units against MAX_UNITS ${MAX_UNITS}: trim CSS the first slide cannot use (snapshot-cache.js) before it outgrows the cap`).toBeLessThanOrEqual(MAX_UNITS / 2);
 });

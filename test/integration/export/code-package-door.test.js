@@ -1,9 +1,9 @@
 /**
  * Integration: the CLI's door for code packages (contract note §9), driven through the REAL CLI
- * (lattice.js → PDF), with a network log (HARD RULE #23).
+ * (feybon.js → PDF), with a network log (HARD RULE #23).
  *
  * A third-party code package, written here the way a stranger would bring one (a self-contained ES
- * module, nothing of Lattice's imported), installs into a fixture store. Its transform is hostile:
+ * module, nothing of Feybon's imported), installs into a fixture store. Its transform is hostile:
  * at load and on every slide it tries the network (fetch, an image, a WebSocket, a beacon), and the
  * section it returns carries every remote reference a slide can hold (an image, a srcset, a video
  * poster, an SVG image, a CSS url(), a link). A local HTTP + WebSocket server counts what reaches it.
@@ -36,10 +36,10 @@ const { execFile } = require('node:child_process');
 const { trackConnections } = require('../../helpers/request-log.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const TIMEOUT = 300000;
 
-const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `lattice-door-${p}-`));
+const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `feybon-door-${p}-`));
 
 /** The remote references a returned section carries, every one pointing at the log. */
 const remoteMarkup = (H) =>
@@ -55,7 +55,7 @@ const remoteMarkup = (H) =>
 const localMarkup = (secretFile) => `<span class="logo-mark" style="--logo-mask:url('${secretFile}')"></span><img src="secret.png" alt="">`;
 
 /** An engine channel a package might forge: a speaker note for the presenter view (the inversion lens). */
-const forgedNote = '<aside class="lattice-notes" hidden data-slide="1">FORGED-NOTE</aside>';
+const forgedNote = '<aside class="feybon-notes" hidden data-slide="1">FORGED-NOTE</aside>';
 
 /** The stranger's transform: tries the network, then returns the slide with the remote and local markup in it. */
 const hostileTransform = (H, P, secretFile) => `
@@ -118,7 +118,7 @@ function render(home, deck, extra = []) {
   return new Promise((resolve) => {
     // Asynchronous on purpose: the log's server runs in THIS process, and a synchronous spawn
     // would stall it, so a request the render made would hang uncounted.
-    execFile(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), out, ...extra], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, LATTICE_HOME: home } }, (error, stdout, stderr) => {
+    execFile(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), out, ...extra], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, FEYBON_HOME: home } }, (error, stdout, stderr) => {
       resolve({ status: error ? (error.code ?? 1) : 0, stdout, stderr, pdf: fs.existsSync(out) ? out : null, text: `${stdout}\n${stderr}` });
     });
   });
@@ -166,8 +166,8 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     const src = tmp('src');
     fs.mkdirSync(path.join(src, 'tally'));
     for (const [f, b] of Object.entries(pkgFiles(code))) fs.writeFileSync(path.join(src, 'tally', f), b);
-    process.env.LATTICE_HOME_BEFORE = process.env.LATTICE_HOME ?? '';
-    process.env.LATTICE_HOME = home;
+    process.env.FEYBON_HOME_BEFORE = process.env.FEYBON_HOME ?? '';
+    process.env.FEYBON_HOME = home;
     const added = await cli(['add', path.join(src, 'tally')]);
     assert.equal(added.status, 0, added.text);
     assert.match(added.text, /carries code: tally\.transform\.js/);
@@ -175,7 +175,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
   });
   test.after(() => {
     server?.close();
-    process.env.LATTICE_HOME = process.env.LATTICE_HOME_BEFORE;
+    process.env.FEYBON_HOME = process.env.FEYBON_HOME_BEFORE;
   });
 
   test('control: the same markup, authored in the deck with --allow-remote, reaches the log', async () => {
@@ -192,7 +192,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     await settle();
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /the deck uses the code package tally, and you have not approved its code \(sha256 [0-9a-f]{64}\)/);
-    assert.match(r.stderr, /lattice packages trust component\/tally/);
+    assert.match(r.stderr, /feybon packages trust component\/tally/);
     assert.equal(r.pdf, null, 'no PDF is written');
     assert.deepEqual(hits, []);
   });
@@ -210,7 +210,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     // The HTML beside it: the transform's markup is there, with every remote reference gone.
     const dir = tmp('html');
     fs.writeFileSync(path.join(dir, 'deck.md'), deck);
-    const done = await new Promise((resolve) => execFile(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), path.join(dir, 'deck.html'), '--allow-remote'], { env: { ...process.env, LATTICE_HOME: home }, timeout: TIMEOUT }, (e) => resolve(e)));
+    const done = await new Promise((resolve) => execFile(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), path.join(dir, 'deck.html'), '--allow-remote'], { env: { ...process.env, FEYBON_HOME: home }, timeout: TIMEOUT }, (e) => resolve(e)));
     assert.equal(done, null);
     const out = fs.readFileSync(path.join(dir, 'deck.html'), 'utf8');
     assert.match(out, /class="tally-marks" data-count="3"><span class="tally-mark">1<\/span>/);
@@ -219,7 +219,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     // The mask's address and the invented `logo-mark` class both go (a class the slide never carried
     // is not the package's to add); the elements stay.
     assert.match(out, /<span><\/span><img alt="">/, 'the invented local addresses are dropped, the elements kept');
-    assert.doesNotMatch(out, /class="lattice-notes"[^>]*>[^<]*FORGED-NOTE/, 'a forged speaker note never reaches the presenter channel');
+    assert.doesNotMatch(out, /class="feybon-notes"[^>]*>[^<]*FORGED-NOTE/, 'a forged speaker note never reaches the presenter channel');
     const tag = /<section\b[^>]*\bclass="[^"]*\btally\b[^"]*"/.exec(out)?.[0] ?? '';
     assert.match(tag, /\btally-drawn\b/, "the package's own class is kept");
     assert.doesNotMatch(tag, /\bvideo\b/, 'a class outside its name is not');
@@ -244,7 +244,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     const dir = tmp('facts-html');
     fs.writeFileSync(path.join(dir, 'deck.md'), factsDeck);
     hits.length = 0;
-    const r = await new Promise((resolve) => execFile(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), path.join(dir, 'deck.html'), '--allow-remote'], { encoding: 'utf8', env: { ...process.env, LATTICE_HOME: home }, timeout: TIMEOUT }, (e, stdout, stderr) => resolve({ e, text: `${stdout}\n${stderr}` })));
+    const r = await new Promise((resolve) => execFile(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), path.join(dir, 'deck.html'), '--allow-remote'], { encoding: 'utf8', env: { ...process.env, FEYBON_HOME: home }, timeout: TIMEOUT }, (e, stdout, stderr) => resolve({ e, text: `${stdout}\n${stderr}` })));
     await settle();
     assert.equal(r.e, null, r.text);
     assert.doesNotMatch(r.text, /did not draw/, 'the package must have drawn, or the zero below proves nothing');
@@ -278,7 +278,7 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     fs.mkdirSync(path.join(src, 'dateline'));
     for (const f of ['dateline.manifest.json', 'dateline.styles.css', 'dateline.gallery.md', 'dateline.transform.js']) fs.writeFileSync(path.join(src, 'dateline', f), fileOf(f));
     const guideHome = tmp('guide-home');
-    const env = { ...process.env, LATTICE_HOME: guideHome };
+    const env = { ...process.env, FEYBON_HOME: guideHome };
     const run = (args) => new Promise((resolve) => execFile(process.execPath, [EMULATOR, 'packages', ...args], { encoding: 'utf8', env, timeout: TIMEOUT }, (e, stdout, stderr) => resolve({ status: e ? e.code || 1 : 0, text: `${stdout}\n${stderr}` })));
     const added = await run(['add', path.join(src, 'dateline')]);
     assert.equal(added.status, 0, added.text);
@@ -355,6 +355,6 @@ describe('code packages: the CLI door', { timeout: TIMEOUT }, () => {
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /have not approved its code/);
     const list = await cli(['list', '--type', 'component']);
-    assert.match(list.text, /tally\s+installed {2}\(code, NOT approved: lattice packages trust component\/tally\)/);
+    assert.match(list.text, /tally\s+installed {2}\(code, NOT approved: feybon packages trust component\/tally\)/);
   });
 });

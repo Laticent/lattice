@@ -35,12 +35,12 @@ const { pageCount } = require('../../helpers/pdf');
 
 describe('raw-section-quoted', () => {
   const ROOT = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'raw-section-quoted.md');
   const TIMEOUT = 120000;
 
   function exportTo(ext) {
-    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-raw-section-')), `deck.${ext}`);
+    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-raw-section-')), `deck.${ext}`);
     const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, out], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
     });
@@ -55,7 +55,7 @@ describe('raw-section-quoted', () => {
 
   test('the HTML export carries every slide, in order, with its content', { timeout: TIMEOUT }, () => {
     const html = fs.readFileSync(exportTo('html'), 'utf8');
-    const slides = [...html.matchAll(/data-lattice-slide="(\d+)"/g)].map((m) => m[1]);
+    const slides = [...html.matchAll(/data-feybon-slide="(\d+)"/g)].map((m) => m[1]);
     assert.deepEqual([...new Set(slides)], ['1', '2', '3', '4']);
     for (const text of ['Slide one', 'The note above quotes', 'The style block above quotes', 'opens a comment that never closes']) {
       assert.ok(html.includes(text), `lost slide content: ${text}`);

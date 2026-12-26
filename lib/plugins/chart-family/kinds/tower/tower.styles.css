@@ -108,7 +108,7 @@
  * layer's `25%` went accent blue on a blue share and all but vanished. The layer is
  * still named by its outlined shares and its accented name. One step above the Guide's
  * (0,2,3) rule. */
-section[data-guide] svg text.tower-share-value:is(.lat-guide-focus, .lat-guide-highlight) {
+section[data-guide] svg text.tower-share-value:is(.fey-guide-focus, .fey-guide-highlight) {
   fill: var(--tower-share-ink);
 }
 

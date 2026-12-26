@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The Studio chat checks every tool call's arguments against the tool's schema before it runs, and a call that does not fit changes nothing and is answered with the field that failed.

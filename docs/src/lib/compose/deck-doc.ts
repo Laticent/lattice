@@ -3,7 +3,7 @@ import segnoSlots from '../../../../lib/core/segno-slots.generated.js';
 import { slideRanges } from '../deck-lint';
 import { stripFrontMatter } from '../front-matter';
 import { CLIP_ORIGIN } from './clip-origin';
-import { latticeMarkdownSerializer, parseSlideProse, proseSchema, topLevelSpans } from './deck-markdown';
+import { feybonMarkdownSerializer, parseSlideProse, proseSchema, topLevelSpans } from './deck-markdown';
 import { classNameOf, composeSlideChunk, hasLossyConstruct, normalizeSource, parseDeck, splitSlideDirectives } from './deck-source';
 
 // The ONE-DOCUMENT model (Option B). The whole deck is a single ProseMirror
@@ -54,11 +54,11 @@ const nodes = proseSchema.spec.nodes
 					class: node.attrs.locked ? 'cs-slide cs-slide-locked' : 'cs-slide',
 					'data-directives': JSON.stringify((node.attrs.directives as string[]) || []),
 					// The provenance stamp. See CLIP_ORIGIN.
-					'data-lattice-origin': CLIP_ORIGIN,
+					'data-feybon-origin': CLIP_ORIGIN,
 				},
 				0,
 			] as const,
-		parseDOM: [{ tag: 'section.cs-slide', getAttrs: (dom: HTMLElement) => ({ directives: readDirectives(dom.getAttribute('data-directives'), dom.getAttribute('data-lattice-origin')) }) }],
+		parseDOM: [{ tag: 'section.cs-slide', getAttrs: (dom: HTMLElement) => ({ directives: readDirectives(dom.getAttribute('data-directives'), dom.getAttribute('data-feybon-origin')) }) }],
 	});
 
 /**
@@ -99,7 +99,7 @@ const oneRecord = (d: string) => RECORD_SHAPE.test(d) && !d.slice(4, -3).include
 
 /** Read the `data-directives` bridge back off a copied slide's DOM.
  *
- *  Two gates, and both are load-bearing. PROVENANCE (`data-lattice-origin` must be this
+ *  Two gates, and both are load-bearing. PROVENANCE (`data-feybon-origin` must be this
  *  session's token) is what makes foreign HTML inert. SHAPE is defense in depth for the
  *  case where the token leaks or a future change relaxes it: a directive that is not a
  *  single-line `<!-- _name: … -->` comment is dropped, so no pasted string can carry a
@@ -224,7 +224,7 @@ function joinSlides(doc: PMNode, parts: string[]): string {
 /** Serialize ONE slide node → its source chunk (directives head + serialized prose).
  *  serialize(node) renders the node's CHILDREN — i.e. this slide's block prose. */
 export function serializeSlideNode(slide: PMNode): string {
-	const prose = latticeMarkdownSerializer.serialize(slide);
+	const prose = feybonMarkdownSerializer.serialize(slide);
 	const directives = (slide.attrs.directives as string[]) || [];
 	return composeSlideChunk(directives, prose);
 }
@@ -232,7 +232,7 @@ export function serializeSlideNode(slide: PMNode): string {
 /** `serializeSlideNode`, written back faithfully where the slide was read from the deck (see `faithfulSlide`). The
  *  editor's write-back (`emitDeck`) uses it; `docToDeck` stays the plain canonical form. */
 export function serializeSlideFaithfully(slide: PMNode): string {
-	const prose = latticeMarkdownSerializer.serialize(slide);
+	const prose = feybonMarkdownSerializer.serialize(slide);
 	const directives = (slide.attrs.directives as string[]) || [];
 	return faithfulSlide(slide, directives, prose) ?? composeSlideChunk(directives, prose);
 }
@@ -251,7 +251,7 @@ const ORIGINALS = new Map<string, Original | null>();
 
 /** One block, written alone by the canonical serializer: the key two blocks are matched by. */
 function blockKey(block: PMNode): string {
-	return latticeMarkdownSerializer.serialize(deckSchema.nodes.slide.create(null, block)).replace(/\n+$/, '');
+	return feybonMarkdownSerializer.serialize(deckSchema.nodes.slide.create(null, block)).replace(/\n+$/, '');
 }
 
 /** The slide `raw` was read from: its directives, its prose, each top-level block's span and key; null when the spans
@@ -424,7 +424,7 @@ function faithfulSlide(slide: PMNode, directives: string[], canonicalProse: stri
 /** `prose` says what the canonical serializer would have written for the edited slide. */
 function readsSame(prose: string, directives: string[], canonicalProse: string): boolean {
 	try {
-		return latticeMarkdownSerializer.serialize(deckSchema.nodes.slide.create(null, slideContent(prose, directives))) === canonicalProse;
+		return feybonMarkdownSerializer.serialize(deckSchema.nodes.slide.create(null, slideContent(prose, directives))) === canonicalProse;
 	} catch {
 		return false;
 	}

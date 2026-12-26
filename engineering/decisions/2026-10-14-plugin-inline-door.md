@@ -31,7 +31,7 @@ An author calls any inline kind the same way: `` `@kind{…}` `` in inline code,
 - **Claims are data.** A plugin declares its kinds in its manifest. The host decides which plugin owns a span from
   that data and the deck's `plugins:` line, before any plugin code runs.
 - **Only listed plugins are asked.** A zip plugin's span draws only when the deck lists the plugin and the browser
-  (or `lattice packages trust`) has approved its code. Otherwise a placeholder chip stands in its place.
+  (or `feybon packages trust`) has approved its code. Otherwise a placeholder chip stands in its place.
 - **One trigger for the tools.** `@` opens autocomplete in the editor, and Compose builds a panel for each kind
   from the kind's declared fields, as it does for pills and sparks.
 
@@ -64,7 +64,7 @@ Measured on 2026-10-14:
 
 ## 3. Decisions (owner, 2026-10-14)
 
-(Two more, taken after the trio: the zip half of `inline` is provisional, outside the LPM 1.0 freeze; and there is no
+(Two more, taken after the trio: the zip half of `inline` is provisional, outside the FPM 1.0 freeze; and there is no
 declarative template tier, because a plugin is live code. Both in §10.)
 
 1. **Plugins may bring inline syntax.** Avatars and icons already are inline plugins in-tree, and a zip plugin gets
@@ -136,12 +136,12 @@ A kind name follows the fence rules: lower-case letters, digits and hyphens. It 
 ### 4.4 The door for a zip plugin's kind
 
 The fence door from phase E carries inline kinds with three changes. The flow is the same in the Studio
-(`docs/src/lib/code-packages/door.ts`) and the CLI (`lattice.js`, `withInstalledPlugins`):
+(`docs/src/lib/code-packages/door.ts`) and the CLI (`feybon.js`, `withInstalledPlugins`):
 
 1. **Activation:** the deck lists the plugin (`activePluginNames`), and its code is approved for these bytes.
 2. **Capture:** after the first render, the door finds every `<code>` whose text is `@<kind>{…}` for an active
    kind, outside slides a shipped pass rebuilds, as `claimedFences` does for fences. A `<code>` the engine stamped
-   escaped (`data-lat-escaped`) is never claimed.
+   escaped (`data-fey-escaped`) is never claimed.
 3. **Run:** a zip plugin has ONE render function (its `render.js` default export), for its fence and its kinds alike.
    The sandbox hands it `{ type: "inline", kind, text, record, fields, id }` for a span, and `{ type: "fence", body, id }`
    for a fence; `type` says which. `text` is the span as written (`@kind{…}`), `record` the `{…}` after the kind's
@@ -151,11 +151,11 @@ The fence door from phase E carries inline kinds with three changes. The flow is
 4. **Splice:** the output goes through `doorFinishInline` (lib/core/door-attr.mjs): everything the fence sanitizer
    does, then PHRASING content only (text, `<span>`, `<svg>` and its children; no block element, no `<a>`, no `<code>`,
    no SVG `foreignObject`), with bidi controls stripped from its text and any style that moves it out of its line
-   dropped. It is wrapped in `<span data-lattice-plugin="<plugin>" data-kind="<kind>">`, whose CSS isolates its text's
+   dropped. It is wrapped in `<span data-feybon-plugin="<plugin>" data-kind="<kind>">`, whose CSS isolates its text's
    direction and contains its paint. The splice happens where a fence's does, before the preview builder sanitizes the
    document, so it adds no new markup sink (HARD RULE #22; `check:ownership` agrees).
 5. **Escape:** the engine strips an escape's backslash only before a span it draws itself, and it does not know a zip
-   kind, so the door finishes `\@kind{…}` for the kinds of the plugins the deck lists, as `<code data-lat-escaped>`:
+   kind, so the door finishes `\@kind{…}` for the kinds of the plugins the deck lists, as `<code data-fey-escaped>`:
    no run, no budget.
 
 Limits: inline spans and fences share one pool of claims per render (`MAX_FENCES_PER_PASS`, 400) and one output cap
@@ -165,7 +165,7 @@ count, and the built-ins draw about 6% of spans.
 
 **What stands where a span is when it does not draw.** A listed but unapproved plugin's span, and a span that failed,
 keeps its code (a note is a block, and a block in a sentence breaks it); the consent strip and the CLI say why. An
-installed plugin the deck does not list shows an inline chip in the Studio: `<span data-lattice-plugin-off data-placement="chip" data-inline>`. It carries the plugin's mark and its name as
+installed plugin the deck does not list shows an inline chip in the Studio: `<span data-feybon-plugin-off data-placement="chip" data-inline>`. It carries the plugin's mark and its name as
 the accessible name, sized by `placeholder.size`, and never the author's text. It uses the same Nacre paint as the
 fence placeholder (`lib/base/base.modifiers.css`). The consent strip (`CodePackagesNotice`) counts a plugin once,
 whether the deck uses its fences, its kinds or both.
@@ -216,10 +216,10 @@ door, and the manifest leaves room for it, because a new claim mode breaks no ex
 ## 7. What changes in the spec and the contract
 
 - **Segno:** no change (§4.1). The host owns the `@kind` prefix.
-- **LPM** (`spec/LPM.md`): `contributes.inline` opens to zip plugins, with `slot` and `placeholder`, and `sigil`
+- **FPM** (`spec/FPM.md`): `contributes.inline` opens to zip plugins, with `slot` and `placeholder`, and `sigil`
   stays in-tree only. The plugin-system note's trust table (§4.10) moves `inline` from in-tree-only to the code door.
-  This is a contract change, so it lands before phase G freezes LPM 1.0.
-- **LFM:** the inline notation section names `@kind{…}` as the general form and the sigils as aliases.
+  This is a contract change, so it lands before phase G freezes FPM 1.0.
+- **FFM:** the inline notation section names `@kind{…}` as the general form and the sigils as aliases.
 
 ## 8. Coordination with #2686
 
@@ -250,11 +250,11 @@ untrusted plugins. The red team's brief includes the phrasing-content sanitizer 
 
 ## 10. Open
 
-- **Decided (owner, 2026-10-14): the zip half of `inline` is PROVISIONAL, outside LPM 1.0's freeze.** It freezes once
+- **Decided (owner, 2026-10-14): the zip half of `inline` is PROVISIONAL, outside FPM 1.0's freeze.** It freezes once
   #2686's reader settles how a record reads (it decides `fields`) and the shadowing on rebuilt layouts is decided
   (`followups.d/2687-p4-…`, `2687-p5-…`). The built-in `@kind{…}` form is not provisional.
   **2687-p4 resolved 2026-11-09:** the shadow is gone, not kept. Every built-in reader masks plugin output
-  (`spec/LPM.md` §10, `checkSlideTextAddressReaders`), so a zip plugin's spans and fences draw on the layouts a shipped
+  (`spec/FPM.md` §10, `checkSlideTextAddressReaders`), so a zip plugin's spans and fences draw on the layouts a shipped
   pass rebuilds. `contact` and `wifi` keep only their card, which drops any code block, a plugin's included.
 - **Decided (owner, 2026-10-14): no declarative "template" tier.** The inversion lens proposed kinds drawn from a
   manifest template with no code. Rejected: a plugin is live code that acts on change (an avatar redraws when its
@@ -334,16 +334,16 @@ The trio (red team, inversion, checker) read the commits; what each found and wh
   plugin draws. A malformed `fences` value passed the CLI gate beside a kind; refused. An escape of an unlisted plugin's
   kind differed by surface; escapes are finished only for listed plugins. `@k{a} and {b}` read as a call; a record must
   close the span. A slot-only re-import served the old fields in the Studio until reload; the slot is in the digest now.
-- **Inversion.** A kind Lattice gains later would have switched off a whole installed plugin; now only that kind is left
+- **Inversion.** A kind Feybon gains later would have switched off a whole installed plugin; now only that kind is left
   out, with a note, and the dispatcher's internal row name (`named`) left the reserved list. `lint:deck --fix` could
   rewrite a working call into a built-in on a machine without the plugin (`@stage` to `@state`); with a listed plugin
   missing, the warning names it and offers no fix. The worker input gained an explicit `type` and the `record`. The
-  schema (`plugin.schema.json`), `spec/LPM.md` §3.3, §10 and §12, and this note now say what was built. Its two larger
+  schema (`plugin.schema.json`), `spec/FPM.md` §3.3, §10 and §12, and this note now say what was built. Its two larger
   points, freezing and a declarative tier, went to the owner (§10: provisional; no template tier); shadowing on rebuilt layouts and the
   versioning of the consent text are followups that block phase G.
 
 **2026-11-09 — the #2687 followups that were still open (PR #2725, rebased onto 756c1fff).**
-- **What `fields` holds** (`2687-p5`). `spec/LPM.md` §3.3.1 lists the value per field type, pinned through both builds
+- **What `fields` holds** (`2687-p5`). `spec/FPM.md` §3.3.1 lists the value per field type, pinned through both builds
   of `@laticent/segno/read` (`test/unit/cli/inline-fields-contract.test.js`); both doors take `compileSlot` from Segno
   since #3038. Rebased onto #3038, the test caught the move it was written for: `{>a}` read as the text `">a"` and is
   now a description no record slot takes, so `@kind{> …}` is not drawn. Two #2686 changes are still planned (phase 4's

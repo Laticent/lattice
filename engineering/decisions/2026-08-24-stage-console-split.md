@@ -20,7 +20,7 @@ summary: >
   not the presenter's — and #1805's leaders invert: Backstage 53→33 and Prompter 53→36 both score 1
   on role-true, since backstage and a prompter are definitionally what the audience cannot see.
   Stage wins at 57/60, is already the codebase's own word for this object (`buildStageDoc`,
-  `#latt-stage`, `pp-stage`) with no user-visible collision, and measures 86px — narrower than
+  `#fey-stage`, `pp-stage`) with no user-visible collision, and measures 86px — narrower than
   "Rehearse". Three colliding names are DELETED rather than renamed. Auto-fullscreening the Stage
   popup is UNVERIFIED and stated as such; the export player's own "Present mode" is a fifth sense
   of the word and stays out, because its bytes need sign-off. SHIPPED — §8 records what the
@@ -169,7 +169,7 @@ Stage genuinely mirrors the console's slide now, and projecting is finally the r
 both still lose, to CodeMirror saturation and to project-as-noun in an app with a deck library.
 
 **Stage, 57.** Role-true 5. No collision 5: there is no user-visible "Stage" label anywhere in
-`docs/src` — every hit is internal (`buildStageDoc`, `#latt-stage`, `pp-stage`, `motion-stage`)
+`docs/src` — every hit is internal (`buildStageDoc`, `#fey-stage`, `pp-stage`, `motion-stage`)
 and every one of them names *this exact object*, so adopting it is alignment rather than
 collision. Guessable 4 rather than 5 because it wants one tooltip, after which the Present/Stage
 pair teaches itself. Compact 5 at 86px — narrower than "Rehearse" (113px), so it drops into the
@@ -265,7 +265,7 @@ The Stage document sets no `box-sizing`, so the row's own side padding was added
 stretched width; and the two portal hosts shrink-wrapped, so `PresentRail`'s `width: 100%`
 resolved against nothing. The e2e cell asserting "the rail is on the Stage" passed
 throughout — a presence check cannot see a rail that is present and invisible. It now
-measures span, segment width and painted ink, and `#latt-chrome` carries a scoped
+measures span, segment width and painted ink, and `#fey-chrome` carries a scoped
 `box-sizing` (scoped, not universal: the deck's own sheet is the authority on how the
 DECK measures).
 
@@ -361,7 +361,7 @@ Link clicks are inert on the Stage, which is the vector that made any of it cros
 | Finding | Lens | Status |
 |---|---|---|
 | The Guide searched the WHOLE DECK on the Stage — 49 blocks across 7 sections vs the console's 4, because the filmstrip keeps every hidden slide measurable | checker | fixed: it searches the shown slide, and reads `slideW` off the fit box rather than the letterboxed window |
-| `paintStageTokens` was INERT — an inline property on the popup's `<html>` is shadowed by the baked rule on `#latt-chrome` itself | checker | deleted; the real gap (a live site-palette change never reaching the room) closed by subscribing to `site-chrome.ts` |
+| `paintStageTokens` was INERT — an inline property on the popup's `<html>` is shadowed by the baked rule on `#fey-chrome` itself | checker | deleted; the real gap (a live site-palette change never reaching the room) closed by subscribing to `site-chrome.ts` |
 | `resolveColor` read `color(srgb 0.68 …)`'s 0–1 channels as 0–255, walking a brand accent to gray, and `oklch()`'s hue angle as blue | checker | fixed; the cell meant to cover it passed a form needing no resolution at all |
 | `css()` coerced nothing — the one string interpolated into the Stage's `<style>` was numeric only by caller discipline | red team | clamped at the source (#22) |
 | Fullscreen was requested during opening, which `document.open()` then destroyed, and unconditionally, so a single-screen laptop could cover the console | checker + inversion | after the deck lands, and only onto a screen we placed on |
@@ -381,7 +381,7 @@ before the gate — a `build:e2e` output measures 9 chunks instead of 57 and mea
 | eager JS, gzip | 635,722 B | 635,687 B | **−35 B** |
 | lazy `PresentOverlay` chunk, gzip | 25,502 B | 26,408 B | +906 B |
 
-No eager chunk contains any Stage marker (`latt-cc`, `latt-holding`, `Preparing the stage`)
+No eager chunk contains any Stage marker (`fey-cc`, `fey-holding`, `Preparing the stage`)
 — all of it is in the lazy chunk a presenter pays for only on pressing Present. The eager
 total is a hair SMALLER than main's: the corrected Inspector copy grew `StudioIsland`, and
 the narration ladder losing a rung plus the dead painter being deleted more than paid for it.
@@ -466,7 +466,7 @@ The kernel was right and everything around it still described the retired rule:
 | Surface | Was | Now |
 |---|---|---|
 | `WebpageOptionsPanel.tsx:67` | `narrationBlocked = stripNotes` — vetoed captions *and* audio | the coupling is gone; the CLI had already been made orthogonal, so the two render paths disagreed on one user intent (HARD RULE #1) |
-| `lattice-emulator.js:4748` | user-visible: "falling back to speaker notes only" | there is no fallback — it says no caption track will be written, and is un-gated by `--quiet`, since a missing deliverable is not chatter |
+| `feybon-emulator.js:4748` | user-visible: "falling back to speaker notes only" | there is no fallback — it says no caption track will be written, and is un-gated by `--quiet`, since a missing deliverable is not chatter |
 | `ShareSheet.tsx:235` | "Read-along WebVTT from your speaker notes" | "…from your slide content" |
 | `NarrationExportOptions.tsx:301,322` | a hardcoded strip-notes reason; "add speaker notes" as the fix for a silent deck | renders the caller's reason; advises a caption |
 | 7 docblocks in `lib/` and `docs/src` | the `note →` ladder | corrected in place |
@@ -480,7 +480,7 @@ The kernel was right and everything around it still described the retired rule:
 - **#1833** — a note still reaches a recipient through the exported player's own
   `Speaker notes (n)` sheet, gated behind its Present view. Measured; a deliberate
   boundary question rather than an obvious bug, so it is the maintainer's call.
-- **`--strip-notes` leaves the note in the PPTX** (`lattice-emulator.js:4035` passes the
+- **`--strip-notes` leaves the note in the PPTX** (`feybon-emulator.js:4035` passes the
   unstripped `slideNotes` where every sibling passes `materializedNotes`). Present at
   `ea86fa5^`; the comment 43 lines above documents this exact bug class being fixed for
   the HTML sidecar and the PPTX call site was missed.
@@ -565,8 +565,8 @@ overflow, icon-only at 390.
 
 ### The palette trap, a second time
 
-The control bar sits in `#latt-view`, outside `#latt-chrome` — and the audience palette is
-declared **on `#latt-chrome`**, not on `:root`, because `--bg` / `--accent` /
+The control bar sits in `#fey-view`, outside `#fey-chrome` — and the audience palette is
+declared **on `#fey-chrome`**, not on `:root`, because `--bg` / `--accent` /
 `--text-heading` are the DECK's token names too and hoisting them would repaint the slide.
 
 So the bar inherited none of them. Measured in the real popup before the fix:
@@ -581,7 +581,7 @@ button color    rgb(0, 0, 0)             (black, on a near-black slide)
 Same shape as the `paintStageTokens` finding in §9 — a palette that never reaches the element
 reading it — and it survived a screenshot, because a black glyph on a #1a1a1a slide reads as
 "a bit dim" rather than as broken. The measurement is what caught it. The decls are repeated
-on `.latt-ctl` rather than widened: same values, second scope, deck untouched. Contrast after:
+on `.fey-ctl` rather than widened: same values, second scope, deck untouched. Contrast after:
 **15.22:1** — `#E8E7E7` on the bar's actual backdrop, `#15110D`.
 
 *(Corrected. This note first said 17.01:1, which is the ratio against pure black — the figure
@@ -591,7 +591,7 @@ reproduce is the defect the section exists to prevent.)*
 
 The bar was also anchored `position:fixed` to the viewport at first, which put it on top of
 the caption band and the rail and clipped it off the bottom edge of a short window. It is
-absolute inside `#latt-view` now — over the slide, above the chrome, out of flow so summoning
+absolute inside `#fey-view` now — over the slide, above the chrome, out of flow so summoning
 it cannot resize the deck underneath.
 
 ## 12. The trio on the rework — three lenses, ten findings, and the ones that were real
@@ -636,7 +636,7 @@ The selector is `a,area[href]` now. The e2e cell named for this tested only the 
 the one shape the guard caught — so it was green the entire time the other two were open.
 
 And the recovery path was worse than the breach. Once the Stage went cross-origin,
-`window.open('', 'lattice-stage', …)` hands back **the same context** (measured:
+`window.open('', 'feybon-stage', …)` hands back **the same context** (measured:
 `sameAsOld: true`, `canPaint: false`), so the presenter pressed S forever and nothing happened.
 Dropping the handle does not help, because the *name* is what resolves. Closing it does — and a
 window we opened ourselves closes even once it is cross-origin (measured: no throw,
@@ -782,7 +782,7 @@ the first one caught before it shipped rather than after.
   the document is rebuilt, and it comes back identical.
 
   Three triggers were driven and none rewrote a live Stage: an OS `prefers-color-scheme` flip, a
-  bare `lattice-chrome-change` event, and the exact pair `setPalette()` performs (root
+  bare `feybon-chrome-change` event, and the exact pair `setPalette()` performs (root
   `data-palette` attribute, then the announcement). The Stage document was **stamped with a
   global** so a rewrite would be observable — `document.open()` replaces it — and the stamp
   survived all three.
@@ -898,7 +898,7 @@ Chromium and WebKit are comfortably inside 600ms and preserve the asymmetry the 
 **Amended 2026-11-12: the grace is no longer the verdict.** Under three loaded e2e workers WebKit flipped the
 flag later than 600ms, and the hand-close cell announced "Stage disconnected" for a window the presenter had
 closed (1 run in 10). A navigation is now announced on EVIDENCE: after the 600ms grace, the window is still
-open and holds a document that is not ours (no `#latt-stage` / `#latt-holding`), or one we can no longer read.
+open and holds a document that is not ours (no `#fey-stage` / `#fey-holding`), or one we can no longer read.
 A window still open on our own document is a hand-close whose flag is late, and it gets until a 10s hang guard
 (`CLOSED_HANG_MS`) to flip; past that it is reported. A navigation is still announced at 600ms, so the
 re-open race below is unchanged.
@@ -954,7 +954,7 @@ This surface shipped eight vacuous gates (§12), so nothing here is trusted on a
 `npm run mutate:stage-window` is a committed battery — same idiom as `mutate:guide`, aimed at
 this file — that injects the defect each cell is named for and fails on a survivor **and** on a
 mutation that did not apply. **13 mutations, 13 killed, 0 survived.** Eight cover the loss
-classifier; five are §12's leftover markup cells (the `#latt-ctl` element, the buttons'
+classifier; five are §12's leftover markup cells (the `#fey-ctl` element, the buttons'
 accessible names, `opacity:0`, `:focus-within`, and the bar's absence from the srcdoc hosts),
 which were the last cells on this surface never proven able to fail. They were not vacuous —
 but that is now measured rather than assumed, and it stays measured.
@@ -1011,7 +1011,7 @@ decided whether the assertion could see it at all, and lengthening the wait was 
 The owner's ask, verbatim: *"For stage the slide being presented should be fullscreen without any
 controls."* Three changes follow from it, and §8's auto-hiding control bar is retired.
 
-- **No transport bar.** `#latt-ctl` (previous, counter, next, full screen) is gone from
+- **No transport bar.** `#fey-ctl` (previous, counter, next, full screen) is gone from
   `buildStageDoc`. §8 kept it because "a projected screen you cannot operate from the machine it
   is on is the defect the first cut shipped". That defect stays closed without a bar: the stage-fit
   agent (`lib/core/frame-agents.mjs`) still answers every input verb the parity rule names (keys,
@@ -1022,14 +1022,14 @@ controls."* Three changes follow from it, and §8's auto-hiding control bar is r
   is a slide change too, so it shows the rail only: a presentation clicker sends keys (owner,
   2026-12-08: "Keys change slides only"). A mouse move or a touch there shows the rail and the
   pointer. A pointer left over the projection stays hidden through a talk.
-  The rail stays shown while it holds keyboard focus (`#latt-rail:focus-within`).
+  The rail stays shown while it holds keyboard focus (`#fey-rail:focus-within`).
 - **Fullscreen on the console with a Stage open stays docked.** Present's full screen goes
   immersive only while no Stage is open: with one, the console is the presenter's view.
 - **Edge to edge.** The Stage fits with no pad (`studio-stage.ts` `pad: {factor: 0}`), and the
-  audience chrome row (`#latt-chrome`) floats on the slide's bottom edge instead of taking height
+  audience chrome row (`#fey-chrome`) floats on the slide's bottom edge instead of taking height
   beneath it. Captions use the closed-caption plate Present's sideways-phone layout already draws
-  (`.latt-cc-over`). The rail shows for 2.4 s after a slide change or input at that machine, then
-  fades; the pointer hides on the same beat (`html.latt-idle`).
+  (`.fey-cc-over`). The rail shows for 2.4 s after a slide change or input at that machine, then
+  fades; the pointer hides on the same beat (`html.fey-idle`).
 - **A readiness mark replaces the counter.** The counter's text was the signal callers waited on
   for "the Stage's handlers are installed" (followups 3087, 3101). The agent now sets
   `data-stage-ready` on the root as its last act.
@@ -1242,7 +1242,7 @@ device can't fill the screen'."
   holds; after that it fades on idle and returns on a move, as before.
 - **Where the Stage cannot fill, in pill mode, it shows one line instead of the pill**, picked by what the device can
   do, never by its name: a phone-sized screen (shorter side under 500 px) reads "This device can't fill the screen."; a
-  touch screen that is not a phone reads "This browser can't fill the screen. Open Lattice in Safari."; anything else
+  touch screen that is not a phone reads "This browser can't fill the screen. Open Feybon in Safari."; anything else
   reads "This browser can't fill the screen." It takes no clicks, has no tap layer, shows once for 10 s and then fades.
   Nothing brings it back: it must not sit on a projected slide, and a touch that makes something appear costs iOS its
   click on the slide (§15.7).

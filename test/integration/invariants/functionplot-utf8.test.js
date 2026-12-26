@@ -25,7 +25,7 @@ const DECK = '---\npalette: indaco\n---\n\n# A plot with a superscript\n\n' +
 
 function render(dir, name, args) {
   const out = path.join(dir, name);
-  const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), out, 'indaco', ...args, '-q'], {
+  const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), path.join(dir, 'deck.md'), out, 'indaco', ...args, '-q'], {
     cwd: ROOT, encoding: 'utf8', timeout: 900000,
   });
   assert.equal(res.status, 0, `render failed (${args.join(' ')}):\n${res.stderr}`);
@@ -34,7 +34,7 @@ function render(dir, name, args) {
 
 for (const flag of ['--player', '--read']) {
   test(`${flag} keeps a function-plot's x² as x²`, { timeout: 900000 }, () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-fp-utf8-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-fp-utf8-'));
     try {
       fs.writeFileSync(path.join(dir, 'deck.md'), DECK);
       const html = render(dir, 'out.html', [flag]);

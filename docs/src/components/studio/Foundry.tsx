@@ -180,7 +180,7 @@ const isHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v);
  *
  * `essentials` stopped being the model the moment the record became one — but four
  * surfaces still render from it (the Library card's swatch row, the theme picker dot
- * in two places, the Studio drawer) and the `lattice-asset/1` zip carries it. Left
+ * in two places, the Studio drawer) and the `feybon-asset/1` zip carries it. Left
  * pointing at the pickers they would paint the palette the author walked away from.
  * Derived from the record they stay true, which is the whole reason the design note
  * calls them advisory rather than authoritative.

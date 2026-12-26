@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The theme and component gates now read CSS comments the way the browser does. A backslash before `/*` escapes the

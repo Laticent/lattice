@@ -8,7 +8,7 @@ swimlane: engineering/decisions/2026-11-22-two-person-relay.md §As built
 deferred: blocked — a hook change, its own PR after #3427 merges (owner's D3, 2026-11-22)
 ---
 
-# SessionStart warns when LATTICE_ACTOR is unset or not in the roster
+# SessionStart warns when FEYBON_ACTOR is unset or not in the roster
 
 The owner chose D3: A on #3427's ❓ card. Kirk returns on Nov 27 with the variable unset; today
 the first sign is a warning from `npm run card`, after the session may already have posted.

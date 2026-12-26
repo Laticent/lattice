@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Contrast floor + de-emphasis"
+header: "Feybon · Contrast floor + de-emphasis"
 ---
 
 <!-- @meta{layout=title, header="", footer=Title slide · title} -->

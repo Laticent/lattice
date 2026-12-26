@@ -221,7 +221,7 @@ describe('runNode', { skip: process.platform !== 'linux' && 'watches /proc, whic
     }
   });
 
-  // A child that starts processes (lattice.js starts Chromium) is judged by its whole tree, not by its own CPU alone.
+  // A child that starts processes (feybon.js starts Chromium) is judged by its whole tree, not by its own CPU alone.
   // Each grandchild below is a plain Node process, so the arms run in a unit job; the real-Chromium arms live in
   // test/integration/export/spawn-progress-chromium.test.js. Every child below is fixed source; what varies (the
   // grandchild's code, a file path) reaches it in argv, never spliced into the source text.

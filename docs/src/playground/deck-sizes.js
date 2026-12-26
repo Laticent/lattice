@@ -7,7 +7,7 @@
 //
 // Aliases (16:9 / 9:16 / 4:5 / 1:1 / HD / 4k) are intentionally omitted — a picker
 // wants one entry per format, by its semantic name. Labels are geometry only
-// (name · aspect · dimensions): Lattice describes formats by shape, never by
+// (name · aspect · dimensions): Feybon describes formats by shape, never by
 // platform/brand — those date fast and aren't ours to borrow.
 //
 // test/unit/playground/deck-sizes.test.js guards this against lib/_theme.css.

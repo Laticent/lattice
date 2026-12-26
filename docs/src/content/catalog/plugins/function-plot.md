@@ -89,7 +89,7 @@ Here the curve is a few lines of text next to the equation. Changing what it sho
 - **The config is the source.** A ` ```functionplot ` block holds a small JSON object: the function in `fn`, and optionally the range of each axis. The function uses everyday calculator notation: `x^2`, `sin(x)`, `exp(-x/4)`, `abs(x)`.
 - **It's drawn in the deck's colors.** The first curve takes the palette's main highlight color, the next two take its chart colors, and any more are drawn muted so they read as context.
 - **It sizes itself.** Leave out width and height; the slide's layout decides how big the plot is.
-- **It's drawn in the browser.** The Studio (Lattice's editor) and the Playground (the try-it page on this site) draw the graph live. When the command line exports a PDF, it waits until every plot has drawn before it captures the page, and the HTML export carries the finished drawing.
+- **It's drawn in the browser.** The Studio (Feybon's editor) and the Playground (the try-it page on this site) draw the graph live. When the command line exports a PDF, it waits until every plot has drawn before it captures the page, and the HTML export carries the finished drawing.
 
 The config is function-plot's own, so its documentation covers every option.
 
@@ -139,7 +139,7 @@ $$ \sigma(x) = \frac{1}{1 + e^{-x}} $$
 
 function-plot is a small open-source library for drawing math functions on the web, popular in teaching material and interactive notes. As a slide plugin it suits calculus and statistics lessons, machine-learning talks (activation and loss curves), economics (supply, demand and adoption curves) and signal processing (decays and oscillations).
 
-## How Lattice uses it
+## How Feybon uses it
 
 The `math` slide lists this plugin as an optional companion: its `canvas` variant is designed to hold a figure beside an equation, and a plot is the natural one. The fence also works on any slide.
 

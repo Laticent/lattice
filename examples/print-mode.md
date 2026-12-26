@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 color-mode: print
-header: "Lattice · Print mode"
+header: "Feybon · Print mode"
 terms:
   CDN: { expansion: content delivery network }
 ---

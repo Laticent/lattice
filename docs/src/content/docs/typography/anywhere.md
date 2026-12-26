@@ -1,6 +1,6 @@
 ---
 title: Typography anywhere
-description: The same ideas Lattice uses for slides, as a short checklist for any web page, app, report or document.
+description: The same ideas Feybon uses for slides, as a short checklist for any web page, app, report or document.
 ---
 
 The ideas in [How we think about type](/typography/concepts/) aren't specific to
@@ -41,7 +41,7 @@ document, use named styles. Then you never pick a size by eye again.
 
 For a bigger screen, a viewer farther away or an accessibility setting, grow
 all the text together. If only the body grows, your titles stop standing out.
-Lattice does this with one setting, `venue:`. On the web, scale the root font
+Feybon does this with one setting, `venue:`. On the web, scale the root font
 size and size everything in `rem`.
 
 ## Pick tested pairings

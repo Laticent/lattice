@@ -33,13 +33,13 @@ The owner, on 2026-11-16:
 
 ## 2. What exists today (the audit)
 
-**The player carries the data and ignores it.** `node dist/lattice.js
+**The player carries the data and ignores it.** `node dist/feybon.js
 examples/chart-detail-reveal.md out.html --player` writes a 1.25 MB player that holds all 13
 `<template class="chart-detail" data-mark>` payloads and 51 `data-mark` targets. The export's
 DOMPurify pass keeps them. The only code that reads them is the narration Guide
 (`guide-player-bundle.generated.mjs`), which ranks their text for captions. No code opens a card.
 
-**That was a decision, not a bug.** `2026-07-07-html-lattice-player.md` § Non-goals lists "live
+**That was a decision, not a bug.** `2026-07-07-html-feybon-player.md` § Non-goals lists "live
 interactivity inside an exported deck beyond presentation transport + reading". This note
 reverses that for one interaction, chart detail cards, and nothing else.
 
@@ -65,11 +65,11 @@ We have 18 `@laticent/*` packages in `docs/src/lib/`. Read together, they share 
 
 | Habit | Where it shows |
 |---|---|
-| **No third-party dependencies.** 16 of 18 depend on nothing. `cadenza` and `vetrina` depend only on `@laticent/ltt`, our own format. `tavola` lists four third-party packages (`yjs`, `y-protocols`, `lib0`, `trystero`) as **optional** peers, used only by its adapters | each `package.json` |
+| **No third-party dependencies.** 16 of 18 depend on nothing. `cadenza` and `vetrina` depend only on `@laticent/ftt`, our own format. `tavola` lists four third-party packages (`yjs`, `y-protocols`, `lib0`, `trystero`) as **optional** peers, used only by its adapters | each `package.json` |
 | **Framework-free core.** The core needs the DOM at most, often not even that. React is an optional `./react` entry with React as a peer | Vetrina, Fuoco |
 | **One package shape.** Source `index.ts`; `dist/` built with the in-tree esbuild, committed, and freshness-gated; `exports` points the docs toolchain at source; `sideEffects: false` | `2026-07-08-library-shape-cadenza-vetrina.md` |
 | **A refusal at the center.** Each library is defined by what it will not do. Squadra refuses a rule it cannot prove works; Segno refuses a grammar it cannot prove is linear; Trama refuses a line through a box | each README's first paragraph |
-| **General first, Lattice is the first user.** Mosaico packs boxes for anyone; `collage` and `logo-wall` happen to use it | Mosaico, Veduta, Fuoco |
+| **General first, Feybon is the first user.** Mosaico packs boxes for anyone; `collage` and `logo-wall` happen to use it | Mosaico, Veduta, Fuoco |
 | **The README opens with the Italian word and its meaning**, then the model in a few bullets, then a start on a plain page | Squadra, Vetrina |
 | **A mark.** 128 viewBox, a ringed center hub with a pale halo, one palette at least 0.069 OKLab from every sibling, a Fraunces lockup, and a metaphor that *is* the library | `2026-07-18-sibling-brand-system.md` |
 | **Private until released.** Publish-shaped now, released through the changesets plan | `2026-08-09-changesets-multi-package-release.md`, `2026-10-07-first-npm-release.md` |
@@ -236,7 +236,7 @@ each optional:
    nothing and reset the card to the browser's default font. The card takes the page's font; a
    host sets `font` on `.cenno`.) A host maps its
    own palette onto them in one rule: the Studio maps its app tokens (`--popover`, `--border`), the
-   player maps the deck palette's tokens, so the card is palette-blind the way `lattice.css` is
+   player maps the deck palette's tokens, so the card is palette-blind the way `feybon.css` is
    (HARD RULE #3). Cenno ships no colors of its own beyond the neutral fallback.
 2. **Parts.** The card's own elements carry stable names, `[data-cenno-part="card|arrow|header|
    body|footer"]`, and the same names as `part=` when the card lives in a shadow root, so
@@ -306,7 +306,7 @@ justification.
 The deck's own CSS has to reach the card, because a description can hold pills and sparks. The
 Studio does this by copying the slide's ancestor chain and custom properties into a shadow root.
 The player has a simpler route: the card lives in the same document as the deck CSS. It still
-needs the chain copy, because deck rules are scoped `article.lattice > section …` and the card
+needs the chain copy, because deck rules are scoped `article.feybon > section …` and the card
 lives outside the scaled slide. That helper moves into the shared kernel. **This is the riskiest
 part of the work**: rules sized in slide units (`cqi`, `--_sec-1cqi`) resolve against the card,
 not the slide. Slice 2 proves it first on the real player.
@@ -503,7 +503,7 @@ Each test was shown to fail on a deliberate break, then 70/70 repeated and 35/35
 - The detail BODY renderer moved beside the model, into `detail.mjs` (`renderDeckDetail`, the Studio's `DeckHtml`
   algorithm: a shadow root with the deck's CSS, the slide's ancestor chain as empty copies, the
   slide's custom properties, author `style` attributes stripped, paint containment). One change
-  the player forced: a copied chain now drops `data-lattice-slide`, the hook every surface SIZES a
+  the player forced: a copied chain now drops `data-feybon-slide`, the hook every surface SIZES a
   slide with; keeping it laid the description out as a whole slide (a 472 px card for one line).
   A host also names its own chrome attributes to drop (the player's `data-lp-view`).
 - `reveal.mjs` drives the player: hover, tap, digits, a chart as one Tab stop with arrow keys

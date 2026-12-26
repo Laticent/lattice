@@ -1,6 +1,6 @@
 // The preview-sized photo copies (./preview-image-scale.ts) are OPT-IN per renderer, and only
 // DeckPreview opts in. While a copy is being made the renderer writes the photo with no `url()` at
-// all, and only a host that re-renders on `lattice:preview-images-ready` ever shows the copy. A
+// all, and only a host that re-renders on `feybon:preview-images-ready` ever shows the copy. A
 // renderer that did not opt in (the specimen pages, the landing showcases) must write the photo's
 // own address, as it did before the copies existed, or its panel would hold the Underpainting
 // until the reader's next edit.
@@ -21,7 +21,7 @@ import { __resetLiveRenderersForTest, clearDeckMemo, clearSliceCache, createSing
 const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 // Same origin as the page, so the web-image gate lets it through and the rewrite may scale it.
 const PHOTO = `${window.location.origin}/samples/photo-wide.jpg`;
-const HTML = `<article class="lattice"><section class="image" id="1"><div class="lattice-bg" style="background-image:url(&quot;${PHOTO}&quot;)"></div><h1>One</h1></section></article>`;
+const HTML = `<article class="feybon"><section class="image" id="1"><div class="feybon-bg" style="background-image:url(&quot;${PHOTO}&quot;)"></div><h1>One</h1></section></article>`;
 
 class FakeWorker {
 	onmessage: ((e: MessageEvent) => void) | null = null;
@@ -37,7 +37,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockReset();
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html: HTML, css: '' }));
 	vi.stubGlobal('Worker', FakeWorker);
@@ -70,12 +70,12 @@ describe('preview-sized photo copies are opt-in per renderer', () => {
 	it('a renderer that did not opt in writes the photo by its own address', async () => {
 		const doc = await srcdocFor(undefined);
 		expect(doc).toContain('photo-wide.jpg');
-		expect(doc).not.toContain('data-lattice-painting=""');
+		expect(doc).not.toContain('data-feybon-painting=""');
 	});
 
 	it('a renderer that opted in never hands the frame the original while the copy is made', async () => {
 		const doc = await srcdocFor(true);
 		expect(doc, 'the frame was handed the full-size original').not.toContain('photo-wide.jpg');
-		expect(doc).toContain('data-lattice-painting');
+		expect(doc).toContain('data-feybon-painting');
 	});
 });

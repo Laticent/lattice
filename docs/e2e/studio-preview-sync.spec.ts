@@ -20,7 +20,7 @@ const PAGINATED_DECK = `---\npalette: indaco\npagination: true\n---\n\n${slides(
 
 /** The visible text of the one section the preview frame is showing. */
 async function previewText(page: import('@playwright/test').Page): Promise<string> {
-	return (await livePreview(page).locator('.lattice section').first().innerText()).replace(/\s+/g, ' ').trim();
+	return (await livePreview(page).locator('.feybon section').first().innerText()).replace(/\s+/g, ' ').trim();
 }
 
 for (const [kind, deck] of [
@@ -174,7 +174,7 @@ for (const [kind, deck] of [
 test('shipped default posture: typing still reaches the preview', async ({ page }) => {
 	test.setTimeout(240_000);
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
-	await expect(livePreview(page).locator('.lattice section').first()).toBeVisible({ timeout: 60_000 });
+	await expect(livePreview(page).locator('.feybon section').first()).toBeVisible({ timeout: 60_000 });
 
 	// Reach the source editor however the shipped surface exposes it. In the calm posture it may sit
 	// behind a control rather than being on screen, so this fails LOUDLY with what it saw instead of
@@ -191,13 +191,13 @@ test('shipped default posture: typing still reaches the preview', async ({ page 
 	}
 	await expect(editor, 'could not reach the source editor from the shipped posture').toBeVisible({ timeout: 30_000 });
 
-	const before = await livePreview(page).locator('.lattice section').first().innerText();
+	const before = await livePreview(page).locator('.feybon section').first().innerText();
 	await editor.click();
 	await page.keyboard.press('ControlOrMeta+End');
 	await page.keyboard.type('\n\nPOSTUREPROBE', { delay: 20 });
 	// The shown slide may not be the one holding the caret in this posture; either the preview picks up
 	// the text, or it must at least have CHANGED. Standing still is the bug.
 	await expect
-		.poll(async () => livePreview(page).locator('.lattice section').first().innerText(), { timeout: 30_000 })
+		.poll(async () => livePreview(page).locator('.feybon section').first().innerText(), { timeout: 30_000 })
 		.not.toBe(before);
 });

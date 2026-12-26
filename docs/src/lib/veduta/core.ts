@@ -1,4 +1,4 @@
-// Veduta core — the headless half of a windowed preview. No DOM, no framework, no Lattice.
+// Veduta core — the headless half of a windowed preview. No DOM, no framework, no Feybon.
 //
 // Given a focus, the facts of each window's viewport and what the connector last said it can hold,
 // `windowFor` returns RANKED, ADVISORY mount intent: which units each window should mount, at which

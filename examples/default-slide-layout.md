@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · The default slide layout"
+header: "Feybon · The default slide layout"
 meta: "Default layout · #1292"
 ---
 
@@ -12,7 +12,7 @@ meta: "Default layout · #1292"
 
 # The default slide layout
 
-A slide that names no layout used to render as raw markdown on a Lattice canvas. It now resolves to `content` — the catch-all prose layout — so writing nothing and writing `_class: content` are the same thing.
+A slide that names no layout used to render as raw markdown on a Feybon canvas. It now resolves to `content` — the catch-all prose layout — so writing nothing and writing `_class: content` are the same thing.
 
 ---
 

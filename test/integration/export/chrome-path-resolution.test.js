@@ -41,7 +41,7 @@ const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome.js');
 
 describe('chrome-path-resolution', () => {
   const ROOT = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'preview-deck.md');
   const TIMEOUT = 120000;
   const MISSING = '/nonexistent/chrome';
@@ -51,7 +51,7 @@ describe('chrome-path-resolution', () => {
 
   const dirs = [];
   const workDir = () => {
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-chrome-'));
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-chrome-'));
     dirs.push(d);
     return d;
   };

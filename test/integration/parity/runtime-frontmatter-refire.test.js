@@ -19,7 +19,7 @@
  * triggered here by the runtime's own MutationObserver + scheduleRun debounce
  * — restores all three from the cached config alone.
  *
- * This exercises the ACTUAL bundled dist/lattice-runtime.js (not lib/runtime/
+ * This exercises the ACTUAL bundled dist/feybon-runtime.js (not lib/runtime/
  * index.js source, and not a synthetic re-implementation) in jsdom with
  * runScripts:'dangerously' and a stubbed `fetch` — the real browser-runtime
  * render path, the one lib/unit tests can't reach because the bootstrap IIFE
@@ -36,7 +36,7 @@ const { frontMatterBlock, FRONT_MATTER_TYPE } = require('../../../lib/core/deck-
 const { virtualClock, bootRuntime } = require('../../helpers/runtime-boot');
 
 const RUNTIME_SRC = fs.readFileSync(
-  path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js'),
+  path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js'),
   'utf8',
 );
 
@@ -325,14 +325,14 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
 //
 // This is a REGRESSION PIN, not the verification. jsdom is not a rendering
 // surface (HARD RULE #23); the behavior was verified by driving the committed
-// dist/lattice-runtime.js in a real Chromium — see the PR's ## Performance
+// dist/feybon-runtime.js in a real Chromium — see the PR's ## Performance
 // section. What this guards is that the wiring survives refactors in CI.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const THEMES = path.join(__dirname, '..', '..', '..', 'palettes');
 const themeCss = (n) => fs.readFileSync(path.join(THEMES, n, `${n}.css`), 'utf8');
 // base.print-textures.css ships inside the engine sheet on every surface, and is
-// what makes `latt-a11y-tex` present for EVERY theme — the sentinel the runtime
+// what makes `fey-a11y-tex` present for EVERY theme — the sentinel the runtime
 // uses to tell "no textures referenced" from "I cannot see the stylesheet".
 const PRINT_CSS = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'lib', 'base', 'base.print-textures.css'), 'utf8',
@@ -347,12 +347,12 @@ const bootTextures = async (html) => {
   return { document: dom.window.document, settle: clock.settle };
 };
 const emitted = (document) => {
-  const el = document.querySelector('.latt-a11y-defs');
+  const el = document.querySelector('.fey-a11y-defs');
   if (!el) return null;
   return {
-    sets: el.getAttribute('data-latt-tex-sets'),
+    sets: el.getAttribute('data-fey-tex-sets'),
     patterns: el.querySelectorAll('pattern').length,
-    elements: document.querySelectorAll('.latt-a11y-defs').length,
+    elements: document.querySelectorAll('.fey-a11y-defs').length,
   };
 };
 
@@ -362,7 +362,7 @@ describe('runtime texture <defs> — narrowed to the sets the document reference
       `<!DOCTYPE html><html><head><style id="theme">${inlinedSheet('indaco')}</style></head><body>${RAW_SECTION}</body></html>`,
     );
     assert.deepEqual(emitted(document), {
-      sets: 'latt-a11y-tex latt-a11y-chart-tex', patterns: 20, elements: 1,
+      sets: 'fey-a11y-tex fey-a11y-chart-tex', patterns: 20, elements: 1,
     }, 'indaco declares no texture channel — only print\'s a11y refs survive');
   });
 
@@ -380,7 +380,7 @@ describe('runtime texture <defs> — narrowed to the sets the document reference
 
     const after = emitted(document);
     assert.equal(after.patterns, 56, 'onyx pulls in its scheme-aware set and both polarity pins');
-    assert.match(after.sets, /latt-onyx-tex latt-onyx-tex-light latt-onyx-tex-dark/);
+    assert.match(after.sets, /fey-onyx-tex fey-onyx-tex-light fey-onyx-tex-dark/);
     assert.equal(after.elements, 1, 'the stale defs are replaced, never stacked');
 
     document.getElementById('theme').textContent = inlinedSheet('indaco');
@@ -393,8 +393,8 @@ describe('runtime texture <defs> — narrowed to the sets the document reference
     const { document } = await bootTextures(
       `<!DOCTYPE html><html><head><style id="theme">${inlinedSheet('concrete')}</style></head><body>${RAW_SECTION}</body></html>`,
     );
-    const ids = new Set([...document.querySelectorAll('.latt-a11y-defs pattern')].map((p) => p.id));
-    for (const [, id] of inlinedSheet('concrete').matchAll(/url\(\s*["']?#(latt-[a-z0-9-]*-\d+)/g)) {
+    const ids = new Set([...document.querySelectorAll('.fey-a11y-defs pattern')].map((p) => p.id));
+    for (const [, id] of inlinedSheet('concrete').matchAll(/url\(\s*["']?#(fey-[a-z0-9-]*-\d+)/g)) {
       assert.ok(ids.has(id), `concrete references #${id}, which the runtime did not emit`);
     }
   });
@@ -413,41 +413,41 @@ describe('runtime texture <defs> — narrowed to the sets the document reference
     assert.equal(emitted(document).patterns, 20);
     // The author adds a slide with inline SVG of their own. No `<style>` moves.
     document.body.innerHTML =
-      '<section class="content"><svg><rect fill="url(#latt-concrete-tex-1)"/></svg></section>';
+      '<section class="content"><svg><rect fill="url(#fey-concrete-tex-1)"/></svg></section>';
     await settle();
-    assert.match(emitted(document).sets, /latt-concrete-tex$/,
+    assert.match(emitted(document).sets, /fey-concrete-tex$/,
       'a markup-only reference is a different INPUT to the same scan, and was invisible '
       + 'to a gate that watched only stylesheet text');
   });
 
   test('a SAME-LENGTH stylesheet edit that retargets a slot is picked up', async () => {
-    // `latt-a11y-tex` and `latt-onyx-tex` are both 13 characters, so retargeting
+    // `fey-a11y-tex` and `fey-onyx-tex` are both 13 characters, so retargeting
     // `--cat-N-texture` from one to the other moves no byte count anywhere. The set
     // prefixes are not length-distinct, so this is a by-construction blind spot for
     // any length-based signature, not an unlucky coincidence.
-    const before = `${inlinedSheet('indaco')}\nsection{--cat-1-texture:url(#latt-a11y-tex-1)}`;
-    const after = `${inlinedSheet('indaco')}\nsection{--cat-1-texture:url(#latt-onyx-tex-1)}`;
+    const before = `${inlinedSheet('indaco')}\nsection{--cat-1-texture:url(#fey-a11y-tex-1)}`;
+    const after = `${inlinedSheet('indaco')}\nsection{--cat-1-texture:url(#fey-onyx-tex-1)}`;
     assert.equal(before.length, after.length, 'the premise: these edits are the same length');
 
     const { document, settle } = await bootTextures(
       `<!DOCTYPE html><html><head><style id="theme">${before}</style></head><body>${RAW_SECTION}</body></html>`,
     );
-    assert.equal(emitted(document).sets, 'latt-a11y-tex latt-a11y-chart-tex');
+    assert.equal(emitted(document).sets, 'fey-a11y-tex fey-a11y-chart-tex');
     document.getElementById('theme').textContent = after;
     document.body.innerHTML = RAW_SECTION;
     await settle();
-    assert.match(emitted(document).sets, /latt-onyx-tex$/);
+    assert.match(emitted(document).sets, /fey-onyx-tex$/);
   });
 
   test('a destroyed defs element is restored, even when the answer did not change', async () => {
     const { document, settle } = await bootTextures(
       `<!DOCTYPE html><html><head><style id="theme">${inlinedSheet('indaco')}</style></head><body>${RAW_SECTION}</body></html>`,
     );
-    document.querySelector('.latt-a11y-defs').remove();
+    document.querySelector('.fey-a11y-defs').remove();
     document.body.innerHTML = RAW_SECTION;
     await settle();
     assert.deepEqual(emitted(document), {
-      sets: 'latt-a11y-tex latt-a11y-chart-tex', patterns: 20, elements: 1,
+      sets: 'fey-a11y-tex fey-a11y-chart-tex', patterns: 20, elements: 1,
     }, 'an early return on an unchanged signature never noticed the element was gone — '
       + 'and on a hue-carried theme nothing else would ever put it back');
   });
@@ -466,7 +466,7 @@ describe('runtime texture <defs> — narrowed to the sets the document reference
     assert.equal(emitted(linked).patterns, ALL, 'a linked sheet must fall back to every set');
 
     // And a document with no engine sheet at all — the sentinel is absent, so the
-    // runtime is not looking at a real Lattice stylesheet.
+    // runtime is not looking at a real Feybon stylesheet.
     const { document: bare } = await bootTextures(
       `<!DOCTYPE html><html><head><style>body{color:red}</style></head><body>${RAW_SECTION}</body></html>`,
     );

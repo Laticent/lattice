@@ -5,7 +5,7 @@ it tells you what the slide becomes: one page, a run of pages along a seam the c
 or a single over-budget element cut into runs. Pure and synchronous, with no DOM, no I/O and no
 dependencies.
 
-Fluido is the core of **Fluid**, Lattice's fit system
+Fluido is the core of **Fluid**, Feybon's fit system
 ([design note](../../../../engineering/decisions/2026-10-27-fluid-layout-library.md),
 [canonical doc](../../../../engineering/fluid.md)).
 
@@ -100,7 +100,7 @@ pages through `splitDoc`'s `{ plan }` (engineering/decisions/2026-10-28-fit-ever
 ## Cost
 
 `planSlide` takes about 23 ns a call (Node 22, measured over a million calls). The cost of a split
-is in building the pages, which is the host's: about 0.2 ms a page for Lattice's builders. The
+is in building the pages, which is the host's: about 0.2 ms a page for Feybon's builders. The
 benchmark's split tier records it (`npm run bench`).
 
 ## Not yet
@@ -112,5 +112,5 @@ family classifier yet; until P4 the host passes the family in.
 
 ## License
 
-AGPL-3.0-only. The full text ships as `LICENSE` in the package. Which part of Lattice is under which license:
+AGPL-3.0-only. The full text ships as `LICENSE` in the package. Which part of Feybon is under which license:
 [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

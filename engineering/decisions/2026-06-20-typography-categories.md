@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Typography becomes three curated per-orientation coefficient sets (landscape/square/portrait), one manifest (lib/typography/scale.js) emitted by lib/typography/emit.js, selected per slide off the data-orientation stamp. Retires the single --canvas-scale type multiplier (spacing still uses it); landscape stays byte-identical. Phase 1 ships whole-slide categories + the --pill-fs fix + a raw-cqi-font drift guard; Phase 2 (true nested box-local via @container + a per-box cqi stamp) is scoped for when a cell shadows container-name:lattice.
+summary: Typography becomes three curated per-orientation coefficient sets (landscape/square/portrait), one manifest (lib/typography/scale.js) emitted by lib/typography/emit.js, selected per slide off the data-orientation stamp. Retires the single --canvas-scale type multiplier (spacing still uses it); landscape stays byte-identical. Phase 1 ships whole-slide categories + the --pill-fs fix + a raw-cqi-font drift guard; Phase 2 (true nested box-local via @container + a per-box cqi stamp) is scoped for when a cell shadows container-name:feybon.
 version: 1
 supersedes: none
 builds-on: 2026-06-16-social-mobile-portrait-sizes.md, 2026-06-18-component-adaptive-sizing.md, 2026-05-19-typography-token-refactor.md
@@ -63,7 +63,7 @@ relationship a single `--canvas-scale` cannot express.
 
 **Single source of truth:** `lib/typography/scale.js` (the manifest) +
 `lib/typography/emit.js` (the emitter). `tools/build-css.js` bundles the emitted
-`--fs-*` blocks into `dist/lattice.css` right after `base.tokens.css`. A role's
+`--fs-*` blocks into `dist/feybon.css` right after `base.tokens.css`. A role's
 size lives in exactly one place; the three scales can never drift apart by
 hand-edit. The old hand-written block in `base.tokens.css` is gone (it now
 points here).
@@ -151,7 +151,7 @@ font-sizes; legitimately decorative or shape-fitted ones carry a `cqi-ok:` marke
 
 `CATEGORY_QUERY` in the manifest is the `@container` form of the same boundaries
 (canonical `lib/adaptive/families.js` thresholds), reserved for when a layout
-shadows `container-name: lattice` on a cell. Doing it correctly needs a per-box
+shadows `container-name: feybon` on a cell. Doing it correctly needs a per-box
 cqi stamp (a `--_box-1cqi` analogue of `--_sec-1cqi`) so a nested cell's
 descendants resolve their `cqi` against the *cell*, not the section — otherwise
 the section's `--_sec-1cqi`-based prose and the cell's bare-`cqi` headings drift

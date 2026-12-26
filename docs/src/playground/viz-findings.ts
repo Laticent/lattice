@@ -12,7 +12,7 @@
 // surfaces the guard can't reach from CI (real touch, real iOS).
 
 export type VizFinding = {
-	/** The slide layout (nearest section's non-lattice class), e.g. "map". */
+	/** The slide layout (nearest section's non-feybon class), e.g. "map". */
 	component: string;
 	/** The element's tag.class, e.g. "path.map-region". */
 	selector: string;
@@ -52,10 +52,10 @@ export function scanBlackFills(root: Document | Element): VizFinding[] {
 	if (!view) return [];
 	const seen = new Set<string>();
 	const out: VizFinding[] = [];
-	for (const el of Array.from(root.querySelectorAll('.lattice svg *')) as SVGElement[]) {
+	for (const el of Array.from(root.querySelectorAll('.feybon svg *')) as SVGElement[]) {
 		const tag = el.tagName.toLowerCase();
 		const section = el.closest('section');
-		const component = section ? Array.from(section.classList).find((c) => c !== 'lattice') || 'slide' : 'slide';
+		const component = section ? Array.from(section.classList).find((c) => c !== 'feybon') || 'slide' : 'slide';
 		const own = el.getAttribute('class');
 		const selector = `${tag}.${own ? own.split(/\s+/)[0] : ''}`;
 

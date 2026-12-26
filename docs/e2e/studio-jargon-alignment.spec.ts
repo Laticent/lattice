@@ -76,10 +76,10 @@ test('jargon deck: every rail selection previews THAT slide', async ({ page }) =
 		await railButtons(page).nth(i).click();
 		try {
 			await expect
-				.poll(async () => (await livePreview(page).locator('.lattice section').first().innerText()).replace(/\s+/g, ' '), { timeout: 8_000 })
+				.poll(async () => (await livePreview(page).locator('.feybon section').first().innerText()).replace(/\s+/g, ' '), { timeout: 8_000 })
 				.toContain(want);
 		} catch {
-			const got = (await livePreview(page).locator('.lattice section').first().innerText()).replace(/\s+/g, ' ').slice(0, 90);
+			const got = (await livePreview(page).locator('.feybon section').first().innerText()).replace(/\s+/g, ' ').slice(0, 90);
 			wrong.push(`rail ${i + 1}/${authored.length}: expected ${JSON.stringify(want)}, preview showed ${JSON.stringify(got)}`);
 		}
 	}
@@ -272,7 +272,7 @@ test('jargon deck: clicking into a slide previews THAT slide', async ({ page }) 
 	const wrong: string[] = [];
 	const skipped: number[] = [];
 	const indices = [1, 2, 3, 7, 20, 40, authored.length - 1];
-	const previewText = async () => (await livePreview(page).locator('.lattice section').first().innerText()).replace(/\s+/g, ' ');
+	const previewText = async () => (await livePreview(page).locator('.feybon section').first().innerText()).replace(/\s+/g, ' ');
 	const park = headingOf(authored[0]);
 	if (!park) throw new Error('the deck\'s slide 0 has no heading, so the park on it cannot be read off the preview');
 	for (const i of indices) {

@@ -19,7 +19,7 @@
  *
  * `make` with one key prints its gift link, ready to paste into a message. With `--count N` it
  * writes the batch: cards.csv (the giver's record; links only with --with-links), cards.md (the
- * deck, one card per slide) and cards.pdf (rendered with the normal `lattice` render, then laid
+ * deck, one card per slide) and cards.pdf (rendered with the normal `feybon` render, then laid
  * out on Letter or A4 with cut marks as cards-sheet.pdf). The PDFs hold working keys: treat
  * them like cash.
  */
@@ -241,7 +241,7 @@ export function buildDeck(cards, { size = 'us', cap = 1 } = {}) {
 			'',
 			'`A deck on us`',
 			'',
-			'## Make your next deck with Lattice.',
+			'## Make your next deck with Feybon.',
 			'',
 			// In a code span, so Markdown cannot read an underscore in the token as emphasis.
 			`- \`${c.link}\` \`link\``,
@@ -375,11 +375,11 @@ async function make(opts) {
 	const deckPath = path.join(o.out, 'cards.md');
 	fs.writeFileSync(deckPath, buildDeck(cards, { size: o.size, cap: o.cap }));
 	if (!o.render) {
-		console.log(`Wrote ${path.relative(process.cwd(), deckPath)}. Render it with: node lattice.js ${deckPath} ${path.join(o.out, 'cards.pdf')}`);
+		console.log(`Wrote ${path.relative(process.cwd(), deckPath)}. Render it with: node feybon.js ${deckPath} ${path.join(o.out, 'cards.pdf')}`);
 		return 0;
 	}
 	const pdfPath = path.join(o.out, 'cards.pdf');
-	const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), deckPath, pdfPath], { stdio: 'inherit' });
+	const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), deckPath, pdfPath], { stdio: 'inherit' });
 	if (r.status !== 0) {
 		console.error(`Rendering failed; the deck is at ${deckPath}. Set CHROME_PATH if no browser was found.`);
 		return 1;

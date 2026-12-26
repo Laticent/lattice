@@ -102,10 +102,10 @@ test('the rewrite is idempotent, and a sheet with nothing positional is returned
 });
 
 test('class names are read from the rule, so two routes that never meet name the same class', () => {
-  assert.equal(k.predicateClass([false, 2, 1]), 'lattice-pos-n2p1');
-  assert.equal(k.predicateClass([true, 0, 1]), 'lattice-pos-l0p1');
-  assert.equal(k.predicateClass([false, -1, 3]), 'lattice-pos-nm1p3');
-  assert.equal(k.predicateClass([false, 3, -1]), 'lattice-pos-n3m1');
+  assert.equal(k.predicateClass([false, 2, 1]), 'feybon-pos-n2p1');
+  assert.equal(k.predicateClass([true, 0, 1]), 'feybon-pos-l0p1');
+  assert.equal(k.predicateClass([false, -1, 3]), 'feybon-pos-nm1p3');
+  assert.equal(k.predicateClass([false, 3, -1]), 'feybon-pos-n3m1');
   assert.deepEqual(k.readAnB('odd'), [2, 1]);
   assert.deepEqual(k.readAnB(' -n + 3 '), [-1, 3]);
   assert.equal(k.readAnB('2n+1 of .x'), null);

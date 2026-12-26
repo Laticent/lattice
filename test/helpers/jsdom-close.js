@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Close a jsdom window that ran the lattice runtime without leaking a frame interval.
+ * Close a jsdom window that ran the feybon runtime without leaking a frame interval.
  *
  * jsdom's `window.close()` stops its timers and THEN empties `<body>`. That mutation wakes the runtime's
  * MutationObserver in a microtask, the observer asks for an animation frame, and jsdom starts a fresh 60 Hz

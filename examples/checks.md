@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · checks"
+header: "Feybon · checks"
 terms:
   CCPA/CPRA: C C P A and C P R A
   PIPEDA: { expansion: Pipeda }

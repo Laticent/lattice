@@ -8,10 +8,10 @@ swimlane: engineering/decisions/2026-09-27-guide-in-the-exported-player.md
 source: https://github.com/Laticent/lattice/pull/2436
 ---
 
-# Play a narrated export's Guide on Safari/iOS, and a `lattice video` MP4 in PowerPoint and Keynote
+# Play a narrated export's Guide on Safari/iOS, and a `feybon video` MP4 in PowerPoint and Keynote
 
 why now   — #2436 put Present's Guide into every narrated HTML export (on by default) and made
-            `lattice video deck.md` a one-command path to an MP4. Both were verified in Chromium only.
+            `feybon video deck.md` a one-command path to an MP4. Both were verified in Chromium only.
             Safari is a real risk for the export: the Guide bundle runs inside the player's one
             CSP-hashed script, guarded by its own try, so an engine that cannot run it loses the Guide
             and keeps the player; an iPhone already showed the Guide's underline overshooting its text

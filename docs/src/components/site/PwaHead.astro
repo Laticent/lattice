@@ -23,7 +23,7 @@
 // by a preview session would otherwise keep serving stale-while-revalidate
 // assets under the dev server. See engineering/gotchas.md.
 const prod = import.meta.env.PROD;
-// No service worker inside the Lattice Studio desktop app (the `__TAURI_INTERNALS__` check below): it
+// No service worker inside the Feybon Studio desktop app (the `__TAURI_INTERNALS__` check below): it
 // bundles every asset, and its tauri:// origin is not one a service worker can register on. The note
 // lives here, not in the inline script, because every byte of that script ships in every page's HTML
 // (the Studio's htmlRaw sits at its route-budget ceiling).
@@ -48,12 +48,12 @@ const prod = import.meta.env.PROD;
 			}
 			addEventListener('beforeinstallprompt', function (e) {
 				e.preventDefault();
-				window.__latticeInstallPrompt = e;
-				window.dispatchEvent(new CustomEvent('lattice:can-install'));
+				window.__feybonInstallPrompt = e;
+				window.dispatchEvent(new CustomEvent('feybon:can-install'));
 			});
 			addEventListener('appinstalled', function () {
-				window.__latticeInstallPrompt = null;
-				window.dispatchEvent(new CustomEvent('lattice:can-install'));
+				window.__feybonInstallPrompt = null;
+				window.dispatchEvent(new CustomEvent('feybon:can-install'));
 			});
 		</script>
 	) : (

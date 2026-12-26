@@ -3,7 +3,7 @@ marp: true
 size: portrait
 palette: indaco
 pagination: true
-header: "Lattice · inventory ordinal"
+header: "Feybon · inventory ordinal"
 ---
 
 <!-- @meta{layout=title} -->

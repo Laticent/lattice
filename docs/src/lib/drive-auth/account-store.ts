@@ -8,11 +8,11 @@
  * This module has no imports, so it stays small for the Library's chunk.
  */
 
-export const ACCOUNT_KEY = 'lattice:drive-account';
+export const ACCOUNT_KEY = 'feybon:drive-account';
 /** The photo, apart from the identity record: a full storage that refuses the photo must not lose the account. */
-export const PHOTO_KEY = 'lattice:drive-photo';
+export const PHOTO_KEY = 'feybon:drive-photo';
 /** The Drive flag: the Library shows Connect only when this is `on` (design §10, slices 5 and 6). */
-export const DRIVE_FLAG_KEY = 'lattice:drive';
+export const DRIVE_FLAG_KEY = 'feybon:drive';
 /** A sign-in unused this long is forgotten: the account record, its hint and its photo (the quiet pause, 2026-12-11). */
 export const FORGET_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 

@@ -257,7 +257,7 @@ describe('state chart — the serialized pass in a real DOM', () => {
       '<div class="sc-canvas"><div class="state-chart-scale"><div class="sc-harness"><ol class="state-nodes"></ol></div>' +
       '<svg class="state-chart-edges"><title>State chart</title><desc>d</desc></svg></div></div></div></section>', { runScripts: 'outside-only' });
     require('../../../lib/core/dagre-layout.js');
-    if (dagre) dom.window.__latticeDagre = globalThis.__latticeDagre;
+    if (dagre) dom.window.__feybonDagre = globalThis.__feybonDagre;
     // THE SERIALIZED PASS, the script the emulator ships: running it here also proves it
     // closes over nothing (a free variable throws).
     dom.window.eval(browserJs());
@@ -387,7 +387,7 @@ describe('state chart — every shipped slide lays out with zero quality faults'
         const labelSizes = {};
         km.edges.forEach((e, k) => { if (e.label) labelSizes[k] = { w: 7 * e.label.length + 12, h: 16 }; });
         for (const stage of [{ w: 1072, h: 440 }, { w: 620, h: 900 }]) {
-          const geo = graphLayoutKernel().layout(km, sizes, { wrap: true, labelSizes, stage, maxScale: 1.25 }, globalThis.__latticeDagre);
+          const geo = graphLayoutKernel().layout(km, sizes, { wrap: true, labelSizes, stage, maxScale: 1.25 }, globalThis.__feybonDagre);
           assert.ok(geo, 'it lays out');
           assert.deepEqual(Object.entries(geo.quality).filter(([, v]) => v), [], JSON.stringify(stage));
         }
@@ -453,7 +453,7 @@ describe('state chart — hostile names and grammar edges', () => {
     require('../../../lib/core/dagre-layout.js');
     const K = graphLayoutKernel();
     for (const id of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
-      for (const dagre of [globalThis.__latticeDagre, null]) {
+      for (const dagre of [globalThis.__feybonDagre, null]) {
         const ids = ['a', id, 'b'];
         const sizes = Object.create(null);
         for (const x of ids) sizes[x] = { w: 90, h: 36 };
@@ -507,12 +507,12 @@ describe('wrapping is cheap — the kernel routes only what can win', () => {
   };
   test('a clean chain routes one grid and never dagre\'s layout, with dagre loaded', () => {
     const K = graphLayoutKernel();
-    const geo = K.layout(...chain(10), globalThis.__latticeDagre);
+    const geo = K.layout(...chain(10), globalThis.__feybonDagre);
     assert.ok(geo && geo.lines >= 1);
     assert.equal(K.stats.routed, 1, 'one routing pass: the pick is proven from the others\' bounds');
   });
   test('the answer is the one without dagre on a chain the grid draws cleanly', () => {
-    const a = graphLayoutKernel().layout(...chain(10), globalThis.__latticeDagre);
+    const a = graphLayoutKernel().layout(...chain(10), globalThis.__feybonDagre);
     const b = graphLayoutKernel().layout(...chain(10), null);
     assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
   });
@@ -532,8 +532,8 @@ describe('wrapping is a Trama capability — the flowchart wraps a long flow, ke
   test('a ten-step flow on one line would shrink; wrapped it reads in rows, in order', () => {
     const [m, sizes] = model(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10']);
     const opts = { wrap: true, stage: { w: 1152, h: 480 } };
-    const geo = graphLayoutKernel().layout(m, sizes, opts, globalThis.__latticeDagre);
-    const one = graphLayoutKernel().layout(m, sizes, { ...opts, wrap: false }, globalThis.__latticeDagre);
+    const geo = graphLayoutKernel().layout(m, sizes, opts, globalThis.__feybonDagre);
+    const one = graphLayoutKernel().layout(m, sizes, { ...opts, wrap: false }, globalThis.__feybonDagre);
     assert.ok(geo.lines > 1 && geo.scale > one.scale * 1.12, `wrapped ${geo.lines} lines at ${geo.scale} vs one line at ${one.scale}`);
     // Reading order: each shape is right of, or on a later line than, the one before it.
     const at = m.shapes.map((sh) => geo.nodes[sh.id]);
@@ -567,8 +567,8 @@ describe('wrapping is a Trama capability — the flowchart wraps a long flow, ke
       approved: { w: 118, h: 40, kind: 'box' }, escalated: { w: 127, h: 40, kind: 'box' }, 'sc-end': { w: 20, h: 20, kind: 'end' },
     });
     const opts = { labelSizes: { 0: { w: 145, h: 16 }, 1: { w: 96, h: 16 }, 2: { w: 187, h: 16 } }, stage: { w: 1072, h: 440 }, maxScale: 1.25 };
-    const wrapped = graphLayoutKernel().layout(m, sizes, { ...opts, wrap: true }, globalThis.__latticeDagre);
-    const plain = graphLayoutKernel().layout(m, sizes, opts, globalThis.__latticeDagre);
+    const wrapped = graphLayoutKernel().layout(m, sizes, { ...opts, wrap: true }, globalThis.__feybonDagre);
+    const plain = graphLayoutKernel().layout(m, sizes, opts, globalThis.__feybonDagre);
     assert.ok(plain.scale >= 0.8 && plain.scale < 1.25 / 1.12, `dagre draws it at ${plain.scale}: legible, and under the cap, so a grid could beat it`);
     assert.equal(wrapped.lines ?? 1, 1);
     assert.deepEqual(JSON.parse(JSON.stringify(wrapped.nodes)), JSON.parse(JSON.stringify(plain.nodes)));

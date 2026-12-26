@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A sandboxed fence declares none of the editor fields: they are Built-in only",
   "section": "7.2",
   "manifest": {

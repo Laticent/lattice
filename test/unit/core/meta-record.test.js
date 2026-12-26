@@ -62,7 +62,7 @@ describe('classifyComment and directiveKey', () => {
 
 describe('readMetaField and writeMeta', () => {
   test('set, replace, remove, and a comment holding two lines is left as the engine reads it', () => {
-    // Every write is a record, the one spelling Lattice writes (the owner, 2026-11-22: "we only support @meta"). A value
+    // Every write is a record, the one spelling Feybon writes (the owner, 2026-11-22: "we only support @meta"). A value
     // in an old directive comment moves into the record; the comment goes when it held nothing else.
     assert.equal(m.writeMeta('# A', { footer: 'Q3' }), '<!-- @meta{footer=Q3} -->\n\n# A');
     assert.equal(m.writeMeta('<!-- _footer: Q3 -->\n\n# A', { footer: 'Q4' }), '<!-- @meta{footer=Q4} -->\n\n# A');
@@ -344,7 +344,7 @@ describe('writeMeta writes @meta only, and a moved setting renders what the migr
       assert.match(out, /<!-- @meta\{/, 'the setting is written as a record');
       const key = Object.keys(patch)[0];
       assert.doesNotMatch(out, new RegExp(`<!--\\s*_?${key}\\s*:`), 'the old comment no longer carries it');
-      // Since the cut an old comment sets nothing, so the edit is measured against `lattice migrate meta`: migrating what
+      // Since the cut an old comment sets nothing, so the edit is measured against `feybon migrate meta`: migrating what
       // the edit left renders what migrating the slide as written renders.
       const a = engine.render(migrate(deck(slide)));
       const b = engine.render(migrate(deck(out)));

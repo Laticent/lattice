@@ -359,7 +359,7 @@ describe('resolve-align', () => {
   // a hook that skips the common case — the exporter off a deck-token pass that returns early
   // when a deck contributes no tokens, the runtime off that AND off a family CHANGE, which
   // never fires at `wide` because the attribute is removed rather than set. The result was that
-  // every wide section on a runtime-only surface (export-to-Marp, where Lattice's engine never
+  // every wide section on a runtime-only surface (export-to-Marp, where Feybon's engine never
   // runs) got no `data-align` at all and an explicit `_class: cards-spread` was ignored.
   // Neither is visible to a grep for the call, so pin the SHAPE that makes them reachable.
   test('the exporter stamps from its own ruler, not the deck-token pass', () => {

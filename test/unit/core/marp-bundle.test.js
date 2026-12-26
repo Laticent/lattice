@@ -21,7 +21,7 @@ function requireGeneratedConfig(src) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marp-bundle-test-'));
   fs.mkdirSync(path.join(dir, 'palettes'));
   fs.writeFileSync(path.join(dir, 'palettes', 'indaco.css'), '/* */');
-  fs.writeFileSync(path.join(dir, 'lattice.css'), '/* */');
+  fs.writeFileSync(path.join(dir, 'feybon.css'), '/* */');
   const file = path.join(dir, 'marp.config.cjs');
   fs.writeFileSync(file, src);
   try {
@@ -38,13 +38,13 @@ const {
 describe('marp-bundle spec', () => {
   test('STATIC_ASSETS ships the minified stylesheet/runtime/mermaid; NO engine', () => {
     const byTo = Object.fromEntries(STATIC_ASSETS.map((a) => [a.to, a.from]));
-    // lattice.css at the bundle root (minified) — it is the Marp themeSet base.
-    assert.equal(byTo['lattice.css'], 'dist/lattice-min.css');
-    assert.equal(byTo['lattice-runtime-min.js'], 'dist/lattice-runtime-min.js');
+    // feybon.css at the bundle root (minified) — it is the Marp themeSet base.
+    assert.equal(byTo['feybon.css'], 'dist/feybon-min.css');
+    assert.equal(byTo['feybon-runtime-min.js'], 'dist/feybon-runtime-min.js');
     // The dagre layout engine, split OUT of the runtime bundle. It has to travel with
     // the runtime: an exported deck opens from `file://`, so the only place the browser
     // can find the engine is beside the script that reads it.
-    assert.equal(byTo['lattice-dagre-min.js'], 'dist/lattice-dagre-min.js');
+    assert.equal(byTo['feybon-dagre-min.js'], 'dist/feybon-dagre-min.js');
     // Mermaid is the mermaid plugin's own copy, shipped under the bundle's name for it.
     assert.equal(byTo['mermaid-v11-min.js'], 'lib/plugins/mermaid/vendor/mermaid.min.js');
     // The third-party license texts travel with every bundle, from both producers (#1354).
@@ -53,7 +53,7 @@ describe('marp-bundle spec', () => {
     assert.equal(byTo['LICENSE-EXCEPTIONS'], 'LICENSE-EXCEPTIONS');
     // The bundle is Marp-native: no emulator is shipped.
     assert.ok(!STATIC_ASSETS.some((a) => /emulator/.test(a.from) || /emulator/.test(a.to)));
-    assert.equal(byTo['dist/lattice.css'], undefined);
+    assert.equal(byTo['dist/feybon.css'], undefined);
   });
 
   // The two lists that have to agree, and the only thing that checks they do.
@@ -70,10 +70,10 @@ describe('marp-bundle spec', () => {
   // but the two directions are not the same defect. A src with no asset is the 404
   // above. An asset with no src is a dead file in every bundle — cheap, but it is also
   // exactly what a lazily-fetched engine would look like. The data plugins' scripts ARE that
-  // (the runtime fetches `lattice-plugin-icons.js` from beside itself when a deck writes an
+  // (the runtime fetches `feybon-plugin-icons.js` from beside itself when a deck writes an
   // icon), so they are the named exception: each one must be in the bundle, checked against
   // the plugin registry in the next test, and they are left out of this comparison.
-  const LAZY = /^lattice-plugin-[a-z][a-z0-9-]*\.js$/;
+  const LAZY = /^feybon-plugin-[a-z][a-z0-9-]*\.js$/;
   test('every runtime <script src> is an asset the producers actually copy', () => {
     const shipped = STATIC_ASSETS.map((a) => a.to).filter((to) => to.endsWith('.js') && !LAZY.test(to));
     assert.deepEqual(
@@ -114,19 +114,19 @@ describe('marp-bundle spec', () => {
   // second time, after the theme's own, and win where the theme overrides them.
   test('the VS Code stylesheet link can be left out, and a re-export strips either form', () => {
     const plain = withRuntimeScripts('# A\n', { vscodeLink: false });
-    assert.ok(!plain.includes('lattice-vscode.css'), 'no link when the bundle registers the full themes');
+    assert.ok(!plain.includes('feybon-vscode.css'), 'no link when the bundle registers the full themes');
     assert.match(plain, /<!-- markdownlint-disable MD033 -->\n<script src="mermaid-v11-min\.js">/);
     // The kit's sample deck ends with the same block under the kit's file name; exported as a bundle, it keeps no link to a file
     // the bundle does not ship.
-    const kitTail = '# A\n\n<!-- markdownlint-disable MD033 -->\n<link rel="stylesheet" href="lattice-vscode-min.css">\n'
-      + '<script src="mermaid-v11-min.js"></script>\n<script src="lattice-dagre-min.js"></script>\n<script src="lattice-runtime-min.js"></script>\n';
-    assert.ok(!withRuntimeScripts(kitTail).includes('lattice-vscode-min.css'), 'the kit\'s link comes off');
-    const edited = withRuntimeScripts('# A\n').replace('href="lattice-vscode.css"', 'href="./lattice-vscode.css"');
+    const kitTail = '# A\n\n<!-- markdownlint-disable MD033 -->\n<link rel="stylesheet" href="feybon-vscode-min.css">\n'
+      + '<script src="mermaid-v11-min.js"></script>\n<script src="feybon-dagre-min.js"></script>\n<script src="feybon-runtime-min.js"></script>\n';
+    assert.ok(!withRuntimeScripts(kitTail).includes('feybon-vscode-min.css'), 'the kit\'s link comes off');
+    const edited = withRuntimeScripts('# A\n').replace('href="feybon-vscode.css"', 'href="./feybon-vscode.css"');
     for (const first of [plain, withRuntimeScripts('# A\n'), kitTail, edited]) {
       for (const vscodeLink of [true, false]) {
         const again = withRuntimeScripts(first, { vscodeLink });
         assert.equal(again.match(/markdownlint-disable MD033/g).length, 1, 'one trailer after a re-export');
-        assert.equal(again.includes('lattice-vscode.css'), vscodeLink);
+        assert.equal(again.includes('feybon-vscode.css'), vscodeLink);
       }
     }
   });
@@ -137,14 +137,14 @@ describe('marp-bundle spec', () => {
     // `$`-anchored — true only while a marker-less export emitted no settings block,
     // which is the block-less state the runtime reads as "authoring surface" and the
     // choke point now refuses to produce.)
-    assert.match(out, /<!-- markdownlint-disable MD033 -->\n<link rel="stylesheet" href="lattice-vscode\.css">\n<script src="mermaid-v11-min\.js"><\/script>\n<script src="lattice-dagre-min\.js"><\/script>\n<script src="lattice-runtime-min\.js"><\/script>\n/);
-    assert.ok(RUNTIME_SCRIPTS.includes('lattice-runtime-min.js'));
-    // ORDER, not just presence: dagre installs `globalThis.__latticeDagre`, and the
+    assert.match(out, /<!-- markdownlint-disable MD033 -->\n<link rel="stylesheet" href="feybon-vscode\.css">\n<script src="mermaid-v11-min\.js"><\/script>\n<script src="feybon-dagre-min\.js"><\/script>\n<script src="feybon-runtime-min\.js"><\/script>\n/);
+    assert.ok(RUNTIME_SCRIPTS.includes('feybon-runtime-min.js'));
+    // ORDER, not just presence: dagre installs `globalThis.__feybonDagre`, and the
     // runtime's state-chart pass reads it synchronously on its first draw. Classic
     // scripts run in document order, so a dagre tag after the runtime tag arrives too
     // late and every branching machine silently paints as the numbered column.
     assert.ok(
-      RUNTIME_SCRIPTS.indexOf('lattice-dagre-min.js') < RUNTIME_SCRIPTS.indexOf('lattice-runtime-min.js'),
+      RUNTIME_SCRIPTS.indexOf('feybon-dagre-min.js') < RUNTIME_SCRIPTS.indexOf('feybon-runtime-min.js'),
       'the layout engine must be tagged BEFORE the runtime that reads it');
     // Nothing but generated data blocks may follow — no stray deck content. Asserted as
     // EXACT EQUALITY rather than "strip the script tags and check for leftovers": the
@@ -153,29 +153,29 @@ describe('marp-bundle spec', () => {
     // input here, and saying so in a comment would not make the pattern stop looking like
     // one. Equality is also the stronger assertion: the strip form passed no matter how the
     // generated blocks were ordered or spelled.
-    const trailer = out.slice(out.indexOf('<!-- Lattice: ends any HTML block left open above'));
+    const trailer = out.slice(out.indexOf('<!-- Feybon: ends any HTML block left open above'));
     assert.equal(
       trailer,
-      '<!-- Lattice: ends any HTML block left open above: </pre></script></style></textarea> ?> ]]> -->\n'
+      '<!-- Feybon: ends any HTML block left open above: </pre></script></style></textarea> ?> ]]> -->\n'
       + '<!-- markdownlint-disable MD033 -->\n'
-      + '<link rel="stylesheet" href="lattice-vscode.css">\n'
+      + '<link rel="stylesheet" href="feybon-vscode.css">\n'
       + '<script src="mermaid-v11-min.js"></script>\n'
-      + '<script src="lattice-dagre-min.js"></script>\n'
-      + '<script src="lattice-runtime-min.js"></script>\n'
-      // No copy of the front matter rides in the trailer any more: the deck's Lattice settings live in ONE
+      + '<script src="feybon-dagre-min.js"></script>\n'
+      + '<script src="feybon-runtime-min.js"></script>\n'
+      // No copy of the front matter rides in the trailer any more: the deck's Feybon settings live in ONE
       // place, the settings block under the front matter (lib/core/settings-block.js).
-      + `<script type="application/lattice-export-settings">{"overflowMarker":"reader"}</script>\n`,
+      + `<script type="application/feybon-export-settings">{"overflowMarker":"reader"}</script>\n`,
     );
   });
 
-  test('marp.config.cjs builds a themeSet from root lattice.css + palettes/', () => {
+  test('marp.config.cjs builds a themeSet from root feybon.css + palettes/', () => {
     assert.match(MARP_CONFIG_CJS, /themeSet/);
     assert.match(MARP_CONFIG_CJS, /allowLocalFiles/);
-    // lattice.css is registered from the bundle ROOT (not dist/), since the
+    // feybon.css is registered from the bundle ROOT (not dist/), since the
     // emulator's dist/ folder is no longer shipped.
-    assert.match(MARP_CONFIG_CJS, /path\.join\(__dirname, 'lattice\.css'\)/);
+    assert.match(MARP_CONFIG_CJS, /path\.join\(__dirname, 'feybon\.css'\)/);
     assert.doesNotMatch(MARP_CONFIG_CJS, /'dist'/);
-    assert.doesNotMatch(MARP_CONFIG_CJS, /@laticent\/lattice\/config/);
+    assert.doesNotMatch(MARP_CONFIG_CJS, /@laticent\/feybon\/config/);
   });
 
   // marp-core defaults to html:false, which ESCAPES raw HTML, so a deck's own <div class=…> came out
@@ -195,9 +195,9 @@ describe('marp-bundle spec', () => {
   });
 
   test('vscodeSettings registers the bundled themes for Marp VS Code', () => {
-    const s = vscodeSettings(['lattice.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']);
+    const s = vscodeSettings(['feybon.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']);
     const parsed = JSON.parse(s);
-    assert.deepEqual(parsed['markdown.marp.themes'], ['lattice.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']);
+    assert.deepEqual(parsed['markdown.marp.themes'], ['feybon.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']);
     // Mirrors marp.config.cjs's html:true — the extension also escapes raw HTML
     // by default, which printed the runtime <script> tags across the preview.
     assert.equal(parsed['markdown.marp.html'], 'all');
@@ -208,10 +208,10 @@ describe('marp-bundle spec', () => {
   test('packageJson pins marp-cli only and scripts reference the deck', () => {
     const pkg = packageJson('My Deck');
     assert.ok(pkg.dependencies['@marp-team/marp-cli']);
-    // The engine ships pre-bundled (dist/lattice.js), so it is NOT an
-    // npm dependency — listing the unpublished @laticent/lattice would 404
+    // The engine ships pre-bundled (dist/feybon.js), so it is NOT an
+    // npm dependency — listing the unpublished @laticent/feybon would 404
     // `npm install` and the recipient would never get marp-cli either.
-    assert.strictEqual(pkg.dependencies['@laticent/lattice'], undefined);
+    assert.strictEqual(pkg.dependencies['@laticent/feybon'], undefined);
     assert.match(pkg.name, /^My-Deck-marp-export$/);
     // The scripts name the SANITIZED file — the same string the producers write
     // the deck under. They used to interpolate the raw title, so this bundle's
@@ -226,7 +226,7 @@ describe('marp-bundle spec', () => {
   // The generated README's paths and commands must name the same file the
   // producers write — prose keeps the deck's own title.
   test('readme paths use the sanitized filename, prose keeps the title', () => {
-    const r = readme({ name: 'My Deck', palette: 'indaco', themes: ['lattice.css'], agent: true });
+    const r = readme({ name: 'My Deck', palette: 'indaco', themes: ['feybon.css'], agent: true });
     assert.match(r, /^# My Deck\n/, 'the heading keeps the real title');
     assert.match(r, /npx @marp-team\/marp-cli@\S+ My-Deck\.md /);
     assert.match(r, /\| `My-Deck\.md` \| The deck\. Edit this\. \|/);
@@ -241,7 +241,7 @@ describe('marp-bundle spec', () => {
   // fresh marp-cli install (the comment on `readme`). These pin the steps and the facts a
   // newcomer depends on, in the words VS Code itself shows.
   test('readme walks VS Code step by step, in the order that works', () => {
-    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css', 'palettes/indaco.css'] });
+    const r = readme({ name: 'demo', palette: 'indaco', themes: ['feybon.css', 'palettes/indaco.css'] });
     const steps = ['**Open this folder.**', '**Trust the folder.**', '**Install Marp for VS Code.**', '**Open the deck.**', '**Open the preview.**', "**Turn on the deck's scripts (required).**", '**Export.**'];
     let at = -1;
     for (const step of steps) {
@@ -267,14 +267,14 @@ describe('marp-bundle spec', () => {
   test('readme says Marp for VS Code shows hidden slides, and never that every route matches', () => {
     // The bundle drops hidden slides through marp.config.cjs, which Marp for VS Code never reads: its
     // preview and its own Export Slide Deck... show them (engineering/decisions/2026-11-06-hidden-slides.md).
-    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css'] });
+    const r = readme({ name: 'demo', palette: 'indaco', themes: ['feybon.css'] });
     assert.match(r, /Marp for VS\s+Code does not read `marp\.config\.cjs`/);
     assert.match(r, /export with a \*Marp:\* task/);
     for (const line of r.split('\n').filter((l) => /same result/.test(l))) assert.match(line, /except/, line);
   });
 
   test('readme gives the marp-cli route with the config, never --html', () => {
-    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css'] });
+    const r = readme({ name: 'demo', palette: 'indaco', themes: ['feybon.css'] });
     for (const script of ['npm install', 'npm run pdf', 'npm run pptx', 'npm run html']) assert.match(r, new RegExp(script));
     // One line: a `\` continuation does not paste into PowerShell or cmd.exe.
     assert.match(r, /^npx @marp-team\/marp-cli@\S+ demo\.md --config-file marp\.config\.cjs --allow-local-files -o demo\.pdf$/m);
@@ -283,11 +283,11 @@ describe('marp-bundle spec', () => {
     assert.doesNotMatch(r, /enableHtml/);
     assert.match(r, /\[Node\.js\]\(https:\/\/nodejs\.org\) 18 or later/);
     // Marp-native: the README must NOT point at a bundled emulator any more.
-    assert.doesNotMatch(r, /lattice-emulator|\blattice\.js\b/);
+    assert.doesNotMatch(r, /feybon-emulator|\bfeybon\.js\b/);
   });
 
   test('readme states what each export is, including what a lone HTML file loses', () => {
-    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css'] });
+    const r = readme({ name: 'demo', palette: 'indaco', themes: ['feybon.css'] });
     // Measured: a11y.html opened in its folder loaded the runtime; the same file copied out
     // alone loaded nothing (runtime null, no diagrams). The old README called it standalone.
     assert.doesNotMatch(r, /opens standalone/);
@@ -297,7 +297,7 @@ describe('marp-bundle spec', () => {
   });
 
   test('readme troubleshooting quotes the messages a reader will actually see', () => {
-    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css'] });
+    const r = readme({ name: 'demo', palette: 'indaco', themes: ['feybon.css'] });
     assert.match(r, /\*"The specified theme … is not recognized by Marp for VS Code"\*/);
     assert.match(r, /\*"No suitable browser found"\*/);
     assert.match(r, /`CHROME_NO_SANDBOX=1`/);
@@ -328,7 +328,7 @@ describe('marp-bundle spec', () => {
   });
 
   describe('font supply', () => {
-    // lattice.css's @font-face srcs are stylesheet-relative `url(fonts/<file>)`.
+    // feybon.css's @font-face srcs are stylesheet-relative `url(fonts/<file>)`.
     // A bundle that shipped the CSS without that directory 404'd every face and
     // fell back to system serif/sans on every slide.
     test('fontAssetsFor derives the supply from the stylesheet itself', () => {
@@ -356,7 +356,7 @@ describe('marp-bundle spec', () => {
 
   describe('marp-scopable CSS', () => {
     // marp-core scopes off the leftmost compound: a literal leading `section` is
-    // the slide, anything else becomes a slide DESCENDANT. Lattice's dual-surface
+    // the slide, anything else becomes a slide DESCENDANT. Feybon's dual-surface
     // `:is(section.x, figure.x)` head therefore scoped to a slide-inside-a-slide
     // and matched nothing — ~835 rules dead across the chart bucket and the
     // shared Form layer. Our own engine distributes the arms before scoping; the
@@ -397,7 +397,7 @@ describe('marp-bundle spec', () => {
       const fs = require('node:fs');
       const path = require('node:path');
       const css = fs.readFileSync(
-        path.join(__dirname, '..', '..', '..', 'dist', 'lattice-min.css'), 'utf8',
+        path.join(__dirname, '..', '..', '..', 'dist', 'feybon-min.css'), 'utf8',
       );
       const once = marpScopableCss(css);
       const count = (s, ch) => s.split(ch).length - 1;
@@ -441,19 +441,19 @@ describe('marp-bundle spec', () => {
       assert.match(a, /capacity/i);                 // teaches pick-by-capacity
       assert.match(a, /count first/i);
       assert.match(a, /frozen snapshot/i);
-      assert.match(a, /Lattice 1\.2\.3/);           // provenance stamp
+      assert.match(a, /Feybon 1\.2\.3/);           // provenance stamp
       // Bundle-tailored, NOT the repo's AGENTS.md: no repo-only tooling paths.
       assert.doesNotMatch(a, /npm run lint:deck|dist\/docs\/layouts\.json/);
     });
 
     test('agentsMd omits the version stamp gracefully when unknown', () => {
       const a = agentsMd({ name: 'demo' });
-      assert.match(a, /frozen snapshot[\s\S]*Lattice\)/);
-      assert.doesNotMatch(a, /Lattice undefined/);
+      assert.match(a, /frozen snapshot[\s\S]*Feybon\)/);
+      assert.doesNotMatch(a, /Feybon undefined/);
     });
 
     test('readme adds the agent section + rows only when agent:true', () => {
-      const base = { name: 'demo', palette: 'indaco', themes: ['lattice.css'] };
+      const base = { name: 'demo', palette: 'indaco', themes: ['feybon.css'] };
       const on = readme({ ...base, agent: true });
       assert.match(on, /Extend it with an AI agent/);
       assert.match(on, /`AGENTS\.md`, `agent\/`/);
@@ -585,9 +585,9 @@ describe('marp bundle — the overflow-marker export setting', () => {
   test('a deck baked by an OLDER version re-exports with one block, not two', () => {
     const legacy = '---\nmarp: true\n---\n\n# A\n\n<!-- markdownlint-disable MD033 -->\n'
       + '<script src="mermaid-v11-min.js"></script>\n'
-      + '<script src="lattice-runtime-min.js"></script>\n';
+      + '<script src="feybon-runtime-min.js"></script>\n';
     const out = withRuntimeScripts(legacy);
-    for (const [file, want] of [['mermaid-v11-min.js', 1], ['lattice-dagre-min.js', 1], ['lattice-runtime-min.js', 1]]) {
+    for (const [file, want] of [['mermaid-v11-min.js', 1], ['feybon-dagre-min.js', 1], ['feybon-runtime-min.js', 1]]) {
       const esc = file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const n = (out.match(new RegExp(`<script src="${esc}"></script>`, 'g')) || []).length;
       assert.equal(n, want, `${file} appears ${n} times — the older block was not stripped`);
@@ -602,8 +602,8 @@ describe('marp bundle — the overflow-marker export setting', () => {
   test('a deck baked with the old `.min.js` names re-exports with one `-min` block', () => {
     const legacy = '---\nmarp: true\n---\n\n# A\n\n<!-- markdownlint-disable MD033 -->\n'
       + '<script src="mermaid-v11.min.js"></script>\n'
-      + '<script src="lattice-dagre.min.js"></script>\n'
-      + '<script src="lattice-runtime.min.js"></script>\n';
+      + '<script src="feybon-dagre.min.js"></script>\n'
+      + '<script src="feybon-runtime.min.js"></script>\n';
     const out = withRuntimeScripts(legacy);
     assert.doesNotMatch(out, /\.min\.js/, 'the old-name tags were not stripped');
     assert.equal((out.match(/<script src="[^"]+-min\.js"><\/script>/g) || []).length, 3, 'exactly one new block');
@@ -628,7 +628,7 @@ describe('marp bundle — the overflow-marker export setting', () => {
     const out = withRuntimeScripts(deck);
     assert.doesNotMatch(out, /my-own-widget|onerror|javascript:|srcdoc/);
     assert.match(out, /<img src="x\.png"\s+alt="kept">/, 'the element stays; only what runs goes');
-    assert.equal((out.match(/<script src="[^"]+-min\.js"><\/script>/g) || []).length, 3, 'Lattice\'s runtime tags stay');
+    assert.equal((out.match(/<script src="[^"]+-min\.js"><\/script>/g) || []).length, 3, 'Feybon\'s runtime tags stay');
     assert.equal(withRuntimeScripts(out), out, 'and re-exporting is still idempotent');
   });
 
@@ -643,11 +643,11 @@ describe('marp bundle — the overflow-marker export setting', () => {
     const deck = ['---', 'marp: true', '---', '', '# Wiring', '',
       'Add these to the end of your deck:', '', '```html',
       '<!-- markdownlint-disable MD033 -->',
-      '<script src="lattice-dagre-min.js"></script>',
-      '<script src="lattice-runtime-min.js"></script>',
+      '<script src="feybon-dagre-min.js"></script>',
+      '<script src="feybon-runtime-min.js"></script>',
       '```', '', 'Then open it in a browser.', ''].join('\n');
     const out = withRuntimeScripts(deck);
-    assert.match(out, /```html\n<!-- markdownlint-disable MD033 -->\n<script src="lattice-dagre-min\.js"><\/script>/,
+    assert.match(out, /```html\n<!-- markdownlint-disable MD033 -->\n<script src="feybon-dagre-min\.js"><\/script>/,
       'the quoted block was eaten — an author\'s own code fence is not ours to strip');
     assert.match(out, /Then open it in a browser\./, 'and the prose after it survives');
     // …and the real block is still appended exactly once, so the fix did not trade
@@ -724,17 +724,17 @@ describe('marp-bundle trailer guard', () => {
   });
 
   test('re-export matches the guard by its opening, and keeps an author comment that only resembles it', () => {
-    const reworded = withRuntimeScripts('# A\n').replace(/<!-- Lattice: ends[^\n]*-->/, '<!-- Lattice: ends any HTML block (older wording) -->');
-    assert.equal((withRuntimeScripts(reworded).match(/<!-- Lattice: ends/g) || []).length, 1);
-    const preGuard = '# A\n\n<!-- Lattice: ends the story here -->\n<!-- markdownlint-disable MD033 -->\n'
+    const reworded = withRuntimeScripts('# A\n').replace(/<!-- Feybon: ends[^\n]*-->/, '<!-- Feybon: ends any HTML block (older wording) -->');
+    assert.equal((withRuntimeScripts(reworded).match(/<!-- Feybon: ends/g) || []).length, 1);
+    const preGuard = '# A\n\n<!-- Feybon: ends the story here -->\n<!-- markdownlint-disable MD033 -->\n'
       + RUNTIME_SCRIPT_SRCS.map((src) => `<script src="${src}"></script>`).join('\n') + '\n';
-    assert.match(withRuntimeScripts(preGuard), /<!-- Lattice: ends the story here -->/);
+    assert.match(withRuntimeScripts(preGuard), /<!-- Feybon: ends the story here -->/);
   });
 });
 
 test('an exported Marp bundle carries no emoji font: marp-core draws emoji as twemoji images', () => {
   const { withoutEmojiFont, fontAssetsFor } = require('../../../lib/export/marp-bundle.js');
-  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', '..', 'dist', 'lattice-min.css'), 'utf8');
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', '..', 'dist', 'feybon-min.css'), 'utf8');
   assert.ok(fontAssetsFor(css).some((a) => /noto-color-emoji/.test(a.from)), 'the sheet itself declares the emoji slices');
   assert.deepEqual(fontAssetsFor(withoutEmojiFont(css)).filter((a) => /noto-color-emoji/.test(a.from)), []);
 });

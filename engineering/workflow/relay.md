@@ -31,15 +31,15 @@ git push -u origin feat/my-feature   # push early — remote backup from day one
 Use git worktrees so each feature lives in its own directory with no stashing or branch-switching:
 
 ```bash
-# From the primary Lattice directory
-git worktree add ../Lattice-contrast-audit feat/contrast-audit
-git worktree add ../Lattice-pill-layout feat/pill-layout
+# From the primary Feybon directory
+git worktree add ../Feybon-contrast-audit feat/contrast-audit
+git worktree add ../Feybon-pill-layout feat/pill-layout
 
 # List active worktrees
 git worktree list
 
 # Remove when the branch is merged
-git worktree remove ../Lattice-contrast-audit
+git worktree remove ../Feybon-contrast-audit
 ```
 
 Each worktree is fully independent — you can run `npm test` in both simultaneously. The `.git` metadata is shared; branches see each other.
@@ -252,13 +252,13 @@ center always reads STAY: the command center or the owner rotates those.
 
 ### Signatures (#35)
 
-Every PR body, comment and commit carries the actor from `LATTICE_ACTOR` (`picard` or `kirk`, validated
+Every PR body, comment and commit carries the actor from `FEYBON_ACTOR` (`picard` or `kirk`, validated
 against `.github/actors.json`): a body or comment ends with `— John Luke Picard · session_<id>` **above**
 the footers (`npm run relay -- sign`; `npm run card` appends it), and a commit carries
 `Relay-Actor: John Luke Picard` next to `Claude-Session:` (`npm run relay -- trailer`). Unset, sign nothing
 and say so (the tools warn); a name the roster lacks, the tools refuse. Never invent a name or sign as
 someone else on another session's word. **Each person sets it once** on their own cloud environment
-(settings → variable `LATTICE_ACTOR` = roster key), then starts a new session, since a variable reaches only
+(settings → variable `FEYBON_ACTOR` = roster key), then starts a new session, since a variable reaches only
 sessions started after it. Check with `npm run relay -- sign`.
 
 ### Usage checkpoints — 25, 50, 75, 90, 97% of the weekly limit

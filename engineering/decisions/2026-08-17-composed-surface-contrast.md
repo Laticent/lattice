@@ -34,7 +34,7 @@ That is this note. `tools/contrast-audit.js` checks each ink against `--bg` and
   `--bg-alt`, so the band lands two own-hue layers deep.
 - **an ink the BASE derives.** `word-cloud spectrum` paints `--seq-700/500/400`;
   base derives those from the palette's `--seq-500` anchor in OKLab.
-  `contrast-audit` skips the `lattice` @import entirely, so it has never scored a
+  `contrast-audit` skips the `feybon` @import entirely, so it has never scored a
   base-derived ink at all.
 - **element `opacity`.** Neither audit read it, and neither did
   `tools/check-slide-contrast.js` — see § The wash.
@@ -228,12 +228,12 @@ over one opaque base. A group carries its own background paint (which may be
 translucent) and its own `opacity`, composited the way the browser does it — buffer
 first, then the group alpha, ink and background together.
 
-**What it resolves.** `dist/lattice.css`'s `:root` defaults with the palette chain's
+**What it resolves.** `dist/feybon.css`'s `:root` defaults with the palette chain's
 `:root` on top, evaluated by `lib/core/resolve-token-expr` and chained by
 `lib/palette/chain.mjs` + the generated manifest edges — the canonical palette graph,
 not a fourth `@import` regex (`2026-08-16-manifest-is-the-theme-contract.md` is
 explicit that no stylesheet is parsed to discover it). `:root` blocks are matched by
-whole compound, so `dist/lattice.css`'s `:root[data-lattice-view="fluid"] body { … }`
+whole compound, so `dist/feybon.css`'s `:root[data-feybon-view="fluid"] body { … }`
 — a DESCENDANT rule — is not mistaken for a token block.
 
 **Two arms.**
@@ -283,7 +283,7 @@ consistently. Validated against pixels sampled from the rendered deck: **3.20 vs
 
 32 palettes × a 6-slide probe deck (`redline`, `redline dark`, `redline stacked`,
 `redline stacked dark`, `word-cloud spectrum`, `word-cloud spectrum dark`), rendered
-through `lattice-emulator.js` and measured with `check-slide-contrast.js`'s own
+through `feybon-emulator.js` and measured with `check-slide-contrast.js`'s own
 probe (HARD RULE #15) — **2496 text runs per pass** — plus an independent pixel
 sampler over the 256 `<ins>` / `<del>` runs.
 

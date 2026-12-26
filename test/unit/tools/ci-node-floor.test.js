@@ -6,7 +6,7 @@
  * The owner approved one step for this on 2026-11-30: shard 2 of `ci.yml`'s integration job switches
  * to the floor and re-runs test/integration/export/installed-package.test.js.
  *
- * The contract: that step exists, it pins exactly the floor in packages/lattice/package.json's
+ * The contract: that step exists, it pins exactly the floor in packages/feybon/package.json's
  * `engines.node`, it checks `node -v`, and it runs the installed-package test. Raise the floor and
  * this fails until ci.yml follows.
  */
@@ -18,7 +18,7 @@ const YAML = require('yaml');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const CI = path.join(ROOT, '.github', 'workflows', 'ci.yml');
-const MANIFEST = path.join(ROOT, 'packages', 'lattice', 'package.json');
+const MANIFEST = path.join(ROOT, 'packages', 'feybon', 'package.json');
 const INSTALLED = 'test/integration/export/installed-package.test.js';
 
 /** The floor from `engines.node`, which must read `>=X.Y.Z`. */

@@ -17,7 +17,7 @@ flowchart LR
 
 - renders `<code class="language-mermaid">`
 - renders `hljs-keyword`
-- omits `data-lattice-hydrate`
+- omits `data-feybon-hydrate`
 - detect true
 
 ## a tilde fence is a diagram too

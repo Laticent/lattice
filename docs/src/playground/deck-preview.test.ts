@@ -32,7 +32,7 @@ describe('buildSrcdoc — the slide edge', () => {
 		// (`deck-export.js`), so the edge stays opt-in. The edge itself is the ENGINE's
 		// (base.modifiers.css) and only draws once a host hands it --slide-edge-k.
 		const doc = buildSrcdoc({ ...base, html });
-		expect(doc).toContain(`.lattice{filter:${slideFrameFilter('card')};}`);
+		expect(doc).toContain(`.feybon{filter:${slideFrameFilter('card')};}`);
 		// The geometry agent sets the edge flag only for a tag that carries `data-edge` (frame-agents.mjs).
 		expect(doc).toMatch(/data-agent="geom"[^>]*data-w="1280"/);
 		expect(doc).not.toContain('data-edge=');
@@ -53,7 +53,7 @@ describe('buildSrcdoc — the slide edge', () => {
 		// of a square deck, and a section box-shadow is clipped away by a rounded slide's
 		// own clip-path.
 		const doc = buildSrcdoc({ ...base, html, slideEdge: 'rgb(1,2,3)' });
-		const rule = doc.match(/\.lattice>section\{[^}]*\}/)?.[0] ?? '';
+		const rule = doc.match(/\.feybon>section\{[^}]*\}/)?.[0] ?? '';
 		expect(rule).not.toMatch(/border-radius|box-shadow/);
 	});
 });
@@ -79,12 +79,12 @@ describe('buildSrcdoc — asset gating', () => {
 		expect(doc).not.toContain('/katex/katex.min.css');
 		// The runtime draws it (and loads its library), so the document may withhold the
 		// fence's ink until it does.
-		expect(doc).toMatch(/<html[^>]* data-lattice-diagrams[ >]/);
+		expect(doc).toMatch(/<html[^>]* data-feybon-diagrams[ >]/);
 		// …only when the builder loads a runtime at all, and only for a deck with a fence.
-		expect(buildSrcdoc({ ...base, runtimeUrl: '', html: '<section id="1"><pre><code class="language-mermaid">graph TD</code></pre></section>' })).not.toContain('data-lattice-diagrams');
-		expect(buildSrcdoc({ ...base, html: '<section id="1"><h1>x</h1></section>' })).not.toContain('data-lattice-diagrams');
+		expect(buildSrcdoc({ ...base, runtimeUrl: '', html: '<section id="1"><pre><code class="language-mermaid">graph TD</code></pre></section>' })).not.toContain('data-feybon-diagrams');
+		expect(buildSrcdoc({ ...base, html: '<section id="1"><h1>x</h1></section>' })).not.toContain('data-feybon-diagrams');
 		// `diagrams: false` (the export capture frame) never stamps.
-		expect(buildSrcdoc({ ...base, diagrams: false, html: '<section id="1"><pre><code class="language-mermaid">graph TD</code></pre></section>' })).not.toContain('data-lattice-diagrams');
+		expect(buildSrcdoc({ ...base, diagrams: false, html: '<section id="1"><pre><code class="language-mermaid">graph TD</code></pre></section>' })).not.toContain('data-feybon-diagrams');
 	});
 
 	// THE URL HALF OF THE GATE, which was missing until 2026-09-03. These sites used to

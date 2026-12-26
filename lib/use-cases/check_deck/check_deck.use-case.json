@@ -3,7 +3,7 @@
 	"id": "check_deck",
 	"title": "Check the deck",
 	"describe": {
-		"chat": "Run Lattice's linter and review over the draft, and Mermaid's parser over its diagrams. Returns the errors and warnings with slide numbers, and slides over the word budget."
+		"chat": "Run Feybon's linter and review over the draft, and Mermaid's parser over its diagrams. Returns the errors and warnings with slide numbers, and slides over the word budget."
 	},
 	"tier": "read",
 	"effects": [

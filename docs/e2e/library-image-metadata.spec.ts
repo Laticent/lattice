@@ -37,7 +37,7 @@ type Row = { name: string; aliases?: string[]; caption?: string; credit?: string
 async function mediaRows(page: Page): Promise<Row[]> {
 	return page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -81,7 +81,7 @@ async function savedDeckWith(page: Page, text: string) {
 			page.evaluate((needle) => {
 				for (let i = 0; i < localStorage.length; i++) {
 					const k = localStorage.key(i) as string;
-					if (k.startsWith('lattice-studio-src-') && (localStorage.getItem(k) ?? '').includes(needle)) return true;
+					if (k.startsWith('feybon-studio-src-') && (localStorage.getItem(k) ?? '').includes(needle)) return true;
 				}
 				return false;
 			}, text),
@@ -317,7 +317,7 @@ test('@smoke a photo\'s own description, artist and date are read at import; its
 	// The record: credit and date taken filled, the description held back as a suggestion, the location a fact only.
 	const row = await page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -326,7 +326,7 @@ test('@smoke a photo\'s own description, artist and date are read at import; its
 			r.onsuccess = () => res(r.result as Record<string, unknown>[]);
 		});
 		const a = rows.find((x) => x.kind === 'image') as Record<string, unknown>;
-		const buf = new Uint8Array(await (await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(a)).arrayBuffer());
+		const buf = new Uint8Array(await (await (window as unknown as { __feybonRowBlob: (row: unknown) => Promise<Blob> }).__feybonRowBlob(a)).arrayBuffer());
 		const head = new TextDecoder('latin1').decode(buf.subarray(0, 65536));
 		// `id`, `vault` and `vaultId` are random ids, not metadata, so they stay out of the coordinate check: a random id can
 		// spell `lat` or hold digits after a dot (`m_mxt5d82i_96klat` failed the old text match with no coordinate stored).
@@ -393,7 +393,7 @@ test('@smoke "Use new name" rewrites the decks that write an old name, leaves co
 		page.evaluate(
 			() =>
 				new Promise<string>((resolve) => {
-					const req = indexedDB.open('lattice-studio-versions');
+					const req = indexedDB.open('feybon-studio-versions');
 					req.onerror = () => resolve('');
 					req.onsuccess = () => {
 						const db = req.result;
@@ -460,7 +460,7 @@ test('@smoke "Use new name" also rewrites a deck that is not open, and says how 
 					const out: string[] = [];
 					for (let i = 0; i < localStorage.length; i++) {
 						const k = localStorage.key(i) as string;
-						if (k.startsWith('lattice-studio-src-')) out.push(localStorage.getItem(k) ?? '');
+						if (k.startsWith('feybon-studio-src-')) out.push(localStorage.getItem(k) ?? '');
 					}
 					return out;
 				});
@@ -483,9 +483,9 @@ async function mockOpenRouter(page: Page, opts: { key: boolean; vision: boolean;
 	await page.addInitScript(
 		({ withKey, settings }) => {
 			try {
-				if (withKey) localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-				localStorage.setItem('lattice-db-dedup', 'off');
-				if (settings) localStorage.setItem('lattice-studio-settings', JSON.stringify(settings));
+				if (withKey) localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+				localStorage.setItem('feybon-db-dedup', 'off');
+				if (settings) localStorage.setItem('feybon-studio-settings', JSON.stringify(settings));
 			} catch {
 				/* storage unavailable: the spec fails loudly on the missing control */
 			}
@@ -558,7 +558,7 @@ test('@smoke Suggest drafts a description from the real thumbnail; it is not sav
 	// A draft only: the record holds no description until Save.
 	const before = await page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -754,7 +754,7 @@ test('@smoke "Use new name" says so when the browser has no room, and rewrites n
 		const out: string[] = [];
 		for (let i = 0; i < localStorage.length; i++) {
 			const k = localStorage.key(i) as string;
-			if (k.startsWith('lattice-studio-src-')) out.push(localStorage.getItem(k) ?? '');
+			if (k.startsWith('feybon-studio-src-')) out.push(localStorage.getItem(k) ?? '');
 		}
 		return out.filter((t) => t.includes('Deck A'));
 	});
@@ -825,12 +825,12 @@ test('@smoke Settings › Models has an Image reader: same as chat by default, a
 	await expect(page.locator('[data-image-reader]').getByText('Chat', { exact: true }), 'a model that cannot read pictures is not offered').toHaveCount(0);
 	await page.getByText('GPT-5', { exact: true }).click();
 
-	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-image-selection') ?? '{}'))).toMatchObject({ mode: 'own', provider: 'openrouter', model: 'openai/gpt-5' });
-	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').imageLook)).toBe('thorough');
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-image-selection') ?? '{}'))).toMatchObject({ mode: 'own', provider: 'openrouter', model: 'openai/gpt-5' });
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').imageLook)).toBe('thorough');
 	await expect(card.getByTestId('image-reader-card-name')).toHaveText(/GPT-5/);
 	await page.getByRole('radio', { name: 'Same as chat model' }).click();
 	await expect(card.getByTestId('image-reader-card-name')).toHaveText(/^Same as chat · /);
-	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-image-selection') ?? '{}').mode)).toBe('same');
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-image-selection') ?? '{}').mode)).toBe('same');
 });
 
 test('@smoke @mobile @webkit-phone on a phone the dialog does not pan sideways, the date field is short, and the picture survives a save', async ({ page }) => {
@@ -890,7 +890,7 @@ test('@smoke @mobile @webkit-phone on a phone the dialog does not pan sideways, 
 async function storedPixels(page: Page): Promise<{ w: number; h: number; left: string; right: string } | null> {
 	return page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -901,7 +901,7 @@ async function storedPixels(page: Page): Promise<{ w: number; h: number; left: s
 		const row = rows.find((x) => x.kind === 'image');
 		if (!row) return null;
 		try {
-			const blob = await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(row);
+			const blob = await (window as unknown as { __feybonRowBlob: (row: unknown) => Promise<Blob> }).__feybonRowBlob(row);
 			const bmp = await createImageBitmap(blob);
 			const c = document.createElement('canvas');
 			c.width = bmp.width;
@@ -964,7 +964,7 @@ test('@smoke a photo the browser cannot draw shows our placeholder, not the brow
 	// Ruin the stored bytes the way a dropped file would read: a record whose Blob is not an image.
 	await page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});

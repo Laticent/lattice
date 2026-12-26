@@ -1,14 +1,14 @@
 // The encodings are lossless both ways, and the proof is GENERATED from the JSON Schema rather than
-// listed by hand (guardrail G1, 2026-09-24-lattice-timing-track.md §7): the fixture below carries
+// listed by hand (guardrail G1, 2026-09-24-feybon-timing-track.md §7): the fixture below carries
 // every field the schema defines, so a field added to types.ts — and so to the schema — that
 // `packTrack` does not carry fails here, with no test to remember to update.
 
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { buildTrack } from '@/lib/cadenza';
-import { type PackedLtt, pack, packTrack, unpack, unpackTrack } from './encode';
-import schema from './ltt.schema.json';
-import type { Ltt } from './types';
+import { type PackedFtt, pack, packTrack, unpack, unpackTrack } from './encode';
+import schema from './ftt.schema.json';
+import type { Ftt } from './types';
 
 // A JSON Schema node, walked generically — its shape is whatever the schema says.
 // biome-ignore lint/suspicious/noExplicitAny: a schema node is untyped JSON by nature
@@ -71,34 +71,34 @@ function minimal(node: S, counter: { n: number }): unknown {
 	return sample(node, 'distinct', 'min', counter);
 }
 
-const roundTrip = (ltt: Ltt): Ltt => unpack(JSON.parse(JSON.stringify(pack(ltt))) as PackedLtt);
+const roundTrip = (ftt: Ftt): Ftt => unpack(JSON.parse(JSON.stringify(pack(ftt))) as PackedFtt);
 
 describe('canonical ↔ packed, generated from the schema', () => {
 	for (const flavor of ['distinct', 'plain'] as const) {
 		it(`every field the schema defines survives a round trip (${flavor})`, () => {
-			const ltt = sample(schema as S, flavor, '', { n: 0 }) as Ltt;
+			const ftt = sample(schema as S, flavor, '', { n: 0 }) as Ftt;
 			// The generator really did reach every kind of segment and every core field.
-			expect(ltt.segments.map((s) => s.kind)).toEqual(['slide', 'hold', 'stretch']);
-			const word = (ltt.segments[0] as { track: { cues: { words: object[] }[] } }).track.cues[0].words[0];
+			expect(ftt.segments.map((s) => s.kind)).toEqual(['slide', 'hold', 'stretch']);
+			const word = (ftt.segments[0] as { track: { cues: { words: object[] }[] } }).track.cues[0].words[0];
 			expect(Object.keys(word).sort()).toEqual(Object.keys(defs.Word.properties).sort());
-			expect(roundTrip(ltt)).toStrictEqual(ltt);
+			expect(roundTrip(ftt)).toStrictEqual(ftt);
 		});
 	}
 
 	it('the required-only file survives a round trip too', () => {
-		const ltt = minimal(schema as S, { n: 0 }) as Ltt;
-		expect(roundTrip(ltt)).toStrictEqual(ltt);
+		const ftt = minimal(schema as S, { n: 0 }) as Ftt;
+		expect(roundTrip(ftt)).toStrictEqual(ftt);
 	});
 
 	it('a key a later layer adds, which this package has never heard of, rides through untouched', () => {
-		const ltt = sample(schema as S, 'distinct', '', { n: 0 }) as Ltt & Record<string, unknown>;
-		const withLayer = { ...ltt, futureTopLevel: { a: 1 }, segments: ltt.segments.map((s) => ({ ...s, futureLayer: [1, 2] })) } as unknown as Ltt;
+		const ftt = sample(schema as S, 'distinct', '', { n: 0 }) as Ftt & Record<string, unknown>;
+		const withLayer = { ...ftt, futureTopLevel: { a: 1 }, segments: ftt.segments.map((s) => ({ ...s, futureLayer: [1, 2] })) } as unknown as Ftt;
 		expect(roundTrip(withLayer)).toStrictEqual(withLayer);
 	});
 
 	it('unpack refuses a file that does not say it is packed', () => {
-		const ltt = sample(schema as S, 'distinct', '', { n: 0 }) as Ltt;
-		expect(() => unpack(ltt as unknown as PackedLtt)).toThrow(/not in the packed encoding/);
+		const ftt = sample(schema as S, 'distinct', '', { n: 0 }) as Ftt;
+		expect(() => unpack(ftt as unknown as PackedFtt)).toThrow(/not in the packed encoding/);
 	});
 });
 
@@ -132,8 +132,8 @@ describe('a real track from buildTrack', () => {
 
 describe('unpack refuses a malformed packed file with a message that names the part', () => {
 	it('names a missing segments list and a bad track', () => {
-		expect(() => unpack({ encoding: 'packed' } as unknown as PackedLtt)).toThrow(/segments is not an array/);
-		expect(() => unpack({ encoding: 'packed', segments: [{ track: null }] } as unknown as PackedLtt)).toThrow(/segments\[0\]\.track is not a packed track/);
-		expect(() => unpack({ encoding: 'packed', segments: [null] } as unknown as PackedLtt)).toThrow(/segments\[0\] is not an object/);
+		expect(() => unpack({ encoding: 'packed' } as unknown as PackedFtt)).toThrow(/segments is not an array/);
+		expect(() => unpack({ encoding: 'packed', segments: [{ track: null }] } as unknown as PackedFtt)).toThrow(/segments\[0\]\.track is not a packed track/);
+		expect(() => unpack({ encoding: 'packed', segments: [null] } as unknown as PackedFtt)).toThrow(/segments\[0\] is not an object/);
 	});
 });

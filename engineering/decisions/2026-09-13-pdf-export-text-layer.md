@@ -172,7 +172,7 @@ to be wrong, because a selection box slightly too big beats a word nobody can fi
 | Claim | Evidence |
 |---|---|
 | The text is really there, on the real surface | `pdftotext -layout` on a Studio export driven through `tools/bench-pdf-export.mjs` (built docs site, Chromium 141, 18 pages): **1,214 words**, in reading order, headings and body copy intact. The same export from `main`: **0 words** |
-| It says what the slide SHOWS | The extracted copy carries the palette's uppercase eyebrows (`LATTICE · DECISION FRAMEWORK GALLERY`) and the `·` separator — the `text-transform` and the non-ASCII path, both on a real page |
+| It says what the slide SHOWS | The extracted copy carries the palette's uppercase eyebrows (`FEYBON · DECISION FRAMEWORK GALLERY`) and the `·` separator — the `text-transform` and the non-ASCII path, both on a real page |
 | The picture did not move | Same deck, `main` vs this branch: the page image streams are **byte-identical page for page** (18/18, 18 distinct digests, so the comparison is not vacuous), and the rasterized pages match at **AE = 0** on all 18 at 50 dpi |
 | The words are invisible, not white-on-white | Every text block is written `3 Tr`, asserted per block in the e2e spec. AE = 0 above is the independent proof |
 | The layer lands on the right page | `docs/e2e/pdf-text-layer.spec.ts` exports a four-slide deck through the real Studio, decodes every page's `Tj` bytes through that page's own `/ToUnicode` CMap, and asserts each page carries its own marker word and NONE of the other three. **Mutation-proved**: shifting the text layer one page (`texts[(i + 1) % pages.length]`) fails it |

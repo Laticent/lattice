@@ -23,7 +23,7 @@ export async function restoreAndReload(page: Page, start: () => Promise<void>, t
 	// A restore that throws does not reload: it logs "Restore failed". Fail on that at once, with its text, rather than
 	// wait out the navigation's deadline.
 	const failed = page
-		.waitForFunction(() => (window as unknown as { __latticeNotices?: { message: string }[] }).__latticeNotices?.find((n) => n.message.startsWith('Restore failed'))?.message, null, { timeout })
+		.waitForFunction(() => (window as unknown as { __feybonNotices?: { message: string }[] }).__feybonNotices?.find((n) => n.message.startsWith('Restore failed'))?.message, null, { timeout })
 		.then(async (said) => {
 			throw new Error(`the restore failed: ${await said.jsonValue()}`);
 		});

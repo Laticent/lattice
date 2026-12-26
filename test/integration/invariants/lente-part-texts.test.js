@@ -1,7 +1,7 @@
 /**
  * Lente's `partTexts` (lib/core/lente-host.mjs) equals the engine's own section split on every committed deck.
  *
- * `partTexts` replaced lib/core/section-source-split.js as the CLI's chart-narration split (lattice.js) on 2026-12-21
+ * `partTexts` replaced lib/core/section-source-split.js as the CLI's chart-narration split (feybon.js) on 2026-12-21
  * (engineering/decisions/2026-12-21-lente-code-complete-plan.md §2, PR 2). The old function stays as a test oracle,
  * test/helpers/engine-section-sources.js: the engine's `bakeSplits` plus the deck model's boundaries, written without
  * Lente. Equal on the corpus means the swap changes no narration a committed deck exports.
@@ -72,7 +72,7 @@ describe("Lente's partTexts and the engine's section split", () => {
     assert.deepEqual(differ, []);
   });
 
-  // What the CLI splits is `appendAutoGlossary(md)` (lattice.js): a deck with `glossary: auto` gains its glossary slide
+  // What the CLI splits is `appendAutoGlossary(md)` (feybon.js): a deck with `glossary: auto` gains its glossary slide
   // first. The same equality on that input, so the swap holds on what the export actually reads.
   test('agree on every committed deck as the CLI feeds it, auto glossary appended', () => {
     const all = decks();

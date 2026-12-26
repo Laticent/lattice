@@ -45,7 +45,7 @@ export function linkAt(frame, clientX, clientY) {
 		if (!doc || !g?.S) return null;
 		const el = doc.elementFromPoint((clientX - g.fr.left) / g.S, (clientY - g.fr.top) / g.S);
 		const a = el?.closest?.('a[href],area[href]');
-		if (!a?.closest('section[data-lattice-slide]')) return null;
+		if (!a?.closest('section[data-feybon-slide]')) return null;
 		const href = a.getAttribute('href') || '';
 		if (!KIND.test(href)) return null;
 		return { label: a.getAttribute('title') || href };

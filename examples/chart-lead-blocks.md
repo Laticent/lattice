@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · charts"
+header: "Feybon · charts"
 footer: "Chart lead blocks — every block before the figure renders"
 ---
 

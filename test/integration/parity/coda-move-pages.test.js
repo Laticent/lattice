@@ -82,7 +82,7 @@ function exportDeck(name, md) {
   const file = path.join(dir, `${name}.md`);
   fs.writeFileSync(file, md);
   const pdf = path.join(dir, `${name}.pdf`);
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), file, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), file, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
   return {
@@ -105,7 +105,7 @@ test('NOPAG: with no footer cell to arrive in, the cover keeps its footer line',
   assert.ok(pages.length > 1, `${pages.length} pages`);
   const cover = pages.find((p) => /data-split-role="cover"/.test(p.tag));
   assert.ok(cover, 'the slide has a composed cover');
-  assert.doesNotMatch(cover.tag, /\blat-split-footer-moved\b/, 'the cover is not marked: its footer line stays shown');
+  assert.doesNotMatch(cover.tag, /\bfey-split-footer-moved\b/, 'the cover is not marked: its footer line stays shown');
   assert.ok(cover.inner.includes('was swallowed into the right-hand column'), 'the cover still holds the line');
 });
 
@@ -113,9 +113,9 @@ test('CHART: the footer line rides the closing page, shown there as on the chart
   const { pages, log } = out.chart;
   assert.equal(pages.length, 2, `${pages.length} pages`);
   const [first, closing] = pages;
-  assert.match(first.tag, /\blat-split-footer-moved\b/, 'the chart page is marked so its footer line is hidden');
+  assert.match(first.tag, /\bfey-split-footer-moved\b/, 'the chart page is marked so its footer line is hidden');
   assert.match(closing.tag, /data-split-role="closing"/);
-  assert.match(closing.tag, /\blat-split-footer-here\b/);
+  assert.match(closing.tag, /\bfey-split-footer-here\b/);
   assert.match(closing.tag, /\bwith-footer\b/, 'a chart keeps its footer on a phone, so its closing page does');
   assert.ok(closing.text.includes('all regions combined and deduplicated'), 'the closing page carries the footer line');
   assert.doesNotMatch(log, /CONTENT CLIPPED|OVERFLOW/, log);

@@ -126,13 +126,13 @@ const PAINTED_EDGES = (() => {
   return [
     { where: 'a flowchart or class cluster', depth: 1, token: MERMAID_VAR_MAP.clusterBorder.var },
     { where: 'a state composite title band', depth: 1, token: MERMAID_VAR_MAP.nodeBorder.var },
-    { where: 'a nested cluster', depth: 2, token: strokeOf('g.cluster[data-lattice-nested]') },
+    { where: 'a nested cluster', depth: 2, token: strokeOf('g.cluster[data-feybon-nested]') },
     { where: 'a state composite body', depth: 2, token: strokeOf('.statediagram-cluster rect.inner') },
     { where: 'a nested state composite', depth: 2, token: strokeOf('~ g.nodes .statediagram-cluster rect') },
   ];
 })();
 
-const BASE_VARS = rawRootVars(fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'));
+const BASE_VARS = rawRootVars(fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8'));
 
 /** Every containment token in `theme`, resolved for one color scheme. */
 function resolveTier(theme, isDark) {

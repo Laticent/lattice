@@ -19,7 +19,7 @@ pt in print, a fraction of the frame on a slide): see the adapter.
   decoration, never something a person must read as text. Never set reading text below 12px on a
   screen or 9pt in print.
 - **Aliases are locked.** `h6 = meta`, `h5 = body`, `h4 = message`. Do not invent a size between rungs.
-  One exception in Lattice's scale today: on the square frame `h4` is 1.20 and `message` 1.25 (the
+  One exception in Feybon's scale today: on the square frame `h4` is 1.20 and `message` 1.25 (the
   table below). Use the table's numbers there; elsewhere the aliases are exact.
 - **Steps a reader compares are at least 1.25× apart, measured in x-height.** Chrome to body, body to
   heading. Closer than that, two roles read as one.
@@ -33,7 +33,7 @@ pt in print, a fraction of the frame on a slide): see the adapter.
 
 ## The ratios
 
-Each role as a multiple of body, from Lattice's curated scales. Wide is a landscape frame, narrow a
+Each role as a multiple of body, from Feybon's curated scales. Wide is a landscape frame, narrow a
 portrait or phone frame.
 
 | Role | Wide frame | Square frame | Narrow frame |

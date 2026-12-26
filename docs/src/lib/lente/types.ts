@@ -55,7 +55,7 @@ export interface LensSelect {
 	sections: string[];
 }
 
-/** The size and the split a lens renders at. The host's own words (Lattice: a `size:` name; `rule` or `headings`). */
+/** The size and the split a lens renders at. The host's own words (Feybon: a `size:` name; `rule` or `headings`). */
 export interface LensLayout {
 	size?: string;
 	split?: string;

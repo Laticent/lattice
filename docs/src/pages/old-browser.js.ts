@@ -27,12 +27,12 @@ export function GET(): Response {
 		// continue key and fires this event, so device-gate.ts takes it from there (Lite mode and its banner).
 		deviceContinueKey: CONTINUE_KEY,
 		continueEvent: OLD_BROWSER_CONTINUE_EVENT,
-		mark: url('lattice-mark-min.svg'),
+		mark: url('feybon-mark-min.svg'),
 		slide: {
 			light: url('old-browser/hero-light.jpg'),
 			dark: url('old-browser/hero-dark.jpg'),
-			alt: "A Lattice slide: a waterfall chart showing revenue rising from $12.0M last year to $14.6M this year, titled 'New customers drove the growth. Churn is the biggest drag.'",
-			caption: 'Lattice made this slide from a title and six lines of plain text.',
+			alt: "A Feybon slide: a waterfall chart showing revenue rising from $12.0M last year to $14.6M this year, titled 'New customers drove the growth. Churn is the biggest drag.'",
+			caption: 'Feybon made this slide from a title and six lines of plain text.',
 		},
 	};
 	// `<` is escaped so no string in the data can close a script element, wherever this text ends up.

@@ -988,14 +988,14 @@ describe('probeContentClipped — did the clip actually CUT anything?', () => {
   });
 
   test('the marker its own tab draws is never the evidence', () => {
-    // `data-lattice-berth` is what makes it the MARKER'S tab. The class alone is
+    // `data-feybon-berth` is what makes it the MARKER'S tab. The class alone is
     // not enough any more: `html: true` lets an author type
     // `<div class="overflow-tab">` into a slide, and excluding that from the probes
     // would hand them a way to hide their own content from the register — the
     // author-reachable kill switch the two-list split in overflow-probe.js exists
     // to prevent. Only what fit-berth EMITTED is chrome.
     const r = run(
-      '<section><div class="overflow-tab" data-lattice-berth id="a">Content clipped</div></section>',
+      '<section><div class="overflow-tab" data-feybon-berth id="a">Content clipped</div></section>',
       { section: rect(0, 1000), '#a': rect(980, 1040) },
       { clipBoxes: ['section'] },
     );
@@ -1032,7 +1032,7 @@ describe('probeContentClipped — did the clip actually CUT anything?', () => {
   test('CONTENT_CLIPPED_SRC is injectable — no script-terminating sequence', () => {
     // The REAL hazard for a source string embedded in a <script> element is a literal
     // `</script>` (or `<!--`), which ends the element early — the same hazard
-    // lattice.js already escapes with \\x3C when it inlines the runtime.
+    // feybon.js already escapes with \\x3C when it inlines the runtime.
     //
     // This test used to assert "no backtick, no dollar-brace" on the theory that either
     // would terminate the template literal the source is interpolated into. That theory
@@ -1419,7 +1419,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
     // gate kept this probe off math slides; loosening that gate without this fix would
     // have pilled every math slide in the repo.
     // As the engine renders it: the host's marker around the formula (lib/plugins/host.js `markOutput`, #3666 S6).
-    const html = '<section><span data-lattice-inline="math"><span class="katex"><span class="katex-mathml"><math><mi id="m">y</mi></math></span>'
+    const html = '<section><span data-feybon-inline="math"><span class="katex"><span class="katex-mathml"><math><mi id="m">y</mi></math></span>'
       + '<span class="katex-html" id="vis">y</span></span></span></section>';
     const rects = {
       section: rect(0, 700, 0, 1280),
@@ -1434,7 +1434,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
 
   test('math output mathml: the <math> holder IS the visible formula, so a clip of it is a loss (card grader on 468c4f7, D1)', () => {
     // As the engine renders mathOutput: 'mathml' — no hidden copy, no sibling.
-    const html = '<section><p>Text <span data-lattice-inline="math"><span class="katex" id="k"><math><mi id="m">y</mi></math></span></span></p></section>';
+    const html = '<section><p>Text <span data-feybon-inline="math"><span class="katex" id="k"><math><mi id="m">y</mi></math></span></span></p></section>';
     const rects = {
       section: rect(0, 700, 0, 1280),
       '#k': rect(300, 340, 600, 640),
@@ -1625,7 +1625,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
 
   test('one set, two matchers — the entries were never what should have been split', () => {
     for (const sel of ['div.split-feat-bleed', 'div.watermark', 'div.image-scrim',
-      '[data-lattice-inline] span:has(> math):not(:only-child)', '.overflow-tab']) {
+      '[data-feybon-inline] span:has(> math):not(:only-child)', '.overflow-tab']) {
       assert.ok(IGNORED_CLIP_SELECTOR.includes(sel), `${sel} must stay excluded as a clip box`);
       assert.ok(IGNORED_BEARER_SELECTOR.includes(sel), `${sel} must stay excluded as a bearer`);
     }
@@ -1705,7 +1705,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
     const fs = require('node:fs');
     const path = require('node:path');
     const root = path.join(__dirname, '..', '..', '..');
-    for (const f of ['lattice.js', path.join('lib', 'runtime', 'index.js')]) {
+    for (const f of ['feybon.js', path.join('lib', 'runtime', 'index.js')]) {
       const src = fs.readFileSync(path.join(root, f), 'utf8');
       assert.match(src, /probeSectionOverflow\(s, CLIP_CELL_SELECTOR, TOL, IGNORED_CLIP_SELECTOR\)/,
         `${f} must pass IGNORED_CLIP_SELECTOR to the geometry probe`);

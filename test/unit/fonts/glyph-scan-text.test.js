@@ -18,8 +18,8 @@ test('the scans answer the same on the full text and on the scan text', () => {
   const rand = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
   const run = (n) => Array.from({ length: n }, () => B64[Math.floor(rand() * B64.length)]).join('');
   const tails = ['', '9', '+class=', '/class=', 'x+class=', '1'];
-  const after = ['"', '"️', '⃣', '🚀', '" class="lat-icon-glyph"', '" alt="lat-icon-glyph x"', ')', '&#x1F680;', '\\1F600 '];
-  const before = ['<img src="data:image/png;base64,', "<section class='lat-pill-glyph' style=\"background:url(data:image/png;base64,", 'url(data:font/woff2;base64,', '<section><p>☀️</p><img src="data:image/jpeg;base64,'];
+  const after = ['"', '"️', '⃣', '🚀', '" class="fey-icon-glyph"', '" alt="fey-icon-glyph x"', ')', '&#x1F680;', '\\1F600 '];
+  const before = ['<img src="data:image/png;base64,', "<section class='fey-pill-glyph' style=\"background:url(data:image/png;base64,", 'url(data:font/woff2;base64,', '<section><p>☀️</p><img src="data:image/jpeg;base64,'];
   let n = 0;
   for (const pre of before) for (const tail of tails) for (const post of after) for (const len of [0, 5, 17, 300]) {
     const doc = `${pre}${run(len)}${tail}${post}</section>`;

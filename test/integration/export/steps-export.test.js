@@ -20,21 +20,21 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 // An agenda, a numbered divider that walks two focus steps, a body slide, a second divider, a topic, a body slide.
 const FIXTURE = path.join(ROOT, 'test', 'integration', 'invariants', 'mark-agreement', 'fixtures', 'focus-divider.md');
 const TIMEOUT = 120000;
 
 function render(out, extra) {
   const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, out, ...extra], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT });
-  assert.equal(r.status, 0, `lattice exited ${r.status}: ${r.stderr}`);
+  assert.equal(r.status, 0, `feybon exited ${r.status}: ${r.stderr}`);
   return r;
 }
 const pageText = (file, p) => execFileSync('pdftotext', ['-f', String(p), '-l', String(p), file, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
 const pages = (file) => Number(/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [file], { encoding: 'utf8' }))[1]);
 
 describe('--steps (the page-per-step export)', { timeout: TIMEOUT * 3 }, () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-steps-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-steps-'));
 
   test('the PDF gives each step a page, and every page keeps its slide\'s marks', () => {
     const plain = path.join(dir, 'plain.pdf');
@@ -75,13 +75,13 @@ describe('--steps (the page-per-step export)', { timeout: TIMEOUT * 3 }, () => {
   // stops it. No sleep: two same-origin frames of the same deck share one event loop. Frame A is expanded; frame B gets
   // an ordinary extra divider at the same moment, which the runtime DOES recount. Once B's recount has landed, A's
   // timer, armed first with the same delay, has had its turn, so A's numerals must still be the engine's.
-  // A capture frame's shape: the engine's render in a plain (not virtual) `.lattice`, and the built runtime, twice.
+  // A capture frame's shape: the engine's render in a plain (not virtual) `.feybon`, and the built runtime, twice.
   async function twoFrames(fn) {
-    const runtime = path.join(ROOT, 'dist', 'lattice-runtime-min.js');
-    if (!fs.existsSync(runtime)) throw new Error('dist/lattice-runtime-min.js is not built: run `npm run build`');
+    const runtime = path.join(ROOT, 'dist', 'feybon-runtime-min.js');
+    if (!fs.existsSync(runtime)) throw new Error('dist/feybon-runtime-min.js is not built: run `npm run build`');
     const { createEngine } = require(path.join(ROOT, 'lib/engine'));
     const body = createEngine().render(fs.readFileSync(FIXTURE, 'utf8')).html;
-    const doc = `<!doctype html><html><head><meta charset="utf-8"></head><body><div class="lattice">${body}</div><script>${fs.readFileSync(runtime, 'utf8').replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
+    const doc = `<!doctype html><html><head><meta charset="utf-8"></head><body><div class="feybon">${body}</div><script>${fs.readFileSync(runtime, 'utf8').replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
     const { expandStepPages } = await import(path.join(ROOT, 'lib/core/step-pages.mjs'));
     const { applyStepAt } = await import(path.join(ROOT, 'lib/core/step-state.mjs'));
     const puppeteer = require('puppeteer');
@@ -98,13 +98,13 @@ describe('--steps (the page-per-step export)', { timeout: TIMEOUT * 3 }, () => {
           f.srcdoc = html;
         })));
       }, doc);
-      const numerals = (id) => page.evaluate((fid) => [...document.getElementById(fid).contentDocument.querySelectorAll('section.divider.numbered > h2')].map((h) => h.getAttribute('data-lat-section')), id);
-      await page.waitForFunction(() => ['a', 'b'].every((id) => document.getElementById(id).contentDocument?.querySelector('section.divider.numbered > h2[data-lat-section]')));
+      const numerals = (id) => page.evaluate((fid) => [...document.getElementById(fid).contentDocument.querySelectorAll('section.divider.numbered > h2')].map((h) => h.getAttribute('data-fey-section')), id);
+      await page.waitForFunction(() => ['a', 'b'].every((id) => document.getElementById(id).contentDocument?.querySelector('section.divider.numbered > h2[data-fey-section]')));
       assert.deepEqual(await numerals('a'), ['01', '02'], 'the engine numbers Alpha 01 and Beta 02');
       // Expand A and, in the same task, give B a plain divider ahead of Alpha that the runtime must count.
       const expandAndProvoke = () => page.evaluate((expand, paint) => {
         const a = document.getElementById('a').contentDocument;
-        new Function('root', 'expand', 'paint', 'return expand(root, paint)')(a.querySelector('.lattice') || a, new Function(`return (${expand})`)(), new Function(`return (${paint})`)());
+        new Function('root', 'expand', 'paint', 'return expand(root, paint)')(a.querySelector('.feybon') || a, new Function(`return (${expand})`)(), new Function(`return (${paint})`)());
         const b = document.getElementById('b').contentDocument;
         const alpha = b.querySelector('section.divider.numbered');
         const extra = alpha.cloneNode(true);
@@ -112,7 +112,7 @@ describe('--steps (the page-per-step export)', { timeout: TIMEOUT * 3 }, () => {
         alpha.before(extra);
       }, expandStepPages.toString(), applyStepAt.toString());
       // The signal: B's recount lands (Extra 01, Alpha 02, Beta 03). Any pass A had queued, armed no later, has run.
-      const bRecounted = () => page.waitForFunction(() => [...document.getElementById('b').contentDocument.querySelectorAll('section.divider.numbered > h2')].map((h) => h.getAttribute('data-lat-section')).join() === '01,02,03', { timeout: 10000 });
+      const bRecounted = () => page.waitForFunction(() => [...document.getElementById('b').contentDocument.querySelectorAll('section.divider.numbered > h2')].map((h) => h.getAttribute('data-fey-section')).join() === '01,02,03', { timeout: 10000 });
       await fn({ page, expandAndProvoke, bRecounted });
       // A: the original, its step copy and Beta keep the engine's numbers.
       assert.deepEqual(await numerals('a'), ['01', '01', '02']);
@@ -135,7 +135,7 @@ describe('--steps (the page-per-step export)', { timeout: TIMEOUT * 3 }, () => {
     await twoFrames(async ({ page, expandAndProvoke, bRecounted }) => {
       await page.evaluate(() => {
         const a = document.getElementById('a').contentDocument;
-        a.querySelector('.lattice > section').appendChild(a.createElement('span'));
+        a.querySelector('.feybon > section').appendChild(a.createElement('span'));
       });
       await expandAndProvoke();
       await bRecounted();

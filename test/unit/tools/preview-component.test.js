@@ -1,7 +1,7 @@
 // Unit: tools/preview-component.js — the pure deck/CSS assembly helpers.
 // The render itself needs Chromium (covered by manual visual review, not here);
 // these lock the faithful-assembly contract that fixes the "CSS arg replaces
-// lattice.css" trap (a generated layout must render WITH the frame).
+// feybon.css" trap (a generated layout must render WITH the frame).
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,9 +9,9 @@ const assert = require('node:assert/strict');
 const { combineCss, buildDeck } = require('../../../tools/preview-component.js');
 
 describe('preview-component — faithful assembly', () => {
-  test('combineCss keeps lattice.css FIRST, then the layout CSS (frame is not replaced)', () => {
-    const out = combineCss('/* lattice frame */ section{}', 'section.x > .cell-stage{}');
-    assert.ok(out.indexOf('/* lattice frame */') < out.indexOf('section.x > .cell-stage{}'), 'lattice.css precedes the layout CSS');
+  test('combineCss keeps feybon.css FIRST, then the layout CSS (frame is not replaced)', () => {
+    const out = combineCss('/* feybon frame */ section{}', 'section.x > .cell-stage{}');
+    assert.ok(out.indexOf('/* feybon frame */') < out.indexOf('section.x > .cell-stage{}'), 'feybon.css precedes the layout CSS');
     assert.match(out, /section\.x > \.cell-stage\{\}/);
   });
 

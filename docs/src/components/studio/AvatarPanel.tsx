@@ -58,7 +58,7 @@ type Palettes = {
 
 /** The colors of the traits that ARE colors, from the plugin's data script, or null while it has not loaded. */
 function palettes(): Palettes | null {
-	const all = (globalThis as unknown as { __latticePluginData?: { avatars?: { palettes?: Palettes } } }).__latticePluginData;
+	const all = (globalThis as unknown as { __feybonPluginData?: { avatars?: { palettes?: Palettes } } }).__feybonPluginData;
 	return all?.avatars?.palettes ?? null;
 }
 

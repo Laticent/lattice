@@ -5,12 +5,12 @@ order: 9
 promise: Every panel showing a document agrees on where the reader is.
 intro: An editor, an outline, a preview and a minimap all show one document, and each needs to know where the reader is. Fuoco gives them one place to say it. Each panel reports what it knows and asks for moves; the others hear only the changes they care about, and none of them calls another.
 group: Showing and reading
-inLattice: Keeps the Studio's editor, slide rail and preview on the same slide.
+inFeybon: Keeps the Studio's editor, slide rail and preview on the same slide.
 mark: /fuoco-mark.svg
 useWhen: Your app shows one document in more than one panel — source and preview, a page and its outline, a player and its transcript — and the panels keep drifting out of step.
 facts:
   - { k: Package, v: '@laticent/fuoco' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser and Node }
   - { k: Dependencies, v: "None (React optional, for the hook)" }
   - { k: License, v: Apache-2.0 }
@@ -38,7 +38,7 @@ The usual way is to wire the panels to each other: the editor tells the preview,
 - **Echoes.** The editor moves the preview, the preview reports its new position, and the editor moves again — sometimes to the wrong place.
 - **Late answers.** A panel finishes working out where the reader is just after the text changed, and moves everyone to a spot that no longer exists.
 - **Timers as glue.** "Insert a section, then go to it" waits one animation frame and hopes the text has arrived. Sometimes it hasn't.
-- **Copies of the truth.** Each panel keeps its own idea of "the current section", and the copies drift. Lattice's editor had about nine copies of the current slide and eight hand-written guards against echoes, and something broke whenever an unrelated change touched them.
+- **Copies of the truth.** Each panel keeps its own idea of "the current section", and the copies drift. Feybon's editor had about nine copies of the current slide and eight hand-written guards against echoes, and something broke whenever an unrelated change touched them.
 
 ## The idea
 
@@ -56,7 +56,7 @@ Install it:
 npm install @laticent/fuoco
 ```
 
-> Fuoco publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/fuoco`.
+> Fuoco publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/fuoco`.
 
 One hub, one document, an outline that follows the editor:
 
@@ -115,9 +115,9 @@ Fuoco guarantees these, and its tests check each one against a deliberately brok
 - **Notebooks**: cells as units and their outputs as parts.
 - **Following someone**: a collaborator's cursor reports to the hub like one more panel — follow it, or don't, with nothing new to wire.
 
-## How Lattice uses it
+## How Feybon uses it
 
-In the Studio, Lattice's editor in the browser, the Markdown editor, the slide rail, the slide counter and the live preview all report to one Fuoco hub, through an outliner that cuts a deck into slides. It replaced the eight hand-written guards the editor had, and made the Studio faster to use. Measured on a 123-slide deck, same machine, before and after:
+In the Studio, Feybon's editor in the browser, the Markdown editor, the slide rail, the slide counter and the live preview all report to one Fuoco hub, through an outliner that cuts a deck into slides. It replaced the eight hand-written guards the editor had, and made the Studio faster to use. Measured on a 123-slide deck, same machine, before and after:
 
 | Interaction | Before | With Fuoco |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ In the Studio, Lattice's editor in the browser, the Markdown editor, the slide r
 | Click in the rail | 76 ms | 48 ms |
 | Typing, per key | 72 ms | 60 ms |
 
-About 16 ms is the floor: one frame of the screen. The Lattice engine and its command-line tool don't use Fuoco.
+About 16 ms is the floor: one frame of the screen. The Feybon engine and its command-line tool don't use Fuoco.
 
 ## What it doesn't do
 

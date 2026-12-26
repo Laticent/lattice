@@ -4,14 +4,14 @@ palette: indaco
 pagination: true
 header: Brand review
 footer: Confidential
-logo: lattice bottom-center accent-ink lg
+logo: feybon bottom-center accent-ink lg
 ---
 
 <!-- @meta{layout=title} -->
 
 # One line styles the logo
 
-`logo: lattice bottom-center accent-ink lg` seats it, colors it and sizes it. The footer text yields to a bottom-center logo.
+`logo: feybon bottom-center accent-ink lg` seats it, colors it and sizes it. The footer text yields to a bottom-center logo.
 
 ---
 
@@ -71,5 +71,5 @@ logo: lattice bottom-center accent-ink lg
 ## A plate, when asked for
 
 - `class=logo-brand logo-plate` puts a soft plate behind the mark on this slide
-- The deck line can ask for it everywhere: `logo: lattice plate`
+- The deck line can ask for it everywhere: `logo: feybon plate`
 - `class=logo-no-plate` takes it back on one slide

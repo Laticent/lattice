@@ -13,7 +13,7 @@ const SUBSET_DEADLINE_MS = 120_000;
 
 const shared = createSharedPool(() =>
 	createWorkerPool({
-		spawn: () => new Worker(new URL('./font-subset-worker.js', import.meta.url), { type: 'module', name: 'lattice-font-subset' }),
+		spawn: () => new Worker(new URL('./font-subset-worker.js', import.meta.url), { type: 'module', name: 'feybon-font-subset' }),
 		size: 1,
 		deadlineMs: SUBSET_DEADLINE_MS,
 		label: 'font subset',

@@ -11,7 +11,7 @@
 // THE CERTIFICATE MUST BE TRUSTED, NOT IGNORED. Chromium does not write a response served with a certificate error to its HTTP
 // cache, so under `ignoreHTTPSErrors` nothing a page prefetches is reused: the Studio's runtime prefetch (467 KB gzipped) was
 // downloaded twice on every load, once by the prefetch and once by the preview frame. This server therefore writes its key's
-// SPKI hash to `<tmpdir>/lattice-h2-spki-<port>`, and `startup-bench.mjs` launches Chromium with
+// SPKI hash to `<tmpdir>/feybon-h2-spki-<port>`, and `startup-bench.mjs` launches Chromium with
 // `--ignore-certificate-errors-spki-list`, which makes the certificate VALID for that browser, so caching behaves as it does in
 // production. Responses also carry production's `cache-control: max-age=600` (GitHub Pages sends it on every file).
 //
@@ -33,7 +33,7 @@ if (!fs.existsSync(root)) {
 }
 
 // A throwaway self-signed certificate for localhost, made fresh each run: nothing is stored in the repo.
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-h2-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-h2-'));
 const key = path.join(tmp, 'key.pem');
 const cert = path.join(tmp, 'cert.pem');
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '2', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1'], { stdio: 'ignore' });
@@ -73,7 +73,7 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
 });
 // The SPKI hash Chromium's `--ignore-certificate-errors-spki-list` takes: base64 of the SHA-256 of the DER public key.
 const spki = crypto.createHash('sha256').update(new crypto.X509Certificate(fs.readFileSync(cert)).publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-const spkiFile = path.join(os.tmpdir(), `lattice-h2-spki-${port}`);
+const spkiFile = path.join(os.tmpdir(), `feybon-h2-spki-${port}`);
 // Written once the server listens, not before: a waiter that polls for this file (the startup-bench workflow) then never
 // connects to a port that is not open yet.
 server.listen(port, () => {

@@ -40,7 +40,7 @@ interface AnimeGlobal {
 }
 type AnimeWindow = Window & { anime?: AnimeGlobal };
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 const SEEDED = 'e2e-anima-frames-seeded';
 
 // The `funnel` slide from examples/anima-chart.md, with the deck-level `motion: on` that
@@ -284,7 +284,7 @@ test('createDrawable normalizes real marks and seeks deterministically', async (
 		// assertion compared two empty strings and reported success.
 		//
 		// SCOPE: this establishes that ANIME's seek is deterministic. It does not measure
-		// our frame model, because no Lattice code is in this loop — the model is a design
+		// our frame model, because no Feybon code is in this loop — the model is a design
 		// and nothing implements it yet. What it buys is the precondition: a library whose
 		// seek was path-dependent could not back a model built on "frame k is a still".
 		const forward = at(500);

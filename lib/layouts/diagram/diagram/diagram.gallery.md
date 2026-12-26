@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · diagram"
+header: "Feybon · diagram"
 footer: "Mermaid 12.3 · rendered through the diagram component"
 ---
 
@@ -13,9 +13,9 @@ footer: "Mermaid 12.3 · rendered through the diagram component"
 
 # Every Mermaid diagram, one slide each.
 
-`Mermaid 12.3 · Lattice Theme`
+`Mermaid 12.3 · Feybon Theme`
 
-*A reference gallery of the 26 diagram types Mermaid supports, rendered with the Lattice palette so you can see what each one looks like in production.*
+*A reference gallery of the 26 diagram types Mermaid supports, rendered with the Feybon palette so you can see what each one looks like in production.*
 
 ---
 
@@ -710,16 +710,16 @@ treeView-beta
 
 
 
-`Mermaid 12.3 · Lattice Theme`
+`Mermaid 12.3 · Feybon Theme`
 
 ## Twenty-six diagrams, one theme.
 
 *Stable diagrams have rich theme control. Experimental diagrams marked 🔥 inherit from the core six variables and may evolve in syntax. Use this gallery as a reference for which diagram fits a given problem.*
 
 
-<!-- Import Mermaid and the Lattice runtime theme for VS Code / web preview.
-     The build script (lattice.js) pre-renders Mermaid to SVG at build time
+<!-- Import Mermaid and the Feybon runtime theme for VS Code / web preview.
+     The build script (feybon.js) pre-renders Mermaid to SVG at build time
      so these scripts are a no-op in the PDF/HTML output. -->
 <!-- markdownlint-disable MD033 -->
 <script src="../../../../lib/plugins/mermaid/vendor/mermaid.min.js"></script>
-<script src="../../../../dist/lattice-runtime.js"></script>
+<script src="../../../../dist/feybon-runtime.js"></script>

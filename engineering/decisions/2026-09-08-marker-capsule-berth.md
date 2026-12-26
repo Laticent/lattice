@@ -25,7 +25,7 @@ summary: >
 bottom edge** — see the follow-up at the end of this note for the shipping design; this
 lede's original claim (centered under the spectrum bar) describes the first of three
 moves, and §§2–4 below are the record of that step rather than of what ships.** They lived in the slide's top-right for the life of the register, which
-is the busiest square inch of a Lattice slide: the status stamp paints there, the author's
+is the busiest square inch of a Feybon slide: the status stamp paints there, the author's
 `logo:` mark sits there, and the two tabs stacked under both. Four rounds of de-collision
 arithmetic came out of sharing that corner and every one shipped broken. The berth moved
 instead.
@@ -348,7 +348,7 @@ that a delivered artifact never renders.
 **The markup is new, and it is contract markup.** `lib/core/fit-berth.js` emits the rail as
 the two markers' parent. Three consequences worth naming:
 
-- `berth()` looks **two levels deep and no further**, requiring `data-lattice-berth` at both,
+- `berth()` looks **two levels deep and no further**, requiring `data-feybon-berth` at both,
   so an author's own `<div class="marker-rail">` can never become the capsule the watcher
   writes into. Both watchers get this function from the same kernel (the emulator injects
   `BERTH_SRC`), so one change covered both producers — which is why the rail was cheaper than

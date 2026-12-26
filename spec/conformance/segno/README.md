@@ -1,8 +1,8 @@
 # Segno shared test cases
 
 These cases say what a conformant reader of Segno notation returns for a span. They are written against
-[`SEGNO-1.0.md`](../../SEGNO-1.0.md), not against Lattice's code, so a second implementation can run this
-folder with its own adapter and compare. Lattice's adapter is `docs/src/lib/segno/conformance.test.ts`.
+[`SEGNO-1.0.md`](../../SEGNO-1.0.md), not against Feybon's code, so a second implementation can run this
+folder with its own adapter and compare. Feybon's adapter is `docs/src/lib/segno/conformance.test.ts`.
 
 **License:** CC-BY-4.0, like the spec. **Owner:** @saden1.
 

@@ -74,7 +74,7 @@ function runDependencyCruiser() {
   const result = runBin('depcruise', [
     '--config', '.dependency-cruiser.cjs',
     '--output-type', 'json',
-    'lib', 'tools', 'lattice.js',
+    'lib', 'tools', 'feybon.js',
   ]);
   // depcruise exits 1 when any error-severity rule fired — expected, not a tool failure.
   const data = JSON.parse(result.stdout);
@@ -159,8 +159,8 @@ function tallyKnip(data, status) {
 /**
  * Read the engine's publish folder as what it is: the manifest of the code at the repository root.
  *
- * `packages/lattice/package.json` declares the engine's dependencies, but the code that imports them
- * (lattice.js, lib/) stays at the root, which knip reads as a different workspace
+ * `packages/feybon/package.json` declares the engine's dependencies, but the code that imports them
+ * (feybon.js, lib/) stays at the root, which knip reads as a different workspace
  * (engineering/decisions/2026-10-07-first-npm-release.md §8, option A). Unfolded, knip calls each
  * root import of an engine dependency "unlisted" and each engine dependency "unused" (400 and 28 on
  * 2026-11-22). Folded: an import the engine declares is listed, and an engine dependency is used
@@ -171,7 +171,7 @@ function tallyKnip(data, status) {
  * exists for.
  */
 function foldEngineManifest(data, root = ROOT) {
-  const file = 'packages/lattice/package.json';
+  const file = 'packages/feybon/package.json';
   const read = (rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
   let engine;
   try { engine = read(file); } catch { return data; }
@@ -180,7 +180,7 @@ function foldEngineManifest(data, root = ROOT) {
   const importedAtRoot = new Set();
   // Only the root workspace's files: a library under one of the other workspaces that imported an
   // engine-only package would be a real finding, and the engine's manifest does not cover it.
-  const otherWorkspaces = (rootPkg.workspaces || []).filter((w) => w !== 'packages/lattice').map((w) => `${w.replace(/\/+$/, '')}/`);
+  const otherWorkspaces = (rootPkg.workspaces || []).filter((w) => w !== 'packages/feybon').map((w) => `${w.replace(/\/+$/, '')}/`);
   for (const issue of data.issues) {
     if (!issue.unlisted || otherWorkspaces.some((w) => String(issue.file).startsWith(w))) continue;
     for (const u of issue.unlisted) if (declared.has(u.name)) importedAtRoot.add(u.name);
@@ -188,7 +188,7 @@ function foldEngineManifest(data, root = ROOT) {
   }
   const rootDeclares = new Set([...Object.keys(rootPkg.dependencies || {}), ...Object.keys(rootPkg.devDependencies || {})]);
   // knip resolves a workspace package internally and never lists it as unlisted, so its use has to
-  // be read from the code: credited only when lattice.js or lib/ names it in an import specifier.
+  // be read from the code: credited only when feybon.js or lib/ names it in an import specifier.
   const isWorkspace = (name) => {
     try { return fs.lstatSync(path.join(root, 'node_modules', name)).isSymbolicLink(); } catch { return false; }
   };
@@ -203,7 +203,7 @@ function foldEngineManifest(data, root = ROOT) {
 
 /**
  * Which of `names` (workspace packages) the shipped code imports: an import or require specifier
- * `'<name>'` or `'<name>/…'` in lattice.js or a .js/.mjs/.cjs file under lib/ (vendored copies
+ * `'<name>'` or `'<name>/…'` in feybon.js or a .js/.mjs/.cjs file under lib/ (vendored copies
  * skipped). A text scan, not a parse: a name inside a comment counts, which errs toward "used",
  * the same direction knip's own unlisted list errs.
  */
@@ -222,7 +222,7 @@ function workspaceImports(root, names) {
       } else if (/\.(c|m)?js$/.test(e.name)) scan(path.join(dir, e.name));
     }
   };
-  if (fs.existsSync(path.join(root, 'lattice.js'))) scan(path.join(root, 'lattice.js'));
+  if (fs.existsSync(path.join(root, 'feybon.js'))) scan(path.join(root, 'feybon.js'));
   if (fs.existsSync(path.join(root, 'lib'))) walk(path.join(root, 'lib'));
   return found;
 }

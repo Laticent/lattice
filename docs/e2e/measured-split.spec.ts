@@ -19,14 +19,14 @@ const deck = (fit: string, size: string, n: number) => `---\nmarp: true\npalette
 type Measured = { plan: Record<string, unknown>; remembered: string[]; facts: { slide: string; over: boolean }[]; rounds: number; fellBack: number; reused?: boolean } | null;
 /** What the Studio's hidden frame last measured and planned (docs/src/lib/measured-split.ts). */
 function lastMeasured(page: import('@playwright/test').Page): Promise<Measured> {
-	return page.evaluate(() => ((window as unknown as { __latticeLastMeasuredSplit?: Measured }).__latticeLastMeasuredSplit ?? null));
+	return page.evaluate(() => ((window as unknown as { __feybonLastMeasuredSplit?: Measured }).__feybonLastMeasuredSplit ?? null));
 }
 
 // The measured split warns when it cannot measure and keeps the structural split: surface that in the
 // test log, so a failure here says why.
 test.beforeEach(({ page }) => {
 	page.on('console', (m) => {
-		if (/lattice: the measured split/.test(m.text())) console.log(`[${test.info().project.name}] ${m.text()}`);
+		if (/feybon: the measured split/.test(m.text())) console.log(`[${test.info().project.name}] ${m.text()}`);
 	});
 });
 
@@ -115,7 +115,7 @@ test.describe('@crosswidth @webkit-tablet @gecko a chart slide\'s key insight in
 		await expect.poll(() => pagesInSlide(page), { timeout: 20000 }).toBe(2);
 		await expect(deckSwitcher(page)).toContainText(/(^|\D)2 pages$/);
 		await expect(page.getByText(/ · 2 pages$/).filter({ visible: true }).first()).toBeVisible();
-		await expect.poll(() => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('lattice-studio-pages') ?? '{}')))).toContain(2);
+		await expect.poll(() => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('feybon-studio-pages') ?? '{}')))).toContain(2);
 	});
 
 	// An export writes the deck's full total (P3): the PDF's own page count is stored under the deck text's fingerprint
@@ -137,7 +137,7 @@ test.describe('@crosswidth @webkit-tablet @gecko a chart slide\'s key insight in
 		let h = 0x811c9dc5;
 		for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
 		const key = `${text.length}:${(h >>> 0).toString(36)}`;
-		await expect.poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem('lattice-studio-pages') ?? '{}')[k], key)).toBe(pdfPages);
+		await expect.poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem('feybon-studio-pages') ?? '{}')[k], key)).toBe(pdfPages);
 		await expect(deckSwitcher(page)).toContainText(new RegExp(`(^|\\D)${pdfPages} pages$`));
 	});
 });
@@ -149,7 +149,7 @@ test.describe('@crosswidth @webkit-tablet @gecko typing in a fit: pack slide', (
 		await gotoStudio(page);
 		await setEditorContent(page, deck('pack', 'square', 18));
 		await expect.poll(async () => Object.values((await lastMeasured(page))?.plan ?? {}).find((v) => Array.isArray(v)), { timeout: 20000 }).toEqual([6, 6, 6]);
-		const count = () => page.evaluate(() => (window as unknown as { __latticeMeasureCount?: number }).__latticeMeasureCount ?? 0);
+		const count = () => page.evaluate(() => (window as unknown as { __feybonMeasureCount?: number }).__feybonMeasureCount ?? 0);
 		// Settled: the count holds across two reads half a second apart, so no measurement is in flight.
 		let last = -1;
 		await expect
@@ -171,7 +171,7 @@ test.describe('@crosswidth @webkit-tablet @gecko typing in a fit: pack slide', (
 		await expect.poll(count, { timeout: 15000 }).toBe(before + 1);
 		await expect.poll(async () => Object.values((await lastMeasured(page))?.plan ?? {}).find((v) => Array.isArray(v)), { timeout: 15000 }).toEqual([6, 6, 6]);
 		// The preview RE-RENDERED with that plan: a measurement writes its record without `reused`, and
-		// only the render the `lattice:measured-split-ready` event triggers reads the cached plan and
+		// only the render the `feybon:measured-split-ready` event triggers reads the cached plan and
 		// marks it `reused`. Without the event the record would stay as the measurement left it.
 		await expect.poll(async () => (await lastMeasured(page))?.reused === true, { timeout: 15000 }).toBe(true);
 	});
@@ -183,13 +183,13 @@ test.describe('@crosswidth @webkit-tablet @gecko the measured split in the Playg
 	test('a fit: pack deck packs its overflowing slide in the filmstrip, as the CLI does', async ({ page }) => {
 		await page.addInitScript((s) => {
 			try {
-				localStorage.setItem('lattice-docs-pg-source', s);
+				localStorage.setItem('feybon-docs-pg-source', s);
 			} catch {
 				/* the assertions below then fail loudly */
 			}
 		}, deck('pack', 'square', 18));
 		await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
-		await expect(page.frameLocator('#preview').locator('section[data-lattice-slide]').first()).toBeVisible({ timeout: 30_000 });
+		await expect(page.frameLocator('#preview').locator('section[data-feybon-slide]').first()).toBeVisible({ timeout: 30_000 });
 		// The Playground's hidden frame measured the deck and packed the slide: every item placed,
 		// several to a page. The CLI packs this deck as 6 + 6 + 6 at the phone default (test/integration/parity/measured-split.test.js).
 		await expect
@@ -209,21 +209,21 @@ test.describe('@mobile @webkit-phone @crosswidth @gecko a 16:9 deck in the Playg
 	test('is never measured, on load or while typing', async ({ page }) => {
 		await page.addInitScript((s) => {
 			try {
-				localStorage.setItem('lattice-docs-pg-source', s);
+				localStorage.setItem('feybon-docs-pg-source', s);
 			} catch {
 				/* the assertions below then fail loudly */
 			}
 		}, deck('', '16:9', 18));
 		await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 		// Attached, not visible: on a phone the Edit tab hides the preview, and the render still runs behind it.
-		await expect(page.frameLocator('#preview').locator('section[data-lattice-slide]').first()).toBeAttached({ timeout: 30_000 });
+		await expect(page.frameLocator('#preview').locator('section[data-feybon-slide]').first()).toBeAttached({ timeout: 30_000 });
 		// An edit renders again; wait for the preview to show it, so the render that might have measured has run.
 		const line = page.locator('.cm-line', { hasText: 'Item 3 on the agenda' }).first();
 		await line.click();
 		await page.keyboard.press('End');
 		await page.keyboard.insertText(' today');
 		await expect(page.frameLocator('#preview').getByText('Item 3 on the agenda today').first()).toBeAttached({ timeout: 30_000 });
-		const measured = await page.evaluate(() => (window as unknown as { __latticeMeasureCount?: number }).__latticeMeasureCount ?? 0);
+		const measured = await page.evaluate(() => (window as unknown as { __feybonMeasureCount?: number }).__feybonMeasureCount ?? 0);
 		expect(measured, 'a 16:9 render has nothing to measure').toBe(0);
 	});
 });
@@ -240,7 +240,7 @@ test.describe('@crosswidth @gecko the Playground when its measured split does no
 		const chart = '---\nmarp: true\npalette: indaco\nsize: portrait\n---\n\n<!-- @meta{class=bar} -->\n\n## Support load sits with two teams.\n\n- Platform `412`\n- Billing `388`\n- Mobile `96`\n- Web `71`\n\n> Two teams take four tickets in five, and the other two together take well under a fifth of the volume.\n';
 		await page.addInitScript((s) => {
 			try {
-				localStorage.setItem('lattice-docs-pg-source', s);
+				localStorage.setItem('feybon-docs-pg-source', s);
 			} catch {
 				/* the assertions below then fail loudly */
 			}

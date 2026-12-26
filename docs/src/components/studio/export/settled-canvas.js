@@ -48,7 +48,7 @@ const SCAN_ROWS = 64;
  * a server's `Content-Type` verbatim, so a picture can arrive as `image/jpeg;charset=binary`,
  * `binary/octet-stream` or with no type at all, and every one of those is a picture WebKit decodes late.
  * Fonts are dropped by `embeddedPictures`; anything else that is not a picture fails to load and is
- * skipped. A utf-8 `data:` SVG (a theme mask, `logo: lattice`) is not base64 and is vector, which WebKit
+ * skipped. A utf-8 `data:` SVG (a theme mask, `logo: feybon`) is not base64 and is vector, which WebKit
  * draws the first time.
  */
 const EMBEDDED_BASE64 = /data%3A(?:[a-z0-9._-]|%2F|%2B|%3D|%20|%3B(?!base64%2C))*%3Bbase64%2C(?:[a-z0-9]|%2B|%2F|%3D)+/gi;

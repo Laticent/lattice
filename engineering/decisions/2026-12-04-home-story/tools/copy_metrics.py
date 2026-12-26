@@ -2,7 +2,7 @@
 import re, json, html
 from html.parser import HTMLParser
 
-src = open('/workspace/lattice/docs/dist/index.html', encoding='utf8').read()
+src = open('/workspace/feybon/docs/dist/index.html', encoding='utf8').read()
 m = re.search(r'<main>(.*)</main>', src, flags=re.S)
 main = m.group(1)
 
@@ -60,7 +60,7 @@ for k, v in texts.items():
 print('  TOTAL      ', words(alltext))
 
 groups = {
-  'brand & product nouns: Lattice': r'\bLattice\b',
+  'brand & product nouns: Feybon': r'\bFeybon\b',
   'brand & product nouns: Studio': r'\bStudio\b',
   'brand & product nouns: engine': r'\bengine\b',
   'brand & product nouns: assistant|AI': r'\bassistant\b|\bAI\b',
@@ -80,15 +80,15 @@ for k, p in groups.items():
     print(f'{len(hits):4d}  {k}')
     if 0 < len(hits) <= 12: print('        ->', hits)
 
-# Sentences whose grammatical subject is Lattice / the product, vs you
+# Sentences whose grammatical subject is Feybon / the product, vs you
 sents = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n', alltext) if len(s.strip().split()) >= 3]
-prod_subj = [s for s in sents if re.match(r"^(Lattice|The Studio|The engine|The assistant|It names|It grades|An AI assistant|Lattice’s|The look|The design|The standard|Type comes)\b", s)]
+prod_subj = [s for s in sents if re.match(r"^(Feybon|The Studio|The engine|The assistant|It names|It grades|An AI assistant|Feybon’s|The look|The design|The standard|Type comes)\b", s)]
 you_subj = [s for s in sents if re.match(r"^(You|Your)\b", s)]
 imper = [s for s in sents if re.match(r"^(Write|Choose|Pick|Give|Set|Change|Share|Export|Start|See|Open|Make|Ask|Watch|Score|Show|Spend|Get|Read|Look|Want)\b", s)]
 room_subj = [s for s in sents if re.match(r"^(The board|Donors|Students|Members|People|Every rep|The team|Executives|Sales|Government|Faculty|Nonprofits|Engineers)\b", s)]
 print()
 print('sentences (>=3 words):', len(sents))
-print('  subject = Lattice / product part:', len(prod_subj))
+print('  subject = Feybon / product part:', len(prod_subj))
 for s in prod_subj: print('     -', s[:110])
 print('  subject = You / Your:', len(you_subj))
 for s in you_subj: print('     -', s[:110])

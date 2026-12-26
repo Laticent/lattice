@@ -339,7 +339,7 @@ compaction stays offered while the view right after the compaction is on screen.
 
 ### 11.4 Storage
 
-- **A new database**, `lattice-studio-chats-v2` *(trio: instead of bumping the old one's version)*:
+- **A new database**, `feybon-studio-chats-v2` *(trio: instead of bumping the old one's version)*:
   `{ deckId, v: 2, update }`, the document's V2 state. The previous build's database is read, never written, so a
   rollback still opens its own and sees the chats as they were when they moved. A record there merges in by content
   when it is new or an older tab changed it since (its fingerprint is kept in the v2 record, in the same transaction).
@@ -357,7 +357,7 @@ compaction stays offered while the view right after the compaction is on screen.
   database, so it cannot merge back in.
 - **The cap and old traces** are trimmed by the store on the merged document after each local change, the same way in
   every tab, so tabs that trim converge.
-- **Fallback**: when IndexedDB refuses, the document's state goes to localStorage under `lattice-studio-chatdoc-<deck>`
+- **Fallback**: when IndexedDB refuses, the document's state goes to localStorage under `feybon-studio-chatdoc-<deck>`
   (a prefix an older build never reads as a thread; in `DECK_CONTENT_PREFIXES`, so Clear all and the stats see it),
   merged with what another tab put there first. When that is refused too, traces are cut to 3, then 0. The cut is
   made on a copy, but the copy carries it as Yjs deletions, so once the key is merged the traces are gone in every tab:
@@ -383,7 +383,7 @@ compaction stays offered while the view right after the compaction is on screen.
 
 ### 11.5 Across tabs and in memory
 
-`BroadcastChannel('lattice-studio-chat-docs')` *(trio: a new name; the previous build's channel carries another
+`BroadcastChannel('feybon-studio-chat-docs')` *(trio: a new name; the previous build's channel carries another
 message shape)* carries `{ deckId, update }` for each of this tab's changes, and `{ drop }` and `{ all }`. Only this
 tab's own changes are trimmed, stored and broadcast: a change heard from another tab is shown and nothing else *(trio:
 no echo writes)*. An update heard while the deck is still loading is held and applied after the load (#4088's race).
@@ -420,7 +420,7 @@ it; the bench measures boot, and the time from opening the chat to a thread on s
 | 16 | Interaction: studio ui × ci: the two iOS chat-storage suites watch the store's new files (chat-engine.ts, chat-doc.ts, chat-limits.ts), so a dispatch runs them on any change to the store; no job or step changes | review | VERY HIGH |
 
 A desktop and a phone over sync is not claimed: chats do not reach Drive in this PR. That is storage slice 8, which
-this store unblocks. Built 2026-12-22: each deck's chat syncs as `.lattice/chats/<id>.yjs` and merges into this store
+this store unblocks. Built 2026-12-22: each deck's chat syncs as `.feybon/chats/<id>.yjs` and merges into this store
 (`chat-engine.ts` `mergeSyncedChat`; `docs/src/lib/drive-sync/README.md` §Chats and settings).
 
 Plan reviewed by: checker (the trio's lens 3, 2026-12-20): added rows 3, 6, 7, 8 (the `chatdoc` key), 10, 13 and 14, the

@@ -1,10 +1,10 @@
 # Typography contract
 
-Lattice has **12 font-size tokens** organized as three independent scales.
+Feybon has **12 font-size tokens** organized as three independent scales.
 Each token has a single, named role. Picking the right token is a
 one-step decision, not a "which size feels right" judgment call.
 
-This file is the canonical reference. New to type in Lattice? Start with
+This file is the canonical reference. New to type in Feybon? Start with
 `design/typography.md` (the model on one screen) and `design/type-concepts.md`
 (hierarchy, tension, isolation and measure, with the numbers that check them). The audit, methodology, and
 migration history that produced this system live in
@@ -70,7 +70,7 @@ message/body/meta content tiers (same size, weight-differentiated).
 
 The coefficients above are the **landscape** scale. They are not hand-written in
 `base.tokens.css` — they live in the manifest `lib/typography/scale.js` and are
-emitted into `dist/lattice.css` by `lib/typography/emit.js`. The manifest carries
+emitted into `dist/feybon.css` by `lib/typography/emit.js`. The manifest carries
 **three curated coefficient sets**, one per orientation, selected per slide off
 the `data-orientation` stamp-shape:
 
@@ -236,7 +236,7 @@ the 11-token system shipped with, producing today's 12-token contract:
 3. **The whole scale was still inflated.** Even after the first rethink
    and ~14 follow-up reductions, every token sat 16–41% above the proven
    legacy footprint — because the founding premise ("projection floor =
-   24 pt body") was misapplied: Lattice makes boardroom PDFs read at
+   24 pt body") was misapplied: Feybon makes boardroom PDFs read at
    desk distance, not slides projected at 20 ft. A second **normalize**
    pass reset every value to the legacy footprint plus a small margin:
    body 18→16, message 24→21, h2 36→28, h1 54→48, hero 96→86, meta
@@ -263,7 +263,7 @@ are documented in their layout CSS.
 
 ## 7 — Global font scale
 
-The 12 tokens are normalized to a **desk-distance** footprint — Lattice
+The 12 tokens are normalized to a **desk-distance** footprint — Feybon
 makes boardroom PDFs read at reading distance, not slides projected at
 20 ft. When a deck *is* going to a projector, a large room, or needs an
 accessibility bump, the whole scale can be raised in one move without
@@ -487,7 +487,7 @@ many of whom see around 20/40 even with glasses. A dim projector or a lit room r
 every figure. (These are standard figures from the reading-vision literature and the
 "4-6-8" room-design rule; they set the bands, and nothing in the build re-derives them.)
 
-**Lattice's sizes.** Body text is `1.67cqi`, about 3.0% of a 16:9 slide's height, and
+**Feybon's sizes.** Body text is `1.67cqi`, about 3.0% of a 16:9 slide's height, and
 its x-height about half that. The meta role (labels, captions, header, page number) is
 `1.17cqi`, about 2.1%. So at scale 1, body text is `≈ 51.6 ÷ k` arcminutes and meta
 `≈ 35.8 ÷ k`. The rung for each venue is the one that brings body text near 12′ at the
@@ -815,10 +815,10 @@ prints every role's measured face, size and contrast and every content/chrome co
 set in both modes and fails on a zero-axis content/chrome pair, an inverted ink ladder or an AA
 miss.
 
-## The symbols fallback (Lattice Symbols)
+## The symbols fallback (Feybon Symbols)
 
 **Every font stack ends its bundled part with our own fallbacks, before any system font:** the deck's
-face, then `'Lattice Symbols'` and `'Lattice Symbols Mono'` (the mono stack names them the other way
+face, then `'Feybon Symbols'` and `'Feybon Symbols Mono'` (the mono stack names them the other way
 round), then `'Noto Color Emoji'`, then the system generics
 (`lib/base/base.tokens.css`, `lib/base/base.typography.css`, the player's article view through
 `lib/core/resolve-typography.js`). The owner's call, 2026-11-29: bundle a small fallback for symbols,
@@ -841,7 +841,7 @@ fit the design system is broken. So the fallback starts from faces the design al
   sits at the height of the words around it.
 - **Noto Sans Math, then Noto Sans Symbols 2 and Symbols**, only for what Inter lacks (∈ ∀ ⊆, ◎,
   most dingbats). They were drawn as Noto Sans's companions, in the same grotesque idiom.
-- **JetBrains Mono for code.** `Lattice Symbols Mono` is the design's code face cut fuller (arrows, math,
+- **JetBrains Mono for code.** `Feybon Symbols Mono` is the design's code face cut fuller (arrows, math,
   box drawing, block elements), so a fallback glyph in a code block keeps the 600-unit cell and columns
   stay aligned.
 
@@ -850,11 +850,11 @@ together:
 
 | Slice | Family | Source | Blocks |
 |---|---|---|---|
-| `lattice-symbols-inter` | Lattice Symbols | Inter | µ, Greek, punctuation (‰), scripts, currency, letterlike, number forms, arrows, math, technical, ①, geometric, symbols, dingbats |
-| `lattice-symbols-math` | Lattice Symbols | Noto Sans Math | what Inter lacks of Greek, letterlike, arrows, math, geometric; misc math A, supplemental arrows |
-| `lattice-symbols-symbols` | Lattice Symbols | Noto Sans Symbols 2 | what Inter lacks of technical, misc symbols, dingbats, symbols and arrows |
-| `lattice-symbols-enclosed` | Lattice Symbols | Noto Sans Symbols | what Inter lacks of enclosed alphanumerics and technical (⌃) |
-| `lattice-symbols-mono` | Lattice Symbols Mono | JetBrains Mono | Greek, punctuation, scripts, currency, arrows, math, technical, box drawing, block elements, geometric, dingbats |
+| `feybon-symbols-inter` | Feybon Symbols | Inter | µ, Greek, punctuation (‰), scripts, currency, letterlike, number forms, arrows, math, technical, ①, geometric, symbols, dingbats |
+| `feybon-symbols-math` | Feybon Symbols | Noto Sans Math | what Inter lacks of Greek, letterlike, arrows, math, geometric; misc math A, supplemental arrows |
+| `feybon-symbols-symbols` | Feybon Symbols | Noto Sans Symbols 2 | what Inter lacks of technical, misc symbols, dingbats, symbols and arrows |
+| `feybon-symbols-enclosed` | Feybon Symbols | Noto Sans Symbols | what Inter lacks of enclosed alphanumerics and technical (⌃) |
+| `feybon-symbols-mono` | Feybon Symbols Mono | JetBrains Mono | Greek, punctuation, scripts, currency, arrows, math, technical, box drawing, block elements, geometric, dingbats |
 
 The blocks are the ones the shipped decks use (measured over `examples/`, `exemplars/`, `design/`,
 `palettes/` and the galleries), taken whole so a neighbor is covered too. A slice leaves out what every
@@ -865,7 +865,7 @@ for it.
 **Why the emoji face moved up too.** With `monospace` ahead of it, Chrome drew ⚡ in code from DejaVu
 Sans Mono instead of Noto Color Emoji. No system font now precedes a bundled one, in any stack. The cost
 to watch: Noto Color Emoji also holds symbols that are TEXT by default (⚙ ♀ ☺ ✝ ♻ ☯), which a system
-text face used to draw. Lattice Symbols comes first and its Noto Sans Symbols slice carries those blocks,
+text face used to draw. Feybon Symbols comes first and its Noto Sans Symbols slice carries those blocks,
 so they stay monochrome text. What is left to the emoji face is pictographs (🖥 🗂), which drew as emoji
 before too.
 
@@ -875,7 +875,7 @@ carry every class of the rule's selector (`sheetGlyphText`), so the chip gets it
 pay nothing. The Mermaid measuring page loads every slice, so a label is measured in the face it is
 painted in, and a standalone SVG carries the slices its own text draws.
 
-**Where it loads.** `dist/lattice.css` declares the five slices, so a browser fetches only what a page
+**Where it loads.** `dist/feybon.css` declares the five slices, so a browser fetches only what a page
 draws. Every export inlines only the slices `symbolSlicesFor(text)` names, so a deck without a symbol
 carries none of it: the CLI (`symbolFaceCss`, `lib/fonts/face-css.js`), the Studio and web export
 (`docs/src/playground/font-embed.js`), the player's cut (`lib/export/player-fonts.js`, which treats it as a
@@ -884,7 +884,7 @@ for `font-embedding:`: `system` drops it from a `.html` with the others, and `fu
 
 **The vector PDF.** The PDF writer embeds one face per word (`lib/core/pdf-compose/compose.mjs`), so a
 word holding a character its face lacks goes to the slide's photo, as it did before. The photo is drawn
-from Lattice Symbols now, so its pixels match on every host.
+from Feybon Symbols now, so its pixels match on every host.
 
 **The lint.** `uncovered-glyph` (`lib/authoring/lint-core.js`) warns on a character no bundled face draws,
 with three messages: a symbol (use a covered one, an icon or an image), a letter outside the Western
@@ -893,7 +893,7 @@ attributes and link targets. It reads `lib/fonts/glyph-coverage.generated.js`, e
 face covers. `fonts:check` fails when that table no longer matches the woff2 on disk.
 
 **Refresh or extend.** Change the blocks in `tools/build-symbol-font.js` and run `npm run fonts:symbols`
-(it fetches the pinned sources once into `~/.cache/lattice-symbol-font`). After adding or changing any
+(it fetches the pinned sources once into `~/.cache/feybon-symbol-font`). After adding or changing any
 other face, run `npm run fonts:symbols -- --coverage`.
 
 ## 8 — Measure (line length)

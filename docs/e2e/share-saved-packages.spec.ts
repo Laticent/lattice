@@ -43,11 +43,11 @@ palette: ${THEME}
 A saved layout in a saved theme.
 `;
 
-async function download(page: Page, format: 'markdown' | 'marp' | 'lattice'): Promise<string> {
+async function download(page: Page, format: 'markdown' | 'marp' | 'feybon'): Promise<string> {
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	const [file] = await Promise.all([page.waitForEvent('download'), shareExport(page, format)]);
 	const path = await file.path();
-	const out = process.env.LATTICE_EVIDENCE_DIR;
+	const out = process.env.FEYBON_EVIDENCE_DIR;
 	if (out) fs.copyFileSync(path, `${out}/${file.suggestedFilename()}`);
 	await page.keyboard.press('Escape');
 	return path;
@@ -74,7 +74,7 @@ async function saveProbes(page: Page) {
 }
 
 // The Markdown export is the deck source and nothing else (2026-11-16-markdown-export-is-the-source.md): it NAMES the
-// saved theme and layout, says so, and points at .lattice, which carries them (the next test). The Marp bundle still
+// saved theme and layout, says so, and points at .feybon, which carries them (the next test). The Marp bundle still
 // carries both.
 test('the Markdown export is the bare source and names what it leaves out; the Marp bundle carries both', async ({ page }) => {
 	test.slow();
@@ -83,7 +83,7 @@ test('the Markdown export is the bare source and names what it leaves out; the M
 	const md = fs.readFileSync(await download(page, 'markdown'), 'utf8');
 	expect(md, 'the Markdown export is the deck source, byte for byte').toBe(DECK);
 	expect(md).not.toMatch(/<style|@theme|@import/);
-	await expectNotice(page, '.lattice');
+	await expectNotice(page, '.feybon');
 
 	const { default: JSZip } = await import('jszip');
 	const zip = await JSZip.loadAsync(fs.readFileSync(await download(page, 'marp')));
@@ -95,10 +95,10 @@ test('the Markdown export is the bare source and names what it leaves out; the M
 	expect(await zip.file(deck ?? '')?.async('string'), 'the Marp deck embeds the saved component').toContain(`section.${LAYOUT} h2`);
 });
 
-// §4: a `.lattice` project carries the saved packages the deck uses, and opening it in a
+// §4: a `.feybon` project carries the saved packages the deck uses, and opening it in a
 // Studio that has never seen them adds them to that Library and renders the deck with them.
 // The second profile is a fresh browser context: its own IndexedDB, so nothing leaks across.
-test('a .lattice project carries its saved theme and layout to another Studio', async ({ page, browser }) => {
+test('a .feybon project carries its saved theme and layout to another Studio', async ({ page, browser }) => {
 	test.slow();
 	await saveProbes(page);
 	// What the deck renders with, read inside the preview: the theme's accent and the outline
@@ -130,7 +130,7 @@ test('a .lattice project carries its saved theme and layout to another Studio', 
 	let read: Rendered | null = null;
 	await expect.poll(async () => (read = await rendered(page))?.outline ?? null, { message: 'the saved layout renders at the origin' }).toBe('solid');
 	const origin = read as unknown as Rendered;
-	const file = await download(page, 'lattice');
+	const file = await download(page, 'feybon');
 	const { default: JSZip } = await import('jszip');
 	const zip = await JSZip.loadAsync(fs.readFileSync(file));
 	const names = Object.keys(zip.files);
@@ -157,7 +157,7 @@ test('a .lattice project carries its saved theme and layout to another Studio', 
 		await expect.poll(async () => (before = await accentNow()), { message: 'the other Studio renders its own accent' }).not.toBeNull();
 		expect(before).not.toBe(origin.accent);
 		// By name: Playwright's download path has no extension, and the Studio picks the reader by it.
-		await p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.lattice', mimeType: 'application/zip', buffer: fs.readFileSync(file) });
+		await p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.feybon', mimeType: 'application/zip', buffer: fs.readFileSync(file) });
 		await expectNotice(p2, /Added the deck's 1 palette\(s\) \+ 1 layout\(s\) to your Library/, { timeout: 30_000 });
 		// The oracle is the render. The layout's rule outlines the section (nothing else in the engine sets `outline`); the
 		// theme's accent must match the origin's, and it is not the site palette's (the
@@ -168,7 +168,7 @@ test('a .lattice project carries its saved theme and layout to another Studio', 
 		// Opening a file is not asking to change your Library. The same file again writes
 		// nothing; a copy whose theme DIFFERS from the saved one lands under a new name and the
 		// opened deck follows it, so the theme B already had is left as it was.
-		const reopen = async (buffer: Buffer) => p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.lattice', mimeType: 'application/zip', buffer });
+		const reopen = async (buffer: Buffer) => p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.feybon', mimeType: 'application/zip', buffer });
 		await reopen(fs.readFileSync(file));
 		await expectNotice(p2, /already in your Library, unchanged/, { timeout: 30_000 });
 		const tampered = await JSZip.loadAsync(fs.readFileSync(file));

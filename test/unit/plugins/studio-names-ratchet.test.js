@@ -22,7 +22,7 @@ describe('studioNamesPlugin', () => {
     fs.writeFileSync(file, text);
   };
   before(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-studio-names-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-studio-names-'));
     for (const name of ['mermaid', 'math', 'pills']) plant(`lib/plugins/${name}/${name}.manifest.json`, fs.readFileSync(path.join(ROOT, `lib/plugins/${name}/${name}.manifest.json`), 'utf8'));
     fs.mkdirSync(path.join(tmp, 'lib/layouts/math/math'), { recursive: true });
   });

@@ -115,7 +115,7 @@ Library:
    manage-only card (glyph · name · size · date) with Download (rebuilds the original
    bytes via `dataUrlToBlob`) + two-tap delete + a contextual "Add file". Reuses the
    Library's `download()` + `DeleteBtn`; refdoc cards carry no share/bulk-export
-   (docs aren't lattice assets). `StudioShell` threads `onManageDocs` → `ArchitectChat`
+   (docs aren't feybon assets). `StudioShell` threads `onManageDocs` → `ArchitectChat`
    → the hook, and passes `initialFilter='refdoc'` so the link jumps straight to Docs.
 
 An implementation maker-checker then fixed: the empty-library onboarding hint (vs a

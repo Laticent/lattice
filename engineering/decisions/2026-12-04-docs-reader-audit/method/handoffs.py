@@ -3,7 +3,7 @@ import json, re, sys, os
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 pages = json.load(open('/workspace/audit/data/pages.json'))
-DIST = '/workspace/lattice/docs/dist'
+DIST = '/workspace/feybon/docs/dist'
 class P(HTMLParser):
     def __init__(s):
         super().__init__(); s.in_main = 0; s.depth = 0; s.links = []; s.cur = None; s.buttons = []; s.inbtn = False; s.btxt = ''

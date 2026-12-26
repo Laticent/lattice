@@ -121,7 +121,7 @@ jobs:
             ARMS="$ARMS,b-$(git -C ../../arm-b rev-parse --short HEAD)=https://localhost:4431/studio/"
           fi
           # The server writes its certificate's SPKI hash once it listens; the bench trusts it (serve-h2.mjs).
-          for p in 4430 ${REF_B:+4431}; do timeout 60 bash -c "until [ -s /tmp/lattice-h2-spki-$p ]; do sleep 1; done"; done
+          for p in 4430 ${REF_B:+4431}; do timeout 60 bash -c "until [ -s /tmp/feybon-h2-spki-$p ]; do sleep 1; done"; done
           ARMS="$ARMS" OUT="$OUT/records.jsonl" node scripts/startup-bench.mjs 2> "$OUT/progress.log" | tee "$OUT/summary.txt"
 
       - name: Job summary

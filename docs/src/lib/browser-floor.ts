@@ -1,10 +1,10 @@
-// The oldest browser of each kind that Lattice supports, and how a reader on an older one updates
+// The oldest browser of each kind that Feybon supports, and how a reader on an older one updates
 // (engineering/decisions/2026-11-12-device-capability-tiers.md §6.2).
 //
 // The floor is the site's CSS framework's: Tailwind 4 needs Chrome 111, Safari 16.4 and Firefox 128, for `color-mix()`
-// and `@property`. Lattice's own features (`:has()`, container queries, `structuredClone`) all sit below it. The guard
+// and `@property`. Feybon's own features (`:has()`, container queries, `structuredClone`) all sit below it. The guard
 // never reads these numbers to DECIDE: it tests features (device-profile.ts FEATURE_PROBES). The numbers only make the
-// notice actionable ("you have Safari 15.6; Lattice needs 16.4 or newer") and fill the docs' "Supported browsers" table,
+// notice actionable ("you have Safari 15.6; Feybon needs 16.4 or newer") and fill the docs' "Supported browsers" table,
 // which a unit test holds to this list.
 //
 // Every link was checked to resolve to the page its label names on 2026-11-15. The steps use words, not arrows (#29).
@@ -119,7 +119,7 @@ export const BROWSER_FLOOR: readonly BrowserFloor[] = [
 /** Windows 7 and 8 can no longer run any browser at the floor: Chrome and Edge stopped at 109 there, Firefox at 115. */
 export const OLD_WINDOWS = {
 	need: 'Windows 10 or later',
-	note: "Windows 7 and 8 can't run a browser new enough for Lattice, because Chrome, Edge and Firefox all stopped updating there. On a work computer, ask your IT team about upgrading. On your own computer, upgrading to Windows 10 or later fixes it.",
+	note: "Windows 7 and 8 can't run a browser new enough for Feybon, because Chrome, Edge and Firefox all stopped updating there. On a work computer, ask your IT team about upgrading. On your own computer, upgrading to Windows 10 or later fixes it.",
 	// No button: Microsoft's "support ended" page gives the reader nothing they can do.
 };
 

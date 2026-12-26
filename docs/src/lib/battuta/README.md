@@ -1,6 +1,6 @@
 # Battuta
 
-**The reference implementation of LTT, the Lattice Timing Track: one JSON shape for when each word of a narration is spoken, in a deck or a tour.**
+**The reference implementation of FTT, the Feybon Timing Track: one JSON shape for when each word of a narration is spoken, in a deck or a tour.**
 
 `@laticent/battuta` is the format and the functions that read it: the types, a JSON Schema generated
 from them, a validator, the two encodings (canonical for tools, packed for the HTML export), the
@@ -8,16 +8,16 @@ word cursor (`makeCursor`), and the timing functions (`positionAt`, `timeline`).
 engine (that is [Cadenza](https://github.com/Laticent/lattice/blob/main/docs/src/lib/cadenza/)), no audio ([Suono](https://github.com/Laticent/lattice/blob/main/docs/src/lib/suono/)) and no DOM, and it imports
 nothing outside this folder, not even a `node:` built-in. A boundary gate enforces that.
 
-- **Spec:** [LTT 1.0](https://lattice.style/spec/ltt/) (source: `spec/LTT-1.0.md` in the repo), including its owner, the
+- **Spec:** [FTT 1.0](https://lattice.style/spec/ftt/) (source: `spec/FTT-1.0.md` in the repo), including its owner, the
   transport rules and what video export guarantees.
-- **Why:** [`engineering/decisions/2026-09-24-lattice-timing-track.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-lattice-timing-track.md).
+- **Why:** [`engineering/decisions/2026-09-24-feybon-timing-track.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-24-feybon-timing-track.md).
 
 ```ts
 import { buildTrack } from '@laticent/cadenza';
-import { type Ltt, pack, positionAt, timeline, unpack, validateLtt } from '@laticent/battuta';
+import { type Ftt, pack, positionAt, timeline, unpack, validateFtt } from '@laticent/battuta';
 
-const ltt: Ltt = {
-  format: 'ltt', version: '1.0', unit: 'ms',
+const ftt: Ftt = {
+  format: 'ftt', version: '1.0', unit: 'ms',
   source: { kind: 'deck', id: 'board.md' },
   inputs: { engine: 'sha256:…', pace: 'moderate' },
   seekable: true,
@@ -25,12 +25,12 @@ const ltt: Ltt = {
                hold: 0, track: buildTrack('Revenue grew 18% to $4.2M.'), tail: 400 }],
 };
 
-validateLtt(ltt);            // [] when valid; plain sentences otherwise. Never throws.
-const small = pack(ltt);     // tuples, for embedding; lossless
+validateFtt(ftt);            // [] when valid; plain sentences otherwise. Never throws.
+const small = pack(ftt);     // tuples, for embedding; lossless
 unpack(small);               // back to canonical
 
-positionAt(ltt.segments[0], 1200);  // { phase: 'cue', cueIndex, wordIndex, trackTime, onsets, length, due }
-timeline(ltt);                       // { duration, segments: [{ id, start, length }] }
+positionAt(ftt.segments[0], 1200);  // { phase: 'cue', cueIndex, wordIndex, trackTime, onsets, length, due }
+timeline(ftt);                       // { duration, segments: [{ id, start, length }] }
 ```
 
 Every time is a whole number in the file's `unit`: `ms`, `us` or `ns`, and `ms` when a file names none.
@@ -47,26 +47,26 @@ the header of `position.ts`.
 `Word`, `Cue` and `CaptionTrack` are defined here, and Cadenza re-exports them, so code that
 imports them from Cadenza keeps working.
 
-**Editing the types:** `types.ts` is the schema's source. Run `npm run ltt-schema:build` and
-commit `ltt.schema.json`; `npm run build:check` fails when you forget.
+**Editing the types:** `types.ts` is the schema's source. Run `npm run ftt-schema:build` and
+commit `ftt.schema.json`; `npm run build:check` fails when you forget.
 
 ## The API beside the spec
 
-The [LTT spec](https://lattice.style/spec/ltt/) states the format and what a reader does with it.
+The [FTT spec](https://lattice.style/spec/ftt/) states the format and what a reader does with it.
 These are this package's names for those rules:
 
 | Spec rule | Here |
 |---|---|
 | the types, one definition of each | `types.ts`. `Word`, `Cue` and `CaptionTrack` are defined here; Cadenza re-exports them |
-| the JSON Schema | `ltt.schema.json`, generated from the types by `tools/build-ltt-schema.js` |
-| §What only a validator checks | `validateLtt(ltt)`: `[]` when valid, plain sentences otherwise; never throws. `normalizeMatch` is §Layers' word normalization |
+| the JSON Schema | `ftt.schema.json`, generated from the types by `tools/build-ftt-schema.js` |
+| §What only a validator checks | `validateFtt(ftt)`: `[]` when valid, plain sentences otherwise; never throws. `normalizeMatch` is §Layers' word normalization |
 | §Encodings | `pack` / `unpack` (`encode.ts`). `encode.test.ts` builds its round-trip file from the schema, with every field the schema defines, so a field added to the types but not to `packTrack` fails (G1). It also pins the packed form at least 2.5x smaller gzipped |
-| §Staleness, the hash input | `segmentHashInput(text, inputs, emphasis?)` and `canonicalJson` (`hash.ts`). The package builds the string and no digest, because it imports nothing: each runtime digests with its own SHA-256 (`node:crypto` in Node, `crypto.subtle` in a browser). `test/unit/tools/ltt-schema.test.js` pins the spec's golden vector |
-| §Staleness, marking | `isStale(ltt, current)`: each segment id mapped to its source's hash now; returns `{ id, reason: 'changed' \| 'gone', keep }`, where `keep` is true when the segment holds measured data. It never edits the file |
+| §Staleness, the hash input | `segmentHashInput(text, inputs, emphasis?)` and `canonicalJson` (`hash.ts`). The package builds the string and no digest, because it imports nothing: each runtime digests with its own SHA-256 (`node:crypto` in Node, `crypto.subtle` in a browser). `test/unit/tools/ftt-schema.test.js` pins the spec's golden vector |
+| §Staleness, marking | `isStale(ftt, current)`: each segment id mapped to its source's hash now; returns `{ id, reason: 'changed' \| 'gone', keep }`, where `keep` is true when the segment holds measured data. It never edits the file |
 | §The timing functions, the layout and where a player is | `positionAt(segment, time, cursor?, unit?)` (`position.ts`). It also returns the layout it computed (`wait`, and each cue's `onsets`, `played` and `gaps`), and the exported player arms every timer from it. A caller holding a cursor it has already re-timed passes it, and `positionAt` uses it as it stands |
 | §The timing functions, re-timing and the word lookup | `makeCursor(track)` (`cursor.ts`): `at(time)` and `align(cue, onset, duration)`. Cadenza re-exports it |
-| §The timing functions, the timeline | `timeline(ltt, { greeting, bookends })`: `{ duration, segments, greeting?, closing? }`. `greeting` picks the variant (default `neutral`); `bookends: false` lays out the slides alone. It throws on a file that is not seekable |
-| §Versions | `LTT_VERSION`, the version this package writes |
+| §The timing functions, the timeline | `timeline(ftt, { greeting, bookends })`: `{ duration, segments, greeting?, closing? }`. `greeting` picks the variant (default `neutral`); `bookends: false` lays out the slides alone. It throws on a file that is not seekable |
+| §Versions | `FTT_VERSION`, the version this package writes |
 | the conformance fixtures | `conformance/*.json` (timing) and `conformance/validate/*.json` (versions and the closed core) |
 
 **Inlining.** The exported player's script is CSP-hashed and cannot import, so it carries
@@ -77,15 +77,15 @@ the player always passes one. Four checks hold `positionAt` and the player to th
 | Check | What it runs |
 |---|---|
 | `position.test.ts` | the fixtures, against the source |
-| `test/unit/export/ltt-conformance.test.js` | the fixtures, against the inlined copy the player ships, plain and after an esbuild minify |
+| `test/unit/export/ftt-conformance.test.js` | the fixtures, against the inlined copy the player ships, plain and after an esbuild minify |
 | `inlined.test.ts` | the fixtures, after rolldown (Vite 8's bundler) minifies the package on its own. Not the whole app bundle, which only the Studio e2e reaches |
-| `test/unit/export/ltt-player-transport.test.js` | the real exported player, in jsdom on a fake clock: every slide must arrive when `timeline()` says, to the millisecond, narration must stop when the last segment ends, and render mode must follow `timeline()` |
+| `test/unit/export/ftt-player-transport.test.js` | the real exported player, in jsdom on a fake clock: every slide must arrive when `timeline()` says, to the millisecond, narration must stop when the last segment ends, and render mode must follow `timeline()` |
 
 A real-browser run (`tools/verify-narrated-player.mjs`, on demand) plays exports with clips,
 including clips 1.3x and 0.7x their estimate, and checks arrivals against `timeline()` with the real
 lengths filled in.
 
-## How Lattice produces and plays LTT
+## How Feybon produces and plays FTT
 
 - **The engine hash.** `inputs.engine` is `ENGINE_HASH` in `docs/src/lib/cadenza/engine-hash.ts`,
   written by `tools/lib/timing-engine-hash.js` (`npm run engine-hash:build`; a unit test fails when it
@@ -95,12 +95,12 @@ lengths filled in.
   not mark every measured segment stale. Source rather than the bundle, because the Studio runs
   Cadenza from source, and a bundler upgrade that reprints the same code should not mark every
   measured segment stale.
-- **The deck producer** is `deckLtt` in `lib/core/ltt-deck.mjs`, called by the HTML export
+- **The deck producer** is `deckFtt` in `lib/core/ftt-deck.mjs`, called by the HTML export
   (`narrationPayload` in `lib/export/player-core.mjs`). The Studio's bake hands each slide the
-  emphasis spans `buildTrack` timed it with, `narrationPayload` carries them, and `deckLtt` hashes a
-  slide as one line (`test/unit/export/ltt-deck-emphasis.test.js`). It does not decode clips, so its
+  emphasis spans `buildTrack` timed it with, `narrationPayload` carries them, and `deckFtt` hashes a
+  slide as one line (`test/unit/export/ftt-deck-emphasis.test.js`). It does not decode clips, so its
   file is `basis: "estimate"` throughout.
-- **The tour producer** is Vetrina's recorder, which writes a seekable tour LTT; `staleStretches` in
+- **The tour producer** is Vetrina's recorder, which writes a seekable tour FTT; `staleStretches` in
   `docs/src/lib/vetrina/recorder.ts` is `isStale`'s first caller. A stretch's hash text is
   `JSON.stringify({ lines, steps })` over the storyboard steps it spans. Not built: a reference tour
   player.
@@ -121,7 +121,7 @@ lengths filled in.
   every sentence; a lead that counted only the encoder lit each caption about 0.3 s early.
   **Present** plays the store's uncompressed clips, which carry no `lead`, so it measures the same
   onset on each decoded clip as it starts (`read-aloud.ts`, `onItemStart`).
-- **Video export** (G5) is `lib/export/video.mjs`, run by `lattice video`
+- **Video export** (G5) is `lib/export/video.mjs`, run by `feybon video`
   ([`engineering/pipeline.md`](https://github.com/Laticent/lattice/blob/main/engineering/pipeline.md)
   §6). Render mode (`window.__lpRender`, set only by the capture) is the player's one hook for it.
 
@@ -133,6 +133,6 @@ npm i @laticent/battuta
 
 ## License
 
-Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`. The LTT
-specification this package implements, `spec/LTT-1.0.md`, is licensed separately under CC-BY-4.0. Which part of
-Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`. The FTT
+specification this package implements, `spec/FTT-1.0.md`, is licensed separately under CC-BY-4.0. Which part of
+Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

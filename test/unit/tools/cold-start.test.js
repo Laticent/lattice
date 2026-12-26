@@ -313,7 +313,7 @@ describe('pickup', () => {
   const git = (tip, session) => () => ({ exists: true, head: { sha: tip, session, actor: 'James Tiberius Kirk', committedAt: 0 } });
 
   test('another session holds it: the first action is to stop', () => {
-    const text = pickup({ branch: 'feat/x', api: api('aaaaaaa1'), git: git('aaaaaaa1', 'session_HOLDER'), env: { LATTICE_SESSION: 'session_ME' }, now: Date.parse('2026-12-11T12:00:00Z') });
+    const text = pickup({ branch: 'feat/x', api: api('aaaaaaa1'), git: git('aaaaaaa1', 'session_HOLDER'), env: { FEYBON_SESSION: 'session_ME' }, now: Date.parse('2026-12-11T12:00:00Z') });
     assert.match(text, /^BATON HELD/m);
     assert.match(text, /^TRAPS \(1\)\n {2}- the clone is shallow/m);
     assert.match(text, /^UNVERIFIED \(1\)/m);
@@ -324,13 +324,13 @@ describe('pickup', () => {
   test('a comment it cannot read says so, never "none recorded"', () => {
     const old = `${relay.MARKER}\nhandoff in an older format\n`;
     const api2 = (_m, p) => (p.includes('/issues/7/comments') ? [{ id: 1, body: old, updated_at: '2026-12-11T11:00:00Z', html_url: 'u', user: { login: 'bot' } }] : api('aaaaaaa1')(_m, p));
-    const text = pickup({ branch: 'feat/x', api: api2, git: git('aaaaaaa1', 'session_HOLDER'), env: { LATTICE_SESSION: 'session_ME' }, now: Date.parse('2026-12-11T12:00:00Z') });
+    const text = pickup({ branch: 'feat/x', api: api2, git: git('aaaaaaa1', 'session_HOLDER'), env: { FEYBON_SESSION: 'session_ME' }, now: Date.parse('2026-12-11T12:00:00Z') });
     assert.match(text, /its format is not the BATON block pickup reads/);
     assert.doesNotMatch(text, /none recorded/);
   });
 
   test('you hold it and the tip moved past the comment: do next, and say the comment is behind', () => {
-    const text = pickup({ branch: 'feat/x', api: api('bbbbbbb1'), git: git('bbbbbbb1', 'session_ME'), env: { LATTICE_SESSION: 'session_ME' }, now: Date.parse('2026-12-11T12:00:00Z') });
+    const text = pickup({ branch: 'feat/x', api: api('bbbbbbb1'), git: git('bbbbbbb1', 'session_ME'), env: { FEYBON_SESSION: 'session_ME' }, now: Date.parse('2026-12-11T12:00:00Z') });
     assert.match(text, /^BATON YOURS/m);
     assert.match(text, /head: aaaaaaa \(the tip is now bbbbbbb\)/);
     assert.match(text, /^FIRST do next: P1: wire the board\. The branch moved/m);

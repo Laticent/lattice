@@ -13,11 +13,11 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 const { bakeSplits } = require('../../../lib/core/bake-splits');
 
 const REPO = path.join(__dirname, '..', '..', '..');
-const engine = latticeEngine.createEngine();
+const engine = feybonEngine.createEngine();
 
 // Per-section visible text (tags stripped, whitespace collapsed) — a structural
 // fingerprint of how the deck divided.

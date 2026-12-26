@@ -75,7 +75,7 @@ describe('preview scope detector', () => {
     assert.equal(detectScope(['lib/_legacy.css']).level, 'L3');
     assert.equal(detectScope(['lib/_universal.css']).level, 'L3');
     assert.equal(detectScope(['lib/_scaffold.css']).level, 'L3');
-    assert.equal(detectScope(['dist/lattice.css']).level, 'L3');
+    assert.equal(detectScope(['dist/feybon.css']).level, 'L3');
   });
 
   test('theme change → L3', () => {
@@ -83,7 +83,7 @@ describe('preview scope detector', () => {
   });
 
   test('renderer (engine) change → L3', () => {
-    assert.equal(detectScope(['lattice.js']).level, 'L3');
+    assert.equal(detectScope(['feybon.js']).level, 'L3');
     assert.equal(detectScope(['lib/plugins/chart-family/chart-family.dispatch.js']).level, 'L3');
   });
 

@@ -15,5 +15,5 @@ why now   — The checker on the worker-confinement change rendered `%%{init: {"
             page guard covers this export; an HTML deck opened on another machine would try those paths there.
 where     — `lib/plugins/mermaid/shared/render-worker.js` (the returned SVG), `lib/plugins/mermaid/shared/baked-figure.js`.
 done when — a baked figure carries no `file:` URL whose real path is outside the deck, or the note records why a reader's machine is not at risk.
-verify    — render the init directive above through `node lattice.js deck.md out.html` and grep the output for `file:///`.
+verify    — render the init directive above through `node feybon.js deck.md out.html` and grep the output for `file:///`.
 ---

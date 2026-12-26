@@ -79,7 +79,7 @@ describe('core: carousel — cover-sides (compare-prose, the fidelity finish)', 
     assert.match(clsOf(parts[0]), /compare-split-cover/);
     assert.match(clsOf(parts[1]), /compare-split-points/);
     assert.match(clsOf(parts[2]), /compare-split-points/);
-    assert.match(clsOf(parts[3]), /lat-split-closing/);
+    assert.match(clsOf(parts[3]), /fey-split-closing/);
     assert.match(parts[3], /\sdata-split-role="closing"/);
   });
 
@@ -181,12 +181,12 @@ describe('core: carousel — feature-cover (split-panel)', () => {
     // and move the lede <p> into panel-left — not the <code>/right-panel shape of watermark.
     const inner =
       '<div class="panel-left"><span class="panel-eyebrow">Q2 board review</span><h2>Renewals held.</h2><p>The quarter closed on plan.</p></div>' +
-      '<div class="panel-right"><ul><li><span class="lat-label">One</span><ul><li>Body one.</li></ul></li><li><span class="lat-label">Two</span><ul><li>Body two.</li></ul></li></ul></div>';
+      '<div class="panel-right"><ul><li><span class="fey-label">One</span><ul><li>Body one.</li></ul></li><li><span class="fey-label">Two</span><ul><li>Body two.</li></ul></li></ul></div>';
     const f = readFeature(inner);
     assert.equal(f.eyebrow, 'Q2 board review');
     assert.equal(f.lede, 'The quarter closed on plan.');
     assert.equal(f.heading, 'Renewals held.');
-    const [cover] = carouselize('<section data-lattice-slide="1" class="split-panel form">', inner, cvRecipe);
+    const [cover] = carouselize('<section data-feybon-slide="1" class="split-panel form">', inner, cvRecipe);
     assert.match(cover, /split-feat-eye">Q2 board review</);
     assert.match(cover, /split-feat-lede">The quarter closed on plan.</);
   });
@@ -197,11 +197,11 @@ describe('core: carousel — feature-cover (split-panel)', () => {
     // unclosed <strong> swallowed every later slide in the browser.
     const inner =
       '<div class="panel-left"><h2>Three groups.</h2></div>' +
-      '<div class="panel-right"><ul><li><span class="lat-label"><strong>15</strong> first</span><ul><li><strong>Stable</strong></li><li>Body one.</li></ul></li>' +
-      '<li><span class="lat-label"><strong>6</strong> again</span><ul><li><strong>Themeable</strong></li><li>Body two.</li></ul></li></ul></div>';
+      '<div class="panel-right"><ul><li><span class="fey-label"><strong>15</strong> first</span><ul><li><strong>Stable</strong></li><li>Body one.</li></ul></li>' +
+      '<li><span class="fey-label"><strong>6</strong> again</span><ul><li><strong>Themeable</strong></li><li>Body two.</li></ul></li></ul></div>';
     const f = readFeature(inner);
     assert.equal(f.points[1].title, '<strong>6</strong> again');
-    const parts = carouselize('<section data-lattice-slide="1" class="split-panel form">', inner, cvRecipe);
+    const parts = carouselize('<section data-feybon-slide="1" class="split-panel form">', inner, cvRecipe);
     for (const p of parts) {
       const opens = (p.match(/<strong\b/g) || []).length;
       const closes = (p.match(/<\/strong>/g) || []).length;
@@ -423,7 +423,7 @@ describe('core: carousel — cover-code (compare-code)', () => {
 describe('core: carousel — cover-paginate (dense lists / legal batch)', () => {
   const cls = (sec) => (sec.match(/\sclass="([^"]*)"/) || ['', ''])[1];
   // A statute-stack-shaped section: heading + a leading <code> eyebrow + a native item list.
-  const openTag = '<section data-lattice-slide="1" id="s1" class="statute-stack form">';
+  const openTag = '<section data-feybon-slide="1" id="s1" class="statute-stack form">';
   const item = (label) => `<li><strong>${label}</strong><ul><li><code>cite</code></li><li>obligation prose</li></ul></li>`;
   // The eyebrow renders BEFORE the title and the subtitle immediately AFTER it — the
   // shape masthead-lift builds (lib/forms/cell/masthead/masthead.transform.js), which is
@@ -436,10 +436,10 @@ describe('core: carousel — cover-paginate (dense lists / legal batch)', () => 
   test('emits an accent cover then the layout\'s OWN native pages (never flattened)', () => {
     const parts = carouselize(openTag, inner, recipe);
     assert.equal(parts.length, 3); // cover + [2,2]
-    assert.match(cls(parts[0]), /lat-split-cover/);
+    assert.match(cls(parts[0]), /fey-split-cover/);
     // body pages keep the NATIVE class + the re-split guard marker, and the native <ul>
     assert.match(cls(parts[1]), /statute-stack/);
-    assert.match(cls(parts[1]), /lat-split-native/);
+    assert.match(cls(parts[1]), /fey-split-native/);
     assert.match(parts[1], /<strong>A<\/strong>/);
     assert.match(parts[2], /<strong>C<\/strong>/);
   });
@@ -474,7 +474,7 @@ describe('core: carousel — cover-cards (table portrait RESHAPE)', () => {
   // The engine renders table as <h2> + a <table> (thead/tbody). In a portrait box the
   // table can't paginate out of horizontal overflow, so cover-cards TRANSPOSES each row to a
   // card (column headers → field labels) and cover-paginates the cards.
-  const ctTag = '<section id="s1" class="content table form" data-lattice-slide="1">';
+  const ctTag = '<section id="s1" class="content table form" data-feybon-slide="1">';
   const ctInner =
     '<header>H</header>' +
     '<h2>Build versus buy versus delay.</h2>' +
@@ -491,8 +491,8 @@ describe('core: carousel — cover-cards (table portrait RESHAPE)', () => {
 
   test('emits an accent cover → card pages (perPage groups the rows)', () => {
     assert.equal(parts.length, 3); // 4 rows, perPage 2 → cover + 2 card pages
-    assert.match(parts[0], /lat-split-cover/);
-    assert.ok(parts.slice(1).every((p) => /lat-split-cards/.test(p)));
+    assert.match(parts[0], /fey-split-cover/);
+    assert.ok(parts.slice(1).every((p) => /fey-split-cards/.test(p)));
   });
 
   test('the cover carries the table tell marker + heading + intro lead', () => {
@@ -548,14 +548,14 @@ describe('core: carousel — cover-cards (table portrait RESHAPE)', () => {
   test('the note and the key insight close the run TOGETHER, on one page', () => {
     assert.equal(trailingParts.length, 4); // cover + 2 card pages + closing
     const closing = trailingParts.at(-1);
-    assert.match(closing, /lat-split-closing/);
+    assert.match(closing, /fey-split-closing/);
     assert.match(closing, /Build only wins if we actually staff it\./);
     assert.match(closing, /Source: procurement review\./);
     // Neither beat may appear on a card page.
     assert.ok(trailingParts.slice(1, -1).every((p) => !p.includes('Build only wins')));
     assert.ok(trailingParts.slice(1, -1).every((p) => !p.includes('procurement review')));
     // …and the note is at full size, not the compact step it took while sharing a page.
-    assert.ok(!trailingParts.some((p) => /lat-split-note/.test(p)));
+    assert.ok(!trailingParts.some((p) => /fey-split-note/.test(p)));
   });
 
   // The density figure is a CEILING, so chunking `i += per` by it left a runt last page —
@@ -579,7 +579,7 @@ describe('core: carousel — cover-cards (table portrait RESHAPE)', () => {
     const noteOnly = ctInner.replace('</table>', '</table><div class="below-note"><p>Source only.</p></div>');
     const parts2 = carouselize(ctTag, noteOnly, ctRecipe, 2, 'table');
     assert.equal(parts2.length, 4); // cover + 2 card pages + closing
-    assert.match(parts2.at(-1), /lat-split-closing/);
+    assert.match(parts2.at(-1), /fey-split-closing/);
     assert.match(parts2.at(-1), /Source only\./);
     assert.ok(!parts2.slice(1, -1).some((p) => p.includes('Source only')));
   });
@@ -589,7 +589,7 @@ describe('core: carousel — redline-blocks (redline portrait SPLIT)', () => {
   // When a collapsed redline still overflows, each block gets its own slide: OLD on one, NEW
   // (with the note riding) on the next, heading + citation repeated, OLD/NEW identity on
   // explicit rl-old/rl-new classes.
-  const rlTag = '<section id="r1" class="redline split" data-orientation="portrait" data-lattice-slide="2">';
+  const rlTag = '<section id="r1" class="redline split" data-orientation="portrait" data-feybon-slide="2">';
   const rlInner =
     '<header>H</header>' +
     '<h2>SB-362 rewrote the rule.</h2>' +
@@ -623,7 +623,7 @@ describe('core: carousel — redline-blocks (redline portrait SPLIT)', () => {
 
   test('the heading + citation repeat on both slides; the 2nd is marked (cont.)', () => {
     assert.ok(blocks.every((p) => /SB-362 rewrote the rule\./.test(p) && /Cal\. Civ\. Code/.test(p)));
-    assert.match(blocks[1], /lat-cont/);
+    assert.match(blocks[1], /fey-cont/);
   });
 
   test('exactly one page keeps the engine id; the wide variant class is dropped', () => {
@@ -631,7 +631,7 @@ describe('core: carousel — redline-blocks (redline portrait SPLIT)', () => {
     assert.match(parts[0], /\sid="r1"/, 'the cover should hold the id it took from the source');
     const tokens = (p) => p.match(/class="([^"]*)"/)[1].split(/\s+/);
     assert.ok(blocks.every((p) => !tokens(p).includes('split') && tokens(p).includes('redline')));
-    assert.ok(blocks.every((p) => tokens(p).includes('lat-split-native')));
+    assert.ok(blocks.every((p) => tokens(p).includes('fey-split-native')));
   });
 
   test('every frame carries the Form chrome (header + footer)', () => {
@@ -697,7 +697,7 @@ describe('core: carousel — kanban-lanes (kanban portrait, one lane per slide)'
   // The chart family renders kanban as chart-header → chart-body → .kanban-board with one
   // .kanban-column per lane. In portrait each lane gets its own slide: the board re-emits
   // holding a single column, the chart-header repeats.
-  const kbTag = '<section id="k1" class="kanban" data-lattice-slide="2">';
+  const kbTag = '<section id="k1" class="kanban" data-feybon-slide="2">';
   const col = (name, ...cards) =>
     `<div class="kanban-column"><div class="kanban-column-header">${name}</div>` +
     `<div class="kanban-cards">${cards.map((c) => `<div class="kanban-card"><div class="kanban-card-title">${c}</div></div>`).join('')}</div></div>`;
@@ -715,7 +715,7 @@ describe('core: carousel — kanban-lanes (kanban portrait, one lane per slide)'
 
   test('the run opens on the shared accent cover', () => {
     assert.match(parts[0], /data-split-role="cover"/);
-    assert.match(parts[0], /lat-split-cover/);
+    assert.match(parts[0], /fey-split-cover/);
     assert.match(parts[0], /split-feat-h">Where work stands\./);
     assert.ok(!/kanban-column"/.test(parts[0]), 'the cover carried a lane');
   });
@@ -741,8 +741,8 @@ describe('core: carousel — kanban-lanes (kanban portrait, one lane per slide)'
     // the run. Two elements with one id is the defect this arm has always been about.
     assert.equal(parts.filter((p) => /\sid="k1"/.test(p)).length, 1);
     assert.match(parts[0], /\sid="k1"/);
-    assert.doesNotMatch(lanes[0], /lat-cont/);
-    assert.ok(lanes.slice(1).every((p) => /lat-cont/.test(p) && /lat-split-native/.test(p)));
+    assert.doesNotMatch(lanes[0], /fey-cont/);
+    assert.ok(lanes.slice(1).every((p) => /fey-cont/.test(p) && /fey-split-native/.test(p)));
   });
 
   test('a single-lane board → null (nothing to split between)', () => {
@@ -756,7 +756,7 @@ describe('core: carousel — code-cards (code: by block, then by line-run)', () 
   // treatment read "code-cards (by line / block — PROPOSED)" and nothing was ever built, so a
   // listing past the layout's own stated wall rang at every presentation @size while its own
   // docs told authors "fourteen is the wall … split it".
-  const cdTag = '<section id="c1" class="code form" data-lattice-slide="2">';
+  const cdTag = '<section id="c1" class="code form" data-feybon-slide="2">';
   const mast = '<div class="cell-masthead"><div class="masthead-lede"><h2>The endpoint.</h2></div></div>';
   const pre = (...lines) => `<pre><code class="language-js">\n${lines.join('\n')}\n</code></pre>`;
   const wrap = (...pres) => `${mast}<div class="cell-stage">${pres.join('')}</div>`;
@@ -863,8 +863,8 @@ describe('core: carousel — code-cards (code: by block, then by line-run)', () 
   test('pages after the first are marked (cont.)', () => {
     const lines = Array.from({ length: 25 }, (_, i) => `const a${i} = ${i};`);
     const body = bodies(carouselize(cdTag, wrap(pre(...lines)), recipe));
-    assert.doesNotMatch(body[0], /lat-cont/);
-    assert.ok(body.slice(1).every((p) => /lat-cont/.test(p)));
+    assert.doesNotMatch(body[0], /fey-cont/);
+    assert.ok(body.slice(1).every((p) => /fey-cont/.test(p)));
   });
 
   test('the run opens on the shared accent cover, and only it keeps the id', () => {
@@ -944,7 +944,7 @@ test('carouselize degrades to null on Object.prototype-shadowing strategy names'
 
 // ── §8 rule 9 — the envelope invariant, across ALL NINE strategies ──────────────
 // This is the test the rule always asked for and never had. The gate in
-// split-envelope.test.js keyed on the CLASS `lat-split-cover`, which only the plain path
+// split-envelope.test.js keyed on the CLASS `fey-split-cover`, which only the plain path
 // and cover-paginate/cover-cards emit; the per-layout strategies emit their own
 // (`split-panel-cover`, `list-tabular-cover`, `decision-cover`, `compare-code-cover`), so
 // `covers.length` was 0, `<= 1` passed trivially, and the ordering assertions SKIPPED for
@@ -957,26 +957,26 @@ test('carouselize degrades to null on Object.prototype-shadowing strategy names'
 // conservation gate (further below) drive the SAME set — a strategy added to one is
 // automatically covered by the other. The five read-across cases use the committed rendered
 // fixtures; the four dense/native cases hand-author the minimum shape their parser needs.
-const ssTag = '<section data-lattice-slide="1" id="s1" class="statute-stack form">';
+const ssTag = '<section data-feybon-slide="1" id="s1" class="statute-stack form">';
 const ssInner = '<h2>Statutes</h2><ul>' +
   ['A', 'B', 'C', 'D'].map((k) => `<li><strong>${k}</strong><ul><li>body ${k}</li></ul></li>`).join('') +
   '</ul>';
-const ctTag = '<section id="s1" class="content table form" data-lattice-slide="1">';
+const ctTag = '<section id="s1" class="content table form" data-feybon-slide="1">';
 const ctInner = '<h2>Build versus buy.</h2>' +
   '<table><thead><tr><th></th><th>Build</th><th>Buy</th></tr></thead><tbody>' +
   '<tr><td>Cost</td><td>high</td><td>low</td></tr>' +
   '<tr><td>Speed</td><td>slow</td><td>fast</td></tr>' +
   '<tr><td>Risk</td><td>ours</td><td>theirs</td></tr>' +
   '</tbody></table>';
-const rlTag = '<section data-lattice-slide="1" id="s1" class="redline split form">';
+const rlTag = '<section data-feybon-slide="1" id="s1" class="redline split form">';
 const rlInner = '<h2>Clause 4</h2><p><code>s.12</code></p>' +
   '<blockquote><p>old text</p></blockquote><blockquote><p>new text</p></blockquote><ul><li>why</li></ul>';
-const rmTag = '<section data-lattice-slide="1" id="s1" class="roadmap horizons form">';
+const rmTag = '<section data-feybon-slide="1" id="s1" class="roadmap horizons form">';
 const rmCard = (phase) => `<div class="horizon-card"><div class="horizon-head">` +
   `<span class="horizon-title">${phase}</span></div><ul class="horizon-rows"><li>row ${phase}</li></ul></div>`;
 const rmInner = '<div class="chart-header"><h2>Roadmap</h2></div><div class="chart-body">' +
   `<div class="horizons">${rmCard('H1')}${rmCard('H2')}${rmCard('H3')}</div></div>`;
-const kbTag = '<section data-lattice-slide="1" id="s1" class="kanban form">';
+const kbTag = '<section data-feybon-slide="1" id="s1" class="kanban form">';
 // DERIVED FROM THE ENGINE, like the journey fixtures below. The hand-written version of this
 // gave each lane an `<h3>` title, and `kanban.transform.js` has never emitted one — it builds
 // `<div class="kanban-column-header">`. A fixture that invents its layout's DOM cannot catch
@@ -1006,7 +1006,7 @@ const jnAuthored = '<h2>Path</h2><ul>' +
   '</ul>';
 const jnBoard = (orientation) =>
   journeyTransform(jnAuthored, { cls: 'journey', orientation });
-const jnTag = '<section data-lattice-slide="1" id="s1" class="journey form chart-frame">';
+const jnTag = '<section data-feybon-slide="1" id="s1" class="journey form chart-frame">';
 // The chart family wraps the board in `.cell-stage > .chart-body`; the splitter walks past both
 // into the prefix, so the wrap has to be here or the fixture is not the shape that ships.
 const jnSection = (orientation) =>
@@ -1025,7 +1025,7 @@ const jnLandscapeInner = jnSection('landscape');
 // shape the trailing-material scan reads as a coda. Shaped as the engine renders it: the
 // masthead band OUTSIDE `.cell-stage`, the cards inside it, each titled by a leading `<strong>`
 // with no class of its own (`> blockquote > p > strong`, styled positionally).
-const mtTag = '<section data-lattice-slide="1" id="s1" class="math theorem form">';
+const mtTag = '<section data-feybon-slide="1" id="s1" class="math theorem form">';
 const mtInner = '<div class="cell-masthead"><div class="masthead-lede">' +
   '<p><code>Continuity · IVT</code></p><h2>The intermediate value theorem</h2></div></div>' +
   '<div class="cell-stage">' +
@@ -1036,7 +1036,7 @@ const mtInner = '<div class="cell-masthead"><div class="masthead-lede">' +
 // `code-cards`'s case is the LINE-RUN seam, not the block seam: the block seam is a plain source
 // slice (the same shape `redline-blocks` already contributes), while the line cut is the one that
 // rewrites a `<pre>`'s contents and so the one both gates should be watching.
-const cdTag2 = '<section data-lattice-slide="1" id="s1" class="code form">';
+const cdTag2 = '<section data-feybon-slide="1" id="s1" class="code form">';
 const cdInner = '<div class="cell-masthead"><div class="masthead-lede"><h2>The endpoint.</h2></div></div>'
   + '<div class="cell-stage"><pre><code class="language-js">\n'
   + Array.from({ length: 25 }, (_, i) => `const a${i} = ${i};`).join('\n')
@@ -1044,7 +1044,7 @@ const cdInner = '<div class="cell-masthead"><div class="masthead-lede"><h2>The e
 
 // progress-rows: the markup `progress.transform.js` emits (copied from a real render at size: square), one
 // `.progress-row` a bar inside the `role="list"` container.
-const pgTag = '<section data-lattice-slide="1" id="s1" class="progress chart-frame form">';
+const pgTag = '<section data-feybon-slide="1" id="s1" class="progress chart-frame form">';
 const pgRow = (label, pct, s) => `<div class="progress-row" role="listitem" data-label="${label}" data-value="${pct}%"><div class="progress-label">${label}</div><div class="progress-track" style="--pct:${pct}"><div class="progress-fill" data-s="${s}"></div><span class="progress-pct">${pct}%</span></div><span class="chart-status" data-s="${s}">${s}</span></div>`;
 const pgInner = '<div class="chart-header"><p class="chart-eyebrow"><code>H1 2026</code></p><h2>Progress bars race toward their targets.</h2></div>'
   + '<div class="chart-body"><div class="progress-bars" role="list">'
@@ -1054,7 +1054,7 @@ const pgInner = '<div class="chart-header"><p class="chart-eyebrow"><code>H1 202
 
 // timeline-items: the markup `timeline-list.transform.js` emits, one `.timeline-item` a milestone inside
 // the `role="list"` spine.
-const tlTag = '<section data-lattice-slide="1" id="s1" class="timeline-list chart-frame canvas">';
+const tlTag = '<section data-feybon-slide="1" id="s1" class="timeline-list chart-frame canvas">';
 const tlItem = (d, t) => `<div class="timeline-item" role="listitem" data-label="${d}"><div class="timeline-dot"></div><div class="timeline-pill">${d}</div><div class="timeline-title">${t}</div><div class="timeline-body">What changed.</div></div>`;
 const tlInner = '<div class="chart-header"><h2>The timeline pins events to their dates.</h2></div>'
   + '<div class="chart-body"><div class="timeline-spine" role="list">'
@@ -1070,10 +1070,10 @@ const pcSection = { openTag: pcBase.openTag, inner: pcBase.inner.replaceAll('§'
 
 // title-lede: a title as the engine emits it, a flat section (eyebrow, title, two lede paragraphs). It acts
 // only on a MEASURED overflow (`atSeam`).
-const ttlTag = '<section data-lattice-slide="1" id="s1" class="title">';
+const ttlTag = '<section data-feybon-slide="1" id="s1" class="title">';
 const ttlInner = '<header>H</header><p><code>Eyebrow</code></p>\n<h1>The title.</h1>\n<p>First lede.</p>\n<p>Second lede.</p><footer>F</footer>';
 // lede-page: the same split for every other anchor (owner, 2026-11-16), here a closing: eyebrow, `h2` heading, message.
-const ldTag = '<section data-lattice-slide="2" id="s2" class="closing">';
+const ldTag = '<section data-feybon-slide="2" id="s2" class="closing">';
 const ldInner = '<header>H</header><p><code>Eyebrow</code></p>\n<h2>The heading.</h2>\n<p>The message.</p>\n<p>Its second paragraph.</p><footer>F</footer>';
 
 const STRATEGY_CASES = [
@@ -1134,7 +1134,7 @@ const roleOf = (sec) => (sec.match(/\sdata-split-role="([^"]*)"/) || [])[1] || n
 // correct dispatch from an incorrect one, and STRATEGY_CASES cannot: its one fixture per strategy
 // exercises whichever arm that fixture happens to hit.
 describe('core: carousel — math-structures dispatches on the STRUCTURE, not on the first list it finds', () => {
-  const mathTag = (variant) => `<section data-lattice-slide="1" id="s1" class="math ${variant} form">`;
+  const mathTag = (variant) => `<section data-feybon-slide="1" id="s1" class="math ${variant} form">`;
   const mathInner = (stage) => '<div class="cell-masthead"><div class="masthead-lede">'
     + '<h2>The heading</h2></div></div>'
     + `<div class="cell-stage">${stage}</div><div class="cell-footer"><footer>math</footer></div>`;
@@ -1358,7 +1358,7 @@ describe('core: carousel — math-structures dispatches on the STRUCTURE, not on
     // `atomic` on `origin/main`, so no math member could reach a chip at all (HARD RULE #18).
     // Verified on a real portrait render, not only here.
     // As the engine hands it on: the host marks what the math plugin drew (lib/plugins/host.js `markOutput`).
-    const K = (tex) => `<span data-lattice-inline="math">${katex.renderToString(tex, { output: 'htmlAndMathml', throwOnError: false })}</span>`;
+    const K = (tex) => `<span data-feybon-inline="math">${katex.renderToString(tex, { output: 'htmlAndMathml', throwOnError: false })}</span>`;
     const inner = mathInner(
       `<blockquote><h3>Definition.</h3><p>A map from A to B, at some length.</p></blockquote>`
       + `<blockquote><h3>${K('A \\to B')} Theorem.</h3><p>For every continuous f the image is closed.</p></blockquote>`
@@ -1383,7 +1383,7 @@ describe('core: carousel — math-structures dispatches on the STRUCTURE, not on
     // exists to override, which on these strategies is known to be wrong (a `kanban` card names
     // the first row inside it, not the card). A title that is only untypeable math is the case.
     // As the engine hands it on: the host marks what the math plugin drew (lib/plugins/host.js `markOutput`).
-    const K = (tex) => `<span data-lattice-inline="math">${katex.renderToString(tex, { output: 'htmlAndMathml', throwOnError: false })}</span>`;
+    const K = (tex) => `<span data-feybon-inline="math">${katex.renderToString(tex, { output: 'htmlAndMathml', throwOnError: false })}</span>`;
     const inner = mathInner(
       `<blockquote><h3>${K('F: A \\to B')}</h3><p>A card whose whole title is math.</p></blockquote>`
       + `<blockquote><h3>${K('\\sigma')}</h3><p>And another, at some length to match.</p></blockquote>`
@@ -1836,7 +1836,7 @@ describe('core: carousel — a member\'s sub-bullets keep their own lines', () =
       row('Volatility', 'Penalizes signals that swing', 'Also penalizes the early-warning ones'),
       row('Recency', 'Time-decay on a configurable half-life', 'Two-week default surprises everyone'),
     );
-    const parts = carouselize('<section data-lattice-slide="1" id="s1" class="list-tabular form">',
+    const parts = carouselize('<section data-feybon-slide="1" id="s1" class="list-tabular form">',
       src, { strategy: 'cover-rows', perPage: 1 }, 2, 'list-tabular');
     assert.ok(parts, 'expected a split');
     assert.doesNotMatch(parts.join(''), /swing Also/, 'the fused clause reached an emitted page');
@@ -1901,7 +1901,7 @@ describe('core: carousel — roadmap-horizons (roadmap portrait, phase cards acr
   // self-contained unit (phase head + that phase's workstream rows), so the seam is real
   // there in a way it is NOT in the table form — which is why this splitter refuses the
   // table outright. Budget: 2–4 pages, 4 max (#1209).
-  const rmTag = '<section id="r1" class="roadmap horizons" data-lattice-slide="3">';
+  const rmTag = '<section id="r1" class="roadmap horizons" data-feybon-slide="3">';
   const card = (phase, ...rows) =>
     `<div class="horizon-card"><div class="horizon-head"><span class="horizon-eyebrow">P</span>` +
     `<span class="horizon-title">${phase}</span></div><ul class="horizon-rows">` +
@@ -1967,8 +1967,8 @@ describe('core: carousel — roadmap-horizons (roadmap portrait, phase cards acr
     assert.ok(parts.every((p) => /The rollout plan\./.test(p)));
     assert.equal(all.filter((p) => /\sid="r1"/.test(p)).length, 1);
     assert.match(all[0], /\sid="r1"/);
-    assert.doesNotMatch(parts[0], /lat-cont/);
-    assert.ok(parts.slice(1).every((p) => /lat-cont/.test(p) && /lat-split-native/.test(p)));
+    assert.doesNotMatch(parts[0], /fey-cont/);
+    assert.ok(parts.slice(1).every((p) => /fey-cont/.test(p) && /fey-split-native/.test(p)));
   });
 
   test('the TABLE form is refused — §0c keeps it atomic', () => {
@@ -2187,10 +2187,10 @@ describe('core: carousel — compare-options reads the verdict from its slot', (
   });
   test('the slide\'s page number is chrome, not a closing-page beat', () => {
     // Where the engine emits it: after the panels, beside the berth elements.
-    const paged = scSection.inner.replace('<div class="overflow-tab"', '<span class="lat-pagination">7</span><div class="overflow-tab"');
+    const paged = scSection.inner.replace('<div class="overflow-tab"', '<span class="fey-pagination">7</span><div class="overflow-tab"');
     assert.notEqual(paged, scSection.inner);
     const pages = carouselize(scSection.openTag, paged, { strategy: 'compare-options', axis: 'item', perPage: 1 }, 16 / 9, 'split-compare');
-    assert.doesNotMatch(pages[pages.length - 1].split('cell-footer')[0], /lat-pagination/);
+    assert.doesNotMatch(pages[pages.length - 1].split('cell-footer')[0], /fey-pagination/);
   });
 
   test('verdict markup inside an option does not hide the unclaimed blocks', () => {

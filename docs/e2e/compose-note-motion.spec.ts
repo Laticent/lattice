@@ -329,7 +329,7 @@ test.describe('a note half written when the deck changes', () => {
 		await deckSwitcher(page).click();
 		await page.getByRole('menuitem', { name: 'New deck' }).click();
 		await expect(page.getByRole('button', { name: /Untitled deck/ })).toBeVisible();
-		const decks = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-src-')).map((k) => localStorage.getItem(k) ?? ''));
+		const decks = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).map((k) => localStorage.getItem(k) ?? ''));
 		expect(decks.some((d) => d.includes('@say{half typed, never blurred.}'))).toBe(true);
 		// The new deck shows none of it.
 		await expect(page.locator('.cs-host .cs-comment', { hasText: /half typed/ })).toHaveCount(0);

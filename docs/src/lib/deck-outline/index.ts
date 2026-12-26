@@ -1,4 +1,4 @@
-// The Lattice slide deck as a Fuoco outline. See ./deck-outline.ts.
+// The Feybon slide deck as a Fuoco outline. See ./deck-outline.ts.
 
 export { deckFrame, deckTitleEnd } from './deck-frame';
 export type { DeckIndex } from './deck-outline';

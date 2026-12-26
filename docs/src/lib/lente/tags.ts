@@ -100,7 +100,7 @@ export function allDirectiveBodies(src: string, key: 'lens' | 'class'): string[]
 }
 
 /** Where a slide's lens tag lives, read and written. This package is zero-dependency and does not carry a host's
- *  slide-settings grammar, so a host injects its own carrier (as `suggestMembership` takes a `classOf`): Lattice stores
+ *  slide-settings grammar, so a host injects its own carrier (as `suggestMembership` takes a `classOf`): Feybon stores
  *  the tag as a field of the slide's `<!-- @meta{lens=…} -->` record (docs/src/lib/lente-host.ts). The default, for a
  *  host without one, is the `<!-- _lens: … -->` comment. */
 export interface LensTagCarrier {

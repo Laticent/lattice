@@ -1,6 +1,6 @@
 /**
  * The Export-to-Marp bundle and the code plugin — real marp-cli: a shell command list is colored the
- * way Lattice colors it, and a block's `@code{…}` record line does not print as text.
+ * way Feybon colors it, and a block's `@code{…}` record line does not print as text.
  *
  * marp-core highlights with its OWN highlight.js, whose stock bash knows POSIX built-ins and nothing
  * a command list is made of: `npm`, `docker`, `kubectl` and every flag came out as plain text (0
@@ -10,7 +10,7 @@
  * and reads the tokens back, with the config and without it, so the test proves both that the
  * config is what colors the block and that stock Marp still does not. It also opens the page in
  * Chromium and reads the panel's color, because a plain-slide fence in Marp is a bare `<pre>` that
- * the code plugin's CSS has to find without the class Lattice's own renderer adds.
+ * the code plugin's CSS has to find without the class Feybon's own renderer adds.
  *
  * Local runs skip when the pinned marp-cli is not installed (test/helpers/marp-cli.js); CI fails instead (marp-kit-render.test.js
  * explains why a self-skipping gate is not a gate).
@@ -36,7 +36,7 @@ palette: indaco
 # Ship it
 
 \`\`\`bash
-npm install @laticent/lattice
+npm install @laticent/feybon
 docker compose up -d --build
 kubectl apply -f k8s/ --namespace prod
 \`\`\`
@@ -99,7 +99,7 @@ describe('Export to Marp and the code plugin — real marp-cli', () => {
     withConfig = bashBlock(path.join(bundle, 'with-config.html'));
     stock = bashBlock(path.join(bundle, 'stock.html'));
     // The panel, read from the real page: a plain-slide fence is a bare <pre> in marp-cli, and the
-    // code plugin's CSS has to find it without the class Lattice's own renderer adds.
+    // code plugin's CSS has to find it without the class Feybon's own renderer adds.
     browser = await require('puppeteer').launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     const page = await browser.newPage();
     await page.goto(require('node:url').pathToFileURL(path.join(bundle, 'with-config.html')).href, { waitUntil: 'networkidle0' });

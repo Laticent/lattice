@@ -13,7 +13,7 @@ import { expect, test } from './studio-fixture';
 // So this spec drives the surface itself. Four things it can see that jsdom cannot:
 //
 //  1. THE ESCAPE IS STABLE ACROSS REPEATED PASSES. `\{Alpha}` strips its backslash on
-//     pass 1; without the `data-lat-escaped` stamp, pass 2 sees a bare `{Alpha}` and
+//     pass 1; without the `data-fey-escaped` stamp, pass 2 sees a bare `{Alpha}` and
 //     promotes it — the deck says one thing on load and another a second later. The
 //     runtime re-runs on its own MutationObserver, so the way to exercise this is to
 //     make the frame mutate, which is what the loop below does.
@@ -30,7 +30,7 @@ import { expect, test } from './studio-fixture';
 //  4. THE BOXES PAINT. A pill that resolves to a zero-height inline box is invisible to
 //     every assertion about attributes.
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 
 // Deliberately NO `_class`: the grammar's claim is that it is universal, so the deck
 // that tests it should not be sitting inside the one layout it was built for.
@@ -64,19 +64,19 @@ async function drivesTheGrammar(page: Page, phone: boolean): Promise<void> {
 	if (phone) await page.getByRole('tab', { name: 'Explore' }).tap();
 
 	const preview = page.frameLocator('#preview');
-	await expect(preview.locator('.lattice')).toBeVisible({ timeout: 40_000 });
+	await expect(preview.locator('.feybon')).toBeVisible({ timeout: 40_000 });
 
 	// ANTI-VACUITY: the grammar must have RUN. Four `{…}` spans (three declared plus the
 	// hostile one) and four `[…]` marks; without this, every "stayed literal" assertion
 	// below is trivially true because nothing was transformed at all.
-	await expect(preview.locator('.lat-pill')).toHaveCount(4, { timeout: 30_000 });
-	await expect(preview.locator('.lat-state')).toHaveCount(4);
+	await expect(preview.locator('.fey-pill')).toHaveCount(4, { timeout: 30_000 });
+	await expect(preview.locator('.fey-state')).toHaveCount(4);
 
 	// The axes resolve, not just the shape.
-	await expect(preview.locator('.lat-pill[data-shape="tag"][data-c="c2"]')).toHaveText('Beta');
-	await expect(preview.locator('.lat-pill[data-shape="circle"][data-size="lg"]')).toHaveText('Gamma');
+	await expect(preview.locator('.fey-pill[data-shape="tag"][data-c="c2"]')).toHaveText('Beta');
+	await expect(preview.locator('.fey-pill[data-shape="circle"][data-size="lg"]')).toHaveText('Gamma');
 	// A mark carries its name on `aria-label`, never as text.
-	await expect(preview.locator('.lat-state[aria-label="yes"]')).toHaveCount(1);
+	await expect(preview.locator('.fey-state[aria-label="yes"]')).toHaveCount(1);
 
 	// The literals stayed `<code>`. `[data-mark]` and `{ ok, scene }` are the two shapes
 	// closest to the grammar's own — a bracket form it must refuse, and a brace form with
@@ -87,7 +87,7 @@ async function drivesTheGrammar(page: Page, phone: boolean): Promise<void> {
 	);
 
 	// The hostile label is TEXT, and nothing ran — in the frame or the top docs origin.
-	const hostile = preview.locator('.lat-pill').filter({ hasText: 'img src=x' });
+	const hostile = preview.locator('.fey-pill').filter({ hasText: 'img src=x' });
 	await expect(hostile).toHaveCount(1);
 	expect(await hostile.evaluate((el) => el.innerHTML)).not.toMatch(/<img/i);
 	expect(await hostile.evaluate((el) => el.textContent)).toContain('<img src=x');
@@ -98,7 +98,7 @@ async function drivesTheGrammar(page: Page, phone: boolean): Promise<void> {
 
 	// EVERY box paints. A shape whose geometry collapses is invisible to the attribute
 	// assertions above and would ship as a pill nobody can see.
-	const boxes = await preview.locator('.lat-pill, .lat-state').evaluateAll((els) =>
+	const boxes = await preview.locator('.fey-pill, .fey-state').evaluateAll((els) =>
 		els.map((el) => {
 			const r = el.getBoundingClientRect();
 			return { w: r.width, h: r.height };
@@ -110,15 +110,15 @@ async function drivesTheGrammar(page: Page, phone: boolean): Promise<void> {
 	// ── The idempotency arm ────────────────────────────────────────────────────────
 	// PRECONDITION, asserted rather than assumed: `lib/runtime` is actually LIVE in
 	// this frame. The Playground renders through the engine bundle and then injects
-	// `lattice-runtime.js` into the srcdoc (deck-preview.js:403) — so the runtime here
+	// `feybon-runtime.js` into the srcdoc (deck-preview.js:403) — so the runtime here
 	// runs as a MIRROR over already-transformed output, which is the composition this
 	// arm is about. It is served from a content-hashed path, and a stale or missing
 	// staged copy 404s silently; without this check the loop below would then be
-	// re-running nothing and passing forever. `latticeSweep` is the runtime's own
+	// re-running nothing and passing forever. `feybonSweep` is the runtime's own
 	// global (lib/runtime/index.js).
 	expect(
-		await preview.locator('.lattice').first().evaluate(
-			(el) => typeof (el.ownerDocument.defaultView as unknown as { latticeSweep?: unknown }).latticeSweep,
+		await preview.locator('.feybon').first().evaluate(
+			(el) => typeof (el.ownerDocument.defaultView as unknown as { feybonSweep?: unknown }).feybonSweep,
 		),
 		'lib/runtime is not live in the preview frame — the idempotency arm would test nothing',
 	).toBe('object');
@@ -131,7 +131,7 @@ async function drivesTheGrammar(page: Page, phone: boolean): Promise<void> {
 	// which is an absence with no signal behind it (#1526/#1575). Each round costs two
 	// passes — one for the append, one for the removal.
 	for (let i = 0; i < 3; i += 1) {
-		await preview.locator('.lattice section').first().evaluate((section) => {
+		await preview.locator('.feybon section').first().evaluate((section) => {
 			const probe = section.ownerDocument.createElement('code');
 			probe.textContent = '{Probe}';
 			probe.id = 'pass-witness';
@@ -139,16 +139,16 @@ async function drivesTheGrammar(page: Page, phone: boolean): Promise<void> {
 		});
 		// The witness: the runtime ran, and it ran the grammar.
 		await expect(preview.locator('#pass-witness')).toHaveCount(0);
-		await expect(preview.locator('.lat-pill').filter({ hasText: 'Probe' })).toHaveCount(1);
-		await preview.locator('.lat-pill').filter({ hasText: 'Probe' }).evaluate((el) => el.remove());
-		await expect(preview.locator('.lat-pill').filter({ hasText: 'Probe' })).toHaveCount(0);
+		await expect(preview.locator('.fey-pill').filter({ hasText: 'Probe' })).toHaveCount(1);
+		await preview.locator('.fey-pill').filter({ hasText: 'Probe' }).evaluate((el) => el.remove());
+		await expect(preview.locator('.fey-pill').filter({ hasText: 'Probe' })).toHaveCount(0);
 	}
 
 	// Same counts, and the escaped spans are still the literal text they were told to
-	// be. Without the `data-lat-escaped` stamp the `{Alpha}` here is a pill by now and
+	// be. Without the `data-fey-escaped` stamp the `{Alpha}` here is a pill by now and
 	// this reads 5.
-	await expect(preview.locator('.lat-pill')).toHaveCount(4);
-	await expect(preview.locator('.lat-state')).toHaveCount(4);
+	await expect(preview.locator('.fey-pill')).toHaveCount(4);
+	await expect(preview.locator('.fey-state')).toHaveCount(4);
 	expect(await codeText()).toEqual(
 		expect.arrayContaining(['getUserId()', '[data-mark]', '{ ok, scene }', '{Alpha}', '[x]']),
 	);

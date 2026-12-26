@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Mermaid labels fit their boxes"
+header: "Feybon · Mermaid labels fit their boxes"
 ---
 
 <!-- @meta{layout=title} -->

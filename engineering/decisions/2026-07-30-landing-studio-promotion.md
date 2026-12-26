@@ -12,7 +12,7 @@ summary: The landing page promotes the Studio by selling TWO doors into one engi
 
 ## The problem
 
-`lattice.style` sold Lattice as a Markdown→PDF engine and its only "do something
+`lattice.style` sold Feybon as a Markdown→PDF engine and its only "do something
 now" CTA was the Playground. The Studio — the mature, customer-facing in-browser
 workspace — appeared nowhere on the page except the footer link list. Meanwhile
 the nav change (#1274) put the Studio first on every surface, so the page and
@@ -153,7 +153,7 @@ half was not, and "verified" was written anyway.
 
 1. **H2** → `The same deck, without installing anything.` The earlier
    `The Studio puts the engine in a window.` was the only H2 on the page whose
-   subject *and* object were Lattice internals; every other one addresses the
+   subject *and* object were Feybon internals; every other one addresses the
    reader or their deck. The engine-subordination moved to the lead.
 2. **"Why the nav says Preview" is gone.** It repeated the Marp-disclaimer move
    the `2026-07-02` review already killed — answering a question no newcomer

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · deck-wide class tokens"
+header: "Feybon · deck-wide class tokens"
 footer: "Feature deck"
 finish: atrium
 class: no-note

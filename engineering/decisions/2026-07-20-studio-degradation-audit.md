@@ -54,9 +54,9 @@ PLAN ITSELF before any execution (HARD RULE #25). The trio materially reshaped i
    built a permanent harness before capturing one real on-device datapoint.
 
 Independent checker confirmed every code-verified defect is real and validated the corrected metrics; store
-enumeration is complete (localStorage `lattice-studio-*`/`lattice-docs-*`/`lattice-db-*`/`lattice-file`/
-`lattice-asset*`, IDB `lattice-workbench`, SW Cache Storage — all cleared by `studio/governance.ts`;
-`lattice-drawing-board` IDB is the frozen surface, out of scope). Remaining checker corrections for the
+enumeration is complete (localStorage `feybon-studio-*`/`feybon-docs-*`/`feybon-db-*`/`feybon-file`/
+`feybon-asset*`, IDB `feybon-workbench`, SW Cache Storage — all cleared by `studio/governance.ts`;
+`feybon-drawing-board` IDB is the frozen surface, out of scope). Remaining checker corrections for the
 not-yet-built arms: drop the headless discard repro (device-only, #23); mark the bfcache arm UNVERIFIED (an
 active CDP client blocks bfcache eligibility → `goBack()` = cold reload); separate alloc-tracking from timing
 runs; use IDB `count()`/`usageDetails` not the quantized `storage.estimate()` top-line.
@@ -82,8 +82,8 @@ attribution via `HeapProfiler` snapshot diff aggregated by V8 constructor + deta
 | **full-write render (theme/mode/size)** | **~400 KB (peak ~1.2 MB)** | **RISING — dominant** |
 | mixed realistic session | ~417 KB + listeners | RISING (compounds) |
 
-**Attribution (heap-diff, fullwrite ×15):** retained growth = the `lattice-engine scaffold` string (+2.44 MB),
-the `lattice.min.css` palette string (+1 MB), and **thousands of V8 realm structures** (`FunctionTemplateInfo`
+**Attribution (heap-diff, fullwrite ×15):** retained growth = the `feybon-engine scaffold` string (+2.44 MB),
+the `feybon.min.css` palette string (+1 MB), and **thousands of V8 realm structures** (`FunctionTemplateInfo`
 +1673, `AccessorInfo` +7800, `AccessorPair` +13584, `PropertyCell` +35010, `DescriptorArray` +6594,
 `PrototypeInfo`) — with **0 detached DOM nodes and a flat live-document count (4)**. That fingerprint is
 **retained DETACHED IFRAME REALMS**: each full srcdoc rewrite discards the old document's DOM but keeps its
@@ -97,7 +97,7 @@ peak-memory climb is the discard trigger the inversion predicted → cold reload
 ## Also confirmed by recon (code-verified, quantify + fix)
 - **A1** `loadDeckList()` (full markdown tokenize of every deck) runs **4×** on the synchronous boot path
   (`StudioShell.tsx:264,271,273,280`) — redundant boot cost that grows with deck count.
-- **A2** IndexedDB `lattice-workbench` asset shelf: **no cap/eviction ever**; `listAssets`=`getAll()` whole
+- **A2** IndexedDB `feybon-workbench` asset shelf: **no cap/eviction ever**; `listAssets`=`getAll()` whole
   store into memory; content-hash-named ⇒ every Fabricate generation is a new record; PDFs base64.
 - **C1** ~560 KB palette CSS fetched/decoded/regex-rewritten **per host** (no shared docs-side cache).
 - **C3** Mermaid/KaTeX referenced under **two URLs** (vendored vs jsdelivr) ⇒ double download + dup cache.
@@ -153,7 +153,7 @@ idle-control-calibrated Sen's-slope + Mann-Kendall verdict. **The realm leak is 
 
 ## THE UNIFIED ROOT CAUSE — retained detached preview/thumbnail iframe realms
 Heap-diff attribution is consistent across every riser and definitive on the gallery (k=5, +159 MB):
-the growers are **`lattice-engine scaffold` strings (+85 MB) and `lattice.min.css` palette strings
+the growers are **`feybon-engine scaffold` strings (+85 MB) and `feybon.min.css` palette strings
 (+71 MB), Δcount +70 each = ~14 per gallery open** — one retained copy per thumbnail iframe, none
 released on close. Same signature (scaffold+palette strings + V8 realm structures, 0/low detached DOM)
 on fullwrite/palette/present/compose/landing. **Mechanism:** every preview/thumbnail iframe, after
@@ -188,7 +188,7 @@ The harness now walks the heap snapshot's reverse-edge graph from a leaked node 
 
 ```
 (GC root, synthetic) → Window (top-level page)
-   --__latticeRegisterKatex--> closure → engine singleton ("Za")
+   --__feybonRegisterKatex--> closure → engine singleton ("Za")
    --themes--> ThemeStore ("eo")  --byName--> Map  → [leaked theme CSS string]
 ```
 
@@ -197,7 +197,7 @@ and does `byName.set(name, cssText)` with **NO eviction / no size bound**. The d
 registers palettes under **per-render-varying names** (candidate: the derived/`extra` palette — C5's
 "ALWAYS re-register", content-hash-named in Fabricate — and/or per-host base registration), so
 `byName` grows ~0.67 entries/render × ~560 KB = ≈ the measured ~400 KB/cycle. The engine singleton
-(a legit module global, pinned via `window.__latticeRegisterKatex`) keeps it alive forever. This is
+(a legit module global, pinned via `window.__feybonRegisterKatex`) keeps it alive forever. This is
 the DOMINANT heap leak, and the gallery's 32 MB/open is the same mechanism × ~14 thumbnail registrations
 (plus their un-disposed iframe realms).
 
@@ -224,7 +224,7 @@ on `studio-torture.mjs` and verified per blast radius (shared-kernel #1 gets the
 ## FIXES — execution log (one PR, trio after each)
 
 ### Fix A (C1): module-level shared palette cache — SHIPPED-pending-trio
-`docs/src/lib/theme-fetch.ts`: hoisted the per-host `fetched`/`registering`/`latticeReady` caches to a
+`docs/src/lib/theme-fetch.ts`: hoisted the per-host `fetched`/`registering`/`feybonReady` caches to a
 module-level `sharedState` Map keyed by `themeBase`, so every preview host of the same palette root shares
 ONE fetch + ONE decoded/rewritten ~560 KB CSS string (was: each host allocated + retained its own).
 Added rejection self-heal (drop the shared entry on a failed fetch so a host can retry — sharing must

@@ -1,7 +1,7 @@
 /**
  * lists.ts — depth-aware HTML list walkers: "give me the top-level <li> contents of this list" and "find the first
  * <ul>/<ol> in this HTML". Tag-depth scanners, not regexes: /<ul>([\s\S]*?)<\/ul>/ stops at the first NESTED </ul>
- * and silently truncates any list whose items carry sublists, the shape most Lattice layouts author. Moved from
+ * and silently truncates any list whose items carry sublists, the shape most Feybon layouts author. Moved from
  * lib/core/html-lists.js, unchanged in behavior. Pure string-in/string-out.
  */
 

@@ -204,7 +204,7 @@ describe('loadDoc: an update on a rebuilt base (finding 2b-ii)', () => {
 		const sv = Y.encodeStateVector(original);
 		original.getText(DECK_TEXT).insert(0, 'zero\n');
 		const update = Y.encodeStateAsUpdate(original, sv);
-		// `.lattice/` rebuilt from deck.md: the same text with new history.
+		// `.feybon/` rebuilt from deck.md: the same text with new history.
 		const rebuilt = encodeDoc(withText(99, 'one\ntwo\nthree'));
 		// The silent failure, shown: applying it raises nothing and changes nothing.
 		const raw = deckDoc(5);

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Editable export edge cases"
+header: "Feybon · Editable export edge cases"
 ---
 
 <!-- @meta{layout=title} -->

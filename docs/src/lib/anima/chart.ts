@@ -1,4 +1,4 @@
-// Chart → Anima bridge: turn a Lattice chart's rendered SVG into a choreographed Anima scene,
+// Chart → Anima bridge: turn a Feybon chart's rendered SVG into a choreographed Anima scene,
 // WITHOUT touching the chart renderers. This is the §4.3 "auto-id / role-mapping" ingest pass of
 // the SVG-first plan (2026-07-19-anima-svg-first-cut-zdog.md), and the model-FREE proof-gate
 // on-ramp of §0.75: our own vector in → a meaningful animation out, no LLM in the loop.

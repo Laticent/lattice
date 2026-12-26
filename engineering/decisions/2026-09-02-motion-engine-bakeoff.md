@@ -160,7 +160,7 @@ angle swap, a scroll-driven build, a tilt, an x-ray slider. The narrative step m
 (`2026-06-16-narrative-step-model.md`) binds it to slide advance. Only the draw channel and the
 camera run free.
 
-Lattice already owns the right shape for that: `compile(scene).at(t)` is pure and accepts `t`
+Feybon already owns the right shape for that: `compile(scene).at(t)` is pure and accepts `t`
 from anywhere, and `lib/core/present-transport.mjs` already ships the keyboard, swipe, wheel-gate
 and pinch-zoom verbs to feed it. **So the timeline, clock and easing engine — the bulk of GSAP,
 anime.js and Motion, and the reason they are large — is the part we would bypass.** What we would
@@ -248,7 +248,7 @@ obstacle, and it is a human decision rather than a technical one.
   `"license": "Standard 'no charge' license: https://gsap.com/standard-license."` — a URL, not an
   SPDX identifier. ScanCode LicenseDB categorizes it **Proprietary Free**.
 - The grant is Webflow → the user, to "use, reproduce, display, and implement... solely for
-  **Permitted Uses**." There is no sublicense right. Lattice is **AGPL-3.0-only**, publishes
+  **Permitted Uses**." There is no sublicense right. Feybon is **AGPL-3.0-only**, publishes
   `lib/` and `dist/` to npm, inlines the engine into a committed generated bundle, and bakes it
   into every HTML export a recipient downloads. AGPL §7 does not permit passing along the added
   restriction.
@@ -427,7 +427,7 @@ Every hover, click, drag and toggle below is therefore a new surface, not a wiri
 **Three conclusions.**
 
 1. **The list is two products.** Six ideas are *deck motion* — a slide that assembles, a drawing
-   that draws, a camera that moves (#5, #6, #12, #13, #15, #3/#14). They fit Lattice's grain and
+   that draws, a camera that moves (#5, #6, #12, #13, #15, #3/#14). They fit Feybon's grain and
    survive as a poster. Ten are *an interactive object viewer* (#1, #2, #4, #7, #8, #9, #10, #17,
    #19, #20) — a different artifact that happens to sit on a slide. Decide which ships first;
    they have different homes.
@@ -441,9 +441,9 @@ Every hover, click, drag and toggle below is therefore a new surface, not a wiri
 
 ---
 
-## 12. Prototype — the whole motion set, on the Lattice logo
+## 12. Prototype — the whole motion set, on the Feybon logo
 
-Built at `.scratch/logo-proto/`, driving `design/logo/lattice-lockup.svg` — a real supplied asset
+Built at `.scratch/logo-proto/`, driving `design/logo/feybon-lockup.svg` — a real supplied asset
 with no ids, which is exactly the Bring on-ramp's starting condition.
 
 **The id-mapping pass runs headless and is the piece that makes Bring work.** `prepare.mjs` takes

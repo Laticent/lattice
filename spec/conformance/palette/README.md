@@ -1,7 +1,7 @@
 # Palette contract shared test cases
 
 These cases say what a conformant reader concludes about a palette file or a palette manifest. They are
-written against [`spec/PALETTE-1.0.md`](../../PALETTE-1.0.md), not against Lattice's code.
+written against [`spec/PALETTE-1.0.md`](../../PALETTE-1.0.md), not against Feybon's code.
 
 **License:** CC-BY-4.0, like the spec. **Owner:** @saden1.
 
@@ -14,14 +14,14 @@ written against [`spec/PALETTE-1.0.md`](../../PALETTE-1.0.md), not against Latti
   "title": "One sentence: what the case shows",
   "spec": "PALETTE-1.0",
   "section": "4.1",
-  "knownThemes": ["lattice"],
+  "knownThemes": ["feybon"],
   "expect": { "ok": false, "blocked": false, "errors": ["token-missing"], "missing": ["accent"] }
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `knownThemes` | The palette names the reader holds, for §6's import rule. Absent means `["lattice"]` alone. |
+| `knownThemes` | The palette names the reader holds, for §6's import rule. Absent means `["feybon"]` alone. |
 | `parents` | For a composing case, each imported palette the reader can read, mapped to the case file that holds it (`{"specimen": "complete"}`). An imported palette it does not map is out of reach, so a pair it half-declares is unmeasured (§4.3). |
 | `expect.ok` | No error-level finding. |
 | `expect.blocked` | A finding on the safety rung (§6), so the reader shows no part of the palette. |

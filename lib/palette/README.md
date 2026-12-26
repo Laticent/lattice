@@ -3,7 +3,7 @@
 The pure, model-free engine behind the Studio's **Palette** faculty (Foundry,
 of `engineering/decisions/2026-06-10-design-studio-themes-layouts.md`). It turns
 a small author-facing **essential set** into a complete, **contrast-clean**
-Lattice palette, and proves it against the same WCAG predicate the shipped
+Feybon palette, and proves it against the same WCAG predicate the shipped
 palette gate asserts.
 
 No `fs`, no dependencies, CommonJS — it bundles for the browser exactly like
@@ -18,7 +18,7 @@ wired, only ever proposes an *essential set*; this core disposes).
 | `color.js` | Color math. WCAG sRGB luminance + `contrastRatio` (the **exact** functions `test/unit/palette/contrast.test.js` asserts with — extracted here, shared not duplicated) **plus** OKLCH ↔ sRGB for perceptual lightness/hue control and contrast-aware repair (`ensureContrast`, `pickInk`, `mix`). |
 | `contrast.js` | The contrast **meter / auditor**. Runs the gate's pair checks over an in-memory token map (`auditVars`, `auditBoth`), resolving `light-dark()`/`var()` per mode. `meter(fg, bg)` is the live reading the UI paints. A row it cannot measure is `skipped` and **counts against `ok`** — see below. |
 | `derive.js` | The **derivation**. `deriveTheme(essentials)` → full token map, repaired to clear AA in both canvas modes for every gate-checked pair. Exports the essential-set + required-token contracts. |
-| `serialize.js` | `serializeTheme(map, {name})` → droppable `palettes/<name>/<name>.css` text (the `@theme` directive, `@import 'lattice'`, grouped `:root` blocks, then an **extras block** for names outside the contract). |
+| `serialize.js` | `serializeTheme(map, {name})` → droppable `palettes/<name>/<name>.css` text (the `@theme` directive, `@import 'feybon'`, grouped `:root` blocks, then an **extras block** for names outside the contract). |
 | `parse.js` | The **inverse**. `parseTheme(css)` → an ordered, selector-aware declaration record; `serializeThemeRecord` writes it back. `themeRecordView` is the four-bucket read (tokens · non-token root declarations · at-rules · the non-root tail); `themeTokenMap` flattens it to the map the auditor consumes, by SPECIFICITY not source order. Hand-rolled rather than css-tree — see below. |
 | `gate.js` | The **validator** for hand-edited palette CSS. `gateThemeCss(css, { knownThemes })` → `{ ok, blocked, composes, findings }`. Composed from `lib/layout/gate.js`'s `find*` primitives, never from `gateCss` — see below. |
 | `starters.js` | A small seed library of essential sets ("on the floor") so the loop runs with no model. |
@@ -71,7 +71,7 @@ is optional polish, because a miss genuinely falls through.
 That distinction was learned the expensive way, and this file taught the wrong
 version of it until #1457. It used to call `--spectrum` and `--c-container`
 "purely decorative extras… a generated palette renders today because these fall
-through to `lattice.css`/`base.tokens.css` defaults." **Neither has a default
+through to `feybon.css`/`base.tokens.css` defaults." **Neither has a default
 anywhere.** `--c-container` was read through the Mermaid map, whose export-path
 reader substituted a black sentinel that shipped (until #3666 S5, 2026-12-05: a miss is now a
 `voice/missing-token` warning and Mermaid's own default) — solid black subgraph boxes on
@@ -281,7 +281,7 @@ the first cut of this gate and each has the same shape:
 
 The registry is an **argument, not a search** (the discipline
 `ThemeStore.add(name, css)` adopted), and it **fails closed**: `knownThemes`
-defaults to `['lattice']`, so a caller that forgets to pass one gets the
+defaults to `['feybon']`, so a caller that forgets to pass one gets the
 strictest behavior rather than the loosest. It means **what the live `ThemeStore`
 holds**, not the shipped catalog — a palette that has not been fetched is not
 registered, and an import of it is hoisted rather than resolved. An iterable or a
@@ -292,7 +292,7 @@ Two more shapes worth knowing:
 
 - **Conformance runs only on a self-contained palette.** A palette importing a
   palette inherits its tokens; `palettes/ardesia-dark/ardesia-dark.css` declares 0 of the 107
-  and is completely correct. Importing `lattice` is *not* composition — the base
+  and is completely correct. Importing `feybon` is *not* composition — the base
   supplies no palette tokens, by the same rule that decides contract membership.
 - **`ok` and `blocked` are separate.** Only the safety rung blocks (the
   `extraCss={cssBlocked ? '' : css}` pattern the layout Studio already uses).

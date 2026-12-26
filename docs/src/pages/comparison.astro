@@ -1,12 +1,12 @@
 ---
-// Lattice comparison page — a standalone Astro route (NOT a Starlight page), so
+// Feybon comparison page — a standalone Astro route (NOT a Starlight page), so
 // it renders full-bleed with the engine's own tokens, a sibling to index.astro.
 //
 // This page LEADS WITH THE ARGUMENT, then compares. Front half is the manifesto
 // (problem → what we believe → on speed → what we commit to), drawn from the
 // same convictions as principles.md and story.md. Back half is the HONEST, FAIR,
 // OPINIONATED comparison: it credits each rival's real strengths, makes the
-// deterministic/craft case with sourced evidence, and concedes Lattice's own
+// deterministic/craft case with sourced evidence, and concedes Feybon's own
 // weaknesses. The cited source-of-truth for the field survey is
 // engineering/decisions/2026-06-14-competitive-analysis.md; the July-2026 receipt
 // refresh (KPMG, Deloitte, Gamma sizing, Copilot adoption, ISO/IEC 42001, the
@@ -35,14 +35,14 @@ const url = (p) => joinBase(base, p);
 // Absent when the build has no `site`, in which case the og:url tag and the record's url
 // are simply omitted rather than guessed.
 const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
-const pageTitle = 'The case for a deterministic deck — Lattice vs. the alternatives';
+const pageTitle = 'The case for a deterministic deck — Feybon vs. the alternatives';
 const pageDescription =
-	'Why a serious deck shouldn’t be a gamble, and making one shouldn’t need a designer — the problem, what Lattice believes, what it commits to, and an honest, sourced comparison against AI generators, Office+AI, code engines, and design tools, including where Lattice is the wrong call.';
+	'Why a serious deck shouldn’t be a gamble, and making one shouldn’t need a designer — the problem, what Feybon believes, what it commits to, and an honest, sourced comparison against AI generators, Office+AI, code engines, and design tools, including where Feybon is the wrong call.';
 
 // Palette list = the distinct names baked into the generated token CSS — one
 // source of truth, same as the landing topbar selector.
 const docsRoot = process.cwd();
-const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
+const tokensCss = readFileSync(join(docsRoot, 'src/styles/feybon-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
 // Counted from the manifests at build time, like the layouts index, so the page never states a stale number.
 const require = createRequire(import.meta.url);
@@ -69,7 +69,7 @@ const COMMITMENTS = [
 	},
 	{
 		head: 'Your work is yours to keep',
-		body: 'Lattice is open source under AGPL-3.0. The license never covered your words, images or data. The Lattice Output Exception lets you share an HTML deck that Lattice exports, engine code included, on terms of your choice. It also covers a deck that Marp CLI or Marp for VS Code renders from our Marp kit or Export-to-Marp bundle. It does not reach a modified engine, or engine code pulled out of a deck. The engine renders on your own machine with no connection, phones home to nobody, and can’t be shut down on you. (A live session finds its peers through public relays, but no Lattice server ever sees your deck.) Leave whenever you like: export the Markdown and a plain PDF, or the whole project, at any time.',
+		body: 'Feybon is open source under AGPL-3.0. The license never covered your words, images or data. The Feybon Output Exception lets you share an HTML deck that Feybon exports, engine code included, on terms of your choice. It also covers a deck that Marp CLI or Marp for VS Code renders from our Marp kit or Export-to-Marp bundle. It does not reach a modified engine, or engine code pulled out of a deck. The engine renders on your own machine with no connection, phones home to nobody, and can’t be shut down on you. (A live session finds its peers through public relays, but no Feybon server ever sees your deck.) Leave whenever you like: export the Markdown and a plain PDF, or the whole project, at any time.',
 	},
 ];
 
@@ -105,9 +105,9 @@ const FAMILIES = [
 ];
 
 // ── The comparison matrix (capability, not feature count) ────────────────────
-// Marks: 'yes' (strong) · 'part' (partial/conditional) · 'no'. Lattice does NOT
+// Marks: 'yes' (strong) · 'part' (partial/conditional) · 'no'. Feybon does NOT
 // win every row — the ❌s are the point; they make the ✅s credible.
-const COLS = ['Lattice', 'AI generators', 'Office + AI', 'Code engines', 'Design / collab'];
+const COLS = ['Feybon', 'AI generators', 'Office + AI', 'Code engines', 'Design / collab'];
 const ROWS = [
 	{
 		axis: 'Deterministic, reproducible output',
@@ -203,7 +203,7 @@ const RECEIPTS = [
 	},
 ];
 
-// ── Lattice's honest weaknesses ─────────────────────────────────────────────
+// ── Feybon's honest weaknesses ─────────────────────────────────────────────
 const WEAKNESSES = [
 	{
 		head: 'No free-form canvas',
@@ -211,7 +211,7 @@ const WEAKNESSES = [
 	},
 	{
 		head: 'A vocabulary to learn',
-		body: 'Compose removes the Markdown, and the Studio’s chat can draft a whole deck from a prompt. But getting the best out of Lattice still means learning its layouts and what each one is for. Built-in lessons and the inline linter teach as you go; your first deck still takes longer than a prompt into Gamma.',
+		body: 'Compose removes the Markdown, and the Studio’s chat can draft a whole deck from a prompt. But getting the best out of Feybon still means learning its layouts and what each one is for. Built-in lessons and the inline linter teach as you go; your first deck still takes longer than a prompt into Gamma.',
 	},
 	{
 		head: 'Live editing is for small teams',
@@ -227,20 +227,20 @@ const WEAKNESSES = [
 	},
 	{
 		head: 'No slide transitions',
-		body: 'There’s a presenter console, a rehearsal planner and charts that build in, but no slide transitions or free-form animation. Lattice makes documents you email and archive and that read without you in the room. For a keynote built on stagecraft, use Keynote.',
+		body: 'There’s a presenter console, a rehearsal planner and charts that build in, but no slide transitions or free-form animation. Feybon makes documents you email and archive and that read without you in the room. For a keynote built on stagecraft, use Keynote.',
 	},
 ];
 
-// ── Where Lattice is going ──────────────────────────────────────────────────
+// ── Where Feybon is going ──────────────────────────────────────────────────
 const ROADMAP = [
 	{
-		head: 'Lattice Studio Desktop',
+		head: 'Feybon Studio Desktop',
 		body: 'A native app wraps the same engine, for people who want the determinism and skip the terminal entirely.',
 		accent: false,
 	},
 	{
 		head: 'Deeper agent authoring',
-		body: 'The machine catalog and the shared linter make Lattice an easy target for an LLM — so an agent drafts a deck that lands on brand the first time.',
+		body: 'The machine catalog and the shared linter make Feybon an easy target for an LLM — so an agent drafts a deck that lands on brand the first time.',
 		accent: false,
 	},
 	{
@@ -278,9 +278,9 @@ const ROADMAP = [
 			(function () {
 				var r = document.documentElement;
 				try {
-					var p = localStorage.getItem('lattice-docs-palette');
+					var p = localStorage.getItem('feybon-docs-palette');
 					if (p) r.setAttribute('data-palette', p);
-					var m = localStorage.getItem('lattice-docs-mode');
+					var m = localStorage.getItem('feybon-docs-mode');
 					if (m === 'light' || m === 'dark') r.setAttribute('data-mode', m);
 					else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
 						r.setAttribute('data-mode', 'dark');
@@ -304,10 +304,10 @@ const ROADMAP = [
 			.cmp-table { border-collapse: collapse; width: 100%; min-width: 720px; }
 			.cmp-table th, .cmp-table td { padding: 13px 14px; text-align: center; border-bottom: 1px solid var(--border); }
 			.cmp-table thead th { font-size: 13px; font-weight: 600; color: var(--text-heading); vertical-align: bottom; }
-			.cmp-table thead th.col-lattice { color: var(--accent); }
+			.cmp-table thead th.col-feybon { color: var(--accent); }
 			.cmp-table td.axis, .cmp-table th.axis { text-align: left; width: 34%; }
 			.cmp-table tbody tr:hover { background: var(--bg-alt); }
-			.cmp-table .col-lattice { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+			.cmp-table .col-feybon { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 			/* Below the table's min-width the competitor columns sit off-screen; a
 			 * right-edge fade + the hint line below make the sideways scroll legible. */
 			.cmp-fade { position: absolute; top: 1px; right: 1px; bottom: 1px; width: 40px; border-radius: 0 12px 12px 0; background: linear-gradient(to left, var(--bg-alt), transparent); pointer-events: none; }
@@ -328,12 +328,12 @@ const ROADMAP = [
 					</h1>
 					<p class="m-0 mb-4 text-[clamp(17px,2vw,20px)] leading-[1.5] text-foreground">
 						Every other tool makes you choose — fast or trustworthy, easy or on brand, beautiful or yours to keep.
-						Lattice is the argument that you shouldn’t have to. You write the words and keep the plain-text file; a design system does the design;
+						Feybon is the argument that you shouldn’t have to. You write the words and keep the plain-text file; a design system does the design;
 						and the render you approve is the render that opens in the room.
 					</p>
 					<p class="m-0 text-[15.5px] leading-[1.6] text-muted-foreground">
 						This page makes that case in full: the problem, what we believe a deck should be, what we commit to — and
-						an honest, sourced read on every alternative, including where Lattice is the wrong call.
+						an honest, sourced read on every alternative, including where Feybon is the wrong call.
 					</p>
 					<div class="mt-8 flex flex-wrap gap-3">
 						<a
@@ -403,7 +403,7 @@ const ROADMAP = [
 					>
 						Most of what goes wrong in a deck is mechanical — contrast, spacing, alignment, a color that’s the only
 						signal a color-blind reader can’t see. None of it is a matter of judgment, and none of it should cost you
-						any. Lattice clears all of it off your desk automatically, so the only thing left in front of you is the
+						any. Feybon clears all of it off your desk automatically, so the only thing left in front of you is the
 						thinking: whether the claim is true, whether the slide earns its place, whether the argument lands. The
 						machine owns what’s correct; you own what’s good.
 					</SectionHead>
@@ -428,7 +428,7 @@ const ROADMAP = [
 							<h3 class="m-0 mb-3 t-body text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Built to be read without you</h3>
 							<p class="m-0 text-[14.5px] leading-[1.6] text-foreground">
 								A board deck gets forwarded, attached, opened in a room you were never in. It has to carry its point
-								alone — one clear claim, a heading that says something, a shape that fits the thought. Lattice is built
+								alone — one clear claim, a heading that says something, a shape that fits the thought. Feybon is built
 								for the deck that still makes the case after you’ve left.
 							</p>
 						</div>
@@ -441,7 +441,7 @@ const ROADMAP = [
 					<figure class="m-0 mt-[18px] grid grid-cols-1 gap-[18px] sm:grid-cols-2">
 						<img
 							src={url('showcase/funnel.light.webp')}
-							alt="A finished Lattice slide in a light palette: a labeled funnel chart titled “The funnel narrows; the width is the story”"
+							alt="A finished Feybon slide in a light palette: a labeled funnel chart titled “The funnel narrows; the width is the story”"
 							class="h-auto w-full rounded-xl border border-border shadow-sm"
 							width="1600" height="900"
 							loading="lazy"
@@ -484,7 +484,7 @@ const ROADMAP = [
 						<div class="rounded-xl border border-primary p-[26px] shadow-sm" style="background: color-mix(in srgb, var(--accent) 7%, transparent);">
 							<h3 class="m-0 mb-3 t-body text-[18px] font-semibold tracking-[-0.01em] text-primary">Ours</h3>
 							<p class="m-0 text-[15px] leading-[1.6] text-foreground">
-								Lattice front-loads the cost once. You learn the layouts and you write the words — and after that, every
+								Feybon front-loads the cost once. You learn the layouts and you write the words — and after that, every
 								render is final: on brand, correct, identical each time. No re-brand, no broken PPTX, no fact-checking the
 								layout, not on this deck and not on the next fifty. Their draft is fast and the fixing never ends; ours
 								starts slower and the finish comes free.
@@ -529,7 +529,7 @@ const ROADMAP = [
 						eyebrow="Now, the field"
 						title="A fair read on every alternative — including where each one wins."
 					>
-						That’s the argument. Here’s the map. We credit each family’s real strengths and name where Lattice is the
+						That’s the argument. Here’s the map. We credit each family’s real strengths and name where Feybon is the
 						wrong call, because a comparison you can’t trust is worth nothing. The presentation world splits into four
 						camps.
 					</SectionHead>
@@ -559,7 +559,7 @@ const ROADMAP = [
 						eyebrow="Side by side"
 						title="The capabilities that decide a high-stakes deck."
 					>
-						We score capability, not feature count. Lattice loses rows here. It trades crowd-scale co-editing and a
+						We score capability, not feature count. Feybon loses rows here. It trades crowd-scale co-editing and a
 						free-form canvas for reproducible output, enforced brand, and a file you own. That trade is the whole
 						pitch — and it’s the right one exactly when the deck matters.
 					</SectionHead>
@@ -575,7 +575,7 @@ const ROADMAP = [
 								<tr>
 									<th class="axis">Capability</th>
 									{COLS.map((c) => (
-										<th class={c === 'Lattice' ? 'col-lattice' : undefined}>{c}</th>
+										<th class={c === 'Feybon' ? 'col-feybon' : undefined}>{c}</th>
 									))}
 								</tr>
 							</thead>
@@ -587,7 +587,7 @@ const ROADMAP = [
 											<span class="block text-[12.5px] leading-[1.45] text-muted-foreground">{r.why}</span>
 										</td>
 										{r.marks.map((m, i) => (
-											<td class={COLS[i] === 'Lattice' ? 'col-lattice' : undefined}>
+											<td class={COLS[i] === 'Feybon' ? 'col-feybon' : undefined}>
 												<span class={`mk ${MARK[m].cls}`} role="img" aria-label={MARK[m].label}>{MARK[m].glyph}</span>
 											</td>
 										))}
@@ -653,17 +653,17 @@ const ROADMAP = [
 				<div class="wrap">
 					<SectionHead
 						eyebrow="The fair question"
-						title="“Isn’t Lattice just Marp with a coat of paint?”"
+						title="“Isn’t Feybon just Marp with a coat of paint?”"
 					>
 						No. We did start from Marp’s one good idea — write the deck in Markdown, render it through headless
 						Chromium to PDF — building on its engine early, then replacing it with our own. Plain text buys
 						a deck you can track and compare, true of every code engine; determinism is rarer — several print through
 						the browser and drift from machine to machine. And Marp itself stays deliberately skinny: no component
 						system, no design tokens, no layout primitives — a few generic themes and raw CSS, by design. Fair for a
-						framework; it just isn’t a design system. Lattice brings the rest:
+						framework; it just isn’t a design system. Feybon brings the rest:
 					</SectionHead>
 					<div class="rounded-xl border border-border bg-card p-[26px] shadow-sm">
-						<h3 class="m-0 mb-3 t-body text-[17px] font-semibold text-[var(--text-heading)]">What Lattice is now</h3>
+						<h3 class="m-0 mb-3 t-body text-[17px] font-semibold text-[var(--text-heading)]">What Feybon is now</h3>
 						<ul class="m-0 list-disc space-y-1.5 pl-5 text-[14.5px] leading-[1.55] text-foreground lg:columns-2 lg:gap-10 [&>li]:break-inside-avoid">
 							<li><strong>{layoutCount} layouts</strong> across {bucketCount} buckets. Pick the meaning, get the composition.</li>
 							<li>A <strong>design-token system</strong> and <strong>14 editorial palettes + 4 color-blind-safe</strong>. Layouts never name a color.</li>
@@ -684,7 +684,7 @@ const ROADMAP = [
 						eyebrow="On AI"
 						title="Bring your own model. We don’t own the AI layer."
 					>
-						The AI generators own the model: theirs, priced their way, replaced whenever it suits them. Lattice takes
+						The AI generators own the model: theirs, priced their way, replaced whenever it suits them. Feybon takes
 						the opposite stance: the AI layer is yours. You pick the model today, and you keep that choice tomorrow.
 					</SectionHead>
 					<div class="grid grid-cols-1 gap-[18px] lg:grid-cols-2">
@@ -693,11 +693,11 @@ const ROADMAP = [
 								Your model, your choice
 							</h3>
 							<p class="m-0 mb-3 text-[14.5px] leading-[1.6] text-foreground">
-								Lattice talks to <strong>OpenRouter</strong>, so you can drive any of 500+ models — Claude, GPT,
+								Feybon talks to <strong>OpenRouter</strong>, so you can drive any of 500+ models — Claude, GPT,
 								Gemini, DeepSeek, Llama, and the free tiers — and switch whenever you want.
 							</p>
 							<p class="m-0 text-[14.5px] leading-[1.6] text-foreground">
-								We build and test Lattice on <strong>Claude</strong>, because we think it’s the best, and we default to
+								We build and test Feybon on <strong>Claude</strong>, because we think it’s the best, and we default to
 								<strong>Sonnet</strong> for the best work per dollar. Changing it is one dropdown.
 							</p>
 						</div>
@@ -707,12 +707,12 @@ const ROADMAP = [
 							</h3>
 							<p class="m-0 mb-3 text-[14.5px] leading-[1.6] text-foreground">
 								We use AI too, and we know how fast the meter runs. So the Coach finds and fixes most issues with
-								<strong>no model call at all</strong>; when the AI does write, Lattice <strong>caches the
+								<strong>no model call at all</strong>; when the AI does write, Feybon <strong>caches the
 								instructions</strong> and sends a <strong>compact catalog</strong> instead of a wall of docs.
 							</p>
 							<p class="m-0 text-[14.5px] leading-[1.6] text-foreground">
 								Pick a model with its <strong>live price</strong> in front of you, set a <strong>session
-								budget</strong> — Lattice warns at 80% and can stop at 100% — and your spend and balance stay on
+								budget</strong> — Feybon warns at 80% and can stop at 100% — and your spend and balance stay on
 								screen the whole time. No surprise invoice.
 							</p>
 						</div>
@@ -721,7 +721,7 @@ const ROADMAP = [
 						Today you connect your own OpenRouter account in one click — your key, your credits, your spend — or run a
 						model on your own device, free and private, with no account at all.
 						<span class="font-semibold text-[var(--text-heading)]">Next:</span> bring your own provider key, so you can
-						point Lattice straight at Anthropic or OpenAI and cut out the middle layer entirely.
+						point Feybon straight at Anthropic or OpenAI and cut out the middle layer entirely.
 					</p>
 				</div>
 			</section>
@@ -731,7 +731,7 @@ const ROADMAP = [
 				<div class="wrap">
 					<SectionHead
 						eyebrow="Where we’re weaker"
-						title="When Lattice is the wrong tool."
+						title="When Feybon is the wrong tool."
 					>
 						A page you can trust owns its weak spots. If any of these is a hard requirement, use something else. We’d rather
 						lose you here than disappoint you later.
@@ -747,11 +747,11 @@ const ROADMAP = [
 				</div>
 			</section>
 
-			<!-- Where Lattice is going -->
+			<!-- Where Feybon is going -->
 			<section class="border-y border-border bg-muted py-[clamp(48px,6vw,88px)]">
 				<div class="wrap">
 					<SectionHead
-						eyebrow="Where Lattice is going"
+						eyebrow="Where Feybon is going"
 						title="The deterministic core is the floor, not the ceiling."
 					>
 						Everything above ships today. Every roadmap item runs on the same engine, with the same guarantees,
@@ -818,11 +818,11 @@ const ROADMAP = [
 		<footer class="foot">
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
-					<img class="brand-logo" src={url('lattice-mark-min.svg')} alt="" width="26" height="26" />
-					<span class="brand-mark">Lattice</span>
+					<img class="brand-logo" src={url('feybon-mark-min.svg')} alt="" width="26" height="26" />
+					<span class="brand-mark">Feybon</span>
 				</a>
 				<nav>
-					<a href={url('introduction/')}>What is Lattice?</a>
+					<a href={url('introduction/')}>What is Feybon?</a>
 					<a href={url('story/')}>Story</a>
 					<a href={url('getting-started/')}>Get started</a>
 					<a href={url('playground/')}>Playground</a>

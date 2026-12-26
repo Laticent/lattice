@@ -6,7 +6,7 @@ summary: Bridge that carries CSS-only local Workbench layouts into live render a
 # Workbench layout bridge — local layouts reach the Drawing Board (layouts slice)
 
 > **Superseded in part (2026-11-16).** The Markdown export no longer embeds anything: it is the deck source, byte
-> for byte (`2026-11-16-markdown-export-is-the-source.md`). Saved looks travel in the `.lattice` project file; the
+> for byte (`2026-11-16-markdown-export-is-the-source.md`). Saved looks travel in the `.feybon` project file; the
 > Marp bundle still carries them for Marp.
 
 
@@ -112,7 +112,7 @@ duplicate it" discipline `lint-core.js` already follows).
 
 - **Transform-bearing layouts.** Still graduation-only (no in-browser JS
   execution). CSS-only is the whole reason this bridge is parity-safe.
-- **Lattice Pack interchange** (`.latticepack`) — its own slice (Faculty-2 phase 6).
+- **Feybon Pack interchange** (`.feybonpack`) — its own slice (Faculty-2 phase 6).
 - **Per-deck binding of a deleted local layout** — degrade-visibly is inherited
   from the asset model; a missing local class simply renders unstyled (the engine's
   own default), which the author sees.

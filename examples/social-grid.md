@@ -7,7 +7,7 @@ pagination: false
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Portrait layouts`
+`Feybon · Portrait layouts`
 
 # Even the dense slides go vertical.
 

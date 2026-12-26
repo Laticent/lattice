@@ -60,7 +60,7 @@ Use to compare 2–4 options across the same 4–8 criteria. Each option becomes
 
 ## How we stack up across the buying criteria.
 
-- Lattice
+- Feybon
   - Performance `9`
   - Pricing `7`
   - Support `8`
@@ -267,7 +267,7 @@ Rings stripped to the shape.
 
 ## minimal strips the rings to the shape.
 
-- Lattice
+- Feybon
   - Performance `9`
   - Pricing `7`
   - Support `8`

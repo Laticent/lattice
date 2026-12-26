@@ -1,9 +1,9 @@
-// OPENING A `.lattice` NEVER CHANGES YOUR LIBRARY (portable-packages §4; the adversarial trio
+// OPENING A `.feybon` NEVER CHANGES YOUR LIBRARY (portable-packages §4; the adversarial trio
 // on PR #2336 found the opposite). A stranger's project carrying a palette named `house` used to
 // REPLACE your saved `house` in place, re-skinning every other deck of yours that said
 // `palette: house` — with nothing but a toast after the fact.
 //
-// `importParsedBundle(…, { keepMine: true })` is the `.lattice` door: an identical item is
+// `importParsedBundle(…, { keepMine: true })` is the `.feybon` door: an identical item is
 // skipped, a different one is saved under a free name, and the opened deck is pointed at it
 // (`applyImportRenames`). The Library's own import keeps its replace-with-history behavior,
 // pinned last so the two doors can't quietly converge.
@@ -19,7 +19,7 @@ import { listStudioThemes, saveStudioTheme } from '../theme-library';
 import { deleteAsset, listAssets } from './asset-store.js';
 import { applyImportRenames, importParsedBundle } from './import-parsed';
 
-const css = (name: string, accent: string) => `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: ${accent}; }\n`;
+const css = (name: string, accent: string) => `/* @theme ${name} */\n@import 'feybon';\n:root { --accent: ${accent}; }\n`;
 const bundle = (over: Partial<ParsedBundle>): ParsedBundle => ({ themes: [], components: [], finishes: [], scenes: [], notes: [], refused: [], ...over });
 
 beforeAll(installNodeEngine);
@@ -28,7 +28,7 @@ beforeEach(async () => {
 	for (const a of await listAssets()) await deleteAsset(a.id);
 });
 
-describe('importParsedBundle — keepMine (opening a .lattice)', () => {
+describe('importParsedBundle — keepMine (opening a .feybon)', () => {
 	it('keeps your saved theme when the file carries a DIFFERENT one of the same name, and points the deck at the new copy', async () => {
 		await saveStudioTheme({ name: 'house', label: 'House', essentials: {}, css: css('house', '#111111') });
 		const t = await importParsedBundle(bundle({ themes: [{ name: 'house', label: 'House', essentials: null, css: css('house', '#ff0000') }] }), { keepMine: true });

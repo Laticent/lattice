@@ -7,6 +7,7 @@
 //
 // `canonical` is computed here, from `Astro.site` (discovery.mjs). A layout that also needs
 // it for its ArticleSchema record calls the same `canonicalUrl` and gets the same URL.
+import { BRAND } from '../../../../lib/core/brand.mjs';
 import { canonicalUrl } from '../../lib/discovery.mjs';
 import OgImage from './OgImage.astro';
 
@@ -24,7 +25,7 @@ const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
 <meta name="description" content={description} />
 {canonical && <link rel="canonical" href={canonical} />}
 <meta property="og:type" content={type} />
-<meta property="og:site_name" content="Lattice" />
+<meta property="og:site_name" content={BRAND.product} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 {canonical && <meta property="og:url" content={canonical} />}

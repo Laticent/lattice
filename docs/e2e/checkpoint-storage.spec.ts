@@ -5,7 +5,7 @@
 // WebKit is the engine whose localStorage quota made the old silent loss common.
 import { appendToEditor, expect, expectNotice, gotoStudio, noNotice, persistedCheckpoints, test, waitForStudioPaint } from './studio-fixture';
 
-const SNAP = 'lattice-studio-snap-';
+const SNAP = 'feybon-studio-snap-';
 const legacy = (id: string, label: string, ts: number) => ({ id, ts, label, source: `# ${label}\n` });
 
 // One body, two tags: `@gecko` runs on desktop Chromium AND Firefox; `@webkit-tablet` runs on

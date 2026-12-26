@@ -50,7 +50,7 @@ describe('build orchestrator', () => {
     assert.ok(anima >= 0, 'build-anima-player.js is not in STEPS');
     // lib/export/anima-player-bundle.generated.mjs is in the emulator's require
     // graph (marker `// lib/export/anima-player-bundle.generated.mjs` in
-    // dist/lattice.js) and in player-core's. It once ran 18 steps late.
+    // dist/feybon.js) and in player-core's. It once ran 18 steps late.
     for (const consumer of ['build-runtime.js', 'build-cli.js', 'build-player-core.js']) {
       const at = idx(consumer);
       assert.ok(at >= 0, `${consumer} is not in STEPS`);
@@ -76,7 +76,7 @@ describe('build orchestrator', () => {
     );
     assert.ok(
       JOIN_BEFORE_SCRIPTS.has('build-cli.js'),
-      'build-cli.js inlines the LTT and Cadenza dists (INLINE_PACKAGES) and must be a join point',
+      'build-cli.js inlines the FTT and Cadenza dists (INLINE_PACKAGES) and must be a join point',
     );
     for (const script of JOIN_BEFORE_SCRIPTS) {
       assert.ok(idx(script) >= 0, `JOIN_BEFORE_SCRIPTS names ${script}, which is not a step`);

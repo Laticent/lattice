@@ -46,7 +46,7 @@ async function recordFrames(page: Page): Promise<void> {
 const frames = (page: Page) => page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
 
 test('@mobile @webkit-phone a new deck reloads into Compose from its first frame, its start grid still', async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'local'));
 	await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
 	await expect(page.getByRole('heading', { name: 'Start your deck' })).toBeVisible({ timeout: 45_000 });
 	// Settled before the reload: the four tiles from the catalog, under Compose's line (the place the next load starts from).
@@ -84,7 +84,7 @@ test('@mobile @webkit-phone a deck with slides reloads into Preview, never a Com
 // or at Read, an empty deck's shell must not show a grid the app then takes away.
 for (const where of ['Source', 'Read'] as const) {
 	test(`@mobile @webkit-phone an empty deck in ${where} reloads with no start grid to take away`, async ({ page }) => {
-		await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+		await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'local'));
 		await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
 		await expect(page.getByRole('list', { name: 'Starting slides' }).getByRole('button')).toHaveCount(4, { timeout: 45_000 });
 		await expect(page.locator('.cs-host .cs-slide-content').first()).toBeVisible();
@@ -93,8 +93,8 @@ for (const where of ['Source', 'Read'] as const) {
 			await expect(page.locator('.cm-content')).toBeVisible();
 		} else {
 			await page.evaluate(() => {
-				const s = JSON.parse(localStorage.getItem('lattice-studio-settings') || '{}');
-				localStorage.setItem('lattice-studio-settings', JSON.stringify({ ...s, posture: 'read' }));
+				const s = JSON.parse(localStorage.getItem('feybon-studio-settings') || '{}');
+				localStorage.setItem('feybon-studio-settings', JSON.stringify({ ...s, posture: 'read' }));
 			});
 		}
 		await recordFrames(page);
@@ -121,7 +121,7 @@ test('@mobile @webkit-phone a deck with slides left in Compose reloads into Comp
 });
 
 test('@mobile @webkit-phone an empty deck left on Preview reloads into Preview, never a Compose frame', async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'local'));
 	await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
 	await expect(page.getByRole('list', { name: 'Starting slides' }).getByRole('button')).toHaveCount(4, { timeout: 45_000 });
 	await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
@@ -166,7 +166,7 @@ test('@mobile @webkit-phone Start a deck from the home page opens the new deck i
 // measured first-visit place (`START_TOP_FALLBACK`) from the shell's first frame instead of waiting for Compose: on the
 // deployed preview, waiting took 6.6 s. It may settle by a pixel at most (the pane's top is fractional in WebKit).
 test('@mobile @webkit-phone a first visit to Start a deck draws the grid from the first frame and keeps it there', async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'local'));
 	await recordFrames(page);
 	await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
 	await expect(page.getByRole('list', { name: 'Starting slides' }).getByRole('button')).toHaveCount(4, { timeout: 45_000 });

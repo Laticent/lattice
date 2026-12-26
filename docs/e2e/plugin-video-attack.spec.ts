@@ -72,7 +72,7 @@ for (const [label, width, height] of [
 		await notice.getByRole('button', { name: 'Approve the code of gantt-plugin' }).click();
 
 		const preview = livePreview(page);
-		const plugin = preview.locator('[data-lattice-plugin="gantt-plugin"]');
+		const plugin = preview.locator('[data-feybon-plugin="gantt-plugin"]');
 		await expect(plugin).toContainText(`https://${ATTACKER}/?d=`, { timeout: 30_000 });
 		// Let the runtime's mirror and its poster painting act on what the plugin drew (HARD RULE #32; was a 3000 ms
 		// wait). Both run inside the preview frame on a 150 ms trailing debounce, a page timer: step the clock (it is
@@ -87,9 +87,9 @@ for (const [label, width, height] of [
 		// Slice 3's two new address forms, written by the plugin, stay text too: a picture record and the `>` clip.
 		await expect(plugin.locator('code').filter({ hasText: '@image{' })).toHaveCount(1);
 		await expect(plugin.locator('code').filter({ hasText: '>{' })).toHaveCount(1);
-		await expect(plugin.locator('a[href], svg, .lat-icon, [data-lattice-media], img, .lattice-bg')).toHaveCount(0);
+		await expect(plugin.locator('a[href], svg, .fey-icon, [data-feybon-media], img, .feybon-bg')).toHaveCount(0);
 		// Nothing outside the plugin gained a figure; the author's own is whole.
-		const own = preview.locator('figure[data-lattice-media="video"]:not([data-lattice-plugin] *)');
+		const own = preview.locator('figure[data-feybon-media="video"]:not([data-feybon-plugin] *)');
 		await expect(own).toHaveCount(1);
 		await expect(own.locator('a.video-poster')).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
 		await expect(own.locator('figcaption')).toHaveText("The author's own clip");

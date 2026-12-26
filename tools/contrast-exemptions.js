@@ -91,7 +91,7 @@ const SANCTIONED_CONTRAST_EXEMPTIONS = [
     id: 'raster-background',
     why: [
       'Text over a photograph on the `image` layouts. Every background in the prober is read',
-      'off `backgroundColor`, and the picture (`div.lattice-bg`, a `url()` background-image)',
+      'off `backgroundColor`, and the picture (`div.feybon-bg`, a `url()` background-image)',
       'plus its `div.image-scrim` gradient are both transparent to that read — so the climb',
       'sails past them onto the section canvas and reports white-on-white. The number is not',
       'a pessimistic measurement, it is a measurement of the wrong surface; the render is',

@@ -1,5 +1,5 @@
 ---
-name: lattice-ui
+name: feybon-ui
 description: "Use when building React UI from Laticent UI: which component does which job, how to compose them so the result looks and behaves right, how to theme the kit from your palette, and the keyboard and screen-reader rules each one keeps."
 license: Apache-2.0
 ---

@@ -1,4 +1,4 @@
-// The Marp versions Lattice supports are a RANGE, held at both ends (MARP_SUPPORT, lib/export/marp-bundle.js; engineering/
+// The Marp versions Feybon supports are a RANGE, held at both ends (MARP_SUPPORT, lib/export/marp-bundle.js; engineering/
 // decisions/2026-11-10-marp-version-range.md). This holds the per-PR end and every place a recipient reads the range: the
 // marp-cli the Marp suites render with (test/fixtures/marp-cli, test/helpers/marp-cli.js) is the stated FLOOR, marp-cli and
 // marp-core both, and the bundle and the kit say the range and the line generated from it. Checked here too, where it needs no
@@ -10,7 +10,7 @@ const path = require('node:path');
 const { pinnedVersion, pinnedCore } = require('../../helpers/marp-cli.js');
 const { MARP_SUPPORT, marpSupportLine, readme, packageJson } = require('../../../lib/export/marp-bundle.js');
 
-test('the committed pin IS the floor Lattice states, marp-cli and marp-core both', () => {
+test('the committed pin IS the floor Feybon states, marp-cli and marp-core both', () => {
   assert.equal(pinnedVersion(), MARP_SUPPORT.cli.floor);
   assert.equal(pinnedCore(), MARP_SUPPORT.core.floor);
   assert.equal(MARP_SUPPORT.cli.range, `^${MARP_SUPPORT.cli.floor}`, 'the range starts at the floor CI renders on');

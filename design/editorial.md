@@ -40,8 +40,8 @@ it yet: it has no per-slide bookmarks. The `no-title`
 modifier is different: it hides a drawn pane heading from the eye, and the heading stays in the
 page, so screen readers still read it.
 
-**Lattice fills it in; the author can change it.** We don't control what an author types, and we
-don't enforce it. Where a title or heading is missing, Lattice offers one from the slide's own
+**Feybon fills it in; the author can change it.** We don't control what an author types, and we
+don't enforce it. Where a title or heading is missing, Feybon offers one from the slide's own
 words, by a fixed rule with no AI: the eyebrow, else the layout's own label (a quote's
 attribution, a big number's figure and caption, a contact's name), else the opening words, cut to
 six. The author keeps it or types their own. The rule lives in `lib/authoring/slide-titles.js`. The
@@ -66,7 +66,7 @@ unless it already holds a recorded title.
 A slide's title is its own heading, above its panes: a pane's `###` is that pane's heading, never the
 slide's title (`lib/core/slide-title.mjs`).
 
-**A title has plain words and styled words.** Lattice reads every title and heading two ways
+**A title has plain words and styled words.** Feybon reads every title and heading two ways
 ([decision](../engineering/decisions/2026-12-20-title-text-and-runs.md)):
 
 - **Its text** is the plain words. A lens, search, the PDF's bookmarks, the browser tab and a screen
@@ -80,7 +80,7 @@ slide's title (`lib/core/slide-title.mjs`).
 
 Use italic to stress the one word the claim turns on, `code` for a name the reader would type, and a
 subscript or superscript for a formula (H<sub>2</sub>O). Don't strike through a title to show a change:
-say what changed. `lattice lint` warns on a heading with bold or a strikethrough (`title-marks`), and Fix all
+say what changed. `feybon lint` warns on a heading with bold or a strikethrough (`title-marks`), and Fix all
 drops the bold.
 
 ## Titles are complete sentences

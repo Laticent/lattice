@@ -14,7 +14,7 @@
 // win in an average (#1939). The run DRIVES each one through the real UI: typing (patch), the
 // mode button (restyle), and a Mermaid fence typed then undone (write).
 //
-// It reads RAW per-render samples from `window.__latticeRenderMetrics` (the tooling hook
+// It reads RAW per-render samples from `window.__feybonRenderMetrics` (the tooling hook
 // in render-metrics.ts), not the EMA the overlay shows, so the numbers are per-render.
 //
 // Usage (from docs/):  node scripts/frame-bench.mjs [--cpu 4] [--runs 5] [--net slow4g|none] [--json]
@@ -123,7 +123,7 @@ async function oneRun(browser, base, opts) {
 	// the rest of the settings stay a newcomer's. Top frame only: the preview frame has its own document.
 	await page.evaluateOnNewDocument(() => {
 		if (window.top !== window) return;
-		const k = 'lattice-studio-settings';
+		const k = 'feybon-studio-settings';
 		if (localStorage.getItem(k) == null) localStorage.setItem(k, JSON.stringify({ editMode: 'source' }));
 	});
 	// Record LCP from document start, and WHICH element set it. On /studio that is the editor's first text (a CodeMirror
@@ -149,10 +149,10 @@ async function oneRun(browser, base, opts) {
 	const { lcp, lcpEl } = await page.evaluate(() => ({ lcp: window.__lcp || 0, lcpEl: window.__lcpEl || '' }));
 
 	// Subscribe to the raw render-sample bus (the tooling hook). Wait for it to exist.
-	await page.waitForFunction(() => !!window.__latticeRenderMetrics, { timeout: 20000 });
+	await page.waitForFunction(() => !!window.__feybonRenderMetrics, { timeout: 20000 });
 	await page.evaluate(() => {
 		window.__bench = [];
-		window.__latticeRenderMetrics.on((s) => {
+		window.__feybonRenderMetrics.on((s) => {
 			const r = s.raw || s; // prefer the unsmoothed sample
 			window.__bench.push({ frameMs: r.frameMs, totalMs: r.totalMs, engineMs: r.engineMs, writePath: s.writePath });
 		});

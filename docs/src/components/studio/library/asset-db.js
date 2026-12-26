@@ -20,7 +20,7 @@
 // VersionError on whichever tab opened first. Keeping the handler in the connection
 // module makes that structural: neither consumer *can* open its own.
 
-const DB_NAME = 'lattice-workbench';
+const DB_NAME = 'feybon-workbench';
 // v2 adds `assetHistory` (asset-history.js). v3 renames the saved-palette kind `theme` to `palette`
 // in every stored record and history snapshot (`upgradeAssetKind`, below).
 const DB_VERSION = 3;
@@ -85,7 +85,7 @@ export function openDB() {
     req.onblocked = () => {
       blocked = true;
       if (dbPromise === p) dbPromise = null;
-      reject(new Error('asset database blocked: another Lattice tab has the Library open on an older version. Close it, then try again.'));
+      reject(new Error('asset database blocked: another Feybon tab has the Library open on an older version. Close it, then try again.'));
     };
   });
   dbPromise = p;

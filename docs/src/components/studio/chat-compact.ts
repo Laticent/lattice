@@ -4,7 +4,7 @@ import type { ChatMessage } from './studio-store';
 // reads in its place.
 //
 // What it buys is smaller than it sounds, and the numbers in the dropdown say so. The deck source and the
-// fixed Lattice primer are re-sent every turn whatever the thread holds, and the primer is read from cache. A
+// fixed Feybon primer are re-sent every turn whatever the thread holds, and the primer is read from cache. A
 // thread's own text is the part compaction can shrink, so it pays only once a thread is long. It also costs
 // one model call (the older text in, ~400 tokens out) and rewrites the history, so the cached tail
 // is written again once. Hence: manual, with a nudge when the numbers say it is worth it — never automatic.

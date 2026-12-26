@@ -79,9 +79,9 @@ section.regulatory-update.regulatory-update > .cell-stage > p:has(> code:only-ch
 section.regulatory-update.regulatory-update > .cell-stage > ol,
 section.regulatory-update.regulatory-update > .cell-stage > ul {
   list-style:none; padding:0; margin:0;
-/* `var(--lat-split-offset, 0)` continues the run's numbering across split pages —
+/* `var(--fey-split-offset, 0)` continues the run's numbering across split pages —
    without it every atomized page restarts at 01 (test/unit/css/split-ordinal-continuity.test.js). */
-  counter-reset:upd var(--lat-split-offset, 0);
+  counter-reset:upd var(--fey-split-offset, 0);
   display:flex; flex-direction:column;
   gap:var(--sp-xs);
   flex:1;
@@ -113,7 +113,7 @@ section.regulatory-update.regulatory-update > .cell-stage > :is(ol, ul) > li::be
   color:var(--accent);
   letter-spacing:0.04em;
 }
-section.regulatory-update.regulatory-update > .cell-stage > :is(ol, ul) > li > .lat-label:first-child {
+section.regulatory-update.regulatory-update > .cell-stage > :is(ol, ul) > li > .fey-label:first-child {
   grid-column:2; grid-row:1;
   font-size:var(--fs-body);
   font-weight:700;
@@ -149,14 +149,14 @@ section.regulatory-update.regulatory-update > .cell-stage > :is(ol, ul) > li > :
 }
 /* Impact / date pill — last nested item, only-child pill (`{Effective Feb 2026}`), drawn by the
  * pills plugin in the panel's accent. Row 1, col 5. */
-section.regulatory-update.regulatory-update > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:has(> .lat-pill:only-child):not(:where([data-prose])) {
+section.regulatory-update.regulatory-update > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:has(> .fey-pill:only-child):not(:where([data-prose])) {
   grid-column:5; grid-row:1;
   justify-self:end;
 }
-section.regulatory-update.regulatory-update > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:has(> .lat-pill:only-child):not(:where([data-prose])) > .lat-pill:not([data-c]) {
-  --lat-pill-edge:var(--accent);
-  --lat-pill-ink:var(--accent);
-  --lat-pill-bg:var(--accent-soft);
+section.regulatory-update.regulatory-update > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:has(> .fey-pill:only-child):not(:where([data-prose])) > .fey-pill:not([data-c]) {
+  --fey-pill-edge:var(--accent);
+  --fey-pill-ink:var(--accent);
+  --fey-pill-bg:var(--accent-soft);
 }
 
 /* ── `align:` register (#2317) ── not `timeline`, which is its own composition. The default
@@ -182,7 +182,7 @@ section.regulatory-update.regulatory-update.cards > .cell-stage > :is(ol, ul) > 
   padding:var(--sp-md);
 }
 section.regulatory-update.regulatory-update.cards > .cell-stage > :is(ol, ul) > li::before { grid-row:1; }
-section.regulatory-update.regulatory-update.cards > .cell-stage > :is(ol, ul) > li > .lat-label:first-child { grid-row:1; grid-column:2; }
+section.regulatory-update.regulatory-update.cards > .cell-stage > :is(ol, ul) > li > .fey-label:first-child { grid-row:1; grid-column:2; }
 section.regulatory-update.regulatory-update.cards > .cell-stage > :is(ol, ul) > li > :is(ul, ol) {
   grid-row:2; grid-column:1 / -1;
   padding-top:var(--sp-sm);
@@ -220,7 +220,7 @@ section.regulatory-update.regulatory-update.timeline > .cell-stage > :is(ol, ul)
   padding:0.3em 0.75em;
   z-index:1;
 }
-section.regulatory-update.regulatory-update.timeline > .cell-stage > :is(ol, ul) > li > .lat-label:first-child { font-size:var(--fs-body); }
+section.regulatory-update.regulatory-update.timeline > .cell-stage > :is(ol, ul) > li > .fey-label:first-child { font-size:var(--fs-body); }
 section.regulatory-update.regulatory-update.timeline > .cell-stage > :is(ol, ul) > li > :is(ul, ol) { padding-top:var(--sp-xs); }
 
 /* .diff-bands — sections by change kind: ADDED / AMENDED / REPEALED / ENFORCED.
@@ -299,7 +299,7 @@ section.regulatory-update.regulatory-update.priority > .cell-stage > :is(ol, ul)
    re-anchored to column 2 and auto-flows down the rows. A prose item that is LAST (a row with
    no pill) matched none of the wide row's three placements and auto-placed itself into the
    next free track, the narrow one; the fourth selector covers it. */
-@container lattice (width < 34em) {
+@container feybon (width < 34em) {
   section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: none;
@@ -308,11 +308,11 @@ section.regulatory-update.regulatory-update.priority > .cell-stage > :is(ol, ul)
     align-items: baseline;
   }
   section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li::before,
-  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > .lat-label:first-child { grid-row: 1; }
+  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > .fey-label:first-child { grid-row: 1; }
   section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:first-child:has(> code:only-child):not(:where([data-prose])),
   section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:not(:first-child):not(:last-child),
-  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:has(> .lat-pill:only-child):not(:where([data-prose])),
-  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:not(:has(> .lat-pill:only-child)) {
+  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:has(> .fey-pill:only-child):not(:where([data-prose])),
+  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:not(:has(> .fey-pill:only-child)) {
     grid-column: 2;
     grid-row: auto;
     justify-self: start;
@@ -328,7 +328,7 @@ section.regulatory-update.regulatory-update.priority > .cell-stage > :is(ol, ul)
    change), a flex column rather than a re-placed grid, so no field's grid placement can hold it
    beside another. Not at MEDIUM: at square@laptop the side-by-side row reads well, and stacking it
    there made a four-band slide clip. */
-@container lattice (width < 23em) {
+@container feybon (width < 23em) {
   section.regulatory-update.regulatory-update.diff-bands > .cell-stage > :is(ol, ul) > li {
     display: flex; flex-direction: column; align-items: flex-start; row-gap: var(--sp-2xs);
   }
@@ -336,14 +336,14 @@ section.regulatory-update.regulatory-update.priority > .cell-stage > :is(ol, ul)
 /* TIGHT, under ~35 characters a line: the counter's gutter itself is too dear (a `priority`
    "TIER 1" pill left the prose fourteen characters a line at story@hall), so the counter heads
    the column and every field takes the card's full width. */
-@container lattice (width < 17em) {
+@container feybon (width < 17em) {
   section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li { grid-template-columns: minmax(0, 1fr); }
   section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li::before { justify-self: start; }
-  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > .lat-label:first-child,
+  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > .fey-label:first-child,
   section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:first-child:has(> code:only-child):not(:where([data-prose])),
   section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:not(:first-child):not(:last-child),
-  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:has(> .lat-pill:only-child):not(:where([data-prose])),
-  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:not(:has(> .lat-pill:only-child)) {
+  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:has(> .fey-pill:only-child):not(:where([data-prose])),
+  section.regulatory-update.regulatory-update:is(:not(.timeline):not(.diff-bands)) > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li:last-child:not(:has(> .fey-pill:only-child)) {
     grid-column: 1;
     grid-row: auto;
   }

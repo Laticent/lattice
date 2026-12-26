@@ -1,7 +1,7 @@
 // THE DECK'S OWN `style:` REACHES THE PREVIEW FRAME (engineering/decisions/2026-12-22-positional-css.md §3b).
 //
 // renderInto writes the front matter's `style:`, as the engine bundle's `deckStyleCss` gives it, into the frame's author
-// `<style id="lattice-theme">`, ahead of the Studio's own saved CSS: the CLI's order (engine sheet, theme, `style:`, saved
+// `<style id="feybon-theme">`, ahead of the Studio's own saved CSS: the CLI's order (engine sheet, theme, `style:`, saved
 // finishes). These pin the order, the sanitizer on the way in (HARD RULE #22), the bytes of a deck with no `style:`, and
 // that nothing caches the sheet past a change in its text (a render taken before the positional rewrite loaded must not
 // stick once it has). The engine is stubbed; `deckStyleCss` is a stub too, counted, so a test can change its answer for
@@ -20,7 +20,7 @@ import { renderMarkdown } from '../lib/render-engine';
 import { __resetLiveRenderersForTest, clearDeckMemo, clearSanitizeMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
 const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
-const HTML = '<article class="lattice"><section class="form" id="1"><div class="cell-stage"><h1>One</h1></div></section></article>';
+const HTML = '<article class="feybon"><section class="form" id="1"><div class="cell-stage"><h1>One</h1></div></section></article>';
 const STYLED = '---\nstyle: "h1{color:rgb(200,30,30)}"\n---\n# One\n';
 const PLAIN = '---\npalette: indaco\n---\n# One\n';
 
@@ -32,7 +32,7 @@ beforeEach(() => {
 	restoreFrames = loadFramesOnWrite();
 	stubResizeObserver();
 	deckCss = (md) => (md.includes('style:') ? 'h1{color:rgb(200,30,30)}' : '');
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = {
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = {
 		hasTheme: () => false,
 		addThemes: () => {},
 		deckStyleCss: (md: string, html: string) => deckCss(md, html),
@@ -49,9 +49,9 @@ beforeEach(() => {
 /** jsdom never parses a srcdoc: furnish what the patch and restyle paths look for (single-slide-render.cache-keys.test.ts). */
 function fakeLiveDocument(h: HTMLElement): void {
 	const doc = (h.querySelector('iframe') as HTMLIFrameElement).contentDocument as Document;
-	doc.head.innerHTML = '<style id="lattice-theme">/* the resident sheet */</style>';
-	doc.body.innerHTML = '<article class="lattice"><section class="form" id="1"><div class="cell-stage"><h1>resident</h1></div></section></article>';
-	(h as HTMLElement & { __latticePendingLoad?: boolean }).__latticePendingLoad = false;
+	doc.head.innerHTML = '<style id="feybon-theme">/* the resident sheet */</style>';
+	doc.body.innerHTML = '<article class="feybon"><section class="form" id="1"><div class="cell-stage"><h1>resident</h1></div></section></article>';
+	(h as HTMLElement & { __feybonPendingLoad?: boolean }).__feybonPendingLoad = false;
 }
 
 function host() {
@@ -63,9 +63,9 @@ function host() {
 /** The text of the frame's author `<style>` as the renderer last wrote it. */
 function authorStyle(h: HTMLElement): string {
 	const doc = (h.querySelector('iframe') as HTMLIFrameElement).getAttribute('srcdoc') ?? '';
-	const start = doc.indexOf('<style id="lattice-theme">');
+	const start = doc.indexOf('<style id="feybon-theme">');
 	expect(start, 'the frame has no author <style>').toBeGreaterThan(-1);
-	return doc.slice(start + '<style id="lattice-theme">'.length, doc.indexOf('</style>', start));
+	return doc.slice(start + '<style id="feybon-theme">'.length, doc.indexOf('</style>', start));
 }
 
 describe("renderInto applies the deck's front-matter style:", () => {
@@ -121,13 +121,13 @@ describe("renderInto applies the deck's front-matter style:", () => {
 		fakeLiveDocument(h);
 		const same = await draw(1);
 		expect(same.writePath, 'an unchanged sheet must keep the cheap patch path').toBe('patch');
-		deckCss = () => 'section.lattice-pos-n0p1 h1{color:red}';
+		deckCss = () => 'section.feybon-pos-n0p1 h1{color:red}';
 		fakeLiveDocument(h);
 		const moved = await draw(2);
 		expect(moved.writePath, 'the new sheet was patched past: the old <style> stayed resident').not.toBe('patch');
-		const live = (h.querySelector('iframe') as HTMLIFrameElement).contentDocument?.getElementById('lattice-theme')?.textContent ?? '';
+		const live = (h.querySelector('iframe') as HTMLIFrameElement).contentDocument?.getElementById('feybon-theme')?.textContent ?? '';
 		const written = moved.writePath === 'restyle' ? live : authorStyle(h);
-		expect(written).toContain('section.lattice-pos-n0p1 h1{color:red}');
+		expect(written).toContain('section.feybon-pos-n0p1 h1{color:red}');
 		expect(written).not.toContain('section:nth-of-type(1)');
 	});
 

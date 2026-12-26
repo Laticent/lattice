@@ -48,7 +48,7 @@ it runs. The engine itself is not the long pole for a prose edit.
 **Who holds "what is on screen / what is stale"**, today, in seven places: React `source` and `sourceEpoch`; the
 scheduler closure's `dirty`/`inFlight`/`lastHeavy`; `DeckPreview` refs (`issuedRef`, `paintedRef`, `renderRef`);
 module singletons in `single-slide-render.ts` (`deckMemo`, `sliceCache`, `sanitizeMemo`); expandos on the frame host
-(`__latticeFrameSig`, `__latticeShownSlide`, ...); the frame's own `data-lattice-settle` markers; and, in the Playground,
+(`__feybonFrameSig`, `__feybonShownSlide`, ...); the frame's own `data-feybon-settle` markers; and, in the Playground,
 `playground-sync`'s `renderedSource`/`index`. Fuoco owns the outline, caret, focus, navigation and split-page report, and
 none of the render state.
 
@@ -58,7 +58,7 @@ none of the render state.
 2. **Who owns the schedule.** Today: the frame scheduler per host, then the runtime's debounce inside the frame, two
    clocks in series.
 3. **Where each stage may run.** Nothing runs off the main thread today. The preview frame is a same-origin srcdoc, so it
-   shares the page's thread. The engine needs `window.LatticePlayground` and the sanitizer needs the DOM (DOMPurify). Only
+   shares the page's thread. The engine needs `window.FeybonPlayground` and the sanitizer needs the DOM (DOMPurify). Only
    the draw-host frame is a separate realm, and the baseline note measured no gain from giving it its own process.
 
 ## Three designs
@@ -80,7 +80,7 @@ renders for every view that wants it, replacing the per-host schedulers and the 
 - Predicted effect: 0-20 ms on a prose edit. Risk: medium (every keystroke path).
 
 **C. Host-signalled settle.** Where the host patched the frame itself (the `in-place`-stamped swaps), it already knows
-the DOM is final. After the patch it calls the runtime's pass once (the `__latticeTag` and `__latticeFit` hooks that
+the DOM is final. After the patch it calls the runtime's pass once (the `__feybonTag` and `__feybonFit` hooks that
 `patchSections` already calls), and the runtime skips its trailing wait for a burst the host marked. The 150 ms debounce
 stays for the runtime's own mutations and for hosts that do not stamp (marp-vscode).
 - Buys: the 24-to-175 ms span could fall to the work itself, up to about 130 ms off each edit. This is the only design

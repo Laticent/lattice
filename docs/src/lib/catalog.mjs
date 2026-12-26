@@ -4,7 +4,7 @@
 // The content lives in src/content/catalog/<kind>s/<slug>.md (schema: content.config.ts).
 // A Learn page teaches in a FIXED order, so a reader who learned one page can skim the
 // next: why (the problem), what (the idea), how (how to use it), then the wider field,
-// then Lattice's own use, then the honest limits. "Go deeper" is built from the entry's
+// then Feybon's own use, then the honest limits. "Go deeper" is built from the entry's
 // `reference` links, so repo docs stay one click away without crowding the prose.
 
 export const REQUIRED_SECTIONS = [
@@ -12,7 +12,7 @@ export const REQUIRED_SECTIONS = [
 	'The idea',
 	'How to use it',
 	'Where else it fits',
-	'How Lattice uses it',
+	'How Feybon uses it',
 	"What it doesn't do",
 ];
 
@@ -58,7 +58,7 @@ const v = {
 	punctuation: 'var(--code-punctuation)',
 };
 const CODE_THEME = {
-	name: 'lattice-catalog',
+	name: 'feybon-catalog',
 	type: 'light',
 	colors: { 'editor.foreground': v.fg, 'editor.background': v.bg },
 	tokenColors: [

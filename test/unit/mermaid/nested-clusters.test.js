@@ -28,9 +28,9 @@ test('a box inside another is nested; the outer box and a side-by-side sibling a
   const inner = cluster([40, 40, 300, 260]);
   const sibling = cluster([700, 0, 900, 300]);
   assert.equal(tagNestedClusters(svgOf([outer, inner, sibling])), 1);
-  assert.ok('data-lattice-nested' in inner.attrs);
-  assert.ok(!('data-lattice-nested' in outer.attrs));
-  assert.ok(!('data-lattice-nested' in sibling.attrs));
+  assert.ok('data-feybon-nested' in inner.attrs);
+  assert.ok(!('data-feybon-nested' in outer.attrs));
+  assert.ok(!('data-feybon-nested' in sibling.attrs));
 });
 
 test('order does not matter, depth three is tagged too, and an unlaid box or a kanban column is left alone', () => {
@@ -40,8 +40,8 @@ test('order does not matter, depth three is tagged too, and an unlaid box or a k
   const unlaid = cluster([0, 0, 0, 0]);
   const column = cluster([50, 50, 100, 100], 'cluster undefined section-1');
   assert.equal(tagNestedClusters(svgOf([c, b, a, unlaid, column])), 2);
-  assert.ok('data-lattice-nested' in b.attrs && 'data-lattice-nested' in c.attrs);
-  assert.ok(!('data-lattice-nested' in a.attrs) && !('data-lattice-nested' in unlaid.attrs) && !('data-lattice-nested' in column.attrs));
+  assert.ok('data-feybon-nested' in b.attrs && 'data-feybon-nested' in c.attrs);
+  assert.ok(!('data-feybon-nested' in a.attrs) && !('data-feybon-nested' in unlaid.attrs) && !('data-feybon-nested' in column.attrs));
 });
 
 test('it is closure-free, so the render page can take it as text', () => {

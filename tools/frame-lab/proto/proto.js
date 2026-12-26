@@ -1,7 +1,7 @@
 /* Responsive-table prototype: the MARKUP half. It stands in for what the engine would emit
  * at render time; it does no layout. All switching lives in proto.css.
  *
- * For every table it adds a `data-lat-col` (the column header) to each cell, ARIA roles so a
+ * For every table it adds a `data-fey-col` (the column header) to each cell, ARIA roles so a
  * display switch keeps table semantics, and a wrapper `.rt` the CSS queries. For the types
  * whose narrow form repeats the row labels (periods, crosstab, options) it also renders that
  * form, because CSS cannot copy content: `.rt-k2` (labels + two columns per block) and
@@ -33,7 +33,7 @@
     [...t.tBodies[0].rows].forEach((r, ri) => {
       r.setAttribute('role', 'row');
       rows[ri].forEach((c, i) => {
-        c.setAttribute('data-lat-col', names[i]);
+        c.setAttribute('data-fey-col', names[i]);
         c.setAttribute('role', i === 0 && REPEAT[type] ? 'rowheader' : 'cell');
       });
     });

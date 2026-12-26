@@ -1,5 +1,5 @@
 /**
- * Integration: the package as `npm i @laticent/lattice` installs it renders a deck.
+ * Integration: the package as `npm i @laticent/feybon` installs it renders a deck.
  *
  * In this repo every package is installed and every workspace library is symlinked, so code
  * that loads an undeclared package still works here and breaks for every consumer. That is
@@ -8,7 +8,7 @@
  * would get, without the network:
  *
  * - the engine's files are exactly the tarball's: `tools/stage-engine-package.js` stages the
- *   publish folder `packages/lattice/` as its `prepack` does, and `npm pack --dry-run --json`
+ *   publish folder `packages/feybon/` as its `prepack` does, and `npm pack --dry-run --json`
  *   there lists what ships. So are the workspace libraries it depends on, copied into a scratch
  *   node_modules;
  * - every other entry in that node_modules is a link to the repo's copy of a package the engine
@@ -33,7 +33,7 @@ const os = require('node:os');
 const { spawnSync, execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-// The engine publishes from packages/lattice/ (the root is a private workspace root).
+// The engine publishes from packages/feybon/ (the root is a private workspace root).
 const stager = require('../../../tools/stage-engine-package.js');
 const PKG = JSON.parse(fs.readFileSync(path.join(stager.PKG_DIR, 'package.json'), 'utf8'));
 const LIBS = Object.keys(PKG.dependencies).filter((n) => n.startsWith('@laticent/'));
@@ -76,22 +76,22 @@ const INTERNAL_FLEET = [
 ];
 const internalFleetPaths = (files) => files.filter((f) => INTERNAL_FLEET.some((re) => re.test(f)));
 
-describe('export: an installed @laticent/lattice renders with only what it declares', () => {
+describe('export: an installed @laticent/feybon renders with only what it declares', () => {
   let dir;
   let nm;
   let engineFiles;
   const deck = () => path.join(dir, 'deck.md');
 
   before(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-installed-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-installed-'));
     nm = path.join(dir, 'node_modules');
-    // Staged into this test's own folder, not packages/lattice/, so a suite running beside it
+    // Staged into this test's own folder, not packages/feybon/, so a suite running beside it
     // never walks a half-staged copy of lib/.
     const staged = path.join(dir, 'staged');
     fs.mkdirSync(staged);
     fs.copyFileSync(stager.MANIFEST, path.join(staged, 'package.json'));
     stager.stage(stager.stagedEntries(), staged);
-    engineFiles = copyPackage(staged, path.join(nm, '@laticent', 'lattice'));
+    engineFiles = copyPackage(staged, path.join(nm, '@laticent', 'feybon'));
     fs.rmSync(staged, { recursive: true, force: true });
     for (const lib of LIBS) {
       copyPackage(path.dirname(require.resolve(`${lib}/package.json`, { paths: [ROOT] })), path.join(nm, lib));
@@ -125,49 +125,49 @@ describe('export: an installed @laticent/lattice renders with only what it decla
   const nodeIn = (code) => spawnSync(process.execPath, ['-e', code], { cwd: dir, encoding: 'utf8' });
   const render = (out) => spawnSync(
     process.execPath,
-    [path.join(nm, '@laticent', 'lattice', PKG.bin.lattice), deck(), path.join(dir, out), '--quiet'],
+    [path.join(nm, '@laticent', 'feybon', PKG.bin.feybon), deck(), path.join(dir, out), '--quiet'],
     { cwd: dir, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT },
   );
 
   test('the tarball ships no internal fleet path', { timeout: TIMEOUT }, () => {
     // The probe proves the filter can fail: a real kit path is caught, an engine path is not.
-    assert.deepEqual(internalFleetPaths(['dist/command-center-kit/README.md', 'dist/lattice.js']), ['dist/command-center-kit/README.md']);
-    assert.ok(engineFiles.includes('dist/lattice.js'), 'the packed list is empty or wrong, so this check would pass vacuously');
+    assert.deepEqual(internalFleetPaths(['dist/command-center-kit/README.md', 'dist/feybon.js']), ['dist/command-center-kit/README.md']);
+    assert.ok(engineFiles.includes('dist/feybon.js'), 'the packed list is empty or wrong, so this check would pass vacuously');
     // Every pattern names a path the repository really has, so a mistyped one cannot pass silently.
     // The dist/ patterns need a full build (CI builds first). When the kit build leaves this repo, drop its pattern.
     const repo = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
       .concat(fs.readdirSync(path.join(ROOT, 'dist'), { recursive: true }).map((f) => `dist/${f.split(path.sep).join('/')}`));
     for (const re of INTERNAL_FLEET) assert.ok(repo.some((f) => re.test(f)), `${re} matches no path in the repository`);
-    assert.deepEqual(internalFleetPaths(engineFiles), [], 'internal fleet files are in the npm tarball: add a negated entry to packages/lattice/package.json "files"');
+    assert.deepEqual(internalFleetPaths(engineFiles), [], 'internal fleet files are in the npm tarball: add a negated entry to packages/feybon/package.json "files"');
   });
 
   test('the harness hides what the package does not declare', { timeout: TIMEOUT }, () => {
-    const r = nodeIn("require.resolve('lefthook', { paths: [require.resolve('@laticent/lattice/package.json')] })");
+    const r = nodeIn("require.resolve('lefthook', { paths: [require.resolve('@laticent/feybon/package.json')] })");
     assert.notEqual(r.status, 0, 'a devDependency resolved from the installed package, so this harness cannot catch a missing one');
   });
 
   // The CLI reads its version through lib/core/pkg-root.js engineManifestPath: in the repository
-  // that is packages/lattice/package.json, installed it is the package's own manifest.
+  // that is packages/feybon/package.json, installed it is the package's own manifest.
   test('the installed CLI reports the published version', { timeout: TIMEOUT }, () => {
-    const r = spawnSync(process.execPath, [path.join(nm, '@laticent', 'lattice', PKG.bin.lattice), '--version'], { cwd: dir, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(nm, '@laticent', 'feybon', PKG.bin.feybon), '--version'], { cwd: dir, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.stdout.trim(), `lattice ${PKG.version}`);
+    assert.equal(r.stdout.trim(), `feybon ${PKG.version}`);
   });
 
   test('the engine loads from the package root', { timeout: TIMEOUT }, () => {
-    const r = nodeIn("require('@laticent/lattice')");
-    assert.equal(r.status, 0, `require('@laticent/lattice') failed:\n${r.stderr}`);
+    const r = nodeIn("require('@laticent/feybon')");
+    assert.equal(r.status, 0, `require('@laticent/feybon') failed:\n${r.stderr}`);
   });
 
   // 1.0 ships one name per thing (#3776): the root is the engine, `palettes/` the palettes,
   // `layouts.json` the catalog. The duplicate and leaked paths must not resolve.
   test('the retired subpaths are not exported (failing arm of the export map)', { timeout: TIMEOUT }, () => {
-    for (const spec of ['@laticent/lattice/engine', '@laticent/lattice/palette/cuoio.css', '@laticent/lattice/dist/lattice-emoji.css', '@laticent/lattice/dist/docs/layouts.json', '@laticent/lattice/palettes/README.md']) {
+    for (const spec of ['@laticent/feybon/engine', '@laticent/feybon/palette/cuoio.css', '@laticent/feybon/dist/feybon-emoji.css', '@laticent/feybon/dist/docs/layouts.json', '@laticent/feybon/palettes/README.md']) {
       const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
       assert.notEqual(r.status, 0, `${spec} still resolves`);
       assert.match(r.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/, spec);
     }
-    for (const spec of ['@laticent/lattice/palettes/cuoio.css', '@laticent/lattice/palettes/cuoio.slides.css', '@laticent/lattice/palettes/cuoio.palette.css', '@laticent/lattice/palettes/cuoio.manifest.json', '@laticent/lattice/layouts.json']) {
+    for (const spec of ['@laticent/feybon/palettes/cuoio.css', '@laticent/feybon/palettes/cuoio.slides.css', '@laticent/feybon/palettes/cuoio.palette.css', '@laticent/feybon/palettes/cuoio.manifest.json', '@laticent/feybon/layouts.json']) {
       const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
       assert.equal(r.status, 0, `${spec} does not resolve:\n${r.stderr}`);
     }
@@ -180,13 +180,13 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     const r = spawnSync(process.execPath, ['--input-type=module', '-e', [
       "import fs from 'node:fs';",
       "import { createRequire } from 'node:module';",
-      "import engine from '@laticent/lattice';",
+      "import engine from '@laticent/feybon';",
       "const require = createRequire(import.meta.url);",
       "const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');",
       "engine.addThemes([",
-      "  { name: 'lattice', css: read('@laticent/lattice/css') },",
-      "  { name: 'cuoio', css: read('@laticent/lattice/palettes/cuoio.palette.css') },",
-      "  { name: 'cuoio-dark', css: read('@laticent/lattice/palettes/cuoio-dark.palette.css') },",
+      "  { name: 'feybon', css: read('@laticent/feybon/css') },",
+      "  { name: 'cuoio', css: read('@laticent/feybon/palettes/cuoio.palette.css') },",
+      "  { name: 'cuoio-dark', css: read('@laticent/feybon/palettes/cuoio-dark.palette.css') },",
       "]);",
       "const { css } = engine.render('# Hello', 'cuoio-dark');",
       "process.stdout.write(String(css.length));",
@@ -201,20 +201,20 @@ describe('export: an installed @laticent/lattice renders with only what it decla
   // inside it never reaches the write, even if some later version exited 0.
   test('the root import is the engine and returns to its caller (require and import)', { timeout: TIMEOUT }, () => {
     const cjs = nodeIn([
-      "const root = require('@laticent/lattice');",
+      "const root = require('@laticent/feybon');",
       "if (typeof root.createEngine !== 'function') throw new Error('root is not the engine');",
       "if (typeof root.render !== 'function') throw new Error('root has no render()');",
       "process.stdout.write('RETURNED');",
     ].join('\n'));
-    assert.equal(cjs.status, 0, `require('@laticent/lattice') did not return cleanly:\n${cjs.stdout}${cjs.stderr}`);
-    assert.equal(cjs.stdout, 'RETURNED', `require('@laticent/lattice') printed to stdout:\n${cjs.stdout}`);
+    assert.equal(cjs.status, 0, `require('@laticent/feybon') did not return cleanly:\n${cjs.stdout}${cjs.stderr}`);
+    assert.equal(cjs.stdout, 'RETURNED', `require('@laticent/feybon') printed to stdout:\n${cjs.stdout}`);
     const esm = spawnSync(process.execPath, ['--input-type=module', '-e', [
-      "const root = await import('@laticent/lattice');",
+      "const root = await import('@laticent/feybon');",
       "if (typeof root.default.createEngine !== 'function') throw new Error('import is not the engine');",
       "if (typeof root.default.render !== 'function') throw new Error('import has no render()');",
       "process.stdout.write('RETURNED');",
     ].join('\n')], { cwd: dir, encoding: 'utf8' });
-    assert.equal(esm.status, 0, `import('@laticent/lattice') did not return cleanly:\n${esm.stdout}${esm.stderr}`);
+    assert.equal(esm.status, 0, `import('@laticent/feybon') did not return cleanly:\n${esm.stdout}${esm.stderr}`);
     assert.equal(esm.stdout, 'RETURNED');
   });
 
@@ -225,9 +225,9 @@ describe('export: an installed @laticent/lattice renders with only what it decla
   test('import names every engine export, and require returns the same object', { timeout: TIMEOUT }, () => {
     const r = spawnSync(process.execPath, ['--input-type=module', '-e', [
       "import { createRequire } from 'node:module';",
-      "import * as ns from '@laticent/lattice';",
-      "import { render, geometry, addThemes, hasTheme, languages, createEngine } from '@laticent/lattice';",
-      "const required = createRequire(import.meta.url)('@laticent/lattice');",
+      "import * as ns from '@laticent/feybon';",
+      "import { render, geometry, addThemes, hasTheme, languages, createEngine } from '@laticent/feybon';",
+      "const required = createRequire(import.meta.url)('@laticent/feybon');",
       "if (required !== ns.default) throw new Error('require and import return different objects');",
       "if (render !== required.render || createEngine !== required.createEngine) throw new Error('a named export is not the engine function');",
       "for (const f of [geometry, addThemes, hasTheme, languages]) if (f === undefined) throw new Error('a named export is missing');",
@@ -245,11 +245,11 @@ describe('export: an installed @laticent/lattice renders with only what it decla
   // the other order and passes on all of them, so only this one fails below the floor. CI runs this file on
   // the floor (ci.yml, integration shard 2), where it must pass.
   test('an ES module that imports a CommonJS requirer first gets the same engine', { timeout: TIMEOUT }, () => {
-    fs.writeFileSync(path.join(dir, 'floor-dep.cjs'), "module.exports = require('@laticent/lattice');\n");
+    fs.writeFileSync(path.join(dir, 'floor-dep.cjs'), "module.exports = require('@laticent/feybon');\n");
     fs.writeFileSync(path.join(dir, 'floor-main.mjs'), [
       "import dep from './floor-dep.cjs';",
-      "import lattice from '@laticent/lattice';",
-      "if (dep !== lattice) throw new Error('the CommonJS requirer got ' + typeof dep + ', not the engine');",
+      "import feybon from '@laticent/feybon';",
+      "if (dep !== feybon) throw new Error('the CommonJS requirer got ' + typeof dep + ', not the engine');",
       "process.stdout.write('SAME');",
     ].join('\n'));
     const r = spawnSync(process.execPath, ['floor-main.mjs'], { cwd: dir, encoding: 'utf8' });
@@ -258,18 +258,18 @@ describe('export: an installed @laticent/lattice renders with only what it decla
   });
 
   test('the CLI bundle is the bin, not an import path', { timeout: TIMEOUT }, () => {
-    const r = nodeIn("require('@laticent/lattice/min')");
-    assert.notEqual(r.status, 0, "require('@laticent/lattice/min') resolved, so the CLI bundle is still importable");
+    const r = nodeIn("require('@laticent/feybon/min')");
+    assert.notEqual(r.status, 0, "require('@laticent/feybon/min') resolved, so the CLI bundle is still importable");
     assert.match(r.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/);
   });
 
   // Shell completion's fast path runs lib/cli/complete.js straight from the install, outside the
   // bundle, so every file it loads must ship and resolve with only what the package declares.
   test('shell completion works from the install: the script, the bundle fallback and the fast path', { timeout: TIMEOUT }, () => {
-    const bin = path.join(nm, '@laticent', 'lattice', PKG.bin.lattice);
+    const bin = path.join(nm, '@laticent', 'feybon', PKG.bin.feybon);
     const script = spawnSync(process.execPath, [bin, 'completion', 'bash'], { cwd: dir, encoding: 'utf8' });
     assert.equal(script.status, 0, script.stderr);
-    const self = path.join(nm, '@laticent', 'lattice', 'lib', 'cli', 'complete.js');
+    const self = path.join(nm, '@laticent', 'feybon', 'lib', 'cli', 'complete.js');
     assert.ok(script.stdout.includes(self), 'the script does not call the installed lib/cli/complete.js');
     for (const argv of [[bin, '__complete', '-p', 'ind'], [self, '-p', 'ind']]) {
       const r = spawnSync(process.execPath, argv, { cwd: dir, encoding: 'utf8' });
@@ -280,15 +280,15 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.equal(plugins.stdout, ':values\nmermaid\n', plugins.stderr);
   });
 
-  // `lattice layouts` reads manifests and docs from the installed lib/, so every docs file it names must ship.
-  test('lattice layouts lists, prints a skeleton and prints docs from the install', { timeout: TIMEOUT }, () => {
-    const bin = path.join(nm, '@laticent', 'lattice', PKG.bin.lattice);
+  // `feybon layouts` reads manifests and docs from the installed lib/, so every docs file it names must ship.
+  test('feybon layouts lists, prints a skeleton and prints docs from the install', { timeout: TIMEOUT }, () => {
+    const bin = path.join(nm, '@laticent', 'feybon', PKG.bin.feybon);
     const run = (...a) => spawnSync(process.execPath, [bin, 'layouts', ...a], { cwd: dir, encoding: 'utf8' });
     const list = run('--json');
     assert.equal(list.status, 0, list.stderr);
     const records = JSON.parse(list.stdout);
     assert.ok(records.length >= 60, `only ${records.length} layouts listed`);
-    const root = path.join(nm, '@laticent', 'lattice');
+    const root = path.join(nm, '@laticent', 'feybon');
     for (const r of records) assert.ok(fs.existsSync(path.join(root, r.docs)), `${r.docs} did not ship`);
     const skel = run('skeleton', 'kpi');
     assert.equal(skel.status, 0, skel.stderr);
@@ -309,7 +309,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
 
   test('without a declared library the engine fails, and the bundled CLI still renders (failing arm)', { timeout: TIMEOUT }, () => {
     fs.rmSync(path.join(nm, '@laticent', 'segno'), { recursive: true, force: true });
-    const r = nodeIn("require('@laticent/lattice')");
+    const r = nodeIn("require('@laticent/feybon')");
     assert.notEqual(r.status, 0, 'the engine loaded with @laticent/segno removed');
     assert.match(r.stderr, /@laticent\/segno/);
     const cli = render('again.html');

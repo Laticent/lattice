@@ -1,7 +1,7 @@
 
 import json, re
 pages = json.load(open('/workspace/audit/data/pages.json'))
-DIST = '/workspace/lattice/docs/dist'
+DIST = '/workspace/feybon/docs/dist'
 rows = []
 fam = {}
 for p in pages:

@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 delivery: expressive
-header: "Lattice · the Guide at any size"
+header: "Feybon · the Guide at any size"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

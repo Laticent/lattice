@@ -42,8 +42,8 @@ const TIMEOUT = 300000;
 // budget plus a 30 s launch allowance) before node:test's timeout, which would name nothing.
 const DOOR_CLOCK = { budgetMs: TIMEOUT / 2, slideMs: TIMEOUT / 2 };
 
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-canary-home-'));
-process.env.LATTICE_HOME = home;
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-canary-home-'));
+process.env.FEYBON_HOME = home;
 const engine = require('../../../lib/engine');
 const puppeteer = require('puppeteer');
 const { renderWithCodePackages } = require('../../../lib/cli/code-door.js');
@@ -269,7 +269,7 @@ describe('npm-plugin canary: a hostile plugin reaches nothing', () => {
     const sanitized = (() => {
       approve(source);
       const html = runDoor(source).rendered.html;
-      return /<div data-lattice-plugin="canary-plugin">[\s\S]*?<\/div>\s*<\/div>/.exec(html)?.[0] ?? '';
+      return /<div data-feybon-plugin="canary-plugin">[\s\S]*?<\/div>\s*<\/div>/.exec(html)?.[0] ?? '';
     })();
     assert.ok(sanitized.length > 0, 'no plugin output to open');
     // Every address the markup names, not a sample: a tag that stops firing must be removed from
@@ -373,7 +373,7 @@ describe('npm-plugin canary: a hostile plugin reaches nothing', () => {
       const fired = vectorsHit();
       if (!fired.includes(v)) problems.push(`the control sheet ${v} did not fire (it fired ${fired.join(' ') || 'nothing'})`);
       // DOOR: the same sheet placed in the package store by hand (no \`add\`), rendered by the real CLI.
-      const store = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-canary-css-'));
+      const store = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-canary-css-'));
       const dir = path.join(store, 'packages', 'component', name);
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, `${name}.manifest.json`), JSON.stringify({ name, type: 'component', format: 1 }));
@@ -381,7 +381,7 @@ describe('npm-plugin canary: a hostile plugin reaches nothing', () => {
       fs.writeFileSync(path.join(dir, `${name}.gallery.md`), `<!-- @meta{class=${name}} -->\n\n## ${name}\n`);
       fs.writeFileSync(path.join(store, 'deck.md'), `---\npalette: indaco\n---\n\n<!-- @meta{class=${name}} -->\n\n## Sheet\n`);
       const out = path.join(store, 'deck.html');
-      const r = spawnSync(process.execPath, [path.join(__dirname, '../../../lattice.js'), path.join(store, 'deck.md'), out], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, LATTICE_HOME: store } });
+      const r = spawnSync(process.execPath, [path.join(__dirname, '../../../feybon.js'), path.join(store, 'deck.md'), out], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, FEYBON_HOME: store } });
       const html = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
       fs.rmSync(store, { recursive: true, force: true });
       if (r.status !== 0) problems.push(`${v}: the render failed: ${r.stderr}`);
@@ -432,7 +432,7 @@ describe('npm-plugin canary: a hostile plugin reaches nothing', () => {
     const vectors = {
       good: { status: 'late', note: 'Q3 "plan" & co‮', summary: '**bold**, *em*\n\n- a\n- b\n\n| h |\n|---|\n| c |', n: 3, done: true },
       undeclared: { onclick: 'alert(1)' },
-      forge: { 'lattice-plugin': 'forged' },
+      forge: { 'feybon-plugin': 'forged' },
       word: { status: 'evil' },
       script: { note: '<script>alert(1)</script>' },
       breakout: { note: '</style><img src=//e>' },

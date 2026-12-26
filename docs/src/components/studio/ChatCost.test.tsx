@@ -62,8 +62,8 @@ describe('ChatCost — the header chip', () => {
 describe('ChatCost — the chip reaches every source (model spine)', () => {
 	afterEach(() => localStorage.clear());
 	it('lists each provider holding a key plus On-device; a provider pick selects it, an engine pick selects that engine', async () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
-		localStorage.setItem('lattice-db-gemini-key', fakeKey('AIza', 'PlainTestKey000000000a1b2'));
+		localStorage.setItem('feybon-db-or-key', 'sk-or-v1-abcdefgh1a2b');
+		localStorage.setItem('feybon-db-gemini-key', fakeKey('AIza', 'PlainTestKey000000000a1b2'));
 		const user = userEvent.setup();
 		render(<ChatCost source="# One" />);
 		await user.click(screen.getByRole('button', { name: /Change model/ }));
@@ -84,7 +84,7 @@ describe('ChatCost — the chip reaches every source (model spine)', () => {
 
 describe('ChatCost — reopening the chip', () => {
 	it('shows the selected source again, not On-device browsed and left unpicked', async () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-or-v1-abcdefgh1a2b');
+		localStorage.setItem('feybon-db-or-key', 'sk-or-v1-abcdefgh1a2b');
 		const user = userEvent.setup();
 		render(<ChatCost source="# One" />);
 		await user.click(screen.getByRole('button', { name: /Change model/ }));

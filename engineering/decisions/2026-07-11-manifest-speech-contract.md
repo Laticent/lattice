@@ -52,7 +52,7 @@ false):
 - **Live Studio "Present":** `narrationFor = getNote(md) || narrateChart(md) || slideToSpeech(md)`
   (`PresentOverlay.tsx:26`), on **raw Markdown** — never rendered HTML.
 - **Export / `.vtt` / `readAlong`:** narrates authored speaker **NOTES only**
-  (`share-export.ts:562-565`, `lattice-emulator.js:2536-2539` → `buildReadAlong(notes, …)`), and writes
+  (`share-export.ts:562-565`, `feybon-emulator.js:2536-2539` → `buildReadAlong(notes, …)`), and writes
   nothing when a slide has no note (`read-along-build.js:55` skips empty entries).
 
 **The audio constraint:** Kokoro-82M has **no SSML** (`2026-07-09…md §8`). The only levers on the real
@@ -466,7 +466,7 @@ item, designed and trio-hardened in `2026-07-13-mermaid-diagram-narration.md`. `
 (`lib/core/chart-narration.js`) reads a `diagram` slide's flowchart topology (nodes + forward edges +
 edge labels) from the Mermaid SOURCE, shared by both the live Present and the CLI/export producers
 (the export narration split moved to a fence-intact source so the fence survives to the narrator —
-`lattice-emulator.js` `writeCaptionsSidecar`). Scoped to `flowchart`/`graph` on a conservative grammar
+`feybon-emulator.js` `writeCaptionsSidecar`). Scoped to `flowchart`/`graph` on a conservative grammar
 that BAILS to the heading-only projection on any other Mermaid type or any unrecognized edge form
 (undirected/reversed/terminator/`&`-fan-out) — never a confidently-wrong direction. Still deferred: the
 other ~25 Mermaid types (sequence/class/state/ER/gantt/…), node-shape semantics, nested-subgraph
@@ -546,7 +546,7 @@ IS by construction (see below).
   Option A (recover chart data from the rendered DOM): the computed facts (funnel
   conversion %, the auto-fit scale, an inferred start/terminal state) often aren't in the
   DOM at all, and recovering them would force every chart transform to emit its data first.
-- **Home = `lib/core`, not cadenza.** The narrators are Lattice-component-specific; cadenza
+- **Home = `lib/core`, not cadenza.** The narrators are Feybon-component-specific; cadenza
   stays a domain-agnostic, spin-off-able engine. `chart-narration.js` depends on cadenza's
   `numberToWords` / `toSpokenText` (the CLI's existing `require('@laticent/cadenza')`
   pattern) plus the shared `slideToSpeech`.
@@ -558,7 +558,7 @@ IS by construction (see below).
   re-export now import from the generated bundle (the established `@/playground/*.generated.js`
   static-import pattern); the docs-side `chart-narration.ts` + its 953-line duplicate are
   deleted (HARD RULE #1).
-- **Export wiring.** `lattice-emulator.js writeCaptionsSidecar` runs `narrateChart` per chart
+- **Export wiring.** `feybon-emulator.js writeCaptionsSidecar` runs `narrateChart` per chart
   slide and, when it fires (non-null), substitutes its full-slide narration for the figure
   projection at that index — at the PROJECTION precedence level, so `mergeNarration` still lets
   an inline caption / front-matter caption / speaker note win, exactly as Present's `narrationAt`
@@ -590,7 +590,7 @@ grouping contract) and `test/unit/core/chart-narration-export-parity.test.js` (w
 fixture through the REAL engine and asserts the recovered blocks equal the rendered section count,
 including the red-team trigger decks); the browser bundle Present actually loads is smoke-tested by
 `docs/src/components/studio/chart-narration.test.ts`. The end-to-end `.vtt` was produced via the REAL
-CLI export (`node lattice-emulator.js … --captions`) and the chart narration confirmed present in the
+CLI export (`node feybon-emulator.js … --captions`) and the chart narration confirmed present in the
 deck-level and per-slide `.vtt` (the export sign-off artifact). Live browser Present **audio** stays
 UNVERIFIED (no TTS in CI); only the spoken STRING is claimed. Real-browser Studio Present (the sandbox
 blocks browser egress) is UNVERIFIED for this change — the shared kernel guarantees the string is
@@ -953,7 +953,7 @@ omitted — there's nothing to define. No qualifying entries → no slide (a no-
 glossary). Wired at the two render chokepoints so BOTH surfaces get it from one transform (HARD RULE
 #1): the CLI/export builds `rawMd` through it (alongside `preprocessMermaid`), and the docs site runs
 it in `render-engine.ts` `renderMarkdown` (the single point every docs render surface — Studio preview,
-Share/export — passes through). The export manifest (`lib/core/lattice-doc.js buildManifest`) gains an
+Share/export — passes through). The export manifest (`lib/core/feybon-doc.js buildManifest`) gains an
 optional `glossary` projection carrying the term→definition entries.
 
 *Verification plan (HARD RULE #23):* unit tests on the transform (the append fires only on `glossary:
@@ -1029,7 +1029,7 @@ colon change, nothing more.
 The scope boundary above tracked the "reads faster / skips words" symptom as a separate,
 device-only investigation. A fresh live report sharpened it: it reproduces on the DEFAULT voice —
 cloud Kokoro "Heart · US", the `openrouter-tts` rung — on multiple slides of the "Welcome to
-Lattice" deck (`DECKS[0]`), it is **intermittent**, and **a page refresh fixes it**. It USED TO
+Feybon" deck (`DECKS[0]`), it is **intermittent**, and **a page refresh fixes it**. It USED TO
 WORK → a regression, not a new bug.
 
 **Correction to the earlier theory.** The scope-boundary note above explained the symptom as "the
@@ -1186,7 +1186,7 @@ mid-caption ("Write. (done): body") — a narrow checklist/obligation-matrix com
 ### Follow-up (2026-07-12): split-compare column headers were dropped from narration
 
 On-device caption review: the `split-compare` slide read its bullets but SKIPPED each column's
-header ("Slide editors", "Lattice"), so the two sides' points ran together with no owner. Root
+header ("Slide editors", "Feybon"), so the two sides' points ran together with no owner. Root
 cause: the engine renders a column as `.option > <strong>header</strong> + <ul>bullets`, and the
 generic speech walker (`speakGeneric`) selects only `p, ul, ol, dl, blockquote, table, figcaption,
 h3, h4` — a BARE `<strong>` is not on that list, so the header was never narrated while the `<ul>`

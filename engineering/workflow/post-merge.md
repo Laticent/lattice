@@ -75,7 +75,7 @@ layout and the CAPS, and fences the result. Quote any value that contains `#` or
 `: ` (a bare `#2778` is read as a YAML comment); the tool refuses a value cut at a
 `#`. `npm run card -- --check card.yml` only validates.
 
-**The card signs itself.** With `LATTICE_ACTOR` set to a key in `.github/actors.json`
+**The card signs itself.** With `FEYBON_ACTOR` set to a key in `.github/actors.json`
 (`picard`, `kirk`), the card ends with `— John Luke Picard · session_<id>` after
 the closing fence: paste it with the card, above the usual footers. Unset, the card
 prints unsigned with a one-line warning; a key the roster lacks makes the tool

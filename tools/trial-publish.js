@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Trial publish: publish the engine and its libraries to a throwaway local registry, install
- * `@laticent/lattice` into an empty folder from it, and render a deck with what got installed.
+ * `@laticent/feybon` into an empty folder from it, and render a deck with what got installed.
  *
  * Why: every other test runs the engine from this repository, where every package is installed
  * and every workspace library is symlinked. Only a real publish and a real install show what a
@@ -13,22 +13,22 @@
  * What it does, in order, and the phase name each prints a time for:
  *   check    every @laticent package the engine depends on (and those depend on) is a
  *            workspace npm will publish. A private one fails here, before anything starts,
- *            because `npm install @laticent/lattice` could never resolve it.
+ *            because `npm install @laticent/feybon` could never resolve it.
  *   registry starts Verdaccio (pinned) on 127.0.0.1 with storage in a temp folder.
  *   libraries publishes every non-private library under docs/src/lib/, each through its own
  *            prepack (tools/library-prepack.js builds its dist/ and stages its license: an
  *            Apache-2.0 library's own LICENSE and NOTICE, or the root LICENSE for an AGPL one).
- *   engine   stages packages/lattice/ (tools/stage-engine-package.js) and publishes it with
+ *   engine   stages packages/feybon/ (tools/stage-engine-package.js) and publishes it with
  *            --ignore-scripts: the build is the caller's (CI already ran it), and the engine's
  *            prepublishOnly would run `npm run build && npm test` again.
- *   install  `npm install @laticent/lattice` into an empty folder whose .npmrc points only the
+ *   install  `npm install @laticent/feybon` into an empty folder whose .npmrc points only the
  *            @laticent scope at the local registry; the rest comes from npmjs, pinned to the
  *            repository lockfile's versions (pinnedOverrides) so a release npmjs published a
  *            minute ago cannot turn the job red. With npmjs down, this phase fails, and says so.
  *            THE TRADE: pinned, the trial tests the lockfile's versions, not the newest in range a
  *            user would get (the engine ships no shrinkwrap). It proves our packages publish and
  *            install; it no longer catches an upstream release that breaks the engine in range.
- *   render   `lattice --version` and `lat --version` print the published version, the root
+ *   render   `feybon --version` and `fey --version` print the published version, the root
  *            import returns the engine from require and import, and the installed CLI renders
  *            a 4-slide deck (a list, display math, a Mermaid diagram, a two-pane slide) to a
  *            PDF with 4 pages.
@@ -63,7 +63,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const VERDACCIO = 'verdaccio@6.1.6';
-const ENGINE = '@laticent/lattice';
+const ENGINE = '@laticent/feybon';
 const SCOPE = '@laticent/';
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -292,12 +292,12 @@ async function main() {
     console.error(`trial-publish: the trial cannot run:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     return 1;
   }
-  if (!fs.existsSync(path.join(ROOT, 'dist', 'lattice.js'))) {
+  if (!fs.existsSync(path.join(ROOT, 'dist', 'feybon.js'))) {
     console.error('trial-publish: dist/ is not built. Run `npm run build` first.');
     return 1;
   }
 
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-trial-publish-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-trial-publish-'));
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
   const stager = require('./stage-engine-package.js');
@@ -401,14 +401,14 @@ async function main() {
 
     await phase('render', async () => {
       const bin = path.join(room, 'node_modules', '.bin');
-      for (const name of ['lattice', 'lat']) {
+      for (const name of ['feybon', 'fey']) {
         const out = (await run(path.join(bin, name), ['--version'], { cwd: room })).trim();
-        if (out !== `lattice ${version}`) throw new Error(`\`${name} --version\` printed "${out}", not "lattice ${version}"`);
+        if (out !== `feybon ${version}`) throw new Error(`\`${name} --version\` printed "${out}", not "feybon ${version}"`);
       }
       await run(process.execPath, ['-e', `if (typeof require('${ENGINE}').render !== 'function') process.exit(1)`], { cwd: room });
       await run(process.execPath, ['--input-type=module', '-e', `const m = await import('${ENGINE}'); if (typeof m.default.render !== 'function') process.exit(1);`], { cwd: room });
       fs.writeFileSync(path.join(room, 'deck.md'), DECK);
-      await run(path.join(bin, 'lattice'), ['deck.md', 'deck.pdf', '--quiet'], { cwd: room });
+      await run(path.join(bin, 'feybon'), ['deck.md', 'deck.pdf', '--quiet'], { cwd: room });
       const pdf = fs.readFileSync(path.join(room, 'deck.pdf'));
       if (pdf.subarray(0, 5).toString() !== '%PDF-') throw new Error('the installed CLI wrote a deck.pdf that is not a PDF');
       const pages = Number(await run(process.execPath, ['-e', `require('pdf-lib').PDFDocument.load(require('fs').readFileSync(${JSON.stringify(path.join(room, 'deck.pdf'))})).then((d) => process.stdout.write(String(d.getPageCount())))`], { cwd: ROOT }));

@@ -49,7 +49,7 @@ const KNOWN_UNCLASSIFIED = new Set([
   'engineering/decisions/2026-05-12-kpi-candidates.md',
   // The Marp kit's sample deck. Deliberately NOT classifiable: its committed PDF
   // is rendered by real marp-cli against dist/marp-kit — the surface a recipient
-  // actually uses — not by Lattice's own renderer. Rebuilding it through the
+  // actually uses — not by Feybon's own renderer. Rebuilding it through the
   // normal path would quietly replace the artifact with one produced by a
   // DIFFERENT engine, which is exactly the comparison the PDF exists to make. It
   // is refreshed by rendering the kit; see tools/build-marp-kit.js.

@@ -251,7 +251,7 @@ flakes and 2 are unknown. Of the 32 test-level failures, 16 were flakes (50%), w
 |---|---|---|
 | marp-cli fetched through `npx -y` (`marp-admission`, `marp-bundle-author-script`, `marp-bundle-shell-grammar`, `marp-video-link`) | 10 | #2971 caches `~/.npm/_npx`; the registry metadata call and a PR's cold first run remain. Fix: install marp-cli with `npm ci` and drop `npx -y` |
 | `mermaid-worker-confine` read SVG order | 4 | fixed in #2971, with an arm that fails without the fix; not seen since |
-| `export-formats` 60 s test limit, below the CLI's 90 s Chrome launch wait plus one retry (`lattice.js` `LAUNCH_TIMEOUT_MS`) | 1 | open; #2971 made it likelier. Fix: raise the test limit above the launch budget |
+| `export-formats` 60 s test limit, below the CLI's 90 s Chrome launch wait plus one retry (`feybon.js` `LAUNCH_TIMEOUT_MS`) | 1 | open; #2971 made it likelier. Fix: raise the test limit above the launch budget |
 | `apt-get` in the integration job, no timeout of its own, hung on the mirror for 25 min | 1 | open; a CI step change. Fix: a short step timeout and one retry, or cache the two packages |
 
 None of the 16 came after #2971 landed (2026-10-29T13:10Z), but that is 1.6 days of runs, too few to call any of them

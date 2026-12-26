@@ -237,7 +237,7 @@ painted. The Playground builds in front of you.
 
 And the mechanism that was supposed to soften that was **dead code**. The Playground's
 pre-paint snapshot replay gates on
-`snap.srcHash === fp(localStorage['lattice-docs-pg-source'])` — but `pg-source` holds
+`snap.srcHash === fp(localStorage['feybon-docs-pg-source'])` — but `pg-source` holds
 the visitor's DRAFT, written only once they type in the editor. A visitor who only
 picks layouts never writes one, so the comparison was the snapshot's real hash
 against the hash of the empty string. Measured on a fresh profile: `v`, `palette`,
@@ -294,7 +294,7 @@ eventually appeared. There is one now.
   samples). The intermittency is already recorded in `studio.astro`'s note on the
   post-paint measure-and-republish race. Off the path of this change.
 - **The inline seed still restates a few storage keys by hand**
-  (`lattice-tour-enabled`, `lattice-studio-settings`, `lattice-studio-active`) that
+  (`feybon-tour-enabled`, `feybon-studio-settings`, `feybon-studio-active`) that
   the shared-format modules do not cover. A single dependency-free boot-state module
   plus a build gate — fail if the seed references a key literal not exported from it,
   in the shape of the existing `check-studio-shell.mjs` — would close that drift risk

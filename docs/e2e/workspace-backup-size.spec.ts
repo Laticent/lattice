@@ -17,7 +17,7 @@ import { restoreAndReload } from './workspace-restore';
 // Built in Node, passed by PATH: Playwright refuses an in-memory buffer over 50 MB.
 
 const MIB = 1024 * 1024;
-const manifest = JSON.stringify({ format: 'lattice-workspace/1', exportedAt: new Date(0).toISOString(), counts: { decks: 1 } });
+const manifest = JSON.stringify({ format: 'feybon-workspace/1', exportedAt: new Date(0).toISOString(), counts: { decks: 1 } });
 const state = (id: string, title: string) =>
 	JSON.stringify({ index: [{ id, title, builtin: false }], sources: { [id]: `# ${title}\n\nThe deck came back.\n` }, checkpoints: {}, chats: {}, settings: {}, instructions: '', onDeviceInstructions: '' });
 
@@ -39,7 +39,7 @@ async function writeZip(files: Record<string, string>, lie?: string): Promise<st
 	for (const [name, body] of Object.entries(files)) zip.file(name, body);
 	const buf = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 	if (lie) declareSize(buf, lie, 10);
-	const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-backup-')), 'lattice-workspace.zip');
+	const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-backup-')), 'feybon-workspace.zip');
 	fs.writeFileSync(file, buf);
 	return file;
 }
@@ -53,7 +53,7 @@ async function restore(page: import('@playwright/test').Page, file: string): Pro
 
 /** One evidence file per test AND project: desktop and mobile both run Chromium. */
 function record(name: string, data: unknown): void {
-	const dir = process.env.LATTICE_EVIDENCE_DIR;
+	const dir = process.env.FEYBON_EVIDENCE_DIR;
 	if (dir) fs.writeFileSync(`${dir}/workspace-backup-size.${name}.${test.info().project.name}.json`, JSON.stringify(data, null, 2));
 }
 
@@ -110,7 +110,7 @@ test('a real-shaped backup with 67 MiB of reference docs still restores', async 
 	expect(restored, 'no reference doc was skipped').not.toContain('Not restored');
 
 	const refdocNames = await page.evaluate(async () => {
-		const open = indexedDB.open('lattice-workbench');
+		const open = indexedDB.open('feybon-workbench');
 		const db: IDBDatabase = await new Promise((res, rej) => {
 			open.onsuccess = () => res(open.result);
 			open.onerror = () => rej(open.error);
@@ -181,7 +181,7 @@ test("an unreadable scene carrying a saved theme's id cannot replace that theme 
 	await gotoStudio(page);
 	const idb = (op: 'seed' | 'read') =>
 		page.evaluate(async (op) => {
-			const open = indexedDB.open('lattice-workbench');
+			const open = indexedDB.open('feybon-workbench');
 			const db: IDBDatabase = await new Promise((res, rej) => {
 				open.onsuccess = () => res(open.result);
 				open.onerror = () => rej(open.error);
@@ -189,7 +189,7 @@ test("an unreadable scene carrying a saved theme's id cannot replace that theme 
 			const tx = db.transaction('assets', op === 'seed' ? 'readwrite' : 'readonly');
 			const store = tx.objectStore('assets');
 			if (op === 'seed') {
-				store.put({ id: 'theme-victim', kind: 'palette', name: 'victim', label: 'Victim', essentials: {}, css: "/* @theme victim */\n@import 'lattice';", addedAt: 1 });
+				store.put({ id: 'theme-victim', kind: 'palette', name: 'victim', label: 'Victim', essentials: {}, css: "/* @theme victim */\n@import 'feybon';", addedAt: 1 });
 				await new Promise((res) => {
 					tx.oncomplete = res;
 				});
@@ -226,7 +226,7 @@ test('a backup whose reference docs are past the restore cap still downloads, wi
 	test.slow();
 	await gotoStudio(page);
 	await page.evaluate(async (each) => {
-		const open = indexedDB.open('lattice-workbench');
+		const open = indexedDB.open('feybon-workbench');
 		const db: IDBDatabase = await new Promise((res, rej) => {
 			open.onsuccess = () => res(open.result);
 			open.onerror = () => rej(open.error);

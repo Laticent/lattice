@@ -2,7 +2,7 @@
  * Character sets over UTF-16 code units, as sorted, disjoint, inclusive ranges.
  *
  * UTF-16 units and not code points, on purpose: every string API in the engine and in
- * Lattice's kernels counts units, and the parser bake-off found that the two libraries
+ * Feybon's kernels counts units, and the parser bake-off found that the two libraries
  * that counted code points instead (Ohm, Lezer) silently read emoji-heavy input
  * differently. One unit of measure everywhere.
  */

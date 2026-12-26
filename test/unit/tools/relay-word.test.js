@@ -332,7 +332,7 @@ describe('npm run baton -- take --relay', () => {
       return { status: 0, stdout: '', stderr: '' };
     };
     const code = run(argv, {
-      env: { LATTICE_SESSION: ME },
+      env: { FEYBON_SESSION: ME },
       api,
       gitRun,
       now: T_TYPED + MIN,

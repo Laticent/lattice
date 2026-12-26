@@ -7,7 +7,7 @@
 //   · `ImagePanel` is the controls and nothing else. It is handed the image's attributes and reports one change per pick
 //     (`{ alt }`, `{ src }`); the host writes it through `editImage` (lib/compose/image-objects.ts), which replaces the node as its
 //     own undo step.
-//   · An old Marp picture's alt text is a keyword (`bg right:40%`), not a description, so it gets no description row. Lattice draws
+//   · An old Marp picture's alt text is a keyword (`bg right:40%`), not a description, so it gets no description row. Feybon draws
 //     it as a picture in the text since 2026-11-13; the Placement chips turn it into the slide's photo (`placeImage`).
 //   · "Replace photo" opens the same picker the Image door uses (PhotoPicker.tsx). The host holds the editor open while it is up.
 //   · "Remove" takes the image off the slide. The slide's other settings (the card, its band and opacity) stay in the slide

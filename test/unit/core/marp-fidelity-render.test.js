@@ -11,7 +11,7 @@
  * — a claim that a function OF THAT NAME is called somewhere in the runtime
  * source. It renders nothing and compares nothing, so it CANNOT FAIL FOR THE
  * RIGHT REASON. It also read `lib/runtime/index.js`, the source, rather than
- * `dist/lattice-runtime.js`, the bundle a preview actually loads.
+ * `dist/feybon-runtime.js`, the bundle a preview actually loads.
  *
  * WHAT IT LET THROUGH (#1858). `transformVerdictGridBadges` dropped the last
  * nested item of every card — `innerItems.slice(0, -1)` — on the assumption
@@ -26,14 +26,14 @@
  *
  * SO A CLAIM IS NOW A COMPARISON. Each `mirrored` row registers a PROBE: a
  * deck, the marp-core-shaped markup the same content arrives as before any
- * lattice transform has run, and a function pulling out the thing that row is
+ * feybon transform has run, and a function pulling out the thing that row is
  * responsible for. The deck goes through `lib/engine`; the markup is booted
- * through the real `dist/lattice-runtime.js` in jsdom; the two projections
+ * through the real `dist/feybon-runtime.js` in jsdom; the two projections
  * must be equal.
  *
  * WHY A PROJECTION AND NOT THE WHOLE DOCUMENT. The two trees differ in four
  * ways that are not fidelity defects — the runtime adds its own bookkeeping
- * attributes (`data-lattice-slide`, `data-lattice-overflow-marker`), jsdom
+ * attributes (`data-feybon-slide`, `data-feybon-overflow-marker`), jsdom
  * serializes a boolean attribute as `attr=""` where the engine emits `attr`,
  * the input's own whitespace survives into the runtime tree, and there is a
  * leading newline. Whole-document equality would have to normalize all four,
@@ -63,7 +63,7 @@ const MarkdownIt = require('markdown-it');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const { LEDGER } = require(path.join(ROOT, 'lib/export/marp-fidelity.js'));
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 
 // The BUNDLE, not `lib/runtime/index.js`. A preview loads the bundle, and the
 // bundle is what the ledger's promise is about; the source is one build step
@@ -82,7 +82,7 @@ const latticeEngine = require(path.join(ROOT, 'lib/engine'));
 // `unit` job runs `npm run build` before `npm test` — so a regression cannot
 // MERGE, but `npm test` on its own is not proof after a runtime edit. Run
 // `npm run build` (or at least `node tools/build-runtime.js`) first.
-const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 
 /**
  * The runtime's input: the same slide body as plain markdown-it output, wrapped in
@@ -105,7 +105,7 @@ const marpShaped = (cls, body) => `<section class="${cls}">${md.render(body)}</s
 
 /** Render markdown through the owned engine and hand back a queryable document. */
 function renderEngine(deck) {
-  return new JSDOM(latticeEngine.createEngine().render(deck).html).window.document;
+  return new JSDOM(feybonEngine.createEngine().render(deck).html).window.document;
 }
 
 /**
@@ -133,7 +133,7 @@ async function renderRuntime(markup, frontMatter, pluginData = []) {
   // (lib/core/plugin-data.js). A probe whose claim is about a DRAWN chip names the data it
   // needs; without it the runtime leaves the span as the `<code>` the author wrote.
   if (pluginData.length) {
-    dom.window.__latticePluginData = Object.fromEntries(
+    dom.window.__feybonPluginData = Object.fromEntries(
       pluginData.map((n) => [n, require(path.join(ROOT, `lib/plugins/${n}/${n}.data.generated.js`))]),
     );
   }
@@ -176,18 +176,18 @@ const { bootRuntime } = require('../../helpers/runtime-boot');
 /**
  * One entry per `mirrored` ledger row that can be compared today.
  * `deck` is authored markdown; `markup` is the same content as marp-core emits
- * it, BEFORE any lattice transform; `probe` projects the claimed output out of
+ * it, BEFORE any feybon transform; `probe` projects the claimed output out of
  * a rendered document; `min` is the anti-vacuity floor.
  */
-/** Each lifted label with the class of the element left beside its label: `label|chip:lat-avatar`.
+/** Each lifted label with the class of the element left beside its label: `label|chip:fey-avatar`.
  *  A chip that landed inside the label reads `chip:` (nothing beside it), and so does a literal
  *  `<code>`, which is why a probe floor names the drawn class. */
 function chipTailProbe(doc) {
   return [...doc.querySelectorAll('section ul > li')]
-    .filter((li) => li.querySelector(':scope > .lat-label'))
+    .filter((li) => li.querySelector(':scope > .fey-label'))
     .map((li) => {
-      const chip = [...li.children].find((c) => !c.classList.contains('lat-label') && c.tagName !== 'UL' && c.tagName !== 'OL');
-      return `${li.querySelector(':scope > .lat-label').textContent.replace(/\s+/g, ' ').trim()}|chip:${chip ? (chip.className || chip.tagName.toLowerCase()) : ''}`;
+      const chip = [...li.children].find((c) => !c.classList.contains('fey-label') && c.tagName !== 'UL' && c.tagName !== 'OL');
+      return `${li.querySelector(':scope > .fey-label').textContent.replace(/\s+/g, ' ').trim()}|chip:${chip ? (chip.className || chip.tagName.toLowerCase()) : ''}`;
     });
 }
 
@@ -205,7 +205,7 @@ const PROBES = {
     ].join('\n'),
     // The composed check (lib/plugins/checks/shared/compose.js): its classes carry the answer, and its
     // host item carries the label, so a dropped or doubled label still differs.
-    probe: marked('li > .lat-pill > .lat-pill-lead > .lat-state'),
+    probe: marked('li > .fey-pill > .fey-pill-lead > .fey-state'),
   },
 
   // A SECOND probe for the same row, on the shapes the first cannot reach. The first
@@ -232,7 +232,7 @@ const PROBES = {
     ].join('\n'),
     // The composed check (lib/plugins/checks/shared/compose.js): its classes carry the answer, and its
     // host item carries the label, so a dropped or doubled label still differs.
-    probe: marked('li > .lat-pill > .lat-pill-lead > .lat-state'),
+    probe: marked('li > .fey-pill > .fey-pill-lead > .fey-state'),
   },
 
   // pricing rides the same decoder but reads `[ ]` the UNIVERSAL way — a neutral
@@ -249,7 +249,7 @@ const PROBES = {
       '- Starter `$0`', '  - [x] Included', '  - [ ] Unchecked', '  - [!] Missing', '  - For one team.',
       '- Growth `$49`', '  - [-] Limited', '  - [/] Not included', '  - [?] Ask sales', '  - For scaling.',
     ].join('\n'),
-    probe: marked('li > .lat-state'),
+    probe: marked('li > .fey-state'),
   },
 
   obligationMatrixBadges: {
@@ -281,8 +281,8 @@ const PROBES = {
       '| Revenue | 40 | 44 | 51 |', '| Margin | 61% | 62% | 62% |',
     ].join('\n'),
     probe: (doc) => [...doc.querySelectorAll('section table')].map((t) =>
-      `${t.getAttribute('data-lat-reflow')}|${t.getAttribute('role') || ''}|` +
-      [...t.querySelectorAll('td')].map((td) => `${td.getAttribute('data-lat-col') || '-'}/${td.getAttribute('data-lat-row') || '-'}`).join(',')),
+      `${t.getAttribute('data-fey-reflow')}|${t.getAttribute('role') || ''}|` +
+      [...t.querySelectorAll('td')].map((td) => `${td.getAttribute('data-fey-col') || '-'}/${td.getAttribute('data-fey-row') || '-'}`).join(',')),
   },
 
   // The other layouts: an option comparison (its value cells carry their ROW label too, the
@@ -302,8 +302,8 @@ const PROBES = {
       '| 12 Jan | Freeze the schema | Ada Okafor |', '| 2 Feb | Dual-write | Tomás Ruiz |',
     ].join('\n'),
     probe: (doc) => [...doc.querySelectorAll('section table')].map((t) =>
-      `${t.getAttribute('data-lat-reflow')}|${t.getAttribute('role') || ''}|` +
-      [...t.querySelectorAll('td')].map((td) => `${td.getAttribute('data-lat-col') || '-'}/${td.getAttribute('data-lat-row') || '-'}`).join(',')),
+      `${t.getAttribute('data-fey-reflow')}|${t.getAttribute('role') || ''}|` +
+      [...t.querySelectorAll('td')].map((td) => `${td.getAttribute('data-fey-col') || '-'}/${td.getAttribute('data-fey-row') || '-'}`).join(',')),
   },
 
   // An independent list, which detection never names: only the author's `table-lists` does,
@@ -318,8 +318,8 @@ const PROBES = {
       '| Strong API | Slow onboarding | Pricing pressure |', '| Loyal base | | Key-person risk |',
     ].join('\n'),
     probe: (doc) => [...doc.querySelectorAll('section table')].map((t) =>
-      `${t.getAttribute('data-lat-reflow')}|${t.getAttribute('role') || ''}|` +
-      [...t.querySelectorAll('td')].map((td) => `${td.getAttribute('data-lat-col') || '-'}/${td.getAttribute('data-lat-row') || '-'}`).join(',')),
+      `${t.getAttribute('data-fey-reflow')}|${t.getAttribute('role') || ''}|` +
+      [...t.querySelectorAll('td')].map((td) => `${td.getAttribute('data-fey-col') || '-'}/${td.getAttribute('data-fey-row') || '-'}`).join(',')),
   },
 
   // The stamp that turns first-column row-label emphasis on. TWO tables, and only
@@ -336,7 +336,7 @@ const PROBES = {
       '| Year | Revenue |', '|---|---|',
       '| 2024 | 4.2 |', '| 2025 | 5.1 |',
     ].join('\n'),
-    probe: marked('table.lat-row-label'),
+    probe: marked('table.fey-row-label'),
   },
 
   // A SECOND probe for the same row, on the shapes the first cannot reach — the
@@ -366,7 +366,7 @@ const PROBES = {
       '| Owner | Task |', '|---|---|',
       '| &mdash; | Triage |', '| &mdash; | Review |',
     ].join('\n'),
-    probe: marked('table.lat-row-label'),
+    probe: marked('table.fey-row-label'),
   },
 
   // THE GATE HALF, which the shapes probe only claimed to cover. `table-fill`
@@ -389,7 +389,7 @@ const PROBES = {
       '| Workstream | Owner | Q3 |', '|---|---|---|',
       '| Migration | Platform | Complete |', '| Attestation | Legal | In flight |',
     ].join('\n'),
-    probe: marked('table.lat-row-label'),
+    probe: marked('table.fey-row-label'),
   },
 
   checklistItemStates: {
@@ -460,13 +460,13 @@ const PROBES = {
     // and what stayed a `<code>`. Comparing only the pills would pass a mirror that
     // promoted everything.
     probe: (doc) => [
-      ...[...doc.querySelectorAll('span.lat-pill')].map(
+      ...[...doc.querySelectorAll('span.fey-pill')].map(
         (el) => `pill|${el.getAttribute('data-shape')}|${el.getAttribute('data-c') || '-'}|${el.getAttribute('data-size') || '-'}|${el.textContent}`,
       ),
       // A mark carries its name on `aria-label`, never as text, so the probe reads the
       // label — a path that regressed to a visually-hidden word would show up here as a
       // difference in `textContent`, which is exactly what it should be.
-      ...[...doc.querySelectorAll('span.lat-state')].map(
+      ...[...doc.querySelectorAll('span.fey-state')].map(
         (el) => `mark|${el.className}|${el.getAttribute('aria-label')}|text=${el.textContent}`,
       ),
       ...[...doc.querySelectorAll('code')].map((el) => `code|${el.textContent}`),
@@ -542,13 +542,13 @@ const PROBES = {
     // Same host-text reasoning as `marked`: a lift that creates the label but
     // leaves the original `Market.` text beside it is invisible to the label alone.
     probe: (doc) =>
-      [...doc.querySelectorAll('li > .lat-label')].map(
+      [...doc.querySelectorAll('li > .fey-label')].map(
         (el) => `${el.textContent.trim()}|host:${el.parentElement.textContent.trim()}`,
       ),
   },
 
   // The actors shape: a trailing `{…}` pill stays a SIBLING of the label, so the
-  // layout's `li > .lat-pill` placement rule matches. The runtime builds the pill before
+  // layout's `li > .fey-pill` placement rule matches. The runtime builds the pill before
   // its label lift runs, so the lift has to know a pill span is a chip as well as a `<code>`;
   // when it did not, the pill landed INSIDE the label and rendered inline and unhued in a
   // real marp-cli export (found by driving that export, never by a test).
@@ -564,10 +564,10 @@ const PROBES = {
     ].join('\n'),
     probe: (doc) =>
       [...doc.querySelectorAll('section > * > ul > li, section ul > li')]
-        .filter((li) => li.querySelector(':scope > .lat-label'))
+        .filter((li) => li.querySelector(':scope > .fey-label'))
         .map((li) => {
-          const pill = [...li.children].find((c) => c.classList?.contains('lat-pill'));
-          return `${li.querySelector(':scope > .lat-label').textContent.replace(/\s+/g, ' ').trim()}|pill:${pill ? pill.textContent.trim() : ''}`;
+          const pill = [...li.children].find((c) => c.classList?.contains('fey-pill'));
+          return `${li.querySelector(':scope > .fey-label').textContent.replace(/\s+/g, ' ').trim()}|pill:${pill ? pill.textContent.trim() : ''}`;
         }),
   },
 
@@ -580,7 +580,7 @@ const PROBES = {
   'slotLabelLift@actors-avatar': {
     row: 'slotLabelLift',
     min: 2,
-    minMatch: /chip:lat-avatar/,
+    minMatch: /chip:fey-avatar/,
     pluginData: ['avatars'],
     section: 'actors',
     body: [
@@ -593,7 +593,7 @@ const PROBES = {
   'slotLabelLift@actors-icon-spark': {
     row: 'slotLabelLift',
     min: 2,
-    minMatch: /chip:lat-(icon|spark)/,
+    minMatch: /chip:fey-(icon|spark)/,
     pluginData: ['icons'],
     section: 'actors',
     body: [

@@ -5,7 +5,7 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 //
 // lib/base/base.table-reflow.css turns a record table into one card per row once its pane is
 // narrow, and on a slide lib/core/table-reflow-fit.js holds the table in table form when the
-// cards would make the slide overflow (`lat-reflow-held`). The CLI runs the fit check in its
+// cards would make the slide overflow (`fey-reflow-held`). The CLI runs the fit check in its
 // export page; the live preview gets it from the runtime (lib/runtime/index.js), after fonts
 // load. Unit tests pin the kernel in jsdom; this is the real preview, where a card's height is
 // real. A three-row table in a 30% pane fits as cards; a six-row one does not and is held.
@@ -34,7 +34,7 @@ const deck = (n: number) => ['---', 'palette: indaco', '---', '', ...slide(n)].j
 async function paneTable(page: Page, n: number): Promise<Locator> {
 	await gotoStudio(page);
 	await setEditorContent(page, deck(n));
-	const t = livePreview(page).locator('lat-pane table.lat-reflow-cards').first();
+	const t = livePreview(page).locator('fey-pane table.fey-reflow-cards').first();
 	await expect(t).toBeVisible({ timeout: 30_000 });
 	return t;
 }
@@ -54,13 +54,13 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 					document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => done())));
 				}),
 		);
-		await expect(t).not.toHaveClass(/lat-reflow-held/);
+		await expect(t).not.toHaveClass(/fey-reflow-held/);
 		// Polled, as in the six-row test below: the preview can refresh its DOM after the fit check, and a read
 		// mid-refresh sees no row (no computed display, an empty accessibility tree: 1 in 60 runs at four workers).
 		// A row read mid-refresh has no display at all, so the poll waits for a real one that is not a table row.
 		await expect.poll(() => rowDisplay(t), { timeout: 10_000 }).toMatch(/^(?!table-row$)[a-z-]+$/);
 		// A screen reader still hears each value's column. The card form hides the header row, so its
-		// column headers leave the accessibility tree; the label each card line prints (`data-lat-col`,
+		// column headers leave the accessibility tree; the label each card line prints (`data-fey-col`,
 		// drawn by `::before`) is part of the cell's accessible name instead. Measured identical in
 		// Chromium and WebKit; a regression here leaves values with no column at all.
 		await expect.poll(() => t.ariaSnapshot(), { timeout: 10_000 }).toContain('cell "Role Reviewer"');
@@ -72,7 +72,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 
 	test(`six rows in a 30% pane would overflow as cards, so the table form is held${tag}`, async ({ page }, info) => {
 		const t = await paneTable(page, 6);
-		await expect(t).toHaveClass(/lat-reflow-held/, { timeout: 30_000 });
+		await expect(t).toHaveClass(/fey-reflow-held/, { timeout: 30_000 });
 		// Polled: the preview can refresh its DOM around the hold, and a row read mid-refresh has no
 		// computed display (seen once in 8 Firefox runs). The settled row must be a table row.
 		await expect.poll(() => rowDisplay(t), { timeout: 10_000 }).toBe('table-row');

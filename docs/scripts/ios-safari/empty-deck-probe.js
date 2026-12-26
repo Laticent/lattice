@@ -7,18 +7,18 @@
  * there is no keyboard until a tap, so the whole canvas below the line is that tap (StudioShell's `[data-start-grid]`
  * click calls `focusEmptyLine`). Only a real touch can show that Safari gives the editor the focus from that tap:
  *
- *   1. `latticeEmptyDeckPrep()` saves the deck's text, empties it the way a person does (select all in Source, delete),
+ *   1. `feybonEmptyDeckPrep()` saves the deck's text, empties it the way a person does (select all in Source, delete),
  *      goes back to Compose, waits for the "Start your deck" region, and returns a point on the grid's own background
  *      (not a tile or a link) once that point has held still for five frames;
  *   2. the caller taps that point;
- *   3. `latticeEmptyDeckRead()` reads what the tap did: the editor has the focus, a caret (not a range) sits in the empty
+ *   3. `feybonEmptyDeckRead()` reads what the tap did: the editor has the focus, a caret (not a range) sits in the empty
  *      line, and the grid is still there, because nothing has been typed yet;
- *   4. `latticeEmptyDeckRestore(text)` puts the saved deck back in Source, so the probes after this one see the deck they
+ *   4. `feybonEmptyDeckRestore(text)` puts the saved deck back in Source, so the probes after this one see the deck they
  *      expect.
  *
  * Plain browser JS on purpose: WebDriver's execute-script sends source text, not a module. Needs show-editor.js ahead of it.
  */
-globalThis.latticeEmptyDeckParts = () => {
+globalThis.feybonEmptyDeckParts = () => {
 	const visible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 	const button = (label) => [...document.querySelectorAll(`button[aria-label="${label}"]`)].find(visible);
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,7 +51,7 @@ globalThis.latticeEmptyDeckParts = () => {
 			const t = Date.now();
 			while (!visible(document.querySelector('[aria-label="Deck source"]')) && Date.now() - t < 2000) await sleep(100);
 		}
-		const el = await latticeShowDeckEditor();
+		const el = await feybonShowDeckEditor();
 		const before = sourceText(el);
 		// One space for "empty": WebKit's `delete` command leaves CodeMirror's text as it was (Playwright WebKit, iPhone shape),
 		// while `insertText` is the edit studio-probe.js's `setDeck` already relies on. A space is blank by the empty rule
@@ -85,8 +85,8 @@ globalThis.latticeEmptyDeckParts = () => {
 	return { visible, until, pm, grid, replaceSource, showCompose };
 };
 
-globalThis.latticeEmptyDeckPrep = async () => {
-	const { until, pm, grid, replaceSource, showCompose } = latticeEmptyDeckParts();
+globalThis.feybonEmptyDeckPrep = async () => {
+	const { until, pm, grid, replaceSource, showCompose } = feybonEmptyDeckParts();
 	document.activeElement?.blur?.();
 	getSelection()?.removeAllRanges();
 	const saved = await replaceSource('');
@@ -119,8 +119,8 @@ globalThis.latticeEmptyDeckPrep = async () => {
 	return { saved, ...at, focusedBefore: !!document.activeElement?.closest?.('.ProseMirror'), editor: !!pm(), vv: visualViewport ? visualViewport.height : innerHeight };
 };
 
-globalThis.latticeEmptyDeckRead = async () => {
-	const { grid } = latticeEmptyDeckParts();
+globalThis.feybonEmptyDeckRead = async () => {
+	const { grid } = feybonEmptyDeckParts();
 	const t0 = performance.now();
 	return new Promise((done) => {
 		const read = () => {
@@ -139,8 +139,8 @@ globalThis.latticeEmptyDeckRead = async () => {
 	});
 };
 
-globalThis.latticeEmptyDeckRestore = async (text) => {
-	const { replaceSource } = latticeEmptyDeckParts();
+globalThis.feybonEmptyDeckRestore = async (text) => {
+	const { replaceSource } = feybonEmptyDeckParts();
 	// Off the editor first, as the prep does, then put the text back in Source and STAY there: the icon grid probe after
 	// this one starts in Source. On the iOS Simulator a switch back to Compose kept showing the empty deck, focused, with the
 	// restored text parked (runs 44087025343 and 44092405081): followups.d/3288-p1-compose-parks-a-source-edit-on-a-phone.md.

@@ -6,7 +6,7 @@ const { subsetEmbeddedFonts } = require('../../../lib/export/player-fonts.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const b64 = fs.readFileSync(path.join(ROOT, 'assets', 'fonts', 'outfit-400.woff2')).toString('base64');
-const html = `<style id="lattice-embedded-fonts">@font-face{font-family:'Outfit';font-weight:400;src:url(data:font/woff2;base64,${b64}) format('woff2');}</style><p>Hello</p>`;
+const html = `<style id="feybon-embedded-fonts">@font-face{font-family:'Outfit';font-weight:400;src:url(data:font/woff2;base64,${b64}) format('woff2');}</style><p>Hello</p>`;
 
 test('exact cuts a text face to the characters shown', async () => {
   const out = await subsetEmbeddedFonts(html, { text: 'exact', emoji: 'exact' });

@@ -69,7 +69,7 @@ describe('payload elision: lint-core', () => {
 		for (const r of ['unknown-inline-kind', 'pill-shape-crowded', 'unknown-class', 'unterminated-comment']) assert.ok(rules.includes(r), `${r} in ${rules}`);
 		assert.ok(off.some((f) => Number.isInteger(f.col)), 'a finding with a column');
 		assert.deepEqual(on, off);
-		assert.ok(!JSON.stringify(on).includes('LatticeElided'), 'a stand-in, or part of one, leaked into a finding');
+		assert.ok(!JSON.stringify(on).includes('FeybonElided'), 'a stand-in, or part of one, leaked into a finding');
 	});
 
 	test('the rules are handed the stand-in for a photo on a line of its own, and the whole text of every other form', () => {
@@ -95,7 +95,7 @@ describe('payload elision: lint-core', () => {
 		const { on, off } = bothWays(() => core.applyAllFixes(deck(LONG), vocab));
 		assert.equal(on, off);
 		assert.equal(on.split(LONG).length - 1, 4, 'a payload was lost or changed');
-		assert.ok(!on.includes('LatticeElided'), 'a stand-in leaked into the text');
+		assert.ok(!on.includes('FeybonElided'), 'a stand-in leaked into the text');
 	});
 });
 
@@ -145,7 +145,7 @@ describe('payload elision: what counts as a payload', () => {
 		const src = `a\n![x](data:image/png;base64,${run}Zg==)\nb`;
 		const cut = elision.elidePayloads(src);
 		const [standIn] = cut.standIns;
-		assert.ok(standIn.startsWith(run.slice(0, 900)) && standIn.endsWith('LatticeElidedPayload0x'));
+		assert.ok(standIn.startsWith(run.slice(0, 900)) && standIn.endsWith('FeybonElidedPayload0x'));
 		assert.equal(cut.text, `a\n![x](data:image/png;base64,${standIn})\nb`);
 		assert.equal(cut.text.split('\n').length, src.split('\n').length, 'lines are kept');
 		assert.equal(cut.restoreText(cut.text), src);
@@ -154,8 +154,8 @@ describe('payload elision: what counts as a payload', () => {
 
 	test('a marker with no payload of its number is left as it is; a deck that holds the marker is read whole', () => {
 		const cut = elision.elidePayloads(`![x](data:image/png;base64,${run})`);
-		assert.equal(cut.restoreText('<p>LatticeElidedPayload7x</p>'), '<p>LatticeElidedPayload7x</p>');
-		assert.equal(elision.elidePayloads(`LatticeElidedPayload0x\n![x](data:image/png;base64,${run})`), null);
+		assert.equal(cut.restoreText('<p>FeybonElidedPayload7x</p>'), '<p>FeybonElidedPayload7x</p>');
+		assert.equal(elision.elidePayloads(`FeybonElidedPayload0x\n![x](data:image/png;base64,${run})`), null);
 		assert.equal(elision.elidePayloads('# A deck\n\nNo pictures.'), null);
 	});
 

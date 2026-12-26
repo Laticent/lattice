@@ -11,10 +11,10 @@
  *
  * The decoders are a subpath, `@laticent/lastra/decode` (decode/README.md): PNG and JPEG to RGBA, with typed
  * refusals, caller limits and an AbortSignal. They are kept out of this entry so a bundle that reads headers or
- * encodes pictures (Lattice's player core, the CLI) does not carry them: a CommonJS bundle cannot tree-shake.
+ * encodes pictures (Feybon's player core, the CLI) does not carry them: a CommonJS bundle cannot tree-shake.
  *
  * NAMING. A module-private helper here carries a name no other module is likely to use (`readU32be`, `chunkTag`,
- * `LANCZOS_LOBES`, not `u32`, `tag`, `A`). A bundler that scope-hoists this library (esbuild, for Lattice's player
+ * `LANCZOS_LOBES`, not `u32`, `tag`, `A`). A bundler that scope-hoists this library (esbuild, for Feybon's player
  * core and PDF writer) renames every same-named local elsewhere in the bundle, and some of those functions ship into
  * an exported file as `toString()` source: a helper called `info` once turned a player's `info` into `info2`.
  */

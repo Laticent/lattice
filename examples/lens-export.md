@@ -2,16 +2,16 @@
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Reader views"
+header: "Feybon · Reader views"
 lenses:
-  board: { label: For the board, base: all, approved: "sha256v2:90ed1e0f72cebf7e7046d57c528fc46920335c3a6e880be62951a7ea02877e04" }
+  board: { label: For the board, base: all, approved: "sha256v2:62806e1a766dbef6f0be3d6ab141cd78239ba343f239e30098189eb0892517a3" }
 ---
 
 <!-- @meta{layout=title} -->
 
 # Send the board only its slides.
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 One approved view leaves as its own file, and the other slides stay home.
 
@@ -77,4 +77,4 @@ One approved view leaves as its own file, and the other slides stay home.
 
 ## Approve the view, then send it.
 
-`lattice deck.md board.pdf --lens board`
+`feybon deck.md board.pdf --lens board`

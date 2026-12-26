@@ -53,7 +53,7 @@ describe('engine.languages — the census', () => {
 
 describe('engine.languages.register — teaching the singleton', () => {
   test('a registered grammar is immediately visible to has()', () => {
-    const name = 'lattice-test-lang';
+    const name = 'feybon-test-lang';
     assert.equal(engine.languages.has(name), false);
     const took = engine.languages.register(name, () => ({ name, contains: [] }));
     assert.equal(took, true);
@@ -61,7 +61,7 @@ describe('engine.languages.register — teaching the singleton', () => {
   });
 
   test('a second registration of the same name is a no-op, not an overwrite', () => {
-    const name = 'lattice-test-lang-twice';
+    const name = 'feybon-test-lang-twice';
     assert.equal(engine.languages.register(name, () => ({ name, contains: [] })), true);
     assert.equal(engine.languages.register(name, () => ({ name, contains: [] })), false);
   });
@@ -80,7 +80,7 @@ describe('engine.languages.register — teaching the singleton', () => {
     // call time — so there is no parser cache to invalidate when a grammar
     // arrives mid-session. If this ever inverts, a fetched grammar would appear
     // only after an unrelated theme change forced a memo miss.
-    const name = 'latticelatelang';
+    const name = 'feybonlatelang';
     const deck = `---\nmarp: true\n---\n\n## t\n\n${fence(name, 'KEYWORDKEYWORD value')}`;
     const before = engine.render(deck, undefined);
     assert.match(before.html, new RegExp(`language-${name}`), 'the fence renders either way');

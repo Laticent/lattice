@@ -1,7 +1,7 @@
 # Plugin contract shared test cases
 
 These cases say what a conforming host concludes about a plugin's manifest, and whether a door admits a plugin from
-outside its tree. They are written against [`spec/LPM-1.0.md`](../../LPM-1.0.md), not against Lattice's code.
+outside its tree. They are written against [`spec/FPM-1.0.md`](../../FPM-1.0.md), not against Feybon's code.
 
 **License:** CC-BY-4.0, like the spec. **Owner:** @saden1.
 
@@ -11,7 +11,7 @@ outside its tree. They are written against [`spec/LPM-1.0.md`](../../LPM-1.0.md)
 
 ```json
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "One sentence: what the case shows",
   "section": "7.2",
   "manifest": { "type": "plugin", "format": 1, "name": "gantt", "api": 1, "…": "…" },
@@ -22,7 +22,7 @@ outside its tree. They are written against [`spec/LPM-1.0.md`](../../LPM-1.0.md)
 
 | Field | Meaning |
 |---|---|
-| `section` | the section of LPM 1.0 the case holds a host to |
+| `section` | the section of FPM 1.0 the case holds a host to |
 | `manifest` | the plugin's manifest |
 | `files` | the plugin's role files, keyed by role (`render.js`, `styles.css`); each is named `<name>.<role>` in the package. Absent means none |
 | `expect.valid` | whether the manifest schema accepts the manifest (§4). Absent means not checked |

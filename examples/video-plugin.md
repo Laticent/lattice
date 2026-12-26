@@ -4,7 +4,7 @@ palette: indaco
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Video plugin`
+`Feybon · Video plugin`
 
 # A clip, drawn from your own record.
 
@@ -102,4 +102,4 @@ It accepts the spelling you copy from a browser bar.
 
 `Next`
 
-## Write the record. Lattice draws the rest.
+## Write the record. Feybon draws the rest.

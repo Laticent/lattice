@@ -6,7 +6,7 @@ import { stripFrontMatter } from './front-matter';
 import { deckPluginsOff, followDeckAdmission } from './plugin-admission';
 
 // The Studio's source-side readers follow the deck's admission under a host that narrowed its
-// default set (spec/LPM.md §3.2.1): with math off, a `---` inside `$$` is a slide break, as in the
+// default set (spec/FPM.md §3.2.1): with math off, a `---` inside `$$` is a slide break, as in the
 // engine. The playground bundle is stood in by its one method this module reads.
 // What the Studio shell does: decide admission on the WHOLE deck, then read the body (which has
 // lost the front matter, and with it the deck's `plugins:` list).
@@ -17,11 +17,11 @@ function rail(deck: string): number {
 
 const DECK = '# One\n\n$$\nx\n\n---\n\ny\n$$\n\n---\n\n# Two\n';
 
-type Win = { LatticePlayground?: { pluginAdmission?: (deck: string) => string[] | null } };
+type Win = { FeybonPlayground?: { pluginAdmission?: (deck: string) => string[] | null } };
 const win = globalThis as unknown as { window?: Win };
 function narrowTo(defaults: string[] | null) {
 	win.window = {
-		LatticePlayground: {
+		FeybonPlayground: {
 			pluginAdmission: (deck) => (defaults === null ? null : (admitPlugins(deck, { defaults }).active as Array<{ name: string }>).map((g) => g.name)),
 		},
 	};

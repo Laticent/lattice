@@ -119,7 +119,7 @@ The handle is resolved by priority, and the priority is the argument:
 **The marker is derived, not measured** (`markerBox`), because a marker is not a node. Three inputs
 that *can* be measured: the element's box, where its first line of text actually starts, and the
 pseudo-element's computed size (Chromium resolves `::before`'s `width`/`height` to real pixels).
-Three shapes, which are the three Lattice ships:
+Three shapes, which are the three Feybon ships:
 
 - **block above** — `list-steps.timeline`'s rail disc, a flex child atop a centered column;
 - **inline left** — `list-criteria`'s absolutely-placed index;
@@ -196,7 +196,7 @@ Wiring the marker's resting place exposed a defect round two shipped: `gesture()
 explicit `opts.rest` as a **withdrawal after** the stroke, so a host that passed one got two moves —
 to the gesture's own ending, then a correction. That default ending is *precisely the position the
 host rejected as occupied*, so the cursor visibly stuttered **through** the words it was placed to
-avoid. It affected 25–30% of Lattice's gestures already, silently.
+avoid. It affected 25–30% of Feybon's gestures already, silently.
 
 The four deictic gestures now end on the host's rest themselves (`restOf`). `circle` keeps the
 withdrawal, because an orbit has no ending to redirect.
@@ -316,7 +316,7 @@ weighted equally, so a large gallery deck counts for more than a real one.
   round two; found, not caused.
 - **`markerBox` reads `paddingLeft` unconditionally**, so an RTL list with *symmetric* padding
   derives the marker in the wrong margin. A properly authored RTL list uses `padding-inline-start`,
-  which reports `paddingLeft: 0` and falls through to "no marker" — and Lattice ships no RTL deck.
+  which reports `paddingLeft: 0` and falls through to "no marker" — and Feybon ships no RTL deck.
   Latent, with a proven mechanism.
 - **A gesture whose target rect is unresolvable no longer withdraws to the host's rest.** The four
   deictic strokes return before `restOf` when `liveRect` is null; the withdrawal used to run
@@ -338,7 +338,7 @@ defects fixed, every one reproduced first:
    backwards over the words while the ink drew itself. The gesture did not happen.
 3. **The climb's root guard was inert** (above, §7.1).
 4. **`isTransparent` read only the first color of a declaration**, so a `box-shadow` composed of a
-   transparent placeholder plus a real layer — which is exactly how Lattice's finish tokens compose
+   transparent placeholder plus a real layer — which is exactly how Feybon's finish tokens compose
    one — reported "no boundary" and got a second outline drawn around it. It also could not parse
    modern slash-alpha or `color()` syntax, which reads as opaque and does the reverse.
 5. **An aborted glide snapped the cursor** by the hand's whole amplitude in one frame, on the

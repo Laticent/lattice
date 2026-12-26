@@ -1,15 +1,15 @@
-/* tailwind.css — Tailwind v4 entry + the shadcn ↔ Lattice token bridge.
+/* tailwind.css — Tailwind v4 entry + the shadcn ↔ Feybon token bridge.
  *
  * PREFLIGHT IS DELIBERATELY OFF. The site ships ~7,000 lines of hand-written
  * CSS whose cascade is built on UNLAYERED rules beating Starlight's @layer
- * (see lattice.css:42-44). Tailwind's global reset (Preflight) would reset
+ * (see feybon.css:42-44). Tailwind's global reset (Preflight) would reset
  * every button/link/list/heading on the landing + apps and fight that cascade.
  * So we import only the `theme` and `utilities` layers — never
  * `tailwindcss/preflight`. shadcn components get the small baseline they need
  * from a SCOPED reset under `.lx-ui` (every React island root carries that
  * class), so nothing leaks page-wide. A guard test asserts preflight stays off.
  *
- * THEMING — ONE source of palette truth. The Lattice tokens
+ * THEMING — ONE source of palette truth. The Feybon tokens
  * (--bg / --accent / --text-* / --cat-* on <html>, switched by
  * data-palette + data-mode, generated from palettes/*.css) drive everything.
  * shadcn's semantic color utilities are mapped onto those tokens below

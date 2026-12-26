@@ -1,7 +1,7 @@
 /**
  * Unit: how far a slide's header, footer and pagination reach — the rule pinned.
  *
- * The owner's ruling (2026-10-20, audit §11r): Lattice is not Marp. Front matter sets the header
+ * The owner's ruling (2026-10-20, audit §11r): Feybon is not Marp. Front matter sets the header
  * and footer for every slide. On a slide, BOTH spellings set that slide only: the underscore form
  * (`<!-- @meta{header=L} -->`) and the plain form (`<!-- @meta{header=H} -->`). A plain comment no longer
  * carries onto later slides, Marp's rule. A slide that should drop the deck's chrome uses
@@ -54,12 +54,12 @@ test('pagination is not a slide directive: a paginate comment is ignored, front 
 
 test('every off spelling the Studio and Export to Marp read as off, the engine reads as off (one rule)', () => {
   for (const v of ['false', 'False', 'no', 'off', '0', "'false'", 'false # quiet', 'skip', 'hold']) {
-    assert.deepEqual(attrs(`---\npagination: ${v}\n---\n\n${five('', '')}`, 'lattice-pagination'), ['-', '-', '-', '-', '-'], v);
+    assert.deepEqual(attrs(`---\npagination: ${v}\n---\n\n${five('', '')}`, 'feybon-pagination'), ['-', '-', '-', '-', '-'], v);
   }
 });
 
 test('silent drops the number in the engine, and with-pagination still wins over it', () => {
-  assert.deepEqual(attrs(five('<!-- @meta{layout=content, class=silent} -->', '<!-- @meta{layout=content, class=silent with-pagination} -->'), 'lattice-pagination'), ['1', '-', '3', '4', '5']);
+  assert.deepEqual(attrs(five('<!-- @meta{layout=content, class=silent} -->', '<!-- @meta{layout=content, class=silent with-pagination} -->'), 'feybon-pagination'), ['1', '-', '3', '4', '5']);
 });
 
 test('front matter sets every slide, and a slide overrides it for itself alone, either way', () => {

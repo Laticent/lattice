@@ -12,9 +12,9 @@ terms:
 
 # A 4K deck now exports at 4K.
 
-`Lattice CLI · export canvas`
+`Feybon CLI · export canvas`
 
-A plain `lattice deck.md deck.pdf` keeps the deck's size; `--size hd` shrinks the file.
+A plain `feybon deck.md deck.pdf` keeps the deck's size; `--size hd` shrinks the file.
 
 ---
 

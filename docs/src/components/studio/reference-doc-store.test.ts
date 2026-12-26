@@ -64,17 +64,17 @@ describe('a deck kept as reference', () => {
 	const deck = new Blob([new Uint8Array([0x50, 0x4b, 0x03, 0x04, 7])], { type: 'application/zip' });
 
 	it('stores the deck file beside the reference text, and hands it back as a File under the doc\'s name', async () => {
-		const saved = await saveRefDoc({ name: 'q3.lattice', kind: 'text', text: 'Slide 1', bytes: 7 }, 9, { deck });
+		const saved = await saveRefDoc({ name: 'q3.feybon', kind: 'text', text: 'Slide 1', bytes: 7 }, 9, { deck });
 		const record = putAsset.mock.calls[0][0];
-		expect(record).toMatchObject({ kind: 'refdoc', name: 'q3.lattice', docKind: 'text', text: 'Slide 1', deck });
+		expect(record).toMatchObject({ kind: 'refdoc', name: 'q3.feybon', docKind: 'text', text: 'Slide 1', deck });
 		const f = refDocDeckFile(saved);
-		expect(f?.name).toBe('q3.lattice');
+		expect(f?.name).toBe('q3.feybon');
 		expect(new Uint8Array(await (f as File).arrayBuffer())).toEqual(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 7]));
 	});
 
 	it('falls back to an ArrayBuffer where an engine refuses a Blob, and reads it back as the deck', async () => {
 		putAsset.mockRejectedValueOnce(Object.assign(new Error('could not be cloned'), { name: 'DataCloneError' }));
-		const saved = await saveRefDoc({ name: 'q3.lattice', kind: 'text', text: 'Slide 1', bytes: 7 }, 9, { deck });
+		const saved = await saveRefDoc({ name: 'q3.feybon', kind: 'text', text: 'Slide 1', bytes: 7 }, 9, { deck });
 		const second = putAsset.mock.calls[1][0];
 		expect(second.deck).toBeUndefined();
 		expect(second.deckData).toBeInstanceOf(ArrayBuffer);

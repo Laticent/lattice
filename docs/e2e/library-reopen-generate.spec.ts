@@ -40,7 +40,7 @@ const GENERATED = {
 /**
  * Make the Studio believe a model is connected, and answer for it.
  *
- * `mastroModel().ready()` is nothing more than `!!localStorage['lattice-db-or-key']`,
+ * `mastroModel().ready()` is nothing more than `!!localStorage['feybon-db-or-key']`,
  * so a throwaway string is a complete connection as far as the app is concerned. Dedup is
  * switched off because it would otherwise make its own embeddings call before the
  * generate — a second request this spec has no reason to model.
@@ -48,8 +48,8 @@ const GENERATED = {
 async function mockModel(page: Parameters<typeof gotoStudio>[0]) {
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable — the test will fail loudly on the missing control */
 		}

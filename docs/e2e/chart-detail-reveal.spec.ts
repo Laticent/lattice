@@ -43,7 +43,7 @@ import { expect, test } from './studio-fixture';
 // it is the check that fixing the grid did not narrow the path the other members use.
 // The funnel fails under mutation too — this was never a small-mark bug.
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 
 const HEATMAP = `---
 marp: true
@@ -124,7 +124,7 @@ async function openPlayground(page: import('@playwright/test').Page, deck: strin
  * The page-space quarter-point of one mark.
  *
  * NOTE THE MISSING SCALE FACTOR, and do not copy this helper to the Studio. The
- * Playground's `#preview` carries no `transform` (the fit agent scales the `.lattice`
+ * Playground's `#preview` carries no `transform` (the fit agent scales the `.feybon`
  * sections INSIDE the srcdoc), so the frame's own scale is 1 and frame coordinates add
  * straight onto its page offset. The Studio's preview iframe IS transform-scaled
  * (~0.6 desktop, ~0.28 mobile — see chart-detail-layer.tsx), and there this would aim
@@ -235,7 +235,7 @@ test('the open tile stays in its own row and column', async ({ page }) => {
 test('the shared reveal still works for a chart that authors its detail as a sublist', async ({ page }) => {
 	// The control. Both fixes above live in the layer every chart shares, so this is
 	// the arm that would catch one of them narrowing the path for the other thirteen.
-	await openPlayground(page, FUNNEL, 'svg:not(.latt-a11y-defs)');
+	await openPlayground(page, FUNNEL, 'svg:not(.fey-a11y-defs)');
 	const first = await revealText(page, '[data-mark="0"]');
 	expect(first).toContain('Visitors');
 	expect(first).toContain('Two-thirds arrive from inbound');
@@ -271,7 +271,7 @@ test('a bar row\'s `>` description reveals as a rich card, drawn with the deck\'
 	// a phone shows, because the editor at those widths is one pane and the preview sits behind it.
 	for (const [width, view] of [[1440, 'edit'], [820, 'read'], [390, 'read']] as const) {
 		await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-		await openPlayground(page, BAR_DESC, 'svg:not(.latt-a11y-defs)', view);
+		await openPlayground(page, BAR_DESC, 'svg:not(.fey-a11y-defs)', view);
 		// ANTI-VACUITY: Germany's bar exists. Before the fix the quote dropped it.
 		const bars = await page.evaluate(
 			() =>
@@ -286,9 +286,9 @@ test('a bar row\'s `>` description reveals as a rich card, drawn with the deck\'
 			const hosts = [...document.querySelectorAll('[data-slot="popover-content"] div')].filter((d) => d.shadowRoot);
 			const root = hosts[0]?.shadowRoot;
 			if (!root) return null;
-			const pill = root.querySelector('.lat-pill') as HTMLElement | null;
-			const path = root.querySelector('.lat-spark path') as SVGElement | null;
-			const spark = root.querySelector('.lat-spark svg') as SVGElement | null;
+			const pill = root.querySelector('.fey-pill') as HTMLElement | null;
+			const path = root.querySelector('.fey-spark path') as SVGElement | null;
+			const spark = root.querySelector('.fey-spark svg') as SVGElement | null;
 			const ps = pill ? getComputedStyle(pill) : null;
 			return {
 				text: root.textContent?.replace(/\s+/g, ' ').trim(),
@@ -328,7 +328,7 @@ palette: indaco
 
 test('a description\'s inline style stays inside the card', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await openPlayground(page, BAR_OVERLAY, 'svg:not(.latt-a11y-defs)', 'edit');
+	await openPlayground(page, BAR_OVERLAY, 'svg:not(.fey-a11y-defs)', 'edit');
 	const text = await revealText(page, '[data-mark="0"]');
 	expect(text).toContain('Session expired');
 	const probe = await page.evaluate(() => {

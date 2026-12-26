@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · Coda everywhere"
+header: "Feybon · Coda everywhere"
 meta: "The coda · key insight, note, caption"
 ---
 
@@ -130,7 +130,7 @@ Each option carries two facts.
 
 Costs are list prices before negotiation.
 
-<link rel="stylesheet" href="lattice-vscode-min.css">
+<link rel="stylesheet" href="feybon-vscode-min.css">
 <script src="mermaid-v11-min.js"></script>
-<script src="lattice-dagre-min.js"></script>
-<script src="lattice-runtime-min.js"></script>
+<script src="feybon-dagre-min.js"></script>
+<script src="feybon-runtime-min.js"></script>

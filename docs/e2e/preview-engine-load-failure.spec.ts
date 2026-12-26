@@ -30,7 +30,7 @@ const card = (page: Page) => page.locator('[aria-label="Live deck preview"] .nac
 // `false` while a navigation is in flight: Reload replaces the document, and an evaluate that straddles the swap throws
 // "Execution context was destroyed" (1 run in 20 on webkit-phone). A poll's next turn reads the new document.
 const engineLoaded = (page: Page) =>
-	page.evaluate(() => !!(window as { LatticePlayground?: unknown }).LatticePlayground).catch(() => false);
+	page.evaluate(() => !!(window as { FeybonPlayground?: unknown }).FeybonPlayground).catch(() => false);
 
 /** Open the Studio and wait for the failure card's text; show the preview pane on a phone. */
 async function openToCard(page: Page): Promise<void> {
@@ -107,7 +107,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko an engine whose entry fail
 });
 
 // A failed SUB-FILE, the path the card advises. Whether a browser fetches a failed sub-file again on Retry, on a reload or
-// only in a new tab depends on the browser's BUILD, not on Lattice: Playwright 1.56's Chromium and Gecko needed a reload
+// only in a new tab depends on the browser's BUILD, not on Feybon: Playwright 1.56's Chromium and Gecko needed a reload
 // and its WebKit a new tab, while 1.65's recover a dropped or 503'd sub-file on Retry (Chromium, Gecko) or on a reload
 // (WebKit) (PR #3385, measured). So this test asserts the product's promise, which holds on any build:
 //   1. The sub-files stay blocked through Retry, so Retry fails on every engine, and the card must then offer Reload and

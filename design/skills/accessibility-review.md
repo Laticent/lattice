@@ -68,7 +68,7 @@ reading the deck alone. An accessibility review mostly checks `@alt` and uses `@
 
 ## Where it lives
 
-- **Linter:** `lattice lint deck.md` runs the lint rules and the advisory review pass.
+- **Linter:** `feybon lint deck.md` runs the lint rules and the advisory review pass.
   `--strict` fails on warnings.
 <!-- repo-only -->
 - **Lint source:** `lib/authoring/lint-core.js` and the advisory
@@ -99,7 +99,7 @@ reading the deck alone. An accessibility review mostly checks `@alt` and uses `@
 
 Review in this order: the cheap machine pass first, then the human passes it cannot do.
 
-1. **Lint.** `lattice lint deck.md`. Fix every error and warning, and read the
+1. **Lint.** `feybon lint deck.md`. Fix every error and warning, and read the
    suggestions: `image-no-alt`, `collage-alt`, `typed-shape-glyph`, `capacity-scale`
    and `chart-no-takeaway` all bear on access.
 2. **Text alternatives.** Walk every slide. Does it carry an `@alt` note? Does
@@ -203,7 +203,7 @@ fills, shapes on status pills, and dash patterns on multi-series lines.
 | `capacity-scale` (lint) | a slide past its `venue:` budget, which clips | warning under a `venue:`, info otherwise |
 | `chart-no-takeaway` (review) | a chart heading that names a topic, not a finding | suggestion |
 | `note-key-retired` (lint) | an old note key (`say:`, `describe:`, `reader:`), which the engine ignores; use `@say`, `@alt`, `@handout` | error |
-| `note-malformed` (lint) | a near-miss aside (`@Alt{…}`, an unclosed brace), which Lattice ignores | error |
+| `note-malformed` (lint) | a near-miss aside (`@Alt{…}`, an unclosed brace), which Feybon ignores | error |
 | `narration-acronyms` (lint-deck) | all-caps tokens read letter by letter | suggestion |
 <!-- repo-only -->
 | `tools/check-slide-contrast.js` | sub-AA text runs on a rendered HTML deck | on demand |
@@ -243,7 +243,7 @@ works visually. Those are this skill's human passes.
 
 ## Ship checklist
 
-- [ ] `lattice lint deck.md` reports no errors or warnings; suggestions read.
+- [ ] `feybon lint deck.md` reports no errors or warnings; suggestions read.
 - [ ] Every slide carries an `<!-- @alt{…} -->` note.
 - [ ] Every picture has a name, the slide's placed photo included.
 - [ ] No meaning rests on color alone; status uses marks or words.
@@ -273,7 +273,7 @@ works visually. Those are this skill's human passes.
 5. **Shrinking type to fit.** Split the slide instead; `scale-*` and `venue:` exist to
    go up, not down.
 6. **Using an old note key** (`say:`, `describe:`, `caption:`) for spoken text or alt
-   text. The engine ignores it. Use `@say{…}` and `@alt{…}`; `lattice migrate notes`
+   text. The engine ignores it. Use `@say{…}` and `@alt{…}`; `feybon migrate notes`
    rewrites a deck.
 7. **Expecting `venue:` to grow a Mermaid diagram's labels.** Mermaid sizes its own
    text; draw fewer nodes.
@@ -284,7 +284,7 @@ works visually. Those are this skill's human passes.
 
 ## Canonical sources
 
-- `lattice layouts docs base` — §"Accessibility — color-vision-deficiency palettes
+- `feybon layouts docs base` — §"Accessibility — color-vision-deficiency palettes
   (`a11y-*`)", §"Accessibility — tracked changes (`<ins>` / `<del>`)", §"Inline state
   marks", and the `scale-*` modifiers.
 - The `speaker-notes` skill — the four asides: `@note`, `@say`, `@alt`, `@handout`.

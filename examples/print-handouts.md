@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Print handouts"
+header: "Feybon · Print handouts"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -11,7 +11,7 @@ header: "Lattice · Print handouts"
 
 # Three ways to leave the room with paper.
 
-The Print drawer and the `lattice` CLI now fit a deck onto real sheets, pack several slides per page, and print a speaker-notes handout — the boardroom leave-behinds.
+The Print drawer and the `feybon` CLI now fit a deck onto real sheets, pack several slides per page, and print a speaker-notes handout — the boardroom leave-behinds.
 
 <!-- @note{Speaker: this is the demo deck for the paper-fit CLI, N-up, and the notes handout; print it from the drawer or render it with the CLI --paper flag.} -->
 
@@ -23,7 +23,7 @@ The Print drawer and the `lattice` CLI now fit a deck onto real sheets, pack sev
 
 - Auto picks the least-wasteful sheet for the aspect — 16:9 lands on US Legal, 4:3 on Letter.
 - Every slide is fit and centered inside a 9mm safe margin, never cropped.
-- The CLI bakes the paper MediaBox: `lattice deck.md deck.pdf --paper letter`.
+- The CLI bakes the paper MediaBox: `feybon deck.md deck.pdf --paper letter`.
 
 ---
 

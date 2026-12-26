@@ -48,7 +48,7 @@ export function loadSourceSum(id: string): number | null {
 	}
 }
 
-export const FILO_DB = 'lattice-filo';
+export const FILO_DB = 'feybon-filo';
 /** The label of the step a reload adds when the Studio saved text Filo had not stored yet. */
 export const UNSAVED_LABEL = 'Unsaved changes';
 

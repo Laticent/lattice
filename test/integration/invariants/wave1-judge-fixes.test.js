@@ -20,7 +20,7 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const TIMEOUT = 240000;
 const F = '```';
 
@@ -41,7 +41,7 @@ const DECK = `---
 marp: true
 palette: cuoio
 paginate: true
-header: "Lattice · one page number"
+header: "Feybon · one page number"
 footer: "The mark in the bottom-right corner is the same mark on every page of the deck"
 ---
 
@@ -132,7 +132,7 @@ describe('Wave 1 judge fixes — rendered', () => {
   let page;
 
   before(async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-wave1-fixes-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-wave1-fixes-'));
     const md = path.join(dir, 'deck.md');
     fs.writeFileSync(md, DECK);
     const r = spawnSync(process.execPath, [EMULATOR, md, path.join(dir, 'deck.pdf'), 'cuoio', '--quiet', '--keep-html'], {

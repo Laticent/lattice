@@ -9,7 +9,7 @@ across as the deck's shape changes: `wide` · `square` · `tall` · `strip`.
 Consumed by `lib/engine/index.js` and `lib/engine/css.js` (the export path —
 `lib/engine/slides.js` does the stamping but receives the verdict as `opts.family`
 rather than importing this module), `lib/runtime/index.js` (bundled into
-`dist/lattice-runtime.js`), `lib/authoring/lint.js`, and
+`dist/feybon-runtime.js`), `lib/authoring/lint.js`, and
 `tools/build-docs-portal.js`.
 
 **One classifier, one measurement.** `familyFor()` runs in JS over the DECK

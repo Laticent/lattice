@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const { runtimeDebug, vscodeWebview, RUNTIME_DEBUG_KEY, RUNTIME_DEBUG_ATTR } = require('../../../lib/runtime/runtime-debug.js');
 
 const fakeWin = ({ flag, attr = false, stored = null, storageThrows = false, protocol = 'https:', pathname = '/studio/' } = {}) => ({
-  LATTICE_RUNTIME_DEBUG: flag,
+  FEYBON_RUNTIME_DEBUG: flag,
   document: { documentElement: { hasAttribute: (n) => attr && n === RUNTIME_DEBUG_ATTR } },
   get localStorage() {
     if (storageThrows) throw new Error('SecurityError');

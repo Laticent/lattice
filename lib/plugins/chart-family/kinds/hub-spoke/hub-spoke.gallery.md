@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · hub-spoke"
+header: "Feybon · hub-spoke"
 ---
 
 <!-- @meta{title, class=silent} -->
@@ -134,7 +134,7 @@ Hub and spoke — one center, its satellites, and what flows between them.
 
 ## Stress test — twelve partners across four capabilities, three apiece.
 
-- Lattice platform
+- Feybon platform
   - Northwind Data `Data`
   - Quarry Analytics `Data`
   - Lumen Warehouse `Data`

@@ -57,7 +57,7 @@ async function slideFrames(page: import('@playwright/test').Page) {
 	const out: { name: string; sections: number }[] = [];
 	for (const f of page.frames()) {
 		const n = await f
-			.evaluate(() => (document.querySelector('.lattice') ? document.querySelectorAll('section').length : -1))
+			.evaluate(() => (document.querySelector('.feybon') ? document.querySelectorAll('section').length : -1))
 			.catch(() => -1);
 		if (n >= 0) out.push({ name: f.url().slice(0, 40), sections: n });
 	}

@@ -14,7 +14,7 @@ let seq = 0;
 const pending = new Map<number, Pending>();
 
 /** Swapped in by tests; the browser gets the real worker. */
-let makePort = (): Port => new Worker(new URL('./token.worker.ts', import.meta.url), { type: 'module', name: 'lattice-drive-token' }) as unknown as Port;
+let makePort = (): Port => new Worker(new URL('./token.worker.ts', import.meta.url), { type: 'module', name: 'feybon-drive-token' }) as unknown as Port;
 
 function failAll(code: TokenErrorCode, message: string) {
 	for (const p of pending.values()) p.reject(new TokenError(code, message));

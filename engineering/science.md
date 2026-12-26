@@ -1,6 +1,6 @@
-# The science in Lattice — a map of the algorithms and models we ship
+# The science in Feybon — a map of the algorithms and models we ship
 
-Lattice writes most of its own science. Color spaces, a parser generator, an edge router,
+Feybon writes most of its own science. Color spaces, a parser generator, an edge router,
 container formats, statistical tests and models of human movement and speech are all in
 this repository, usually with the measurement that justified them written next to the
 code. A short list of heavy algorithms comes from libraries, and the last two sections

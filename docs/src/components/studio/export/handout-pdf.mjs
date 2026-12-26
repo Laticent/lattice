@@ -49,7 +49,7 @@ export function fontRuns(text, chain) {
  * @param {Record<'note'|'title'|'label'|'head', Array<Uint8Array|string>|Uint8Array|string>} a.faces
  *   each role's faces in fallback order, as TTF bytes to embed (with `fontkit`) or a pdf-lib StandardFonts name. Each
  *   character is drawn in the first face that has it (the deck's own font stack: a symbol its text face lacks comes from
- *   Lattice Symbols); the chain always ends in a standard face, and a character no face has is left out rather than fail
+ *   Feybon Symbols); the chain always ends in a standard face, and a character no face has is left out rather than fail
  *   the whole PDF.
  * @param {{ ink: string, head: string, muted: string, rule: string, accent: string }} a.colors  CSS colors
  * @param {string} a.deckTitle  the running head's words

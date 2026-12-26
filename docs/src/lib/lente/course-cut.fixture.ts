@@ -1,5 +1,5 @@
-// The COURSE host's cutter, shared by the Lente tests that run on a host that is not Lattice (./apply.test.ts,
-// ./doc.test.ts, ./materialize.test.ts). Nothing here imports Lattice.
+// The COURSE host's cutter, shared by the Lente tests that run on a host that is not Feybon (./apply.test.ts,
+// ./doc.test.ts, ./materialize.test.ts). Nothing here imports Feybon.
 import type { UnitSpan } from './doc.js';
 
 // Lessons are separated by a line `====`; the settings sit between `+++` fences at the top. A line starting `## ` after a

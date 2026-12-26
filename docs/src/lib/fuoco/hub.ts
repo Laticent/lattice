@@ -14,7 +14,7 @@
 // the fields they care about with a selector, choose a delivery lane, and hear only when those
 // fields change. Nothing calls into another panel.
 //
-// THE GUARANTEES, which are why it exists. The Lattice Studio this was written for kept its
+// THE GUARANTEES, which are why it exists. The Feybon Studio this was written for kept its
 // panes in step with about eight hand-written loop guards — "last index I published" refs
 // pre-seeded before every programmatic move, a flag that relied on an echo arriving
 // synchronously, a step held up to 1.5 s waiting for a render — and each went stale at least

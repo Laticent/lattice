@@ -32,7 +32,7 @@ Workspace *button* never traps a newcomer who wants to connect.
 `loadIndex()` only seeded the welcome deck on a truly fresh visitor, so anyone
 with a saved deck index from before it existed never saw it. `migrateWelcome()`
 now **appends** the welcome builtin to such an index **once** (guarded by a
-`lattice-studio-welcome-migrated` flag), then never again — so a user who deletes
+`feybon-studio-welcome-migrated` flag), then never again — so a user who deletes
 it keeps it deleted. **Append, not prepend:** the active deck is `index[0]`, and
 prepending would hijack a returning user's landing deck with the tour.
 

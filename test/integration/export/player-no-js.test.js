@@ -17,10 +17,10 @@
  * no browser.)
  * It runs twice in CI. `integration` runs it in Chromium, which stands in for WebKit but
  * does not replace it: Quick Look itself is WebKit. The `player-webkit` job re-runs it in
- * WebKit whenever lib/export/** or this file changes, with LATTICE_PLAYWRIGHT pointed at
+ * WebKit whenever lib/export/** or this file changes, with FEYBON_PLAYWRIGHT pointed at
  * the docs workspace's Playwright. Locally, after `npx playwright install --with-deps
  * webkit` in docs/:
- *   LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright node --test <this file>
+ *   FEYBON_PLAYWRIGHT=$PWD/docs/node_modules/playwright node --test <this file>
  * Slow tier (spawns the emulator and a browser).
  */
 
@@ -32,7 +32,7 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 // Pinned-light, pinned-dark and bookend slides: the cases the flip's carve-outs exist for.
 const DECK = path.join(ROOT, 'examples', 'slide-class-forms.md');
 const TIMEOUT = 240000;
@@ -53,7 +53,7 @@ const PROPS = ['color', 'background-color', 'background-image', 'fill', 'stroke'
 
 function slideStyles(props) {
 	const out = [getComputedStyle(document.body).backgroundColor];
-	for (const el of document.querySelectorAll('#lp-stage section[data-lattice-slide], #lp-stage section[data-lattice-slide] *')) {
+	for (const el of document.querySelectorAll('#lp-stage section[data-feybon-slide], #lp-stage section[data-feybon-slide] *')) {
 		const cs = getComputedStyle(el);
 		out.push(`${el.tagName}.${el.getAttribute('class') || ''} ${props.map((k) => cs.getPropertyValue(k)).join('|')}`);
 	}
@@ -62,8 +62,8 @@ function slideStyles(props) {
 
 // One interface over the two drivers, so every test below reads the same in both engines.
 async function launchEngine() {
-	if (process.env.LATTICE_PLAYWRIGHT) {
-		const { webkit } = require(process.env.LATTICE_PLAYWRIGHT);
+	if (process.env.FEYBON_PLAYWRIGHT) {
+		const { webkit } = require(process.env.FEYBON_PLAYWRIGHT);
 		const b = await webkit.launch();
 		return {
 			name: `WebKit ${b.version()}`,
@@ -101,7 +101,7 @@ describe('html-player export — the controls work with scripting off', () => {
 	const files = {};
 
 	test.before(async () => {
-		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-nojs-'));
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-nojs-'));
 		// ONE export, three schemes. `--player-mode` changes nothing but the `data-lp-scheme`
 		// attribute on <html> (and the mode recorded in the source envelope, which nothing
 		// here reads), so the other two files are that export with the attribute rewritten.

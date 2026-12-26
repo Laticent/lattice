@@ -1,6 +1,6 @@
 // Waivers and ratchets (design §9.1, §9.3). Every exception names a rule, a file and a reason, and
 // fails when it stops being needed: the "allowlist with a justification that fails when stale"
-// pattern Lattice's ownership gate hand-builds per list, built once.
+// pattern Feybon's ownership gate hand-builds per list, built once.
 //
 // Squadra's own findings (`squadra/*`) can never be waived or ratcheted.
 

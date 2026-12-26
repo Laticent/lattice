@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · align: contact and wifi"
+header: "Feybon · align: contact and wifi"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -55,7 +55,7 @@ Both now center by default, and every `align-*` value applies.
 
 ## Join the room.
 
-- Lattice-Demo `ssid`
+- Feybon-Demo `ssid`
 - specimen2026 `password`
 - WPA2 `security`
 - Scan to connect `caption`
@@ -69,7 +69,7 @@ Both now center by default, and every `align-*` value applies.
 
 ## Join the room.
 
-- Lattice-Demo `ssid`
+- Feybon-Demo `ssid`
 - specimen2026 `password`
 - WPA2 `security`
 - Scan to connect `caption`

@@ -1,6 +1,6 @@
 ---
 name: fix-findings
-description: "Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type."
+description: "Use when turning lint, Coach or overflow findings into fixes: reading `feybon lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type."
 kind: operate
 studio: true
 ---
@@ -13,7 +13,7 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 > clean — without shrinking text, cutting meaning, or "fixing" things nobody
 > flagged.
 
-**Read this when** `lattice lint` printed findings, the Studio Coach shows
+**Read this when** `feybon lint` printed findings, the Studio Coach shows
 cards, an export printed `⚠ OVERFLOW`, or the author asks "what's wrong with
 this deck?". **You'll produce** the same deck with every error and warning gone
 and the suggestions you chose to act on fixed, each fix at the root.
@@ -22,7 +22,7 @@ and the suggestions you chose to act on fixed, each fix at the root.
 
 ## The 10/10 bar
 
-- **Zero errors, zero warnings.** `lattice lint <file>` ends with
+- **Zero errors, zero warnings.** `feybon lint <file>` ends with
   `1 file(s) clean.` or `no errors or warnings`.
 - **Fix the cause, not the message.** A `capacity-overflow` is solved by a
   different layout or a split, not by deleting the fourth card's body.
@@ -79,7 +79,7 @@ The budgets live in `lib/authoring/deck-profiles.js`.
 
 ## Where it lives
 
-- **CLI**: `lattice lint <file>`. Flags:
+- **CLI**: `feybon lint <file>`. Flags:
   `--strict` fails on warnings too; `--json` is machine-readable; `--fix`
   rewrites the file with every machine fix and prints what it applied.
 <!-- repo-only -->
@@ -101,7 +101,7 @@ The budgets live in `lib/authoring/deck-profiles.js`.
 
 1. **Run the checker.**
    ```bash
-   lattice lint deck.md
+   feybon lint deck.md
    ```
 2. **Read each finding as five parts:** severity, `slide N` (slide 0 is the
    front matter), the rule id with the layout in brackets, the message,
@@ -112,14 +112,14 @@ The budgets live in `lib/authoring/deck-profiles.js`.
        at: <!-- @meta{cards-grid} -->
        fix: Switch to list-tabular, or split across slides.
    ```
-3. **Apply the machine fixes.** `lattice lint --fix deck.md` (or "Fix
+3. **Apply the machine fixes.** `feybon lint --fix deck.md` (or "Fix
    all issues" in the Studio). It rewrites what it can do safely — inline card
    titles into nested bullets, a near-miss register value into the real one —
    and refuses any fix that would change the slide count, drop the front
    matter, or edit inside a code fence. Re-run lint after.
 4. **Fix the remaining errors and warnings by hand**, using the table below.
    Before you change a slide's layout, read its docs with
-   `lattice layouts docs <name>` (HARD RULE #6).
+   `feybon layouts docs <name>` (HARD RULE #6).
 5. **Decide on each suggestion.** Fix the ones that sharpen the slide. For the
    rest, say in one line why they stand ("the closing is the ask; `no-ask` is
    reading the wrong slide").
@@ -137,12 +137,12 @@ The budgets live in `lib/authoring/deck-profiles.js`.
 | `unknown-class` | warning | a `layout=` or `class=` word the engine doesn't know | Check the spelling; renamed classes name the new one. |
 | `unknown-finish` / `unknown-drawing` / `unknown-palette` / `unknown-key` | warning | a front-matter value or key the deck ignores | Use a value the message lists, or delete the line. |
 | `pagination-comment-retired` | warning | `<!-- paginate: … -->` does nothing | `no-pagination` in the slide's `@meta{class=…}`. |
-| `legacy-directive-comment` / `meta-opener-bare` | error | an old settings comment (`<!-- _class: x -->`, `<!-- footer: Q3 -->`, `<!-- _pane: bar -->`, `<!-- stress-slide -->`) or a bare `<!-- {…} -->` record; the engine no longer reads either | `--fix` (or `lattice migrate meta deck.md`) rewrites the whole deck as `<!-- @meta{…} -->` records. |
+| `legacy-directive-comment` / `meta-opener-bare` | error | an old settings comment (`<!-- _class: x -->`, `<!-- footer: Q3 -->`, `<!-- _pane: bar -->`, `<!-- stress-slide -->`) or a bare `<!-- {…} -->` record; the engine no longer reads either | `--fix` (or `feybon migrate meta deck.md`) rewrites the whole deck as `<!-- @meta{…} -->` records. |
 | `title-missing` | warning | a slide with no heading, or a pane with no `###`, and no `title` in its record | Write the title into the record: `@meta{…, title=…}` (never drawn). The `fix:` line carries a guess from the slide's words; check it before you write it. Fix all and `--fix` leave it. |
 | `title-marks` | warning | a heading with `**bold**` or `~~strikethrough~~` | Bold: drop the `**` (Fix all does it); italic stresses a word. Strike: say what changed, `from 8% to 5%`, never `~~8%~~ 5%`. |
 | `web-image` | warning | a picture loaded from another site | Save it beside the deck; link by relative path. |
 | `typed-shape-glyph` | warning | a typed `✓` `→` `●` doing a drawing's job | `[x]` for a check, a word ("to", "then") for an arrow, a `-` list for a bullet (HARD RULE #29). |
-| `uncovered-glyph` | warning | a character no font Lattice ships draws (CJK included), so the PDF changes per machine | A covered character (arrows, math, currency, ① and dingbats are), an icon, or an image; for CJK, leave room and make the final PDF on one machine. |
+| `uncovered-glyph` | warning | a character no font Feybon ships draws (CJK included), so the PDF changes per machine | A covered character (arrows, math, currency, ① and dingbats are), an icon, or an image; for CJK, leave room and make the final PDF on one machine. |
 | `code-line-clipped` | info | a code line wider than its pane; the tail is cut | Wrap the line, or give the code its own slide. |
 | `label-title` | suggestion | heading is a label ("Overview") | Rewrite as the slide's claim. |
 | `long-heading` | suggestion | heading over the profile's word cap | One assertion; move qualifiers to the body. |
@@ -308,11 +308,11 @@ We recommend extending the routing contract through March.
 
 ## Ship checklist
 
-- [ ] `lattice lint <file>`: no errors or warnings.
+- [ ] `feybon lint <file>`: no errors or warnings.
 - [ ] Machine fixes applied (`--fix` or "Fix all issues"), then re-linted.
 - [ ] Every overflow fixed by a split, a layout change or a cut — no type
       shrink.
-- [ ] Each changed layout's docs (`lattice layouts docs <name>`) read first.
+- [ ] Each changed layout's docs (`feybon layouts docs <name>`) read first.
 - [ ] Each remaining suggestion either fixed or explained in one line.
 - [ ] Cut detail moved to speaker notes.
 - [ ] Rendered; no `⚠ OVERFLOW` line, every changed slide looked at.
@@ -348,10 +348,10 @@ We recommend extending the routing contract through March.
 - `lib/authoring/lint-core.js` and `lib/authoring/review-core.js` — the rules.
 - `lib/authoring/deck-profiles.js` — the per-genre word budgets.
 <!-- /repo-only -->
-- `lattice layouts docs registers` § The `fit:` front-matter register — what
+- `feybon layouts docs registers` § The `fit:` front-matter register — what
   the engine may do to fit a slide, and what `trim` does not do.
-- `lattice layouts` — each layout's capacity; the Capacity line in its docs
-  (`lattice layouts docs <name>`) says where to go past it.
+- `feybon layouts` — each layout's capacity; the Capacity line in its docs
+  (`feybon layouts docs <name>`) says where to go past it.
 <!-- repo-only -->
 - `design/editorial.md` — how to rewrite a heading as a claim.
 - `engineering/decisions/2026-10-26-squadra-lint-library.md` — the fix driver

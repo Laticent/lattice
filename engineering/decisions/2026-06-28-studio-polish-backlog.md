@@ -83,9 +83,9 @@ thing). A group may split into two PRs if a sub-item balloons.
 ## G5 · Asset library & sharing  *(no key)*
 - ✅ **Unify** the save/share model across palettes + layouts — one Library with a
   consistent apply/insert · share · delete flow. *(#54 — shipped)*
-- ✅ **Zip-share contract** — the `lattice-asset/1` envelope (manifest + css +
+- ✅ **Zip-share contract** — the `feybon-asset/1` envelope (manifest + css +
   palette `showcase.pdf` + README; bundle = `palettes/`/`components/`), reconciled with
-  the `.lattice` deck format. `engineering/decisions/2026-06-29-lattice-asset-share.md`.
+  the `.feybon` deck format. `engineering/decisions/2026-06-29-feybon-asset-share.md`.
   *(#55 — shipped)*
 - ✅ A **unified Library** drawer to browse/search/filter/apply/insert/share/delete
   all saved palettes + layouts, with zip import/export. *(#56 — shipped)*

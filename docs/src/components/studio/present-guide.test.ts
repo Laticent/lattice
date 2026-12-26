@@ -58,7 +58,7 @@ const atPoint = (x: number, y: number) => ({ left: x, top: y, width: POINTER_BOX
 const pointerCovers = (p: { left: number; top: number; width: number; height: number }, t: { left: number; top: number; width: number; height: number }): boolean =>
 	p.left < t.left + t.width && p.left + p.width > t.left && p.top < t.top + t.height && p.top + p.height > t.top;
 
-const doc = (html: string): Document => new DOMParser().parseFromString(`<html><body><section class="lattice">${html}</section></body></html>`, 'text/html');
+const doc = (html: string): Document => new DOMParser().parseFromString(`<html><body><section class="feybon">${html}</section></body></html>`, 'text/html');
 
 describe('findCueTarget', () => {
 	it('points at the smallest block containing the sentence, not the container', () => {
@@ -91,7 +91,7 @@ describe('findCueTarget', () => {
 	// The first version also accepted a block whose text was a SUBSTRING of the sentence, for
 	// reach. Every such block is by definition shorter than the paragraph that really holds the
 	// sentence, so smallest-wins preferred it every time — and the four shapes below are not
-	// exotic, they are the everyday Lattice slide: a heading, a kicker, a table cell, or an
+	// exotic, they are the everyday Feybon slide: a heading, a kicker, a table cell, or an
 	// inline `<code>` chip whose words recur in the prose beneath it. Measured over the 124 decks
 	// in `examples/` + `test/integration/baseline-decks/` (5,551 cues), that branch raised the
 	// match rate from 83.5% to 90.7% and produced 639 hits on an element holding under half the
@@ -249,9 +249,9 @@ describe('the three nameable misses (followups.d/2363-p3)', () => {
 			<p>Prepared for the Northwind Analytics board of directors.</p>`);
 	const decision = () =>
 		doc(`<h2>We recommend exiting SMB by June 2027.</h2><p><code>Decision requested · Q3 FY26</code></p><ul>
-			<li><span class="lat-label">Exit SMB</span><ul><li>Payback back to 14 months by Q3 FY27; nine sellers move to the segment that converts.</li></ul></li>
-			<li><span class="lat-label">Why not fix it</span><ul><li>$2.1M to reach a 20-month payback on a segment that brought in $0.5M of new ARR this quarter.</li></ul></li>
-			<li><span class="lat-label">Why not wait</span><ul><li>Every quarter we wait adds roughly 60 accounts we would later have to migrate.</li></ul></li></ul>`);
+			<li><span class="fey-label">Exit SMB</span><ul><li>Payback back to 14 months by Q3 FY27; nine sellers move to the segment that converts.</li></ul></li>
+			<li><span class="fey-label">Why not fix it</span><ul><li>$2.1M to reach a 20-month payback on a segment that brought in $0.5M of new ARR this quarter.</li></ul></li>
+			<li><span class="fey-label">Why not wait</span><ul><li>Every quarter we wait adds roughly 60 accounts we would later have to migrate.</li></ul></li></ul>`);
 	const card = (d: Document, i: number) => d.querySelectorAll('section > ul > li')[i];
 
 	it('hears "third-quarter … fiscal twenty-six" as the title\'s Q3 FY26', () => {
@@ -290,7 +290,7 @@ describe('the three nameable misses (followups.d/2363-p3)', () => {
 	it('refuses a label word the rest of the slide also says, and a tie between two labels', () => {
 		// "exit" is in the first card's label AND the headline ("exiting"), so it names neither.
 		expect(findLabelTarget(decision(), 'The exit is our call.')).toBeNull();
-		const two = doc('<ul><li><span class="lat-label">Fix pricing</span><ul><li>Raise list.</li></ul></li><li><span class="lat-label">Fix churn</span><ul><li>Save accounts.</li></ul></li></ul>');
+		const two = doc('<ul><li><span class="fey-label">Fix pricing</span><ul><li>Raise list.</li></ul></li><li><span class="fey-label">Fix churn</span><ul><li>Save accounts.</li></ul></li></ul>');
 		expect(findLabelTarget(two, 'We can fix it.')).toBeNull();
 		// A bare item has no label: its whole text is its body, which the paraphrase tier owns.
 		expect(findLabelTarget(doc('<h2>Options</h2><ul><li>Why not fix it</li><li>Why not wait</li></ul>'), 'We did look hard at the fix.')).toBeNull();
@@ -303,21 +303,21 @@ describe('the three nameable misses (followups.d/2363-p3)', () => {
 		expect(findLabelTarget(d, 'Customers will wait for the new release.')).toBeNull();
 		// A frame sentence on a chart slide is about the picture (the checker's case).
 		const chart = doc(`<h2>Growth by segment</h2><div class="chart-body"><svg></svg></div>
-			<ul><li><span class="lat-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>`);
+			<ul><li><span class="fey-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>`);
 		expect(findLabelTarget(chart, 'Growth, measured from zero.')).toBeNull();
 		// And where the figure alone decides: no other text on the slide says "enterprise", so the
 		// painted-elsewhere rule would let the card claim the sentence. The figure guard refuses it
 		// (followups.d/4303-p3-guide-ranking-mutant-survivors.md: this mutant survived until now).
 		for (const figure of ['<div class="chart-body"><svg></svg></div>', '<img src="growth.png" alt="">']) {
-			const only = doc(`${figure}<ul><li><span class="lat-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>`);
+			const only = doc(`${figure}<ul><li><span class="fey-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>`);
 			expect(findLabelTarget(only, 'Enterprise, from zero.'), figure).toBeNull();
 			// The same slide with no figure: the card is named, so the null above is the guard's.
-			expect(findLabelTarget(doc('<ul><li><span class="lat-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>'), 'Enterprise, from zero.')?.tagName).toBe('LI');
+			expect(findLabelTarget(doc('<ul><li><span class="fey-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>'), 'Enterprise, from zero.')?.tagName).toBe('LI');
 		}
 		// The word is on the slide outside the card, in a plain div or a mark's declared label.
-		const eyebrow = doc('<div class="eyebrow">Pricing review</div><ul><li><span class="lat-label">Raise pricing</span><ul><li>Ten percent.</li></ul></li></ul>');
+		const eyebrow = doc('<div class="eyebrow">Pricing review</div><ul><li><span class="fey-label">Raise pricing</span><ul><li>Ten percent.</li></ul></li></ul>');
 		expect(findLabelTarget(eyebrow, 'Pricing moves first.')).toBeNull();
-		const mark = doc('<svg><rect data-label="Enterprise"></rect></svg><ul><li><span class="lat-label">Enterprise</span><ul><li>Grew.</li></ul></li></ul>');
+		const mark = doc('<svg><rect data-label="Enterprise"></rect></svg><ul><li><span class="fey-label">Enterprise</span><ul><li>Grew.</li></ul></li></ul>');
 		expect(findLabelTarget(mark, 'Enterprise led.')).toBeNull();
 	});
 
@@ -396,7 +396,7 @@ describe('planSlide — the salience budget', () => {
 
 	it('never cuts an authored _focus moment, even past the budget', () => {
 		const d = slide();
-		d.querySelectorAll('li')[0].classList.add('lat-focus');
+		d.querySelectorAll('li')[0].classList.add('fey-focus');
 		const plan = planSlide(cues, aimIn(d), 1);
 		expect(plan.gesture.has(1)).toBe(true);
 		expect(plan.top).toBe(1);
@@ -404,9 +404,9 @@ describe('planSlide — the salience budget', () => {
 
 	it('counts an authored series as one moment, not one per point', () => {
 		const d = doc(`<div class="chart-body"><svg>
-			<circle class="lat-focus" data-series="2" data-label="Q1" data-value="1.2"/>
-			<circle class="lat-focus" data-series="2" data-label="Q2" data-value="1.6"/>
-			<circle class="lat-focus" data-series="2" data-label="Q3" data-value="2.3"/></svg></div>`);
+			<circle class="fey-focus" data-series="2" data-label="Q1" data-value="1.2"/>
+			<circle class="fey-focus" data-series="2" data-label="Q2" data-value="1.6"/>
+			<circle class="fey-focus" data-series="2" data-label="Q3" data-value="2.3"/></svg></div>`);
 		const dots = [...d.querySelectorAll('circle')];
 		const plan = planSlide(['a', 'b', 'c'], (t) => dots['abc'.indexOf(t)], 2, 1);
 		expect([...plan.gesture]).toEqual([0]);
@@ -422,7 +422,7 @@ describe('planSlide — the salience budget', () => {
 
 	it('gestures a focused series on its own cue, not on the chart frame spoken first', () => {
 		const d = new DOMParser().parseFromString(`<section data-focus="series 1"><div class="chart-body"><svg>
-			<path class="lat-focus" data-series="0"/><path class="lat-recede" data-series="1"/></svg></div></section>`, 'text/html');
+			<path class="fey-focus" data-series="0"/><path class="fey-recede" data-series="1"/></svg></div></section>`, 'text/html');
 		const [body, path] = [d.querySelector('.chart-body') as Element, d.querySelector('path') as Element];
 		const plan = planSlide(['frame', 'series'], (t) => (t === 'frame' ? body : path), 1, 1);
 		expect([...plan.gesture]).toEqual([1]);
@@ -430,8 +430,8 @@ describe('planSlide — the salience budget', () => {
 
 	it('counts the rows of a focused column as one moment', () => {
 		const d = new DOMParser().parseFromString(`<section data-focus="col 2"><table><tbody>
-			<tr><td>Speed</td><td class="lat-focus">yes</td></tr><tr><td>Audit</td><td class="lat-focus">no</td></tr>
-			<tr><td>Adoption</td><td class="lat-focus">yes</td></tr></tbody></table></section>`, 'text/html');
+			<tr><td>Speed</td><td class="fey-focus">yes</td></tr><tr><td>Audit</td><td class="fey-focus">no</td></tr>
+			<tr><td>Adoption</td><td class="fey-focus">yes</td></tr></tbody></table></section>`, 'text/html');
 		const rows = [...d.querySelectorAll('tr')];
 		const plan = planSlide(['a', 'b', 'c'], (t) => rows['abc'.indexOf(t)], 2, 1);
 		expect([...plan.gesture]).toEqual([0]);
@@ -462,16 +462,16 @@ describe('planSlide — the salience budget', () => {
 });
 
 describe('focusContent — one lever: the named thing stays, the rest recedes', () => {
-	const dimmed = (d: Document) => [...d.querySelectorAll('.lat-guide-dim')];
+	const dimmed = (d: Document) => [...d.querySelectorAll('.fey-guide-dim')];
 
 	it('recedes a bullet\'s siblings and leaves the bullet itself untouched', () => {
 		const d = doc('<ul><li>One</li><li>Two</li><li>Three</li></ul>');
 		const [one, two, three] = [...d.querySelectorAll('li')];
 		focusContent(two);
 		expect(dimmed(d)).toEqual([one, three]);
-		expect(two.classList.contains('lat-guide-dim')).toBe(false);
+		expect(two.classList.contains('fey-guide-dim')).toBe(false);
 		// Never the deck's own `_focus` classes.
-		expect(d.querySelectorAll('.lat-focus, .lat-recede').length).toBe(0);
+		expect(d.querySelectorAll('.fey-focus, .fey-recede').length).toBe(0);
 	});
 
 	it('recedes a nested bullet\'s siblings and its card\'s siblings', () => {
@@ -479,7 +479,7 @@ describe('focusContent — one lever: the named thing stays, the rest recedes', 
 		const [cardA, a1, a2, cardB] = [...d.querySelectorAll('li')];
 		focusContent(a1);
 		expect(dimmed(d)).toEqual([a2, cardB]);
-		expect(cardA.classList.contains('lat-guide-dim')).toBe(false);
+		expect(cardA.classList.contains('fey-guide-dim')).toBe(false);
 	});
 
 	it('names a row by its label, a cell by itself, and a column by its header — the rest recedes', () => {
@@ -514,7 +514,7 @@ describe('focusContent — one lever: the named thing stays, the rest recedes', 
 		const d = doc(`<div class="chart-body"><svg><path data-mark="0"/><path data-mark="1"/>
 			<text class="chart-key-label" data-mark-for="0">New</text><text class="chart-key-label" data-mark-for="1">Maint</text></svg></div>`);
 		focusContent(d.querySelectorAll('path')[1]);
-		expect([...d.querySelectorAll('.lat-guide-dim')].map((e) => e.textContent || e.getAttribute('data-mark'))).toEqual(['0', 'New']);
+		expect([...d.querySelectorAll('.fey-guide-dim')].map((e) => e.textContent || e.getAttribute('data-mark'))).toEqual(['0', 'New']);
 	});
 
 	it('a bar\'s category name focuses its bar, and the other bars\' names and values recede', () => {
@@ -526,7 +526,7 @@ describe('focusContent — one lever: the named thing stays, the rest recedes', 
 		expect(u?.axis).toBe('mark');
 		expect(u?.unit.map((e) => e.getAttribute('data-mark') ?? e.textContent)).toEqual(['0', 'EMEA', '$6.8M']);
 		focusContent(name);
-		expect([...d.querySelectorAll('.lat-guide-dim')].map((e) => e.getAttribute('data-mark') ?? e.textContent)).toEqual(['1', 'APAC', '$2.9M']);
+		expect([...d.querySelectorAll('.fey-guide-dim')].map((e) => e.getAttribute('data-mark') ?? e.textContent)).toEqual(['1', 'APAC', '$2.9M']);
 	});
 
 	it('any linked label focuses its mark: a pie legend row focuses its wedge', () => {
@@ -544,7 +544,7 @@ describe('focusContent — one lever: the named thing stays, the rest recedes', 
 			<text class="line-series" data-series-for="0">Enterprise</text><text class="line-series" data-series-for="1">Services</text>
 			<text class="line-endvalue" data-series-for="1">3.1</text></svg></div>`);
 		focusContent(d.querySelector('path[data-series="0"]') as Element);
-		expect([...d.querySelectorAll('.lat-guide-dim')].map((e) => e.textContent || e.getAttribute('data-series'))).toEqual(['1', 'Services', '3.1']);
+		expect([...d.querySelectorAll('.fey-guide-dim')].map((e) => e.textContent || e.getAttribute('data-series'))).toEqual(['1', 'Services', '3.1']);
 		// A point focus recedes the other series' labels too; its own line's name stays.
 		const p = focusUnit(d.querySelector('circle') as Element);
 		expect(p?.peers.map((e) => e.textContent || e.getAttribute('data-series'))).toEqual(['1', 'Services', '3.1']);
@@ -560,8 +560,8 @@ describe('focusContent — one lever: the named thing stays, the rest recedes', 
 		expect(u?.peers.map((e) => e.getAttribute('data-series'))).toEqual(['1', '1']);
 		expect(u?.inner).toEqual([q2]);
 		focusContent(q1);
-		expect(q2.classList.contains('lat-guide-dim-inner')).toBe(true);
-		expect(other.classList.contains('lat-guide-dim')).toBe(true);
+		expect(q2.classList.contains('fey-guide-dim-inner')).toBe(true);
+		expect(other.classList.contains('fey-guide-dim')).toBe(true);
 		// The line itself stays whole, and so does the point being read.
 		expect(d.querySelector('path[data-series="0"]')?.getAttribute('class')).toBe('line-path');
 		expect(focusUnit(d.querySelector('rect.line-hit') as Element)).toBeNull();
@@ -584,12 +584,12 @@ describe('focusContent — one lever: the named thing stays, the rest recedes', 
 		const undo = focusContent(one);
 		undo?.();
 		focusContent(two);
-		expect(three.classList.contains('lat-guide-dim')).toBe(true);
-		expect(one.classList.contains('lat-guide-dim')).toBe(true);
-		expect(two.classList.contains('lat-guide-dim')).toBe(false);
-		expect(two.classList.contains('lat-guide-undim')).toBe(true);
+		expect(three.classList.contains('fey-guide-dim')).toBe(true);
+		expect(one.classList.contains('fey-guide-dim')).toBe(true);
+		expect(two.classList.contains('fey-guide-dim')).toBe(false);
+		expect(two.classList.contains('fey-guide-undim')).toBe(true);
 		// Never two foci: exactly one item is un-dimmed.
-		expect([one, two, three].filter((li) => !li.classList.contains('lat-guide-dim'))).toEqual([two]);
+		expect([one, two, three].filter((li) => !li.classList.contains('fey-guide-dim'))).toEqual([two]);
 	});
 
 	it('clears the fade-up class after the crossfade, except where a later focus dimmed again', () => {
@@ -603,9 +603,9 @@ describe('focusContent — one lever: the named thing stays, the rest recedes', 
 			focusContent(one, { fade: 200 })?.();
 			focusContent(three, { fade: 200 });
 			vi.advanceTimersByTime(300);
-			expect(one.className).toBe('lat-guide-dim');
+			expect(one.className).toBe('fey-guide-dim');
 			// Still in focus: never dimmed (its fade-up class belongs to its own focus, not an old clear).
-			expect(three.classList.contains('lat-guide-dim')).toBe(false);
+			expect(three.classList.contains('fey-guide-dim')).toBe(false);
 		} finally {
 			vi.useRealTimers();
 			document.body.innerHTML = '';
@@ -613,12 +613,12 @@ describe('focusContent — one lever: the named thing stays, the rest recedes', 
 	});
 
 	it('leaves a group the deck already spotlit to the author\'s own depths', () => {
-		const d = doc('<ul><li class="lat-focus">One</li><li class="lat-recede">Two</li><li class="lat-recede">Three</li></ul>');
+		const d = doc('<ul><li class="fey-focus">One</li><li class="fey-recede">Two</li><li class="fey-recede">Three</li></ul>');
 		d.querySelector('section')?.setAttribute('data-focus-resolved', '');
 		const [one, two] = [...d.querySelectorAll('li')];
 		focusContent(two);
 		focusContent(one);
-		expect(d.querySelectorAll('.lat-guide-dim').length).toBe(0);
+		expect(d.querySelectorAll('.fey-guide-dim').length).toBe(0);
 		expect(focusUnit(two)?.peers).toEqual([]);
 	});
 
@@ -634,8 +634,8 @@ describe('focusContent — one lever: the named thing stays, the rest recedes', 
 			undoB?.();
 			focusContent(e, { fade: 200 }); // E fades UP now, owned by this focus
 			vi.advanceTimersByTime(140); // A's clear fires (at 240 ms) while E is mid-fade
-			expect(e.classList.contains('lat-guide-undim')).toBe(true);
-			expect(c.classList.contains('lat-guide-dim')).toBe(true);
+			expect(e.classList.contains('fey-guide-undim')).toBe(true);
+			expect(c.classList.contains('fey-guide-dim')).toBe(true);
 		} finally {
 			vi.useRealTimers();
 			document.body.innerHTML = '';
@@ -823,16 +823,16 @@ describe('aimTarget — escalation composes with `_focus:`', () => {
 	it('names the focused element inside a block, not the block', () => {
 		// The deck said "row 4". Pointing at the table would be ignoring it — and because the
 		// focused element is smaller, the shape rule then picks a stronger gesture on its own.
-		const table = withFocus('<table><tbody><tr><td>a</td></tr><tr class="lat-focus"><td>b</td></tr></tbody></table>');
+		const table = withFocus('<table><tbody><tr><td>a</td></tr><tr class="fey-focus"><td>b</td></tr></tbody></table>');
 		const { el, notable } = aimTarget(table);
 		expect(el.tagName).toBe('TR');
 		expect(notable).toBe(true);
 	});
 
 	it('treats a block that IS focused, or sits inside one, as notable without moving the aim', () => {
-		const li = doc('<ul><li class="lat-focus">Growth held.</li></ul>').querySelector('li') as Element;
+		const li = doc('<ul><li class="fey-focus">Growth held.</li></ul>').querySelector('li') as Element;
 		expect(aimTarget(li)).toEqual({ el: li, notable: true });
-		const inner = doc('<li class="lat-focus"><p>Growth held.</p></li>').querySelector('p') as Element;
+		const inner = doc('<li class="fey-focus"><p>Growth held.</p></li>').querySelector('p') as Element;
 		expect(aimTarget(inner)).toEqual({ el: inner, notable: true });
 	});
 
@@ -933,7 +933,7 @@ describe('guideCueFor — the whole cue for one sentence', () => {
 	});
 
 	it('escalates to notable when the deck declared focus', () => {
-		const frame = fakeFrame('<ul><li class="lat-focus">Growth held.</li></ul>', { sel: 'li' });
+		const frame = fakeFrame('<ul><li class="fey-focus">Growth held.</li></ul>', { sel: 'li' });
 		expect(guideCueFor(() => frame, 'Growth held.')?.strength).toBe('notable');
 		const plain = fakeFrame('<ul><li>Growth held.</li></ul>', { sel: 'li' });
 		expect(guideCueFor(() => plain, 'Growth held.')?.strength).toBe('quiet');
@@ -1144,7 +1144,7 @@ describe('guideCueFor, with line boxes', () => {
 		// saying, which is the failure #1403 set the bar against. So the deck's call-out takes the
 		// aim only when it contains the sentence; otherwise the block keeps it, at notable weight.
 		LAYOUT.set('Spend stayed disciplined.', [{ left: 300, top: 120, width: 150, height: 24 }]);
-		const html = '<p>Growth held. <span class="lat-focus">Spend stayed disciplined.</span></p>';
+		const html = '<p>Growth held. <span class="fey-focus">Spend stayed disciplined.</span></p>';
 		const other = guideCueFor(() => frameOf(html, { left: 80, top: 118, width: 800, height: 28 }, 'p, span'), 'Growth held.');
 		expect(other?.el.tagName, 'the aim moved to a focused element that does not hold the spoken sentence').toBe('P');
 		expect(other?.strength, 'the deck still declared focus on this block').toBe('notable');
@@ -1394,8 +1394,8 @@ describe('guideAimFor — the cheap question, asked once per sentence', () => {
 	});
 
 	it('follows the focus refinement, so the cadence compares the thing actually named', () => {
-		const { frame } = countingFrame('<ul><li>Growth held.</li><li class="lat-focus">Spend stayed disciplined.</li></ul>');
-		expect((guideAimFor(() => frame, 'Spend stayed disciplined.') as Element).className).toBe('lat-focus');
+		const { frame } = countingFrame('<ul><li>Growth held.</li><li class="fey-focus">Spend stayed disciplined.</li></ul>');
+		expect((guideAimFor(() => frame, 'Spend stayed disciplined.') as Element).className).toBe('fey-focus');
 	});
 
 	it('reads no layout at all', () => {
@@ -1521,7 +1521,7 @@ describe('hasOwnBoundary — the redundant-boundary rule', () => {
 	});
 
 	it('reads EVERY layer of a shadow list, not the first', () => {
-		// Lattice's finish tokens compose a shadow out of a transparent placeholder plus a real
+		// Feybon's finish tokens compose a shadow out of a transparent placeholder plus a real
 		// layer (`box-shadow: var(--tone-rail, 0 0 transparent), var(--fin-frame, …)`). Reading only
 		// the first color reported a genuine drop shadow as no boundary at all, and `bracket` drew
 		// its second outline around a card that already had one.
@@ -1532,7 +1532,7 @@ describe('hasOwnBoundary — the redundant-boundary rule', () => {
 	it('understands the color syntaxes Chromium actually serializes', () => {
 		// `color-mix(… 0%, transparent)` computes to `color(srgb 0 0 0 / 0)` and an `oklch` fill to
 		// `oklch(… / 0)`. An unparsed color reads as OPAQUE, which invents a boundary and silently
-		// retires `bracket` on whatever carries it — and `dist/lattice.css` is full of `color-mix`.
+		// retires `bracket` on whatever carries it — and `dist/feybon.css` is full of `color-mix`.
 		expect(hasOwnBoundary(styled({ backgroundColor: 'color(srgb 0 0 0 / 0)' } as Partial<CSSStyleDeclaration>))).toBe(false);
 		expect(hasOwnBoundary(styled({ backgroundColor: 'oklch(0.6 0.2 250 / 0)' } as Partial<CSSStyleDeclaration>))).toBe(false);
 		expect(hasOwnBoundary(styled({ backgroundColor: 'oklab(0.6 0.1 -0.1 / 0.4)' } as Partial<CSSStyleDeclaration>))).toBe(true);
@@ -1611,7 +1611,7 @@ describe('markerBox — deriving a bullet nobody can measure', () => {
 	}
 
 	it('finds a `list-style: disc` marker in the parent list’s gutter, OUTSIDE the item', () => {
-		// `list-style-position: outside` is the default and what every Lattice list uses: the
+		// `list-style-position: outside` is the default and what every Feybon list uses: the
 		// bullet is painted left of the item's own box, in the list's padding.
 		const { el, line } = li({ box: { left: 529, top: 111, width: 294, height: 70 }, line: { left: 529, top: 113, width: 258, height: 27 } });
 		const m = markerBox(el, line) as Box;
@@ -1749,7 +1749,7 @@ describe('markerBox — deriving a bullet nobody can measure', () => {
 
 describe('headerRange — a card’s own leading text', () => {
 	it('takes a `<strong>` label before a nested list', () => {
-		const d = doc('<ul><li><span class="lat-label">Build everything</span><ul><li>Owns the plumbing.</li></ul></li></ul>');
+		const d = doc('<ul><li><span class="fey-label">Build everything</span><ul><li>Owns the plumbing.</li></ul></li></ul>');
 		expect(headerRange(d.querySelector('li') as Element)?.toString().trim()).toBe('Build everything');
 	});
 
@@ -1763,7 +1763,7 @@ describe('headerRange — a card’s own leading text', () => {
 	it('accepts a one-character header — a stats value is "7"', () => {
 		// A two-character floor handed back a header for "42%" and "18 days" and the whole card for
 		// "7", so the same slide cued its three figures three different ways.
-		const d = doc('<ul><li><span class="lat-label">7</span><ul><li>Competitive losses.</li></ul></li></ul>');
+		const d = doc('<ul><li><span class="fey-label">7</span><ul><li>Competitive losses.</li></ul></li></ul>');
 		expect(headerRange(d.querySelector('li') as Element)?.toString().trim()).toBe('7');
 	});
 
@@ -1787,7 +1787,7 @@ describe('headerRange — a card’s own leading text', () => {
 
 describe('findSpanningTarget — a cue the projection built out of two blocks', () => {
 	const OPTION = '<div class="option"><strong>Build everything</strong><ul><li>Owns the plumbing and the scoring alike</li><li>Two engineer-quarters before anyone scores</li></ul></div>';
-	const STAT = '<ul><li><span class="lat-label">42%</span><ul><li>Renewal risk caught before the CRM noticed</li></ul></li><li><span class="lat-label">7</span><ul><li>Competitive losses, one competitor</li></ul></li></ul>';
+	const STAT = '<ul><li><span class="fey-label">42%</span><ul><li>Renewal risk caught before the CRM noticed</li></ul></li><li><span class="fey-label">7</span><ul><li>Competitive losses, one competitor</li></ul></li></ul>';
 
 	it('names the card when a cue joins its label to its first body line', () => {
 		// The reported symptom: split-compare's FIRST bullet was not cued and the others were,
@@ -2175,7 +2175,7 @@ describe('findNamedTarget — a cue the projection composed out of a part’s ow
 	// `headerRange` finds no cut and `findCueTargetIn` has nothing in `BLOCK_SELECTOR` to search;
 	// and the sentence is composed across three spans, so no element holds it. Measured on the
 	// component's own gallery: 47 of 86 cues resolved to nothing at all.
-	const ROSTER = (cls = 'team-profile') => `<section class="lattice ${cls}"><ul class="team-roster">
+	const ROSTER = (cls = 'team-profile') => `<section class="feybon ${cls}"><ul class="team-roster">
 		<li class="person"><span class="person-figure"></span><span class="person-text">
 			<span class="person-name">Ada Okafor</span><span class="person-role">Executive Sponsor</span><span class="person-note">Clears blockers above the program.</span>
 		</span></li>
@@ -2214,7 +2214,7 @@ describe('findNamedTarget — a cue the projection composed out of a part’s ow
 		// `data-label="AI"` leading "Airlines were the worst performer." is the mark tier's
 		// measured version of this. Whole words, or a person called `Al` leads "Already shipped."
 		const d = new DOMParser().parseFromString(
-			`<html><body><section class="lattice team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">Al</span></span></li></ul></section></body></html>`,
+			`<html><body><section class="feybon team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">Al</span></span></li></ul></section></body></html>`,
 			'text/html',
 		);
 		expect(findCueTarget(d, 'Already shipped, and ahead of plan.')).toBeNull();
@@ -2222,7 +2222,7 @@ describe('findNamedTarget — a cue the projection composed out of a part’s ow
 
 	it('hides rather than guesses when two parts carry the same name', () => {
 		const d = new DOMParser().parseFromString(
-			`<html><body><section class="lattice team-profile"><ul class="team-roster">
+			`<html><body><section class="feybon team-profile"><ul class="team-roster">
 				<li class="person"><span class="person-text"><span class="person-name">Ada Okafor</span></span></li>
 				<li class="person"><span class="person-text"><span class="person-name">Ada Okafor</span></span></li>
 			</ul></section></body></html>`,
@@ -2242,21 +2242,21 @@ describe('findNamedTarget — a cue the projection composed out of a part’s ow
 		// The pure-addition property, pinned. A `<p>` holding the whole sentence is in
 		// `BLOCK_SELECTOR`, so the block matcher answers first and this tier never sees the cue.
 		const d = new DOMParser().parseFromString(
-			`<html><body><section class="lattice team-profile"><p>Marcus Vale, Program Director: Runs the weekly cadence.</p><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">Marcus Vale</span></span></li></ul></section></body></html>`,
+			`<html><body><section class="feybon team-profile"><p>Marcus Vale, Program Director: Runs the weekly cadence.</p><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">Marcus Vale</span></span></li></ul></section></body></html>`,
 			'text/html',
 		);
 		expect(findCueTarget(d, 'Marcus Vale, Program Director: Runs the weekly cadence.')?.tagName).toBe('P');
 	});
 
 	// THE SECOND SHAPE THE CATALOG DECLARES, and the class name is load-bearing. This test read
-	// `class="lattice compare-table"` until an independent check caught it: `compare-table` was
+	// `class="feybon compare-table"` until an independent check caught it: `compare-table` was
 	// renamed to `table` by this branch's own BASE commit, so no catalog row matched the section
 	// and `findSpanningTarget` was quietly answering instead. Both assertions passed either way,
 	// which is why it is asserted against `findNamedTarget` directly below — this shape produces
 	// 6 of the 13 catalog rows and the two largest measured wins, and it had no real coverage.
 	const TABLE = (cls: string): Document =>
 		new DOMParser().parseFromString(
-			`<html><body><section class="lattice ${cls}"><table><tbody>
+			`<html><body><section class="feybon ${cls}"><table><tbody>
 				<tr><td>A label</td><td>One cell per column</td><td>Twelve words</td></tr>
 				<tr><td>Every row</td><td>The same column set</td><td>Twelve words</td></tr>
 			</tbody></table></section></body></html>`,
@@ -2280,7 +2280,7 @@ describe('findNamedTarget — a cue the projection composed out of a part’s ow
 		// table — so an unscoped selector handed back the whole nested table as the "name", and the
 		// handle would be drawn around it. `:scope >` is what the manifests declare, and this is why.
 		const d = new DOMParser().parseFromString(
-			`<html><body><section class="lattice table"><table><tbody>
+			`<html><body><section class="feybon table"><table><tbody>
 				<tr><td><table><tbody><tr><td>Inner label</td><td>inner cell</td></tr></tbody></table></td><td>outer</td></tr>
 			</tbody></table></section></body></html>`,
 			'text/html',
@@ -2294,7 +2294,7 @@ describe('findNamedTarget — a cue the projection composed out of a part’s ow
 		// The `length < 2` floor, which had no test: the `Al` case above is killed by `leadsWord`,
 		// so removing the floor left all 132 tests green.
 		const d = new DOMParser().parseFromString(
-			`<html><body><section class="lattice team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">A</span></span></li></ul></section></body></html>`,
+			`<html><body><section class="feybon team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">A</span></span></li></ul></section></body></html>`,
 			'text/html',
 		);
 		expect(findNamedTarget(d, 'A label that starts with one letter.')).toBeNull();
@@ -2322,7 +2322,7 @@ describe('anchorFor — a declared part beats the header heuristic, and loses to
 
 	const person = (): Element => {
 		const d = new DOMParser().parseFromString(
-			`<html><body><section class="lattice team-profile"><ul class="team-roster"><li class="person"><span class="person-figure"></span><span class="person-text"><span class="person-name">Ada Okafor</span><span class="person-role">Executive Sponsor</span></span></li></ul></section></body></html>`,
+			`<html><body><section class="feybon team-profile"><ul class="team-roster"><li class="person"><span class="person-figure"></span><span class="person-text"><span class="person-name">Ada Okafor</span><span class="person-role">Executive Sponsor</span></span></li></ul></section></body></html>`,
 			'text/html',
 		);
 		return d.querySelector('.person') as Element;
@@ -2347,7 +2347,7 @@ describe('anchorFor — a declared part beats the header heuristic, and loses to
 
 	it('leaves an undeclared element alone', () => {
 		const d = new DOMParser().parseFromString(
-			`<html><body><section class="lattice cards-grid"><ul><li class="person"><span class="person-text"><span class="person-name">Ada Okafor</span></span></li></ul></section></body></html>`,
+			`<html><body><section class="feybon cards-grid"><ul><li class="person"><span class="person-text"><span class="person-name">Ada Okafor</span></span></li></ul></section></body></html>`,
 			'text/html',
 		);
 		expect(anchorFor(d.querySelector('.person') as Element, null, 1).role).not.toBe('part');
@@ -2357,7 +2357,7 @@ describe('anchorFor — a declared part beats the header heuristic, and loses to
 		// A declaration that resolves to nothing is not a handle. The next rule down is the one
 		// that would have run anyway, rather than a zero-width range nobody can draw on.
 		const d = new DOMParser().parseFromString(
-			`<html><body><section class="lattice team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name"></span><span class="person-role">Executive Sponsor</span></span></li></ul></section></body></html>`,
+			`<html><body><section class="feybon team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name"></span><span class="person-role">Executive Sponsor</span></span></li></ul></section></body></html>`,
 			'text/html',
 		);
 		expect(anchorFor(d.querySelector('.person') as Element, null, 1).role).not.toBe('part');
@@ -2591,7 +2591,7 @@ describe('guideCueIn — a declared handle never grows to its card', () => {
 
 	it('keeps the mark on the name, not across the role and note beside it', () => {
 		const d = new DOMParser().parseFromString(
-			'<html><body><section class="lattice team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">Ada Okafor</span><span class="person-role">Executive Sponsor</span><span class="person-note">Clears blockers above the program.</span></span></li></ul></section></body></html>',
+			'<html><body><section class="feybon team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">Ada Okafor</span><span class="person-role">Executive Sponsor</span><span class="person-note">Clears blockers above the program.</span></span></li></ul></section></body></html>',
 			'text/html',
 		);
 		for (const el of d.querySelectorAll('section, li, span')) {
@@ -2639,8 +2639,8 @@ describe('declared units — a kpi stat, an agenda stop and a divider eyebrow ar
 		const section = document.createElement('section');
 		section.className = 'kpi';
 		section.innerHTML =
-			'<div class="cell-stage"><ol><li><span class="lat-label">0.23%</span><ul><li>Stroke width</li><li>At every size</li></ul></li>' +
-			'<li><span class="lat-label">8</span><ul><li>words per tile</li></ul></li></ol></div>';
+			'<div class="cell-stage"><ol><li><span class="fey-label">0.23%</span><ul><li>Stroke width</li><li>At every size</li></ul></li>' +
+			'<li><span class="fey-label">8</span><ul><li>words per tile</li></ul></li></ol></div>';
 		document.body.append(section);
 		return section;
 	};
@@ -2666,7 +2666,7 @@ describe('declared units — a kpi stat, an agenda stop and a divider eyebrow ar
 			const label = section.querySelector('ul > li') as Element;
 			const stat = guideUnitOf(label);
 			expect(stat?.getAttribute('data-guide-unit')).toBe('stat');
-			expect(stat?.querySelector('.lat-label')?.textContent).toBe('0.23%');
+			expect(stat?.querySelector('.fey-label')?.textContent).toBe('0.23%');
 			expect(unitParts(stat as Element).length).toBe(3);
 			expect(guideUnitOf(other.querySelector('li'))).toBeNull();
 		} finally {
@@ -2711,9 +2711,9 @@ describe('restFor — a ring on a declared unit encloses the unit, with no dista
 	const stat = () => {
 		const section = document.createElement('section');
 		section.className = 'kpi';
-		section.innerHTML = '<div class="cell-stage"><ol><li><span class="lat-label">0.23%</span><ul><li>Stroke width</li><li>At every size</li></ul></li></ol></div>';
+		section.innerHTML = '<div class="cell-stage"><ol><li><span class="fey-label">0.23%</span><ul><li>Stroke width</li><li>At every size</li></ul></li></ol></div>';
 		document.body.append(section);
-		const [value, label, note] = [section.querySelector('.lat-label'), ...section.querySelectorAll('ul > li')] as Element[];
+		const [value, label, note] = [section.querySelector('.fey-label'), ...section.querySelectorAll('ul > li')] as Element[];
 		// The label sits 40px under the number: far past the 14px a distance rule takes in.
 		value.getBoundingClientRect = () => rect({ left: 100, top: 100, width: 200, height: 60 });
 		label.getBoundingClientRect = () => rect({ left: 100, top: 200, width: 150, height: 24 });

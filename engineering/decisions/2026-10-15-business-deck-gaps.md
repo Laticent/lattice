@@ -13,7 +13,7 @@ board, marketing and investor decks use. No code changes; this note proposes wor
 
 ## 1. The answer
 
-Lattice already covers most business slides. Four shapes are missing, and one
+Feybon already covers most business slides. Four shapes are missing, and one
 plugin matters more than any of them:
 
 | Rank | Gap | Who needs it | Kind |
@@ -179,7 +179,7 @@ worldwide. The owner chose the build list below on 2026-10-15; it runs before §
 
 ### 7.1 Covered, and rendered
 
-Each row was rendered through the CLI to PDF (`node lattice.js`) and inspected:
+Each row was rendered through the CLI to PDF (`node feybon.js`) and inspected:
 
 | Insurance slide | Layout | Rendered result |
 |---|---|---|
@@ -255,7 +255,7 @@ the tower is on almost every reinsurance renewal deck.
 Each new layout owes a demo deck (HARD RULE #9) and a design pass before code.
 
 **Caveat:** every §2 row was checked by rendering at least one of its layouts to PDF
-(`node lattice.js`) and inspecting the page: `matrix-2x2` (SWOT), `quadrant`, `scatter`,
+(`node feybon.js`) and inspecting the page: `matrix-2x2` (SWOT), `quadrant`, `scatter`,
 `pricing`, the competitive table (§7.1), `logo-wall`, `team-profile`, `q-and-a`, `funnel`,
 `waterfall`, `bullet`, `line`, `stacked-bar` (cap table), `piechart`, `kpi`, `stats`,
 `progress`, `flowchart tb` (org chart), `roadmap`, `gantt`, `heatmap`, and `columns` with

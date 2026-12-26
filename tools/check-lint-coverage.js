@@ -177,7 +177,7 @@ const PROBE_HEADER = [
 const PROBE_JS = `${PROBE_HEADER}\ndebugger;\nconst probeEq = String(1) == "1";\nif (true) { console.log(probeEq); }\n`;
 // JSON has no statements to violate, so the probe is a duplicate key. `noDuplicateObjectKeys`
 // is `recommended` and fires on both .json and .jsonc.
-const PROBE_JSON = `{ "${'x'.repeat(60)}": 1, "lattice-lint-teeth-probe": 1, "lattice-lint-teeth-probe": 2 }\n`;
+const PROBE_JSON = `{ "${'x'.repeat(60)}": 1, "feybon-lint-teeth-probe": 1, "feybon-lint-teeth-probe": 2 }\n`;
 
 /**
  * Rules each language's probe must report. THREE for the JS family, spanning two groups —
@@ -611,7 +611,7 @@ function mirrorConfigFiles(root, mirror) {
  * build or test reads.
  */
 function withMirror(root, token, fn) {
-	const mirror = fs.mkdtempSync(path.join(os.tmpdir(), `lattice-lint-teeth-${token}-`));
+	const mirror = fs.mkdtempSync(path.join(os.tmpdir(), `feybon-lint-teeth-${token}-`));
 	const sweep = () => fs.rmSync(mirror, { recursive: true, force: true });
 	const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 	const onSignal = () => {

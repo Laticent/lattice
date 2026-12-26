@@ -18,7 +18,7 @@
 // shows it live on whatever deck the author is editing, on their real device.
 //
 // Default is OFF — a diagnostics aid, opt-in only.
-const KEY = 'lattice-viz-overlay';
+const KEY = 'feybon-viz-overlay';
 type Listener = (on: boolean) => void;
 const listeners = new Set<Listener>();
 

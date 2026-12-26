@@ -1,6 +1,6 @@
 /**
  * `checkSlideTextAddressReaders` — an address the viewer loads or scans comes only from the author's own block, never
- * from slide text and never from inside `[data-lattice-plugin]` (spec/LPM.md §10). Every arm here is a deliberate
+ * from slide text and never from inside `[data-feybon-plugin]` (spec/FPM.md §10). Every arm here is a deliberate
  * violation the gate must catch, run in a TEMP tree (a probe written into the real `lib/` would be seen by
  * check-ownership.test.js scanning it concurrently), plus the live tree, which must be clean.
  */
@@ -13,7 +13,7 @@ const path = require('node:path');
 const { checkSlideTextAddressReaders, SANCTIONED_SLIDE_TEXT_ADDRESS_READERS } = require('../../../tools/check-ownership.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-text-address-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-text-address-'));
 after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
 let n = 0;
@@ -69,16 +69,16 @@ describe('checkSlideTextAddressReaders — what it must catch', () => {
   });
 
   test('a new kind of read or write in a sanctioned file is a new path, not one the old reason covers', () => {
-    const errors = gate({ 'lib/p.js': "function f(sec, img, el, x) { if (sec.closest('[data-lattice-plugin]')) return; img.src = sec.textContent; el.setAttribute('href', x); }" }, [entry('lib/p.js', ['text'], { property: 1 })]);
+    const errors = gate({ 'lib/p.js': "function f(sec, img, el, x) { if (sec.closest('[data-feybon-plugin]')) return; img.src = sec.textContent; el.setAttribute('href', x); }" }, [entry('lib/p.js', ['text'], { property: 1 })]);
     assert.equal(errors.length, 1);
     assert.match(errors[0], /now reads text, writes property×1\+set-attribute×1; .* declares it reads text, writes property×1/);
   });
 
   test('COUNTS, not yes/no: a second write of a kind already pinned fails, and so does deleting one of two guards', () => {
     // The checker on this gate: the runtime holds two guards and three `.src =`; a file-wide yes/no certified both.
-    const two = "function f(sec, a, b) { if (a.closest('[data-lattice-plugin]')) return; if (b.closest('[data-lattice-plugin]')) return; a.src = sec.textContent; }";
+    const two = "function f(sec, a, b) { if (a.closest('[data-feybon-plugin]')) return; if (b.closest('[data-feybon-plugin]')) return; a.src = sec.textContent; }";
     assert.deepEqual(gate({ 'lib/p.js': two }, [entry('lib/p.js', ['text'], { property: 1 }, 2)]), []);
-    const oneGuard = two.replace("if (b.closest('[data-lattice-plugin]')) return; ", '');
+    const oneGuard = two.replace("if (b.closest('[data-feybon-plugin]')) return; ", '');
     assert.match(gate({ 'lib/p.js': oneGuard }, [entry('lib/p.js', ['text'], { property: 1 }, 2)]).join('\n'), /makes 1 guard call\(s\).*pins 2/);
     const secondSink = two.replace('a.src = sec.textContent;', 'a.src = sec.textContent; b.src = sec.textContent;');
     assert.match(gate({ 'lib/p.js': secondSink }, [entry('lib/p.js', ['text'], { property: 1 }, 2)]).join('\n'), /writes property×2; .* declares it .*property×1/);

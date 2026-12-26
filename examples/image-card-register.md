@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · image-card register"
+header: "Feybon · image-card register"
 image-card: top-right soft sm compact
 ---
 

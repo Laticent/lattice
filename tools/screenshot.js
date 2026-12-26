@@ -20,9 +20,9 @@
  * `--storage k=v` (repeatable) seeds localStorage BEFORE the first navigation, so
  * the page's own pre-paint script reads it and the shot is of a settled page rather
  * than one caught mid-switch. That is the only way to photograph the docs site on a
- * NON-DEFAULT palette: the palette lives in `lattice-docs-palette` (and the mode in
- * `lattice-docs-mode`), and no route takes it as a query parameter —
- *   --storage lattice-docs-palette=onyx --storage lattice-docs-mode=dark
+ * NON-DEFAULT palette: the palette lives in `feybon-docs-palette` (and the mode in
+ * `feybon-docs-mode`), and no route takes it as a query parameter —
+ *   --storage feybon-docs-palette=onyx --storage feybon-docs-mode=dark
  *
  * `--full` keeps its old meaning here: the whole page as one PNG, however tall. capture.mjs
  * itself tiles a tall page so no image passes 1920px; this wrapper lifts that cap to match.

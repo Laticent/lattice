@@ -1,4 +1,4 @@
-# Audit C — verification, review and quality (Lattice agentic process)
+# Audit C — verification, review and quality (Feybon agentic process)
 
 Scope read: `engineering/hard-rules.md` (#14 #18 #19 #23 #25 #27 #28 #32–#34 #36), `engineering/orchestration.md`,
 `engineering/model-policy.md`, `engineering/testing.md`, `engineering/decisions/2026-11-06-flaky-tests.md`,
@@ -66,7 +66,7 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
   `2026-10-16-player-as-library-audit.md` "the checker found the first cut of those tests could not fail").
 - **Verdict: GREAT.** The two-question decision is crisp and the exploration carve-out protects velocity.
 - **Portability: GENERIC-WITH-ADAPTER** — adapter = the project's list of what counts as "blast radius" and
-  "irreversible" (Lattice: shared kernel, export bytes, hooks/CI, `OPEN_ROUTER_KEY`).
+  "irreversible" (Feybon: shared kernel, export bytes, hooks/CI, `OPEN_ROUTER_KEY`).
 - **Core:** Default solo + machine gates. If a mistake could reach past the diff, one fresh-context checker reviews it
   before commit. If it is also irreversible, critical or novel, run three separate lenses (attack, invert, verify).
   Prototypes and spikes get none of this until they become depended-upon.
@@ -115,7 +115,7 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
   with a caveat"). PR #1834 is the recorded incident (invented `medium-high`, three per-issue levels, no raise path,
   written from a one-line summary).
 - **Verdict: GREAT** as a concept. The floor rule and "grade the change, not the effort" are the best parts.
-  **MIXED** in its Lattice form: the doc is 2,600 words with owner-specific UI (phone-readable, `see:` blocks,
+  **MIXED** in its Feybon form: the doc is 2,600 words with owner-specific UI (phone-readable, `see:` blocks,
   device classes, actor signatures), and the gate admits it cannot tell a real checker run from a typed name.
 - **Portability: GENERIC-WITH-ADAPTER** — adapter = where the card lives (PR comment), the merge authority, and the
   project's list of real surfaces.
@@ -163,7 +163,7 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
 - **Evidence:** born from PR 3041 ejected twice from the merge queue by a timing-ratio test; the gate caught three new
   instances on its own queue runs (`2026-11-06-flaky-tests.md` §How the rule is held). Shapes were added after
   incidents (offsetTop #3252, clock.resume #3250, tree-write #3238, scratch-git #3805).
-- **Verdict: GREAT** (taxonomy + ratchet). The gate's implementation is Lattice/JS-specific and heavy.
+- **Verdict: GREAT** (taxonomy + ratchet). The gate's implementation is Feybon/JS-specific and heavy.
 - **Portability:** taxonomy GENERIC; gate GENERIC-WITH-ADAPTER (language parser; Playwright/node-test idioms).
 - **Core:** A test passes or fails on the code alone: wait on signals not durations, assert on work done not
   milliseconds (speed goes to a benchmark), seed randomness and print the seed, stub the network, isolate state,
@@ -177,7 +177,7 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
 - **Evidence:** `2026-11-04-ci-flake-audit.md` showed most macOS reds were "no runner" (infra), not tests —
   the distinction the rule encodes.
 - **Verdict: GOOD → GREAT** for the rule text and the disabled-note gate. The "flake desk" is fleet machinery
-  (Lattice-only). **GENERIC-WITH-ADAPTER** (who owns a flake you didn't cause).
+  (Feybon-only). **GENERIC-WITH-ADAPTER** (who owns a flake you didn't cause).
 
 ### 15. Skip-reads-as-pass / fail-closed gates
 - **What:** a family of hard-won CI lessons: `node --test` counts `{skip:true}` as pass (12 integration files silently
@@ -218,9 +218,9 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
 - **Prevents:** rules rotting into prose. **Evidence:** many gates were added after a specific incident (Phase 3.5b
   broke 100% of canary pages → #26 `checkCascadeLayers`).
 - **Verdict: MIXED.** The principle ("a rule says whether a machine holds it; sanctioned exceptions carry a written
-  reason") is GREAT. The 17k-line single file is a maintenance and context-cost hazard and is LATTICE-ONLY. Most
+  reason") is GREAT. The 17k-line single file is a maintenance and context-cost hazard and is FEYBON-ONLY. Most
   individual checks are domain CSS/token rules.
-- **Portability:** principle GENERIC; implementation LATTICE-ONLY.
+- **Portability:** principle GENERIC; implementation FEYBON-ONLY.
 
 ### 19. Ratchet baselines (flaky, dead-code, bench, quality, venue, lint-coverage)
 - **What:** committed baseline JSON; a `:check` fails if a number gets worse; `:bless` rewrites deliberately with PR
@@ -238,7 +238,7 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
 ### 21. Refactor-equivalence gate (#36 / `tools/css-gate.mjs`)
 - Builds base commit in a worktree, renders every deck with both, diffs every element's computed style (+ pseudo-
   elements, print, every palette); refactor must read 0 diffs; `--base HEAD` null-run must read 0.
-- **Verdict: GREAT pattern, LATTICE-ONLY tool.** Generic core: a refactor is verified by a semantic snapshot diff
+- **Verdict: GREAT pattern, FEYBON-ONLY tool.** Generic core: a refactor is verified by a semantic snapshot diff
   against the base commit on the real corpus, and the diff tool is itself proven by a no-op run reading zero.
 
 ### 22. "Look at the rendered output" (QUALITY BAR) + maker-checker visual sweep
@@ -254,7 +254,7 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
 ### 23. 10/10 boardroom rubric (layout audit)
 - Six/seven axes (styling, aesthetics, readability, docs↔render, DS compliance, consistency, redundancy), ✓/⚠/✗ per
   axis + /10, keep/polish/rework verdicts, systemic palettes table.
-- **Verdict: GOOD for Lattice; LATTICE-ONLY content.** The generic pattern (per-axis tri-state + systemic-themes
+- **Verdict: GOOD for Feybon; FEYBON-ONLY content.** The generic pattern (per-axis tri-state + systemic-themes
   roll-up + "checker-adjudicated scores are authoritative") is portable; the axes are not. The "10/10 or it isn't done"
   framing is aspirational and the audit itself shows median 7 — the bar is used as a direction, not a gate.
 
@@ -292,7 +292,7 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
   >5 agents.
 - **Evidence:** founding retro — 53 agents improvised where ~17 did better (`2026-07-05-orchestration-discipline.md`);
   "rounds 4–5 corrected nothing".
-- **Verdict: GREAT** (rules 3, 4, 7, 8 especially). The cap numbers and desk quotas are LATTICE-ONLY tuning.
+- **Verdict: GREAT** (rules 3, 4, 7, 8 especially). The cap numbers and desk quotas are FEYBON-ONLY tuning.
 - **Core:** Every fan-out buys coverage, independence, or confidence, or it is waste. Estimate count/cost first and
   count cumulatively; iterate inside one warm agent and spend fresh contexts only on independent judgment; run
   machine checks before agent review; log any sampling.
@@ -338,20 +338,20 @@ checker refuted", "the trio caught it", etc.). 213 decision files use an explici
 
 ## Part 2 — Roster agents: reusable verbatim?
 
-All share a Lattice "Finding your way" footer (grep `dist/engineering/codemap.md`) — strip everywhere; replace with
+All share a Feybon "Finding your way" footer (grep `dist/engineering/codemap.md`) — strip everywhere; replace with
 a generic "find the project's map/index first" line or a project adapter slot.
 
 | Agent | Reusable? | Strip / adapt |
 |---|---|---|
-| `checker` | **Nearly verbatim. Best prompt in the roster.** | "for Lattice"; HARD RULE numbers (#23/#18/#25) → inline the principle; the CI example list ("touch input, iframe layout, export, rendered slide") → project's surfaces. |
+| `checker` | **Nearly verbatim. Best prompt in the roster.** | "for Feybon"; HARD RULE numbers (#23/#18/#25) → inline the principle; the CI example list ("touch input, iframe layout, export, rendered slide") → project's surfaces. |
 | `red-team` | Nearly verbatim. | "#22 / #616 untrusted deck markdown" and "#1181 shared tokens/cascade" examples → project threat-model slot. |
-| `inversion` | **Verbatim** except name. The "steelman, then say what you actually believe" honesty clause is excellent. | "for Lattice". |
+| `inversion` | **Verbatim** except name. The "steelman, then say what you actually believe" honesty clause is excellent. | "for Feybon". |
 | `fact-checker` | **Verbatim.** | Footer only. |
 | `scout` | Mostly. | Step 1 (CLAUDE.md index, codemap, layout buckets list) → generic "start from the project's index doc". |
 | `inventory` | **Verbatim.** | Footer. |
 | `ci-triage` | Mostly. Only roster agent with Edit/Write. | HARD RULE #14/#18/#2 numbers → principles; gate names (`build:check`, `npm run lint`) → adapter. "Never add to an allowlist / loosen a budget / skip a test" is generic gold. |
-| `seam-census` / `blast-radius` / `contradictions` | Yes, with edits. | Lattice examples (transform→CSS, `lint:deck:all --strict` pilot story, `design/skills/lens.md`). Keep the two failure-mode sections, generalized. |
-| `docs-auditor` | **No** as-is (1,427 words, ~60% Lattice inventory: layouts, palettes, manifests, render paths). | Keep the two-sided model (sources of truth vs doc surfaces; build both, diff), "never settle", `[unverified]`. Replace the enumeration block with an adapter. |
+| `seam-census` / `blast-radius` / `contradictions` | Yes, with edits. | Feybon examples (transform→CSS, `lint:deck:all --strict` pilot story, `design/skills/lens.md`). Keep the two failure-mode sections, generalized. |
+| `docs-auditor` | **No** as-is (1,427 words, ~60% Feybon inventory: layouts, palettes, manifests, render paths). | Keep the two-sided model (sources of truth vs doc surfaces; build both, diff), "never settle", `[unverified]`. Replace the enumeration block with an adapter. |
 | `prose-checker` | **Verbatim.** Fully generic AI-tell / read-aloud editor. | Nothing. |
 
 Missing from the roster for a generic plugin: a **security reviewer**, a **spec/acceptance verifier** (does the change
@@ -387,7 +387,7 @@ currently folded into `checker` implicitly.
 - **Mutation testing**: the failing arm is manual, single-mutation. No automated mutation tool (Stryker etc.) even
   as an on-demand ratchet. **Property-based testing**: no fast-check; fuzzing appears ad hoc in decisions.
 - **Coverage**: `test:coverage` exists but is not a ratchet or a card input.
-- **Accessibility** is a desk skill, not a verification lens (Lattice-domain anyway).
+- **Accessibility** is a desk skill, not a verification lens (Feybon-domain anyway).
 - **Post-merge verification loop** (did the shipped thing work in production / nightly?) exists via nightly bless, but
   is not tied back into the card as a closed loop.
 
@@ -401,7 +401,7 @@ currently folded into `checker` implicitly.
 - Pre-merge card bells: phone-reading plain-words list, actor signatures (`— John Luke Picard`), `see:` blocks, device
   class grammar, `afk` / `back` merge modes — owner-UX, not verification.
 - Two trios with an explicit "ask which trio" disambiguation rule — a naming problem created by the process.
-- Fleet/desk quotas (4/day per desk, 2 for command center, 2 concurrent sessions) are Lattice operating tuning.
+- Fleet/desk quotas (4/day per desk, 2 for command center, 2 concurrent sessions) are Feybon operating tuning.
 
 ### Top extractable kit (for the plugin)
 1. #23 surface+artifact rule with UNVERIFIED / NOT TRACED vocabulary.

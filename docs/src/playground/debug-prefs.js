@@ -11,7 +11,7 @@
 // Persisted (survives reloads) but never written into the deck and never exported.
 // Mirrors the old bbox-prefs shape so the toolbar toggle + deck-setup switch can
 // both read it cheaply without importing the overlay code.
-const KEY = 'lattice-debug';
+const KEY = 'feybon-debug';
 const listeners = new Set();
 
 /** @returns {'on'|'off'|null} */

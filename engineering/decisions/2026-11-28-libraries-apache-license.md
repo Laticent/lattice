@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: 14 of the 18 public libraries move from AGPL-3.0-only to Apache-2.0 before any first publish, on the owner's word; the rights and policy-leakage evidence behind it; Calco and Trama stay AGPL as product features, and Lente and Fluido as Lattice design policy.
+summary: 14 of the 18 public libraries move from AGPL-3.0-only to Apache-2.0 before any first publish, on the owner's word; the rights and policy-leakage evidence behind it; Calco and Trama stay AGPL as product features, and Lente and Fluido as Feybon design policy.
 ---
 
 # The public libraries move to Apache-2.0
@@ -55,29 +55,29 @@ and for license files, across all 19 folders):
 
 | Library | Kind | Package | License |
 |---|---|---|---|
-| `cadenza`, `vetrina` | runtime | `@laticent/ltt` | Apache-2.0 (this change) |
+| `cadenza`, `vetrina` | runtime | `@laticent/ftt` | Apache-2.0 (this change) |
 | `fuoco`, `vetrina` | optional peer | `react` 19.3.1 | MIT |
 | `tavola` | optional peer | `yjs` 13.6.33, `y-protocols` 1.0.7, `lib0` 0.2.119, `trystero` 0.26.0 (and its `@trystero-p2p/nostr` 0.26.0) | MIT |
 
 No library imports the engine, the Studio or Lente: every bare import in their non-test sources is
 one of the packages above, `node:` built-ins in a test helper, or the library itself. No library
-bundles third-party code into its `dist/` (Cadenza and Vetrina inline parts of `@laticent/ltt`, itself
+bundles third-party code into its `dist/` (Cadenza and Vetrina inline parts of `@laticent/ftt`, itself
 Apache-2.0), and no builder writes a license banner. MediaBunny (MPL-2.0)
 is an engine dependency only.
 
 ## 3. Policy-leakage check
 
-E2 asks that no library carry Lattice product policy (design rules, layout selection, palette or
+E2 asks that no library carry Feybon product policy (design rules, layout selection, palette or
 venue policy), which belongs in the AGPL engine. Calco, Trama, Fluido, Lente and Squadra were read
 first; the other 13 were swept for layout names, catalog taxonomy and venue terms.
 
 | Library | Verdict | Evidence |
 |---|---|---|
-| **Lente** | **Carries policy: stays AGPL-3.0-only** | `docs/src/lib/lente/suggest.ts` lines 32–97: the `SUGGESTERS` table names Lattice layouts (`kpi`, `stats`, `big-number`, `closing`, `decision`) and Lattice's catalog taxonomy (`anchor`/`bookend`, `statement`/`connect`, `progression`, `imagery`, `divider`) and decides which lens each belongs in. That is layout selection |
-| Calco | Mechanism; **stays AGPL** by the owner's product call (§1) | Office export of rendered slides. The host passes its palette (`capture.ts` 487–491) and its picture policy (`picture.ts` line 3 names Lattice's `choosePicture` in `lib/core/image-policy.js` as the host's). `reader.ts` line 56 reads Lattice's `data-frame` attribute when a page has one, a host convention, not a rule |
-| Trama | Mechanism; **stays AGPL** by the owner's product call (§1) | Graph layout and routing. `pipeline.ts` uses host hook names (`__latticeGraphFlush`, `data-lattice-live-layout`, `__latticeDagre`): plumbing, not policy |
-| Squadra | Mechanism | A lint engine that proves its rules; Lattice's rules live in `lib/authoring/`. `markdown.ts` takes the deck model from the host |
-| Fluido | Mechanism, one judgment call | Pagination decisions over facts the host reads (`types.ts` line 6: Lattice's connector is `lib/core/auto-split.js`). `plan.ts` carries defaults that came from Lattice decisions: a `wide` box never paginates (line 28), one member per page, a 64-page cap. They are generic pagination rules with no Lattice layout, palette or venue in them, so this check read Fluido as mechanism. **The owner keeps it AGPL** (D2, §1): those defaults are Lattice layout policy |
+| **Lente** | **Carries policy: stays AGPL-3.0-only** | `docs/src/lib/lente/suggest.ts` lines 32–97: the `SUGGESTERS` table names Feybon layouts (`kpi`, `stats`, `big-number`, `closing`, `decision`) and Feybon's catalog taxonomy (`anchor`/`bookend`, `statement`/`connect`, `progression`, `imagery`, `divider`) and decides which lens each belongs in. That is layout selection |
+| Calco | Mechanism; **stays AGPL** by the owner's product call (§1) | Office export of rendered slides. The host passes its palette (`capture.ts` 487–491) and its picture policy (`picture.ts` line 3 names Feybon's `choosePicture` in `lib/core/image-policy.js` as the host's). `reader.ts` line 56 reads Feybon's `data-frame` attribute when a page has one, a host convention, not a rule |
+| Trama | Mechanism; **stays AGPL** by the owner's product call (§1) | Graph layout and routing. `pipeline.ts` uses host hook names (`__feybonGraphFlush`, `data-feybon-live-layout`, `__feybonDagre`): plumbing, not policy |
+| Squadra | Mechanism | A lint engine that proves its rules; Feybon's rules live in `lib/authoring/`. `markdown.ts` takes the deck model from the host |
+| Fluido | Mechanism, one judgment call | Pagination decisions over facts the host reads (`types.ts` line 6: Feybon's connector is `lib/core/auto-split.js`). `plan.ts` carries defaults that came from Feybon decisions: a `wide` box never paginates (line 28), one member per page, a 64-page cap. They are generic pagination rules with no Feybon layout, palette or venue in them, so this check read Fluido as mechanism. **The owner keeps it AGPL** (D2, §1): those defaults are Feybon layout policy |
 | the other 13 | Mechanism | No layout, catalog, palette or venue rule. Cadenza's lexicon targets business vocabulary ("the house domain"), a speech default, not design policy |
 
 Cenno is private and stays AGPL-3.0-only, as E2 says.
@@ -93,14 +93,14 @@ Cenno is private and stays AGPL-3.0-only, as E2 says.
   `test/unit/tools/library-prepack.test.js` pins the set (Calco, Cenno, Fluido, Lente and Trama AGPL, 14 Apache) and each
   refusal.
 - `LICENSING.md` at the root says which part is Apache, AGPL or CC-BY.
-- `spec/` keeps CC-BY-4.0. `spec/LTT-1.0.md` line 11 now says its reference implementation is
+- `spec/` keeps CC-BY-4.0. `spec/FTT-1.0.md` line 11 now says its reference implementation is
   Apache-2.0, a fact about the package, not a change to the spec.
 
 ## 5. Open
 
 - **Lente** stays AGPL (owner, 03:47 UTC). Opening it later means moving `SUGGESTERS` into the
   engine first (the host already injects the catalog and the class reader).
-- **`ltt.schema.json`.** It is generated from `@laticent/ltt`'s types, so it ships under the
+- **`ftt.schema.json`.** It is generated from `@laticent/ftt`'s types, so it ships under the
   package's Apache-2.0. The map (§3) asked whether the schema counts as spec (CC-BY-4.0); this
   change treats it as code.
 - **Six libraries cannot take a changeset** (filo, fuoco, suono, tavola, veduta, vetrina): they are

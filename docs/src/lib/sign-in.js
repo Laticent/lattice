@@ -10,7 +10,7 @@ import { tauri } from './host.js';
 // The desktop app's sign-in callback. OpenRouter accepts a localhost callback; the app never
 // loads it. The sign-in window stops the navigation the moment the address appears and hands
 // the URL back (desktop/src-tauri/src/lib.rs, `sign_in`), so nothing has to listen on it.
-export const DESKTOP_SIGN_IN_CALLBACK = 'http://localhost:3000/lattice-studio/oauth';
+export const DESKTOP_SIGN_IN_CALLBACK = 'http://localhost:3000/feybon-studio/oauth';
 
 /** How a sign-in ended, as far as this page can see.
  *  - `navigated`: the WEB host sent this page to the service; it comes back on a new load.
