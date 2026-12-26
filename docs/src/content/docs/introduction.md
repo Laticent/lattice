@@ -50,8 +50,8 @@ themable in any palette — see the [layout reference](/layouts/).
 - **No Feybon account, no cookies.** Feybon runs in your browser tab,
   on your laptop or in your build system. The AI features use your own
   provider account. Once you have opened the Studio online, it keeps
-  working offline. The website counts page visits and nothing more
-  ([privacy](/privacy/#page-counts)).
+  working offline. The website counts page visits, without cookies
+  ([what that sends](/privacy/#page-counts)).
 
 ## A native vocabulary for every field
 
