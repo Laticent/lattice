@@ -27,7 +27,7 @@ const short = (name) => name.replace('@laticent/', '');
 const dirOf = (name) => (name === ENGINE ? 'packages/feybon' : `libs/${short(name)}`);
 
 /**
- * A workspace shaped like this repository: all thirteen publish-set packages and the six held
+ * A workspace shaped like this repository: all fourteen publish-set packages and the six held
  * back, the real `.changeset/config.json` (its formatter path made absolute), `changelog.d/` and
  * `.changeset/` with their READMEs, the archive, and the curated 1.0.0 notes.
  */
