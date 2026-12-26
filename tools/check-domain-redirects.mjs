@@ -8,6 +8,9 @@
 //   node tools/check-domain-redirects.mjs --from <host> [--from <host>…] [--to https://feybon.com]
 //                                         [--sitemap <url|file>] [--limit N] [--concurrency 8]
 //
+// A host's home page may forward to another page: feybon.org's goes to /overview/ (the owner, 2026-12-26: "i am also
+// wanting feybon.org to point to https://feybon.com/overview/"). ROOT_TARGETS holds each such case.
+//
 // --from is the host that should forward: feybon.org. No host is built in: the command center names each one when its
 // redirect rule is in place. Never name the old domain the site left: it does not forward and has no web records
 // (the owner, 2026-12-26: "it is best to avoid the old url"). Exit 1 when any page does not
@@ -18,6 +21,9 @@ import { runAsScript } from '../lib/cli/run-as-script.mjs';
 
 export const SITE = 'https://feybon.com';
 
+/** A forwarding host whose home page lands on another page of the site, not on its home page. */
+export const ROOT_TARGETS = Object.freeze({ 'feybon.org': '/overview/' });
+
 /** Every `<loc>` in a sitemap or sitemap index. PURE. */
 export function locs(xml) {
 	return [...String(xml).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1]);
@@ -27,8 +33,9 @@ export function locs(xml) {
  *  survives. PURE. */
 export function probe(pageUrl, fromHost, to = SITE) {
 	const u = new URL(pageUrl);
-	const suffix = `${u.pathname}?redirect-check=1`;
-	return { ask: `https://${fromHost}${suffix}`, expect: `${to}${suffix}` };
+	const query = '?redirect-check=1';
+	const target = u.pathname === '/' ? (ROOT_TARGETS[fromHost] ?? '/') : u.pathname;
+	return { ask: `https://${fromHost}${u.pathname}${query}`, expect: `${to}${target}${query}` };
 }
 
 /** A verdict on one answer: null when it forwards as it must, else the reason. PURE. */
