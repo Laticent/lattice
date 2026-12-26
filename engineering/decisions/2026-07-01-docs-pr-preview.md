@@ -57,7 +57,7 @@ Cloudflare's free-plan cap, and no in-repo preview existed to fall back on.
 Own the preview in the repo, and **build on GitHub instead of on Cloudflare**.
 `.github/workflows/docs-preview.yml` runs on `pull_request`, builds the same
 Astro site `docs.yml` builds, and **direct-uploads** the prebuilt `docs/dist`
-to the existing `lattice-docs` Cloudflare Pages project as a **preview**
+to the existing docs Cloudflare Pages project as a **preview**
 deployment via `cloudflare/wrangler-action@v3`
 (`pages deploy … --branch=<head_ref>`). Any branch other than the production
 `main` gets its own `*.pages.dev` URL, which the workflow posts back as a single
@@ -97,12 +97,12 @@ Cloudflare Pages → Edit*) is configured, and the pipeline was verified
 end-to-end on a throwaway smoke-test PR: GitHub Actions built the site,
 `wrangler` uploaded it, the workflow posted its sticky preview comment, and both
 the deployment and branch-alias URLs served HTTP 200. Cloudflare's own git
-builds have been switched off (dashboard → `lattice-docs` → Builds & deployments
+builds have been switched off (dashboard → the docs project → Builds & deployments
 → preview = None, production automatic deployments = Off), so nothing double-
 deploys and the build quota is no longer spent. Production (`feybon.com`)
 is unaffected — it is served by GitHub Pages, not this Cloudflare project.
 
 If the team ever wants to retire Cloudflare entirely, the alternative is a
 GitHub-native preview (per-PR artifact or a Pages sub-path), tracked
-separately — not adopted here because the existing `lattice-docs` project and
+separately — not adopted here because the existing docs project and
 its `*.pages.dev` host already work.

@@ -74,7 +74,7 @@ inherited from the org.
 | Secret | Consumed by | Failure mode if lost | Observed working |
 |---|---|---|---|
 | `AUTOMATION_PAT` | `release.yml`, `sync-backlog.yml`, `golden-bless.yml` | **loud** — job reds | run 33310263995 (2026-08-30): the backlog sync PR opened |
-| `CLOUDFLARE_API_TOKEN` | `docs-preview.yml` | warning — the check stays green, the skip is shown (#1931) | run 42429639898 (2026-11-08): deploy step succeeded, preview `https://9d17c141.lattice-docs-5ji.pages.dev` |
+| `CLOUDFLARE_API_TOKEN` | `docs-preview.yml` | warning — the check stays green, the skip is shown (#1931) | run 42429639898 (2026-11-08): deploy step succeeded, a preview on the old account's docs project |
 | `OPEN_ROUTER_KEY` | `studio-e2e-nightly.yml` job `e2e-ai` | **loud** — job reds and files the rolling issue (#1931) | run 42367602567 (2026-11-07): "3 passed (52.2s)" against the live model; a keyless run printed "3 skipped" |
 | `NPM_TOKEN` | `release-publish.yml` | not set yet — the npm publish is skipped with a notice | — |
 | `GITHUB_TOKEN` | ~14 workflows | automatic; `ci.yml` and `docs.yml` declare `contents: read` at the top (#1958) | — |
@@ -110,7 +110,7 @@ Hence: re-paste regardless.
 
 | System | Wiring | Affected? |
 |---|---|---|
-| **Cloudflare Pages** | `wrangler pages deploy docs/dist --project-name=lattice-docs`, account `6e1dd8d852d61410a91dd1c909404e63` | **Deploy path: no.** But `lattice-docs` began as a Git-integrated project whose builds were merely *switched off* (`2026-07-01-docs-pr-preview.md:70,100`), so a dormant Git binding and the Cloudflare Pages GitHub App on the org may persist. **Check the dashboard before transferring.** |
+| **Cloudflare Pages** | `wrangler pages deploy docs/dist` to the docs project, account `6e1dd8d852d61410a91dd1c909404e63` | **Deploy path: no.** But the docs project began as a Git-integrated project whose builds were merely *switched off* (`2026-07-01-docs-pr-preview.md:70,100`), so a dormant Git binding and the Cloudflare Pages GitHub App on the org may persist. **Check the dashboard before transferring.** |
 | **GitHub Pages** | `actions/deploy-pages@v4`, custom domain `feybon.com` | Custom domain must be re-entered; **verify the domain on the destination org in Phase 0** |
 | **npm** | nothing published | Unaffected **today**. Once OIDC trusted publishers exist they bind `owner/repo` — so set them up *after* the move (see #1455) |
 | **Claude GitHub App** | org-level install | must be installed on the destination org. **Also carries the CI-green beacon** (`ci.yml:554-585`) that wakes subscribed agent sessions — it is `continue-on-error`, so if the App isn't reinstalled the beacon stops **silently** and sessions fall back to polling |
@@ -148,7 +148,7 @@ each one closes a window that would otherwise be open during the move.
 - [ ] **No `feybon` repo — and no fork in the same network** — in the destination.
 - [ ] **Recreate the Project (v2) board** on the destination org (auto-add,
       PR-merged → Done).
-- [ ] **Check the Cloudflare dashboard** — `lattice-docs` → Builds & deployments:
+- [ ] **Check the Cloudflare dashboard** — the docs project → Builds & deployments:
       is the Git source still bound to `Laticent/feybon`?
 - [ ] **Collect all four secret values** from their consoles, ready to re-paste.
 - [ ] **Standing prohibition, effective now: never delete or rename the
@@ -250,7 +250,7 @@ ruleset is ever deleted and recreated, id `18317422` no longer identifies it.
 **Verified from the repo or the live API:** ruleset `18317422` (rules, zero
 bypass actors, `ci` required, 0 approvals) · second ruleset `19400032`
 (disabled) · Cloudflare account `6e1dd8d852d61410a91dd1c909404e63`, project
-`lattice-docs` · custom domain `feybon.com` (`docs/public/CNAME`) ·
+for the docs · custom domain `feybon.com` (`docs/public/CNAME`) ·
 `ci-drift-images` exists, `ci/preview-e2e-screenshots` does not yet · five
 packages, none published · every workflow uses `${{ github.repository }}`, no
 hardcoded org.

@@ -18,8 +18,8 @@ Triaged 2026-09-24 against `main` at 6110a1e: still open.
        why now   — iOS is named in the shipped changelog and gotchas copy and was
                    never driven; it is the one claim in #2303 marked UNVERIFIED.
        where     — the deployed docs preview's Playground
-                   (https://claude-issue-2297-klcq99.lattice-docs-5ji.pages.dev/playground/?c=gantt
-                   or the equivalent on a fresh branch). Desktop WebKit measured
+                   (https://feybon.com/playground/?c=gantt,
+                   or a fresh branch's preview). Desktop WebKit measured
                    every gantt bar caption at 0.63px from its bar's vertical centre
                    on a 26.1px bar — reproduce that on a real device.
        done when — a real iPhone (hardware or device cloud) shows gantt captions

@@ -97,7 +97,8 @@ export const sha256 = (text) => `'sha256-${createHash('sha256').update(text, 'ut
 const SELF_ORIGIN_RE = /^https?:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::(?:\d{1,5}|\*))?$/;
 /** The origins a production build is served from: the site, and the Studio's own origin. */
 export const PRODUCTION_ORIGINS = Object.freeze(['https://feybon.com', 'https://feybon.studio']);
-export const PREVIEW_ORIGIN = 'https://*.lattice-docs-5ji.pages.dev';
+/** The PR previews' host: the `feybon-docs` Pages project on the Laticent account (docs-preview.yml). The one place it is named. */
+export const PREVIEW_ORIGIN = 'https://*.feybon-docs.pages.dev';
 export function selfOrigins(argv = process.argv, env = process.env) {
 	const extra = argv.filter((a) => a.startsWith('--self-origin=')).map((a) => a.slice('--self-origin='.length));
 	for (const o of extra) if (!SELF_ORIGIN_RE.test(o)) throw new Error(`--self-origin: "${o}" is not a scheme://host[:port] origin`);

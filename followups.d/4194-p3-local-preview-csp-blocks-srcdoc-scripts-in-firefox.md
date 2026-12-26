@@ -24,5 +24,5 @@ evidence  — measured in Firefox 159 (Playwright) and Firefox 162 (Marionette c
               in the frame's `script-src`, so #4194 does not cause it.
             - feybon.com and the pages.dev preview, same sequence, three visits each: 0 blocks.
             - Likely: the re-inserted frame's inherited policy loses `'self'`, so only a host named outright matches.
-              Production's policy names `https://feybon.com` and the preview's names `https://*.lattice-docs-5ji.pages.dev`;
+              Production's policy names `https://feybon.com` and the preview's names its Pages host (`PREVIEW_ORIGIN`);
               the local build's names neither localhost nor its port (docs/scripts/csp.mjs). Not yet confirmed in Gecko's source.

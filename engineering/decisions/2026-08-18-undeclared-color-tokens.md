@@ -524,7 +524,7 @@ measurement above is against the real built site served locally.
 **RETESTED on this branch rather than inherited**, because a limitation carried forward on
 someone else's say-so is exactly the shape HARD RULE #12's retirement was about — a claim
 nobody had re-run since it was written. Against this PR's own deployment
-(`3387ac9d.lattice-docs-5ji.pages.dev`): `curl` returns **200**, and Chromium returns
+(a `*.pages.dev` preview deployment): `curl` returns **200**, and Chromium returns
 **`net::ERR_CONNECTION_RESET`** both bare and with `--proxy-server` pointed at the agent
 proxy plus `--ignore-certificate-errors`. Same asymmetry #1720 recorded, reproduced here.
 So the surface is genuinely out of reach from this sandbox, and "couldn't test" stays

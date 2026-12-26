@@ -106,7 +106,7 @@ between base and head.
 ## 6. The deployed preview (Cloudflare Pages), head only
 
 The PR's Cloudflare Pages preview of this branch (Brotli, a real CDN), the same Lighthouse profile, three runs each. There is no
-deployed base to compare against: the `lattice-docs-5ji.pages.dev` production alias serves an older build (its Playground
+deployed base to compare against: the docs Pages project's production alias serves an older build (its Playground
 still loads `feybon-playground.js`), so these are absolute numbers for the shipped form, not a before/after.
 
 | Page | Score | FCP | LCP | TBT |

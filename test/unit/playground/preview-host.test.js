@@ -19,9 +19,9 @@ describe('isPreviewHost', () => {
       'localhost',
       '127.0.0.1',
       '[::1]',
-      'lattice-docs-5ji.pages.dev',
-      'claude-top-5-latest-issues-m.lattice-docs-5ji.pages.dev',
-      'LATTICE-DOCS.PAGES.DEV', // case-insensitive
+      'feybon-docs.pages.dev',
+      'claude-top-5-latest-issues-m.feybon-docs.pages.dev',
+      'FEYBON-DOCS.PAGES.DEV', // case-insensitive
     ]) {
       assert.equal(isPreviewHost(h), true, `${h} should be a preview host`);
     }

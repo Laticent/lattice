@@ -96,7 +96,7 @@ workspaces that happen to sit inside a sibling project's directory. Changesets
 does not care. A future move to `packages/` would be tidier and is worth doing
 on its own, not folded in here.
 
-**One hygiene fix belongs in this work:** `docs/package.json` (`lattice-docs`,
+**One hygiene fix belongs in this work:** `docs/package.json` (`feybon-docs`,
 0.0.1) is **not** `private`. It is a website, not a package. It escapes
 Changesets today only because it is not a workspace — that is luck, not design.
 Mark it `private: true`.
@@ -182,7 +182,7 @@ Four slices, each independently mergeable, in this order. HARD RULE #17: one
 branch and one PR each, never stacked.
 
 1. **Changesets in, versioning out.** Add `@changesets/cli` + config, mark
-   `lattice-docs` private, close `## Unreleased` under the dated `## 1.0.0`,
+   `feybon-docs` private, close `## Unreleased` under the dated `## 1.0.0`,
    retire the versioning half of `tools/release.js` + `tools/changelog.js`,
    rewrite `release.yml` / `release-publish.yml` around `changeset version` /
    `changeset publish` while keeping the zip, the GitHub Release, the body cap
