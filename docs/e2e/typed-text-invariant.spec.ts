@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, waitForStudioPaint } from './studio-fixture';
-import { activeId, deckEditorText, newDeck, openVaultStudio as open, saved, showEditor, storedDecks, test, type } from './vault-profile';
+import { activeId, appendLine, deckEditorText, newDeck, openVaultStudio as open, saved, showEditor, storedDecks, test, type } from './vault-profile';
 
 // THE INVARIANT: text a person typed is never lost, whatever they do next. Each test types a known sentence into a
 // deck, waits until the vault holds it, does ONE risky thing (reload, delete another deck, delete the open deck,
@@ -235,6 +235,58 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		// The deck made in tab A opens in tab B with what A typed.
 		await switchTo(b, 'Made in tab A');
 		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain(said);
+	});
+
+	// The red behind :216 on #4534 (studio-smoke run 51852033083): two of tab A's saves reached tab B before B's read of the
+	// first landed. The first read landed, and its text made B drop the last save, so B opened A's deck cut off. Under load
+	// that order came by chance; here an e2e-only gate (deck-shelf-io `readGate`) holds B's first read until its second has
+	// returned, so the order is the same on every run.
+	test("when two of one tab's saves reach the other tab before its first read lands, the other tab opens the last", async ({ profile }) => {
+		const a = await profile.newPage();
+		await open(a);
+		const b = await profile.newPage();
+		await open(b);
+		const id = await newDeck(a, 'Saved twice in tab A');
+		await expect.poll(async () => {
+			await deckSwitcher(b).click();
+			const n = await b.getByRole('menuitem').filter({ hasText: 'Saved twice in tab A' }).count();
+			await b.keyboard.press('Escape');
+			await expect(b.getByRole('menu')).toHaveCount(0);
+			return n;
+		}, { timeout: 30_000 }).toBe(1);
+		// Tab B's reads of the first save wait until a read of the last save has returned; then they are handled first, a
+		// task before it: a turn of the event loop, not a duration. One save can reach tab B as more than one change, so
+		// the gate goes by the text each read holds, not by how many reads came.
+		const first = sentence('the first of two saves');
+		const last = sentence('the last of two saves');
+		await b.evaluate(([deck, one, two]) => {
+			const held: (() => void)[] = [];
+			const released: Promise<void>[] = [];
+			const nextTask = () =>
+				new Promise<void>((r) => {
+					const c = new MessageChannel();
+					c.port1.onmessage = () => r();
+					c.port2.postMessage(0);
+				});
+			(window as unknown as { __studioReadGate?: (id: string, text: string | null) => Promise<void> | undefined }).__studioReadGate = (id, text) => {
+				if (id !== deck || text === null) return undefined;
+				if (text.includes(one) && !text.includes(two)) {
+					const p = new Promise<void>((r) => held.push(r));
+					released.push(p);
+					return p;
+				}
+				if (!text.includes(two)) return undefined;
+				for (const r of held.splice(0)) r();
+				return Promise.all(released).then(nextTask);
+			};
+		}, [id, first, last]);
+		await appendLine(a, `\n- ${first}`);
+		await saved(a);
+		await appendLine(a, `\n- ${last}`);
+		await saved(a);
+		await switchTo(b, 'Saved twice in tab A');
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain(last);
+		expect(await deckEditorText(b)).toContain(first);
 	});
 
 	// The owner's iPhone check of #4257: Compose in tab A did not show what tab B typed. A hidden tab keeps its focused

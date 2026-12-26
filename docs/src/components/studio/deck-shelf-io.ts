@@ -72,6 +72,7 @@ export function reset(): void {
 	held.clear();
 	failedBase.clear();
 	rereading.clear();
+	reads.clear();
 	warnedLost.clear();
 	noFile.clear();
 	lastSeq.clear();
@@ -79,6 +80,7 @@ export function reset(): void {
 	undone.clear();
 	stopWatch?.();
 	stopWatch = null;
+	readAgain = null;
 }
 
 /** Saves the vault may not have got, of decks that are no longer the boot deck: `{ [id]: { text, base } }`, the boot
@@ -384,6 +386,16 @@ function shelfHold(): Promise<void> | undefined {
  * TEST-ONLY (e2e builds): `window.__feybonDropFromShelf(id)` takes a deck's text off this tab's built shelf, as the
  * still-unexplained drop behind studio-deleted:361 did, so a test can show the list reading it again (`readLostDecks`).
  */
+/**
+ * TEST-ONLY (e2e builds): when a page sets `window.__studioReadGate`, the watch's read of a deck waits on it after the read
+ * returns (with the text it read) and before it is handled, so a test picks the order two reads land in (typed-text-invariant.spec.ts, the two
+ * saves read out of order). Production never calls it: the minifier drops the body.
+ */
+function readGate(id: string, text: string | null): Promise<void> | undefined {
+	if (!E2E_HOOKS) return undefined;
+	const gate = (window as unknown as { __studioReadGate?: (id: string, text: string | null) => Promise<void> | undefined }).__studioReadGate;
+	return gate?.(id, text);
+}
 function exposeShelfDrop(): void {
 	if (!E2E_HOOKS) return;
 	(window as unknown as { __feybonDropFromShelf?: (id: string) => void }).__feybonDropFromShelf = (id) => {
@@ -396,6 +408,51 @@ function exposeShelfDrop(): void {
  * an index entry for a deck only the vault knows, and the boot cache. A deck still in its localStorage key stays
  * there until the move takes it.
  */
+/** Each deck's vault reads this tab started (a watch's or a lost deck's): the numbers still out, the newest that landed,
+ *  and the newest that returned text but was dropped for a newer read. Only the newest read still out may land. Before
+ *  this, an older read that landed first put its text on the shelf, and the newer read's check that the shelf was as it
+ *  found it dropped the newer text, so the tab kept a copy cut off mid-typing (typed-text-invariant:216, run 51852033083). */
+const reads = new Map<string, { out: Set<number>; done: number; dropped: number }>();
+let readNo = 0;
+/** The watch's read, started again: what a failed read calls when it leaves a dropped text as the newest this tab saw. */
+let readAgain: ((id: string) => void) | null = null;
+function startRead(id: string): number {
+	readNo++;
+	let e = reads.get(id);
+	if (!e) reads.set(id, (e = { out: new Set(), done: 0, dropped: 0 }));
+	e.out.add(readNo);
+	return readNo;
+}
+/** Read `n` of `id` returned (`ok`) or failed. True when it may land: it is newer than any read that landed, and no
+ *  newer read is still out. A read that fails or finds nothing gives up its place: the newest read still out lands
+ *  instead. When none is out and a read that returned text was dropped for this one, the deck is read again, so it is
+ *  never left on an older text until the next change. */
+function settleRead(id: string, n: number, ok: boolean): boolean {
+	const e = reads.get(id);
+	if (!e?.out.has(n)) return false;
+	const newest = n > e.done && n === Math.max(...e.out);
+	e.out.delete(n);
+	if (ok && newest) {
+		e.done = n;
+		return true;
+	}
+	if (ok) e.dropped = Math.max(e.dropped, n);
+	else if (e.dropped > e.done && ![...e.out].some((m) => m > e.dropped)) {
+		e.dropped = 0;
+		readAgain?.(id);
+	}
+	return false;
+}
+/** Deleted on another device (sync's tombstone) or in another tab, while this shelf listed it: off the list here too, with
+ *  no reload. Not a deck the move-back took to its key (it has a legacy source by then). The open Studio decides (it keeps
+ *  a deck it holds unsaved edits for); with none listening, it goes here. A deck file that left the desktop folder keeps
+ *  its history until it comes back or a week passes (`awayDeck`). */
+function heardRemoved(id: string, outside: boolean): void {
+	if (!shelfOf().isVaultDeck(id) || shelfOf().hasLegacySource(id) || !shelfOf().loadIndex().some((x) => x.id === id)) return;
+	if (listChanged(id, outside)) return;
+	if (outside) shelfOf().awayDeck(id);
+	else shelfOf().deleteDeck(id, { files: false });
+}
 /** A deck whose vault files are moving under this tab's own work (a write or delete on its queue), or under another tab's
  *  send to the Trash (studio-store `markKeeping`: a built-in's text lives in the vault for a moment on its way there). A
  *  vault read leaves it alone: what it holds now is not what it will hold. */
@@ -423,26 +480,25 @@ export async function hydrate(): Promise<void> {
 		// Listed when the change ARRIVED, not when its read returns: a deck staged for delete is not listed, and an Undo
 		// that lists it again before the read settles must not let a sync removal delete it, Version history and all.
 		const listed = shelfOf().loadIndex().some((x) => x.id === id);
+		const n = startRead(id);
+		const land = (t: string | null) => {
+			// A newer read of this deck is out, or returned already: it lands instead, whichever order they finish in.
+			if (!settleRead(id, n, true) || chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
+			if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
+			// Deleted on another device or in another tab, while this shelf listed it.
+			else if (t === null && op === 'remove' && listed) heardRemoved(id, outside);
+			// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
+			// which gives it an index entry.
+			else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
+		};
 		void dv
 			.readDeck(id)
 			.then((t) => {
-				if (chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
-				if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
-				// Deleted on another device (sync's tombstone) or in another tab: off the list, here too, with no reload. Not a
-				// deck the move-back took to its key (it has a legacy source by then), and not one this shelf never listed.
-				else if (t === null && op === 'remove' && listed && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id) && shelfOf().loadIndex().some((x) => x.id === id)) {
-					// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here. A deck
-					// file that left the desktop folder keeps its history until it comes back or a week passes (`awayDeck`).
-					if (!listChanged(id, outside)) {
-						if (outside) shelfOf().awayDeck(id);
-						else shelfOf().deleteDeck(id, { files: false });
-					}
-				}
-				// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
-				// which gives it an index entry.
-				else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
+				const gate = readGate(id, t);
+				if (gate) return gate.then(() => land(t));
+				land(t);
 			})
-			.catch(() => {});
+			.catch(() => settleRead(id, n, false));
 	};
 	stopWatch?.();
 	// This call's own stop, so a failed read below never stops a newer hydrate's watch (the checker's finding 2).
@@ -451,6 +507,7 @@ export async function hydrate(): Promise<void> {
 		else heardEarly.add(id);
 	});
 	stopWatch = stop;
+	readAgain = (id) => onChange(id);
 	let read: Awaited<ReturnType<typeof dv.readAll>>;
 	try {
 		read = await dv.readAll();
@@ -623,9 +680,11 @@ export async function readLostDecks(ids: string[]): Promise<void> {
 					// again later, so skipping it here left the older name for good (the e2e on Chromium and Firefox).
 					for (let c = chains.get(id); c; c = chains.get(id)) await c.catch(() => {});
 					if (shelfOf().isKeeping(id)) return; // on its way to the Trash: not this read's
+					const n = startRead(id);
 					const t = await dv.readDeck(id).catch(() => null);
+					// Null here is a failed read: the deck is listed, so its file should be there. (The watch's null is a delete, and lands.)
 					if (t === null) noFile.add(id);
-					if (t !== null && !inFlight(id) && !shelfOf().shelf.has(id) && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) {
+					if (settleRead(id, n, t !== null) && t !== null && !inFlight(id) && !shelfOf().shelf.has(id) && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) {
 						// Healed, but what took the text off a built shelf is not known yet: say so once per deck, with the last drop. A
 						// deck with no drop recorded is one a sync's hydrate is still landing (the checker's finding 2), not a loss.
 						const drop = shelfOf().lastShelfDrop(id);
