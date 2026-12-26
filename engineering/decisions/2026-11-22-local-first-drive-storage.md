@@ -215,6 +215,10 @@ any server. It ships behind the same `getAccessToken()` seam, so no caller chang
 `auth.feybon.com` and `feybon.com` are the same site, so `SameSite=Strict` cookies still travel. Safari's
 third-party cookie blocking does not apply. The page keeps the access token **in memory only**, never in storage.
 
+> **Note (2026-12-26, #4552).** Since the public move, the Studio runs on `feybon.studio`, a different site from
+> `feybon.com`. If (c) is chosen, its callback, broker and `Origin` check belong on the Studio's site (for example
+> `auth.feybon.studio`), or the cookie becomes third-party and Safari blocks it.
+
 **DNS, for (c) only:** `auth.feybon.com` must point at the Worker. A Worker custom domain needs the zone on
 Cloudflare; if `feybon.com`'s DNS lives elsewhere, the fallback is the Worker's `*.workers.dev` name. That name is
 cross-site, so the cookie becomes a third-party cookie that Safari blocks, and (c) then gives no gain over (a).
