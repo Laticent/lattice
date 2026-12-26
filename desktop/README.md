@@ -77,6 +77,45 @@ carries the placeholder `OWNER_PUBLIC_KEY_PENDING`, and `npm run version:from-ta
 step of a release) refuses to start. `createUpdaterArtifacts` stays off in `tauri.conf.json`, so
 a local build needs no key; the release workflow turns it on.
 
+## Releasing the desktop app
+
+`.github/workflows/desktop-release.yml` builds, signs and publishes every installer. Only a pushed tag
+releases; a manual run is a dry run.
+
+1. **Put the updater's public key** in `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). A release
+   refuses to start while it reads `OWNER_PUBLIC_KEY_PENDING`.
+2. **Set the secrets and variables** in the repository's `desktop-release` environment:
+
+   | For | Secrets | Variables |
+   |---|---|---|
+   | macOS signing and notarization | `APPLE_CERTIFICATE` (the .p12, base64), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` ("Developer ID Application: Laticent (TEAMID)"), `KEYCHAIN_PASSWORD` (any strong password; it locks a keychain that lives for one run), `APPLE_API_ISSUER`, `APPLE_API_KEY` (the Key ID), `APPLE_API_KEY_P8` (the .p8 file's text) | |
+   | Windows signing (Azure Artifact Signing, over OIDC: no client secret) | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | `AZURE_SIGNING_ENDPOINT` (e.g. `https://eus.codesigning.azure.net`), `AZURE_SIGNING_ACCOUNT`, `AZURE_CERT_PROFILE` |
+   | Updates, every OS | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | |
+
+   The Azure app registration needs a federated credential with the subject
+   `repo:Laticent/feybon:environment:desktop-release`, and the Artifact Signing Certificate Profile
+   Signer role on the signing account.
+
+   **Limit the environment** (Settings → Environments → desktop-release → Deployment branches and
+   tags): allow the branch `main` and the tag pattern `feybon-studio-desktop-v*`. Without this, a run
+   dispatched from any branch, with an edited workflow, gets every secret above. Allowing only `main`
+   refuses every tag push. A required reviewer is optional: it pauses each run until you approve it.
+3. **Dry-run it:** Actions → "Desktop release (Feybon Studio)" → Run workflow. It builds the version
+   `main` carries, signs with whatever secrets exist (a `::warning::` names each platform it left
+   unsigned) and uploads the installers and `latest.json` as run artifacts. It creates no release.
+4. **Release:** tag a commit of `main` and push the tag:
+   `git tag feybon-studio-desktop-v1.0.0 && git push origin feybon-studio-desktop-v1.0.0`.
+   The run stops before building if a macOS or Windows signing secret or the updater key is missing.
+   It publishes the release `feybon-studio-desktop-v1.0.0` (a draft until every file is on it), then
+   uploads `latest.json` to the
+   release `feybon-studio-desktop-latest`, which installed copies read. Neither is marked as the
+   repository's latest release, which stays the npm package's. A tag below the version `latest.json`
+   already offers publishes its release and leaves `latest.json` alone.
+
+Windows signs inside the build: Tauri's `signCommand` (set only in the workflow, so a local build stays
+unsigned) runs signtool with Microsoft's Artifact Signing dlib on the app's exe, the NSIS installer and
+the MSI, before Tauri signs them for the updater.
+
 ## Security and tests
 
 - **The window sets no content security policy of its own** (`"csp": null` in
@@ -109,7 +148,7 @@ a local build needs no key; the release workflow turns it on.
 | `src-tauri/src/vault.rs` | The vault folder's commands (`vault_*`): decks and assets as real files under `~/Documents/Feybon/` (or `$FEYBON_VAULT_DIR`), every path confined to the folder, every write atomic, a watcher for edits made outside the app. The rules live in `docs/src/lib/vault/desktop.ts` (`docs/src/lib/vault/README.md` §The desktop folder) |
 | `docs/src/lib/platform.js` | The JavaScript half. Studio code calls this, never Tauri directly. A seam that only a click reaches gets a sibling module that loads on demand (`docs/src/lib/sign-in.js`) |
 | `src-tauri/tauri.conf.json` | Window, installers and identity (`com.laticent.studio`) |
-| `scripts/frontend.mjs` · `scripts/version.mjs` | The Studio build before every app build · the version from the release tag |
+| `scripts/frontend.mjs` · `scripts/version.mjs` · `scripts/release-assets.mjs` | The Studio build before every app build · the version from the release tag · the release's file names and the updater's `latest.json` |
 | `src-tauri/icons/` | Generated from `docs/public/icons/icon-512.png` (`npm run icons`) |
 
 ## The one rule

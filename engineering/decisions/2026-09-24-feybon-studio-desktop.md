@@ -505,3 +505,45 @@ October; the Studio it carries has grown (`docs/dist` is 153 MB before compressi
 
 An AppImage build needs `xdg-open` on the build machine (the bundler copies it in): install
 `xdg-utils`.
+
+## The release workflow (2026-12-26, plan #4024 slice D4)
+
+The owner decided to publish the desktop app before 1.0 (command center, 2026-12-26: "i would like to
+publish the desktop app"). `.github/workflows/desktop-release.yml` builds the seven installers on three
+runners, signs them and publishes a GitHub Release. Owner steps: `desktop/README.md`, "Releasing the
+desktop app".
+
+- **A pushed tag is the only way to release.** `feybon-studio-desktop-vX.Y.Z`, on a commit of `main`.
+  A manual run is a dry run: it builds the version `main` carries, uploads the installers and
+  `latest.json` as run artifacts, and creates no release. A dry run needs no updater key, so the
+  workflow can be checked before the owner makes one.
+- **A release refuses unsigned work before it builds:** no macOS signing and notarization secrets, no
+  Windows signing secrets, or no updater private key stops it in its first step. `version.mjs` still
+  refuses while `tauri.conf.json` carries `OWNER_PUBLIC_KEY_PENDING`. A dry run builds unsigned and
+  says which platforms it left unsigned.
+- **Windows signs with signtool and Microsoft's Artifact Signing dlib, through Tauri's
+  `signCommand`.** Two other routes were weighed. `artifact-signing-cli`, the crate Tauri's guide names,
+  needs a client secret (it runs `az login --service-principal -p <secret>` itself), so it cannot use the
+  OIDC sign-in the owner set up. `azure/artifact-signing-action` signs files after the build, too late
+  for the exe inside the installers, and re-signing an installer breaks its updater signature. The dlib
+  signs through the Azure CLI session `azure/login` opens. The dlib is pinned to 1.0.146 by hash: the
+  last release on .NET 8, which `windows-2025` ships.
+- **macOS is one universal build, so `latest.json` lists it twice.** The updater looks up
+  `{os}-{arch}-{installer}`, then `{os}-{arch}`, with the arch of the slice that runs, never
+  "universal" (`tauri-plugin-updater` 2.14, `get_urls`). The one `.app.tar.gz` sits under
+  `darwin-aarch64` and `darwin-x86_64`. Windows lists the NSIS installer under `windows-x86_64` and the
+  MSI under `windows-x86_64-msi`, so an MSI install updates from the MSI.
+- **The Studio is built once, on Linux, with no secrets.** A `studio` job runs `frontend.mjs` and
+  uploads `docs/dist`; each leg builds with an empty `beforeBuildCommand`. So the npm trees' install
+  scripts and build code never run beside a signing key, and the docs release build, which has run only
+  on Linux, stays there. Each leg installs before its signing setup and hands the keys to the
+  `tauri build` step alone. The `desktop-release` environment must allow only `main` and the release
+  tags: that setting is the owner's, and the README asks for it.
+- **File names lose their spaces before upload.** A GitHub Release turns a space into a dot, and
+  `latest.json` would then name files that do not exist (`desktop/scripts/release-assets.mjs`, tested
+  in `test/unit/tools/desktop-release-assets.test.js`).
+
+**UNVERIFIED (HARD RULE #23):** no session can run the workflow. `actionlint` (with shellcheck) passes
+and the manifest builder is unit-tested; the signing, notarization, the Windows release build and the
+publish steps first run on the owner's first dry-run dispatch. Durations in the workflow's header are
+estimates from the 2026-12-12 Linux measurement.
