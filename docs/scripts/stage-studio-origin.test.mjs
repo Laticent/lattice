@@ -58,6 +58,35 @@ describe('stage-studio-origin', () => {
 		expect(kept.length).toBeGreaterThan(5);
 	});
 
+	it('hashed build files are cached for good, the service worker revalidates, and no path gets two Cache-Control rules', () => {
+		const out = studioHeaders(fs.readFileSync(path.join(PUBLIC, '_headers'), 'utf8'));
+		// [pattern, Cache-Control] for every rule that sets one.
+		const cc = [];
+		let pattern = null;
+		for (const l of out.split('\n')) {
+			if (!l || l.startsWith('#')) continue;
+			if (!/^\s/.test(l)) pattern = l;
+			else if (/^\s+Cache-Control:/i.test(l)) cc.push([pattern, l.replace(/^\s+Cache-Control:\s*/i, '')]);
+		}
+		const rule = (p) => cc.filter(([q]) => q === p).map(([, v]) => v);
+		expect(rule('/_astro/*')).toEqual(['public, max-age=31536000, immutable']);
+		expect(rule('/sw.js')).toEqual(['no-cache']);
+		// Cloudflare Pages joins two matching values with a comma, so `immutable` could end up beside `no-cache`.
+		// A placeholder matches one path segment, a splat anything.
+		const re = (p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/:\w+/g, '[^/]+').replace(/\*/g, '.*')}$`);
+		const example = (p) => p.replace(/:\w+/g, 'abc123').replace(/\*/g, 'f/x.js');
+		// The folders baked after the hash (bake-newcomer-frame.mjs, bake-studio-newcomer.mjs, the home bake) can change
+		// under one URL, so no rule may freeze them; the HTML pages and the web manifest stay on Cloudflare's max-age=0.
+		for (const p of ['/playground/v/abc123/newcomer/light/index.html', '/playground/v/abc123/studio-newcomer/a.json', '/playground/v/abc123/home-bake/a.html', '/', '/index.html', '/site.webmanifest']) {
+			expect(cc.filter(([q]) => re(q).test(p)).map(([q]) => q), p).toEqual([]);
+		}
+		expect(cc.filter(([q]) => re(q).test('/playground/v/abc123/feybon-runtime.js')).map(([, v]) => v)).toEqual(['public, max-age=31536000, immutable']);
+		for (const [p] of cc) {
+			const hits = cc.filter(([q]) => re(q).test(example(p))).map(([q]) => q);
+			expect(hits, `${example(p)} matches ${hits.join(' and ')}`).toEqual([p]);
+		}
+	});
+
 	it('the manifest opens the app at / and keeps only shortcuts inside its own scope', () => {
 		const manifest = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'site.webmanifest'), 'utf8'));
 		const out = studioManifest(manifest);
