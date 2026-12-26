@@ -10,8 +10,13 @@
  *   then, once:
  *   beacon  the pinned file still answers 200, with CORS, and its bytes still match BEACON_SRI;
  *   report  the report host still accepts a POST (a CORS preflight, which counts nothing). It allows any origin today,
- *           so this proves the host and its path are alive, not that it accepts our sites in particular.
- * It never sends a visit: no request here reaches a dashboard.
+ *           so this proves the host and its path are alive, not that it accepts our sites in particular;
+ *   and per site, last:
+ *   counted the site's Web Analytics site recorded at least one page load in the last 24 hours (GraphQL, read-only).
+ *           The checks above cannot see a token Cloudflare rejects: the report host answers every probe short of a real
+ *           page load the same for a valid and a made-up token (measured 2026-12-26, when feybon.com's token was
+ *           refused). Needs CLOUDFLARE_ANALYTICS_TOKEN (Account Analytics: Read); without it the check FAILS, never skips.
+ * It never sends a visit: no request here adds to a count.
  *
  * Usage: node scripts/page-count-canary.mjs [--md report.md] [--wait <minutes>] [--site <host>]
  *   --md    also write a Markdown report (the issue body)
@@ -36,6 +41,14 @@ export const PAGES = Object.freeze({
 });
 
 const REPORT_URL = `${REPORT_ORIGIN}/cdn-cgi/rum`;
+const GRAPHQL_URL = 'https://api.cloudflare.com/client/v4/graphql';
+/** The Laticent Cloudflare account (also in studio-publish.yml and docs-preview.yml; an id, not a secret). */
+export const ACCOUNT_ID = '8545f0383e6ec803f5518a048f9ae266';
+/** Each counted site's Web Analytics site_tag, for reading its counts (rum/site_info/list, 2026-12-26). */
+export const SITE_TAGS = Object.freeze({
+	'feybon.com': '6a38c9605250475781ffd20a5d08cf9b',
+	'feybon.studio': '9b612f79138f46cabd48861cecb3b691',
+});
 /** fetch with a 20 s limit, so one hung request fails its check instead of running the job into its timeout. */
 const timedFetch = (url, init = {}) => fetch(url, { ...init, signal: AbortSignal.timeout(20_000) });
 const META_RE = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/i;
@@ -88,8 +101,23 @@ export async function reportProblems(site, get = timedFetch) {
 	return [];
 }
 
+/** The problems with one site's counts, [] when it recorded a page load in the 24 hours before `now`. */
+export async function countedProblems(site, token, get = timedFetch, now = Date.now()) {
+	if (!token) return ['counted: CLOUDFLARE_ANALYTICS_TOKEN is not set, so the counts cannot be read'];
+	const query = `query($a:String!,$t:String!,$since:Time!){viewer{accounts(filter:{accountTag:$a}){rumPageloadEventsAdaptiveGroups(limit:1,filter:{siteTag:$t,datetime_geq:$since}){count}}}}`;
+	const variables = { a: ACCOUNT_ID, t: SITE_TAGS[site], since: new Date(now - 24 * 3600_000).toISOString() };
+	const res = await get(GRAPHQL_URL, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) });
+	if (res.status !== 200) return [`counted: the analytics API answered ${res.status}`];
+	const body = await res.json();
+	if (body.errors?.length) return [`counted: the analytics API refused the query: ${body.errors.map((e) => e.message).join('; ')}`];
+	const groups = body.data?.viewer?.accounts?.[0]?.rumPageloadEventsAdaptiveGroups;
+	if (!Array.isArray(groups)) return ['counted: the analytics API returned no account data (check the token can read this account)'];
+	const count = groups.reduce((n, g) => n + (g.count ?? 0), 0);
+	return count > 0 ? [] : [`counted: ${site} recorded no page load in the last 24 hours`];
+}
+
 /** Every check, as [{ what, problems }]. A request that throws is a failed check, never a skipped one. */
-export async function runChecks(get = timedFetch, { sites = Object.keys(PAGES), sri = BEACON_SRI } = {}) {
+export async function runChecks(get = timedFetch, { sites = Object.keys(PAGES), sri = BEACON_SRI, token = process.env.CLOUDFLARE_ANALYTICS_TOKEN, now = Date.now() } = {}) {
 	const results = [];
 	const attempt = async (what, fn) => {
 		try {
@@ -111,6 +139,7 @@ export async function runChecks(get = timedFetch, { sites = Object.keys(PAGES), 
 		await attempt(`report for ${site}`, () => reportProblems(site, get));
 	}
 	await attempt('beacon', () => beaconProblems(get, sri));
+	for (const site of sites) await attempt(`counts for ${site}`, () => countedProblems(site, token, get, now));
 	return results;
 }
 

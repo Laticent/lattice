@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { BEACONS, withPolicy } from './csp.mjs';
-import { beaconProblems, PAGES, pageProblems, policyOf, report, reportProblems, runChecks } from './page-count-canary.mjs';
+import { ACCOUNT_ID, beaconProblems, countedProblems, PAGES, pageProblems, policyOf, report, reportProblems, runChecks, SITE_TAGS } from './page-count-canary.mjs';
 import { BEACON_SRC, LOADER_TAG, REPORT_ORIGIN, SITE_TOKENS, withLoader } from './web-analytics.mjs';
 
 const OWN = ['https://feybon.com', 'https://feybon.studio'];
@@ -10,12 +10,16 @@ const SKELETON = '<!doctype html><html><head><meta charset="utf-8"><title>t</tit
 const built = (html = SKELETON) => withPolicy(withLoader(html), BEACONS[BEACON_SRC], OWN);
 const BYTES = Buffer.from('/* a stand-in beacon */');
 const SRI = `sha512-${createHash('sha512').update(BYTES).digest('base64')}`;
+const GRAPHQL = 'https://api.cloudflare.com/client/v4/graphql';
+const TOKEN = 'test-token';
+const OPTS = { sri: SRI, token: TOKEN };
 
 /** A fake fetch: a live site where every link holds, with overrides per URL prefix. */
 function site(over = {}) {
 	return async (url, init = {}) => {
 		for (const [prefix, fn] of Object.entries(over)) if (url.startsWith(prefix)) return fn(url, init);
 		if (url.startsWith(BEACON_SRC)) return new Response(BYTES, { headers: { 'access-control-allow-origin': '*' } });
+		if (url.startsWith(GRAPHQL)) return Response.json({ data: { viewer: { accounts: [{ rumPageloadEventsAdaptiveGroups: [{ count: 3 }] }] } }, errors: null });
 		if (url.startsWith(REPORT_ORIGIN))
 			return new Response('', { headers: { 'access-control-allow-origin': init.headers.Origin, 'access-control-allow-methods': 'POST,OPTIONS' } });
 		return new Response(built());
@@ -82,11 +86,12 @@ describe('page-count canary: the beacon file and the report host', () => {
 			seen.push([url, init.method ?? 'GET']);
 			return site()(url, init);
 		};
-		await runChecks(spy, { sri: SRI });
+		await runChecks(spy, OPTS);
 		const toReport = seen.filter(([u]) => u.startsWith(REPORT_ORIGIN));
 		expect(toReport.length).toBe(Object.keys(PAGES).length);
 		for (const [, method] of toReport) expect(method).toBe('OPTIONS');
-		expect(seen.some(([, m]) => m === 'POST')).toBe(false);
+		// The one POST is the read-only analytics query; nothing is POSTed anywhere a visit could count.
+		expect(seen.filter(([, m]) => m === 'POST').every(([u]) => u === GRAPHQL)).toBe(true);
 	});
 
 	it('fails a report host that moved, refuses the site, or refuses POST', async () => {
@@ -100,20 +105,71 @@ describe('page-count canary: the beacon file and the report host', () => {
 	});
 });
 
+describe('page-count canary: the counts in the dashboard', () => {
+	const NOW = Date.parse('2026-12-27T12:00:00Z');
+	const answering = (body, status = 200) => async () => (status === 200 ? Response.json(body) : new Response('', { status }));
+	const groups = (...counts) => ({ data: { viewer: { accounts: [{ rumPageloadEventsAdaptiveGroups: counts.map((count) => ({ count })) }] } }, errors: null });
+
+	it('names a Web Analytics site for every counted site', () => {
+		expect(Object.keys(SITE_TAGS).sort()).toEqual(Object.keys(SITE_TOKENS).sort());
+		for (const tag of Object.values(SITE_TAGS)) expect(tag).toMatch(/^[0-9a-f]{32}$/);
+	});
+
+	it('passes a site that recorded a page load in the last 24 hours', async () => {
+		expect(await countedProblems('feybon.com', TOKEN, answering(groups(5)), NOW)).toEqual([]);
+	});
+
+	it('fails a site that recorded none: a token Cloudflare refuses looks exactly like this', async () => {
+		expect(await countedProblems('feybon.com', TOKEN, answering(groups()), NOW)).toEqual(['counted: feybon.com recorded no page load in the last 24 hours']);
+		expect(await countedProblems('feybon.com', TOKEN, answering(groups(0)), NOW)).toHaveLength(1);
+	});
+
+	it('fails, never skips, without the token', async () => {
+		let called = false;
+		const spy = async () => {
+			called = true;
+			return Response.json(groups(1));
+		};
+		expect((await countedProblems('feybon.com', undefined, spy, NOW)).join()).toMatch(/CLOUDFLARE_ANALYTICS_TOKEN is not set/);
+		expect(called).toBe(false);
+	});
+
+	it('fails when the API refuses: a bad status, a GraphQL error, or no account in the answer', async () => {
+		expect((await countedProblems('feybon.com', TOKEN, answering({}, 403), NOW)).join()).toMatch(/answered 403/);
+		expect((await countedProblems('feybon.com', TOKEN, answering({ data: null, errors: [{ message: 'not authorized' }] }), NOW)).join()).toMatch(/not authorized/);
+		expect((await countedProblems('feybon.com', TOKEN, answering({ data: { viewer: { accounts: [] } }, errors: null }), NOW)).join()).toMatch(/no account data/);
+	});
+
+	it('asks for this site, in this account, over the last 24 hours, with the token only in the Authorization header', async () => {
+		let sent;
+		const spy = async (url, init) => {
+			sent = { url, init };
+			return Response.json(groups(1));
+		};
+		await countedProblems('feybon.studio', TOKEN, spy, NOW);
+		expect(sent.url).toBe(GRAPHQL);
+		expect(sent.init.headers.Authorization).toBe(`Bearer ${TOKEN}`);
+		const { query, variables } = JSON.parse(sent.init.body);
+		expect(variables).toEqual({ a: ACCOUNT_ID, t: SITE_TAGS['feybon.studio'], since: '2026-12-26T12:00:00.000Z' });
+		expect(query).toMatch(/rumPageloadEventsAdaptiveGroups/);
+		expect(sent.init.body).not.toContain(TOKEN);
+	});
+});
+
 describe('page-count canary: a whole run', () => {
 	it('checks every page of every counted site, each report host and the beacon', async () => {
 		expect(Object.keys(PAGES).sort()).toEqual(Object.keys(SITE_TOKENS).sort());
-		const results = await runChecks(site(), { sri: SRI });
+		const results = await runChecks(site(), OPTS);
 		const pages = Object.values(PAGES).flat().length;
-		expect(results).toHaveLength(pages + Object.keys(PAGES).length + 1);
+		expect(results).toHaveLength(pages + 2 * Object.keys(PAGES).length + 1);
 		expect(results.every((r) => r.problems.length === 0)).toBe(true);
-		expect(report(results)).toMatch(/^All 6 page-count checks passed/);
+		expect(report(results)).toMatch(/^All 8 page-count checks passed/);
 	});
 
 	it('checks only the site that deployed, plus the beacon and the report host, when asked', async () => {
-		const results = await runChecks(site(), { sites: ['feybon.studio'], sri: SRI });
-		expect(results.map((r) => r.what)).toEqual(['https://feybon.studio/', 'report for feybon.studio', 'beacon']);
-		await expect(runChecks(site(), { sites: ['feybon.org'], sri: SRI })).rejects.toThrow(/not a counted site/);
+		const results = await runChecks(site(), { ...OPTS, sites: ['feybon.studio'] });
+		expect(results.map((r) => r.what)).toEqual(['https://feybon.studio/', 'report for feybon.studio', 'beacon', 'counts for feybon.studio']);
+		await expect(runChecks(site(), { ...OPTS, sites: ['feybon.org'] })).rejects.toThrow(/not a counted site/);
 	});
 
 	it('counts a request that throws as a failed check, never a skipped one', async () => {
@@ -121,14 +177,14 @@ describe('page-count canary: a whole run', () => {
 			async () => {
 				throw new Error('network down');
 			},
-			{ sri: SRI },
+			OPTS,
 		);
 		expect(results.every((r) => r.problems.length === 1 && /network down/.test(r.problems[0]))).toBe(true);
-		expect(report(results)).toMatch(/^\*\*Page counts may have stopped\*\*: 6 of 6/);
+		expect(report(results)).toMatch(/^\*\*Page counts may have stopped\*\*: 8 of 8/);
 	});
 
 	it('fails a page that is not there', async () => {
-		const results = await runChecks(site({ 'https://feybon.studio/': () => new Response('', { status: 503 }) }), { sri: SRI });
+		const results = await runChecks(site({ 'https://feybon.studio/': () => new Response('', { status: 503 }) }), OPTS);
 		expect(results.find((r) => r.what === 'https://feybon.studio/').problems).toEqual(['page: answered 503']);
 	});
 });
