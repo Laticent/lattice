@@ -9,9 +9,9 @@ tags:
   - line:feybon-rename
 line: feybon-rename
 state: working
-updated: 2026-12-26T05:50:02Z
+updated: 2026-12-26T05:51:45Z
 budget: "2 agent runs (Opus): 1 scout, 1 plan checker"
-goal: move Feybon to feybon.com, feybon.studio and Laticent/feybon; the rename gate reads 0 with no S8 allow entry
+goal: Feybon at feybon.com, feybon.studio, Laticent/feybon
 waits_on: the desk answers to Q1–Q6, sent 2026-12-26
 unblocks: npm release
 ---
