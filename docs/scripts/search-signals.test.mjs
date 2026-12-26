@@ -12,6 +12,12 @@ describe('selfCanonicalProblems', () => {
 	it('fails a layout page whose canonical points at /layouts/', () => {
 		expect(selfCanonicalProblems(page('a', 'b', `${O}/layouts/`), '/layouts/anchor/title/', O)).toHaveLength(1);
 	});
+	it('passes a moved page whose canonical names its new home, and fails it naming itself or any other URL', () => {
+		const moved = { '/studio/': 'https://feybon.studio/' };
+		expect(selfCanonicalProblems(page('a', 'b', 'https://feybon.studio/'), '/studio/', O, moved)).toEqual([]);
+		expect(selfCanonicalProblems(page('a', 'b', `${O}/studio/`), '/studio/', O, moved)).toHaveLength(1);
+		expect(selfCanonicalProblems(page('a', 'b', 'https://feybon.studio/'), '/guides/', O, moved)).toHaveLength(1);
+	});
 	it('fails a page with no canonical, and ignores one inside a comment', () => {
 		expect(selfCanonicalProblems(`<head><!-- <link rel="canonical" href="${O}/x/"> --></head>`, '/x/', O)).toEqual(['/x/ has no canonical link']);
 	});

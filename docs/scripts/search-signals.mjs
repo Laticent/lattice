@@ -1,7 +1,9 @@
 // The search-engine signals check-discovery.mjs holds on the built HTML, beyond "one of each tag"
 // (the 2026-12 SEO audit of feybon.com against Google's SEO Starter Guide):
 //   - a page's canonical names the page itself, never another URL (a canonical to /layouts/
-//     from a layout page would tell Google to drop the layout page);
+//     from a layout page would tell Google to drop the layout page). The one exception is a page
+//     that moved to its own origin (/studio/ to feybon.studio, src/lib/studio-home.mjs): its
+//     canonical names that home, so search engines keep one Studio URL;
 //   - no two indexable pages share a <title> or a meta description (two pages with one snippet
 //     read as one page twice);
 //   - the homepage carries a schema.org WebSite record, where Google reads the site name;
@@ -25,9 +27,10 @@ export function canonicalOf(html) {
 	return link ? String(link.properties.href) : undefined;
 }
 
-/** [] when the page's canonical is its own URL (`origin` + `route`). */
-export function selfCanonicalProblems(html, route, origin) {
-	const want = new URL(route, origin).href;
+/** [] when the page's canonical is its own URL (`origin` + `route`), or, for a route in `movedHome`
+ *  (route → URL), the home it moved to. */
+export function selfCanonicalProblems(html, route, origin, movedHome = {}) {
+	const want = Object.hasOwn(movedHome, route) ? movedHome[route] : new URL(route, origin).href;
 	const got = canonicalOf(html);
 	if (got === undefined) return [`${route} has no canonical link`];
 	return got === want ? [] : [`${route} has canonical ${got}; a page's canonical names the page itself (${want})`];
