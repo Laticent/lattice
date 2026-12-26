@@ -2,7 +2,7 @@ name: Page-count canary
 
 # Checks that page counting still works on the LIVE sites: each page carries the loader, its policy lets the loader and
 # the beacon run, the pinned beacon file still matches its integrity hash, the report host still accepts reports, and
-# each site recorded a page load in the last 24 hours (Cloudflare's analytics API, secret CLOUDFLARE_ANALYTICS_TOKEN).
+# each site recorded a page load in the last 72 hours (Cloudflare's analytics API, secret CLOUDFLARE_ANALYTICS_TOKEN).
 # docs/scripts/page-count-canary.mjs does the work; its header is the long form. It sends no visit.
 # Without this, counting stops in silence when Cloudflare retires the pinned file or moves the report host
 # (engineering/decisions/2026-12-26-web-analytics.md §5). The owner approved this job, 2026-12-26.
@@ -61,7 +61,7 @@ jobs:
         id: check
         working-directory: docs
         env:
-          # Account Analytics: Read, for the `counted` check (each site's page loads in the last 24 hours). Unset, that
+          # Account Analytics: Read, for the `counted` check (each site's page loads in the last 72 hours). Unset, that
           # check fails: the other checks cannot see a token Cloudflare refuses. The script never prints it.
           CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
           WAIT: ${{ github.event_name == 'workflow_run' && '12' || '2' }}

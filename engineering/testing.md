@@ -214,14 +214,15 @@ visit.
 - **What it checks** (`docs/scripts/page-count-canary.mjs`): each counted page carries exactly one current loader;
   the page's policy admits the loader's hash, the pinned beacon file and the report host; the pinned file answers
   with CORS and its bytes match the pinned hash; the report host still accepts a POST (a CORS preflight only); and
-  each site recorded at least one page load in the last 24 hours, read from Cloudflare's analytics API with the repo
+  each site recorded at least one page load in the last 72 hours, read from Cloudflare's analytics API with the repo
   secret `CLOUDFLARE_ANALYTICS_TOKEN` (Account Analytics: Read). The last check is the only one that sees a token
-  Cloudflare refuses, and it sees it late: a site goes red once its last counted page load is 24 hours old. Without
-  the secret that check fails.
-- **After a deploy** it checks only the site that deployed, against `main` (never the triggering run's commit: the job can write
-  issues), and a failing run retries
-  for 12 minutes, because the CDN serves the old page for up to 10. Daily and hand runs check both sites and retry
-  for 2 minutes.
+  Cloudflare refuses, and it sees it late: a site goes red once its last counted page load is 72 hours old. The window
+  is 72 hours, not 24, because at today's few page loads a day a quiet day is ordinary. Without the secret that check
+  fails.
+- **After a deploy** it checks only the site that deployed, against `main` (never the triggering run's commit: the job
+  can write issues). Failing page, report and beacon checks retry for 12 minutes, because the CDN serves the old page
+  for up to 10; daily and hand runs check both sites and retry them for 2 minutes. The counts are read once, after the
+  retries: waiting cannot change them.
 - **The alert** is one rolling issue, `[page-counts] …`. The check is absolute, so a measured green run closes it.
 - **Locally:** `cd docs && CLOUDFLARE_ANALYTICS_TOKEN=… npm run canary:page-counts` (without the token, the counts
   check fails and the rest still run).

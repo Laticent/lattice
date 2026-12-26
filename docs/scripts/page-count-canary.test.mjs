@@ -115,12 +115,12 @@ describe('page-count canary: the counts in the dashboard', () => {
 		for (const tag of Object.values(SITE_TAGS)) expect(tag).toMatch(/^[0-9a-f]{32}$/);
 	});
 
-	it('passes a site that recorded a page load in the last 24 hours', async () => {
+	it('passes a site that recorded a page load in the window', async () => {
 		expect(await countedProblems('feybon.com', TOKEN, answering(groups(5)), NOW)).toEqual([]);
 	});
 
 	it('fails a site that recorded none: a token Cloudflare refuses looks exactly like this', async () => {
-		expect(await countedProblems('feybon.com', TOKEN, answering(groups()), NOW)).toEqual(['counted: feybon.com recorded no page load in the last 24 hours']);
+		expect(await countedProblems('feybon.com', TOKEN, answering(groups()), NOW)).toEqual(['counted: feybon.com recorded no page load in the last 72 hours']);
 		expect(await countedProblems('feybon.com', TOKEN, answering(groups(0)), NOW)).toHaveLength(1);
 	});
 
@@ -140,7 +140,7 @@ describe('page-count canary: the counts in the dashboard', () => {
 		expect((await countedProblems('feybon.com', TOKEN, answering({ data: { viewer: { accounts: [] } }, errors: null }), NOW)).join()).toMatch(/no account data/);
 	});
 
-	it('asks for this site, in this account, over the last 24 hours, with the token only in the Authorization header', async () => {
+	it('asks for this site, in this account, over the last 72 hours, with the token only in the Authorization header', async () => {
 		let sent;
 		const spy = async (url, init) => {
 			sent = { url, init };
@@ -150,7 +150,7 @@ describe('page-count canary: the counts in the dashboard', () => {
 		expect(sent.url).toBe(GRAPHQL);
 		expect(sent.init.headers.Authorization).toBe(`Bearer ${TOKEN}`);
 		const { query, variables } = JSON.parse(sent.init.body);
-		expect(variables).toEqual({ a: ACCOUNT_ID, t: SITE_TAGS['feybon.studio'], since: '2026-12-26T12:00:00.000Z' });
+		expect(variables).toEqual({ a: ACCOUNT_ID, t: SITE_TAGS['feybon.studio'], since: '2026-12-24T12:00:00.000Z' });
 		expect(query).toMatch(/rumPageloadEventsAdaptiveGroups/);
 		expect(sent.init.body).not.toContain(TOKEN);
 	});

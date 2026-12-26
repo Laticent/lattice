@@ -12,7 +12,7 @@
  *   report  the report host still accepts a POST (a CORS preflight, which counts nothing). It allows any origin today,
  *           so this proves the host and its path are alive, not that it accepts our sites in particular;
  *   and per site, last:
- *   counted the site's Web Analytics site recorded at least one page load in the last 24 hours (GraphQL, read-only).
+ *   counted the site's Web Analytics site recorded at least one page load in the last WINDOW_HOURS (GraphQL, read-only).
  *           The checks above cannot see a token Cloudflare rejects: the report host answers every probe short of a real
  *           page load the same for a valid and a made-up token (measured 2026-12-26, when feybon.com's token was
  *           refused). Needs CLOUDFLARE_ANALYTICS_TOKEN (Account Analytics: Read); without it the check FAILS, never skips.
@@ -101,11 +101,16 @@ export async function reportProblems(site, get = timedFetch) {
 	return [];
 }
 
-/** The problems with one site's counts, [] when it recorded a page load in the 24 hours before `now`. */
+/** How far back the counts check looks. 72 hours, not 24: at a few page loads a day (feybon.com 7, feybon.studio 3,
+ *  measured 2026-12-26) a whole day with none is ordinary, and each would file and then close the issue. Three days
+ *  still catches a broken token or site within the week the dashboards are read in (command center, 2026-12-26). */
+export const WINDOW_HOURS = 72;
+
+/** The problems with one site's counts, [] when it recorded a page load in the WINDOW_HOURS before `now`. */
 export async function countedProblems(site, token, get = timedFetch, now = Date.now()) {
 	if (!token) return ['counted: CLOUDFLARE_ANALYTICS_TOKEN is not set, so the counts cannot be read'];
 	const query = `query($a:String!,$t:String!,$since:Time!){viewer{accounts(filter:{accountTag:$a}){rumPageloadEventsAdaptiveGroups(limit:1,filter:{siteTag:$t,datetime_geq:$since}){count}}}}`;
-	const variables = { a: ACCOUNT_ID, t: SITE_TAGS[site], since: new Date(now - 24 * 3600_000).toISOString() };
+	const variables = { a: ACCOUNT_ID, t: SITE_TAGS[site], since: new Date(now - WINDOW_HOURS * 3600_000).toISOString() };
 	const res = await get(GRAPHQL_URL, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) });
 	if (res.status !== 200) return [`counted: the analytics API answered ${res.status}`];
 	const body = await res.json();
@@ -113,7 +118,7 @@ export async function countedProblems(site, token, get = timedFetch, now = Date.
 	const groups = body.data?.viewer?.accounts?.[0]?.rumPageloadEventsAdaptiveGroups;
 	if (!Array.isArray(groups)) return ['counted: the analytics API returned no account data (check the token can read this account)'];
 	const count = groups.reduce((n, g) => n + (g.count ?? 0), 0);
-	return count > 0 ? [] : [`counted: ${site} recorded no page load in the last 24 hours`];
+	return count > 0 ? [] : [`counted: ${site} recorded no page load in the last ${WINDOW_HOURS} hours`];
 }
 
 /** Every check, as [{ what, problems }]. A request that throws is a failed check, never a skipped one. `chain` runs the

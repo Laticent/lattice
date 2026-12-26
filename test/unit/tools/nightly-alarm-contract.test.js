@@ -76,7 +76,7 @@ const CLOSES = {
     'adding the missing entry IS the fix rather than a bless',
   'page-count-canary.yml::check':
     'absolute — the live pages, the pinned beacon file and the report host against this checkout, and each ' +
-    'site\'s counts in the last 24 hours measured live; there is no baseline to bless, and shipping the loader, ' +
+    'site\'s counts in the last 72 hours measured live; there is no baseline to bless, and shipping the loader, ' +
     'a new pin or fixing the site or token at Cloudflare IS the fix',
   'perf-nightly.yml::engine-perf':
     'differential, and closes NARROWLY because of it — only a thread whose body says the ' +

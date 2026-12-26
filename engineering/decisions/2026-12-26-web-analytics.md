@@ -109,7 +109,7 @@ the advice as written before the merge.
 - Nothing in the desktop app, the CLI or the npm packages.
 - No visit of its own. The page-count canary (`.github/workflows/page-count-canary.yml`, approved 2026-12-26)
   checks the live loader, each page's policy, the pinned file's bytes, the report host and each site's page loads in
-  the last 24 hours, after each deploy and daily, and files one rolling issue (`engineering/testing.md` §The
+  the last 72 hours, after each deploy and daily, and files one rolling issue (`engineering/testing.md` §The
   page-count canary). The counts check was added after the deploy, when feybon.com's token turned out to be refused
   (404 from the report host) while every other check passed; the owner chose the read-only analytics token over a
   daily test visit.
