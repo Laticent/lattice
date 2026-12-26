@@ -40,6 +40,28 @@ function feybonKeepaliveHelpers() {
 		return m ? [Number(m[1]), Number(m[2])] : null;
 	};
 	const button = (label, within = dialog() || document) => [...within.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || '') === label);
+	// The cover StudioShell shows while Present's chunk loads (its Suspense fallback): a full-screen "Loading Present…"
+	// button over the Present button, and a press on it CANCELS the open. A slow simulator shows it for many seconds after
+	// the first press; run 51966197140's retry touch landed on it.
+	const loading = () => {
+		const b = document.querySelector('button[aria-label="Cancel opening Present"]');
+		return !!b && b.getClientRects().length > 0;
+	};
+	// Wait up to `ms` for Present to be up with its counter. While the cover shows, the press was taken and the chunk is on
+	// its way, so the wait runs on, up to LOADING_MS from the start: a retry touch would land on the cover and cancel it.
+	// Never throws. `loading` is true when the cover still shows at the end, so the driver must not touch.
+	const LOADING_MS = 150000;
+	const untilOpen = async (ms) => {
+		const t0 = Date.now();
+		let covered = false;
+		for (;;) {
+			const up = !!(dialog() && counter());
+			const l = loading();
+			covered ||= l;
+			if (up || Date.now() - t0 > (l ? Math.max(ms, LOADING_MS) : ms)) return { open: up, loading: !up && l, covered };
+			await sleep(50);
+		}
+	};
 	const opacity = (el) => (el ? Number(getComputedStyle(el).opacity) : -1);
 	const top = () => dialog()?.querySelector('[data-present-chrome="top"]');
 	const frame = () => dialog()?.querySelector('[data-slide-frame]');
@@ -68,7 +90,7 @@ function feybonKeepaliveHelpers() {
 	const presentButton = () => [...document.querySelectorAll('button')].find((b) => visible(b) && (b.textContent.trim() === 'Present' || b.getAttribute('aria-label') === 'Present'));
 	/** The gesture layer behind the slide (the backdrop): its middle is the middle of the slide. */
 	const backdrop = () => [...document.querySelectorAll('div[aria-hidden="true"].lx-ui.fixed')].find((d) => getComputedStyle(d).zIndex === '100');
-	return { sleep, until, dialog, counter, button, opacity, top, frame, band, walked, playing, presentButton, backdrop, voiceToggle, provider };
+	return { sleep, until, dialog, counter, button, loading, untilOpen, opacity, top, frame, band, walked, playing, presentButton, backdrop, voiceToggle, provider };
 }
 
 /** Where to tap the Studio's Present button. The DRIVER taps it with a real touch: WebKit grants the screen wake lock only
@@ -93,11 +115,12 @@ function feybonKeepaliveArmTap() {
 	return true;
 }
 
-/** Did the tap open Present? Waits up to `ms`, then returns the touch log either way. */
+/** Did the tap open Present? Waits up to `ms` (on through the loading cover, `untilOpen`), then returns the touch log
+ *  either way. `loading`: the cover still shows, so a touch at the Present button would cancel the open. */
 async function feybonKeepaliveOpened(ms) {
 	const h = feybonKeepaliveHelpers();
-	const open = await h.until(() => h.dialog() && h.counter(), ms, 'Present').then(() => true, () => false);
-	return { open, log: window.__kaTap || null };
+	const { open, loading, covered } = await h.untilOpen(ms);
+	return { open, loading, covered, log: window.__kaTap || null };
 }
 
 async function feybonKeepaliveOpen() {

@@ -42,7 +42,9 @@ function feybonFillPresentAt() {
 
 async function feybonFillPresentOpen(ms = 30000) {
 	const h = feybonFillHelpers();
-	await h.until(() => h.dialog(), ms, 'the Present dialog');
+	// On through the "Loading Present…" cover (present-keepalive-probe.js `untilOpen`): a press on it cancels the open.
+	const { open, loading } = await h.untilOpen(ms);
+	if (!open) throw new Error(`timed out after ${ms} ms waiting for the Present dialog${loading ? ' (still loading under its cover)' : ''}`);
 	const stage = await h.until(() => h.button('Stage'), 10000, 'the Stage launcher in Present');
 	return { open: true, stageOffered: getComputedStyle(stage).display !== 'none', width: innerWidth, ua: navigator.userAgent };
 }

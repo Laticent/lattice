@@ -1578,18 +1578,23 @@ async function runPresentKeepaliveProbe(id) {
 		// Wait for the state with a wide bound, and never touch the button's spot once Present is up: the dialog covers it.
 		const clicked = await call('feybonKeepaliveOpened(30000)');
 		opened = clicked.open;
-		holds.push(opened ? 'an element click' : `an element click that opened nothing (the page saw: ${(clicked.log?.events || []).map((e) => e.type).join(' ') || 'no event'})`);
-		for (let attempt = 0; attempt < 2 && !opened; attempt++) {
+		// The wait runs on while the Studio's "Loading Present…" cover shows, and no touch follows while it shows: a touch
+		// there lands on the cover and CANCELS the open (the lifecycle probe's run 51966197140).
+		holds.push(`${opened ? 'an element click' : `an element click that opened nothing (the page saw: ${(clicked.log?.events || []).map((e) => e.type).join(' ') || 'no event'})`}${clicked.covered ? ' (Present loaded under its cover first)' : ''}`);
+		let loading = clicked.loading;
+		for (let attempt = 0; attempt < 2 && !opened && !loading; attempt++) {
 			// Measured again each time: the element click scrolls the button into view, so an earlier position is stale.
 			const at = await call('feybonKeepalivePresentAt()');
 			await call('feybonKeepaliveArmTap()');
 			await touchTap(at.x, at.y);
 			const o = await call('feybonKeepaliveOpened(8000)');
 			const hold = tapHold(o.log);
-			holds.push(hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`);
+			holds.push(`${hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`}${o.covered ? ' (Present loaded under its cover)' : ''}`);
 			opened = o.open;
+			loading = o.loading;
 			if (hold !== null && hold < LONG_PRESS_MS) break;
 		}
+		if (loading) holds.push('Present still loading under its cover');
 		r.taps = holds.join(', then ');
 		r.open = await call('feybonKeepaliveOpen()');
 		r.immersive = await call('feybonKeepaliveImmersive()');
@@ -1649,17 +1654,20 @@ async function runPresentLifecycleProbe(id) {
 		await d.call('feybonKeepalivePresentAt()');
 		await d.call('feybonKeepaliveArmTap()');
 		await d.elementClick('feybonKeepaliveHelpers().presentButton()');
+		// The wait runs on while the Studio's "Loading Present…" cover shows (the press was taken; the chunk is loading), and
+		// no touch follows while it shows: a touch there lands on the cover and CANCELS the open (run 51966197140).
 		let s = await d.call('feybonLifecycleWaitOpen(30000)');
-		taps.push(s.open ? 'an element click' : 'an element click that opened nothing');
-		for (let attempt = 0; attempt < 2 && !s.open; attempt++) {
+		taps.push(`${s.open ? 'an element click' : 'an element click that opened nothing'}${s.covered ? ' (Present loaded under its cover first)' : ''}`);
+		for (let attempt = 0; attempt < 2 && !s.open && !s.loading; attempt++) {
 			const at = await d.call('feybonKeepalivePresentAt()');
 			await d.call('feybonKeepaliveArmTap()');
 			await d.touchTap(at.x, at.y);
 			s = await d.call('feybonLifecycleWaitOpen(8000)');
 			const hold = tapHold(await d.call('({ events: (window.__kaTap || { events: [] }).events })'));
-			taps.push(hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`);
+			taps.push(`${hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`}${s.covered ? ' (Present loaded under its cover)' : ''}`);
 			if (hold !== null && hold < LONG_PRESS_MS) break;
 		}
+		if (s.loading) taps.push('Present still loading under its cover');
 		return { s, taps: taps.join(', then ') };
 	};
 	// A rail click that lands before the Studio answers selects nothing (iPad run 50911315262: Present then rightly opened
@@ -1820,6 +1828,11 @@ async function fillOpenPresent(d, r) {
 		} catch (e) {
 			seen.push(`${how}: ${(await d.call('feybonFillLog()')).events}`);
 			console.log(`${LABEL}: ${how} did not open Present (${String(e.message).slice(0, 120)})`);
+			// A press on the "Loading Present…" cover cancels the open it shows: never press again while it is up.
+			if (await d.call('feybonKeepaliveHelpers().loading()')) {
+				seen.push('Present still loading under its cover');
+				break;
+			}
 		}
 	}
 	r.presentLog = seen.join(' | ');
