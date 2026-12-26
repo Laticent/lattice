@@ -89,7 +89,7 @@
     "dagre-d3-es": "^7.0.14",
     "dompurify": "^3.5.1",
     "harfbuzzjs": "^1.6.4",
-    "highlight.js": "^11.12.0",
+    "highlight.js": "^11.13.0",
     "jsdom": "^29.1.1",
     "jszip": "^3.10.2",
     "markdown-it": "^14.3.4",
@@ -108,7 +108,7 @@
   "optionalDependencies": {
     "@prettier/plugin-php": "0.26.0",
     "@prettier/plugin-xml": "3.4.2",
-    "@wasm-fmt/ruff_fmt": "0.15.20",
+    "@wasm-fmt/ruff_fmt": "0.17.7",
     "css-tree": "^3.2.1",
     "fontverter": "^2.1.0",
     "prettier": "3.10.3",
