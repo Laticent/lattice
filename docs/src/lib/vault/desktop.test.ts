@@ -252,6 +252,58 @@ describe('the desktop vault: edits made outside the app', () => {
 		]);
 	});
 
+	// followups.d/4566-p2 (the warm harness on windows-2025): a deck copied into the folder root, then moved into Decks/.
+	it('reads a file moved inside the folder at its new path while its old path waits out the delete grace', async () => {
+		const host = fakeHost();
+		host.edit('board-update.md', '# Board update\n');
+		const before = await open(host, { outsideDeleteGraceMs: 60_000 });
+		before.close();
+		const f = host.files.get('board-update.md') as File;
+		host.files.delete('board-update.md');
+		host.files.set('Decks/board-update.md', f);
+		// Reopened (the app relaunched), and within one session (the watcher's next pass): both read the moved file.
+		const v = await open(host, { outsideDeleteGraceMs: 60_000 });
+		expect(await (await v.read('Decks/board-update.md')).text()).toBe('# Board update\n');
+		host.edit('notes/kept.md', '# Kept\n');
+		const k = host.files.get('notes/kept.md') as File;
+		await v.reconcile();
+		host.files.delete('notes/kept.md');
+		host.files.set('Decks/kept.md', k);
+		await v.reconcile();
+		expect(await (await v.read('Decks/kept.md')).text()).toBe('# Kept\n');
+	});
+
+	it('adopts a file with CRLF line endings, stored LF as every text write is', async () => {
+		const host = fakeHost();
+		host.edit('Decks/windows.md', '# Made on Windows\r\n\r\n- one\r\n');
+		const v = await open(host);
+		expect((await v.list('Decks')).map((x) => x.path)).toEqual(['Decks/windows.md']);
+		expect(await (await v.read('Decks/windows.md')).text()).toBe('# Made on Windows\n\n- one\n');
+		expect(host.text('Decks/windows.md')).toBe('# Made on Windows\n\n- one\n');
+		// Adopted once: the next pass reads nothing.
+		const reads = host.calls.read ?? 0;
+		expect(await v.reconcile()).toEqual({ adopted: 0, removed: 0 });
+		expect(host.calls.read ?? 0).toBe(reads);
+	});
+
+	it('leaves a CRLF file alone when it changes again before its LF copy is written', async () => {
+		const host = fakeHost();
+		const v = await open(host);
+		host.edit('Decks/busy.md', 'first\r\n');
+		const realList = host.commands.list;
+		let lists = 0;
+		host.commands.list = async (dir) => {
+			// The adoption's stat check, after reconcile read the file: the person saved again in between.
+			if (dir === 'Decks' && ++lists === 1) host.edit('Decks/busy.md', 'second\r\n');
+			return realList(dir);
+		};
+		await v.reconcile();
+		host.commands.list = realList;
+		expect(host.text('Decks/busy.md')).toBe('second\r\n');
+		await v.reconcile();
+		expect(await (await v.read('Decks/busy.md')).text()).toBe('second\n');
+	});
+
 	it('leaves alone a name no vault path can hold', async () => {
 		const host = fakeHost();
 		host.edit('Decks/what?.md', 'x');

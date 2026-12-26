@@ -231,7 +231,9 @@ browser. **The folder is the truth**: a file a person edits, adds or deletes in 
   vanishes becomes a remove only after it has stayed missing for 5 minutes (`OUTSIDE_DELETE_GRACE_MS`), since the
   open Studio drops a removed deck's checkpoints, chat and comments. An iCloud-evicted file (`.a.md.icloud`, "Optimize
   Mac Storage") counts as present and is never a remove; its placeholder is not adopted, and the file is read again
-  once it is downloaded. An outside remove is a tombstone in the Trash, marked `outside: true` on its change: the open
+  once it is downloaded. A file moved inside the folder reads at its new path at once: its old path stays live through
+  the grace, and a read tries each live path that held the bytes. A text file adopted with CRLF or a BOM is stored LF
+  like every text write, and its file is rewritten LF, unless it changed again since reconcile read it. An outside remove is a tombstone in the Trash, marked `outside: true` on its change: the open
   Studio takes the deck off its list but keeps its checkpoints, chat and comments for 7 days (studio-store
   `awayDeck`), and a file that comes back with its bytes is restored under its id, so the deck and its history return. A name no vault path can hold is left alone, and a name spelled another way
   on disk (NFD) keeps its record. The app's own writes never come back as outside edits: a file whose bytes hash to

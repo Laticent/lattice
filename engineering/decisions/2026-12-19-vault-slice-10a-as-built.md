@@ -93,6 +93,12 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
 - **Route bytes:** eager JS on every route measured equal to `main` at the gate's 0.1 KB resolution; the folder vault
   is a lazy chunk only the desktop app loads.
 
+**Amended 2026-12-26 (followups.d/4566-p2):** the dropped-file proof above used a fresh LF file. Two other drops never
+reached the deck menu: a file moved into `Decks/` from elsewhere in the folder (its old path stayed live through the
+delete grace, and the read tried only that path), and a file with CRLF line endings (the commit refused to write its
+LF copy over the person's file, and reconcile dropped the refusal without a word). Both are fixed in `desktop.ts`, with
+tests in `desktop.test.ts`.
+
 ## What was not checked
 
 - **macOS and Windows:** the Rust tests run natively in CI's `desktop build (macOS)` and `desktop build (Windows)`
