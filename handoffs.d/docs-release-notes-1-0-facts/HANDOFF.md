@@ -6,9 +6,9 @@ pr: 4566
 role: worker
 desk: none
 tags: []
-line: docs-release-notes-1-0-facts
+line: release-1-0-facts
 state: working
-updated: 2026-12-26T19:43:49Z
+updated: 2026-12-26T19:45:11Z
 budget: 2 agent runs (Opus), prose-checker and checker
 goal: fix 1.0.0 release-doc counts; Studio evidence
 waits_on: harness dispatch (macOS, Windows)
