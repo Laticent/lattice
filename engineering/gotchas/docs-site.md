@@ -723,7 +723,7 @@ owe nothing here. See
 - **Symptom:** every docs test file passes, then the run fails on an unhandled `ReferenceError: window is not
   defined` (or `document`) thrown from a timer callback, blamed on the file that had just ended (merge-queue run
   52006656654: `frame-scheduler.ts:146` → `DeckPreview.tsx:296`, blamed on `studio.present-loading-cover.test.tsx`).
-- **Cause:** a timer that outlived its component. In vitest's jsdom environment `window` is `globalThis`, so
+- **Cause:** a timer that outlived the React tree that set it. In vitest's jsdom environment `window` is `globalThis`, so
   `window.setTimeout` is Node's own timer: closing the jsdom window does not clear it. Teardown deletes
   `globalThis.window`, and a timer that fires while the worker is still alive throws when it reads `window`. A
   forked worker usually exits right after its file, so this hits only when one lingers on a loaded runner. The
