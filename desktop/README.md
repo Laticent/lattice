@@ -99,7 +99,8 @@ releases; a manual run is a dry run.
    **Limit the environment** (Settings → Environments → desktop-release → Deployment branches and
    tags): allow the branch `main` and the tag pattern `feybon-studio-desktop-v*`. Without this, a run
    dispatched from any branch, with an edited workflow, gets every secret above. Allowing only `main`
-   refuses every tag push. A required reviewer is optional: it pauses each run until you approve it.
+   refuses every tag push. A required reviewer is optional: each run then asks for approval about three
+   times, once per stage that uses the environment (plan, the builds, publish).
 3. **Dry-run it:** Actions → "Desktop release (Feybon Studio)" → Run workflow. It builds the version
    `main` carries, signs with whatever secrets exist (a `::warning::` names each platform it left
    unsigned) and uploads the installers and `latest.json` as run artifacts. It creates no release.
@@ -112,8 +113,8 @@ releases; a manual run is a dry run.
    repository's latest release, which stays the npm package's. A tag below the version `latest.json`
    already offers publishes its release and leaves `latest.json` alone.
 
-Windows signs inside the build: Tauri's `signCommand` (set only in the workflow, so a local build stays
-unsigned) runs signtool with Microsoft's Artifact Signing dlib on the app's exe, the NSIS installer and
+Windows signs inside the build: Tauri's `signCommand` (set only in the workflow's `--config` file, so a
+local build stays unsigned) runs signtool with Microsoft's Artifact Signing dlib on the app's exe, the NSIS installer and
 the MSI, before Tauri signs them for the updater.
 
 ## Security and tests

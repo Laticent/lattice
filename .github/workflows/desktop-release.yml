@@ -29,14 +29,15 @@ name: Desktop release (Feybon Studio)
 # environment, written to a file under RUNNER_TEMP where a tool needs a file, and the files and the
 # keychain are deleted when the job ends.
 #
-# THIRD-PARTY CODE NEVER RUNS BESIDE A KEY. The `studio` job builds the Studio once, with no secrets and
-# no environment; each leg downloads it, runs its one npm install (the Tauri CLI) before any signing
-# setup, and passes the signing values only to the `tauri build` step. What does see a key is the Tauri
-# CLI and cargo's build of the committed Cargo.lock. The owner limits the desktop-release environment to
+# NO INSTALL SCRIPT RUNS WHILE A KEY IS PRESENT. The `studio` job builds the Studio once, with no secrets
+# and no environment; each leg downloads it, runs its one npm install (the Tauri CLI; no package in
+# desktop/package-lock.json has an install script) before any signing setup, and passes the signing
+# values only to the `tauri build` step, whose --config empties beforeBuildCommand. What does see a key
+# is the Tauri CLI and cargo's build of the committed Cargo.lock. The owner limits the desktop-release environment to
 # `main` and the release tags (desktop/README.md), so a run from another branch gets no secret.
 #
 # WINDOWS SIGNS THROUGH TAURI, with signtool and Microsoft's Artifact Signing dlib. Tauri's signCommand
-# (injected through TAURI_CONFIG, so a local build stays unsigned) signs the app's own exe before it is
+# (passed with `tauri build --config`, so a local build stays unsigned) signs the app's own exe before it is
 # packed, then the NSIS installer, its uninstaller and the MSI, and Tauri writes each updater signature
 # after that, over the signed file. Microsoft's azure/artifact-signing-action signs files after the build:
 # too late for the exe inside the installers, and a re-signed installer no longer matches its updater
@@ -67,7 +68,8 @@ on:
 
 # One release at a time, and never cancel one halfway through publishing. Dry runs queue apart: GitHub keeps one
 # pending run per group and cancels the older pending one, so a shared group would let a dispatch cancel a queued
-# release.
+# release. Tags share one group, so of three tags pushed while a release runs, GitHub keeps only the newest
+# pending and cancels the middle one: push release tags one at a time, or re-run a cancelled one.
 concurrency:
   group: desktop-release-${{ github.event_name }}
   cancel-in-progress: false
@@ -481,8 +483,14 @@ jobs:
               --notes 'Holds latest.json, which installed copies of Feybon Studio read to find the newest release. The installers are on each feybon-studio-desktop-vX.Y.Z release.'
           fi
           # Never point backwards: a tag below the version installed copies are already offered (a fix on an
-          # older line) publishes its release but leaves latest.json alone.
-          CURRENT=$(gh release download "$LATEST" --pattern latest.json --output - 2> /dev/null | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).version||"")}catch{console.log("")}})')
+          # older line) publishes its release but leaves latest.json alone. A manifest that exists but cannot be
+          # read fails the step: guessing "none" could move every installed copy back.
+          CURRENT=''
+          ASSETS=$(gh release view "$LATEST" --json assets --jq '.assets[].name')
+          if grep -qx latest.json <<< "$ASSETS"; then
+            gh release download "$LATEST" --pattern latest.json --output "$RUNNER_TEMP/current.json"
+            CURRENT=$(node -p "require(process.argv[1]).version" "$RUNNER_TEMP/current.json")
+          fi
           if [ -n "$CURRENT" ] && [ "$(printf '%s\n%s\n' "$CURRENT" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]; then
             echo "::warning title=latest.json kept::latest.json offers $CURRENT, newer than $VERSION, so it was left as it is. $TAG is published; installed copies stay on $CURRENT."
             exit 0
