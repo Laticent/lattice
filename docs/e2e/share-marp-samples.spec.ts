@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { addedNote, expect, gotoStudio, openAddSlide, setEditorContent, shareExport, test } from './studio-fixture';
+import { expect, expectAddedNote, gotoStudio, openAddSlide, setEditorContent, shareExport, test } from './studio-fixture';
 
 // THE STUDIO'S EXPORT TO MARP CARRIES `sample:` PICTURES, on the real Studio (HARD RULE #23).
 //
@@ -25,8 +25,7 @@ test('a Studio Marp export carries the deck’s sample pictures and names them i
 	await setEditorContent(page, DECK);
 	await openAddSlide(page);
 	await page.getByPlaceholder(/Search \d+ slides/).fill('team-profile');
-	await page.getByRole('button', { name: /^Insert team-profile/i }).first().click();
-	await expect(addedNote(page)).toContainText('Added after');
+	await expectAddedNote(page, 'Added after', () => page.getByRole('button', { name: /^Insert team-profile/i }).first().click());
 
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	const [file] = await Promise.all([page.waitForEvent('download'), shareExport(page, 'marp')]);
