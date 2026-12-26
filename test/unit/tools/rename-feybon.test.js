@@ -273,6 +273,14 @@ test('the repository family takes its new homes: Pages URLs, the earlier owner, 
   for (const entry of map.allow) assert.ok(typeof entry.why === 'string' && entry.why.length > 10, `allow ${entry.pattern} gives its reason`);
 });
 
+test('the domain rules take a whole host only: a property or a longer word holding the name is not the domain', async () => {
+  const Up = ['L', 'attice'].join('');
+  assert.equal(
+    await renamed([`crystal${Up}.style;`, `node.${OLD}.style = 'x'`, `my${OLD}.dev`, `https://www.${OLD}.style/a`, `docs.${OLD}.dev`].join('\n'), 'x.js'),
+    ['crystalFeybon.style;', "node.feybon.style = 'x'", 'myfeybon.dev', 'https://www.feybon.com/a', 'feybon.com'].join('\n'),
+  );
+});
+
 test('the repository name and the domain rename in their regex-escaped and API-field forms too', async () => {
   assert.equal(
     await renamed(

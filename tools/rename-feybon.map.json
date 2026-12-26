@@ -29,9 +29,9 @@
       "kind": "regex",
       "retired": true,
       "flags": "i",
-      "pattern": "l[a]ttice(\\\\{0,2}\\.)style(?!\\\\{0,2}\\.[a-z])(?![\\w-])",
-      "replace": "feybon$1com",
-      "note": "The old domain is feybon.com since the public move (#4552), escaped forms too; never feybon.style, which we do not hold. A property such as `x.style.height` is not the domain. Spelled with a character class so this file never matches itself."
+      "pattern": "(?<![\\w.-])((?:www\\\\{0,2}\\.)?)l[a]ttice(\\\\{0,2}\\.)style(?!\\\\{0,2}\\.[a-z])(?![\\w-])",
+      "replace": "$1feybon$2com",
+      "note": "The old domain is feybon.com since the public move (#4552), escaped forms too; never feybon.style, which we do not hold. Only a whole host matches (www. kept): a property such as `x.style.height`, `node.<name>.style` or `crystal<Name>.style` is not the domain. Spelled with a character class so this file never matches itself."
     },
     {
       "id": "domain-dev",
@@ -39,9 +39,9 @@
       "kind": "regex",
       "retired": true,
       "flags": "i",
-      "pattern": "(?:[a-z0-9-]+\\\\{0,2}\\.)*l[a]ttice(\\\\{0,2}\\.)dev(?![\\w-])",
+      "pattern": "(?<![\\w.-])(?:[a-z0-9-]+\\\\{0,2}\\.)*l[a]ttice(\\\\{0,2}\\.)dev(?![\\w-])",
       "replace": "feybon$1com",
-      "note": "The old .dev domain and its subdomains were never ours: each becomes feybon.com (owner decision 6, no .dev URL anywhere). Spelled with a character class so this file never matches itself."
+      "note": "The old .dev domain and its subdomains were never ours: each whole host becomes feybon.com; a longer word ending in the name is not the host (owner decision 6, no .dev URL anywhere). Spelled with a character class so this file never matches itself."
     },
     {
       "id": "pages-host",
