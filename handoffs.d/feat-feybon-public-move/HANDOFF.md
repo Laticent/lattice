@@ -9,7 +9,7 @@ tags:
   - line:feybon-rename
 line: feybon-rename
 state: working
-updated: 2026-12-26T06:15:18Z
+updated: 2026-12-26T07:57:23Z
 budget: "2 agent runs (Opus): 1 scout, 1 plan checker"
 goal: Feybon at feybon.com, feybon.studio, Laticent/feybon
 waits_on: the desk answers to Q1–Q6, sent 2026-12-26
