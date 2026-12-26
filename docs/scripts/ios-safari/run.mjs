@@ -2535,7 +2535,7 @@ async function linkTapHold(k, base) {
 }
 
 /** The tab the web tap opened: its address and whether it has an opener, read in the tab, which is then closed. */
-async function linkTapNewTab(k, tab, home) {
+async function linkTapNewTab(k, tab, home, shot = '5-web-tab') {
 	await k.d.switchTo(tab);
 	let url = '';
 	for (let i = 0; i < 30 && !/^https:\/\/example\.com\/docs/.test(url); i++) {
@@ -2543,10 +2543,34 @@ async function linkTapNewTab(k, tab, home) {
 		url = await wd('GET', `/session/${k.id}/url`, undefined, { timeoutMs: 15000 }).catch(() => '');
 	}
 	const opener = await wd('POST', `/session/${k.id}/execute/sync`, { script: 'return window.opener === null', args: [] }, { timeoutMs: 15000 }).catch((e) => `error: ${e.message}`);
-	k.d.shot('5-web-tab');
+	k.d.shot(shot);
 	await wd('DELETE', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 }).catch(() => {});
 	await k.d.switchTo(home);
 	return { url, opener };
+}
+
+/** The tab a step opened: a window handle not in `known`, waited for up to `ms`. */
+async function linkTapNewHandle(k, known, ms = 10000) {
+	for (let waited = 0; waited <= ms; waited += 500) {
+		const tab = (await k.handles()).find((h) => !known.includes(h));
+		if (tab) return tab;
+		await sleep(500);
+	}
+	return null;
+}
+
+/** Press the bubble's Open button (a tap in a preview shows the address with Open, #4533) and read the tab it opens. */
+async function linkTapPressOpen(k, known, shot) {
+	const open = await k.d.call('ltOpenTarget()');
+	if (open.error) return { error: open.error };
+	await k.press(open.x, open.y, 0);
+	const tab = await linkTapNewHandle(k, known);
+	if (!tab) {
+		k.d.shot(`${shot}-no-tab`);
+		return { error: 'no new tab after Open' };
+	}
+	const home = await wd('GET', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 });
+	return linkTapNewTab(k, tab, home, shot);
 }
 
 async function linkTapWeb(k, base) {
@@ -2555,35 +2579,37 @@ async function linkTapWeb(k, base) {
 	await k.d.call('ltGo(LT_SLIDE.web)');
 	const known = await k.handles();
 	const web = await k.tap('web');
-	let tab = null;
-	for (let i = 0; i < 20 && !tab; i++) {
-		if (i) await sleep(500);
-		tab = (await k.handles()).find((h) => !known.includes(h)) || null;
-	}
+	k.d.shot('5-web-tap');
+	const early = await linkTapNewHandle(k, known, 1500);
 	const click = k.clicked(web.state, 'https://example.com/docs');
-	k.add("web: the tap is the page's, which opens the tab", click?.trusted && click.prevented, JSON.stringify(click));
-	const home = await wd('GET', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 });
-	const opened = tab ? await linkTapNewTab(k, tab, home) : null;
-	if (!opened) k.d.shot('5-web-no-tab');
-	k.add('web: a new tab opens the address', /^https:\/\/example\.com\/docs/.test(opened?.url ?? ''), opened ? opened.url : `no new tab (hold ${web.hold} ms, attempt ${web.attempt})`);
-	k.add('web: the new tab has no opener', opened?.opener === true, String(opened?.opener));
+	k.add("web: the tap is the page's, and the browser opens nothing on its own", click?.trusted && click.prevented && !early, `${JSON.stringify(click)}; tab before Open: ${early ? 'yes' : 'none'}`);
+	k.add('web: the tap shows the address with Open (5-web-tap.png)', web.state.tip === 'https://example.com/docs' && web.state.open, `bubble: ${web.state.tip}, Open: ${web.state.open} (hold ${web.hold} ms, attempt ${web.attempt})`);
+	const opened = await linkTapPressOpen(k, known, '5-web-tab');
+	k.add('web: Open opens the address in a new tab', /^https:\/\/example\.com\/docs/.test(opened?.url ?? ''), opened.error ?? opened.url);
+	k.add('web: the new tab has no opener', opened?.opener === true, String(opened?.opener ?? opened.error));
 	const after = await k.d.call('ltState()');
 	k.add('web: the Playground stays where it was', after.top === base.top && after.frame === 'about:srcdoc', `page ${after.top}, frame ${after.frame}`);
 }
 
-/** Last: the call prompt is Safari's own and may hold the session. */
+/** Last: the call prompt is Safari's own and may hold the session. A tap shows the address with Open (#4533); Open hands
+ *  the link to Safari from the page (link-open.mjs `handOffLink`), which offers the call. */
 async function linkTapPhone(k, base, result) {
 	await k.d.call('ltGo(LT_SLIDE.phone)');
 	const phone = await k.tap('phone');
+	k.d.shot('3-phone-tap');
+	k.add('phone: the tap shows the number with Open, and Safari offers nothing yet (3-phone-tap.png)', phone.state.tip === '+15550100' && phone.state.open, `bubble: ${phone.state.tip}, Open: ${phone.state.open}`);
+	await k.d.call('ltHandOffWatch()');
+	const open = await k.d.call('ltOpenTarget()');
+	if (!open.error) await k.press(open.x, open.y, 0);
+	await sleep(2500);
+	const handOffs = await k.d.call('ltHandOffs()').catch(() => '(no answer)');
 	result.phoneAlert = await wd('GET', `/session/${k.id}/alert/text`, undefined, { timeoutMs: 15000 }).catch((e) => `(no WebDriver alert: ${String(e.message).slice(0, 80)})`);
 	k.d.shot('3-phone');
 	await wd('POST', `/session/${k.id}/alert/dismiss`, {}, { timeoutMs: 15000 }).catch(() => {});
-	const click = k.clicked(phone.state, 'tel:+15550100');
 	const tabs = (await k.handles()).length;
-	// Safari answers a phone link with its own menu (Call, Video, Message, ...: harness run #3), and the page's click can come
-	// after the read or not at all; what the page must never do is cancel it, so a click that did arrive must not be prevented.
-	k.add('phone: the page does not cancel the tap; Safari shows its phone menu (3-phone.png)', !click || (click.trusted && click.prevented === false), `${JSON.stringify(click)}; WebDriver alert: ${result.phoneAlert}`);
-	k.add('phone: no tab, the page where it was', tabs === base.tabs && phone.state.top === base.top, `page ${phone.state.top}`);
+	const after = await k.d.call('ltState()').catch(() => ({ top: '(no answer)' }));
+	k.add('phone: Open hands the number to Safari from the page, which offers the call (3-phone.png)', !open.error && handOffs === 1, `${open.error ?? 'Open pressed'}; hand-offs ${handOffs}; WebDriver alert: ${result.phoneAlert}`);
+	k.add('phone: no tab, the page where it was', tabs === base.tabs && after.top === base.top, `page ${after.top}`);
 }
 
 /**
@@ -2637,6 +2663,102 @@ location.replace('/studio/?deck=welcome');</script>`;
 	k.add('studio preview, real press: the link is there to press', /link=found/.test(line), line);
 	k.add('studio preview, real press: the address bubble shows', /bubble=true/.test(line), line);
 	k.add('studio preview, real press: iOS raises no Copy / Look Up menu (nothing selected)', /menu=(\s|$)/.test(line), `${line}; 7-studio-preview-real-hold.png`);
+}
+
+/**
+ * LT_STUDIO=taps (#4533): a REAL WebDriver tap on a link in the Studio preview shows the address with Open, and Open
+ * opens it in a new tab with no opener (claim 8); a swipe and a pinch that start on the link still swipe and zoom, and
+ * open nothing (claim 12); in Present one tap opens it at once and leaves the controls as they were (claim 11). The
+ * slide box ignores the pointer, so every touch here reaches the pane, which hit-tests it (link-press.ts).
+ */
+async function linkTapStudioTap(k, base, tag) {
+	const target = await k.d.call(`ltStudioTarget('preview')`);
+	const known = await k.handles();
+	let st;
+	for (let attempt = 1; ; attempt++) {
+		await k.d.call('ltStudioWatch()');
+		await k.press(target.x, target.y, 0);
+		await sleep(2000);
+		st = await k.d.call(`ltStudioState('preview')`);
+		const held = st.presses?.[0];
+		// A tap the slow simulator stretched into a hold shows the hold's bubble, without Open: not this step's stimulus.
+		if (st.tipOpen || attempt > 1 || held == null || held < LONG_PRESS_MS) break;
+		k.log(`preview ${tag}: the tap reached the page as a ${held} ms hold; sending it once more`);
+		await k.d.call('ltStudioClear()');
+	}
+	k.d.shot(`8-preview-${tag}-tap`);
+	const early = await linkTapNewHandle(k, known, 1500);
+	k.add(`studio preview ${tag}: a tap shows the address with Open, and nothing opens yet (8-preview-${tag}-tap.png)`, st.tip === 'https://example.com/docs' && st.tipOpen && !early, `bubble: ${st.tip}, Open: ${st.tipOpen}, tab before Open: ${early ? 'yes' : 'none'}, presses ${JSON.stringify(st.presses)} ms, slide scale ${target.scale}`);
+	const opened = await linkTapPressOpen(k, known, `8-preview-${tag}-tab`);
+	k.add(`studio preview ${tag}: Open opens the address in a new tab with no opener`, /^https:\/\/example\.com\/docs/.test(opened?.url ?? '') && opened.opener === true, opened.error ?? `${opened.url}, no opener: ${opened.opener}`);
+	const after = await k.d.call(`ltStudioState('preview')`);
+	k.add(`studio preview ${tag}: the Studio stays where it was`, after.top === base.top, `page ${after.top}`);
+}
+
+/** One finger, or two, as W3C touch pointers: each path is [start, end] in page pixels, moved over `ms`. */
+async function linkTapGesture(k, paths, ms) {
+	await wd('DELETE', `/session/${k.id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
+	const actions = paths.map(([from, to], i) => ({ type: 'pointer', id: `finger${i}`, parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x: from.x, y: from.y }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: ms, x: to.x, y: to.y }, { type: 'pointerUp', button: 0 }] }));
+	try {
+		await wd('POST', `/session/${k.id}/actions`, { actions }, { timeoutMs: 60000 });
+		return null;
+	} catch (e) {
+		return String(e.message || e).slice(0, 200);
+	} finally {
+		await wd('DELETE', `/session/${k.id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
+	}
+}
+
+async function linkTapStudioGestures(k) {
+	const known = await k.handles();
+	// To slide 2 by a real tap on Next, then a swipe to the RIGHT that starts on its link: back to slide 1. The link
+	// sits at the slide's left edge, so a swipe left from it had no room for the 45 px a swipe needs (present-transport
+	// `swipeAction`; harness run 51718473241 moved 37 px).
+	const next = await k.d.call('ltPreviewNextAt()');
+	if (!next.error) await k.press(next.x, next.y, 0);
+	await sleep(2000);
+	const on2 = await k.d.call(`ltStudioState('preview')`);
+	const t = await k.d.call(`ltStudioTarget('preview')`);
+	await k.d.call('ltStudioWatch()');
+	const swipeErr = next.error ?? (on2.slide === 'The second slide' ? await linkTapGesture(k, [[{ x: t.x, y: t.y }, { x: t.x + 200, y: t.y }]], 250) : `Next left the preview on "${on2.slide}"`);
+	await sleep(2000);
+	const sw = await k.d.call(`ltStudioState('preview')`);
+	k.d.shot('9-preview-swipe');
+	const swTab = await linkTapNewHandle(k, known, 500);
+	k.add('studio preview: a swipe that starts on a link turns the slide, and opens nothing (9-preview-swipe.png)', !swipeErr && sw.slide === 'A web page' && !sw.tip && !swTab, swipeErr ?? `slide "${sw.slide}", bubble ${sw.tip}, tab ${swTab ? 'yes' : 'none'}, presses ${JSON.stringify(sw.presses)} ms`);
+	await k.d.call('ltStudioClear()').catch(() => {});
+	// A pinch with one finger on the link zooms the slide.
+	const p = await k.d.call(`ltStudioTarget('preview')`);
+	await k.d.call('ltStudioWatch()');
+	const pinchErr = await linkTapGesture(k, [[{ x: p.x, y: p.y }, { x: Math.max(8, p.x - 70), y: p.y }], [{ x: p.x + 50, y: p.y + 20 }, { x: p.x + 170, y: p.y + 20 }]], 400);
+	await sleep(2000);
+	const pz = await k.d.call(`ltStudioState('preview')`);
+	k.d.shot('9-preview-pinch');
+	const pzTab = await linkTapNewHandle(k, known, 500);
+	k.add('studio preview: a pinch with a finger on the link zooms, and opens nothing (9-preview-pinch.png)', !pinchErr && pz.zoomed && !pz.tip && !pzTab, pinchErr ? `the two-finger pinch could not be sent: ${pinchErr}` : `zoomed ${pz.zoomed}, bubble ${pz.tip}, tab ${pzTab ? 'yes' : 'none'}, presses ${JSON.stringify(pz.presses)} ms`);
+	await k.d.call('ltStudioClear()').catch(() => {});
+}
+
+async function linkTapPresentTap(k, base, tag, waitFaded) {
+	const known = await k.handles();
+	// Sideways on a phone, Present is immersive and its controls fade: tap while they are away, the case a tap could flip.
+	if (waitFaded) for (let i = 0; i < 20 && (await k.d.call('ltPresentChrome()')).shown; i++) await sleep(500);
+	const before = await k.d.call('ltPresentChrome()');
+	const target = await k.d.call(`ltStudioTarget('present')`);
+	await k.d.call('ltStudioWatch()');
+	const under = await k.d.call(`ltEventsArm(${target.x}, ${target.y})`);
+	await k.press(target.x, target.y, 0);
+	const tab = await linkTapNewHandle(k, known, 10000);
+	const ev = await k.d.call('ltEvents()').catch((e) => ({ error: String(e.message) }));
+	k.log(`present ${tag}: at ${target.x},${target.y} under ${JSON.stringify(under)}; then ${JSON.stringify(ev)}`);
+	const after = await k.d.call('ltPresentChrome()').catch(() => ({ shown: '(no answer)' }));
+	k.d.shot(`10-present-${tag}-tap`);
+	const home = await wd('GET', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 });
+	const opened = tab ? await linkTapNewTab(k, tab, home, `10-present-${tag}-tab`) : null;
+	k.add(`present ${tag}: one tap opens the address in a new tab with no opener`, /^https:\/\/example\.com\/docs/.test(opened?.url ?? '') && opened.opener === true, opened ? `${opened.url}, no opener: ${opened.opener}` : 'no new tab');
+	k.add(`present ${tag}: the tap leaves the controls as they were (10-present-${tag}-tap.png)`, before.shown === after.shown && !ev.overview, `immersive ${before.immersive}, controls shown ${before.shown} → ${after.shown}, overview ${ev.overview}, ${before.width}x${before.height}`);
+	const st = await k.d.call(`ltStudioState('present')`);
+	k.add(`present ${tag}: the Studio stays where it was`, st.top === base.top, `page ${st.top}`);
 }
 
 async function linkTapStudio(k, where, base) {
@@ -2707,10 +2829,29 @@ async function runLinkTapProbe(id) {
 				}],
 				...(hid() === 'xcui'
 					? []
-					: [
-							['the hold in the Studio preview', (b) => linkTapStudio(k, 'preview', b)],
-							['the hold in Present', (b) => linkTapStudio(k, 'present', b)],
-						]),
+					: process.env.LT_STUDIO === 'taps'
+						? [
+								['a tap and Open in the Studio preview, upright', (b) => linkTapStudioTap(k, b, 'upright')],
+								['a swipe and a pinch that start on the link', () => linkTapStudioGestures(k)],
+								['a tap in Present, upright', async (b) => {
+									await k.d.call('ltStudioPresent()');
+									await linkTapPresentTap(k, b, 'upright', false);
+								}],
+								['a tap in Present, sideways', async (b) => {
+									const turned = await turnSimulatorSideways(id);
+									k.add('the simulator is turned sideways', !!turned.by, turned.by || turned.notes.join('; '));
+									if (turned.by) await linkTapPresentTap(k, b, 'sideways', true);
+								}],
+								['a tap and Open in the Studio preview, sideways', async (b) => {
+									await k.d.call('ltPresentClose()');
+									if ((await k.d.call('ltPresentChrome()')).width > (await k.d.call('ltPresentChrome()')).height) await linkTapStudioTap(k, b, 'sideways');
+									else k.add('studio preview sideways: the simulator stayed sideways', false, 'upright after Present closed');
+								}],
+							]
+						: [
+								['the hold in the Studio preview', (b) => linkTapStudio(k, 'preview', b)],
+								['the hold in Present', (b) => linkTapStudio(k, 'present', b)],
+							]),
 			);
 		for (const [name, run] of stages) {
 			doing = name;

@@ -14536,8 +14536,8 @@ const PDF_OWNERSHIP = [
   {
     test: (f) => /^examples\/[a-z][a-z0-9-]*-gallery\.(light|dark)\.pdf$/.test(f),
     what: 'consolidated showcase galleries',
-    producer: 'tools/build-showcase-galleries.js',
-    watcher: 'build:showcase-galleries:check · overflow:check',
+    producer: 'tools/build-showcase-galleries.js (deck) · the nightly bless (PDFs: tools/golden-bless.mjs, as gallery goldens)',
+    watcher: 'npm run regress (gallery scope, tools/lib/golden-set.mjs) · tools/golden-diff.mjs (PR montage) · build:showcase-galleries:check · overflow:check',
   },
   {
     test: (f) => /^examples\/([a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\.pdf$/.test(f)

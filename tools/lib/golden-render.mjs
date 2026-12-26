@@ -9,7 +9,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
+import { galleryGoldenFor, SHOWCASE_MD_RE } from './golden-set.mjs';
 
 // The dark gallery is made by the ROOT's own producer (tools/build-galleries.js injectDark), not
 // by this checkout's: a render of another commit's tree must darken with that commit's code, or a
@@ -31,8 +32,15 @@ export const FAIL_FRACTION_MERMAID = 0.01; // 1% — ~2× the observed cross-mac
 // Galleries in the chart or diagram bucket are the only ones whose content is
 // mmdc-rendered SVG, so they're the only ones that need the wider floor.
 const MERMAID_BUCKET_RE = /\/layouts\/(chart|diagram)\//;
+// A showcase (examples/<id>-gallery.md) surveys whole buckets, so it takes the floor of the
+// buckets it surveys: the data-viz showcase is the chart bucket in one deck.
+const SHOWCASES = createRequire(import.meta.url)('../build-showcase-galleries.js').SHOWCASES;
+const SHOWCASE_FILE_RE = /(?:^|\/)examples\/([a-z][a-z0-9-]*)-gallery\.md$/;
 export function failFractionForGallery(galleryMd) {
-  return MERMAID_BUCKET_RE.test(galleryMd) ? FAIL_FRACTION_MERMAID : FAIL_FRACTION;
+  const id = galleryMd.match(SHOWCASE_FILE_RE)?.[1];
+  const buckets = id ? (SHOWCASES.find((s) => s.id === id)?.buckets ?? []) : null;
+  const mermaid = buckets ? buckets.some((b) => b === 'chart' || b === 'diagram') : MERMAID_BUCKET_RE.test(galleryMd);
+  return mermaid ? FAIL_FRACTION_MERMAID : FAIL_FRACTION;
 }
 
 // Mermaid is detected per DECK rather than by directory, because decks are not bucketed.
@@ -48,9 +56,10 @@ export function failFractionForDeck(md) {
 export const THEMES = ['light', 'dark'];
 
 // Every *.gallery.md under <root>/lib — per-layout galleries, per-bucket survey
-// galleries, and the hand-authored ones outside the components tree. Each has a committed
-// <base>.gallery.{light,dark}.pdf golden pair. Rooted at `lib`, not `lib/layouts`
-// (#1279: lib/base/_logo's goldens went stale unwatched under the narrower walk).
+// galleries, and the hand-authored ones outside the components tree — then the showcase
+// decks, examples/<id>-gallery.md. Each has a committed {light,dark}.pdf golden pair.
+// Rooted at `lib`, not `lib/layouts` (#1279: lib/base/_logo's goldens went stale unwatched
+// under the narrower walk). The showcases join from examples/ (golden-set.mjs says why).
 export function galleryDecks(root) {
   const out = [];
   (function walk(dir) {
@@ -60,17 +69,22 @@ export function galleryDecks(root) {
       else if (ent.name.endsWith('.gallery.md')) out.push(p);
     }
   })(join(root, 'lib'));
-  return out.sort();
+  const examples = join(root, 'examples');
+  const showcases = existsSync(examples)
+    ? readdirSync(examples).map((n) => join(examples, n)).filter((p) => SHOWCASE_MD_RE.test(relative(root, p).split('\\').join('/')))
+    : [];
+  return [...out.sort(), ...showcases.sort()];
 }
 
-// The gallery's display name: the basename without .gallery.md. Matches the `--only` token
-// build-galleries / build-bucket-galleries accept.
+// The gallery's display name and `--only` token: the basename without .gallery.md, as
+// build-galleries / build-bucket-galleries accept it; a showcase keeps its `-gallery`
+// (`data-viz-gallery`), so it can never collide with a layout or bucket of the same id.
 export function galleryName(galleryMd) {
-  return basename(galleryMd).replace(/\.gallery\.md$/, '');
+  return basename(galleryMd).replace(/\.gallery\.md$/, '').replace(/\.md$/, '');
 }
 
 export function goldenForGallery(galleryMd, theme) {
-  return galleryMd.replace(/\.gallery\.md$/, `.gallery.${theme}.pdf`);
+  return galleryGoldenFor(galleryMd, theme);
 }
 
 // Which CLI flags a tree understands. `--size deck` (render exactly the size the deck declares) arrived with lib/core/export-canvas.js,

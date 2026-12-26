@@ -26,7 +26,7 @@ async function page(body) {
     win.document.querySelector(selector).dispatchEvent(ev);
     return ev.defaultPrevented;
   };
-  return { click, opened, slides };
+  return { click, opened, slides, doc: win.document };
 }
 
 const KINDS = [{}, { button: 1 }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }];
@@ -95,11 +95,11 @@ test('a preview scrolls a slide link to the slide with that id, else to the slid
 // Press and hold (frame-agents.mjs `linkGuardAgent`): Safari's link menu does not reach a link in the srcdoc preview, so
 // the frame shows the address itself. A touch held still for 500 ms shows it, and the lift opens nothing; a finger that
 // moves, and a mouse, show nothing. On a fake clock, so no test waits out the hold.
-async function holdPage(host) {
+async function holdPage(host, extra = '') {
   const { JSDOM } = await import('jsdom');
   const { linkGuardAgent } = await import('../../../lib/core/frame-agents.mjs');
   const dom = new JSDOM(
-    '<!doctype html><body><section data-feybon-slide id="s1"><a id="web" href="https://example.com/docs" title="https://example.com/docs" target="_blank" rel="noopener noreferrer">web</a></section></body>',
+    `<!doctype html><body><section data-feybon-slide id="s1"><a id="web" href="https://example.com/docs" title="https://example.com/docs" target="_blank" rel="noopener noreferrer">web</a>${extra}</section></body>`,
     { runScripts: 'outside-only' },
   );
   const win = dom.window;
@@ -212,4 +212,142 @@ test('a frame whose page hosts the bubble shows the address there, at the page p
   assert.deepEqual(p.opened, [], 'the lift still opens nothing');
   p.runTimers(4000);
   assert.deepEqual(calls.at(-1), ['hide'], 'the page bubble goes after its time');
+});
+
+// THE PAGE'S COPY OF THE RULE (`openLinkHref`, for the Studio preview and Present, whose frame takes no clicks) and
+// the frame's script must agree on every address: one table, both paths. A difference fails here, not on a phone.
+test('openLinkHref agrees with the frame script on every address', async () => {
+  const { openLinkHref } = await import('../../../lib/core/link-open.mjs');
+  const ADDRESSES = [
+    ' https://example.com/a ', 'https://example.com/a?b=c#d', 'HTTPS://EXAMPLE.COM', 'https://user@example.com', 'http://example.com',
+    'mailto:a@example.com', 'MAILTO:a@example.com?cc=b@example.com', 'tel:+15550100', '#2', '# 3', '#a%20b', '#',
+    'java\tscript:alert(1)', 'javascript:alert(1)', 'data:text/html,x', '//example.com', '/path', '', 'https://',
+  ];
+  for (const href of ADDRESSES) {
+    const p = await page(`<a id="l">x</a>`);
+    // The address set as text, so the table needs no HTML escaping.
+    p.doc.querySelector('#l').setAttribute('href', href);
+    const taken = p.click('#l');
+    const opened = [];
+    const slides = [];
+    const verdict = openLinkHref(href, { win: { open: (...a) => opened.push(a) }, onSlide: (id) => slides.push(id) });
+    const want = taken ? (p.opened.length ? 'opened' : p.slides.length ? 'slide' : 'refused') : 'handoff';
+    assert.equal(verdict, want, `verdict for ${JSON.stringify(href)}`);
+    assert.deepEqual(opened, p.opened, `tab for ${JSON.stringify(href)}`);
+    assert.deepEqual(slides, p.slides, `slide for ${JSON.stringify(href)}`);
+  }
+});
+
+test('linkOfTarget finds the link an element is in, as the script does', async () => {
+  const { JSDOM } = await import('jsdom');
+  const { linkOfTarget, linkHrefOf } = await import('../../../lib/core/link-open.mjs');
+  const doc = new JSDOM('<svg><a id="o" href="https://example.com/x"><g><a><rect id="r"/></a></g></a></svg><a id="n">no address</a><b id="b"><i id="i">x</i></b>').window.document;
+  assert.equal(linkOfTarget(doc.querySelector('#r')).id, 'o');
+  assert.equal(linkHrefOf(linkOfTarget(doc.querySelector('#r'))), 'https://example.com/x');
+  assert.equal(linkOfTarget(doc.querySelector('#n')), null);
+  assert.equal(linkOfTarget(doc.querySelector('#i')), null);
+  assert.equal(linkOfTarget(null), null);
+});
+
+test('handOffLink marks the page for a moment, so an unload guard can tell a hand-off from leaving', async (t) => {
+  const { JSDOM } = await import('jsdom');
+  const { handOffLink, handingOffLink } = await import('../../../lib/core/link-open.mjs');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const dom = new JSDOM('<!doctype html><body></body>');
+  const clicked = [];
+  dom.window.HTMLAnchorElement.prototype.click = function () {
+    clicked.push(this.href);
+  };
+  assert.equal(handingOffLink(dom.window), false);
+  handOffLink('mailto:a@example.com', dom.window.document);
+  assert.deepEqual(clicked, ['mailto:a@example.com']);
+  assert.equal(handingOffLink(dom.window), true);
+  t.mock.timers.tick(1000);
+  assert.equal(handingOffLink(dom.window), false);
+});
+
+test('guardHandOff keeps a hand-off\'s beforeunload from every other listener, and only a hand-off\'s', async (t) => {
+  const { JSDOM } = await import('jsdom');
+  const { handOffLink, guardHandOff } = await import('../../../lib/core/link-open.mjs');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const dom = new JSDOM('<!doctype html><body></body>');
+  const win = dom.window;
+  win.HTMLAnchorElement.prototype.click = () => {};
+  let left = 0;
+  // The guard first (the Studio installs it at load), then a room's listener (a live session joins later).
+  guardHandOff(win);
+  guardHandOff(win); // idempotent
+  win.addEventListener('beforeunload', () => left++);
+  handOffLink('tel:+15550100', win.document);
+  win.dispatchEvent(new win.Event('beforeunload', { cancelable: true }));
+  assert.equal(left, 0, 'a hand-off reached the room listener');
+  t.mock.timers.tick(1000);
+  win.dispatchEvent(new win.Event('beforeunload', { cancelable: true }));
+  assert.equal(left, 1, 'a real unload must still reach it');
+});
+
+// A TAP IN A PREVIEW SOMEONE IS WRITING (owner, 2026-12-23, "Edit shows, present opens"): where the page hosts the bubble
+// and asks for it (link-tip.js `tapShows`), a plain click on a web, email or phone link shows the address with Open in
+// the page, at the page's point, and opens nothing; the page opens it from Open. A Ctrl- or Cmd-click and a key's click
+// (`detail` 0) still open at once, and a page that does not ask keeps one-click-opens.
+test('a plain click in a page-hosted preview shows the address for Open; modifier and key clicks open', async () => {
+  const calls = [];
+  const p = await holdPage({ tapShows: true, show: (...args) => calls.push(['show', ...args]), hide: () => calls.push(['hide']) });
+  const a = p.win.document.getElementById('web');
+  const click = (init) => a.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, clientX: 10, clientY: 20, ...init }));
+  click({ detail: 1 });
+  assert.deepEqual(p.opened, [], 'a plain tap opened the link');
+  assert.equal(JSON.stringify(calls.at(-1)), JSON.stringify(['show', 'https://example.com/docs', 105, 210, { href: 'https://example.com/docs' }]));
+  click({ detail: 1, ctrlKey: true });
+  click({ detail: 1, metaKey: true });
+  click({ detail: 1, shiftKey: true });
+  click({ detail: 1, altKey: true });
+  click({ detail: 0 });
+  assert.equal(p.opened.length, 5, 'Ctrl, Cmd, Shift, Alt and a key click open at once');
+  const plain = await holdPage({ show: () => {}, hide: () => {} });
+  plain.win.document.getElementById('web').dispatchEvent(new plain.win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
+  assert.equal(plain.opened.length, 1, 'a page that does not ask for the bubble keeps one-click-opens');
+});
+
+// ONE RULE FOR SHOW OR OPEN: the page (link-press.ts) decides by `tapShowsAddress`; the frame script carries its own
+// copy. Every click of the table must agree: the frame shows the bubble exactly when the predicate says show.
+test('the frame shows the address exactly when tapShowsAddress says so, for every click and link kind', async () => {
+  const { tapShowsAddress } = await import('../../../lib/core/link-open.mjs');
+  const links = [
+    ['web', 'https'],
+    ['mail', 'mailto'],
+    ['tel', 'tel'],
+    ['slide', 'slide'],
+  ];
+  const extra = '<a id="mail" href="mailto:a@example.com">m</a><a id="tel" href="tel:+15550100">t</a><a id="slide" href="#2">s</a>';
+  const clicks = [{ detail: 1 }, { detail: 0 }, { detail: 2 }, { detail: 1, button: 1 }, ...['ctrlKey', 'metaKey', 'shiftKey', 'altKey'].map((k) => ({ detail: 1, [k]: true }))];
+  let checked = 0;
+  for (const [id, kind] of links) {
+    for (const init of clicks) {
+      let shown = 0;
+      const p = await holdPage({ tapShows: true, show: () => shown++, hide: () => {} }, extra);
+      const ev = { button: 0, ...init };
+      p.win.document.getElementById(id).dispatchEvent(new p.win.MouseEvent('click', { bubbles: true, cancelable: true, ...ev }));
+      assert.equal(shown === 1, tapShowsAddress(ev, kind), `${id} ${JSON.stringify(init)}`);
+      checked++;
+    }
+  }
+  assert.equal(checked, 32);
+});
+
+// A bubble the page draws for a frame's tap goes away on a key in the frame (the arrows move slides) and when the
+// frame's document leaves (a re-render), so Open never waits over a link that is gone.
+test('a key or the frame leaving puts the page-drawn tap bubble away', async () => {
+  let hides = 0;
+  const p = await holdPage({ tapShows: true, show: () => {}, hide: () => hides++ });
+  const a = p.win.document.getElementById('web');
+  const tap = () => a.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, detail: 1 }));
+  tap();
+  p.win.document.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  assert.equal(hides, 1, 'a key left the bubble up');
+  p.win.document.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  assert.equal(hides, 1, 'a key with no bubble up must not hide again');
+  tap();
+  p.win.dispatchEvent(new p.win.Event('pagehide'));
+  assert.equal(hides, 2, 'the frame leaving left the bubble up');
 });

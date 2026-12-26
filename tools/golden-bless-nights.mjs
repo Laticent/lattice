@@ -30,6 +30,7 @@ import { fileURLToPath } from 'node:url';
 import { affectedGoldens } from './lib/golden-affected.mjs';
 import { nightRows, nightsMarkdown } from './lib/golden-bless-nights.mjs';
 import { parseShownGoldens, prNumber, seenFromPrs } from './lib/golden-bless-verdict.mjs';
+import { galleryMdFor, isGalleryGolden } from './lib/golden-set.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, '.scratch', 'golden-bless-nights');
@@ -109,11 +110,10 @@ const runs = api(`repos/${repo}/actions/workflows/golden-bless.yml/runs?per_page
 function movedBetween(from, to, created) {
   if (from === to) return () => false;
   const files = run('git', ['diff', '--name-only', from, to]).split('\n').filter(Boolean);
-  const galleryMd = (pdf) => pdf.replace(/\.gallery\.(light|dark)\.pdf$/, '.gallery.md');
-  const galleries = created.filter((g) => /\.gallery\.(light|dark)\.pdf$/.test(g)).map(galleryMd);
-  const decks = created.filter((g) => !/\.gallery\.(light|dark)\.pdf$/.test(g));
+  const galleries = created.filter(isGalleryGolden).map(galleryMdFor);
+  const decks = created.filter((g) => !isGalleryGolden(g));
   const plan = affectedGoldens(files, { galleries, deckGoldens: decks, cap: Number.POSITIVE_INFINITY });
-  return (g) => plan.scope === 'shared' || plan.decks.includes(g) || plan.galleries.includes(galleryMd(g));
+  return (g) => plan.scope === 'shared' || plan.decks.includes(g) || plan.galleries.includes(galleryMdFor(g));
 }
 
 // Each night's bless commit, by the main commit it rendered from (its parent: the bless

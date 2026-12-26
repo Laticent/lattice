@@ -12,6 +12,8 @@
 // trio on #2570 showed that replaying the path mapping called a golden "seen" whenever any PR touched a
 // shared file.
 // The retired hybrid's thresholds, kept so `verdict` still scores it for the record.
+import { galleryGoldenFor } from './golden-set.mjs';
+
 export const MAX_PAGE_FRACTION = 0.01;
 export const MAX_GOLDENS = 10;
 
@@ -124,7 +126,7 @@ export function goldenRows(report) {
     for (const [key, t] of Object.entries(r.themes || {})) {
       const golden = t.golden || (r.scope === 'deck'
         ? r.deck.replace(/\.md$/, '.pdf')
-        : r.deck.replace(/\.gallery\.md$/, `.gallery.${key}.pdf`));
+        : galleryGoldenFor(r.deck, key));
       const negative = (t.drifted || []).filter((p) => p.pixels < 0);
       const unreadable = negative.some((p) => /no readable/.test(p.note || ''));
       rows.push({
