@@ -104,7 +104,7 @@ test('the short command becomes fey where it is named as a command, and a variab
   assert.equal(pkg, '{ "bin": { "feybon": "dist/feybon.js", "fey": "dist/feybon.js" } }\n');
 });
 
-test('the four allowlisted names stay, in any case, and nothing near them is spared', async () => {
+test('since the public move, the repository, the domain, the Pages project and the clone path rename too', async () => {
   const out = await renamed(
     [
       `https://github.com/Laticent/${OLD}/pull/1 · laticent/${OLD}.git · LATICENT/${UP}`,
@@ -118,14 +118,27 @@ test('the four allowlisted names stay, in any case, and nothing near them is spa
   assert.equal(
     out,
     [
-      `https://github.com/Laticent/${OLD}/pull/1 · laticent/${OLD}.git · LATICENT/${UP}`,
-      `https://${OLD}.style/ and ${UP}.STYLE. Then feybon.style.height = 0`,
-      `--project-name=${OLD}-docs; https://x.${OLD}-docs-5ji.pages.dev; ${UP}-DOCS.PAGES.DEV`,
-      `localStorage['feybon-docs-mode']; "name": "feybon-docs"`,
-      `cd /home/user/${OLD} && npm i @laticent/feybon`,
-      `at /home/runner/work/${OLD}/${OLD}/lib/core/feybon-doc.js:1`,
+      'https://github.com/Laticent/feybon/pull/1 · laticent/feybon.git · LATICENT/FEYBON',
+      'https://feybon.com/ and feybon.com. Then feybon.style.height = 0',
+      '--project-name=feybon-docs; https://x.feybon-docs.pages.dev; FEYBON-DOCS.PAGES.DEV',
+      "localStorage['feybon-docs-mode']; \"name\": \"feybon-docs\"",
+      'cd /home/user/feybon && npm i @laticent/feybon',
+      'at /home/runner/work/feybon/feybon/lib/core/feybon-doc.js:1',
     ].join('\n'),
   );
+});
+
+test('the allow list keeps only an outside account\'s name: no name the public move retired comes back', async () => {
+  const { map } = await load();
+  assert.deepEqual(
+    map.allow.map((e) => e.pattern),
+    ['l[a]ttice(?=style(?![\\w-]))'],
+    'only the Buttondown list name stays allowed',
+  );
+  for (const e of map.allow) assert.doesNotMatch(e.why, /\bS8\b|until/i, `allow ${e.pattern} gives a lasting reason, not a deadline`);
+  const retired = [`Laticent/${OLD}`, `${OLD}.style`, `${OLD}.dev`, `${OLD}-docs`, `/home/user/${OLD}`, `SlideWright/${OLD}`, `laticent.github.io/${OLD}`];
+  for (const name of retired)
+    assert.ok(!map.allow.some((e) => new RegExp(e.pattern, 'i').test(name)), `${name} is not allowed again`);
 });
 
 test('another firm, plain English or a former npm name is left for a hand, and --check names it', async () => {
@@ -238,27 +251,45 @@ test('the double-t prefix, the camelCase globals and npx with the bare command t
   );
 });
 
-test('the repository family stays: retired Pages URLs, the earlier owner, and the folder a clone makes', async () => {
-  const kept = [
-    `https://laticent.github.io/${OLD}/guide/ and https://github.com/SlideWright/${OLD}`,
-    `git clone https://github.com/Laticent/${OLD}.git\ncd ${OLD}`,
-    `'HTTP-Referer': 'https://${OLD}.dev', and docs.${OLD}.dev`,
-    `action="https://buttondown.com/api/emails/embed-subscribe/${OLD}style"`,
-  ].join('\n');
-  assert.equal(await renamed(kept), kept);
+test('the repository family takes its new homes: Pages URLs, the earlier owner, the clone folder, no .dev host', async () => {
+  assert.equal(
+    await renamed(
+      [
+        `https://laticent.github.io/${OLD}/guide/ and https://github.com/SlideWright/${OLD}`,
+        `git clone https://github.com/Laticent/${OLD}.git\ncd ${OLD}`,
+        `'HTTP-Referer': 'https://${OLD}.dev', and docs.${OLD}.dev`,
+      ].join('\n'),
+    ),
+    [
+      'https://laticent.github.io/feybon/guide/ and https://github.com/Laticent/feybon',
+      'git clone https://github.com/Laticent/feybon.git\ncd feybon',
+      "'HTTP-Referer': 'https://feybon.com', and feybon.com",
+    ].join('\n'),
+  );
+  const list = `action="https://buttondown.com/api/emails/embed-subscribe/${OLD}style"`;
+  assert.equal(await renamed(list), list, 'the Buttondown list keeps its name until its owner renames it');
   assert.equal(await renamed(`cd ${OLD}/docs; cd ${OLD}-docs-x`), 'cd feybon/docs; cd feybon-docs-x');
   const { map } = await load();
   for (const entry of map.allow) assert.ok(typeof entry.why === 'string' && entry.why.length > 10, `allow ${entry.pattern} gives its reason`);
 });
 
-test('the repository name stays in its regex-escaped and API-field forms, and the package beside it renames', async () => {
-  const kept = [
-    `assert.match(s, /not Laticent\\/${OLD}/); /\\(https:\\/\\/${OLD}\\.style\\/x\\)/; /laticent\\.github\\.io\\/${OLD}/`,
-    `{ owner: 'Laticent', repo: '${OLD}', pullNumber: 1 }; { "repo": "${OLD}" }`,
-    `linksTo('https://github.com/Laticent/${OLD}/tree/fix/x', '${OLD}', 'fix/x')`,
-    `new RegExp(\`\${d} https://${OLD}\\\\.style(?: |;|$)\`)`,
-  ].join('\n');
-  assert.equal(await renamed(kept, 'x.js'), kept);
+test('the repository name and the domain rename in their regex-escaped and API-field forms too', async () => {
+  assert.equal(
+    await renamed(
+      [
+        `assert.match(s, /not Laticent\\/${OLD}/); /\\(https:\\/\\/${OLD}\\.style\\/x\\)/; /laticent\\.github\\.io\\/${OLD}/`,
+        `{ owner: 'Laticent', repo: '${OLD}', pullNumber: 1 }; { "repo": "${OLD}" }`,
+        `new RegExp(\`\${d} https://${OLD}\\\\.style(?: |;|$)\`)`,
+      ].join('\n'),
+      'x.js',
+    ),
+    [
+      'assert.match(s, /not Laticent\\/feybon/); /\\(https:\\/\\/feybon\\.com\\/x\\)/; /laticent\\.github\\.io\\/feybon/',
+      `{ owner: 'Laticent', repo: 'feybon', pullNumber: 1 }; { "repo": "feybon" }`,
+      // `$` and `{d}` apart: the expected text holds a template placeholder, not this test's own.
+      'new RegExp(`$' + '{d} https://feybon\\\\.com(?: |;|$)`)',
+    ].join('\n'),
+  );
   assert.equal(
     await renamed(`{ name: '${OLD}', pkg: '@laticent/${OLD}' }; linksTo(url, '${OLD}')`, 'y.js'),
     "{ name: 'feybon', pkg: '@laticent/feybon' }; linksTo(url, 'feybon')",
