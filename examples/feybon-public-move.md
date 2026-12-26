@@ -11,7 +11,7 @@ header: "Feybon · New addresses"
 
 `What moved`
 
-The site, the docs and the Studio each have one home now, and every old link still lands.
+The site, the docs and the Studio each have one home, and old links still land.
 
 ---
 
@@ -19,11 +19,12 @@ The site, the docs and the Studio each have one home now, and every old link sti
 
 | Before | Now |
 |---|---|
-| lattice.style | feybon.com |
-| lattice.style/studio/ | feybon.studio |
+| The former domain, any page | The same page on feybon.com |
 | feybon.com/studio/ | feybon.studio |
-| feybon.org | feybon.com |
-| github.com/Laticent/lattice | github.com/Laticent/feybon |
+| feybon.org, any page | The same page on feybon.com |
+| The former repository | github.com/Laticent/feybon |
+
+Saved Studio work stays at its old address; Backup and restore moves it.
 
 ---
 
