@@ -27,7 +27,7 @@
 import { type BlobStore, defaultLocks, type Locks } from './backing';
 import { openVault, VAULT_LOCK } from './core';
 import { type MemoryIndexStore, memoryIndex } from './memory';
-import { normalizePath, sha256 } from './path';
+import { isTextPath, normalizePath, sha256, toBytes } from './path';
 import { type Change, type JournalRecord, type Rec, VaultError, type VaultHandle } from './types';
 
 /** One file in the folder: its vault path, length and modification time (ms since the epoch). */
@@ -162,6 +162,9 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 	const staged = new Map<string, Uint8Array>();
 	/** Paths whose new bytes `reconcile` read from disk: the commit records them without writing them back. */
 	const adopting = new Map<string, Seen>();
+	/** For an adopting path whose bytes store as other bytes (CRLF or a BOM, stored LF): the sha they store as. Only a
+	 *  record with that sha may replace the person's file, never another write that reaches the path meanwhile. */
+	const adoptingAs = new Map<string, string>();
 	let stashed: Set<string> | null = null;
 	const stash = async () => (stashed ??= new Set(await cmd.stashNames()));
 
@@ -233,7 +236,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			if (r.deleted) continue;
 			const took = adopting.get(r.path);
 			if (took?.sha === r.sha256) disk.set(r.path, took);
-			else if (took && staged.has(r.sha256)) {
+			else if (took && adoptingAs.get(r.path) === r.sha256 && staged.has(r.sha256)) {
 				// The file's bytes stored as other bytes (a text file with CRLF or a BOM, stored LF: path.ts `toBytes`). The
 				// person's file is known now, so its stored copy replaces it, unless it changed again since reconcile read it:
 				// then the next pass reads it again.
@@ -378,6 +381,10 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		let removed = 0;
 		for (const w of plan.writes) {
 			adopting.set(w.path, w.seen);
+			if (isTextPath(w.path)) {
+				const stored = await sha256(await toBytes(w.path, w.bytes));
+				if (stored !== w.seen.sha) adoptingAs.set(w.path, stored);
+			}
 			outside.add(w.path);
 			try {
 				await adoptOne(w);
@@ -387,6 +394,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 				if (codeOf(err) !== 'conflict' && codeOf(err) !== 'exists') console.warn('[vault] could not adopt', w.path, err);
 			} finally {
 				adopting.delete(w.path);
+				adoptingAs.delete(w.path);
 				outside.delete(w.path);
 			}
 		}
