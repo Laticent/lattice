@@ -6,7 +6,7 @@
  * the release PR's merge makes). ALL release logic lives here, so the workflows stay thin
  * triggers and every step is reproducible on a laptop.
  *
- * WHAT PUBLISHES. `tools/release-packages.js` PUBLISH_SET: `@laticent/feybon` and twelve
+ * WHAT PUBLISHES. `tools/release-packages.js` PUBLISH_SET: `@laticent/feybon` and thirteen
  * libraries, each on its own version line. Six more libraries are held back by
  * `.changeset/config.json` `ignore`. Decision: engineering/decisions/2026-10-07-first-npm-release.md
  * §11, and issue #3449 for the owner's rulings.

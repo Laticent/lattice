@@ -1,15 +1,36 @@
 # Cloudflare Pages, which serves the PR previews, reads this file; GitHub Pages (feybon.com)
 # ignores it and sends max-age=600. docs/scripts/sync-playground-assets.mjs names the playground
 # folder by a hash of every file it writes there, so those files never change under their URL:
-# cache them for good. Only the folders that script writes are listed: `newcomer/` is baked into
-# the same folder later, from inputs outside the hash, and must keep revalidating.
+# cache them for good. Only the files and folders that script writes are listed: `newcomer/`,
+# `studio-newcomer/` and `home-bake/` are baked into the same folder later, from inputs outside the
+# hash, and must keep revalidating.
 # Without this the previews send max-age=0, and every mark, theme and module revalidates per request.
+#
+# Every other file falls back to Cloudflare's default: max-age=0 on HTML (right: a page must pick up a
+# deploy) and `max-age=14400, must-revalidate` on everything else. Two kinds of file need better than that
+# (engineering/decisions/2026-12-26-studio-on-cloudflare-speed.md):
+#   - Astro's build output, `/_astro/*`: every file name carries a hash of its content, so a changed
+#     file ships under a new name. Cache it for good, as the playground folders below.
+#   - The service worker, `/sw.js`: its name never changes, so it must never sit in a cache. The
+#     browser's own update check already skips the HTTP cache (PwaHead.astro registers it with
+#     `updateViaCache: 'none'`); this rule covers every other fetch of the file.
+# Never give one path two Cache-Control rules: Cloudflare joins both values with a comma
+# (stage-studio-origin.test.mjs checks the file for that). Freeze only files whose URL hash covers their
+# bytes: stage-studio-origin.mjs refuses to publish feybon.studio if a frozen file is not.
 #
 # Keep every preview out of search results (#3207). Only Cloudflare reads this file, and Cloudflare serves
 # only the PR previews and the Studio's own origin, so production (GitHub Pages) is unaffected. The Studio's
 # origin, feybon.studio, is production too: docs/scripts/stage-studio-origin.mjs drops this rule from its copy.
 /*
   X-Robots-Tag: noindex
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+/sw.js
+  Cache-Control: no-cache
+# The files at the top of the hashed folder (the runtime, KaTeX, Mermaid, the frame pages): a placeholder
+# matches one path segment, so this rule reaches none of the folders, `newcomer/` included.
+/playground/v/:hash/:file
+  Cache-Control: public, max-age=31536000, immutable
 /playground/v/:hash/samples/*
   Cache-Control: public, max-age=31536000, immutable
 /playground/v/:hash/palettes/*
@@ -17,6 +38,20 @@
 /playground/v/:hash/esm/*
   Cache-Control: public, max-age=31536000, immutable
 /playground/v/:hash/styles/*
+  Cache-Control: public, max-age=31536000, immutable
+/playground/v/:hash/exemplars/*
+  Cache-Control: public, max-age=31536000, immutable
+/playground/v/:hash/export/*
+  Cache-Control: public, max-age=31536000, immutable
+/playground/v/:hash/fmt/*
+  Cache-Control: public, max-age=31536000, immutable
+/playground/v/:hash/galleries/*
+  Cache-Control: public, max-age=31536000, immutable
+/playground/v/:hash/hljs/*
+  Cache-Control: public, max-age=31536000, immutable
+/playground/v/:hash/katex/*
+  Cache-Control: public, max-age=31536000, immutable
+/playground/v/:hash/plans/*
   Cache-Control: public, max-age=31536000, immutable
 # A draw frame's module graph (Mermaid's ES modules, staged under frames/): loaded by a sandboxed frame with an opaque origin, so each file
 # is a cross-origin module fetch and needs CORS. Public static files, so any origin is fine. GitHub Pages (production) sends this by default.
