@@ -65,12 +65,12 @@ describe('policyFor', () => {
 		expect(p).toContain("base-uri 'self';");
 	});
 	it('names the preview project only on a pull-request build, never in production', () => {
-		expect(selfOrigins([], {})).toEqual(['https://feybon.com']);
-		expect(selfOrigins([], { GITHUB_HEAD_REF: 'claude/x' })).toEqual(['https://feybon.com', PREVIEW_ORIGIN]);
-		expect(selfOrigins([], { GITHUB_HEAD_REF: '' })).toEqual(['https://feybon.com']);
+		expect(selfOrigins([], {})).toEqual(['https://feybon.com', 'https://feybon.studio']);
+		expect(selfOrigins([], { GITHUB_HEAD_REF: 'claude/x' })).toEqual(['https://feybon.com', 'https://feybon.studio', PREVIEW_ORIGIN]);
+		expect(selfOrigins([], { GITHUB_HEAD_REF: '' })).toEqual(['https://feybon.com', 'https://feybon.studio']);
 	});
 	it('takes a local origin with any port for the e2e build, and nothing looser', () => {
-		expect(selfOrigins(['--self-origin=http://localhost:*'], {})).toEqual(['https://feybon.com', 'http://localhost:*']);
+		expect(selfOrigins(['--self-origin=http://localhost:*'], {})).toEqual(['https://feybon.com', 'https://feybon.studio', 'http://localhost:*']);
 		for (const bad of ['http://*', 'http://127.0.0.1:*/x', '*', 'http://127.0.0.1:**', 'javascript:1']) expect(() => selfOrigins([`--self-origin=${bad}`], {}), bad).toThrow(/self-origin/);
 		const p = policyFor(page(''), {}, ['https://feybon.com', 'http://localhost:*']);
 		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(['https://feybon.com', 'http://localhost:*']);
@@ -96,7 +96,7 @@ describe('policyFor', () => {
 		expect(ownOriginsIn('<meta content="default-src \'self\'">')).toBeNull();
 	});
 	it('takes a local origin from --self-origin, and refuses anything that is not an origin', () => {
-		expect(selfOrigins(['node', 'csp.mjs', '--self-origin=http://localhost:4321'], {})).toEqual(['https://feybon.com', 'http://localhost:4321']);
+		expect(selfOrigins(['node', 'csp.mjs', '--self-origin=http://localhost:4321'], {})).toEqual(['https://feybon.com', 'https://feybon.studio', 'http://localhost:4321']);
 		for (const bad of ["http://x; script-src 'unsafe-inline'", 'javascript:1', 'https://a.example/path', "'unsafe-eval'"]) {
 			expect(() => selfOrigins([`--self-origin=${bad}`], {}), bad).toThrow(/not a scheme/);
 		}
