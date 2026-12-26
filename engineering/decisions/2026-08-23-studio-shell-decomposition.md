@@ -330,6 +330,16 @@ risk this whole spike's §6 was supposed to rule out for the *stated* hazards
    `useKeyWithClickEvents` correctly flagged that) both call `setPresentOpen(false)`,
    which — because the latch hasn't fired yet — actually unmounts the Suspense boundary and
    cancels the visible wait, rather than leaving it stuck showing until the fetch finishes.
+   **Corrected 2026-12-26:** making the whole cover one button had a cost this review missed. A
+   second tap on Present during the load lands on the cover, so an impatient double-tap on a
+   slow phone canceled the open it had just started. It came to light while fixing the iOS
+   Simulator suite `ios-safari-present-lifecycle-iphone` (#4559): a Linux repro of that
+   probe's retry tap, at 402 px with the chunk held back, landed on the cover and canceled
+   the open. No owner decision chose cancel-on-tap. The cover now takes no action. Cancel is its own
+   button in the middle of the screen, away from every door to Present (44 px on a touch
+   screen), and Escape still cancels. Cancel does not take the focus, or a second Enter on
+   Present would cancel the same way. Proof: `studio.present-loading-cover.test.tsx` and
+   `e2e/present-loading-cover.spec.ts` (WebKit at 402 px, Present's chunk held back).
 3. **Correction, not a bug: the tour's `settle: 2000` claim was weaker evidence than
    presented.** §4 above cites the self-driving tour's `present()` step passing live as
    proof the async-tolerant `settle: 2000` pattern holds for this split. True as far as it

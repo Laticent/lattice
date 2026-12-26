@@ -10192,18 +10192,20 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			{(presentOpen || presentEverOpened) && (
 				<React.Suspense
 					fallback={
-						// A <button>, not a <div onClick>, so the dismiss affordance is natively
-						// keyboard-reachable too — it mirrors the Escape handler above; both are the
-						// loading window's only way out, since PresentOverlay itself (which normally
-						// owns both) hasn't mounted yet to take over.
-						<button
-							type="button"
-							onClick={() => setPresentOpen(false)}
-							aria-label="Cancel opening Present"
-							className="lx-ui fixed inset-0 z-[100] grid cursor-default place-items-center bg-background text-[13px] text-muted-foreground"
-						>
-							Loading Present…
-						</button>
+						// The cover itself takes no action: a second tap on Present while the chunk loads
+						// lands here, and it used to cancel the open it had started (an impatient
+						// double-tap on a slow phone; engineering/decisions/2026-08-23-studio-shell-
+						// decomposition.md §2). Cancel is a deliberate act: this button, in the middle,
+						// away from every door to Present, or Escape (the handler above). It does not
+						// take focus, or a second Enter on Present would cancel the same way.
+						<div role="status" className="lx-ui fixed inset-0 z-[100] grid place-items-center bg-background text-[13px] text-muted-foreground">
+							<div className="flex flex-col items-center gap-3">
+								<span>Loading Present…</span>
+								<Button type="button" variant="outline" size="sm" className="pointer-coarse:min-h-11 pointer-coarse:px-5" onClick={() => setPresentOpen(false)} aria-label="Cancel opening Present">
+									Cancel
+								</Button>
+							</div>
+						</div>
 					}
 				>
 					<PresentOverlay open={presentOpen} onClose={() => setPresentOpen(false)} live={liveForPresent} onReady={() => setPresentEverOpened(true)} options={options} slides={presentSource.slides} frontMatter={presentSource.fm} lensFrontMatter={presentSource.authoredFm} registry={lensReg} startIndex={activeFullIndex} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} webOrigins={webAllowed} />
