@@ -1675,6 +1675,7 @@ async function runPresentLifecycleProbe(id) {
 			await d.call('(feybonKeepaliveHelpers().presentButton().click(), true)');
 			s = await d.call('feybonLifecycleWaitOpen(30000)');
 			taps.push(`${s.open ? 'a scripted click' : 'a scripted click that opened nothing'}${coverNote(s)}`);
+			if (s.loading) taps.push('Present still loading under its cover');
 		}
 		return { s, taps: taps.join(', then ') };
 	};
