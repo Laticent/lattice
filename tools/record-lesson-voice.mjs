@@ -132,7 +132,7 @@ function requireSpendConsent(work) {
 async function geminiSpeak(text, voice) {
 	const res = await fetch('https://openrouter.ai/api/v1/audio/speech', {
 		method: 'POST',
-		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPEN_ROUTER_KEY}`, 'HTTP-Referer': 'https://lattice.dev', 'X-Title': 'Feybon tour voice recorder' },
+		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPEN_ROUTER_KEY}`, 'HTTP-Referer': 'https://feybon.com', 'X-Title': 'Feybon tour voice recorder' },
 		body: JSON.stringify({ model: voice.model, input: text, voice: voice.voice, response_format: 'pcm' }),
 	});
 	if (!res.ok) throw new Error(`gemini speech: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);

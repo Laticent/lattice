@@ -276,7 +276,7 @@ export const LINK_ONLY_ORIGINS = Object.freeze([
 	'radix-ui.com', // Radix's own warning-message links
 	'rolldown.rs', // the bundler's runtime error links
 	'unpkg.com', // detect-gpu's default table URL; gpu-rank.ts replaces it with self-hosted tables
-	'lattice.dev', // the fallback origin string used when `location` is undefined (never in a browser)
+	'feybon.com', // the fallback origin string used when `location` is undefined (never in a browser)
 	'lattice.style', // our own production origin, in links
 	'stuk.github.io', // JSZip's license link
 	'evil.example', // a Vetrina fixture asserting that a hostile url() is rejected

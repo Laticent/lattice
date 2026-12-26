@@ -126,7 +126,7 @@ async function speechRequest(modelId, voice, responseFormat) {
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${KEY}`,
-      'HTTP-Referer': 'https://lattice.dev',
+      'HTTP-Referer': 'https://feybon.com',
       'X-Title': 'Feybon voice-sample generator',
     },
     body: JSON.stringify({ model: modelId, input: SAMPLE_TEXT, voice, response_format: responseFormat }),
