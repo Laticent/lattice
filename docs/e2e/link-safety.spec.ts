@@ -66,9 +66,14 @@ async function stubWeb(context: BrowserContext): Promise<string[]> {
  * the Referer its request carried. Null when no page opened within the wait.
  */
 async function clickWeb(context: BrowserContext, frame: Frame, referers: string[], click: (typeof CLICKS)[number]) {
+	return opensTab(context, referers, () => frame.locator(`a[href="${WEB}"]`).click(click.opts));
+}
+
+/** Run `act` and return the tab it opened (url, opener, referer), or null when none opened within the wait. */
+async function opensTab(context: BrowserContext, referers: string[], act: () => Promise<void>) {
 	const before = referers.length;
 	const opened = context.waitForEvent('page', { timeout: 10_000 }).catch(() => null);
-	await frame.locator(`a[href="${WEB}"]`).click(click.opts);
+	await act();
 	const page = await opened;
 	if (!page) return null;
 	await page.waitForLoadState('domcontentloaded');
@@ -98,11 +103,25 @@ async function expectSafeLinks(frame: Frame) {
 	await expect(frame.locator('body')).toContainText('an ftp folder');
 }
 
+/**
+ * A plain tap in a preview someone is writing shows the address with Open (owner, 2026-12-23, "Edit shows, present
+ * opens"): the bubble is the page's (link-tip.js), nothing opens until Open, and Open opens the page safely.
+ */
+async function openViaBubble(page: Page, context: BrowserContext, frame: Frame, referers: string[]) {
+	const shown = context.waitForEvent('page', { timeout: 1_500 }).catch(() => null);
+	await frame.locator(`a[href="${WEB}"]`).click();
+	const open = page.locator('[data-link-open]');
+	await expect(open).toBeVisible();
+	await expect(page.locator('[data-fey-link-tip]')).toContainText(WEB);
+	expect(await shown, 'a plain tap opened the link before Open').toBeNull();
+	return opensTab(context, referers, () => open.click());
+}
+
 /** Every click opens the page in a new tab with no opener and no referrer, and the deck stays where it was. */
-async function expectSafeOpens(page: Page, context: BrowserContext, frame: Frame, referers: string[]) {
+async function expectSafeOpens(page: Page, context: BrowserContext, frame: Frame, referers: string[], { plainShows = false } = {}) {
 	const at = page.url();
 	for (const click of CLICKS) {
-		const got = await clickWeb(context, frame, referers, click);
+		const got = plainShows && click.name === 'plain' ? await openViaBubble(page, context, frame, referers) : await clickWeb(context, frame, referers, click);
 		expect(got, `${click.name} click opened no tab`).not.toBeNull();
 		expect(got, `${click.name} click`).toEqual({ url: WEB, openerNull: true, referer: '' });
 		expect(page.url(), `${click.name} click moved the deck`).toBe(at);
@@ -166,7 +185,7 @@ test.describe('deck links', () => {
 		if (!info.title.includes('the Stage')) referers = await stubWeb(context);
 	});
 
-	test('the Playground preview: safe links, opened safely by every click @crosswidth @webkit-tablet', async ({ page, context }) => {
+	test('the Playground preview: safe links; a tap shows the address with Open, a modifier click opens @crosswidth @webkit-tablet', async ({ page, context }) => {
 		test.skip(isPhone(page), 'a phone has no mouse to middle- or modifier-click with');
 		await page.addInitScript((s) => {
 			try {
@@ -178,7 +197,7 @@ test.describe('deck links', () => {
 		await expect(page.frameLocator('#preview').locator('a[href="tel:+15550100"]')).toHaveCount(1, { timeout: 40_000 });
 		const frame = (await (await host.elementHandle())?.contentFrame()) as Frame;
 		await expectSafeLinks(frame);
-		await expectSafeOpens(page, context, frame, referers);
+		await expectSafeOpens(page, context, frame, referers, { plainShows: true });
 	});
 
 	// A press-and-hold on a phone: Safari's link menu does not reach a link in the srcdoc preview (the owner's iPhone
@@ -225,22 +244,21 @@ test.describe('deck links', () => {
 		await finger('pointerdown');
 		await expect(tip).toHaveText(WEB, { timeout: 3_000 });
 		await finger('pointercancel');
-		// A quick tap still opens the page, safely.
-		const got = await clickWeb(context, frame, referers, CLICKS[0]);
+		// A quick tap shows the address with Open (owner, 2026-12-23, "Edit shows, present opens"), and Open opens safely.
+		const got = await openViaBubble(page, context, frame, referers);
 		expect(got).toEqual({ url: WEB, openerNull: true, referer: '' });
 	});
 
-	// Present's slide card is pointer-events-none by design (PresentOverlay.tsx: a tap or swipe moves the deck, and
-	// in-slide links do not fire in the delivery view). So the claim here is that it DRAWS the same safe links, and that
-	// no click on one opens anything or moves the console off the deck.
-	test('the Present dialog: the same safe links, and a click opens nothing @crosswidth @webkit-tablet', async ({ page, context }) => {
-		test.skip(isPhone(page), 'a phone has no mouse to middle- or modifier-click with');
+	// Present DRAWS the same safe links. Its card is pointer-events-none (a tap or a swipe is the gesture layer's), and the
+	// gesture layer opens a tapped link by the same rule (owner, 2026-12-20, "yes to links in Present"): how a tap or a
+	// click opens one there is docs/e2e/preview-links.spec.ts.
+	test('the Present dialog: the same safe links @crosswidth @webkit-tablet', async ({ page }) => {
+		test.skip(isPhone(page), 'presentLinksSlide types into the desktop editor; the phone path is preview-links.spec.ts');
 		await presentLinksSlide(page);
 		const host = page.locator('[aria-label="Presented slide"] iframe.live');
 		await expect(page.frameLocator('[aria-label="Presented slide"] iframe.live').locator('a[href="tel:+15550100"]')).toHaveCount(1, { timeout: 30_000 });
 		const frame = (await (await host.elementHandle())?.contentFrame()) as Frame;
 		await expectSafeLinks(frame);
-		await expectNothingOpens(context, page, frame.locator(`a[href="${WEB}"]`));
 	});
 
 	// The Studio's preview and Present: their slide box is pointer-events-none (the holder owns swipe, pinch and zoom),

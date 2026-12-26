@@ -188,7 +188,9 @@ families='iPad iPhone'
 [ "$PROBE" = present-fill-stage ] && families='iPad'
 # The deck-link probe (#4352, claim 14) stands in for the owner's iPhone: a tap and a press-and-hold on each kind of link in
 # the Playground preview, in Explore, as a phone shows it (link-tap-probe.js). The iPhone alone; run through the warm harness.
+# Its Studio taps half (LT_STUDIO=taps, #4533) also runs on the iPad: Present's one-tap open on a tablet.
 [ "$PROBE" = link-tap ] && families='iPhone'
+[ "$PROBE" = link-tap ] && [ "${LT_STUDIO:-}" = taps ] && families='iPad iPhone'
 # The gallery reopen probe (#3441) runs on the widest iPad (the 13-inch, as above), an iPhone, and Mac Safari at
 # 1440x900: the leak needs a dozen tiles on screen, which only the Mac shows. GALLERY_BASELINE_URL adds main's site.
 # DEVICES picks the devices one job runs, from iPad, iPhone and Mac (the undo probe's desktop half), so a suite can run

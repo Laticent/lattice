@@ -86,6 +86,8 @@ import { canEditClass, getClassTokens } from '../../lib/slide-directives';
 import { hoverCodeCopyAt, tapCodeCopyAt } from '../../playground/code-copy-host.js';
 import { hoverCollageAt, tapCollageAt } from '../../playground/collage-host.js';
 import { attachLinkHold, noSelect } from '../../playground/link-hold-host.js';
+import { frameSettled } from '../../playground/link-host.js';
+import { attachLinkPress, type LinkPressHandle } from '../../playground/link-press';
 import { tapVideoAt } from '../../playground/video-overlay.js';
 import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda } from './agenda';
 import { estimateUsd } from './ai-cost';
@@ -5193,6 +5195,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (v >= 0) goToSlide(v, { origin: 'live' });
 		else notify('That slide is hidden by the current reader view.');
 	};
+	// A slide link tapped in the preview (`#3`, the slide's page number, which is its section id): the deck moves there.
+	// An id that names no slide number (a heading inside a slide) moves nothing; the preview holds one slide at a time.
+	// The preview's link taps (link-press.ts) call it.
+	const slideLinkRef = React.useRef<(id: string) => void>(() => {});
+	slideLinkRef.current = (id: string) => {
+		if (!/^\d+$/.test(id) || Number(id) < 1) return;
+		const v = viewChunks.indexOf(Number(id) - 1);
+		if (v >= 0) goToSlide(v, { focus: false });
+	};
 	// This browser's own records the deck uses, as a live session shares them (only what the host
 	// shares ever leaves; §6 rule 6). Components travel by name only.
 	// The same object while nothing in it changed: `deckPackages` is rebuilt on every keystroke, and the
@@ -5872,6 +5883,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		el.setAttribute('aria-label', `Reset zoom to fit — currently ${pct}`);
 	}, []);
 	const previewTapOffRef = React.useRef<(() => void) | null>(null);
+	// The preview's link taps and hovers (link-press.ts), attached with the holder; the hold is link-hold-host.js's.
+	const linkPressRef = React.useRef<LinkPressHandle | null>(null);
 	const rehoverRef = React.useRef<(() => void) | null>(null);
 	// The pointer has not moved but the slide under it has: hit-test it again (see `onHover`'s setup).
 	// The hit-test reads `viewIndexRef` to tell whether the frame shows that slide yet.
@@ -5879,6 +5892,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	viewIndexRef.current = viewIndex;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the slide index is the trigger; the effect reads no value from it
 	React.useEffect(() => {
+		linkPressRef.current?.hide();
 		rehoverRef.current?.();
 	}, [viewIndex]);
 	// Each render the live preview commits can change what is under a still pointer, so it asks for one more hit-test too.
@@ -5988,8 +6002,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const onTap = (e: MouseEvent) => {
 			const frame = previewBoxRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
 			if (!frame) return;
+			// A click on a panel open over the slide (the chat draft's band, a file preview) is the panel's: it never
+			// plays a video, copies code or opens a photo that sits hidden under it (link-press.ts `onSlide`).
+			if (!linkPress.onSlide(e.target)) return;
 			const dragged = collageDragged(pressAt, e.clientX, e.clientY);
 			pressAt = null; // a click with no press of its own (a script's) is never a drag
+			// A TAP DURING A SLIDE CHANGE hits nothing. The frame can still hold the slide just left (a full write loads
+			// the new document later); the hover loop below already waits for it, and a tap now does too (link-host.js).
+			if (!frameSettled(frame, viewIndexRef.current)) return;
 			if (tapVideoAt(frame, e.clientX, e.clientY) || (!dragged && (tapCodeCopyAt(frame, e.clientX, e.clientY) || tapCollageAt(frame, e.clientX, e.clientY)))) e.preventDefault();
 		};
 		// A POINTER OVER A COPY BUTTON. `:hover` cannot reach the frame either, so a code block's copy
@@ -6021,14 +6041,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					if (!frame || !host || (host.__feybonShownSlide && host.__feybonShownSlide.index !== viewIndexRef.current)) {
 						hoverCodeCopyAt(frame, null, null);
 						hoverCollageAt(frame, null, null);
+						linkPress.hoverAt(null, null);
 						if (holder.style.cursor) holder.style.cursor = '';
 						return;
 					}
 					watchCollagePacks(frame);
 					const overCopy = hoverCodeCopyAt(frame, hoverAt.x, hoverAt.y);
 					const overPhoto = hoverCollageAt(frame, hoverAt.x, hoverAt.y);
+					const overLink = linkPress.hoverAt(hoverAt.x, hoverAt.y);
 					// The frame takes no pointer events, so its own `cursor:` never applies: the holder wears it.
-					const cursor = overPhoto ? 'zoom-in' : overCopy ? 'pointer' : '';
+					const cursor = overPhoto ? 'zoom-in' : overCopy || overLink ? 'pointer' : '';
 					if (holder.style.cursor !== cursor) holder.style.cursor = cursor;
 				}
 			});
@@ -6056,6 +6078,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}
 		const onHover = (e: PointerEvent) => {
 			if (e.pointerType !== 'mouse') return;
+			// Over a panel on the pane, nothing under it is hovered.
+			if (!linkPress.onSlide(e.target)) {
+				if (hoverAt) onLeave();
+				return;
+			}
 			hoverAt = { x: e.clientX, y: e.clientY };
 			scheduleHover();
 		};
@@ -6068,6 +6095,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			hoverAt = null;
 			hoverCodeCopyAt(hoverFrame(), null, null);
 			hoverCollageAt(hoverFrame(), null, null);
+			linkPress.hoverAt(null, null);
 			holder.style.cursor = '';
 		};
 		holder.addEventListener('pointerdown', onPress, true);
@@ -6077,9 +6105,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// A PRESS-AND-HOLD ON A LINK shows its address, as the Playground's frame does (link-hold-host.js); attached before
 		// nothing else needs it, and its capture click listener swallows only the click a held finger's lift brings.
 		const linkHoldOff = attachLinkHold(holder, hoverFrame);
+		// A TAP OR CLICK ON A LINK shows its address with Open: this is the preview someone is writing (owner, 2026-12-23,
+		// "Edit shows, present opens"); Ctrl- or Cmd-click opens at once. After `onTap`, so a video poster, a copy button
+		// or a photo keeps its tap. engineering/decisions/2026-12-23-link-gesture-model.md.
+		const linkPress = attachLinkPress(holder, { frame: hoverFrame, mode: 'show', slideArea: () => previewBoxRef.current, onSlide: (id) => slideLinkRef.current(id), expect: () => viewIndexRef.current });
+		linkPressRef.current = linkPress;
 		previewTapOffRef.current = () => {
 			rehoverRef.current = null;
 			linkHoldOff();
+			linkPress.dispose();
+			linkPressRef.current = null;
 			holder.removeEventListener('pointerdown', onPress, true);
 			holder.removeEventListener('click', onTap);
 			holder.removeEventListener('pointermove', onHover);
@@ -6106,7 +6141,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			viewport: () => previewBoxRef.current,
 			target: () => previewBoxRef.current?.querySelector<HTMLElement>('[aria-label="Live deck preview"]') ?? null,
 			onNav: (action) => navRef.current(action),
-			onZoom: paintZoomBadge,
+			onZoom: (scale) => {
+				paintZoomBadge(scale);
+				// The bubble was placed for the slide before the zoom moved it.
+				linkPressRef.current?.hide();
+			},
 		});
 		const measure = (contentRect?: { width: number; height: number }) => {
 			// `entry.contentRect` is the CONTENT box (excludes padding/border) — the same box
