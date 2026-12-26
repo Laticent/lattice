@@ -481,6 +481,8 @@ The command center put the questions to the owner in one dialog (command center 
 | Q9: free tenants? | "Free with small limits (Recommended)" | §6.5's free column, plus a $100 a month spend alert |
 | Q10: when does building start? | "After 1.0 and the rename" | No build session until 1.0 and the Feybon rename are done |
 
+- **The rename has shipped** (#4534, merged 2026-12-26), and the command center reports that counsel approved the
+  Feybon name. So the Q10 gate is half open: building still waits for 1.0.
 - **Q1** was not asked separately. The note keeps "WebRTC" as the reading of "WTC", and the owner can correct it.
 - **Q3, Q5, Q6, Q7 and Q8 were not in the owner's dialog.** This session sent them to the command center as
   defaults, and the command center reports no objection. They stay **defaults not yet put to the owner**: the first
