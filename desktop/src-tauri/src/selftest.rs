@@ -9,7 +9,9 @@
 //! and a PDF export, which reach the real `vault_write` and `save_file` commands. No person is there to answer the
 //! save dialog, so in this build only `save_file` writes to `Saved/` in the vault folder (`save_target`); everything
 //! after the dialog is the shipped code. No new command and no new permission: the page calls `save_file` and
-//! `vault_write` through the app's `default` capability, as the Studio does.
+//! `vault_write` through the app's `default` capability, as the Studio does. The PDF is built by the page from
+//! canvas pages the webview encodes: the Studio's own writer (`lib/core/pdf-compose`, `pdf-export-worker.js`) needs
+//! the docs build, which this step does not run, so it is not covered here, and neither is the dialog itself.
 //!
 //! Run: see the `desktop build` steps in `.github/workflows/ci.yml` (`FEYBON_SELFTEST_SHOT` names the screenshot).
 
