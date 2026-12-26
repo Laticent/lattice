@@ -6,7 +6,16 @@ import { expect, gotoStudio, test, waitForStudioPaint } from './studio-fixture';
 // whole cover was one button (engineering/decisions/2026-08-23-studio-shell-decomposition.md §2). Cancel is now its own
 // button, in the middle, away from the Present button, plus Escape. The chunk is held here until the test lets it go, so
 // the cover is up for as long as the test needs: the wait is for that state, never a duration (HARD RULE #32).
-test.use({ viewport: { width: 402, height: 874 } });
+// The phone runs at 402 px (the iOS Simulator's iPhone width); the tablet and Gecko keep their projects' boxes.
+test.beforeEach(async ({ page }, info) => {
+	if (info.project.name === 'webkit-phone') await page.setViewportSize({ width: 402, height: 874 });
+});
+
+/** A finger where the project has touch, a mouse elsewhere: the second press must be on the same spot either way. */
+async function pressAt(page: Page, x: number, y: number) {
+	if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+	else await page.mouse.click(x, y);
+}
 
 /** Hold every request for Present's chunk until `release()`; the idle warm-up and the click share it. */
 async function holdPresentChunk(page: Page) {
@@ -23,7 +32,7 @@ async function holdPresentChunk(page: Page) {
 
 const cover = (page: Page) => page.getByText('Loading Present…', { exact: true });
 
-test('@webkit-phone a second tap on Present while it loads keeps the open, and Present opens', async ({ page }) => {
+test('@webkit-phone @webkit-tablet @gecko a second tap on Present while it loads keeps the open, and Present opens', async ({ page }) => {
 	const chunk = await holdPresentChunk(page);
 	await gotoStudio(page);
 	await waitForStudioPaint(page);
@@ -31,22 +40,22 @@ test('@webkit-phone a second tap on Present while it loads keeps the open, and P
 	const box = await present.boundingBox();
 	expect(box).not.toBeNull();
 	const at = { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 };
-	await page.touchscreen.tap(at.x, at.y);
+	await pressAt(page, at.x, at.y);
 	await expect(cover(page)).toBeVisible();
 	// The impatient second tap, on the same spot: it lands on the cover.
-	await page.touchscreen.tap(at.x, at.y);
+	await pressAt(page, at.x, at.y);
 	await expect(cover(page)).toBeVisible();
 	await chunk.release();
 	await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible({ timeout: 30000 });
 });
 
-test('@webkit-phone the cover offers Cancel away from the Present button, and Cancel closes it', async ({ page }) => {
+test('@webkit-phone @webkit-tablet @gecko the cover offers Cancel away from the Present button, and Cancel closes it', async ({ page }) => {
 	await holdPresentChunk(page);
 	await gotoStudio(page);
 	await waitForStudioPaint(page);
 	const present = page.getByRole('button', { name: 'Present', exact: true });
 	const p = await present.boundingBox();
-	await present.tap();
+	await present.click();
 	await expect(cover(page)).toBeVisible();
 	const cancel = page.getByRole('button', { name: 'Cancel opening Present' });
 	const c = await cancel.boundingBox();
@@ -54,16 +63,16 @@ test('@webkit-phone the cover offers Cancel away from the Present button, and Ca
 	// No overlap: a tap aimed at Present can never be a tap on Cancel.
 	const apart = !p || !c || c.x >= p.x + p.width || c.x + c.width <= p.x || c.y >= p.y + p.height || c.y + c.height <= p.y;
 	expect(apart).toBe(true);
-	await cancel.tap();
+	await cancel.click();
 	await expect(cover(page)).toBeHidden();
 	await expect(page.getByRole('dialog', { name: 'Present' })).toHaveCount(0);
 });
 
-test('@webkit-phone Escape closes the cover', async ({ page }) => {
+test('@webkit-phone @webkit-tablet @gecko Escape closes the cover', async ({ page }) => {
 	await holdPresentChunk(page);
 	await gotoStudio(page);
 	await waitForStudioPaint(page);
-	await page.getByRole('button', { name: 'Present', exact: true }).tap();
+	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	await expect(cover(page)).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(cover(page)).toBeHidden();

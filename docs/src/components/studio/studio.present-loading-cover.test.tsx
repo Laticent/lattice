@@ -48,6 +48,18 @@ describe('Present — the loading cover', () => {
 		unmount();
 	});
 
+	it('announces the load as a status, and names Cancel for what it cancels', async () => {
+		const { unmount } = render(<StudioShell options={options} />);
+		fireEvent.click(presentButton());
+		const status = screen.getAllByRole('status').find((n) => n.textContent?.includes('Loading Present…'));
+		expect(status).toBeTruthy();
+		expect(status?.tagName).not.toBe('BUTTON');
+		const cancel = screen.getByRole('button', { name: 'Cancel opening Present' });
+		expect(cancel).toHaveTextContent('Cancel');
+		expect(status?.contains(cancel)).toBe(true);
+		unmount();
+	});
+
 	it('Cancel does not take the focus, so a second Enter on Present cannot cancel', async () => {
 		const { unmount } = render(<StudioShell options={options} />);
 		presentButton().focus();
