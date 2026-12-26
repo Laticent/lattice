@@ -29,7 +29,7 @@ test('a host that forwards every page with its path and query passes, and redire
 	const { main } = await load();
 	const { fetchImpl, seen } = stub((url) => [301, url.replace(/^https:\/\/[^/]+/, 'https://feybon.com')]);
 	assert.equal(await main(['--from', 'feybon.org'], fetchImpl), 0);
-	const asked = seen.filter((s) => s.url.startsWith('https://feybon.org'));
+	const asked = seen.filter((s) => new URL(s.url).host === 'feybon.org');
 	assert.deepEqual(asked.map((s) => s.url), ['https://feybon.org/?redirect-check=1', 'https://feybon.org/spec/ffm/?redirect-check=1']);
 	assert.ok(asked.every((s) => s.redirect === 'manual'));
 });
