@@ -398,7 +398,7 @@
     "oxc-parser": "^0.162.0",
     "pngjs": "^5.0.0",
     "postcss": "^8.5.35",
-    "puppeteer": "^26.0.0",
+    "puppeteer": "^26.3.0",
     "puppeteer-core": "^26.0.0",
     "tinybench": "^6.2.5",
     "trystero": "0.26.0",
