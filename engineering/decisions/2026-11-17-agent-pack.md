@@ -1,11 +1,11 @@
 ---
 status: in-progress
 summary: >
-  An agent that arrives at lattice.style could find nine overlapping descriptions of how to write a
+  An agent that arrives at feybon.com could find nine overlapping descriptions of how to write a
   deck, and the one built for agents (the dist-kits agent kit) taught Feybon as Marp: `marp: true`,
   `palette: cuoio`, three runtime `<script>` tags, and the sentence "A Feybon deck is a Marp deck first."
   That happened because the kit promised no install, Feybon was not on npm, and marp-cli was the only
-  renderer left. This note replaces the nine with one generated agent pack served from lattice.style
+  renderer left. This note replaces the nine with one generated agent pack served from feybon.com
   (`/llms.txt` → `/agents/start.md` → one file per layout → craft guides), mirrored to dist-kits. Feybon
   is the renderer (`npx @laticent/feybon`, written as if published, on the owner's instruction); Marp is
   one export page. Build gates hold the links, the size budgets and the Marp wording, and a nightly eval
@@ -19,7 +19,7 @@ companion:
 
 # One agent pack, and Feybon as its renderer (2026-11-17)
 
-The owner asked an agent to use lattice.style after #3277 shipped and say whether it helped. It did:
+The owner asked an agent to use feybon.com after #3277 shipped and say whether it helped. It did:
 a deck written from the site alone rendered on the first try with zero lint errors. It also found that
 the site and the kit disagreed about what a deck is. The owner's goal, in their words: agents should not
 chase files or get the wrong information; they should get lean yet comprehensive information to create
@@ -67,7 +67,7 @@ Three causes, in order of weight.
 
 | Question | Answer |
 |---|---|
-| One generated pack served on lattice.style, with dist-kits becoming a copy of it? | **Yes** |
+| One generated pack served on feybon.com, with dist-kits becoming a copy of it? | **Yes** |
 | Publish `@laticent/feybon` to npm? | **"Act like it is released, anticipating the future."** The pack documents `npx @laticent/feybon` as the render route. The publish itself is a release and stays the owner's (CLAUDE.md row 5) |
 | How to prove the pack makes excellent decks? | **A nightly CI eval** |
 | Keep `marp: true` in our decks for the VS Code preview? | **Revisit the 2026-07-10 decision** |
@@ -102,7 +102,7 @@ capacity, skeleton), so neither can disagree with the rest of the pack. The full
 
 - Front matter is Feybon's: `palette: indaco` and `paginate: true`. No `marp: true`.
 - Render: `npx @laticent/feybon deck.md deck.pdf`, or open the file in the Studio at
-  lattice.style/studio for a destination that cannot run a command (a Claude Project, a GPT, a Gem).
+  feybon.com/studio for a destination that cannot run a command (a Claude Project, a GPT, a Gem).
 - Check: the bundled `review/check.mjs`, which is code, not a model.
 - Marp: only `/agents/render/feybon-export-to-marp.md`, which describes Export to Marp from the Studio or
   `npm run export:marp`. The runtime `<script>` tags, `html: true` and the Marp kit live there.

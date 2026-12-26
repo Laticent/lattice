@@ -1,4 +1,4 @@
-// Every published JSON Schema, served at the URL its own `$id` names (https://lattice.style/schemas/<name>),
+// Every published JSON Schema, served at the URL its own `$id` names (https://feybon.com/schemas/<name>),
 // so a validator that fetches a schema by its id finds it. The map and its test: src/lib/published-schemas.ts.
 // This route only serves the files. Prerendered by `astro build`, which runs after the root `npm run build`
 // (docs.yml), so the generated front-matter schema exists.

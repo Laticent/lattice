@@ -291,7 +291,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 				host = createSession({ transport: net.join(link.room, link.secret), doc: yStream(hostDoc), host: { name: 'Ada', key, invite: INVITE } });
 				guestDoc = new Y.Doc();
 				guest = createSession({ transport: net.join(link.room, link.secret), doc: yStream(guestDoc), hostFingerprint: key.fingerprint });
-				const shown = formatLink('https://lattice.style/studio/', link);
+				const shown = formatLink('https://feybon.com/studio/', link);
 				const [before, frag] = shown.split('#');
 				$('#link').innerHTML = `${esc(before)}#<b>${esc(frag)}</b>`;
 				unbind.push(bind($('#hostText') as HTMLTextAreaElement, hostDoc.getText('source')));

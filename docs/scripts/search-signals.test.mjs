@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { catalogLinkProblems, duplicateSnippetProblems, selfCanonicalProblems, siteSchemaProblems } from './search-signals.mjs';
 
-const O = 'https://lattice.style';
+const O = 'https://feybon.com';
 const page = (title, desc, canonical) =>
 	`<html><head><title>${title}</title><meta name="description" content="${desc}"><link rel="canonical" href="${canonical}"></head><body></body></html>`;
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lattice.style/schemas/diagnostics-1.0.schema.json",
+  "$id": "https://feybon.com/schemas/diagnostics-1.0.schema.json",
   "title": "FFM Diagnostic Protocol 1.0",
   "description": "A finding (spec/diagnostics.md §1) and a report (§1.1). Hand-written with the spec; test/unit/authoring/diagnostics-schema.test.js holds the reference CLI's output to it.",
   "$defs": {

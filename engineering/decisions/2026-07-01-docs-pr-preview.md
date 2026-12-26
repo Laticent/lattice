@@ -84,7 +84,7 @@ inside Cloudflare's own build environment, so `CF_PAGES` / `CF_PAGES_URL` are
 unset and the `onCloudflare` branch in `docs/astro.config.mjs` is inert here.
 A `SITE_URL` set in the Cloudflare project's dashboard env vars therefore has no
 effect on these previews; every preview builds with the production `site`
-(`https://lattice.style`), same as `docs.yml`. That is fine — internal nav is
+(`https://feybon.com`), same as `docs.yml`. That is fine — internal nav is
 root-relative under `base: '/'`, so previews stay on their `*.pages.dev` host,
 and pointing canonical/`og:url` at production keeps previews out of the index.
 If a preview ever needs its own canonical origin, inject `SITE_URL` as an env
@@ -99,7 +99,7 @@ end-to-end on a throwaway smoke-test PR: GitHub Actions built the site,
 the deployment and branch-alias URLs served HTTP 200. Cloudflare's own git
 builds have been switched off (dashboard → `lattice-docs` → Builds & deployments
 → preview = None, production automatic deployments = Off), so nothing double-
-deploys and the build quota is no longer spent. Production (`lattice.style`)
+deploys and the build quota is no longer spent. Production (`feybon.com`)
 is unaffected — it is served by GitHub Pages, not this Cloudflare project.
 
 If the team ever wants to retire Cloudflare entirely, the alternative is a

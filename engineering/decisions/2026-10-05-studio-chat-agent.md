@@ -301,7 +301,7 @@ a tool-use refusal is no longer treated as a retired model. The same run, re-dri
 request gets a 404, then the agent falls back to a tools-free request on the author's model,
 which gets a 200 and an answer. Pinned in `architect-agent.chat.test.ts`.
 
-**Found by the owner on production, after merge.** A turn on lattice.style answered "No change
+**Found by the owner on production, after merge.** A turn on feybon.com answered "No change
 suggested." with $0.00 spent, so no request had succeeded. Any failure on the agent's first
 round fell back to the one-shot chat, which failed the same way, and the one-shot path reports
 every failure as an empty reply. So a rejected key, an account out of credits or a dead model

@@ -165,7 +165,7 @@ N directories.
   crawl (217 → ~264 of 800), and the 800 cap is breached only by a session that fetches
   nearly every file in two deploys. Not driven: a Studio session that opens many palettes,
   samples and exemplars, which is where the versioned count would grow. **Surface:** a
-  local production build, not lattice.style — the sandbox's browser cannot complete TLS
+  local production build, not feybon.com — the sandbox's browser cannot complete TLS
   to the deployed site. The script is `.scratch/perf/sw-occupancy.mjs` on the branch
   that took it (not committed, per `.scratch/`).
 - **Side effect:** it makes `sw.js`'s version-eviction comment true again (see below).
@@ -221,7 +221,7 @@ invisible until a deploy has already happened.
 Not one of the options above, and not a decision between them: it changes nothing a deploy
 publishes. The owner saw "This preview couldn't render — Feybon couldn't load part of the
 app. Reload to continue." more and more often on an iPhone, on a deck of heatmaps, on a day of
-eight deploys. **Measured on lattice.style:** the engine directory served at 15:08 UTC on
+eight deploys. **Measured on feybon.com:** the engine directory served at 15:08 UTC on
 2026-12-04 (`b1b5f3e085ff`) answered 404 for `esm/engine.js` and `esm/chart-heatmap.js` six
 hours and four deploys later, as did 9 of 40 sampled `/_astro/` chunks. A Studio booted from
 that deploy's artifact and then answered by the live site showed the owner's card on its first

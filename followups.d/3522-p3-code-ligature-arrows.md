@@ -13,7 +13,7 @@ source: https://github.com/Laticent/lattice/issues/3522
 
 ```text
   P3 · [no ticket] turn off programming ligatures in the docs site's code blocks
-       what      — every authoring skeleton on lattice.style shows `<!-- @meta{layout=X} -->`
+       what      — every authoring skeleton on feybon.com shows `<!-- @meta{layout=X} -->`
                    as `←!— @meta{layout=X} —→`: the monospace face's ligatures join `<!-`
                    and `->` into arrows. Seen at 1440, 820 and 390, light and dark, on the
                    split-panel, gantt and cards-grid pages (Discovery Desk screenshots).

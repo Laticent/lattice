@@ -17,12 +17,12 @@ where     — `npm run preview:e2e` (http://localhost:4321/studio/), Firefox, a 
 done when — a controlled return visit to the local build in Firefox logs no "Content-Security-Policy: The page's
             settings blocked a script (script-src-elem)" line for `feybon-runtime.js` or `feybon-frame-agents.js`.
 evidence  — measured in Firefox 159 (Playwright) and Firefox 162 (Marionette console listener):
-            - The violated directive is the PARENT page's `script-src 'self' https://lattice.style … 'sha256-…'`,
+            - The violated directive is the PARENT page's `script-src 'self' https://feybon.com … 'sha256-…'`,
               inherited by the `srcdoc` frame, not the frame's own nonce policy.
             - First visit: clean. Every controlled return visit: 2 blocks plus 2 "Loading failed for the <script>".
             - Same result with the frame's sheet and font gate moved back to <head>, and with the host source put back
               in the frame's `script-src`, so #4194 does not cause it.
-            - lattice.style and the pages.dev preview, same sequence, three visits each: 0 blocks.
+            - feybon.com and the pages.dev preview, same sequence, three visits each: 0 blocks.
             - Likely: the re-inserted frame's inherited policy loses `'self'`, so only a host named outright matches.
-              Production's policy names `https://lattice.style` and the preview's names `https://*.lattice-docs-5ji.pages.dev`;
+              Production's policy names `https://feybon.com` and the preview's names `https://*.lattice-docs-5ji.pages.dev`;
               the local build's names neither localhost nor its port (docs/scripts/csp.mjs). Not yet confirmed in Gecko's source.

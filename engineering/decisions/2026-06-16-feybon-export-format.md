@@ -25,7 +25,7 @@ last-status-update: 2026-06-16
 > [`2026-07-07-html-feybon-player.md`](2026-07-07-html-feybon-player.md): adds the read-mode
 > dual view (Present · Read·Slides · Typora-style Read·Article), **resolves the carried open
 > questions** (size = Floor, colour = both + toggle, notes default-in + strip toggle,
-> un-inlinable = warn-and-degrade), and scopes the app-hosted `lattice.style/deck/{id}` player as
+> un-inlinable = warn-and-degrade), and scopes the app-hosted `feybon.com/deck/{id}` player as
 > its own later track. Read that doc for the player + read-mode design; this one remains canonical
 > for the container/envelope/reuse-boundary.
 

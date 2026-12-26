@@ -11,7 +11,7 @@ summary: >
 
 # Studio Lighthouse: what the score measures, why it moves, and what to fix (2026-12-19)
 
-The owner asked whether `https://lattice.style/studio/` has room to improve on Lighthouse, and why the numbers move
+The owner asked whether `https://feybon.com/studio/` has room to improve on Lighthouse, and why the numbers move
 between a first load, a repeat load and a plain reload. Their report (Lighthouse 13.8.0, mobile, 2026-12-18): performance
 90, accessibility 100, best practices 100, SEO 91; FCP and LCP 1.4 s, TBT 300 ms, Speed Index 4.9 s, TTI 14.2 s,
 3,687 KiB.

@@ -15,7 +15,7 @@ deferred: off-path — the service worker is not this PR's code, and the command
   P3 · [no ticket] decide which unhashed same-origin files may be served stale after a deploy
        why now   — On #4457 the owner saw one first tap misbehave on a real iPhone, and a cache clear made it go
                    away. That preview URL was a fixed deploy, its own origin, so this did not cause it. But
-                   production (lattice.style) is ONE origin across deploys, and docs/public/sw.js serves every
+                   production (feybon.com) is ONE origin across deploys, and docs/public/sw.js serves every
                    same-origin GET that is not under /_astro/, not under /playground/v/<hash>/ and not
                    FRESH_DATA as stale-while-revalidate: the cached copy first, the new one only on the next
                    load. Read from the code, NOT reproduced.

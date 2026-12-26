@@ -812,7 +812,7 @@ if (process.env.PROBE === 'journeys') {
 	// reload of the first tab, then the after-reload half. One context is one profile, so the two tabs share the store.
 	const JOURNEYS = withEditorHelper(fs.readFileSync(path.join(here, 'journeys-probe.js'), 'utf8'));
 	const context = await browser.newContext(devices['iPhone 15 Pro']);
-	// An init script, not a script tag: it also loads under a page CSP (STUDIO_URL=https://lattice.style), and it is
+	// An init script, not a script tag: it also loads under a page CSP (STUDIO_URL=https://feybon.com), and it is
 	// back after the reload without being added again.
 	await context.addInitScript(`${JOURNEYS}\nObject.assign(globalThis, { feybonJourneysProbe, feybonJourneysPdf, feybonJourneysFullStorage, feybonJourneysSecondTab, feybonJourneysSeen, feybonJourneysAfterReload });`);
 	const open = async () => {

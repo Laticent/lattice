@@ -156,7 +156,7 @@ function buildSchema() {
   checkLayoutFieldNames(Object.keys(properties));
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
-    $id: 'https://lattice.style/schemas/front-matter.schema.json',
+    $id: 'https://feybon.com/schemas/front-matter.schema.json',
     title: 'Feybon deck front matter',
     'x-feybon-version': REGISTRY_VERSION,
     description: 'The keys a Feybon deck\'s leading YAML block may carry. Generated from lib/core/deck-settings.js by tools/build-front-matter-schema.js; do not edit.',

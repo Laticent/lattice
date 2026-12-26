@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  lattice.style now tells crawlers and agents the same thing its pages do. A filtered sitemap drops the 21
+  feybon.com now tells crawlers and agents the same thing its pages do. A filtered sitemap drops the 21
   pages it used to list that are not meant to be found (19 said noindex; two prototypes now do too), every standalone route carries a canonical link and an Open Graph card,
   robots.txt and a 1.6 KB llms.txt router ship from one module (docs/src/lib/discovery.mjs), and a post-build
   gate (docs/scripts/check-discovery.mjs) fails when any of them disagree. The sitemap carries each page's
@@ -226,9 +226,9 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
     cell above ran with the service worker blocked, which hid a Gecko defect: once `public/sw.js`
     controls a page (from a visitor's second page on), Firefox matched a srcdoc preview's inherited
     `'self'` wrongly for anything the worker answered, refused the frame's runtime, agents file and
-    fonts, and the preview fell back to the default serif. Naming `https://lattice.style` and
+    fonts, and the preview fell back to the default serif. Naming `https://feybon.com` and
     `https://*.lattice-docs-5ji.pages.dev` explicitly is what Gecko matches (5 refusals to 0 on the
-    same page). Production names lattice.style alone; only a pull-request build (`GITHUB_HEAD_REF`
+    same page). Production names feybon.com alone; only a pull-request build (`GITHUB_HEAD_REF`
     set, which is what docs-preview.yml deploys) adds the wildcard, so a production page never trusts
     a script served from a preview branch. A local build adds its origin with `--self-origin=`
     (`build:e2e`). The tag grew by about 410 bytes;

@@ -13,7 +13,7 @@ companion:
 
 ## The report
 
-On **lattice.style, iPad Safari, landscape**, the walkthrough step captioned *"Light or
+On **feybon.com, iPad Safari, landscape**, the walkthrough step captioned *"Light or
 dark, instantly."* rendered with its cues scattered: a spotlight ring starting mid-preview
 and running off the right edge with its left edge cut around the splitter, and the fake
 cursor over the slide's body text. The ticket's reading was that this is *"not the wrong

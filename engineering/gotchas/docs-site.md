@@ -108,15 +108,15 @@ refused (measured 2026-11-19: 5 refusals on a layout page after one earlier page
 worker blocked, 0 with the origin named).
 
 **Fix.** Name the site's origins beside `'self'` in every directive that has it: `csp.mjs`
-`selfOrigins()` (lattice.style; on a pull-request build the Cloudflare preview project too; plus
+`selfOrigins()` (feybon.com; on a pull-request build the Cloudflare preview project too; plus
 `--self-origin=` for a local build, which `build:e2e` passes). Any cell that checks a preview under the policy should also run with
 `test.use({ serviceWorkers: 'allow' })`, after one navigation: `site-csp.spec.ts` "under the service
 worker" is the guard, and it is red without the named origins.
 
 **The same refusal from a build made for another origin.** `npm run build` names
-`https://lattice.style` alone, so served from localhost (`E2E_PREBUILT=1` over a full build) the
+`https://feybon.com` alone, so served from localhost (`E2E_PREBUILT=1` over a full build) the
 Gecko cell meets this refusal for real, and it used to show only as a 30 s timeout on the font gate.
-It now fails at once: "dist/'s policy names https://lattice.style, not http://localhost:4321 … build
+It now fails at once: "dist/'s policy names https://feybon.com, not http://localhost:4321 … build
 it with `npm run build:e2e`" (2026-12-14). Run the e2e on `build:e2e`, as CI does.
 
 ## `build:check` fails: "embeds a `<style>` element but does not call `sanitizeStyleText`" (HARD RULE #22)
@@ -653,7 +653,7 @@ owe nothing here. See
   config (`dist/index` `updateConfig`) and the markup of `PageFrame`, `MobileMenuToggle` and
   `Header` against the selectors in `feybon.css`. Then run `docs/e2e/site-navbar-fit.spec.ts`
   and look at the bar at 390px.
-- **Triggered by:** #3787, found on lattice.style on an iPhone, 2026-12-06.
+- **Triggered by:** #3787, found on feybon.com on an iPhone, 2026-12-06.
 
 ## The Playground draws every Mermaid diagram twice in `astro dev` only (the draw frame gets 403)
 

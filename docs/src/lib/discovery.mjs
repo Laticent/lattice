@@ -13,7 +13,7 @@
 // script can all import it.
 
 /** The production origin. Matches the `site` fallback in astro.config.mjs. */
-export const PRODUCTION_ORIGIN = 'https://lattice.style';
+export const PRODUCTION_ORIGIN = 'https://feybon.com';
 
 /**
  * Pages that carry `<meta name="robots" content="noindex">`, as path prefixes with a
@@ -240,7 +240,7 @@ export function canonicalUrl(site, pathname) {
  */
 export function robotsTxt({ site, index }) {
 	if (!index) {
-		return '# A preview deploy. The real site is https://lattice.style.\nUser-agent: *\nDisallow: /\n';
+		return '# A preview deploy. The real site is https://feybon.com.\nUser-agent: *\nDisallow: /\n';
 	}
 	const lines = [
 		'User-agent: *',

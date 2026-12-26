@@ -111,10 +111,10 @@ Hence: re-paste regardless.
 | System | Wiring | Affected? |
 |---|---|---|
 | **Cloudflare Pages** | `wrangler pages deploy docs/dist --project-name=lattice-docs`, account `6e1dd8d852d61410a91dd1c909404e63` | **Deploy path: no.** But `lattice-docs` began as a Git-integrated project whose builds were merely *switched off* (`2026-07-01-docs-pr-preview.md:70,100`), so a dormant Git binding and the Cloudflare Pages GitHub App on the org may persist. **Check the dashboard before transferring.** |
-| **GitHub Pages** | `actions/deploy-pages@v4`, custom domain `lattice.style` | Custom domain must be re-entered; **verify the domain on the destination org in Phase 0** |
+| **GitHub Pages** | `actions/deploy-pages@v4`, custom domain `feybon.com` | Custom domain must be re-entered; **verify the domain on the destination org in Phase 0** |
 | **npm** | nothing published | Unaffected **today**. Once OIDC trusted publishers exist they bind `owner/repo` — so set them up *after* the move (see #1455) |
 | **Claude GitHub App** | org-level install | must be installed on the destination org. **Also carries the CI-green beacon** (`ci.yml:554-585`) that wakes subscribed agent sessions — it is `continue-on-error`, so if the App isn't reinstalled the beacon stops **silently** and sessions fall back to polling |
-| **`lattice.style` registrar** | wherever the domain is registered — **not inventoried anywhere in this repo** | Unaffected by the transfer, but if this move is part of a handover, the registrar account is the one asset whose loss is unrecoverable. Confirm who holds it. |
+| **`feybon.com` registrar** | wherever the domain is registered — **not inventoried anywhere in this repo** | Unaffected by the transfer, but if this move is part of a handover, the registrar account is the one asset whose loss is unrecoverable. Confirm who holds it. |
 | **The Tauri desktop app** (`README.md:373`) | a **separate repository** that wraps this engine | Not affected by the transfer itself, but it plausibly pins `github.com/slidewright/lattice`. Check and update it — it is the only external consumer this repo has, and it is not covered by the Phase 2 sweep because it lives elsewhere. *(Corrected 2026-10-06: there is no separate desktop repo — the app will live in this repository and is not built yet. See `2026-05-10-tauri-exploration.md` §Repository structure.)* |
 
 ### Third-party actions — four, across five workflows
@@ -135,7 +135,7 @@ each one closes a window that would otherwise be open during the move.
 - [ ] **Snapshot — this is the rollback.** `git clone --mirror`, plus a `gh`
       export of issues and PRs. The transfer is one-way; this is what makes the
       word "recoverable" true.
-- [ ] **Verify `lattice.style` on the destination org** — publish the
+- [ ] **Verify `feybon.com` on the destination org** — publish the
       `_github-pages-challenge-<ORG>` TXT record. Verification is repo-independent,
       so doing it now means **zero window** in which the domain is verified by
       nobody. Leave the old org's TXT record in place.
@@ -167,7 +167,7 @@ each one closes a window that would otherwise be open during the move.
 2. **Transfer** — Settings → General → Danger Zone.
 3. **Confirm the repo is still public.** Private would take Pages and the merge
    queue with it, and start billing Actions.
-4. **Re-enter the Pages custom domain** (`lattice.style`). Verification is
+4. **Re-enter the Pages custom domain** (`feybon.com`). Verification is
    already done from Phase 0, so this is just re-attaching it.
 5. **Re-mint `AUTOMATION_PAT`**: resource owner = destination org, repo =
    `feybon` only, **Contents: write** + **Pull requests: write**. Approve it.
@@ -220,7 +220,7 @@ Still deliberately excluded: dated `engineering/decisions/` records and
 4. **Previews** — confirm a `*.pages.dev` comment appears. Its absence is the
    silent failure; nothing will go red.
 5. **Production docs** — merge anything touching `docs/`, `dist/`, `palettes/` or
-   `lib/` and confirm `lattice.style` serves it. If assets 404 while HTML loads,
+   `lib/` and confirm `feybon.com` serves it. If assets 404 while HTML loads,
    the custom domain is detached and Astro is serving from
    `<neworg>.github.io/feybon/` with `base: '/'`.
 6. **Project board** — file a test issue and confirm it lands on the board.
@@ -250,7 +250,7 @@ ruleset is ever deleted and recreated, id `18317422` no longer identifies it.
 **Verified from the repo or the live API:** ruleset `18317422` (rules, zero
 bypass actors, `ci` required, 0 approvals) · second ruleset `19400032`
 (disabled) · Cloudflare account `6e1dd8d852d61410a91dd1c909404e63`, project
-`lattice-docs` · custom domain `lattice.style` (`docs/public/CNAME`) ·
+`lattice-docs` · custom domain `feybon.com` (`docs/public/CNAME`) ·
 `ci-drift-images` exists, `ci/preview-e2e-screenshots` does not yet · five
 packages, none published · every workflow uses `${{ github.repository }}`, no
 hardcoded org.

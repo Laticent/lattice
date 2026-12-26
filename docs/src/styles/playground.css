@@ -461,7 +461,7 @@
    while the shell was on, the box was `position:relative` with a height of 0, so the cached
    slide was clipped to nothing; after the hand-off dropped `data-pg-shell`, the emptied box
    stayed in flow at 100vh and pushed the live slide one viewport below the pane, a blank
-   preview on every returning desktop visit (also measured live on lattice.style).
+   preview on every returning desktop visit (also measured live on feybon.com).
    `build:e2e`, which CI's e2e runs against, resolved the order the other way, which is
    why no gate saw it; why the two builds differ
    was not established, and this selector no longer depends on it.

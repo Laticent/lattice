@@ -281,9 +281,9 @@ else {
 	// Every link as the built file actually writes it: a page twin (`.md`) or a page. A twin's
 	// page must be indexable; a dead link fails.
 	const text = fs.readFileSync(llms, 'utf8');
-	// The site's own origin is whatever the build's sitemap says it is (lattice.style, or a
+	// The site's own origin is whatever the build's sitemap says it is (feybon.com, or a
 	// preview host when SITE_URL points elsewhere), not a hard-coded name.
-	const siteOrigin = siteOriginFromSitemap ?? 'https://lattice.style';
+	const siteOrigin = siteOriginFromSitemap ?? 'https://feybon.com';
 	const links = [...text.matchAll(/\]\(([^)]+)\)/g)].map(([, href]) => href).filter((href) => !/^https?:/.test(href) || new URL(href).origin === siteOrigin);
 	if (links.length < LLMS_MIN_LINKS) fail(`llms.txt has ${links.length} site links; expected at least ${LLMS_MIN_LINKS}`);
 	for (const href of links) {
@@ -304,7 +304,7 @@ else {
 	const size = Buffer.byteLength(full);
 	if (size > LLMS_FULL_MAX_BYTES) fail(`llms-full.txt is ${size} bytes; the owner scoped it to the authoring contract, under ${LLMS_FULL_MAX_BYTES} (src/lib/discovery.mjs LLMS_FULL_PARTS)`);
 	// Each part whole and in order, as llmsFullPart writes it: a stale, truncated or empty copy fails.
-	const siteOrigin = siteOriginFromSitemap ?? 'https://lattice.style';
+	const siteOrigin = siteOriginFromSitemap ?? 'https://feybon.com';
 	let from = 0;
 	for (const p of LLMS_FULL_PARTS) {
 		const file = path.join(DIST, p);
@@ -351,7 +351,7 @@ if (fs.existsSync(home)) {
 
 // ── 7: search signals, on the HTML as served ────────────────────────────────────────────
 {
-	const origin = siteOriginFromSitemap ?? 'https://lattice.style';
+	const origin = siteOriginFromSitemap ?? 'https://feybon.com';
 	for (const [route, html] of indexableHtml) for (const p of selfCanonicalProblems(html, route, origin)) fail(p);
 	for (const p of duplicateSnippetProblems(indexableHtml)) fail(p);
 	if (indexableHtml.has('/')) for (const p of siteSchemaProblems(indexableHtml.get('/'), origin)) fail(`index.html: ${p}`);

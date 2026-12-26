@@ -1,6 +1,6 @@
 // Recover an app page that booted from a STALE copy of its own HTML.
 //
-// THE FAILURE. lattice.style is GitHub Pages, which serves every page with
+// THE FAILURE. feybon.com is GitHub Pages, which serves every page with
 // `Cache-Control: max-age=600` (not configurable) and publishes each deploy as a complete
 // snapshot, so the previous build's `/_astro/<name>.<hash>.js` chunks stop existing the moment
 // a deploy lands. For up to ten minutes after that, a browser (or the CDN) can hand out the
@@ -32,7 +32,7 @@
 // AFTER HYDRATION. The same deploy also strands a tab that is already up: it runs fine on the
 // bundle it booted with until it lazy-loads something for the first time (a chart kernel under
 // `/playground/v/<hash>/esm/`, a Studio panel under `/_astro/`), and that file is gone. Measured
-// on 2026-12-05 against lattice.style: the engine directory served at 15:08 UTC on 2026-12-04 answered
+// on 2026-12-05 against feybon.com: the engine directory served at 15:08 UTC on 2026-12-04 answered
 // 404 for every file six hours and four deploys later, and a Studio booted from that deploy showed
 // "This preview couldn't render" on its first heatmap, in Chromium and WebKit alike. A failed
 // `import()` stays failed for the page's lifetime, so only a new page recovers. For that case the

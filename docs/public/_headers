@@ -1,4 +1,4 @@
-# Cloudflare Pages, which serves the PR previews, reads this file; GitHub Pages (lattice.style)
+# Cloudflare Pages, which serves the PR previews, reads this file; GitHub Pages (feybon.com)
 # ignores it and sends max-age=600. docs/scripts/sync-playground-assets.mjs names the playground
 # folder by a hash of every file it writes there, so those files never change under their URL:
 # cache them for good. Only the folders that script writes are listed: `newcomer/` is baked into

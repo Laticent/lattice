@@ -1,7 +1,7 @@
 // Live's relays get past the Studio's Content-Security-Policy (#22; engineering/decisions/2026-12-11-studio-csp.md §8).
 //
 // The Studio's policy shipped on 2026-12-12 and refused every relay Live finds peers through: the host went live, the
-// guest never reached the lobby, on lattice.style. No test saw it, because every Live test answers the page's sockets
+// guest never reached the lobby, on feybon.com. No test saw it, because every Live test answers the page's sockets
 // with Playwright's `routeWebSocket`, which swaps the page's WebSocket for a stand-in INSIDE the page: no real socket is
 // constructed, so the policy is never consulted. This test constructs the real ones. It starts a session on the built
 // site and records every `wss://` socket the page opens and every policy refusal, then holds both:

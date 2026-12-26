@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FRESH_PARAM, installStaleDeployRecovery } from './stale-deploy-recovery.js';
 
-const ORIGIN = 'https://lattice.style';
+const ORIGIN = 'https://feybon.com';
 const STALE_CHUNK = '/_astro/StudioIsland.OLDHASH1.js';
 
 function fakeWindow(

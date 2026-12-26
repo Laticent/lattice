@@ -42,7 +42,7 @@ export const OUT = path.join(DIST, 'kit-repos');
 
 export const MARKETPLACE = 'laticent';
 const OWNER = { name: 'Laticent' };
-const HOMEPAGE = 'https://lattice.style';
+const HOMEPAGE = 'https://feybon.com';
 export const DESIGN_DESCRIPTION =
   'A design system as Claude Code skills: medium-neutral taste, tokens, type, color, space and voice, review loops that hold a surface to 10/10, and a web adapter.';
 export const FEYBON_DESCRIPTION =

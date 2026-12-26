@@ -47,7 +47,7 @@ The pasted document has two parts. **Part 1** sets out six principles for sellin
 each with research citations: diagnose the buyer's problem before pitching; teach an honest way to
 judge the category; publish to lower risk, not to create obligation; prove competence, then volunteer
 trade-offs; keep discovery calm and buying mechanics easy to find; and lead the buyer to a decision.
-**Part 2** applies them to lattice.style. It says the homepage's best "unsell" material sits on
+**Part 2** applies them to feybon.com. It says the homepage's best "unsell" material sits on
 /comparison/ and /story/. It proposes six changes: a line contrasting deterministic rendering with
 AI-template cleanup in the hero; a strip of "Architectural Guarantees" with seven claims (local-first and
 offline, no Feybon server, AGPL-3.0 with an output exception, pixel-identical PDF, PPTX, PNG and HTML,
@@ -66,7 +66,7 @@ export a vector PDF). §4 to §6 quote each claim they check.
 | The homepage today | This repo's `npm run build`, then `cd docs && npm run build` (both exit 0), served by `astro preview`, captured by `npm run look` at 1440, 820 and 390 px, light and dark, plus scroll-driven captures of the hero and the close | `.scratch/shots/home/` (not committed); the measured numbers are in §7 |
 | Earlier owner calls on the homepage | `2026-12-02-home-redesign.md`, `2026-12-04-home-story-plan.md` §12 and §16.3, issue #3783, `engineering/owner-profile.md` | §8 |
 
-The live site (`https://lattice.style/`) serves the same page: the same H1, the same scene times, and
+The live site (`https://feybon.com/`) serves the same page: the same H1, the same scene times, and
 the same HTML size (76,941 bytes) as the local build.
 
 ## 4. The doctrine, checked
@@ -140,7 +140,7 @@ install, no settings changed.
 
 ## 7. The homepage today
 
-**Measured** (local build of `fd4def69`; on 2026-12-21 `curl -s https://lattice.style/ | wc -c` also returned 76,941 B):
+**Measured** (local build of `fd4def69`; on 2026-12-21 `curl -s https://feybon.com/ | wc -c` also returned 76,941 B):
 
 | | Value | Limit |
 |---|---|---|

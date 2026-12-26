@@ -42,38 +42,38 @@ describe('policyFor', () => {
 	});
 
 	it('allows nothing it was not given: no inline handlers, no eval, no other origin', () => {
-		const p = policyFor(page(''), {}, ['https://lattice.style']);
+		const p = policyFor(page(''), {}, ['https://feybon.com']);
 		expect(p).toContain("default-src 'self'");
 		expect(p).not.toMatch(/script-src[^;]*'unsafe-(inline|hashes)'/);
 		expect(p).not.toMatch(/'unsafe-eval'/);
 		expect(p).toContain("object-src 'none'");
 		expect(p).toContain("frame-src 'none'");
-		expect(p).toContain("img-src 'self' https://lattice.style data: blob:");
-		expect(p).toContain("connect-src 'self' https://lattice.style");
+		expect(p).toContain("img-src 'self' https://feybon.com data: blob:");
+		expect(p).toContain("connect-src 'self' https://feybon.com");
 		// The one exception, the desktop app's Windows save channel, has its own test below.
-		expect(p.replace(' http://ipc.localhost;', ';')).not.toMatch(/https?:\/\/(?!lattice\.style)/);
+		expect(p.replace(' http://ipc.localhost;', ';')).not.toMatch(/https?:\/\/(?!feybon\.com)/);
 	});
 
 	// Gecko matches an inherited 'self' wrongly for a subresource the service worker answers to a srcdoc
 	// preview, so every directive that names 'self' names the site's origins beside it.
 	it('names the site’s own origins beside every \'self\' that a preview frame loads through', () => {
-		const p = policyFor(page(''), {}, ['https://lattice.style']);
+		const p = policyFor(page(''), {}, ['https://feybon.com']);
 		for (const d of ['script-src', 'style-src', 'img-src', 'font-src', 'media-src', 'connect-src', 'worker-src']) {
-			expect(p, d).toMatch(new RegExp(`${d} 'self' https://lattice\\.style(?: |;|$)`));
+			expect(p, d).toMatch(new RegExp(`${d} 'self' https://feybon\\.com(?: |;|$)`));
 		}
 		expect(p).toContain("default-src 'self';");
 		expect(p).toContain("base-uri 'self';");
 	});
 	it('names the preview project only on a pull-request build, never in production', () => {
-		expect(selfOrigins([], {})).toEqual(['https://lattice.style']);
-		expect(selfOrigins([], { GITHUB_HEAD_REF: 'claude/x' })).toEqual(['https://lattice.style', PREVIEW_ORIGIN]);
-		expect(selfOrigins([], { GITHUB_HEAD_REF: '' })).toEqual(['https://lattice.style']);
+		expect(selfOrigins([], {})).toEqual(['https://feybon.com']);
+		expect(selfOrigins([], { GITHUB_HEAD_REF: 'claude/x' })).toEqual(['https://feybon.com', PREVIEW_ORIGIN]);
+		expect(selfOrigins([], { GITHUB_HEAD_REF: '' })).toEqual(['https://feybon.com']);
 	});
 	it('takes a local origin with any port for the e2e build, and nothing looser', () => {
-		expect(selfOrigins(['--self-origin=http://localhost:*'], {})).toEqual(['https://lattice.style', 'http://localhost:*']);
+		expect(selfOrigins(['--self-origin=http://localhost:*'], {})).toEqual(['https://feybon.com', 'http://localhost:*']);
 		for (const bad of ['http://*', 'http://127.0.0.1:*/x', '*', 'http://127.0.0.1:**', 'javascript:1']) expect(() => selfOrigins([`--self-origin=${bad}`], {}), bad).toThrow(/self-origin/);
-		const p = policyFor(page(''), {}, ['https://lattice.style', 'http://localhost:*']);
-		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(['https://lattice.style', 'http://localhost:*']);
+		const p = policyFor(page(''), {}, ['https://feybon.com', 'http://localhost:*']);
+		expect(ownOriginsIn(`<meta content="${p}">`)).toEqual(['https://feybon.com', 'http://localhost:*']);
 	});
 	// --check rebuilds the policy with this run's origins; a page built with --self-origin (build:e2e)
 	// differs only there, and reading the page's own origins back is what tells that from a rewrite.
@@ -87,16 +87,16 @@ describe('policyFor', () => {
 	});
 	it('reads back the site origins a written policy names, so --check can tell them from a rewrite', () => {
 		const page = '<!doctype html><html><head><meta charset="utf-8"><script>1</script></head><body></body></html>';
-		const own = ['https://lattice.style', 'http://localhost:4321'];
+		const own = ['https://feybon.com', 'http://localhost:4321'];
 		const written = withPolicy(page, {}, own);
 		const meta = written.match(/<meta http-equiv="Content-Security-Policy"[^>]*>/)?.[0] ?? '';
 		expect(ownOriginsIn(meta)).toEqual(own);
-		expect(withPolicy(written, {}, ['https://lattice.style'])).not.toBe(written);
+		expect(withPolicy(written, {}, ['https://feybon.com'])).not.toBe(written);
 		expect(withPolicy(written, {}, ownOriginsIn(meta) ?? [])).toBe(written);
 		expect(ownOriginsIn('<meta content="default-src \'self\'">')).toBeNull();
 	});
 	it('takes a local origin from --self-origin, and refuses anything that is not an origin', () => {
-		expect(selfOrigins(['node', 'csp.mjs', '--self-origin=http://localhost:4321'], {})).toEqual(['https://lattice.style', 'http://localhost:4321']);
+		expect(selfOrigins(['node', 'csp.mjs', '--self-origin=http://localhost:4321'], {})).toEqual(['https://feybon.com', 'http://localhost:4321']);
 		for (const bad of ["http://x; script-src 'unsafe-inline'", 'javascript:1', 'https://a.example/path', "'unsafe-eval'"]) {
 			expect(() => selfOrigins([`--self-origin=${bad}`], {}), bad).toThrow(/not a scheme/);
 		}

@@ -1,5 +1,5 @@
 // The search-engine signals check-discovery.mjs holds on the built HTML, beyond "one of each tag"
-// (the 2026-12 SEO audit of lattice.style against Google's SEO Starter Guide):
+// (the 2026-12 SEO audit of feybon.com against Google's SEO Starter Guide):
 //   - a page's canonical names the page itself, never another URL (a canonical to /layouts/
 //     from a layout page would tell Google to drop the layout page);
 //   - no two indexable pages share a <title> or a meta description (two pages with one snippet

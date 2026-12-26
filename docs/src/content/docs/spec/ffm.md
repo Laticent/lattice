@@ -74,7 +74,7 @@ profile.
 
 A leading YAML front-matter block carries deck-wide settings. The settings a reader can meet are listed in the
 **settings registry**, published as `dist/schemas/front-matter.schema.json`
-(`https://lattice.style/schemas/front-matter.schema.json`); each entry names its key, its values, the part of FFM it belongs to
+(`https://feybon.com/schemas/front-matter.schema.json`); each entry names its key, its values, the part of FFM it belongs to
 (`x-feybon-profile`: `core`, `presentation`, `notation`, `lens`, `timing`, or `application` for a host's own key)
 and the registry version that added it (`x-feybon-since`); a retired key also names the version that retired it
 (`x-feybon-deprecated`) and its replacement (`x-feybon-replacement`). The record fields that are not front-matter keys

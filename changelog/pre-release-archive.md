@@ -5334,7 +5334,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
   and after).
 
 - **A feature that couldn't load told you the app had crashed, and offered a retry that could not
-  work (#1242).** The site serves only the current deployment (lattice.style is GitHub Pages;
+  work (#1242).** The site serves only the current deployment (feybon.com is GitHub Pages;
   Cloudflare Pages is PR previews), so a previous deploy's hashed asset is gone. A page that already
   loaded is fine, but a tab left open — the ordinary case on iOS, where Safari restores tabs from
   memory without re-navigating — hits a 404 the first time it lazy-loads something. `React.lazy`
@@ -8439,7 +8439,7 @@ headings each fold appended. A correction belongs in a new entry, never here.
 
 - **The docs site is an installable PWA with an offline cache.** A web-app
   manifest + generated brand icons (`tools/make-pwa-icons.js`) make
-  lattice.style installable (app icon, standalone window), and a runtime-caching
+  feybon.com installable (app icon, standalone window), and a runtime-caching
   service worker keeps visited pages — docs, Playground, Studio — working
   offline, with a branded fallback page for unvisited routes. Heavy
   downloadables (PDF/PPTX/zip) are never cached; the worker registers on
@@ -17157,11 +17157,11 @@ headings each fold appended. A correction belongs in a new entry, never here.
   paths inherit it in lock-step (HARD RULE 1); page counts are section-count-stable
   so the gallery gates hold. Decks that want the previous bare-chrome look must add
   `form: off`. See `design/forms.md` and `engineering/decisions/2026-06-11-islands.md`.
-- **The docs site is moving to its own domain, `lattice.style`, served at the root.**
-  Production is now a GitHub Pages site on the `lattice.style` custom domain (DNS via
+- **The docs site is moving to its own domain, `feybon.com`, served at the root.**
+  Production is now a GitHub Pages site on the `feybon.com` custom domain (DNS via
   Cloudflare, registrar Squarespace), so it serves at the ROOT path instead of the old
   project-page `/feybon/` base. `astro.config.mjs` sets `base: '/'` in every environment
-  and `site` falls back to `https://lattice.style`; a committed `docs/public/CNAME` pins the
+  and `site` falls back to `https://feybon.com`; a committed `docs/public/CNAME` pins the
   custom domain across deploys. The `/feybon` project-page base is retired, so the
   build-time `rehype-base-links` plugin (which prefixed that base onto root-relative
   Markdown links) is removed. **Cloudflare Pages PR previews are unaffected** — they already
@@ -23660,7 +23660,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - **New `repo/` and `plugin/`:** `AGENTS.md`, `CLAUDE.md`, a Cursor `.mdc` rule and a skill for coding agents, plus the same skill as an installable Claude Code plugin.
 - **Fixed:** generated front matter and every worked example now say `theme: cuoio`, not `indaco`. The Marp kit published beside this one registers only `cuoio` and `cuoio-dark`, and Marp resolves palettes by name — so the kit told every model to write a theme its own no-install render route could not resolve, and the deck rendered unstyled with no error.
 - **Fixed:** the 61 empty `## Demo deck` headings — every component file now links to its live page on the docs site, which carries every variant rendered plus an in-browser editor. Also 244 links that pointed at component files a bundle does not contain.
-- **Fixed:** the docs-site URL in the generated component catalog pointed at `slidewright.github.io`, not `lattice.style`. It was the only navigational URL in the whole 2.2 MB kit.
+- **Fixed:** the docs-site URL in the generated component catalog pointed at `slidewright.github.io`, not `feybon.com`. It was the only navigational URL in the whole 2.2 MB kit.
 - **Fixed:** the Claude Code skill named three `references/` files that did not ship, so it failed on activation; they now travel with it under both `repo/` and `plugin/`.
 - **Fixed:** `plugin/README.md` documented `/plugin marketplace add`, which resolves a manifest at a repository's default-branch root — not where these files publish. It now leads with the copy route that works.
 - **The small-model path is measured, not just designed.** 60 decks from three real small models (`Qwen2.5-3B`, `Llama-3.2-3B`, `Gemma-3-4B`) at Ollama's default 4,096-token context, scored by the kit's own checker: **60/60 with valid front matter and zero layout names invented outside the 20**. Every structural error across all three families — 16 of 16 — is the one nested-vs-inline title rule, at a sharply family-dependent rate (Gemma 11 decks of 20; Qwen and Llama 1 each), and the checker catches it with an autofix. Method, limits and a harness bug that nearly shipped as a finding: decision note §5.
@@ -23683,7 +23683,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 - The kit's build fails when a link points outside the kit, or when any page but the export page teaches Marp.
 - The kit's starter deck draws its kpi status pills again: `` `{On plan}` `` replaces a bare `` `On plan` `` span, which has rendered as plain code since 2026-10.
 - `lint:deck`'s `bare-row-pill` fix now says the backticks are part of the notation. The old wording read as Markdown formatting, and the braces printed as text.
-- lattice.style serves the agent pack at `/agents/` (`/agents/start.md`, one file per layout under `/agents/components/`, the craft guides under `/agents/skills/`, the checker at `/agents/review/check.mjs`). `/llms.txt` sends agents there first, and lists the 700 KB component reference last.
+- feybon.com serves the agent pack at `/agents/` (`/agents/start.md`, one file per layout under `/agents/components/`, the craft guides under `/agents/skills/`, the checker at `/agents/review/check.mjs`). `/llms.txt` sends agents there first, and lists the 700 KB component reference last.
 - A site page's Markdown copy now links other pages' Markdown copies instead of their HTML pages.
 - The authoring guide links the agent pack and the modifier catalog. Its old link to a GitHub copy of the component reference was dead.
 - A nightly eval (`tools/agent-pack-eval.mjs`) has a model write three decks from `start.md` alone, and a small model three from the solo paste text, then lints and renders each one.
@@ -24648,7 +24648,7 @@ The 1674 `changelog.d/` fragments that were pending when Changesets replaced `to
 
 - **Breaking for anyone importing by package name:** the npm scope is now `@laticent`. `@workwel/feybon`, `cadenza`, `lente`, `suono` and `vetrina` become `@laticent/*`. Nothing was ever published under the old scope — all five 404 on the registry — so no consumer is pinned and there is no deprecation path to run; the rename is breaking only for anyone building against this tree directly.
 - **The org, product and dba are renamed from SlideWright to Laticent**, and the retired `@workwel` scope goes with them. `TRADEMARKS.md` and `LICENSE-EXCEPTIONS` now assert the Laticent name, and the exception document goes to **version 1.1** so two different texts never both claim v1.0; the AGPL grant and the copyright holder are unchanged.
-- **The former product name is retired as the umbrella project name** — the project is Laticent. The docs stay at `lattice.style`, so the brand and the domain now differ.
+- **The former product name is retired as the umbrella project name** — the project is Laticent. The docs stay at `feybon.com`, so the brand and the domain now differ.
 - Repository, Pages and schema URLs move with it: `github.com/Laticent/lattice`, `laticent.github.io`, `laticent.io`, and the five JSON Schema `$id`s. Demo payloads and schema `$id`s point at `laticent.io`, a domain the project owns, rather than the retired `slidewright.dev`. The 31 committed demo PDFs that carried the old brand were re-rendered, so their footers and QR payloads carry the new domain.
 - The old name survives in six files, for three reasons. **The rename is their subject:** `engineering/decisions/2026-08-09-org-rehost-playbook.md` (a run sheet written from inside the source org), `engineering/decisions/2026-08-09-changesets-multi-package-release.md` (keeps the scope names its dated registry check actually covered), and `engineering/decisions/2026-07-02-website-copy-positioning.md` (a dated record of the three-brand debate). **They record a shipped fact:** `CHANGELOG.md`'s frozen `## 1.0.0` section notes that 1.0.0 shipped under the former name, and [`changelog/pre-release-archive.md`](https://github.com/Laticent/lattice/blob/main/changelog/pre-release-archive.md) is untouched — it declares itself frozen, and a decision record pins it byte-for-byte. **It is generated:** `BACKLOG.md` mirrors live issue titles verbatim.
 

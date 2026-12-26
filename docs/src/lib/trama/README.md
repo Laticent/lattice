@@ -19,7 +19,7 @@ It has **no dependencies**. dagre is passed in, never imported, and nothing in T
 knows about Markdown, a grammar or a stylesheet: an adapter reads its own model and paints
 its own markup. The design contract is
 [`engineering/decisions/2026-09-27-trama-graph-chart-library.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-27-trama-graph-chart-library.md).
-**See it run:** the [`/trama` demo](https://lattice.style/trama) drives the graph kernel live: type
+**See it run:** the [`/trama` demo](https://feybon.com/trama) drives the graph kernel live: type
 rows, flip the direction, wrap a chain, drag a box and watch `route()` weave the lines again.
 
 ## Install

@@ -1,7 +1,7 @@
 name: Live check
 
 # The live check: the short core-journey subset (docs/e2e-live/journeys.ts) run against the DEPLOYED
-# site, https://lattice.style. The merge queue tests code built on a runner; this tests what users
+# site, https://feybon.com. The merge queue tests code built on a runner; this tests what users
 # load: hosting, caching, paths and every file the deploy shipped (owner's plan, 2026-12-14).
 #
 # WHEN. After each successful "Deploy docs site" run, daily, and by hand.
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: Site to check (default https://lattice.style)
+        description: Site to check (default https://feybon.com)
         required: false
         default: ''
 
@@ -38,7 +38,7 @@ jobs:
       contents: read
       issues: write
     env:
-      LIVE_URL: ${{ inputs.url || 'https://lattice.style' }}
+      LIVE_URL: ${{ inputs.url || 'https://feybon.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

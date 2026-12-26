@@ -4,7 +4,7 @@
  * is no secret and belongs in the bundle. The client SECRET never enters this repository (design §4.3, HARD
  * RULE #24's logic).
  *
- * Its Authorized JavaScript origins should be https://lattice.style and http://localhost:4321 (design §4.3);
+ * Its Authorized JavaScript origins should be https://feybon.com and http://localhost:4321 (design §4.3);
  * Google refuses any other origin with `origin_mismatch`, so previews cannot sign in.
  */
 export const GOOGLE_CLIENT_ID = '859215269273-lpdp7gstogrpegodj09p4skpttee68hq.apps.googleusercontent.com';
