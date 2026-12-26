@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-08-dynamic-components.md §Decided
 deferred: large — a design note of its own; the owner picked it as the next design (D5)
-source: https://github.com/Laticent/lattice/pull/3096
+source: https://github.com/Laticent/feybon/pull/3096
 ---
 
 # Design note: how an author cites a source, and what a sources slide gathers

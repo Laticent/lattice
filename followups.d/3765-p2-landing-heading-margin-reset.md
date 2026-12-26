@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-12-02-home-redesign.md §15
 deferred: off-path — the rule is shared by the Studio, Playground, catalog and layout pages
-source: https://github.com/Laticent/lattice/pull/3765
+source: https://github.com/Laticent/feybon/pull/3765
 ---
 
 # An unlayered heading reset in landing.css silently cancels every heading's margin utility

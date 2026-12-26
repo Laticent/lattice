@@ -5,7 +5,7 @@ recorded: 2026-10-25
 area: infra
 severity: low
 swimlane: engineering/decisions/2026-09-13-bundle-era-skew.md
-source: https://github.com/Laticent/lattice/pull/2898
+source: https://github.com/Laticent/feybon/pull/2898
 ---
 
 # Other `__dirname` defaults inlined into dist/feybon.js resolve outside the package

@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/decisions/2026-10-06-goldens-bot-blessed.md
 deferred: off-path — PR #3050 fixed slide-output bugs; its split change is byte-identical on this record, which was already stale
-source: https://github.com/Laticent/lattice/pull/3050
+source: https://github.com/Laticent/feybon/pull/3050
 ---
 
 # `npm run split:golden:check` reports 288 drifts on a clean `main`

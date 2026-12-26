@@ -5,7 +5,7 @@ recorded: 2026-10-18
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-18-on-demand-styles.md §8
-source: https://github.com/Laticent/lattice/pull/2780
+source: https://github.com/Laticent/feybon/pull/2780
 ---
 
 # One list of interaction pseudo-classes, shared by the style scanner and the export prune

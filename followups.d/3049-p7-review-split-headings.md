@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: design/skills/fix-findings.md
 deferred: off-path — lib/authoring review numbering; found while writing the fix-findings skill
-source: https://github.com/Laticent/lattice/pull/3049
+source: https://github.com/Laticent/feybon/pull/3049
 ---
 
 # The review and lint number slides by --- only, while the engine also splits at every ## by default

@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: theme
 severity: low
 swimlane: lib/base/base.docs.md
-source: https://github.com/Laticent/lattice/pull/2357
+source: https://github.com/Laticent/feybon/pull/2357
 ---
 # `!` and `?` in a `diamond` pill sit about 0.3–0.4px high
 

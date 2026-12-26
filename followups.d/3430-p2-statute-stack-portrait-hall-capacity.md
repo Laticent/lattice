@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md
 deferred: blocked — each page already holds one card, the split's floor; what is left is capacity at hall type on a 1080×1350 box, which the fit model's spacing rescue or measured split (#2988) addresses, and neither is on main
-source: https://github.com/Laticent/lattice/pull/3430
+source: https://github.com/Laticent/feybon/pull/3430
 ---
 
 # statute-stack still overflows a few portrait pages at a hall venue

@@ -5,7 +5,7 @@ recorded: 2026-10-27
 area: website
 severity: low
 swimlane: engineering/decisions/2026-08-18-settings-panel-coverage-and-ux.md
-source: https://github.com/Laticent/lattice/pull/2931
+source: https://github.com/Laticent/feybon/pull/2931
 ---
 
 # The Undo toast covers the last Settings row at phone width

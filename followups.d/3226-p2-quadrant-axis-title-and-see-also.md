@@ -6,7 +6,7 @@ area: chart
 severity: medium
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md
 deferred: large — the label-placement pass on a plane the heading squeezes to a strip needs a placement rework, not a band size; the axis-title half of this item shipped in the PR that narrowed it
-source: https://github.com/Laticent/lattice/pull/3226
+source: https://github.com/Laticent/feybon/pull/3226
 ---
 
 # quadrant: the fourteen-point stress slide overprints and clips its labels at portrait@hall

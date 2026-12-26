@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-21-refactor-4277-plan.md
 deferred: off-path — #4458 moved Present's place state; the rail tap is the slide rail's, which it did not touch
-source: https://github.com/Laticent/lattice/pull/4458#issuecomment-7930814813
+source: https://github.com/Laticent/feybon/pull/4458#issuecomment-7930814813
 ---
 
 # Rail clicks on an iPad sometimes select nothing on the iOS Simulator

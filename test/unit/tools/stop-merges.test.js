@@ -148,7 +148,7 @@ test('one PR whose GitHub read fails does not end the stop: the rest are stopped
 });
 
 test('arguments: PR numbers, --repo, --dry-run; anything else is refused', () => {
-  assert.deepEqual(s.parseArgs(['3811', '#3812', '3811']), { prs: [3811, 3812], repo: 'Laticent/lattice', dryRun: false });
+  assert.deepEqual(s.parseArgs(['3811', '#3812', '3811']), { prs: [3811, 3812], repo: 'Laticent/feybon', dryRun: false });
   assert.deepEqual(s.parseArgs(['--dry-run', '--repo', 'a/b']), { prs: [], repo: 'a/b', dryRun: true });
   assert.throws(() => s.parseArgs(['--force']));
   assert.throws(() => s.parseArgs(['--clear']), 'the bless hold and its --clear are gone');

@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-06-calco-office-export-library.md
-source: https://github.com/Laticent/lattice/pull/2556
+source: https://github.com/Laticent/feybon/pull/2556
 ---
 
 # Verify the editable .pptx in PowerPoint itself

@@ -285,7 +285,7 @@ async function main() {
           ? { command: pick(r, ['node tools/arm-batch.mjs --arm --word e1 4101', 'cd x && node tools/revert.mjs 4101 --arm', 'git commit -m "node tools/arm-batch.mjs --arm"', 'timeout 60 node --no-warnings tools/arm-batch.mjs --arm', 'sudo node tools/arm-batch.mjs --arm', 'FOO=1 nohup nice -n 5 node tools/revert.mjs 4101 --arm --word e2', '(node ./tools/arm-batch.mjs 4101 --arm)', 'echo hi | node tools/arm-batch.mjs --arm', 'node tools/arm-batch.mjs 4101']) }
           : r() < 0.05
             ? undefined
-            : { ...(r() < 0.85 ? { owner: r() < 0.9 ? 'Laticent' : 'other', repo: 'lattice' } : {}), [pick(r, ['pullNumber', 'pullNumber', 'pull_number', 'number'])]: r() < 0.1 ? String(pr) : pr },
+            : { ...(r() < 0.85 ? { owner: r() < 0.9 ? 'Laticent' : 'other', repo: 'feybon' } : {}), [pick(r, ['pullNumber', 'pullNumber', 'pull_number', 'number'])]: r() < 0.1 ? String(pr) : pr },
       ...(r() < 0.06 ? { agent_id: 'a1' } : r() < 0.06 ? { agent_type: 'general-purpose' } : {}),
     };
     const decideRows = r() < 0.03 ? null : rows;

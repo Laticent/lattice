@@ -12,7 +12,7 @@
 // SUPPORTED state, not an edge case. Say what is observable ("part of the app didn't
 // load") and let `navigator.onLine` add the one distinction the platform does give us.
 //
-// WHY IT HAPPENS AT ALL. lattice.style is GitHub Pages (`docs.yml` → `actions/deploy-pages`;
+// WHY IT HAPPENS AT ALL. feybon.com is GitHub Pages (`docs.yml` → `actions/deploy-pages`;
 // Cloudflare Pages is PR previews only), which serves the CURRENT deployment: a previous
 // deploy's `/_astro/<name>.<hash>.js` is gone. A page that already loaded is fine — it runs
 // the bundle it booted with — but a long-lived tab lazy-loading something for the first

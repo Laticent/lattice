@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: infra
 severity: low
 swimlane: engineering/workflow.md
-source: https://github.com/Laticent/lattice/pull/2900
+source: https://github.com/Laticent/feybon/pull/2900
 ---
 
 # CodeQL's C# analysis fails on every branch cut before the repo's first C# file

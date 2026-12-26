@@ -145,14 +145,21 @@ test('the issue body stays under the limit by deferring the newest rows, which a
   assert.ok(listed.some((r) => r.name === 'claude/b00'));
 });
 
-test('linksTo: a real link into the branch under any owner; a mention or a look-alike host is not', () => {
-  assert.ok(p.linksTo('https://raw.githubusercontent.com/SlideWright/lattice/ci-drift-images/pr-1/a.png', 'lattice', 'ci-drift-images'));
-  assert.ok(p.linksTo('https://github.com/Laticent/lattice/blob/fix/x/a.md', 'lattice', 'fix/x'));
-  assert.ok(p.linksTo('(https://github.com/Laticent/lattice/tree/fix/x)', 'lattice', 'fix/x'));
-  assert.ok(p.linksTo('https://github.com/Laticent/lattice/compare/main...fix/x', 'lattice', 'fix/x'));
-  assert.ok(!p.linksTo('https://chore-home-ceiling-3645.lattice-docs-5ji.pages.dev', 'feybon', 'chore/home-ceiling-3645'));
-  assert.ok(!p.linksTo('preview of `chore/home-ceiling-3645`', 'feybon', 'chore/home-ceiling-3645'));
-  assert.ok(!p.linksTo('https://github.com/Laticent/lattice/tree/fix/xy', 'lattice', 'fix/x'));
+test('linksTo: a real link into the branch under any owner and repository name; a mention or a look-alike host is not', () => {
+  // The repository's former names, built from parts so no file spells them: links written before the rename (#4223)
+  // and before the move between owners (#1744) still protect their branches. The failing arm: a matcher keyed to the
+  // current repository name drops every one of these.
+  const former = ['l', 'at', 'tice'].join('');
+  assert.ok(p.linksTo(`https://raw.githubusercontent.com/SlideWright/${former}/ci-drift-images/pr-1/a.png`, 'ci-drift-images'));
+  assert.ok(p.linksTo(`https://github.com/Laticent/${former}/blob/fix/x/a.md`, 'fix/x'));
+  assert.ok(p.linksTo(`(https://github.com/Laticent/${former}/tree/fix/x)`, 'fix/x'));
+  assert.ok(p.linksTo(`https://github.com/Laticent/${former}/compare/main...fix/x`, 'fix/x'));
+  assert.ok(p.linksTo('https://github.com/Laticent/feybon/tree/fix/x', 'fix/x'));
+  assert.ok(p.linksTo('https://github.com/laticent/FEYBON/commits/fix/x', 'fix/x'), 'GitHub reads owner and repository without case');
+  assert.ok(!p.linksTo(`https://chore-home-ceiling-3645.${former}-docs-5ji.pages.dev`, 'chore/home-ceiling-3645'));
+  assert.ok(!p.linksTo('https://chore-home-ceiling-3645.feybon-docs.pages.dev', 'chore/home-ceiling-3645'));
+  assert.ok(!p.linksTo('preview of `chore/home-ceiling-3645`', 'chore/home-ceiling-3645'));
+  assert.ok(!p.linksTo('https://github.com/Laticent/feybon/tree/fix/xy', 'fix/x'));
 });
 
 test('inUse: an open PR holds its head and its base; a closed one holds nothing', () => {
@@ -190,8 +197,8 @@ test('planDelete: SAFE goes; others only when ticked; a moved, gone or newly uns
 });
 
 test('searchRefs: URL forms only (any owner), one name a query, drops the prune issue, fails toward keeping', () => {
-  // The phrase starts at the repo name: an old raw link under a previous owner (SlideWright/lattice) still counts.
-  assert.deepEqual(p.urlForms('o/r', 'fix/x'), ['"r/fix/x"', '"r/blob/fix/x"', '"r/tree/fix/x"', '"r/raw/fix/x"', '"r/commits/fix/x"', '"compare/main...fix/x"']);
+  // The phrase is the branch name alone, so a link under any owner or former repository name is found; linksTo confirms.
+  assert.deepEqual(p.urlForms('fix/x'), ['"fix/x"']);
   const calls = [];
   const api = (ep) => {
     // Hits are confirmed against the issue's text: #77 links into b3, #78 only mentions it, #79 is unreadable.
@@ -203,9 +210,9 @@ test('searchRefs: URL forms only (any owner), one name a query, drops the prune 
     calls.push(q);
     if (q.includes('boom')) throw new Error('HTTP 500');
     const hits = [];
-    if (q.includes('"r/b3"') && q.includes('is:pull-request')) hits.push({ number: 77 }, { number: 78 });
-    if (q.includes('"r/b4"') && q.includes('is:pull-request')) hits.push({ number: 79 });
-    if (q.includes('"r/b3"')) hits.push({ number: 5 }); // the prune issue itself
+    if (q.includes('"b3"') && q.includes('is:pull-request')) hits.push({ number: 77 }, { number: 78 });
+    if (q.includes('"b4"') && q.includes('is:pull-request')) hits.push({ number: 79 });
+    if (q.includes('"b3"')) hits.push({ number: 5 }); // the prune issue itself
     return { items: hits };
   };
   const names = ['b1', 'b2', 'b3', 'b4', 'b5'];
@@ -213,12 +220,13 @@ test('searchRefs: URL forms only (any owner), one name a query, drops the prune 
   assert.deepEqual([...refs.get('b3')], ['#77']);
   assert.deepEqual([...refs.get('b4')], ['#79'], 'an unreadable hit counts (fail toward keeping)');
   assert.deepEqual([...refs.get('b1')], []);
-  assert.equal(calls.length, 5 * 2);
+  assert.equal(calls.length, 5 * 2, 'one phrase a name, once per kind');
   // A long name splits into more queries, each under GitHub's 256-character limit (a 302-character query was
   // refused with HTTP 422 on 2026-12-18 and read as "search failed" for most branches).
-  const long = p.searchQueries(p.urlForms('Laticent/lattice', 'bisect/ios-compose-pre-3281'));
+  const terms = Array.from({ length: 6 }, (_, i) => `"feybon/form-${i}/bisect/ios-compose-pre-3281-and-a-long-tail"`);
+  const long = p.searchQueries(terms);
   assert.ok(long.length >= 2 && long.every((q) => q.length <= 240 && q.split(' OR ').length <= 6));
-  assert.equal(long.join(' OR ').split(' OR ').length, 6, 'no form is dropped');
+  assert.equal(long.join(' OR ').split(' OR ').length, 6, 'no term is dropped');
   assert.ok(calls.every((q) => (q.match(/ OR /g) || []).length <= 5), 'GitHub allows at most 5 operators');
   const failed = p.searchRefs(['boom'], { repo: 'o/r', api, pause: 0 });
   assert.match([...failed.get('boom')][0], /^search failed \(HTTP 500\)/);

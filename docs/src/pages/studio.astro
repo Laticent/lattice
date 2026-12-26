@@ -29,6 +29,7 @@ import PreviewFidelityOverlay from '../components/studio/PreviewFidelityOverlay.
 import SkipLink from '../components/SkipLink.astro';
 import ResourceHints from '../components/site/ResourceHints.astro';
 import SiteOverlays from '../components/site/SiteOverlays.astro';
+import { STUDIO_FORWARD_SCRIPT, STUDIO_ORIGIN } from '../lib/studio-home.mjs';
 import PageMeta from '../components/site/PageMeta.astro';
 import ColorSchemeSeed from '../components/site/ColorSchemeSeed.astro';
 import StaleDeployRecovery from '../components/site/StaleDeployRecovery.astro';
@@ -547,6 +548,10 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		{/* The Studio's home is https://feybon.studio (src/lib/studio-home.mjs): on the production site this page
+		    forwards there before anything else loads, path and query kept, so decks never split between two
+		    origins. Previews, dev and the e2e builds keep their own /studio/. */}
+		<script is:inline set:html={STUDIO_FORWARD_SCRIPT}></script>
 		{/* FIRST thing after the charset/viewport metas: pin color-scheme to the app mode so the
 		    blank canvas (shown while the render-blocking CSS loads) is never a white flash — even
 		    for a dark-app visitor on a light-OS device. Must precede ResourceHints + the inline
@@ -567,7 +572,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<CrashSentinel />
 		{/* The preview runtime is prefetched by studio-boot.ts once the island's code has landed, not
 		    here: from the HTML it shared the throttled link with that code (the slide needs it last). */}
-		<PageMeta title="Feybon Studio — one workspace" description="Write a deck like a memo, in your browser. Feybon designs each slide; present it, or export PowerPoint and PDF. No Feybon account, nothing to install." />
+		<PageMeta canonical={`${STUDIO_ORIGIN}/`} title="Feybon Studio — one workspace" description="Write a deck like a memo, in your browser. Feybon designs each slide; present it, or export PowerPoint and PDF. No Feybon account, nothing to install." />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<style is:global>
 			html, body { margin: 0; height: 100%; overflow: hidden; }

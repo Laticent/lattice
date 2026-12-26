@@ -14,7 +14,7 @@ summary: >
 
 ## 1. How the alerts were read
 
-The alerts API (`GET /repos/Laticent/lattice/code-scanning/alerts`) answers 403 "Resource not
+The alerts API (`GET /repos/Laticent/feybon/code-scanning/alerts`) answers 403 "Resource not
 accessible by integration" to this session's token, and so does the Dependabot alerts API. So the
 list below is CodeQL itself, not the dashboard: CodeQL CLI 2.27.3 (`codeql-bundle-linux64`, the
 release default setup uses), `database create --language=javascript-typescript` over a clean

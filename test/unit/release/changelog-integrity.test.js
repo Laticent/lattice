@@ -21,7 +21,7 @@ const { workspacePackages } = require('../../../tools/release-packages.js');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const INDEX = path.join(ROOT, 'CHANGELOG.md');
 const ENGINE_CHANGELOG = path.join(ROOT, 'packages', 'feybon', 'CHANGELOG.md');
-const ARCHIVE_URL = 'https://github.com/Laticent/lattice/blob/main/changelog/';
+const ARCHIVE_URL = 'https://github.com/Laticent/feybon/blob/main/changelog/';
 
 /** Every changelog that ships: the index (release zip) and each package's own. */
 function shippedChangelogs() {

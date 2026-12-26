@@ -6,7 +6,7 @@ area: theme
 severity: medium
 deferred: off-path — the a11y palettes got a dark side in the player, PDF and per-slide dark (PR 4083); the docs site and the Studio preview each have their own dark-mode wiring, and moving them is a visible change on two surfaces that needs the owner's say
 swimlane: engineering/decisions/2026-12-12-a11y-dark-side.md
-source: https://github.com/Laticent/lattice/pull/4083
+source: https://github.com/Laticent/feybon/pull/4083
 ---
 
 # The docs site and the Studio preview still show a11y palettes light in dark mode

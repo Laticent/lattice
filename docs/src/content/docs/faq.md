@@ -141,9 +141,9 @@ it to needs only PowerPoint.
 ### Is it free? What are the licenses?
 
 Yes, it's free. The engine is open source under
-[AGPL-3.0-only](https://github.com/Laticent/lattice/blob/main/LICENSE). Most of the separate
+[AGPL-3.0-only](https://github.com/Laticent/feybon/blob/main/LICENSE). Most of the separate
 `@laticent` libraries are under Apache-2.0, and the specs for the deck format are CC-BY-4.0.
-[LICENSING.md](https://github.com/Laticent/lattice/blob/main/LICENSING.md) lists which part is
+[LICENSING.md](https://github.com/Laticent/feybon/blob/main/LICENSING.md) lists which part is
 under which license.
 
 ### Does the AGPL apply to the decks I make?
@@ -151,7 +151,7 @@ under which license.
 No. The AGPL doesn't cover your words, images or data, and using Feybon to write and export
 decks puts no obligation on them. A PDF, PowerPoint or ODP export carries no engine code. An HTML
 export does carry engine code, and the
-[Feybon Output Exception](https://github.com/Laticent/lattice/blob/main/LICENSE-EXCEPTIONS) lets
+[Feybon Output Exception](https://github.com/Laticent/feybon/blob/main/LICENSE-EXCEPTIONS) lets
 you share it on any terms you choose. A Marp bundle carries engine code too: the exception covers
 a deck that Marp renders from it, but not the bundle itself, which stays under the AGPL.
 
@@ -159,4 +159,4 @@ The AGPL's conditions apply to the engine itself: if you redistribute it, serve 
 your own web app, or run a modified version as a network service, you must make the engine
 source available under the same license. To build Feybon into a closed-source product on
 different terms, ask Laticent about a commercial license; the
-[license section of the README](https://github.com/Laticent/lattice#license) says how.
+[license section of the README](https://github.com/Laticent/feybon#license) says how.

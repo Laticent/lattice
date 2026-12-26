@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: chart
 severity: medium
 swimlane: lib/plugins/chart-family/kinds/journey/journey.docs.md
-source: https://github.com/Laticent/lattice/pull/2356
+source: https://github.com/Laticent/feybon/pull/2356
 ---
 
 # A journey step or stage whose name holds `&` or `"` shows the entity, not the character

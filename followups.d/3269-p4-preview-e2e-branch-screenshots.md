@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/workflow.md
 deferred: off-path — a pre-existing step #3269 does not touch, and changing what a nightly step runs on is a CI-contract change the owner decides (CLAUDE.md, second filter, row 2)
-source: https://github.com/Laticent/lattice/pull/3269
+source: https://github.com/Laticent/feybon/pull/3269
 ---
 
 # preview-e2e nightly: a branch run publishes its screenshots to the shared screenshot branch

@@ -15,7 +15,7 @@ before(async () => {
 });
 
 test('arguments: one PR, --arm with --word, --repo; anything else is refused', () => {
-  assert.deepEqual(r.parseArgs(['3790']), { pr: 3790, arm: false, repo: 'Laticent/lattice', words: [] });
+  assert.deepEqual(r.parseArgs(['3790']), { pr: 3790, arm: false, repo: 'Laticent/feybon', words: [] });
   assert.deepEqual(r.parseArgs(['#3790', '--arm', '--word', 'e1', '--repo', 'a/b']), { pr: 3790, arm: true, repo: 'a/b', words: ['e1'] });
   // --arm needs the owner's word (owner, 2026-12-06, event 50bf219e).
   for (const bad of [[], ['3790', '3791'], ['3790', '--force'], ['x'], ['3790', '--arm'], ['3790', '--arm', '--word']]) {

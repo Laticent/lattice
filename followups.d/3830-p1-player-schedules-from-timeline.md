@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: lib/export/player-core.mjs
 deferred: off-path — #3830 writes the rule; this is the player
-source: https://github.com/Laticent/lattice/pull/3830
+source: https://github.com/Laticent/feybon/pull/3830
 ---
 
 # The narrated player drifts about 8 s behind its timeline

@@ -5,7 +5,7 @@ recorded: 2026-12-04
 area: infra
 severity: low
 swimlane: engineering/workflow/fleet.md
-source: https://github.com/Laticent/lattice/pull/3716#issuecomment-7301443181
+source: https://github.com/Laticent/feybon/pull/3716#issuecomment-7301443181
 deferred: large — oracle PR 2 is its own PR in the spec on #3716
 ---
 

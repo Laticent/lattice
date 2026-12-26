@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md §HARD RULES #33 and #34
 deferred: blocked — every await in the stretch is bounded and logged (the shipped fix); the nightly trace rules out a network stall, and which in-page await stalled needs the next failing trace, which now names it
-source: https://github.com/Laticent/lattice/pull/3457
+source: https://github.com/Laticent/feybon/pull/3457
 ---
 
 # A narrated Webpage export stalls before it starts, and share-narration-rate-limit.spec.ts:48 times out

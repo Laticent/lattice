@@ -5,7 +5,7 @@ recorded: 2026-09-28
 area: chart
 severity: medium
 swimlane: lib/plugins/chart-family/kinds/map/map.docs.md
-source: https://github.com/Laticent/lattice/pull/2376
+source: https://github.com/Laticent/feybon/pull/2376
 ---
 
 # a map key value holding `&` or `<` prints its escape code

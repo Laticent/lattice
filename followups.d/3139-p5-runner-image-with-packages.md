@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/gotchas/ci.md
 deferred: large — a prebuilt container or custom runner image is its own project; also blocked — the owner handed apt-outage prevention to another session on 2026-11-11 (session_01DPMMjFTjN3Mznmp4YjzVix); this PR fixed the outage itself
-source: https://github.com/Laticent/lattice/pull/3139
+source: https://github.com/Laticent/feybon/pull/3139
 ---
 # Take apt off the hot path with an image that already has the packages
 

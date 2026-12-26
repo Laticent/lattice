@@ -5,7 +5,7 @@ recorded: 2026-09-27
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-09-27-delivery-styles-and-component-scenes.md
-source: https://github.com/Laticent/lattice/pull/2415
+source: https://github.com/Laticent/feybon/pull/2415
 ---
 
 # Scenes for the layouts the narrator does not bind yet

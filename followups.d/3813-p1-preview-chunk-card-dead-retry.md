@@ -5,7 +5,7 @@ recorded: 2026-12-05
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-15-playground-asset-retention.md
-source: https://github.com/Laticent/lattice/pull/3813
+source: https://github.com/Laticent/feybon/pull/3813
 deferred: off-path — older than #3813, which swaps a stale Studio tab instead; the remaining case (a current tab on a bad link, and hosts that are not reload-safe) needs new card copy for each host, not this fix
 ---
 

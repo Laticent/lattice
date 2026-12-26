@@ -5,7 +5,7 @@ recorded: 2026-10-25
 area: theme
 severity: medium
 swimlane: lib/base/base.tokens.css
-source: https://github.com/Laticent/lattice/pull/2887
+source: https://github.com/Laticent/feybon/pull/2887
 ---
 
 # A palette from outside this repository can wear two status systems, silently

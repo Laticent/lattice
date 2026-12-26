@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-10-compose-first.md §4
 deferred: large — a new worker script the Studio's CSP, offline cache, Save-Data warm-up and route budget all have to admit; the owner chose a separate PR (2026-11-11)
-source: https://github.com/Laticent/lattice/pull/3128
+source: https://github.com/Laticent/feybon/pull/3128
 ---
 
 # Run Compose's lint pass in a Web Worker

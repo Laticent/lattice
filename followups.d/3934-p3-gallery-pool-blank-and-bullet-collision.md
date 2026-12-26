@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-10-16-preview-as-library-audit.md
 deferred: off-path — both reproduce on main, outside #3934's add-slide semantics; (a) needs a measured cause on a real phone, (b) touches the preview runtime build
-source: https://github.com/Laticent/lattice/pull/3934
+source: https://github.com/Laticent/feybon/pull/3934
 ---
 
 # Two things the add-slide census saw on `main`, outside PR 3934's path

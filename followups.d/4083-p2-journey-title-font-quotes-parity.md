@@ -6,7 +6,7 @@ area: engine
 severity: medium
 deferred: off-path — found by running the a11y demo deck through the host-parity spec; it is a Studio/CLI parity defect in Mermaid journey, present on main, unrelated to the a11y palettes
 swimlane: engineering/decisions/2026-10-16-player-as-library-audit.md
-source: https://github.com/Laticent/lattice/pull/4083
+source: https://github.com/Laticent/feybon/pull/4083
 ---
 
 # Mermaid journey's title font quotes differ between the Studio and the CLI player

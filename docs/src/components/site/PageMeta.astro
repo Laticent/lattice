@@ -6,7 +6,8 @@
 // carried a different subset (og:url with no canonical link, or nothing).
 //
 // `canonical` is computed here, from `Astro.site` (discovery.mjs). A layout that also needs
-// it for its ArticleSchema record calls the same `canonicalUrl` and gets the same URL.
+// it for its ArticleSchema record calls the same `canonicalUrl` and gets the same URL. A page whose home is
+// another origin passes `canonical` (the Studio's, https://feybon.studio/); a build with no `site` emits none.
 import { BRAND } from '../../../../lib/core/brand.mjs';
 import { canonicalUrl } from '../../lib/discovery.mjs';
 import OgImage from './OgImage.astro';
@@ -16,9 +17,11 @@ interface Props {
 	description: string;
 	/** `article` for a page of prose, `website` for an app shell or a landing page. */
 	type?: 'article' | 'website';
+	/** The page's home when it is another origin; otherwise computed from `Astro.site`. */
+	canonical?: string;
 }
 const { title, description, type = 'website' } = Astro.props;
-const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
+const canonical = Astro.site ? (Astro.props.canonical ?? canonicalUrl(Astro.site, Astro.url.pathname)) : undefined;
 ---
 
 <title>{title}</title>

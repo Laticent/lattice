@@ -112,7 +112,7 @@ fn pdf_file_name(name: &str) -> String {
 
 /// Where a person downloads a release by hand: the deb and rpm installs, which Tauri's
 /// updater cannot replace, get this page instead of a self-update.
-const RELEASE_PAGE: &str = "https://github.com/Laticent/lattice/releases/tag/feybon-studio-desktop-v";
+const RELEASE_PAGE: &str = "https://github.com/Laticent/feybon/releases/tag/feybon-studio-desktop-v";
 
 /// A newer release, as the Studio's update prompt shows it.
 #[derive(serde::Serialize)]

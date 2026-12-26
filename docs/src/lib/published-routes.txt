@@ -1,4 +1,4 @@
-# Every indexable page lattice.style has published, plus every old path MOVED_ROUTES forwards.
+# Every indexable page feybon.com has published, plus every old path MOVED_ROUTES forwards.
 # scripts/check-discovery.mjs fails the build when a route here is neither built nor in
 # MOVED_ROUTES (src/lib/discovery.mjs), because a search engine and every bookmark keep asking
 # for it. `npm run routes:record` adds new routes after a build, in sorted order so two branches

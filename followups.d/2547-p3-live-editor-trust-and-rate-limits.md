@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-06-studio-live-collaboration.md
-source: https://github.com/Laticent/lattice/pull/2547
+source: https://github.com/Laticent/feybon/pull/2547
 ---
 
 # Limit what an admitted editor can do to the document

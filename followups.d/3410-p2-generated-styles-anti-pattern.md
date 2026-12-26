@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-21-spectrum-keys.md (S8)
 deferred: large — two generators with downstream plans (Waves 2 and 3 build on the finish generator), each a design change of its own
-source: https://github.com/Laticent/lattice/pull/3410 — the owner's ruling, relayed by the coordinator 2026-11-22
+source: https://github.com/Laticent/feybon/pull/3410 — the owner's ruling, relayed by the coordinator 2026-11-22
 ---
 
 # Retire the two places a script writes CSS

@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-25-panes-two-components-one-slide.md
-source: https://github.com/Laticent/lattice/pull/2376
+source: https://github.com/Laticent/feybon/pull/2376
 ---
 
 # no shape family describes a short, wide stacked band

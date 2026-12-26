@@ -113,4 +113,4 @@ family classifier yet; until P4 the host passes the family in.
 ## License
 
 AGPL-3.0-only. The full text ships as `LICENSE` in the package. Which part of Feybon is under which license:
-[`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+[`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-13-compose-inline-notation-editors.md
-source: https://github.com/Laticent/lattice/pull/2673
+source: https://github.com/Laticent/feybon/pull/2673
 ---
 
 # A spark number edit rewrites the author's spacing and trailing zeros

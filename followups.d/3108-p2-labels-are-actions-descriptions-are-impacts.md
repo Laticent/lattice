@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/gotchas/studio-playground.md "A screen reader's description changes with how the button was reached"
 deferred: large — about 530 labeled controls and ~1,960 e2e lookups by name; the owner chose a new PR after #3108
-source: https://github.com/Laticent/lattice/pull/3108
+source: https://github.com/Laticent/feybon/pull/3108
 ---
 
 # Labels are actions, descriptions are impacts (where the impact is not obvious), Studio first

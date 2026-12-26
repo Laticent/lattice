@@ -5,7 +5,7 @@ recorded: 2026-10-20
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-20-live-uniform-experience.md
-source: https://github.com/Laticent/lattice/pull/2810
+source: https://github.com/Laticent/feybon/pull/2810
 ---
 
 # Present together: narration on a real iPhone and acoustic echo

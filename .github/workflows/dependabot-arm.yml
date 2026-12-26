@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   arm:
-    if: github.repository == 'laticent/lattice'
+    if: github.repository == 'laticent/feybon'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # AUTOMATION_PAT is an environment secret, not a repo secret: only a job in the `automation`

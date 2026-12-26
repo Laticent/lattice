@@ -5,7 +5,7 @@ recorded: 2026-10-28
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-27-filo-undo-history.md §10
-source: https://github.com/Laticent/lattice/pull/2940
+source: https://github.com/Laticent/feybon/pull/2940
 ---
 
 # Below 360 px the Markdown pane has no Undo button

@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-12-11-lente-deck-state-machine.md §12
 deferred: off-path — found while closing out the Lente line; reading a counter's value needs a new probe in the check (and the HTML and PDF paths already disagree on such counters), not the digit fold this PR fixed
-source: https://github.com/Laticent/lattice/pull/4509
+source: https://github.com/Laticent/feybon/pull/4509
 ---
 
 # The #2053 check cannot see a CSS counter that runs across slides

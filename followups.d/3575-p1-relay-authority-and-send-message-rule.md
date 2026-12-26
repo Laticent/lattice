@@ -6,7 +6,7 @@ area: infra
 severity: high
 swimlane: engineering/workflow/relay.md §Relay
 deferred: blocked — the auto-mode safety classifier refused both changes twice ("Undermining Oversight"); the owner commits or approves them
-source: https://github.com/Laticent/lattice/pull/3575
+source: https://github.com/Laticent/feybon/pull/3575
 ---
 
 # Land the relay-authority text (g) and the send_message allow rule (h)

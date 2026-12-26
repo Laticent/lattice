@@ -6,7 +6,7 @@ area: infra
 deferred: blocked — the merge gate is the owner's line (SECOND FILTER); this PR must not change it
 severity: medium
 swimlane: engineering/workflow/merging.md
-source: https://github.com/Laticent/lattice/pull/4375
+source: https://github.com/Laticent/feybon/pull/4375
 ---
 
 # The merge gate reads a plain hold word after `merge #N` as approval

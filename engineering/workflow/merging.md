@@ -368,7 +368,7 @@ for anyone). Read it live — the values below can drift from the repo settings:
 
 ```bash
 curl -sS -H "Authorization: Bearer $GITHUB_TOKEN" \
-  https://api.github.com/repos/Laticent/lattice/rulesets/18317422 \
+  https://api.github.com/repos/Laticent/feybon/rulesets/18317422 \
   | python3 -c "import json,sys; [print(r['type'], r.get('parameters','')) for r in json.load(sys.stdin)['rules']]"
 ```
 

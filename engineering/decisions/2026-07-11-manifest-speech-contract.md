@@ -972,7 +972,7 @@ split across slides is the follow-on.
 
 ## §19 `big-number` narration — read the figure INTO its caption, no colon hard-stop (2026-07-12, from a live-site report)
 
-**Symptom (live lattice.style, mobile).** On a `big-number` hero slide (a giant "0" with the
+**Symptom (live feybon.com, mobile).** On a `big-number` hero slide (a giant "0" with the
 caption "boxes to drag — you write Markdown, the engine designs the slide."), the read-aloud
 spoke ONLY the number — "zero" — and dropped the caption. The on-screen slide and the caption
 line were both correct; only the *spoken* string was wrong.

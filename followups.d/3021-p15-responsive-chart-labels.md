@@ -6,7 +6,7 @@ area: chart
 severity: high
 swimlane: engineering/decisions/2026-11-03-responsive-tables.md
 deferred: large — a type change across every chart kind at every page size; the owner chose "next PR" on #3088 (2026-11-09), design note first for the owner's review
-source: https://github.com/Laticent/lattice/pull/3088
+source: https://github.com/Laticent/feybon/pull/3088
 ---
 
 # Chart text on the deck's type ladder: two tiers, a floor, and layout that gives instead of type

@@ -93,7 +93,7 @@ export function selfVerdict(session, facts = {}) {
 }
 
 const ghState = (n) => {
-  const r = spawnSync('gh', ['api', `repos/Laticent/lattice/pulls/${n}`, '--jq', '[.state, (.merged_at != null)] | @tsv'], { encoding: 'utf8', timeout: 20_000 });
+  const r = spawnSync('gh', ['api', `repos/Laticent/feybon/pulls/${n}`, '--jq', '[.state, (.merged_at != null)] | @tsv'], { encoding: 'utf8', timeout: 20_000 });
   if (r.status !== 0 || !r.stdout) return { error: String(r.stderr || '').trim().split('\n')[0] || `gh exited ${r.status}` };
   const [state, merged] = r.stdout.trim().split('\t');
   return merged === 'true' ? 'merged' : state;

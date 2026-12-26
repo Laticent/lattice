@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-12-21-homepage-unsell-audit.md §9
 deferred: off-path — #4450 is a docs-only audit with no site change; the owner picks the build slices
-source: https://github.com/Laticent/lattice/pull/4450
+source: https://github.com/Laticent/feybon/pull/4450
 ---
 
 # /features/ claims every export format is pixel-identical; it is not

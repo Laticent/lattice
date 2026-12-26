@@ -453,7 +453,7 @@ function readme(kit) {
 
 function pluginManifests() {
   const description = "Feybon's design system: medium-neutral taste, tokens, type, color, space and voice, the review loops that hold a surface to 10/10, and a web adapter.";
-  const manifest = { name: 'laticent-design', description, version: '1.0.0', author: { name: 'Laticent' }, homepage: 'https://lattice.style', license: LICENSE_ID };
+  const manifest = { name: 'laticent-design', description, version: '1.0.0', author: { name: 'Laticent' }, homepage: 'https://feybon.com', license: LICENSE_ID };
   const marketplace = { name: 'laticent-design', owner: { name: 'Laticent' }, metadata: { description }, plugins: [{ name: 'laticent-design', source: './', description }] };
   return { manifest, marketplace };
 }

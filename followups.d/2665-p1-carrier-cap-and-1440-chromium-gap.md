@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md §6
-source: https://github.com/Laticent/lattice/pull/2665
+source: https://github.com/Laticent/feybon/pull/2665
 ---
 
 # Two gaps the photo-export work found and left: no writer-side check on the 200 MB carrier cap, and the 1440px photo-import specs skip Chromium

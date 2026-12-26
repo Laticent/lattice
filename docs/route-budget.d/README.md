@@ -45,7 +45,7 @@ When the owner approved a 🗺️ plan with a byte allowance for a route
 **ceiling** raises the ceiling itself. Add two lines to the same file:
 
 ```
-plan: https://github.com/Laticent/lattice/pull/3650#issuecomment-123
+plan: https://github.com/Laticent/feybon/pull/3650#issuecomment-123
 allowance: studio +12000 of 20000
 studio: +12000
 The plan's second slice ships the Studio's tag reader eagerly.

@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-15-compose-markdown-clipboard.md §5
 deferred: off-path — logged from a session archive sweep; Compose's paste reader is not touched by the PR that records it
-source: https://github.com/Laticent/lattice/pull/3234
+source: https://github.com/Laticent/feybon/pull/3234
 ---
 
 # A YAML anchor in pasted front matter pastes into Compose as slide text

@@ -5,7 +5,7 @@ recorded: 2026-10-19
 area: website
 severity: medium
 swimlane: docs/src/components/playground/PlaygroundMap.tsx
-source: https://github.com/Laticent/lattice/pull/2794
+source: https://github.com/Laticent/feybon/pull/2794
 ---
 
 # Check the shipped Playground map for the rail/walk disagreement a second map found

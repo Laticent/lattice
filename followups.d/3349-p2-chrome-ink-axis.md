@@ -6,7 +6,7 @@ area: theme
 severity: medium
 swimlane: lib/base/base.registers.docs.md (rule:, eyebrow:) and engineering/chart-styling.md
 deferred: large — a new color axis on existing front-matter keys, with Studio settings, autocomplete, contrast tests and a demo deck; it reverses decision D10 for these hooks, so it ships as its own PR
-source: https://github.com/Laticent/lattice/pull/3349 — the owner's review of the marks-tone-source demo, 2026-11-21
+source: https://github.com/Laticent/feybon/pull/3349 — the owner's review of the marks-tone-source demo, 2026-11-21
 ---
 
 # A curated color axis for the eyebrow, the heading rule and the chart's legend divider

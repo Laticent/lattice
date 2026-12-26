@@ -6,7 +6,7 @@ area: infra
 severity: low
 deferred: off-path — a CI gate change is the owner's call (SECOND FILTER); the owner's "1" replaced the broad fix ("A", dropped in b9a868e), and this narrow hole is all A still covered
 swimlane: engineering/workflow/merging.md §Merging
-source: https://github.com/Laticent/lattice/pull/3810
+source: https://github.com/Laticent/feybon/pull/3810
 ---
 
 # A ci run canceled while pending leaves a failed `ci` beside a green build

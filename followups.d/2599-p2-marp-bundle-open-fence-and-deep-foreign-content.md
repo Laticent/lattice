@@ -5,7 +5,7 @@ recorded: 2026-10-27
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md
-source: https://github.com/Laticent/lattice/pull/2599
+source: https://github.com/Laticent/feybon/pull/2599
 ---
 
 # Export-to-Marp still loses the runtime when a deck ends in an open code fence or deep foreign content

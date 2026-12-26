@@ -6,7 +6,7 @@ area: docs
 severity: low
 swimlane: engineering/decisions/2026-12-02-ffm-versions-migrate-dont-emulate.md
 deferred: blocked — the #3873 session's sandbox refused to download marp-cli
-source: https://github.com/Laticent/lattice/pull/3873
+source: https://github.com/Laticent/feybon/pull/3873
 ---
 
 # The Marp kit's "measured with `color-mode: dark`" line is not checked

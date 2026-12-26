@@ -494,7 +494,7 @@ function restoreReads(candidates) {
  * @param {boolean} [o.all] restore every handed-off session, not only `person` handoffs
  * @returns {{create: object[], skip: string[], need: string[]}}
  */
-function restorePlan({ handoffs, pages, all = false, brief = (h) => h.brief, repoUrl = 'https://github.com/Laticent/lattice' }) {
+function restorePlan({ handoffs, pages, all = false, brief = (h) => h.brief, repoUrl = 'https://github.com/Laticent/feybon' }) {
   const create = [];
   if (!pages.complete) return { create, skip: [], need: pages.need };
   const { candidates, skip } = restoreCandidates(handoffs, all);

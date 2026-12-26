@@ -5,7 +5,7 @@ recorded: 2026-10-28
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-27-filo-undo-history.md §10
-source: https://github.com/Laticent/lattice/pull/2940
+source: https://github.com/Laticent/feybon/pull/2940
 ---
 
 # Compose re-renders a replaced slide slowly on a large deck, in WebKit most

@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-13-compose-inline-notation-editors.md §12
-source: https://github.com/Laticent/lattice/pull/2662
+source: https://github.com/Laticent/feybon/pull/2662
 ---
 
 # Three surfaces the pill editor was never driven on: Safari's `@scope`, IME next to a pill, and locked slides

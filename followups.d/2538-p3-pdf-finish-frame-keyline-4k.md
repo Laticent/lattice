@@ -5,7 +5,7 @@ recorded: 2026-10-05
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-27-studio-export-one-engine.md
-source: https://github.com/Laticent/lattice/pull/2538
+source: https://github.com/Laticent/feybon/pull/2538
 ---
 
 # A finish's frame keyline stays soft at 4K in the PDF writer's photo

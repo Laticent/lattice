@@ -73,6 +73,6 @@ export function sweep({ repo, api = ghApi, dryRun = false }) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const argv = process.argv.slice(2);
-  const repo = argv.includes('--repo') ? argv[argv.indexOf('--repo') + 1] : process.env.GITHUB_REPOSITORY || 'Laticent/lattice';
+  const repo = argv.includes('--repo') ? argv[argv.indexOf('--repo') + 1] : process.env.GITHUB_REPOSITORY || 'Laticent/feybon';
   console.log(sweep({ repo, dryRun: argv.includes('--dry-run') }).join('\n'));
 }

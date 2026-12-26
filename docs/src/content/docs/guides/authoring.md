@@ -96,7 +96,7 @@ content:
 Write the list once, then swap `<!-- @meta{inventory} -->` for
 `inventory cards` (and so on) to try each. The variants are looks of the one
 `inventory` layout, so they don't add to the layout count.
-See [`examples/inventory.md`](https://github.com/Laticent/lattice/blob/main/examples/inventory.md)
+See [`examples/inventory.md`](https://github.com/Laticent/feybon/blob/main/examples/inventory.md)
 for one deck that renders the same content all four ways.
 
 ## The card-style nesting rule
@@ -517,5 +517,5 @@ chip, to bring it back. The command palette has both.
   authoring contract.
 - [Studio](/studio/) — author a full deck in the browser
   (autocomplete, live linting, coaching, present, export).
-- [`design/skill.md`](https://github.com/Laticent/lattice/blob/main/design/skill.md)
+- [`design/skill.md`](https://github.com/Laticent/feybon/blob/main/design/skill.md)
   in the repo — the full deck-authoring contract.

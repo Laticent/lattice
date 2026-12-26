@@ -126,7 +126,7 @@ research for it is not wasted and is recorded in §6.
 **`llms.txt`.** The standard requires a domain root to work, and the decision on
 this change was to publish to the orphan branch only, without touching the docs
 deploy. A file called `llms.txt` on a branch is decorative. If the kit is ever
-served from `lattice.style`, ship it then — as a router of ~2 KB, not an index:
+served from `feybon.com`, ship it then — as a router of ~2 KB, not an index:
 Stripe's is 90 KB, Cloudflare's `llms-full.txt` is 57 MB and unusable, and Astro
 deleted its whole llms.txt family in 2026 for lack of traffic.
 

@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-20-slide-and-share-presets.md §7
 deferred: large — an engine class family, Studio panel and docs; PR 3335 is design-only
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # Build slide looks (Standard, Spotlight, Contrast)

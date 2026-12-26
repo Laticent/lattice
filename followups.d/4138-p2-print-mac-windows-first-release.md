@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-09-24-feybon-studio-desktop.md
 deferred: blocked — no CI job builds the desktop app, and the owner chose to check on the first release build (2026-12-15, devices backlog #1956)
-source: https://github.com/Laticent/lattice/pull/4138
+source: https://github.com/Laticent/feybon/pull/4138
 ---
 
 # Print from the Mac and Windows apps on the first release build

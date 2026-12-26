@@ -5,7 +5,7 @@
 # without it. What counts as a look: workflow/communication.md §Merges, rule 2.
 # see:
 #   session: https://claude.ai/code/session_<id>
-#   renders: https://github.com/Laticent/lattice/pull/<N>#issuecomment-<id>   # links the renders page
+#   renders: https://github.com/Laticent/feybon/pull/<N>#issuecomment-<id>   # links the renders page
 card: decision
 subject: "#2778 card layout"
 merge: "#2778"

@@ -423,7 +423,7 @@ function voiceHttpError(message, res, detail, status = res.status) {
 }
 
 function openRouterRung({ getKey, getModel, getVoice, fetchImpl, gone }) {
-  const referer = () => (typeof location !== 'undefined' ? location.origin : 'https://lattice.dev');
+  const referer = () => (typeof location !== 'undefined' ? location.origin : 'https://feybon.com');
   return {
     name: 'openrouter-tts',
     ready() { return !!getKey(); },

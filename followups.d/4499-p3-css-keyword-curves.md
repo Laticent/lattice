@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/motion.md
 deferred: off-path — #4499 fixed Tailwind transitions that name no curve; these are plain CSS rules that name a keyword curve, a different and larger sweep, and the motion gate does not read keywords
-source: https://github.com/Laticent/lattice/pull/4499
+source: https://github.com/Laticent/feybon/pull/4499
 ---
 
 # Move plain CSS keyword curves onto the motion tokens

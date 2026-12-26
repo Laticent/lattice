@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/components/studio/read-aloud.ts
 deferred: large — a new feature (recording, storage as user-owned audio, binding to a slide's say text, playback in Present and export), named by the owner as a future feature on 2026-11-30 (command center event 3df0e037-c96d-40c1-af5d-64414df83ab5)
-source: https://github.com/Laticent/lattice/pull/3696
+source: https://github.com/Laticent/feybon/pull/3696
 ---
 # Record your own narration, per slide
 

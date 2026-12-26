@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-15-studio-map-load-cost.md §4
 deferred: off-path — the export pipeline's behavior, which is the owner's sign-off (CLAUDE.md Quality Bar), in a map-performance PR
-source: https://github.com/Laticent/lattice/pull/3212
+source: https://github.com/Laticent/feybon/pull/3212
 ---
 
 # The export encodes an HTTP error page as a font face

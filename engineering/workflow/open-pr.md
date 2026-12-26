@@ -9,7 +9,7 @@ not a draft, on `ready_for_review`, and once per `ci:run` label (the run removes
 - **Push at checkpoints freely.** A push builds nothing, ready or draft, unless the PR already carries
   `ci:run` (then that push is the build).
 - **Add `ci:run` once per completed plan item**, after the push that completes it:
-  `gh api -X POST repos/Laticent/lattice/issues/<PR>/labels -f 'labels[]=ci:run'`. A `GITHUB_TOKEN`
+  `gh api -X POST repos/Laticent/feybon/issues/<PR>/labels -f 'labels[]=ci:run'`. A `GITHUB_TOKEN`
   label triggers nothing, so no workflow can do it for you. **Labeling as soon as `git push` returns
   is fine**: a label that beats the push starts a run on the PREVIOUS head, but `ci.yml` counts the
   push carrying `ci:run` as a build, which builds the new head and cancels the stale run (#3659,
@@ -59,7 +59,7 @@ not count); if not, it parks and retries once. A PR parked mid-run with
 no push since gets exit 3 and "a real ci run is still going": let it finish, don't queue a second.
 Exits: 0 done, 1 no real run after two tries, 3 GitHub unreachable, a real run still going, or a wait
 ran out, 64 bad arguments. Both use the session proxy's REST routes
-`repos/Laticent/lattice/pulls/<PR>/ccr/convert_to_draft` and `…/ccr/ready_for_review`;
+`repos/Laticent/feybon/pulls/<PR>/ccr/convert_to_draft` and `…/ccr/ready_for_review`;
 `.claude/settings.json` allows `npm run pr:park` and `npm run pr:ready` (#3305's session was refused
 the raw call and pushed to a ready PR).
 

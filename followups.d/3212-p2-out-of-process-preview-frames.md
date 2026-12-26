@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-15-studio-map-load-cost.md §5
 deferred: large — an architecture change (a second origin, capture over postMessage, HARD RULE #22 review); needs the owner's call before building
-source: https://github.com/Laticent/lattice/pull/3212
+source: https://github.com/Laticent/feybon/pull/3212
 ---
 
 # Prototype an out-of-process preview frame and measure it

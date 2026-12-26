@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md §HARD RULES #33 and #34 (2026-11-12)
 deferred: blocked — no reproduction: about 140 targeted runs and three full runs passed, the last on the commit that failed
-source: https://github.com/Laticent/lattice/pull/3340
+source: https://github.com/Laticent/feybon/pull/3340
 ---
 
 # The offline warm-up test failed once to paint offline, and has no known cause

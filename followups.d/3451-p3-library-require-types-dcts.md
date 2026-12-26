@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/decisions/2026-10-07-first-npm-release.md §5 slice B
 deferred: off-path — true of every workspace library, already published ones included; not caused or worsened by #3451
-source: https://github.com/Laticent/lattice/pull/3451
+source: https://github.com/Laticent/feybon/pull/3451
 ---
 
 # A CommonJS TypeScript consumer gets TS1471 from every library's `require` types

@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: website
 severity: high
 swimlane: engineering/decisions/2026-10-06-studio-phone-chrome.md
-source: https://github.com/Laticent/lattice/pull/2553
+source: https://github.com/Laticent/feybon/pull/2553
 ---
 
 # The Studio on a phone: search in one tap, an action row per pane, a 44px floor, lessons that work

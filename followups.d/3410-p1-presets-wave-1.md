@@ -6,7 +6,7 @@ area: theme
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §5–§8
 deferred: blocked — waits on #3410 (the spectrum keys, which supply `spectrum: solid left thick`) merging first
-source: https://github.com/Laticent/lattice/pull/3410 — the coordinator's Wave 1 brief, 2026-11-21
+source: https://github.com/Laticent/feybon/pull/3410 — the coordinator's Wave 1 brief, 2026-11-21
 ---
 
 # Deck themes, Wave 1: Earnings, Annual Report, Strategy House, Museum, raised Editorial

@@ -5,7 +5,7 @@ recorded: 2026-10-14
 area: infra
 severity: low
 swimlane: engineering/decisions/2026-09-23-portable-packages.md
-source: https://github.com/Laticent/lattice/pull/2678
+source: https://github.com/Laticent/feybon/pull/2678
 ---
 
 # Measure the packed slide form through webpack, and decide whether its parity check becomes a gate

@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-07-04-accessible-descriptions.md
 deferred: off-path — the agenda layout's page chip (lib/core/agenda-autofill.js, lib/layouts/inventory/agenda/); this PR changes only decks, docs and a Compose function
-source: https://github.com/Laticent/lattice/pull/3254
+source: https://github.com/Laticent/feybon/pull/3254
 ---
 
 # A screen reader reads an agenda page reference as "p . 3"

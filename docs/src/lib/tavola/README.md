@@ -62,11 +62,11 @@ It does **not** own the document. The app passes its own replicated streams in (
 stays the app's dependency, and the transport is passed in too (`Transport`) — the way Trama takes
 dagre. The core imports nothing outside this folder.
 
-**See it run:** the [`/tavola` demo](https://lattice.style/tavola) runs a host and a guest in one tab,
+**See it run:** the [`/tavola` demo](https://feybon.com/tavola) runs a host and a guest in one tab,
 joined by the in-memory network: knock, admit, edit from either side, make the guest view-only.
 
 > Design, threat model and measurements:
-> [`engineering/decisions/2026-10-06-studio-live-collaboration.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-06-studio-live-collaboration.md).
+> [`engineering/decisions/2026-10-06-studio-live-collaboration.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-06-studio-live-collaboration.md).
 
 ## Install
 
@@ -174,4 +174,4 @@ found.
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

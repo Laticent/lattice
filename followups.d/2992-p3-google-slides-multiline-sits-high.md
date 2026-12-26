@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-01-icon-font.md
 deferred: blocked — needs a Google Slides surface to measure where it puts the first baseline under a spacing multiple; nothing here can open Google Slides, and the cause is inferred from one owner screenshot
-source: https://github.com/Laticent/lattice/pull/2992
+source: https://github.com/Laticent/feybon/pull/2992
 ---
 
 # A multi-line text box may sit high in Google Slides

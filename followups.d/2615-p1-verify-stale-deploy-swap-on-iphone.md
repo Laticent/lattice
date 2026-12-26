@@ -5,7 +5,7 @@ recorded: 2026-10-08
 area: website
 severity: high
 swimlane: engineering/gotchas/studio-playground.md
-source: https://github.com/Laticent/lattice/pull/2615
+source: https://github.com/Laticent/feybon/pull/2615
 ---
 
 # Verify the stale-deploy swap on a real iPhone after a deploy

@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-10-27-filo-undo-history.md §6
 deferred: off-path — the live-session e2e pins the pill and settings writes; these two are separate writers
-source: https://github.com/Laticent/lattice/pull/2940
+source: https://github.com/Laticent/feybon/pull/2940
 ---
 
 # Live-session undo: the settings toast's Undo, and AI applies and rail moves

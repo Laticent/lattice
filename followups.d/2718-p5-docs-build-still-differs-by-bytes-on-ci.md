@@ -5,7 +5,7 @@ recorded: 2026-10-16
 area: infra
 severity: low
 swimlane: engineering/decisions/2026-09-29-route-budget-soft-hard.md
-source: https://github.com/Laticent/lattice/pull/2718
+source: https://github.com/Laticent/feybon/pull/2718
 ---
 
 # Find the synced asset that differs between base and PR on CI, then remove the diagnostic step

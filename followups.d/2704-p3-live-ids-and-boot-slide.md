@@ -5,7 +5,7 @@ recorded: 2026-10-15
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-15-fuoco-focus-sync.md §11
-source: https://github.com/Laticent/lattice/pull/2704
+source: https://github.com/Laticent/feybon/pull/2704
 ---
 
 # Live awareness and the persisted boot slide store slide indices, not stable unit ids; collaborators' slide and line are not derived from their cursor

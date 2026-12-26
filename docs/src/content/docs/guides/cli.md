@@ -29,8 +29,8 @@ Or clone the repository, which also gives you the helper scripts in
 [Check a deck before you render it](#check-a-deck-before-you-render-it):
 
 ```sh
-git clone https://github.com/Laticent/lattice.git
-cd lattice
+git clone https://github.com/Laticent/feybon.git
+cd feybon
 npm install
 ```
 

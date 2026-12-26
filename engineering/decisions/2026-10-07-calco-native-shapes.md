@@ -284,7 +284,7 @@ Run from the repository root: `node box-census.cjs $PWD/card-tags.html …` with
 
 ```js
 // Census of painted boxes on every slide of a Feybon HTML export: which could be a native shape.
-const puppeteer = require('/home/user/lattice/node_modules/puppeteer');
+const puppeteer = require('/home/user/feybon/node_modules/puppeteer');
 (async () => {
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] });
   for (const file of process.argv.slice(2)) {

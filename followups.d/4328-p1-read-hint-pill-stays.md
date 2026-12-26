@@ -6,7 +6,7 @@ area: website
 severity: high
 swimlane: engineering/jank.md
 deferred: off-path — the 〰️ Jank Desk's budget for 12-18 is spent
-source: https://github.com/Laticent/lattice/pull/4328
+source: https://github.com/Laticent/feybon/pull/4328
 ---
 
 # The Read-mode sample-deck pill stays over the slide until X or Edit

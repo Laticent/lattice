@@ -150,7 +150,7 @@ describes the old flow. It now works like this:
   problem, a drifted golden left unwritten and a golden the check could not judge all go to
   `failed.txt`. The PR is updated and the night still goes red.
 
-**The first night on one pass (2026-11-09, [run 42582133645](https://github.com/Laticent/lattice/actions/runs/42582133645)).**
+**The first night on one pass (2026-11-09, [run 42582133645](https://github.com/Laticent/feybon/actions/runs/42582133645)).**
 The bless finished green on the GitHub runner, rendered from `978728bb`. The job took 96 minutes of its 180: the
 check-and-bless step took 92 (07:56 to 09:28), and setup and the PR update took the rest. `failed.txt` was empty, so
 no golden or showcase WebP was left unwritten. The night re-blessed 583 goldens, 130 of them first renders, and
@@ -308,12 +308,12 @@ rebuilds them from each run's `golden-bless` artifact:
 
 | Night | Rendered from | Changed (new) | Worst page | Rules 1234 | Would merge | Delta | Delta worst | Delta rules 1234 | Delta would merge | Person: accept unseen? |
 |---|---|---|---|---|---|---|---|---|---|---|
-| [2026-10-09](https://github.com/Laticent/lattice/actions/runs/37898391359) | `b88174e7d094` | 6 (1) | 6.58% | ynyn | no | 6 | 6.58% | ynyn | no | |
-| [2026-10-10](https://github.com/Laticent/lattice/actions/runs/38032839661) | `3bea7ebf6321` | 6 (1) | 6.58% | ynyn | no | 0 (+1 uncertain) | 0.00% | yyyy | unknown | |
-| [2026-10-11](https://github.com/Laticent/lattice/actions/runs/38120190315) | `3bea7ebf6321` | 5 (1) | 1.06% | ynyn | no | 0 | 0.00% | yyyy | nothing new | |
-| [2026-10-12](https://github.com/Laticent/lattice/actions/runs/38216907527) | `0daeed46d2b9` | 10 (4) | 1.06% | ynyn | no | 5 | 0.12% | yyyy | yes | |
-| [2026-10-13](https://github.com/Laticent/lattice/actions/runs/38364025485) | `4b0eef099312` | 22 (12) | 1.06% | ynnn | no | 12 | 0.45% | yynn | no | |
-| [2026-10-14](https://github.com/Laticent/lattice/actions/runs/38520115577) | `2cd68f6aef15` | 25 (13) | 88.11% | nnnn | no | 3 | 88.11% | nnyy | no | |
+| [2026-10-09](https://github.com/Laticent/feybon/actions/runs/37898391359) | `b88174e7d094` | 6 (1) | 6.58% | ynyn | no | 6 | 6.58% | ynyn | no | |
+| [2026-10-10](https://github.com/Laticent/feybon/actions/runs/38032839661) | `3bea7ebf6321` | 6 (1) | 6.58% | ynyn | no | 0 (+1 uncertain) | 0.00% | yyyy | unknown | |
+| [2026-10-11](https://github.com/Laticent/feybon/actions/runs/38120190315) | `3bea7ebf6321` | 5 (1) | 1.06% | ynyn | no | 0 | 0.00% | yyyy | nothing new | |
+| [2026-10-12](https://github.com/Laticent/feybon/actions/runs/38216907527) | `0daeed46d2b9` | 10 (4) | 1.06% | ynyn | no | 5 | 0.12% | yyyy | yes | |
+| [2026-10-13](https://github.com/Laticent/feybon/actions/runs/38364025485) | `4b0eef099312` | 22 (12) | 1.06% | ynnn | no | 12 | 0.45% | yynn | no | |
+| [2026-10-14](https://github.com/Laticent/feybon/actions/runs/38520115577) | `2cd68f6aef15` | 25 (13) | 88.11% | nnnn | no | 3 | 88.11% | nnyy | no | |
 
 The DELTA columns score only what a night added to the open bless PR, as if the previous
 night's bless had merged: rule 4 counts only PRs merged since that night's render commit

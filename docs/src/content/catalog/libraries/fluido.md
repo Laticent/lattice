@@ -16,13 +16,13 @@ facts:
   - { k: License, v: AGPL-3.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/fluido/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/fluido/README.md
     note: The model, every call, the page cap and the cost.
   - label: The plan
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/fluido/plan.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/fluido/plan.ts
     note: The decision order, the size gate and the budget rescue, in one file.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-27-fluid-layout-library.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-27-fluid-layout-library.md
     note: The audit of five paginating paths, the design, and what the adversarial review changed.
 ---
 

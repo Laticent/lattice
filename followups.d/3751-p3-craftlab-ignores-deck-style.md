@@ -6,7 +6,7 @@ area: website
 severity: low
 deferred: off-path — the lab renderer and its sanitizer sink are outside a docs PR; the intent needs its owner first
 swimlane: docs/src/playground/single-slide-render.ts
-source: https://github.com/Laticent/lattice/pull/3751
+source: https://github.com/Laticent/feybon/pull/3751
 ---
 
 # A docs-site lab ignores a deck's `style:` front matter

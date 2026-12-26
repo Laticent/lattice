@@ -1,6 +1,6 @@
 ---
 title: The story
-description: Why Laticent exists, and what Feybon and lattice.style mean — structure with taste, born from a refusal to keep fighting the slide tools we all use.
+description: Why Laticent exists, and what Feybon and feybon.com mean — structure with taste, born from a refusal to keep fighting the slide tools we all use.
 ---
 
 **Laticent** is structure with taste — the project behind **Feybon**,
@@ -45,7 +45,7 @@ in a deck. Every slide sits on the same grid, palette and deliberate
 layouts, so the deck feels right without a fight. You bring the meaning;
 Feybon keeps it straight.
 
-The project lives at [lattice.style](https://lattice.style), and *style* in
+The project lives at [feybon.com](https://feybon.com), and *style* in
 that address means two things at once. The literal
 one: this is a styling engine — palettes, palettes, one stylesheet contract,
 a whole deck restyled in a single line. The deeper one: **style as craft.**
@@ -57,13 +57,13 @@ those four words are exactly what it means: *does it work, what's its shape,
 what's it made of, how is it finished.*
 
 Structure you can trust, with taste — the frame and the finish. That is what
-**Laticent** builds, and [lattice.style](https://lattice.style) is where it
+**Laticent** builds, and [feybon.com](https://feybon.com) is where it
 lives.
 
 ## The names
 
 - **Feybon** — the product. Its home is
-  [lattice.style](https://lattice.style).
+  [feybon.com](https://feybon.com).
 - **Feybon Studio** — the app you write, design and present in. It runs
   in your browser today, with nothing to install.
 - **Feybon Studio Desktop** — the same Studio in a native window, on its

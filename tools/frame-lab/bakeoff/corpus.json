@@ -4024,7 +4024,7 @@
     "`collage-bg`",
     "warning",
     "—",
-    "A `collage` that uses `![bg](https://github.com/Laticent/lattice/blob/main/spec/…)` background syntax, which belongs to `image`; a collage lists inline photos one per bullet."
+    "A `collage` that uses `![bg](https://github.com/Laticent/feybon/blob/main/spec/…)` background syntax, which belongs to `image`; a collage lists inline photos one per bullet."
    ],
    [
     "`collage-hint`",

@@ -5,7 +5,7 @@ recorded: 2026-10-20
 area: chart
 severity: medium
 swimlane: engineering/decisions/2026-10-19-universal-legend.md §18
-source: https://github.com/Laticent/lattice/pull/2816
+source: https://github.com/Laticent/feybon/pull/2816
 ---
 
 # Mermaid's legend rules paint every `.legend` group on a slide

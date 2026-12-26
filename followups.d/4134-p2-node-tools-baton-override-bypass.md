@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/workflow/relay.md
 deferred: off-path — the allow rule `Bash(node tools/*)` predates this change, and narrowing it is a settings decision for the owner
-source: https://github.com/Laticent/lattice/pull/4134
+source: https://github.com/Laticent/feybon/pull/4134
 ---
 
 # `node tools/baton.js take x --override` runs without a prompt

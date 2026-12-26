@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: lib/core/picture-callouts.js
 deferred: off-path — needs an author-markup rename rule, not a change to the callout pass
-source: https://github.com/Laticent/lattice/pull/4011
+source: https://github.com/Laticent/feybon/pull/4011
 ---
 
 # An author's raw `<ol class="picture-callouts">` switches picture callouts off on its slide

@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-02-declared-figure-semantics.md §4a, §4c
 deferred: blocked — step 4 of the gated order (regia-narrator §8) waits on Regia (2997-p2)
-source: https://github.com/Laticent/lattice/pull/2997
+source: https://github.com/Laticent/feybon/pull/2997
 ---
 
 # Turn on phrase variants, `verbosity:` and frame-skipping

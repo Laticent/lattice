@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-11-voice-synthesis-spine.md §9.3
 deferred: off-path — new UI this PR does not touch (Present's voice pill and the breaker); the owner chose to build it in its own PR (D2 on #3146)
-source: https://github.com/Laticent/lattice/pull/3146
+source: https://github.com/Laticent/feybon/pull/3146
 ---
 
 # Say "waiting for the voice service" when a voice pauses

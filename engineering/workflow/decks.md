@@ -157,7 +157,7 @@ Cloudflare Pages preview link (last content line, before any footer) so
 reviewers can open the live build:
 
 ```
-🔍 Live preview: https://<alias>.lattice-docs-5ji.pages.dev/
+🔍 Live preview: https://<alias>.feybon-docs.pages.dev/
 ```
 
 **Only include it when the diff actually changes the site.** Cloudflare
@@ -172,7 +172,7 @@ link is noise — omit it.
 lowercased, with every non-alphanumeric character replaced by `-`, then
 **truncated to 28 characters with any trailing `-` stripped**. It always
 points at the branch's latest preview and refreshes on every push.
-`lattice-docs-5ji` is the project's fixed preview host.
+`feybon-docs.pages.dev` is the project's preview host (`PREVIEW_ORIGIN` in `docs/scripts/csp.mjs`).
 
 The 28-character truncation bites (#1292): `claude/default-slide-layout-1292-j05qci`
 sanitizes to 39 characters, Cloudflare served it at `claude-default-slide-layout`
@@ -184,7 +184,7 @@ it, and fix the body if they disagree.**
   That is expected timing, not a broken link — it resolves once
   Cloudflare deploys.
 - The binding limit is Cloudflare's 28-character alias cap, not the DNS label's 63.
-- The per-deployment URL (`<random-hash>.lattice-docs-5ji.pages.dev`) is
+- The per-deployment URL (`<random-hash>.feybon-docs.pages.dev`) is
   **not** predictable — always use the branch alias, never the hash.
 
 ### When the deck retires

@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/testing.md
 deferred: blocked — filing with microsoft/playwright is outward-facing, so it is the owner's call
-source: https://github.com/Laticent/lattice/pull/3366
+source: https://github.com/Laticent/feybon/pull/3366
 ---
 
 # Report Playwright 1.65's per-file transform cache that ignores the module format

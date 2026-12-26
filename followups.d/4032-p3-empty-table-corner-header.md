@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-20-table-component.md
 deferred: off-path — the fix changes exported bytes for every table with an empty corner, which needs the owner's sign-off on dark and light renders first; #4032 fixes only the Welcome deck's table
-source: https://github.com/Laticent/lattice/pull/4032
+source: https://github.com/Laticent/feybon/pull/4032
 ---
 
 # An empty corner cell renders as an empty `<th>`, which axe flags

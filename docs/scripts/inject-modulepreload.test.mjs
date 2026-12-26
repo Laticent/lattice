@@ -16,8 +16,8 @@ function chunk({ facadeModuleId = null, imports = [], dynamicImports = [], css =
 describe('findEntryChunk', () => {
 	it('matches by facadeModuleId suffix', () => {
 		const graph = {
-			'_astro/StudioShell.abc.js': chunk({ facadeModuleId: '/home/user/lattice/docs/src/components/studio/StudioShell.tsx' }),
-			'_astro/other.def.js': chunk({ facadeModuleId: '/home/user/lattice/docs/src/components/other/Other.tsx' }),
+			'_astro/StudioShell.abc.js': chunk({ facadeModuleId: '/home/user/feybon/docs/src/components/studio/StudioShell.tsx' }),
+			'_astro/other.def.js': chunk({ facadeModuleId: '/home/user/feybon/docs/src/components/other/Other.tsx' }),
 		};
 		expect(findEntryChunk(graph, 'src/components/studio/StudioShell.tsx')).toBe('_astro/StudioShell.abc.js');
 	});

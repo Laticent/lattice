@@ -65,7 +65,7 @@ function localSources() {
 function prior(words) {
   const hits = priorHits(localSources(), words);
   // Closed PRs whose title or body holds the words: one search call.
-  const q = `repo:Laticent/lattice is:pr is:closed ${words}`;
+  const q = `repo:Laticent/feybon is:pr is:closed ${words}`;
   const r = spawnSync('gh', ['api', '-X', 'GET', 'search/issues', '-f', `q=${q}`, '-f', 'per_page=10', '--jq', '.items[] | "#\\(.number)\\t\\(.title)"'], { encoding: 'utf8', timeout: 30_000 });
   const prs = r.status === 0 ? r.stdout.trim().split('\n').filter(Boolean) : null;
   const out = [`PRIOR WORK — "${words}"`, `files (${hits.length})`];

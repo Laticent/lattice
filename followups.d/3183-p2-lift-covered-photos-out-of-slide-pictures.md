@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-10-21-slide-pictures-png-or-jpeg.md
 deferred: large — a reader change across the PDF writer and Calco, designed in 2026-10-21 and never built; it needs lastra's tone (slice 6) for toned photos and the owner's export sign-off
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # PDF, PowerPoint and LibreOffice bake a covered photo into a 2560 px slide picture

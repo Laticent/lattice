@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/vetrina/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina/README.md
     note: The three ways to write a tour, theming, narration, accessibility and recording.
   - label: The runner
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/vetrina/runner.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina/runner.ts
     note: How a run starts, how take-over works, and the "your turn" hand-off.
   - label: Worked examples
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/vetrina-exemplars/reference-tour.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina-exemplars/reference-tour.ts
     note: A complete tour, written the way the README recommends.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-05-vetrina-walkthrough-library.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-05-vetrina-walkthrough-library.md
     note: The design note — what it is for, and what it deliberately leaves out.
 ---
 

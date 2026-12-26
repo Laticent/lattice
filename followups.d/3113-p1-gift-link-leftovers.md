@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-gift-link-cli.md §6
 deferred: blocked — the first part is the owner's own account chore; the rest are small but off-path to the PR that records them, and the last needs a live minted key
-source: https://github.com/Laticent/lattice/pull/3113
+source: https://github.com/Laticent/feybon/pull/3113
 ---
 
 # Gift links: four leftovers from #3113

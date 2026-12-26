@@ -26,7 +26,7 @@ Connect — cards the room can scan: join the network, save the speaker.
 
 ## Make your next deck with Feybon.
 
-- `https://lattice.style/gift#v1.ASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4mrze8.mm_u` `link`
+- `https://feybon.com/gift#v1.ASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4mrze8.mm_u` `link`
 - Scan to start. Up to $1 of AI is on the house. `caption`
 - No. 1 `number`
 

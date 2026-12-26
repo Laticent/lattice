@@ -76,7 +76,7 @@ const BOOTSTRAP_RC = /^1\.0\.0-rc\.[1-9]\d*$/;
  * registry sets `latest` on a brand-new package's first publish anyway is unverified (RELEASE.md).
  */
 const PRERELEASE_DIST_TAG = 'next';
-const REPO_URL = 'https://github.com/Laticent/lattice';
+const REPO_URL = 'https://github.com/Laticent/feybon';
 const CHANGESET_BIN = path.join(ROOT, 'node_modules', '.bin', 'changeset');
 
 // ── small helpers ────────────────────────────────────────────────────────────

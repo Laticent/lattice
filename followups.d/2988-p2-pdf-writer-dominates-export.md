@@ -5,7 +5,7 @@ recorded: 2026-11-17
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-12-22-pdf-export-profile.md §5
-source: https://github.com/Laticent/lattice/pull/2988
+source: https://github.com/Laticent/feybon/pull/2988
 deferred: large — part 2 of item 8 in the #4277 refactor plan; four fixes, one PR each, ranked in the profile note §5
 ---
 

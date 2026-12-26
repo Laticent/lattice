@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-08-04-line-endings-lf-boundaries.md
 deferred: off-path — logged from a session archive sweep; the fold and its callers (lint, the Marp-bleed reader) are not touched by the PR that records it
-source: https://github.com/Laticent/lattice/pull/3234
+source: https://github.com/Laticent/feybon/pull/3234
 ---
 
 # `foldSettingsBlock` leaves a CRLF bundle with mixed line endings

@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/styles/native-widgets.css (the scrollbar rules #3345 added)
 deferred: blocked — it rewrites the scrollbar rules #3345 adds, so it waits for #3345 to merge (HARD RULE #17, no stacked PR); the owner chose a follow-up PR on 2026-11-21
-source: https://github.com/Laticent/lattice/pull/3345
+source: https://github.com/Laticent/feybon/pull/3345
 ---
 # Slimmer, still-grabbable scrollbars in Chrome and Edge on Windows
 

@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md §4
 deferred: large — the remaining builders (Print and export via buildSrcdoc, Read Article and the Library art in the page itself) each need their own plumbing, buildSrcdoc's is an export-bytes change that needs owner sign-off, and the in-page two need a page-level policy or a frame
-source: https://github.com/Laticent/lattice/pull/3048
+source: https://github.com/Laticent/feybon/pull/3048
 ---
 # A nonce script-src on the other surfaces that render a deck
 

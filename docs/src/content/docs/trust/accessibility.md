@@ -64,4 +64,4 @@ Key website pages pass axe at three widths, in light and dark, outside declared 
 
 ## Source
 
-Generated from [requirements.yml](https://github.com/Laticent/lattice/blob/main/engineering/requirements/requirements.yml), the same source as [Requirements](/reference/requirements/).
+Generated from [requirements.yml](https://github.com/Laticent/feybon/blob/main/engineering/requirements/requirements.yml), the same source as [Requirements](/reference/requirements/).

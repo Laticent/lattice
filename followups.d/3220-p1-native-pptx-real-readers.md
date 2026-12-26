@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-11-13-native-pptx-writer.md §How it is proven
 deferred: blocked — no runner here or in the platform suites opens PowerPoint for macOS, Keynote or Google Slides; Windows PowerPoint was opened by the owner on 2026-11-15
-source: https://github.com/Laticent/lattice/pull/3220
+source: https://github.com/Laticent/feybon/pull/3220
 ---
 
 # Open Calco's native .pptx in PowerPoint, Keynote and Google Slides

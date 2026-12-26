@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: low
 swimlane: engineering/decisions/2026-07-18-compose-prosemirror.md
-source: https://github.com/Laticent/lattice/pull/2649
+source: https://github.com/Laticent/feybon/pull/2649
 ---
 
 # The Compose audit did not reach table editing, undo, paste, drag, slide delete or diagrams

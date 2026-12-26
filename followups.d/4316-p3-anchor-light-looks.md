@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — the owner parked it as its own line of work (#4063, event 2a27495f); it changes exported bytes and needs renders for sign-off
 swimlane: engineering/decisions/2026-11-23-cover-layout.md
-source: https://github.com/Laticent/lattice/pull/4316
+source: https://github.com/Laticent/feybon/pull/4316
 ---
 
 # Anchor light looks: `light` recolors an anchor, `divider subsection` takes the small centered layout

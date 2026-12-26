@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/mosaico/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/mosaico/README.md
     note: Both strategies, every option, and the speed numbers.
   - label: The tree search
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/mosaico/tree.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/mosaico/tree.ts
     note: Every guillotine arrangement of up to six boxes, with the gutters solved inside the tree.
   - label: The rows strategy
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/mosaico/rows.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/mosaico/rows.ts
     note: Equal area under a height cap, balanced rows by dynamic programming.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-mosaico-layout-library.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-16-mosaico-layout-library.md
     note: The model, the measurements, and what the checker caught on the way.
 ---
 

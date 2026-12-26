@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-06-studio-live-collaboration.md
-source: https://github.com/Laticent/lattice/pull/2633
+source: https://github.com/Laticent/feybon/pull/2633
 ---
 
 # Measure the slow first connect, and what a phone host's lock does to the 20 s handoff grace

@@ -5,7 +5,7 @@ recorded: 2026-10-21
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md
-source: https://github.com/Laticent/lattice/pull/2853
+source: https://github.com/Laticent/feybon/pull/2853
 ---
 
 # Drive the Library's Import button on a real iPhone

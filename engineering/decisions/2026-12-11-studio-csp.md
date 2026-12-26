@@ -12,7 +12,7 @@ summary: >
 
 # The Studio under the site's strict CSP (2026-12-11)
 
-Slice C of the storage line (#3581, plan https://github.com/Laticent/lattice/issues/3581#issuecomment-7609707974).
+Slice C of the storage line (#3581, plan https://github.com/Laticent/feybon/issues/3581#issuecomment-7609707974).
 The local-first storage design (`2026-11-22-local-first-drive-storage.md` §9.2) makes a site CSP on the Studio a
 prerequisite of the Drive sign-in (slice 5). This note records what kept `/studio/` out of the policy, what moved, what
 was measured, and what is still open. The policy itself and its classifier are `docs/scripts/csp.mjs`; what was left
@@ -232,7 +232,7 @@ which the page policy does not govern. `connect-src` and `img-src` stay as this 
 ## 8. Live's relays (2026-12-14, the owner's ruling)
 
 **What broke.** This policy shipped on 2026-12-12 with no `wss:` source, and Live stopped connecting anyone. Live finds
-peers through Trystero's Nostr strategy, which announces on public relays over WebSockets. Measured on lattice.style
+peers through Trystero's Nostr strategy, which announces on public relays over WebSockets. Measured on feybon.com
 and on a local build of `main`: `tools/live-session-check.mjs` started a session as the host, and the guest never
 reached the lobby (`#live-lobby-name`, 60 s). In Chromium, all 5 relay sockets raised a `securitypolicyviolation`
 (`connect-src`); with the policy stripped from the same page, 4 of the 5 opened. Nothing failed in CI, for two
@@ -298,7 +298,7 @@ the list, the scan to `wss://`, and an unlisted socket origin to a build failure
 - On this branch's `npm run build`, served locally: the same, with the lobby at 4.2 s. A guest that reloads rejoined
   without knocking in a debug copy of the script that let the reloaded host's guest back in by hand first (below).
 - In Playwright's WebKit 27.2 and Firefox 159 on the deployed preview, a host started a session: each engine opened a
-  socket to all five pinned relays, and the policy refused none. The same steps on lattice.style (the old policy) were
+  socket to all five pinned relays, and the policy refused none. The same steps on feybon.com (the old policy) were
   refused in both engines (`wss://relay.piazza.today`, `connect-src`), and the host never went live.
 
 The script had drifted (it typed into the Markdown editor, and the Studio now opens in Compose), fixed here. It then

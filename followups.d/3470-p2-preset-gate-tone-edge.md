@@ -6,7 +6,7 @@ area: theme
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §9
 deferred: blocked — wave 1 parked until after 1.0 (D15)
-source: https://github.com/Laticent/lattice/pull/3470
+source: https://github.com/Laticent/feybon/pull/3470
 ---
 
 # preset-gate holds `marks: tone` to its fill, but the owner's marks D1 accepts fill or ink edge

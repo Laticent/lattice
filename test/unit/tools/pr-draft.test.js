@@ -30,7 +30,7 @@ function fakeGitHub({ draft = true, runs = [], onReady = defaultReady, onTick = 
   };
   gh.api = (method, p) => {
     gh.calls.push(`${method} ${p.replace(/\?.*$/, '')}`);
-    if (method === 'GET' && /\/pulls\/\d+$/.test(p)) return { draft: gh.draft, head: { sha: gh.headSha, ref: 'feature', repo: { full_name: gh.headRepo || 'Laticent/lattice' } } };
+    if (method === 'GET' && /\/pulls\/\d+$/.test(p)) return { draft: gh.draft, head: { sha: gh.headSha, ref: 'feature', repo: { full_name: gh.headRepo || 'Laticent/feybon' } } };
     if (method === 'GET' && p.includes('/workflows/ci.yml/runs')) {
       // A run with no `sha` belongs to whatever head is asked about; one with a `sha` only to that commit.
       const asked = p.match(/head_sha=([0-9a-f]+)/)[1];

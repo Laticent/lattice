@@ -5,7 +5,7 @@ recorded: 2026-10-19
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-18-on-demand-styles.md §7
-source: https://github.com/Laticent/lattice/pull/2794
+source: https://github.com/Laticent/feybon/pull/2794
 ---
 
 # The engine's content mask reads the selector's spelling, so unminified CSS is masked differently from minified

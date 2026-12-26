@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/components/DeckPreview.tsx
 deferred: off-path — found while tracing #4380's first slide change; the fonts are not loaded on main or on #4380, so the fix is its own change
-source: https://github.com/Laticent/lattice/pull/4380
+source: https://github.com/Laticent/feybon/pull/4380
 ---
 
 # The first slide change in the Studio waits about 0.2 s for three fonts nobody fetched

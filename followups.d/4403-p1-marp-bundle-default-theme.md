@@ -6,7 +6,7 @@ area: engine
 severity: high
 deferred: blocked — changes exported bytes for every default-palette bundle, so it needs the owner's export sign-off (dark and light renders of a demo deck) and is not part of the vocabulary rename
 swimlane: engineering/decisions/2026-11-03-marp-bundle-live-front-matter.md
-source: https://github.com/Laticent/lattice/pull/4403
+source: https://github.com/Laticent/feybon/pull/4403
 ---
 
 # A Marp bundle whose deck names no palette renders with Marp's own theme under marp-cli

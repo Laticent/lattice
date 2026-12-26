@@ -5,7 +5,7 @@ summary: Integrated Studio startup measurements, bundle experiments, and remaini
 
 # Studio startup findings for #3644
 
-This is a draft record of the integrated Chromium baseline and the startup experiments. The usable workspace remains above 1 second in the measured cohorts, and the 500 ms goal remains open. The experiment branch preserves the code and the negative results so the next change can be evaluated against the same milestones. [Umbrella issue](https://github.com/Laticent/lattice/issues/3644)
+This is a draft record of the integrated Chromium baseline and the startup experiments. The usable workspace remains above 1 second in the measured cohorts, and the 500 ms goal remains open. The experiment branch preserves the code and the negative results so the next change can be evaluated against the same milestones. [Umbrella issue](https://github.com/Laticent/feybon/issues/3644)
 
 ## Method
 

@@ -5,7 +5,7 @@
 // WHY THIS EXISTS BESIDE THE OTHER BENCHES. `startup-bench.mjs` stops at the first slide, and
 // `activity-bench.mjs` starts after it. Neither sees what a Lighthouse user sees: the map rail
 // filling in tile by tile for seconds after the first slide, each live tile a whole engine
-// document. TBT and SI both count that tail, and both scored 0 on lattice.style in November 2026
+// document. TBT and SI both count that tail, and both scored 0 on feybon.com in November 2026
 // (TBT 2,956 ms, SI 4.4 s). The nightly (`perf-collect.mjs`) measures the same two numbers, but
 // only for a HEAD vs BASE diff on a CI runner, at median of 3 across five routes; this is the
 // local, one-route, before/after instrument a performance PR needs (HARD RULE #19).

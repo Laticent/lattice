@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — lib/typography/scale.js changes exported bytes on every square deck, which needs the owner's sign-off renders
 swimlane: engineering/typography.md
-source: https://github.com/Laticent/lattice/pull/3779
+source: https://github.com/Laticent/feybon/pull/3779
 ---
 
 # The square scale breaks the locked h4 = message alias its own comment claims

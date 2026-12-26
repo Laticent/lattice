@@ -5,7 +5,7 @@ recorded: 2026-10-05
 area: theme
 severity: low
 swimlane: engineering/decisions/2026-09-28-segno-unified-inline-notation.md
-source: https://github.com/Laticent/lattice/pull/2533
+source: https://github.com/Laticent/feybon/pull/2533
 ---
 
 # Pills in the PDF: what the size rule left off center

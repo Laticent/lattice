@@ -6,7 +6,7 @@ area: website
 deferred: large — about 40 space-y and margin sites across every Studio drawer and three shared choosers; each needs its own before/after look, so it is its own line of work, not this Settings PR
 severity: low
 swimlane: engineering/decisions/2026-12-12-studio-settings-ia.md
-source: https://github.com/Laticent/lattice/pull/4082
+source: https://github.com/Laticent/feybon/pull/4082
 ---
 
 # Move the Studio drawers' hand-rolled spacing onto `Stack`

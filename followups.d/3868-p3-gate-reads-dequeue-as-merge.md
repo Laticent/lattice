@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/workflow/merging.md §Merging
 deferred: off-path — the fix changes the owner-merge-gate hook, whose rules are the owner's to change (SECOND FILTER), and nothing on #3868's path types a dequeue by hand
-source: https://github.com/Laticent/lattice/pull/3868
+source: https://github.com/Laticent/feybon/pull/3868
 ---
 # The merge gate blocks a hand-typed dequeue as if it were a merge
 

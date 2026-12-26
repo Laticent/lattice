@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: high
 swimlane: engineering/decisions/2026-10-13-studio-chat-polish.md §5
-source: https://github.com/Laticent/lattice/pull/2654
+source: https://github.com/Laticent/feybon/pull/2654
 ---
 
 # Drive the Studio chat on a real phone: photo and video pickers, the figure pool, the status line

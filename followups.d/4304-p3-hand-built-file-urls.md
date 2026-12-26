@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: tools/merge-eligible.mjs
 deferred: off-path — none of the 257 sites (85 + 103 file-URL strings, 69 test imports) is on npm run build or a hook, and fixing them is a 182-file sweep that needs its own Windows test run, not the build break this PR fixes
-source: https://github.com/Laticent/lattice/pull/4304
+source: https://github.com/Laticent/feybon/pull/4304
 ---
 
 # Windows file paths still handed to `import()` or built into `file://` strings: tools/ and test/

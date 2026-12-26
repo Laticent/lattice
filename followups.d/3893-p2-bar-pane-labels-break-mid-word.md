@@ -5,7 +5,7 @@ recorded: 2026-12-06
 area: engine
 severity: medium
 swimlane: engineering/chart-styling.md
-source: https://github.com/Laticent/lattice/pull/3893
+source: https://github.com/Laticent/feybon/pull/3893
 deferred: off-path — the fix is in the bar chart kernel, engine code outside this PR's sample-deck text; the deck avoids it with short names
 ---
 

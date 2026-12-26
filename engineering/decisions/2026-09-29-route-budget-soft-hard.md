@@ -248,7 +248,7 @@ feature that knowingly grew the Studio cost two PRs and an extra ask.
 `studio: +N` and reason:
 
 ```
-plan: https://github.com/Laticent/lattice/pull/3650#issuecomment-123
+plan: https://github.com/Laticent/feybon/pull/3650#issuecomment-123
 allowance: studio +12000 of 20000
 ```
 

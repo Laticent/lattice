@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: website
 severity: high
 swimlane: engineering/decisions/2026-10-06-studio-live-collaboration.md §8.1
-source: https://github.com/Laticent/lattice/pull/2547
+source: https://github.com/Laticent/feybon/pull/2547
 ---
 
 # Verify a live session on two real devices and two networks

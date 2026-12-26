@@ -14,19 +14,19 @@ facts:
   - { k: Loaded, v: By default; free until a deck uses one }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/video/video.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/video/video.docs.md
     note: The record's words, every address form each provider accepts, and how to move an old video slide over.
   - label: The conformance cases
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/video/video.fixtures.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/video/video.fixtures.md
     note: Exactly what each spelling renders to.
   - label: A sample deck
-    href: https://github.com/Laticent/lattice/blob/main/examples/video-plugin.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/video-plugin.md
     note: All four providers, the three layouts, the accepted address forms and a slide with no poster.
   - label: The video slide
-    href: https://github.com/Laticent/lattice/blob/main/lib/layouts/imagery/video/video.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/layouts/imagery/video/video.docs.md
     note: The slide class that lays the clip out, with its companion, gallery and code variants.
   - label: Why the address comes only from your record
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-media-plugins.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-16-media-plugins.md
     note: The design note, including the rule that nothing here reads a slide's text.
 examples:
   - key: companion

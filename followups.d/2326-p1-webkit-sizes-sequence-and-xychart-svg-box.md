@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: diagram
 severity: medium
 swimlane: engineering/decisions/2026-09-22-webkit-tspan-baseline.md
-source: https://github.com/Laticent/lattice/pull/2326
+source: https://github.com/Laticent/feybon/pull/2326
 ---
 
 # WebKit sizes the sequence and xychart `<svg>` box differently, so their labels drift low

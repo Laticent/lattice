@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md §How the rule is held
 deferred: off-path — the time is in the ordito library's walkStack, not in the masthead split #3075 fixed
-source: https://github.com/Laticent/lattice/pull/3075
+source: https://github.com/Laticent/feybon/pull/3075
 ---
 
 # A `<footer>` flood is still superlinear through `engine.render`

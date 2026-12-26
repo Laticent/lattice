@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/decisions/2026-11-16-blessing-invariants-attribution.md
 deferred: blocked — owner, 2026-11-22: "Dispatch bless_held + follow-up", over changing the blessing verdict inside #2988. The verdict is an invariant the owner set on 2026-11-16, so the change is the fit desk's to propose, not this PR's.
-source: https://github.com/Laticent/lattice/pull/2988
+source: https://github.com/Laticent/feybon/pull/2988
 ---
 
 # The nightly bless holds goldens whose page count the measured split moved

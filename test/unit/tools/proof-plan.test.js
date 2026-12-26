@@ -83,10 +83,10 @@ test('readPrBody reads body and creation time through gh, and reports why it cou
     calls.push(args);
     return { status: 0, stdout: JSON.stringify({ body: BODY, createdAt: '2026-12-20T00:00:00Z' }) };
   };
-  assert.deepEqual(readPrBody('https://github.com/Laticent/lattice', 7, exec), { body: BODY, createdAt: '2026-12-20T00:00:00Z' });
-  assert.equal(calls[0][1], 'repos/Laticent/lattice/pulls/7');
-  assert.deepEqual(readPrBody('Laticent/lattice', 7, () => ({ status: 1, stderr: 'HTTP 404: Not Found\nmore' })), { error: 'HTTP 404: Not Found' });
-  assert.match(readPrBody('Laticent/lattice', 7, () => ({ status: 0, stdout: 'nope' })).error, /not JSON/);
+  assert.deepEqual(readPrBody('https://github.com/Laticent/feybon', 7, exec), { body: BODY, createdAt: '2026-12-20T00:00:00Z' });
+  assert.equal(calls[0][1], 'repos/Laticent/feybon/pulls/7');
+  assert.deepEqual(readPrBody('Laticent/feybon', 7, () => ({ status: 1, stderr: 'HTTP 404: Not Found\nmore' })), { error: 'HTTP 404: Not Found' });
+  assert.match(readPrBody('Laticent/feybon', 7, () => ({ status: 0, stdout: 'nope' })).error, /not JSON/);
 });
 
 test('planRequired: PRs opened before the rule are warned, not refused', () => {

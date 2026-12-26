@@ -13,10 +13,10 @@ facts:
   - { k: Loaded, v: By default; free until a deck has code }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/code/code.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/code/code.docs.md
     note: Every `@code` field, the languages, and how highlighting reaches each export.
   - label: Why we built it this way
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-15-code-plugin.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-15-code-plugin.md
     note: The measurements, the formatter bake-off and the decisions behind them.
   - label: The code slide
     href: /layouts/code/code/

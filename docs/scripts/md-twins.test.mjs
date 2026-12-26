@@ -77,8 +77,8 @@ describe('rebaseLinks', () => {
 		expect(rebaseLinks('[b](../../../plugins/chart-family/kinds/bar/bar.docs.md)', SRC)).toBe('[b](/layouts/chart/bar.md)');
 	});
 	it('points any other repo file at GitHub, and keeps absolute links and anchors', () => {
-		expect(rebaseLinks('[d](../../../../design/design-system.md#x)', SRC)).toBe('[d](https://github.com/Laticent/lattice/blob/main/design/design-system.md#x)');
-		expect(rebaseLinks('![p](./closing.gallery.light.pdf)', SRC)).toBe('![p](https://github.com/Laticent/lattice/blob/main/lib/layouts/anchor/closing/closing.gallery.light.pdf)');
+		expect(rebaseLinks('[d](../../../../design/design-system.md#x)', SRC)).toBe('[d](https://github.com/Laticent/feybon/blob/main/design/design-system.md#x)');
+		expect(rebaseLinks('![p](./closing.gallery.light.pdf)', SRC)).toBe('![p](https://github.com/Laticent/feybon/blob/main/lib/layouts/anchor/closing/closing.gallery.light.pdf)');
 		expect(rebaseLinks('[w](https://x.y) [a](#k) [s](/guides/)', SRC)).toBe('[w](https://x.y) [a](#k) [s](/guides/)');
 	});
 	it('rewrites a link whose text is code, and leaves a link written inside code alone', () => {

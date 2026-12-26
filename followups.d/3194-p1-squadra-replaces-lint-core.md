@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-11-13-squadra-replaces-lint-core.md §7
 deferred: large — 6 to 10 sessions on one branch and one PR, by the owner's choice (2026-11-13)
-source: https://github.com/Laticent/lattice/pull/3194
+source: https://github.com/Laticent/feybon/pull/3194
 ---
 
 # Replace lint-core with Squadra, in one PR

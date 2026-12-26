@@ -5,7 +5,7 @@ recorded: 2026-10-23
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-27-plugin-system.md
-source: https://github.com/Laticent/lattice/pull/2880
+source: https://github.com/Laticent/feybon/pull/2880
 deferred: blocked — the owner decides whether an uninstalled plugin gets a card; it changes export bytes (QUALITY BAR sign-off)
 ---
 

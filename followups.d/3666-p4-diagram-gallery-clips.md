@@ -6,7 +6,7 @@ area: diagram
 severity: low
 swimlane: lib/layouts/diagram/diagram/diagram.gallery.md
 deferred: off-path — #3666 S4 changes no gallery and must not move exported bytes; a gallery edit regenerates its committed PDFs and goes in its own commit (HARD RULE #8) with the owner's export sign-off
-source: https://github.com/Laticent/lattice/issues/3666
+source: https://github.com/Laticent/feybon/issues/3666
 ---
 
 # The diagram gallery's own PDF clips one slide, cuts a footer, and prints five figures under the type floor

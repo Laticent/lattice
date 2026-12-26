@@ -42,7 +42,7 @@
       "selector": "ul > li",
       "match": { "kind": "list", "depth": 1, "marker": "any" },
       "required": true,
-      "description": "One field per bullet in postfix-key form — value first, trailing inline-code names the field. Keys: link|url (required; the gift link, written inside a code span: ``- `https://lattice.style/gift#v1.…` `link` ``), pin (printed apart from the code when the link is locked), caption, number|no. The link goes into the QR only and is never shown as text."
+      "description": "One field per bullet in postfix-key form — value first, trailing inline-code names the field. Keys: link|url (required; the gift link, written inside a code span: ``- `https://feybon.com/gift#v1.…` `link` ``), pin (printed apart from the code when the link is locked), caption, number|no. The link goes into the QR only and is never shown as text."
     },
     "eyebrow": {
       "selector": "p:first-child > code",
@@ -57,8 +57,8 @@
       "description": "Optional line under the heading, as a postfix-key bullet: ``- Scan to start. `caption` ``."
     }
   },
-  "skeleton": "<!-- @meta{gift-card} -->\n\n`A deck on us`\n\n## Make your next deck with Feybon.\n\n- `https://lattice.style/gift#v1.…` `link`\n- Scan to start. `caption`\n",
-  "sample": "<!-- @meta{gift-card} -->\n\n`connect · gift-card`\n\n## Make your next deck with Feybon.\n\n- `https://lattice.style/gift#v1.ASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4mrze8.mm_u` `link`\n- Scan to start. Up to $1 of AI is on the house. `caption`\n- No. 1 `number`\n",
+  "skeleton": "<!-- @meta{gift-card} -->\n\n`A deck on us`\n\n## Make your next deck with Feybon.\n\n- `https://feybon.com/gift#v1.…` `link`\n- Scan to start. `caption`\n",
+  "sample": "<!-- @meta{gift-card} -->\n\n`connect · gift-card`\n\n## Make your next deck with Feybon.\n\n- `https://feybon.com/gift#v1.ASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4mrze8.mm_u` `link`\n- Scan to start. Up to $1 of AI is on the house. `caption`\n- No. 1 `number`\n",
   "whenToUse": [
     {
       "body": "Printed QR gift card. `tools/gift-cards.mjs` writes one card per slide at the `card` or `card-iso` size; the QR carries the whole gift link (a spend-capped OpenRouter key in the URL fragment), and the link is never printed as text. Author the fields as a postfix-key list, the link inside a code span."
@@ -113,5 +113,5 @@
   "gesture": {
     "archetype": "media"
   },
-  "venueProbe": "<!-- @meta{gift-card} -->\n\n`A deck on us`\n\n## Make your next deck with Feybon, with a model ready.\n\n- `https://lattice.style/gift#v1p.AQIDBAUGBwg.7fhaSvAfU6ZVGMstyFYx9fL5pqt_QZ3NGCkyFDLGSCI.9aJK.rtAv` `link`\n- 482 913 `pin`\n- Scan to start. Up to $1 of AI is on the house. `caption`\n- No. 12 `number`\n"
+  "venueProbe": "<!-- @meta{gift-card} -->\n\n`A deck on us`\n\n## Make your next deck with Feybon, with a model ready.\n\n- `https://feybon.com/gift#v1p.AQIDBAUGBwg.7fhaSvAfU6ZVGMstyFYx9fL5pqt_QZ3NGCkyFDLGSCI.9aJK.rtAv` `link`\n- 482 913 `pin`\n- Scan to start. Up to $1 of AI is on the house. `caption`\n- No. 12 `number`\n"
 }

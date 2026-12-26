@@ -6,7 +6,7 @@ area: math
 severity: low
 deferred: off-path — KaTeX's hidden MathML mirror, not the symbols fallback #3670 adds
 swimlane: lib/plugins/math/math.render.js
-source: https://github.com/Laticent/lattice/pull/3670
+source: https://github.com/Laticent/feybon/pull/3670
 ---
 
 # KaTeX's hidden MathML copy draws from system fonts

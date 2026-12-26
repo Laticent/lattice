@@ -700,7 +700,7 @@ saw none, and suggested starting from #2558's own probe. That script was never s
 its comments or the tree), so this pass rebuilt it from the followup's description and ran it where
 #2558 saw the fault: a DEPLOYED Studio.
 
-**The probe.** `https://lattice.style/studio/` (production `main`, 2026-10-07), Chromium 131, a fresh
+**The probe.** `https://feybon.com/studio/` (production `main`, 2026-10-07), Chromium 131, a fresh
 profile per run at 1440x900, Craft posture. The Deck source is replaced with a flowchart or a state
 chart with no icons (the fault predates icons). The probe waits until the preview has painted (three
 identical frames a second apart, heavier than the loading skeleton), then 8 s, then captures the

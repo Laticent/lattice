@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 deferred: large — a keep-out hook on the finish layer plus three new finishes
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # WP-clear and N2: extend finish clear; grid, halftone, ruled and glow recipes

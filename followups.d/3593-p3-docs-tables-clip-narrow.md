@@ -6,7 +6,7 @@ area: website
 severity: low
 deferred: off-path — 13 other docs pages, and the fix is a design call: one shared wrap rule breaks code mid-word in tables that fit today
 swimlane: docs/src/styles/feybon.css
-source: https://github.com/Laticent/lattice/pull/3593
+source: https://github.com/Laticent/feybon/pull/3593
 ---
 
 # Docs tables hide their right edge on a phone, with no cue that they scroll

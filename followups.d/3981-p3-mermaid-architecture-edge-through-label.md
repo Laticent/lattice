@@ -6,7 +6,7 @@ area: diagram
 severity: low
 swimlane: engineering/mermaid.md
 deferred: off-path — the line crosses the label the same way on main; #3981 changed label sizes only
-source: https://github.com/Laticent/lattice/pull/3981
+source: https://github.com/Laticent/feybon/pull/3981
 ---
 
 # An architecture edge runs through a service's label

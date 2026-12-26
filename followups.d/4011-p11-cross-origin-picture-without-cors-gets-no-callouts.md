@@ -6,7 +6,7 @@ area: imagery
 severity: low
 swimlane: lib/transformers/picture-callouts.js
 deferred: off-path — unconfirmed; read from the code by #4011's P4 checker, not reproduced
-source: https://github.com/Laticent/lattice/pull/4011
+source: https://github.com/Laticent/feybon/pull/4011
 ---
 
 # A picture from another site without CORS may get no callouts in the Studio, though the module says it does

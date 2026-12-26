@@ -1,7 +1,7 @@
 # Feybon documentation site
 
 The public docs site for Feybon, built with [Astro Starlight](https://starlight.astro.build)
-and deployed to GitHub Pages at <https://lattice.style/>, its custom domain.
+and deployed to GitHub Pages at <https://feybon.com/>, its custom domain.
 
 ## Local development
 

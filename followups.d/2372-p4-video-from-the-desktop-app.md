@@ -5,7 +5,7 @@ recorded: 2026-09-27
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-25-video-export.md
-source: https://github.com/Laticent/lattice/pull/2372
+source: https://github.com/Laticent/feybon/pull/2372
 ---
 
 # Video export from the desktop app (fork 10, desktop half)

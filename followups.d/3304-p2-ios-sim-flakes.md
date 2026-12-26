@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: docs/scripts/ios-safari/run.mjs
 deferred: blocked — both reds ran on a starved macOS runner, which #3523 measured and the owner ruled on (2026-11-25: the free runner stays the daily driver; the product side is #3525); neither has a cause in the app's code that a flake fix can reach
-source: https://github.com/Laticent/lattice/pull/3304
+source: https://github.com/Laticent/feybon/pull/3304
 ---
 
 # Two iOS Simulator reds met on #3304 ran on a starved runner

@@ -5,7 +5,7 @@ recorded: 2026-10-23
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-21-compose-point-and-click.md §7b
-source: https://github.com/Laticent/lattice/pull/2882
+source: https://github.com/Laticent/feybon/pull/2882
 ---
 
 # Compose reads a slide's class from `_class` directives only, so two shapes lose their chips

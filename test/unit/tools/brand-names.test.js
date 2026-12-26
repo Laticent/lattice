@@ -59,14 +59,21 @@ function tree(files) {
 	return repo.dir;
 }
 
-test('the old-name check passes a clean tree and the allowlisted names, escaped once or twice', async () => {
+test('the old-name check passes a clean tree, and the names the public move retired now fail, escaped or not', async () => {
 	const { gate } = await load();
 	const dir = tree({
-		'a.md': `Feybon, fey-pane, flat-top, latitude. github.com/Laticent/${OLD}, https://${OLD}.style/, --project-name=${OLD}-docs, /home/user/${OLD}\n`,
-		'b.js': `new RegExp(\`'self' https://${OLD}\\\\.style(?: |;|$)\`); referer = 'https://${OLD}.dev'; ['docs.${OLD}.dev']\n`,
+		'a.md': 'Feybon, fey-pane, flat-top, latitude. github.com/Laticent/feybon, https://feybon.com/, --project-name=feybon-docs\n',
+		'b.md': `github.com/Laticent/${OLD}\nhttps://${OLD}.style/\n--project-name=${OLD}-docs\n/home/user/${OLD}\n`,
+		'c.js': `new RegExp(\`'self' https://${OLD}\\\\.style(?: |;|$)\`); referer = 'https://${OLD}.dev'\n`,
 	});
 	try {
-		assert.deepEqual(gate(dir), { claims: [], oldNames: [], oldPaths: [], bareNpx: [] });
+		const { claims, oldNames, oldPaths, bareNpx } = gate(dir);
+		assert.deepEqual({ claims, oldPaths, bareNpx }, { claims: [], oldPaths: [], bareNpx: [] });
+		assert.deepEqual(
+			oldNames.map((l) => l.split(': ')[0]),
+			['b.md:1', 'b.md:2', 'b.md:3', 'b.md:4', 'c.js:1'],
+			'the repository, the domain, the Pages project, the clone path and the .dev domain are no longer allowed',
+		);
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
@@ -90,8 +97,8 @@ test('failing arm: one added old-name line, one old prefix and one old path are 
 		const { oldNames, oldPaths } = gate(dir);
 		assert.deepEqual(
 			oldNames.map((l) => l.split(': ')[0]),
-			['added.md:2', 'b.css:1', 'c.js:2', 'd.js:1', 'd.js:3', 'e.js:1', 'f.md:1', 'f.md:3', 'pkg.md:1'],
-			'the package name is not the allowlisted repository name',
+			['added.md:2', 'b.css:1', 'c.js:2', 'd.js:1', 'd.js:3', 'e.js:1', 'f.md:1', 'f.md:2', 'f.md:3', 'pkg.md:1'],
+			'the old package name and the earlier owner\'s repository URL are both reported',
 		);
 		assert.deepEqual(oldPaths, [`assets/${OLD}-x.txt`, `notes/3142-${LAT}t-npx-alias.md`]);
 		const log = console.log;

@@ -20,7 +20,7 @@ import {
 	withDescribedBy,
 } from './discovery.mjs';
 
-const SITE = new URL('https://lattice.style');
+const SITE = new URL('https://feybon.com');
 
 describe('isIndexable', () => {
 	it('keeps docs, catalog hubs and Learn pages', () => {
@@ -35,7 +35,7 @@ describe('isIndexable', () => {
 
 describe('canonicalUrl', () => {
 	it('joins the site and the path, and is absent without a site', () => {
-		expect(canonicalUrl(SITE, '/guides/cli/')).toBe('https://lattice.style/guides/cli/');
+		expect(canonicalUrl(SITE, '/guides/cli/')).toBe('https://feybon.com/guides/cli/');
 		expect(canonicalUrl(undefined, '/guides/cli/')).toBeUndefined();
 	});
 });
@@ -44,7 +44,7 @@ describe('robotsTxt', () => {
 	it('allows everything and names the sitemap in production', () => {
 		const txt = robotsTxt({ site: SITE, index: true });
 		expect(txt).toContain('User-agent: *\nAllow: /');
-		expect(txt).toContain('Sitemap: https://lattice.style/sitemap-index.xml');
+		expect(txt).toContain('Sitemap: https://feybon.com/sitemap-index.xml');
 		// Search engines are kept off the Markdown copies; every other crawler is not.
 		expect(txt).toMatch(/User-agent: Googlebot\nUser-agent: Bingbot\nAllow: \/\nDisallow: \/\*\.md\$/);
 		expect(txt).toContain('Allow: /playground/v/');
@@ -104,26 +104,26 @@ describe('llmsTxt', () => {
 		const txt = llmsTxt({ site: SITE });
 		expect(txt.startsWith('# Feybon\n\n> ')).toBe(true);
 		// Article pages link their Markdown copy; a page with no copy links the page.
-		expect(txt).toContain('(https://lattice.style/getting-started.md)');
-		expect(txt).toContain('(https://lattice.style/layouts.md)');
-		expect(txt).toContain('(https://lattice.style/features/)');
+		expect(txt).toContain('(https://feybon.com/getting-started.md)');
+		expect(txt).toContain('(https://feybon.com/layouts.md)');
+		expect(txt).toContain('(https://feybon.com/features/)');
 		expect(new TextEncoder().encode(txt).length).toBeLessThan(4096);
 	});
 	it('routes an agent to start.md, then layouts.md, and names the engine version it describes', () => {
 		const txt = llmsTxt({ site: SITE, version: '9.8.7' });
 		expect(txt).toContain('The agent pack below describes engine 9.8.7.');
-		expect(txt).toContain('(https://lattice.style/agents/start.md)');
-		expect(txt).toContain('(https://lattice.style/agents/layouts.md)');
+		expect(txt).toContain('(https://feybon.com/agents/start.md)');
+		expect(txt).toContain('(https://feybon.com/agents/layouts.md)');
 		expect(txt).toContain('`<!-- @meta{NAME} -->`');
 		expect(llmsTxt({ site: SITE })).not.toContain('describes engine');
 	});
 });
 
 describe('absoluteLinks', () => {
-	const base = 'https://lattice.style/agents/start.md';
+	const base = 'https://feybon.com/agents/start.md';
 	it('makes a relative link absolute against its own file', () => {
 		expect(absoluteLinks('See [layouts](./layouts.md) and [m](authoring/m.md#x "t").', base)).toBe(
-			'See [layouts](https://lattice.style/agents/layouts.md) and [m](https://lattice.style/agents/authoring/m.md#x "t").',
+			'See [layouts](https://feybon.com/agents/layouts.md) and [m](https://feybon.com/agents/authoring/m.md#x "t").',
 		);
 	});
 	it('leaves absolute, root-relative-elsewhere schemes, anchors and code alone', () => {
@@ -131,7 +131,7 @@ describe('absoluteLinks', () => {
 		expect(absoluteLinks(text, base)).toBe(text);
 	});
 	it('resolves a root-relative link against the site', () => {
-		expect(absoluteLinks('[cli](/guides/cli.md)', base)).toBe('[cli](https://lattice.style/guides/cli.md)');
+		expect(absoluteLinks('[cli](/guides/cli.md)', base)).toBe('[cli](https://feybon.com/guides/cli.md)');
 	});
 });
 
@@ -144,15 +144,15 @@ describe('llmsFullTxt', () => {
 		const txt = llmsFullTxt({ site: SITE, version: '9.8.7', parts });
 		expect(txt.startsWith('# Feybon: the authoring contract in one file\n')).toBe(true);
 		expect(txt).toContain('for engine 9.8.7');
-		const a = txt.indexOf('Source: https://lattice.style/agents/start.md\n\n# Write a deck\n\n<!-- @meta{layout=title} -->\n');
-		const b = txt.indexOf('Source: https://lattice.style/spec/ffm.md\n\n# FFM\n');
+		const a = txt.indexOf('Source: https://feybon.com/agents/start.md\n\n# Write a deck\n\n<!-- @meta{layout=title} -->\n');
+		const b = txt.indexOf('Source: https://feybon.com/spec/ffm.md\n\n# FFM\n');
 		expect(a).toBeGreaterThan(0);
 		expect(b).toBeGreaterThan(a);
 		expect(txt.endsWith('# FFM\n')).toBe(true);
 	});
 	it('is scoped to the authoring contract the owner chose, and the router links it', () => {
 		expect(LLMS_FULL_PARTS).toEqual(['/agents/start.md', '/agents/layouts.md', '/guides/authoring.md', '/reference/front-matter.md', '/spec/ffm.md']);
-		expect(llmsTxt({ site: SITE })).toContain('(https://lattice.style/llms-full.txt)');
+		expect(llmsTxt({ site: SITE })).toContain('(https://feybon.com/llms-full.txt)');
 	});
 });
 

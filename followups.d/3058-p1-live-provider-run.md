@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md §7
 deferred: blocked — Gemini's capacity: on 2026-11-08 its Flash models answered 503 "high demand" or held requests, so Finish, Motion and Layout could not run live on Gemini; OpenAI is verified (lifecycle note §7)
-source: https://github.com/Laticent/lattice/pull/3058
+source: https://github.com/Laticent/feybon/pull/3058
 ---
 # A live run of the four Studio faculties on a direct OpenAI and Gemini key
 

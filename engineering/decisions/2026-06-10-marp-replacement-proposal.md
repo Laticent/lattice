@@ -60,7 +60,7 @@ docs site.
 > identically; Architect label reads `feybon-engine`). **GATE CLEARED
 > (2026-06-12):** the iOS Safari on-device pass is confirmed. On a real iPhone /
 > iOS Safari, against the **live production bundle** (`?css=engine`;
-> `laticent.github.io/lattice/playground/feybon-playground.js` md5-verified
+> `laticent.github.io/feybon/playground/feybon-playground.js` md5-verified
 > byte-identical to `main`, so it was the owned emitter, not a stale-deploy marp
 > fallback): `big-number`'s `cqi`-sized numeral renders full-size and
 > `list-steps`' CSS counters fire — the exact two failure modes the P1.1 shelving

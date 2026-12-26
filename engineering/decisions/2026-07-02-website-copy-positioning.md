@@ -529,13 +529,13 @@ for GA" from the one audience that can adopt today. Instead:
   higher-traffic surface. The README keeps two sentences and links the
   story page; story.md stays the canonical telling.
 - On demoting **the Style brand**: the checker pushed back that the site lives
-  at lattice.style, so the name sits in the visitor's address bar and every
+  at feybon.com, so the name sits in the visitor's address bar and every
   footer — explaining it is load-bearing, not clutter. Refined position:
   first-touch surfaces (landing, intro, README hero) lead with **one** brand
   (Feybon) plus at most one forward pointer (Laticent, "the desktop app,
   on the way"); the *explanation* of the Style brand lives on the story page,
   one link away, rather than being repeated inline. *(2026-09: the brand was
-  retired; story.md §The name now explains Feybon and the `lattice.style`
+  retired; story.md §The name now explains Feybon and the `feybon.com`
   address instead.)* The README hero
   currently makes a newcomer parse three names in two paragraphs
   (inversion #10).
@@ -820,7 +820,7 @@ version-controlled" in the intro description (inherited, not introduced).
   from here: the file is absent from the local tree and from origin/main's
   tracked tree, so the GitHub blob URL must 404 — the live URL itself was
   not fetched.
-- No claim in this doc about live production behavior (lattice.style) was
+- No claim in this doc about live production behavior (feybon.com) was
   tested against production; all rendering evidence is from the local dev
   server build of this commit.
 
@@ -853,7 +853,7 @@ deviates from the doc, the deviation and its reason:
 4. **The story page keeps its structure; the byline is one line** (*—
    Sharmarke Aden, who builds Feybon*, the name on the repo's commits).
    README's duplicated brand-story sections collapsed to one short
-   paragraph linking lattice.style/story per §5.12.
+   paragraph linking feybon.com/story per §5.12.
 5. **Getting-started teaches the bare `feybon` bin through npx** (the existing bin alias)
    instead of `node feybon-emulator.js …` — verified by running it against
    the real gallery fixture (87 slides rendered). The emulator filename
@@ -901,4 +901,4 @@ the way" sentence in next steps; and the hero gallery link opens in a
 new tab. Logged, not fixed (code, off this PR's path):
 `tools/preview.js` `CANONICAL_DECKS` still lists `gallery-mermaid`, a
 deck that no longer exists. Accepted as-is: the README's split origins
-(lattice.style for the story, github.io for the raw PDF — both resolve).
+(feybon.com for the story, github.io for the raw PDF — both resolve).

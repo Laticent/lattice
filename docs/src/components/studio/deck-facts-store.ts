@@ -13,7 +13,7 @@
  * `pages.*` folds: they call the build's own Lente functions, whose memos are not the page's. Nothing here runs on the
  * typing path.
  *
- * TWO KEYS (plan: https://github.com/Laticent/lattice/pull/4491#issuecomment-7979580933):
+ * TWO KEYS (plan: https://github.com/Laticent/feybon/pull/4491#issuecomment-7979580933):
  * - `feybon-studio-facts-<id>`: the compact record. Every layout and class word once in `n`; slides refer to them by
  *   index; empty tails dropped, so a plain slide is `[3]`. No fingerprint: the index holds it.
  * - `feybon-studio-facts-index`: `{ v, h, n, d: { id: [of, layouts, words, unread?] } }`, one name table across decks, shown slides

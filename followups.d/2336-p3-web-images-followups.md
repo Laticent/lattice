@@ -5,7 +5,7 @@ recorded: 2026-09-26
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-01-export-remote-subresource-posture.md
-source: https://github.com/Laticent/lattice/pull/2387
+source: https://github.com/Laticent/feybon/pull/2387
 ---
 
 # Web images: what the adversarial trio raised and PR #2387 left open

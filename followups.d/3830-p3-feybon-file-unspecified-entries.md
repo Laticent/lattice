@@ -6,7 +6,7 @@ area: docs
 severity: low
 swimlane: spec/FEYBON-FILE-1.0.md
 deferred: off-path — adding an entry type to the contract is the owner's call
-source: https://github.com/Laticent/lattice/pull/3830
+source: https://github.com/Laticent/feybon/pull/3830
 ---
 
 # The `.feybon` reader reads photo entries the spec does not name

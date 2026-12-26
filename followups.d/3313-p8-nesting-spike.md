@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-19-bundle-legibility-and-slimming.md §3 Phase 4
 deferred: off-path — the owner said go (D4, 2026-11-19); it runs as its own PR from main, not in #3313
-source: https://github.com/Laticent/lattice/pull/3313
+source: https://github.com/Laticent/feybon/pull/3313
 ---
 
 # Spike: author base.table-reflow.css with nesting, flattened by esbuild

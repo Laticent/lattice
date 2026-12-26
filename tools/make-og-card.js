@@ -2,7 +2,7 @@
 /**
  * Rasterize the site's social card (og:image) into docs/public/og/feybon.png.
  *
- * It is the image a link preview shows when someone shares a lattice.style URL (#3207).
+ * It is the image a link preview shows when someone shares a feybon.com URL (#3207).
  *
  * WHY A RASTER. Link unfurlers (Slack, LinkedIn, X, iMessage, Discord) mostly refuse SVG and
  * some refuse WebP, so the card is a PNG at the 1200×630 size every one of them accepts.
@@ -128,7 +128,7 @@ p{font:400 28px/1.35 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:26ch}
 .s0{transform:translateX(-42%) rotateY(24deg) scale(.74)}
 .s1{transform:translateX(42%) rotateY(-24deg) scale(.74)}
 </style></head><body><div class="card">
-<div class="copy">${lockup}<h1>You tell the story.<br>The room gets it.</h1><p>Write what you mean, like a memo. Feybon designs each slide as you go.</p><div class="url">lattice.style</div></div>
+<div class="copy">${lockup}<h1>You tell the story.<br>The room gets it.</h1><p>Write what you mean, like a memo. Feybon designs each slide as you go.</p><div class="url">feybon.com</div></div>
 <div class="stack"><div class="glow"></div>${slides}</div>
 </div></body></html>`;
 }

@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/development/docs-site.md
 deferred: off-path — the reference page's markdown tables are site-wide styling, not the agenda rail; #4376 only edited two rows
-source: https://github.com/Laticent/lattice/pull/4376
+source: https://github.com/Laticent/feybon/pull/4376
 ---
 
 # The Switches reference page's tables run off a 390px screen

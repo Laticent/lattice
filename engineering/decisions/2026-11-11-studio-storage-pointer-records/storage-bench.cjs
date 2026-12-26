@@ -18,7 +18,7 @@ const BASE = process.env.BASE || 'http://localhost:4321';
 const RELOADS = +(process.argv[2] || 7);
 const THROTTLE = +(process.argv[3] || 1);
 const ONLY = process.argv[4] ? process.argv[4].split(',') : null;
-const DECK = fs.readFileSync('/home/user/lattice/test/integration/baseline-decks/gallery.md', 'utf8'); // ~60 KB
+const DECK = fs.readFileSync('/home/user/feybon/test/integration/baseline-decks/gallery.md', 'utf8'); // ~60 KB
 
 const SCENARIOS = {
 	fresh: {},

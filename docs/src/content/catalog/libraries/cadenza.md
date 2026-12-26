@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/cadenza/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/cadenza/README.md
     note: Every option, the two word forms, calibration and the full API.
   - label: The FTT 1.0 spec
     href: /spec/ftt/
     note: The open timing format Cadenza's tracks are stored in.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-07-cadenza-caption-timeline.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-07-cadenza-caption-timeline.md
     note: The design note behind the caption timeline.
   - label: The pace model
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-12-narration-pace-model.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-12-narration-pace-model.md
     note: How a reading speed becomes a duration per word.
   - label: Suono
     href: /libraries/suono/learn/

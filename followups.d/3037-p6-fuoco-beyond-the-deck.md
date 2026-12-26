@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-10-15-fuoco-focus-sync.md §12
 deferred: off-path — logged from a session archive sweep; Fuoco and the docs site's page chrome are not touched by the PR that records it
-source: https://github.com/Laticent/lattice/pull/3037
+source: https://github.com/Laticent/feybon/pull/3037
 ---
 
 # Test Fuoco's "generic core" claim on a second real consumer, and note what 2-D would need

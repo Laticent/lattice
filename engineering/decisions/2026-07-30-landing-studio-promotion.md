@@ -12,7 +12,7 @@ summary: The landing page promotes the Studio by selling TWO doors into one engi
 
 ## The problem
 
-`lattice.style` sold Feybon as a Markdown→PDF engine and its only "do something
+`feybon.com` sold Feybon as a Markdown→PDF engine and its only "do something
 now" CTA was the Playground. The Studio — the mature, customer-facing in-browser
 workspace — appeared nowhere on the page except the footer link list. Meanwhile
 the nav change (#1274) put the Studio first on every surface, so the page and

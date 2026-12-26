@@ -5,7 +5,7 @@ recorded: 2026-10-21
 area: engine
 severity: medium
 swimlane: lib/layouts/imagery/image/image.docs.md
-source: https://github.com/Laticent/lattice/pull/2824
+source: https://github.com/Laticent/feybon/pull/2824
 ---
 
 # A `![bg](data:image/svg+xml;base64,…)` line renders as literal text on the slide, not as a photo.

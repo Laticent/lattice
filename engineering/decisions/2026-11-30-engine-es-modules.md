@@ -19,7 +19,7 @@ too, documented in `release-notes/1.0.0.md`. Measured while building it: **Jest 
 in either module mode, and the entry changes nothing there.** The CommonJS engine already requires
 ES-only libraries (`@laticent/markup` from `lib/core/slide-bar.js`), and Jest's loader has no `require(esm)`.
 Only this conversion, with Jest in its ES-module mode, could change that. The entry is
-[#3687](https://github.com/Laticent/lattice/pull/3687). It also raised the floor to `>=22.17.0` (owner, 2026-11-30):
+[#3687](https://github.com/Laticent/feybon/pull/3687). It also raised the floor to `>=22.17.0` (owner, 2026-11-30):
 Node 22.13 to 22.16 mishandle an ES module that imports both the package and a CommonJS file requiring it.
 The measurements below on 22.13 stand as measured.
 

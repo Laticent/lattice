@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md
 deferred: off-path — a product render order found by a test-only PR, which did not cause it
-source: https://github.com/Laticent/lattice/pull/3459
+source: https://github.com/Laticent/feybon/pull/3459
 ---
 
 # A deck set right after saving a layout renders once without the layout's CSS

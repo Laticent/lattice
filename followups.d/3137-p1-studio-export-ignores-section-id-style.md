@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md
 deferred: off-path — logged from a session archive sweep; the Studio export's style handling is not touched by the PR that records it
-source: https://github.com/Laticent/lattice/pull/3137
+source: https://github.com/Laticent/feybon/pull/3137
 ---
 
 # The Studio export ignores a deck's own `section[id]` `<style>` rules

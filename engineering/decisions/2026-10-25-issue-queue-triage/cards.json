@@ -5009,7 +5009,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "no",
-  "evidence": "engineering/decisions/2026-10-07-first-npm-release.md \u00a75 supersedes it; the body targets SlideWright/lattice and an unscoped package under the former name, not Laticent/@laticent",
+  "evidence": "engineering/decisions/2026-10-07-first-npm-release.md \u00a75 supersedes it; the body targets Laticent/feybon and an unscoped package under the former name, not Laticent/@laticent",
   "why": "Superseded by the 2595 slices. The pasted pipeline names the wrong org for the trusted publisher and must not be followed."
  },
  {
@@ -6898,7 +6898,7 @@
   "agentReady": "no - only the owner can see repo or org secrets",
   "evidence": ".github/workflows/docs-preview.yml:45-51 still skips silently green when CLOUDFLARE_API_TOKEN is empty, with no warning",
   "why": "Two workflows still pass green when their secret is gone. Only the owner can confirm the secrets survived the rehost.",
-  "question": "Can you confirm CLOUDFLARE_API_TOKEN and OPEN_ROUTER_KEY are set on Laticent/lattice, and approve a ::warning on the skip path?"
+  "question": "Can you confirm CLOUDFLARE_API_TOKEN and OPEN_ROUTER_KEY are set on Laticent/feybon, and approve a ::warning on the skip path?"
  },
  {
   "id": "I1958",

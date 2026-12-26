@@ -6,7 +6,7 @@ area: docs
 severity: low
 swimlane: RELEASE.md §The first release: 1.0.0
 deferred: blocked — `@laticent/feybon` is not on npm yet, so an npm version badge would show "not found"
-source: https://github.com/Laticent/lattice/pull/4171
+source: https://github.com/Laticent/feybon/pull/4171
 ---
 # Add an npm version badge to the README once the engine is on npm
 

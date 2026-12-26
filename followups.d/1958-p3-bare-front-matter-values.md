@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-26-codeql-triage.md
-source: https://github.com/Laticent/lattice/pull/2910
+source: https://github.com/Laticent/feybon/pull/2910
 ---
 
 # The Playground panel writes some front-matter values bare that do not read back

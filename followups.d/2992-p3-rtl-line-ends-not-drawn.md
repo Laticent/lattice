@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-06-calco-office-export-library.md
 deferred: off-path — pre-existing on main (117ddbd exports the same file), in how Calco places right-to-left text frames, which PR 2992 does not change
-source: https://github.com/Laticent/lattice/pull/2992
+source: https://github.com/Laticent/feybon/pull/2992
 ---
 
 # An editable file drops the last words of a right-to-left line from view

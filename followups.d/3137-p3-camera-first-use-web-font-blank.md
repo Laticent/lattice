@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md
 deferred: off-path — logged from a session archive sweep; the slide camera is not touched by the PR that records it, and the case is unreproduced
-source: https://github.com/Laticent/lattice/pull/3137
+source: https://github.com/Laticent/feybon/pull/3137
 ---
 
 # A web font used for the first time inside the slide camera's photo can come out blank

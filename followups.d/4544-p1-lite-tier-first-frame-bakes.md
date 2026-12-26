@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-21-finish-banding.md §9
 deferred: off-path — the device tier's first frame, not the saved slide this PR fixes
-source: https://github.com/Laticent/lattice/pull/4544
+source: https://github.com/Laticent/feybon/pull/4544
 ---
 
 # A lite device's first preview frame can still bake its finish glow

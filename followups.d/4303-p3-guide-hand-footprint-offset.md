@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: large — moving the footprint re-places every resting hand in the corpus, so tools/sweep-guide-gestures.mjs must be re-baselined and reviewed
 swimlane: engineering/decisions/2026-12-18-guide-proportional-marks.md
-source: https://github.com/Laticent/lattice/pull/4303
+source: https://github.com/Laticent/feybon/pull/4303
 ---
 
 # The Guide checks a hand that hangs down-right of its tip; the stage draws one centered on it

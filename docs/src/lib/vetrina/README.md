@@ -17,7 +17,7 @@ resolves to the ESM build, for `import` and `require` alike.)
 
 > Vetrina is the walkthrough engine behind Laticent's Studio demo. The full
 > design contract, invariants, and the adversarial review that shaped it live in
-> [`engineering/decisions/2026-07-05-vetrina-walkthrough-library.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-05-vetrina-walkthrough-library.md).
+> [`engineering/decisions/2026-07-05-vetrina-walkthrough-library.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-05-vetrina-walkthrough-library.md).
 
 ## Install
 
@@ -61,7 +61,7 @@ React is an optional peer, needed only for `@laticent/vetrina/react`.
 
 A runnable, non-slide version of this is the **reference tour**
 (`docs/src/pages/vetrina-tour.astro`, driven by
-[`../vetrina-exemplars/reference-tour.ts`](https://github.com/Laticent/lattice/blob/main/docs/src/lib/vetrina-exemplars/reference-tour.ts)).
+[`../vetrina-exemplars/reference-tour.ts`](https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina-exemplars/reference-tour.ts)).
 
 ## The one idea — theater vs. substance
 
@@ -903,10 +903,10 @@ The core is mechanically kept self-contained (an import-boundary gate fails the
 build if anything here reaches outside the folder). Worked examples — a buildless
 `awaitUser` tour and a generic-host board covering gestures, drag success/rejection,
 CSS-first theming, root-scoping, and interleave + take-over — live in
-[`../vetrina-exemplars/`](https://github.com/Laticent/lattice/blob/main/docs/src/lib/vetrina-exemplars/) with their e2e proofs in
+[`../vetrina-exemplars/`](https://github.com/Laticent/feybon/blob/main/docs/src/lib/vetrina-exemplars/) with their e2e proofs in
 `docs/e2e/vetrina-*.spec.ts`.
 
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

@@ -5,7 +5,7 @@ recorded: 2026-10-05
 area: infra
 severity: medium
 swimlane: engineering/workflow.md
-source: https://github.com/Laticent/lattice/actions/runs/37368507308
+source: https://github.com/Laticent/feybon/actions/runs/37368507308
 ---
 
 # CI's `changes` job sometimes gets no runner and ends canceled

@@ -6,7 +6,7 @@ area: theme
 severity: low
 deferred: off-path — the Studio's essentials form and when Foundry shows findings; #3562 adds the contrast rule, not the form
 swimlane: engineering/decisions/2026-11-27-token-system-1-0.md
-source: https://github.com/Laticent/lattice/pull/3562
+source: https://github.com/Laticent/feybon/pull/3562
 ---
 
 # The Studio can derive a palette that fails THEME 1.0's Rule 1 and shows nothing

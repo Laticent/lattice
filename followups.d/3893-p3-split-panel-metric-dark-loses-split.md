@@ -6,7 +6,7 @@ area: engine
 deferred: off-path — layout CSS shared by every deck that uses split-panel metric; this PR changes sample-deck text only
 severity: low
 swimlane: engineering/decisions/2026-06-06-layout-audit/README.md
-source: https://github.com/Laticent/lattice/pull/3893
+source: https://github.com/Laticent/feybon/pull/3893
 ---
 
 # Layout finishes the sample decks cannot fix from their text

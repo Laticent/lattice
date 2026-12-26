@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: spec/EXTENDING-1.0.md §4
 deferred: blocked — the owner kept dotted names refused in Segno 1.0 (#3591, SEGNO §8), so the record and note carriers wait for a 1.x; the front-matter carrier needs the plugin host's hand-off, which is not built
-source: https://github.com/Laticent/lattice/pull/3554
+source: https://github.com/Laticent/feybon/pull/3554
 ---
 
 # Readers hand plugin-prefixed names to their plugin (`acme.tally:`, then `@acme.tally{…}` in a 1.x)

@@ -175,7 +175,7 @@ A framing sentence that sets up the supporting points beside it.
 function themeReadme(t: StudioTheme, hasShowcase: boolean): string {
 	return `# ${t.label} — a Feybon theme
 
-A palette-blind theme for [Feybon](https://lattice.style). Every color is a
+A palette-blind theme for [Feybon](https://feybon.com). Every color is a
 token; the derivation is WCAG-AA in light **and** dark.
 
 ## What's inside
@@ -189,7 +189,7 @@ Open the Studio → **Library** → **Import**. The folder is the same shape a F
 function componentReadme(c: StudioComponent): string {
 	return `# .${c.name} — a Feybon layout
 
-A local, palette-blind, scope-checked component for [Feybon](https://lattice.style).
+A local, palette-blind, scope-checked component for [Feybon](https://feybon.com).
 
 ## What's inside
 - \`${c.name}/\` — the layout as a Feybon package: \`${c.name}.manifest.json\`, \`${c.name}.styles.css\` (the \`.${c.name}\`-scoped styles, palette-blind) and \`${c.name}.gallery.md\` (a sample slide that invokes \`<!-- _class: ${c.name} -->\`).
@@ -202,7 +202,7 @@ Open the Studio → **Library** → **Import**, then **Insert** it into any deck
 function finishReadme(f: { name: string; label: string }): string {
 	return `# ${f.label} — a Feybon finish
 
-A palette-blind, export-safe surface finish for [Feybon](https://lattice.style).
+A palette-blind, export-safe surface finish for [Feybon](https://feybon.com).
 Every color is a token; it recolors with the theme and bakes clean into PDF/PPTX.
 
 ## What's inside
@@ -216,7 +216,7 @@ Open the Studio → **Library** → **Import**, then pick it from the Finish men
 function sceneReadme(s: StudioScene): string {
 	return `# ${s.label} — a Feybon motion scene
 
-A palette-blind, poster-first Anima animation for [Feybon](https://lattice.style). The
+A palette-blind, poster-first Anima animation for [Feybon](https://feybon.com). The
 scene SPEC is the source of truth; the poster is a token-preserving still that bakes into
 a PDF.
 

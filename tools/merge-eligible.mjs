@@ -45,7 +45,7 @@
 import { createRequire } from 'node:module';
 import { cardField, newestCardOf } from './cabina/core/card-read.mjs';
 
-const REPO = 'Laticent/lattice';
+const REPO = 'Laticent/feybon';
 /** Logins whose PRs and cards count as the owner's. */
 export const OWNER_LOGINS = ['saden1'];
 

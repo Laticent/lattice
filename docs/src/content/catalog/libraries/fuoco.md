@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/fuoco/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/fuoco/README.md
     note: The model, every call on the hub, the lanes and the guarantees.
   - label: The hub
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/fuoco/hub.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/fuoco/hub.ts
     note: Reports, moves, stamping and the three delivery lanes, in one file.
   - label: The test suite
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/fuoco/hub.test.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/fuoco/hub.test.ts
     note: An editor, a rail and a preview driven through random actions, checked after every one.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-15-fuoco-focus-sync.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-15-fuoco-focus-sync.md
     note: The failures it replaced, the design, and the before-and-after measurements.
 ---
 

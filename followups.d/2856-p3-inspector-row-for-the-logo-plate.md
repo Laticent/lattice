@@ -5,7 +5,7 @@ recorded: 2026-10-22
 area: website
 severity: low
 swimlane: engineering/decisions/2026-08-04-finish-stacking-displaces-frame-chrome.md
-source: https://github.com/Laticent/lattice/pull/2856
+source: https://github.com/Laticent/feybon/pull/2856
 ---
 
 # Add a Plate row to the Studio Inspector's Logo section.

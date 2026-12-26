@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-10-compose-first.md
 deferred: blocked — the iOS Simulator cannot answer it: its WebDriver long press moves the selection on release on a bare page with no Studio code too, so only a real iPad and iPhone can show what a finger does, and none is reachable from CI or the cloud sandbox
-source: https://github.com/Laticent/lattice/pull/3241
+source: https://github.com/Laticent/feybon/pull/3241
 ---
 
 # A long press on Compose text ended with the selection on a hidden legend: check it on a real device

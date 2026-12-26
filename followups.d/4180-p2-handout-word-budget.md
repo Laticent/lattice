@@ -6,7 +6,7 @@ area: engine
 severity: medium
 deferred: off-path — the owner ordered a handout word budget as its own PR after #4180 (2026-12-14)
 swimlane: engineering/decisions/2026-12-14-printed-handout.md
-source: https://github.com/Laticent/lattice/pull/4180
+source: https://github.com/Laticent/feybon/pull/4180
 ---
 
 # A word budget for `@handout`, warned in Studio and the CLI

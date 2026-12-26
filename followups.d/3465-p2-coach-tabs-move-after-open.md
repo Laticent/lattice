@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md F10
 deferred: off-path — a late reflow in the Coach panel that was already on main; #3465 changes Present and adds the check that found it
-source: https://github.com/Laticent/lattice/pull/3465
+source: https://github.com/Laticent/feybon/pull/3465
 ---
 
 # The Coach panel's tabs jump 448 px down after the panel opens

@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-25-one-slide-frame.md
-source: https://github.com/Laticent/lattice/pull/2375
+source: https://github.com/Laticent/feybon/pull/2375
 ---
 
 # Close the slide keyline's three known low-risk gaps

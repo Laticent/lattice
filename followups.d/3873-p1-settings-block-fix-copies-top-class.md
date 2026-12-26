@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-12-02-ffm-versions-migrate-dont-emulate.md
 deferred: off-path — predates #3873; the fold in `lib/core/settings-block-fold.js` writes the folded line back, which #3873 did not change
-source: https://github.com/Laticent/lattice/pull/3873
+source: https://github.com/Laticent/feybon/pull/3873
 ---
 
 # A settings-block fix in a Marp bundle copies the top `class:` into the block

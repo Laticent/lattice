@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-06-23-read-across-carousel.md
 deferred: off-path — main (756c1ff) clips the same footer on the same page; #3088 changes the roadmap's bands, not the split cover's footer
-source: https://github.com/Laticent/lattice/pull/3088
+source: https://github.com/Laticent/feybon/pull/3088
 ---
 
 # A split cover's footer clips beside its progress marks at story and portrait

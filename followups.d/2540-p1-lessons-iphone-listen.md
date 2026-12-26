@@ -5,7 +5,7 @@ recorded: 2026-10-05
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-05-studio-lessons.md
-source: https://github.com/Laticent/lattice/pull/2540
+source: https://github.com/Laticent/feybon/pull/2540
 ---
 
 # On a real iPhone, a deep-linked lesson speaks after the first tap, and the @webkit-phone lessons tests pass

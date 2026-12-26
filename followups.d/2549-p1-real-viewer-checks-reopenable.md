@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-05-reopenable-exports.md
-source: https://github.com/Laticent/lattice/pull/2549
+source: https://github.com/Laticent/feybon/pull/2549
 ---
 
 # Open a re-openable export in the real viewers: PowerPoint, Acrobat/Preview, iOS Files

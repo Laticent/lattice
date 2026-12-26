@@ -5,7 +5,7 @@ recorded: 2026-10-22
 area: infra
 severity: low
 swimlane: engineering/decisions/2026-10-22-venue-conformance.md §6
-source: https://github.com/Laticent/lattice/pull/2862
+source: https://github.com/Laticent/feybon/pull/2862
 ---
 
 # check:venue-conformance cannot see CSS-generated text (::before labels)

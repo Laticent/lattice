@@ -5,7 +5,7 @@ recorded: 2026-10-20
 area: website
 severity: medium
 swimlane: docs/src/components/playground/PlaygroundApp.tsx
-source: https://github.com/Laticent/lattice/pull/2794
+source: https://github.com/Laticent/feybon/pull/2794
 ---
 
 # Start the Playground's engine download before the page goes idle, and slim the 1.18 MB runtime it waits behind

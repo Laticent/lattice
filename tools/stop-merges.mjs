@@ -30,7 +30,7 @@ import { promisify } from 'node:util';
 import { createReader } from './gh-pr-reader.mjs';
 
 const execFileP = promisify(execFile);
-export const DEFAULT_REPO = 'Laticent/lattice';
+export const DEFAULT_REPO = 'Laticent/feybon';
 export const WORKFLOW = 'stop-merges.yml';
 export const DEQUEUE = 'mutation($id: ID!) { dequeuePullRequest(input: { id: $id }) { mergeQueueEntry { state } } }';
 

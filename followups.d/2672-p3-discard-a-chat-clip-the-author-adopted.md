@@ -5,7 +5,7 @@ recorded: 2026-10-14
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-13-studio-chat-polish.md §4f
-source: https://github.com/Laticent/lattice/pull/2672
+source: https://github.com/Laticent/feybon/pull/2672
 ---
 
 # Taking a device clip off a message deletes it even after the author chose to keep it in the Library

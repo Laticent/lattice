@@ -5,7 +5,7 @@ recorded: 2026-10-24
 area: theme
 severity: low
 swimlane: lib/base/base.variants.css
-source: https://github.com/Laticent/lattice/pull/2887
+source: https://github.com/Laticent/feybon/pull/2887
 ---
 
 # The default stamp tab writes `--on-accent` on a slide-ink fill

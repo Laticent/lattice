@@ -6,7 +6,7 @@ area: chart
 severity: medium
 swimlane: engineering/decisions/2026-11-10-chart-form.md
 deferred: large — a new lint rule through lib/authoring/lint-core.js, which needs the phone render's over-capacity verdict at lint time, and lint is render-free today
-source: https://github.com/Laticent/lattice/pull/3131
+source: https://github.com/Laticent/feybon/pull/3131
 ---
 
 # Tell the author when a chart prints over capacity on a phone page

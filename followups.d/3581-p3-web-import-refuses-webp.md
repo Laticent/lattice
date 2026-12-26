@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/lib/web-image-fetch.ts
 deferred: off-path — found by the picture-policy checker in code #4042 shipped; the policy PR changes how an import is saved, not what the fetch frame accepts
-source: https://github.com/Laticent/lattice/issues/3581
+source: https://github.com/Laticent/feybon/issues/3581
 ---
 # A WebP imported from the web is reported as "too large"
 

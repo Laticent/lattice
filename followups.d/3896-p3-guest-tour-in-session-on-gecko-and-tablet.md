@@ -5,7 +5,7 @@ recorded: 2026-12-08
 area: website
 severity: low
 swimlane: engineering/gotchas/studio-playground.md
-source: https://github.com/Laticent/lattice/pull/3896
+source: https://github.com/Laticent/feybon/pull/3896
 deferred: off-path — pre-existing on main (a merge-base build stalls the same way); the stall is in the tour runtime on Gecko and the tablet's tour entry point, not the live text path #3896 fixes
 ---
 

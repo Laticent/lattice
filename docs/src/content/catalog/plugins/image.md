@@ -13,19 +13,19 @@ facts:
   - { k: Loaded, v: By default; free until a deck uses one }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/image/image.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/image/image.docs.md
     note: The record's words, where each slide puts the picture, and how to move a Marp `![bg]` picture over.
   - label: The conformance cases
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/image/image.fixtures.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/image/image.fixtures.md
     note: Exactly what each spelling renders to.
   - label: A sample deck
-    href: https://github.com/Laticent/lattice/blob/main/examples/image-plugin.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/image-plugin.md
     note: Every seat, every frame and a finish, tone and size on each.
   - label: The image slide
-    href: https://github.com/Laticent/lattice/blob/main/lib/layouts/imagery/image/image.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/layouts/imagery/image/image.docs.md
     note: The slide class whose photo panel a record fills.
   - label: Why the address comes only from your record
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-media-plugins.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-16-media-plugins.md
     note: The design note, including the shared display layer and the rule that nothing here reads a slide's text.
 examples:
   - key: figure

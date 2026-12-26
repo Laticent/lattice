@@ -13,16 +13,16 @@ facts:
   - { k: Loaded, v: "Always. Part of every deck, so it has no off switch" }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/checks/checks.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/checks/checks.docs.md
     note: The six answers, the full form, and how layouts place a check in a pill, a row or a cell.
   - label: The conformance cases
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/checks/checks.fixtures.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/checks/checks.fixtures.md
     note: Exactly what each spelling renders to.
   - label: A sample deck
-    href: https://github.com/Laticent/lattice/blob/main/examples/checks.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/checks.md
     note: A verdict grid, a pricing table, an obligation matrix in words, and the full form in a sentence.
   - label: Why it is a plugin
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-18-checks.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-18-checks.md
     note: The design note, including the name, containment, and why statuses share the registry.
 examples:
   - key: criteria

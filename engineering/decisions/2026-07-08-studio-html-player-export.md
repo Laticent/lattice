@@ -48,7 +48,7 @@ offers PDF, PPTX, Print, Markdown, Marp, `.feybon`, and a live **Present link** 
 **no “download this deck as a webpage.”** The original brief for this whole track was
 two-sided — “one via export, one via the app, with synergy between Studio and Player”
 — and only the export side landed. This doc plans the app side of the *download*
-(distinct from the server-hosted `lattice.style/deck/{id}` track, which stays separate).
+(distinct from the server-hosted `feybon.com/deck/{id}` track, which stays separate).
 
 ## Why it isn’t a one-line wire-up
 
@@ -125,5 +125,5 @@ host injects the environment-specific pieces. Then:
 
 ## Non-goals
 
-- The server-hosted `lattice.style/deck/{id}` player (Decision C) — its own track.
+- The server-hosted `feybon.com/deck/{id}` player (Decision C) — its own track.
 - Any change to the CLI player’s bytes (P1 is a pure refactor).

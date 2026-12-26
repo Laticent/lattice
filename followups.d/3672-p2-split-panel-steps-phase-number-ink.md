@@ -6,7 +6,7 @@ area: statement
 severity: medium
 deferred: off-path — the seam gate found it; changing how a hero numeral looks behind a heading is a design call with its own export sign-off, not part of a PR that fixes pairs with a clear answer
 swimlane: engineering/decisions/2026-11-29-check-the-seam.md
-source: https://github.com/Laticent/lattice/pull/3672
+source: https://github.com/Laticent/feybon/pull/3672
 ---
 
 # split-panel `steps`: the phase number is words, inked in a border color

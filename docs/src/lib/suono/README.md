@@ -10,9 +10,9 @@ onset. It **owns no network, no key, no model, and no DOM**: deciding *what to s
 fetching it — is the caller's job.
 
 Zero dependencies, framework-free, `node:`-and-relative imports only (an import-boundary gate enforces
-it) — the third spin-off-able sibling beside [Cadenza](https://github.com/Laticent/lattice/blob/main/docs/src/lib/cadenza/) (caption timeline) and Vetrina
+it) — the third spin-off-able sibling beside [Cadenza](https://github.com/Laticent/feybon/blob/main/docs/src/lib/cadenza/) (caption timeline) and Vetrina
 (walkthrough). Full design contract:
-[`engineering/decisions/2026-07-12-suono-audio-library.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-12-suono-audio-library.md).
+[`engineering/decisions/2026-07-12-suono-audio-library.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-12-suono-audio-library.md).
 
 **Live levels.** `stage.meter(stream)` measures a live `MediaStream` (a call's microphone, a remote
 voice) on the same owned context and returns `{ level(), stop() }`. It analyzes only and never routes
@@ -89,7 +89,7 @@ stage.clockMs();   // the WebAudio clock a caption cursor rides
 
 The mirror of Cadenza's *"the timeline is data; the clock is someone else's."* Suono owns the real
 WebAudio clock (`clockMs()`) and emits each clip's measured onset (`onItemStart`) — exactly the anchor
-[Cadenza](https://github.com/Laticent/lattice/blob/main/docs/src/lib/cadenza/)'s `reader.align(cueIndex, onsetMs, durationMs)` consumes. The two compose:
+[Cadenza](https://github.com/Laticent/feybon/blob/main/docs/src/lib/cadenza/)'s `reader.align(cueIndex, onsetMs, durationMs)` consumes. The two compose:
 **Suono plays and times the voice; Cadenza times the highlight; the app wires them.**
 
 ## What Suono is NOT
@@ -171,4 +171,4 @@ non-`node:` import fails the build.
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

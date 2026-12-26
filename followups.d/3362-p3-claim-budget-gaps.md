@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: large — eight layouts need a re-measured base budget or a per-family schema slot before a claim budget can sit on them; PR 3362 adds the claim budget where the base already holds
 swimlane: engineering/decisions/2026-11-20-coda-and-marp-parity.md
-source: https://github.com/Laticent/lattice/pull/3362
+source: https://github.com/Laticent/feybon/pull/3362
 ---
 
 # Claim budgets for list and the seven layouts whose bare budget is above what they measure

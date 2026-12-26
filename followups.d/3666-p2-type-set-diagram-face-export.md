@@ -5,7 +5,7 @@ recorded: 2026-12-05
 area: engine
 severity: medium
 swimlane: engineering/mermaid.md
-source: https://github.com/Laticent/lattice/issues/3666
+source: https://github.com/Laticent/feybon/issues/3666
 deferred: off-path — older than S5 (the design voice), which found it; the fix carries the deck's type set through the bake's scope, a reader change beside S5's, not inside it
 ---
 

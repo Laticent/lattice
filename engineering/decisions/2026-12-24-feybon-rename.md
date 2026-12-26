@@ -139,3 +139,27 @@ about a past registry. The gate also reports the short prefixes in a path, and t
   one clip first (the tour's welcome line, 5.6 s), then the other six, with `OPENROUTER_ALLOW_SPEND=1`. The key
   appears in no log, commit or test. `record-lesson-voice.mjs --check` reports every line has its clip, and the
   lesson-voice test passes 30/30.
+
+## The public move (S8, #4552)
+
+S8 moved every name the `allow` list above held back, so that list is now empty. A test fails if any name comes
+back to it. Where each name went:
+
+- The Buttondown list the landing waitlist posts to is `feybon`; the owner renames it before the merge (owner,
+  2026-12-26).
+- The repository is `Laticent/feybon`; the owner renames it in GitHub, which forwards the old URLs. Its earlier
+  owner's URL, its GitHub Pages URLs, the clone path, the runner path and the folder a clone makes follow it.
+- The site, the docs and the Playground are at feybon.com (GitHub Pages). The Studio is at the root of
+  feybon.studio, its own Cloudflare Pages project, built from the same site by
+  `docs/scripts/stage-studio-origin.mjs` and published by `studio-publish.yml`. feybon.com/studio/ forwards there and
+  names it as its canonical.
+- The old domain and feybon.org forward each page to the same path on feybon.com with a 301, once the owner and the
+  command center set their Cloudflare redirect rules; `npm run check:domain-redirects` checks every sitemap page.
+- The old `.dev` domain was never ours: every mention is feybon.com.
+- PR previews deploy to the `feybon-docs` Pages project on the Laticent account; its host is one constant,
+  `PREVIEW_ORIGIN` in `docs/scripts/csp.mjs`.
+
+The codemod gained four S8 rules, so a branch cut before the move gets the same addresses: the old domain and any
+`.dev` host become feybon.com, the old preview host becomes `feybon-docs`, and the earlier owner's repository URL
+becomes `Laticent/feybon`. The published routes ledger keeps the old spec acronyms for good, because a published
+address never changes; the acronym rules' excludes say so.

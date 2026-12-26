@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-15-studio-map-load-cost.md §5
 deferred: large — the Studio island's own mount, a separate piece of work from the slide map
-source: https://github.com/Laticent/lattice/pull/3212
+source: https://github.com/Laticent/feybon/pull/3212
 ---
 
 # The Studio's own mount blocks for about 2 s at 4x CPU with the map closed

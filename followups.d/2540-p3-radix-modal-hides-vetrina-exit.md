@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-05-studio-lessons.md
-source: https://github.com/Laticent/lattice/pull/2540
+source: https://github.com/Laticent/feybon/pull/2540
 ---
 
 # A Radix modal still walks into Vetrina's stage and hides Exit from assistive tech

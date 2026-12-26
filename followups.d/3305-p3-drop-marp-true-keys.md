@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/decisions/2026-11-17-agent-pack.md §4.6
 deferred: large — 550 deck files on main, a superseding decision note, and whatever reads the key; §4.6 itself says it ships as its own PR
-source: https://github.com/Laticent/lattice/pull/3305
+source: https://github.com/Laticent/feybon/pull/3305
 ---
 
 # Drop the `marp: true` keys from the repo's decks

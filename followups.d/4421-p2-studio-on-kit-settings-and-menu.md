@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/components/ui/SKILL.md
 deferred: blocked — the typography slice comes first and sets the type roles these parts use; the Studio's versions also need app-only slots first
-source: https://github.com/Laticent/lattice/pull/4421
+source: https://github.com/Laticent/feybon/pull/4421
 ---
 
 # Draw the Studio's Settings and ☰ menu with the kit's `settings-window` and `app-menu`

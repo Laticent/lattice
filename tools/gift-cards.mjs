@@ -13,7 +13,7 @@
  *
  *   node tools/gift-cards.mjs make   [--count 1] [--cap 1] [--label gift-2026-11] [--expires 30d]
  *                                     [--size us|iso] [--pin] [--with-links] [--out ./gift-cards]
- *                                     [--site https://lattice.style] [--no-render]
+ *                                     [--site https://feybon.studio] [--no-render]
  *   node tools/gift-cards.mjs report [--label gift-2026-11]
  *   node tools/gift-cards.mjs revoke --label gift-2026-11 [--yes]
  *
@@ -34,7 +34,8 @@ import { encodeGiftLink, isOpenRouterKey } from '../lib/core/gift-link.mjs';
 
 const API = 'https://openrouter.ai/api/v1';
 const ENV_KEY = 'OPENROUTER_MANAGEMENT_KEY';
-export const DEFAULT_SITE = 'https://lattice.style';
+// The gift page stores its key where the Studio reads it, on the Studio's own origin.
+export const DEFAULT_SITE = 'https://feybon.studio';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // ── arguments ─────────────────────────────────────────────────────────────────────────────

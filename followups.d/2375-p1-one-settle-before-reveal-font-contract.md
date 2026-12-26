@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: engine
 severity: high
 swimlane: engineering/decisions/2026-09-25-one-slide-frame.md
-source: https://github.com/Laticent/lattice/pull/2375
+source: https://github.com/Laticent/feybon/pull/2375
 ---
 
 # Hold a slide's text until its fonts land in the engine, once, instead of in every host

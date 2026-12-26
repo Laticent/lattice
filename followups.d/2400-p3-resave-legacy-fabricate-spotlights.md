@@ -5,7 +5,7 @@ recorded: 2026-09-27
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-26-backdrop-register.md
-source: https://github.com/Laticent/lattice/pull/2400
+source: https://github.com/Laticent/feybon/pull/2400
 ---
 
 # A saved finish with no stored recipe keeps its pre-#2400 CSS

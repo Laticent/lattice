@@ -1,6 +1,6 @@
 # Audit D — Knowledge/memory system + from-scratch gap analysis
 
-Repo: /home/user/lattice at HEAD (shallow clone: 50 commits; history mined from decisions, gotchas, PR search via REST).
+Repo: /home/user/feybon at HEAD (shallow clone: 50 commits; history mined from decisions, gotchas, PR search via REST).
 Read-only. All token counts are o200k_base, measured now with the repo's own tokenizer.
 
 ## Measured state (2026-12-09)
@@ -248,17 +248,17 @@ Ship as skills + templates + a small tools package:
 12. Publish/eval pipeline cloned from tools/build-design-kit.mjs + tools/design-kit-eval.mjs + publish-kits.yml.
 
 Key paths:
-- /home/user/lattice/CLAUDE.md
-- /home/user/lattice/engineering/hard-rules.md
-- /home/user/lattice/engineering/decisions/README.md
-- /home/user/lattice/engineering/gotchas.md
-- /home/user/lattice/engineering/owner-profile.md
-- /home/user/lattice/engineering/development.md (§Context cost, line 1146)
-- /home/user/lattice/.claude/hooks/session-start.sh, ask-once.mjs, owner-merge-gate.mjs
-- /home/user/lattice/tools/build-capabilities.js, build-codemap.js, build-decisions-index.js, build-gotchas-index.js, build.js (306–337)
-- /home/user/lattice/tools/check-ownership.js (checkRouterBudget ~4544, checkFollowups, checkSkillFreshness ~13889)
-- /home/user/lattice/followups.d/README.md, /home/user/lattice/.changeset/README.md
-- /home/user/lattice/design/kit/src/review-learn-taste.md
-- /home/user/lattice/engineering/decisions/2026-12-02-design-kit.md, tools/build-design-kit.mjs, tools/design-kit-eval.mjs
-- /home/user/lattice/engineering/decisions/2026-11-21-fleet-command-pattern.md (§4–6)
-- /home/user/lattice/.ignore
+- /home/user/feybon/CLAUDE.md
+- /home/user/feybon/engineering/hard-rules.md
+- /home/user/feybon/engineering/decisions/README.md
+- /home/user/feybon/engineering/gotchas.md
+- /home/user/feybon/engineering/owner-profile.md
+- /home/user/feybon/engineering/development.md (§Context cost, line 1146)
+- /home/user/feybon/.claude/hooks/session-start.sh, ask-once.mjs, owner-merge-gate.mjs
+- /home/user/feybon/tools/build-capabilities.js, build-codemap.js, build-decisions-index.js, build-gotchas-index.js, build.js (306–337)
+- /home/user/feybon/tools/check-ownership.js (checkRouterBudget ~4544, checkFollowups, checkSkillFreshness ~13889)
+- /home/user/feybon/followups.d/README.md, /home/user/feybon/.changeset/README.md
+- /home/user/feybon/design/kit/src/review-learn-taste.md
+- /home/user/feybon/engineering/decisions/2026-12-02-design-kit.md, tools/build-design-kit.mjs, tools/design-kit-eval.mjs
+- /home/user/feybon/engineering/decisions/2026-11-21-fleet-command-pattern.md (§4–6)
+- /home/user/feybon/.ignore

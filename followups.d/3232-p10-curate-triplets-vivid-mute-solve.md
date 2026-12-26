@@ -6,7 +6,7 @@ area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-16-status-triplets.md §4
 deferred: off-path — logged from a session archive sweep; the triplet solver is not touched by the PR that records it, and today's shipped values pass `--check`
-source: https://github.com/Laticent/lattice/pull/3232
+source: https://github.com/Laticent/feybon/pull/3232
 ---
 
 # `curate-status-triplets.js` solves the vivid trio against a deferred it then throws away

@@ -5,7 +5,7 @@ recorded: 2026-10-23
 area: chart
 severity: low
 swimlane: lib/plugins/chart-family/kinds/state-chart/state-chart.docs.md
-source: https://github.com/Laticent/lattice/pull/2887
+source: https://github.com/Laticent/feybon/pull/2887
 ---
 
 # A curved state chart's self-loop arrowhead lands on its own label

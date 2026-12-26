@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md
-source: https://github.com/Laticent/lattice/pull/2907
+source: https://github.com/Laticent/feybon/pull/2907
 ---
 
 # The PowerPoint export in Firefox drops an `image` slide's picture, and the toast names photos that are present

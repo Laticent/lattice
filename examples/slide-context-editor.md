@@ -91,4 +91,4 @@ finish picker — it clears any prior finish so finishes never stack.
 Note, look, status, decoration, chrome — context-sensitive, validity-aware, and
 always written as canonical markdown you can read back.
 
-`lattice.style`
+`feybon.com`

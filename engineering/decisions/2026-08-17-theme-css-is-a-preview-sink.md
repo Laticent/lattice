@@ -803,7 +803,7 @@ change built. That is the CSSOM twin of the css-tree re-wrap, and the next perso
 The export carve-out this section closed is about what a document lets in. The site policy is about what a page may
 reach, and it fails in the other direction: too strict breaks a feature without an error anyone sees. On 2026-12-12
 the Studio's policy shipped with no `wss:` source, and Live, which finds peers over public Nostr relays, stopped
-connecting anyone on lattice.style; no test failed. Two blind spots let it through, both closed in the fix: the
+connecting anyone on feybon.com; no test failed. Two blind spots let it through, both closed in the fix: the
 build's origin scan read only `https://` (Trystero writes its relays as `"wss://" + host`), and every Live test
 answered sockets with Playwright's `routeWebSocket`, which swaps the page's WebSocket for a stand-in inside the page,
 so the policy was never consulted. Now the relays are one pinned list that the build names in `connect-src`

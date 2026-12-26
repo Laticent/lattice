@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/components/studio/ai/mastro-edits.js
 deferred: off-path — #4448 keeps insert's output equal to main on the corpus; the rebuild predates it
-source: https://github.com/Laticent/lattice/pull/4448
+source: https://github.com/Laticent/feybon/pull/4448
 ---
 
 # The chat's insert rewrites the whole deck instead of splicing

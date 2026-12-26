@@ -13,10 +13,10 @@ facts:
   - { k: Loaded, v: By default }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/math/math.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/math/math.docs.md
     note: Every rule for where a $ opens and closes, the options, and how errors show.
   - label: The conformance cases
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/math/math.fixtures.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/math/math.fixtures.md
     note: Exactly what each input renders to — the tests every surface passes.
   - label: The math slide
     href: /layouts/math/math/

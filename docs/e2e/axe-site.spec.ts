@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { pageSettler } from './barriers';
 
 /**
- * AXE — the WCAG rule set over the WEBSITE (`lattice.style`): the half of G10 that
+ * AXE — the WCAG rule set over the WEBSITE (`feybon.com`): the half of G10 that
  * was never closed.
  *
  * WHY THIS EXISTS. `test/integration/invariants/axe-a11y.test.js` runs axe over the two

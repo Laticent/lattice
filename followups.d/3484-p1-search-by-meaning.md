@@ -6,7 +6,7 @@ area: website
 severity: high
 swimlane: docs/src/lib/component-search.ts
 deferred: large — needs its own design (stemming, typo tolerance, a concept vocabulary in the manifests) and its own branch
-source: https://github.com/Laticent/lattice/pull/3484
+source: https://github.com/Laticent/feybon/pull/3484
 ---
 
 # Search the slide gallery by meaning, not only by spelling

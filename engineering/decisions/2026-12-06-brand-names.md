@@ -2,10 +2,10 @@
 status: in-progress
 summary: >
   The owner settled the names on 2026-12-06. Feybon is the brand and the product, and
-  lattice.style is its site. Feybon Studio is the app in the browser, Feybon Studio Desktop
+  feybon.com is its site. Feybon Studio is the app in the browser, Feybon Studio Desktop
   is the desktop app, and Laticent is the company that makes them. Many live docs and the home page called the
   desktop app "Laticent"; this note corrects them, and a unit test keeps the old name out.
-  Still open: whether "Feybon by Laticent" is used, and how lattice.style stands apart in search
+  Still open: whether "Feybon by Laticent" is used, and how feybon.com stands apart in search
   from an HR platform that shares the product's former name.
 last-updated: 2026-12-06
 companion:
@@ -19,7 +19,7 @@ companion:
 
 | Name | What it is |
 |---|---|
-| **Feybon** | The brand and the product. Its site is [lattice.style](https://lattice.style). |
+| **Feybon** | The brand and the product. Its site is [feybon.com](https://feybon.com). |
 | **Feybon Studio** | The app in the browser, and the installed web app (`2026-07-03-pwa-studio-identity.md`). |
 | **Feybon Studio Desktop** | The desktop app: Feybon Studio in a Tauri window, to be built in this repo under `desktop/` (on #2354). |
 | **Laticent** | The company. It publishes Feybon. |
@@ -66,7 +66,7 @@ unaffected.
 - **"Feybon by Laticent".** The owner is considering it as a way to name the company beside
   the product. Not decided.
 - **Search.** An HR platform that shares the product's former name, at that name's `.com`, wins
-  searches for that name. Every name a search engine reads on lattice.style gives that former name
+  searches for that name. Every name a search engine reads on feybon.com gives that former name
   alone, not the full product name: the site title, the `og:site_name`, the schema.org `WebSite`
   name, the home page title and the web app's manifest `short_name`.
   The owner wants this worked through with care, starting from the home page messaging, so

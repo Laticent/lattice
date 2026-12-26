@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-10-chart-form.md
 deferred: large — an image's height comes from its file, which the markup estimate cannot read; the fix measures the real box in the browser, an architecture change to every host that renders a chart
-source: https://github.com/Laticent/lattice/pull/3131
+source: https://github.com/Laticent/feybon/pull/3131
 ---
 
 # A picture on a chart slide makes the phone box estimate run tall

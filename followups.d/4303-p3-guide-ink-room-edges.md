@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: large — each needs its own probe slide and a render to show whether it reaches the glyphs (none was seen), and the snapshot one shares the resting point's design across every surface
 swimlane: engineering/decisions/2026-12-18-guide-proportional-marks.md
-source: https://github.com/Laticent/lattice/pull/4303
+source: https://github.com/Laticent/feybon/pull/4303
 ---
 
 # Four edges of the Guide's ink room

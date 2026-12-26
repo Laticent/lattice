@@ -901,7 +901,7 @@ describe('markdown-it-plugins', () => {
       '<section id="2" class="content form" style="--theme: indaco;"><div class="cell-stage"><h1>Two</h1></div></section>',
       '</article>',
     ].join('\n');
-    for (const src of ['https://lattice.style/feybon-mark.svg', '/feybon-mark.svg', 'data:image/svg+xml,%3Csvg/%3E']) {
+    for (const src of ['https://feybon.com/feybon-mark.svg', '/feybon-mark.svg', 'data:image/svg+xml,%3Csvg/%3E']) {
       const out = plugins.applyDeckLogoToHtml(engineHtml, `---\nlogo: ${src}\n---\n`);
       assert.equal((out.match(/class="deck-logo"/g) || []).length, 2, `both slides get a logo for ${src}`);
       assert.match(out, /<section[^>]*><img class="deck-logo"/, 'the logo is the FIRST child, as the CSS corner rules require');

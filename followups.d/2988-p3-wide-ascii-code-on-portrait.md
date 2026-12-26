@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md §25
 deferred: blocked — owner, 2026-11-22: "that's an edge case we can't do anything about. log it and move on." Code keeps one type step down and cannot wrap without changing what it says, and the owner ruled out shrinking type, so no layout fixes a block wider than a portrait page.
-source: https://github.com/Laticent/lattice/pull/2988
+source: https://github.com/Laticent/feybon/pull/2988
 ---
 
 # A wide ASCII-art code block wraps on a portrait phone and loses its columns

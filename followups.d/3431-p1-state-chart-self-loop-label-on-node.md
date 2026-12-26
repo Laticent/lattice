@@ -6,7 +6,7 @@ area: chart
 severity: medium
 swimlane: engineering/decisions/2026-09-27-trama-graph-chart-library.md
 deferred: off-path — Trama's self-loop label placement; the state chart never read the tall canvas that PR 3431 retired
-source: https://github.com/Laticent/lattice/pull/3431
+source: https://github.com/Laticent/feybon/pull/3431
 ---
 
 # A state chart's self-loop label runs into the node it loops on (story)

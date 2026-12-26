@@ -244,7 +244,7 @@ requires running the *old* code against the *new* storage, which is not reachabl
 from this tree." That was false, and the way it was false is worth recording,
 because it is the shape HARD RULE #23 is aimed at: *"can't be tested from here"* is
 itself a claim about a surface, and this one was one `curl` from being wrong. The
-old code is not in the tree — it is **deployed**, at `lattice.style/studio/`, which
+old code is not in the tree — it is **deployed**, at `feybon.com/studio/`, which
 still serves the pre-rename bundle. The red-team pass mirrored it to disk, healed
 its dynamic-import chunks until the island hydrated, served it locally, seeded
 `posture: 'craft'`, and drove it with real Chromium at 1440×900:

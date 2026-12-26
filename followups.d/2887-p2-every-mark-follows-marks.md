@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: chart
 severity: medium
 swimlane: tools/build-chart-finish-css.js
-source: https://github.com/Laticent/lattice/pull/2887
+source: https://github.com/Laticent/feybon/pull/2887
 ---
 
 # Make every mark follow `marks:`, not only chart marks, and let `preset:` set it

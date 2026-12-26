@@ -5,7 +5,7 @@ recorded: 2026-10-28
 area: engine
 severity: low
 swimlane: test/conformance/office/office-conformance.js
-source: https://github.com/Laticent/lattice/pull/2933
+source: https://github.com/Laticent/feybon/pull/2933
 ---
 
 # Render the editable PPTX in a real Microsoft or Apple renderer in CI

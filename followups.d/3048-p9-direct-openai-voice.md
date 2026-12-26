@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-07-studio-model-spine.md
 deferred: large — out of scope by owner decision 2 (2026-11-07): a direct OpenAI voice needs a speech transport whose models all shut down on 2027-01-06, and the named replacement does not serve the speech endpoint
-source: https://github.com/Laticent/lattice/pull/3048 (rewritten by the model spine, feat/model-spine, owner decision 2)
+source: https://github.com/Laticent/feybon/pull/3048 (rewritten by the model spine, feat/model-spine, owner decision 2)
 ---
 # Read-aloud on a direct OpenAI key
 

@@ -35,7 +35,7 @@ const LEDGER = 'engineering/requirements/ids.txt';
 const OUT = path.join(ROOT, 'docs/src/content/docs/reference/requirements.md');
 const TRUST_DIR = path.join(ROOT, 'docs/src/content/docs/trust');
 const REQ_PAGE = '/reference/requirements/';
-const REPO = 'https://github.com/Laticent/lattice/blob/main/';
+const REPO = 'https://github.com/Laticent/feybon/blob/main/';
 
 const LABEL = { gated: 'Gated', nightly: 'Nightly', documented: 'Documented', unverified: 'Unverified' };
 const NIGHTLY_GAP = 'Runs nightly and reports. A failure does not block a merge.';

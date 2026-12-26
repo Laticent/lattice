@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/architecture.md
 deferred: off-path — found while auditing #2538's brief for an archive check; no open PR touches the split slot parser
-source: https://github.com/Laticent/lattice/pull/2538#issuecomment-6011016959
+source: https://github.com/Laticent/feybon/pull/2538#issuecomment-6011016959
 ---
 
 # The split slot parser's `<select>` mode follows Chrome 131, and Chrome 135+ parses `<select>` differently

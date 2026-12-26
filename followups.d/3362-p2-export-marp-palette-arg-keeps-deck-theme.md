@@ -6,7 +6,7 @@ area: engine
 severity: medium
 deferred: off-path — it lives in tools/export-marp.js, outside 3362's code, and it changes exported bytes, which needs the owner's sign-off with renders (CLAUDE.md QUALITY BAR)
 swimlane: engineering/decisions/2026-11-20-coda-and-marp-parity.md
-source: https://github.com/Laticent/lattice/pull/3362
+source: https://github.com/Laticent/feybon/pull/3362
 ---
 
 # `export:marp <deck> <out> <palette>` ships that palette but leaves the deck's `theme:`, so Marp draws it unstyled

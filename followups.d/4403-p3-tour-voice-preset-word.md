@@ -2,7 +2,7 @@
 origin: 4403
 priority: P3
 recorded: 2026-12-21
-source: https://github.com/Laticent/lattice/pull/4403
+source: https://github.com/Laticent/feybon/pull/4403
 area: website
 severity: low
 swimlane: engineering/decisions/2026-12-16-vocabulary-rename.md

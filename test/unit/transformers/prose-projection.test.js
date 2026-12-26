@@ -775,7 +775,7 @@ test('speech big-number: figure reads INTO its caption ("0 boxes"), never a colo
 	// so it fell through the generic nested-list "head: body" join and fronted the number
 	// with a COLON — "0: boxes to drag". A TTS voice treats a colon after a tiny token as
 	// a hard stop and speaks ONLY the number ("zero"), skipping the caption (the live
-	// lattice.style bug: "only zero is read"). It must read as one phrase, colon-free.
+	// feybon.com bug: "only zero is read"). It must read as one phrase, colon-free.
 	// The REAL rendered structure: the eyebrow is a bare `<p><code>` in the stage (NOT a
 	// `.masthead-lede`), so eyebrowOf misses it and the dedicated walker's `pre` capture is
 	// what keeps it — this fragment mirrors `render()`'s output for a big-number slide.

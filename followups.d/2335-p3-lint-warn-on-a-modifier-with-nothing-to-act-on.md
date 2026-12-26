@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-24-positional-class-completion.md
-source: https://github.com/Laticent/lattice/pull/2335
+source: https://github.com/Laticent/feybon/pull/2335
 ---
 
 # The deck lint does not warn on a modifier with nothing to act on

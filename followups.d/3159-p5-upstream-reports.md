@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-12-gecko-srcdoc-rewrite-controller.md §7
 deferred: blocked — filing with Mozilla and Playwright is outward-facing, so it is the owner's call
-source: https://github.com/Laticent/lattice/pull/3159
+source: https://github.com/Laticent/feybon/pull/3159
 ---
 
 # Report the Gecko srcdoc controller gap and the Playwright frame guard upstream

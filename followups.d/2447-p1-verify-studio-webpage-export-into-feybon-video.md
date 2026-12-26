@@ -5,7 +5,7 @@ recorded: 2026-09-28
 area: docs
 severity: medium
 swimlane: design/skills/cli.md
-source: https://github.com/Laticent/lattice/pull/2447
+source: https://github.com/Laticent/feybon/pull/2447
 ---
 
 # Verify the Studio narrated Webpage export feeds `feybon video`

@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md §25
 deferred: off-path — sixteen decks this PR's phone fixes do not touch; the fix is a new lint rule and per-deck edits, its own change
-source: https://github.com/Laticent/lattice/pull/2988
+source: https://github.com/Laticent/feybon/pull/2988
 ---
 
 # A hand-wrapped list item renders hard breaks in the middle of its sentence

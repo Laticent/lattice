@@ -5,7 +5,7 @@ recorded: 2026-10-23
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-21-compose-point-and-click.md
-source: https://github.com/Laticent/lattice/pull/2861
+source: https://github.com/Laticent/feybon/pull/2861
 ---
 
 # Compose change highlight: the owner picks the curve; then remove the two curves not picked

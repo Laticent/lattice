@@ -1,6 +1,6 @@
 # Audit B: the single-session ship pipeline and the operating mode
 
-Scope: task to merge for one session, plus the operating mode. Read-only audit of `/home/user/lattice` at the shallow-clone HEAD, plus the GitHub API (comments, commits, search) on 2026-12-09.
+Scope: task to merge for one session, plus the operating mode. Read-only audit of `/home/user/feybon` at the shallow-clone HEAD, plus the GitHub API (comments, commits, search) on 2026-12-09.
 
 ## How I measured
 

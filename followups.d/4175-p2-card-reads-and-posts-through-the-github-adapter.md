@@ -6,7 +6,7 @@ area: infra
 severity: low
 deferred: blocked — a pointer only: the work is in K5's plan row on #4058 (amendment comment 7684973828), which waits on K4 and #4013
 swimlane: engineering/decisions/2026-12-09-agentic-process-kit.md
-source: https://github.com/Laticent/lattice/pull/4175
+source: https://github.com/Laticent/feybon/pull/4175
 ---
 
 # Card reads and posts through the GitHub adapter

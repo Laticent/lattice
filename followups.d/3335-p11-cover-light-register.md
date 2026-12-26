@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 deferred: large — a new register plus a fix to the title layout in both modes
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # WP-cover: a cover register with its own cover-light token

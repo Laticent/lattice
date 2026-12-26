@@ -6,7 +6,7 @@ area: imagery
 severity: low
 swimlane: engineering/decisions/2026-12-09-image-callouts.md
 deferred: off-path — the cause is the callout router's crossing check, shipped in #4053; PR #4006 only uses it
-source: https://github.com/Laticent/lattice/pull/4006
+source: https://github.com/Laticent/feybon/pull/4006
 ---
 
 # A callout leader can run through a neighboring control's label

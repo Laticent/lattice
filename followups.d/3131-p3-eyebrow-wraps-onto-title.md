@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/typography.md
 deferred: off-path — the masthead's eyebrow, not a chart; main shows the same overlap
-source: https://github.com/Laticent/lattice/pull/3131
+source: https://github.com/Laticent/feybon/pull/3131
 ---
 
 # A long eyebrow wraps onto the title on a 4:5 page

@@ -51,7 +51,7 @@ Two findings point at the fix.
 
 | Surface | What I did | Evidence |
 |---|---|---|
-| Home page, `main` at `c813e83b` | Built with this repo's own install: `npm ci` (exit 0), then `cd docs && npm ci && npm run build` (exit 0). Served with `scripts/preview-e2e.mjs` | The built `docs/dist/index.html` is byte-identical to what `https://lattice.style/` served on 2026-12-04 01:07 UTC: 113,536 bytes, sha256 `b21c1ab6…f4a8`. So the local build is the live page |
+| Home page, `main` at `c813e83b` | Built with this repo's own install: `npm ci` (exit 0), then `cd docs && npm ci && npm run build` (exit 0). Served with `scripts/preview-e2e.mjs` | The built `docs/dist/index.html` is byte-identical to what `https://feybon.com/` served on 2026-12-04 01:07 UTC: 113,536 bytes, sha256 `b21c1ab6…f4a8`. So the local build is the live page |
 | Screens | Chromium 157 (Puppeteer's cache), 1440 × 900, 820 × 1180 and 390 × 844, light and dark: first screen, full page, each section, all seven journeys, ten frames of the hero sketch | `engineering/decisions/2026-12-04-home-story/screens/` (a cited subset), `engineering/decisions/2026-12-04-home-story/data/report.json` |
 | Copy | The server-rendered copy in the built HTML: 1,407 words with all seven journey panels, 995 visible at once at 1440 px | `engineering/decisions/2026-12-04-home-story/tools/copy_metrics.py`, `engineering/decisions/2026-12-04-home-story/data/home-visible-copy.txt` |
 | Docs | Story, principles, What is Feybon?, overview, FAQ, getting started, features, comparison; the Studio's first run; the share card; the two PDFs the page links | Read at `c813e83b`; counts in §7 |
@@ -303,7 +303,7 @@ These are my readings of published work, applied to this page. None of these peo
 # The build and the server (this repo's own install)
 npm ci && (cd docs && npm ci && npm run build && node scripts/preview-e2e.mjs &)
 # The live page is this build
-curl -sL https://lattice.style/ | sha256sum; sha256sum docs/dist/index.html
+curl -sL https://feybon.com/ | sha256sum; sha256sum docs/dist/index.html
 # Screens and page metrics; the sketch's frames; H1 lines; words in the first screen
 NODE_PATH=$PWD/node_modules node engineering/decisions/2026-12-04-home-story/tools/capture.js
 NODE_PATH=$PWD/node_modules node engineering/decisions/2026-12-04-home-story/tools/diag.js         # step-2 number, pointer path

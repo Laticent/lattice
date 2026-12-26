@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/filo/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/filo/README.md
     note: The model, every call, the registry and the guarantees.
   - label: The history
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/filo/history.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/filo/history.ts
     note: Commits, grouping, undo and redo, marks and the caps, in one file.
   - label: The fuzz test
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/filo/history.fuzz.test.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/filo/history.fuzz.test.ts
     note: A reference model that checks every undo, redo and restore against the exact text it must produce.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-27-filo-undo-history.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-27-filo-undo-history.md
     note: The seven undo mechanisms it replaced, the design, and the measurements.
 ---
 

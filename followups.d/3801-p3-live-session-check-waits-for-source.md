@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/decisions/2026-10-06-studio-live-collaboration.md §8 (the on-demand live-session check)
 deferred: off-path — found while driving #3801's public-relay evidence; the tool is not what #3801 changes, and each step after the join needs its own public-relay run to re-verify
-source: https://github.com/Laticent/lattice/pull/3801
+source: https://github.com/Laticent/feybon/pull/3801
 ---
 
 # The live-session check stops after the join: it waits for the Source editor, and the Studio opens in Compose

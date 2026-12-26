@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/gotchas/ci.md
 deferred: blocked — the probe shipped in the apt-outage-guards PR; setting the order needs a week of its runs on main, which start only after it merges
-source: https://github.com/Laticent/lattice/pull/3139
+source: https://github.com/Laticent/feybon/pull/3139
 ---
 # Set apt-setup.sh's mirror order from a week of runner-side probes
 

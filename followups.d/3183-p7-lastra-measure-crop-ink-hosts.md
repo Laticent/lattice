@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-13-image-library.md §5
 deferred: large — moves three ink hosts (the runtime, the CLI's bleed-ink stamp and the Studio's photo-ink read) and the card-ink samplers onto one read across Node, browsers and workers; PR 3183 built the decoders this needs and stops there
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # lastra slice 3's second half: measure and crop, and the bleed and card ink hosts on one read

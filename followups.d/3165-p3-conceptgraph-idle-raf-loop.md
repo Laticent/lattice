@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-12-device-capability-tiers.md §1
 deferred: off-path — found during the device-tier audit; ConceptGraph is not a surface this PR touches
-source: https://github.com/Laticent/lattice/pull/3165
+source: https://github.com/Laticent/feybon/pull/3165
 ---
 
 # ConceptGraph runs its animation loop every frame, even when nothing moves

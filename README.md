@@ -7,15 +7,15 @@
 
 # Feybon
 
-[![build](https://img.shields.io/github/actions/workflow/status/Laticent/lattice/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/lattice/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://lattice.style/studio/)
+[![build](https://img.shields.io/github/actions/workflow/status/Laticent/feybon/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/feybon/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://feybon.studio/)
 
-**Feybon** ([lattice.style](https://lattice.style/)) is the product, and **Laticent** is the company behind it.
+**Feybon** ([feybon.com](https://feybon.com/)) is the product, and **Laticent** is the company behind it.
 On npm it is `@laticent/feybon`; the command is `feybon`.
 
 Write a deck like a memo, and Feybon designs every slide. Decks come out boardroom-ready, as PDF,
 PowerPoint, HTML, ODP or PNG sets, and every deck your team sends shares one look.
 
-**Start in [Feybon Studio](https://lattice.style/studio/).** It runs in your browser, with no
+**Start in [Feybon Studio](https://feybon.studio/).** It runs in your browser, with no
 Feybon account and nothing to install. You write in **Compose**, like a document, and pick each slide's
 layout from a menu (title, diagram, verdict grid, big number and more than seventy others). The
 Studio sets the type, spacing and color from one palette, and **Coach** checks each slide as you
@@ -32,7 +32,7 @@ authority chains and obligation matrices, and analysts get radar, quadrant and K
 **Underneath, every deck is a plain-text Markdown file you own.** The Studio's Source view
 shows it. Git diffs it line by line, and the `feybon` command renders it in a build or CI job,
 as the Studio does. AI agents write it from a short contract
-([`/agents/start.md`](https://lattice.style/agents/start.md)). The rest of this README is that
+([`/agents/start.md`](https://feybon.com/agents/start.md)). The rest of this README is that
 developer track: install, render, embed and test.
 
 Feybon is the first product of **Laticent**, the project born
@@ -48,13 +48,13 @@ what changed between two versions. Feybon is the fix I wanted: a deck as
 a text file, where the design system's discipline and taste live in the
 engine instead of being left to chance. The full story —
 and what the name means — is at
-[lattice.style/story](https://lattice.style/story/).
+[feybon.com/story](https://feybon.com/story/).
 
-> **Documentation:** <https://lattice.style/> — intro,
-> [getting started](https://lattice.style/getting-started/),
-> [authoring](https://lattice.style/guides/authoring/) and
-> [theming](https://lattice.style/guides/themes/) guides, and the interactive
-> [layout reference](https://lattice.style/components/)
+> **Documentation:** <https://feybon.com/> — intro,
+> [getting started](https://feybon.com/getting-started/),
+> [authoring](https://feybon.com/guides/authoring/) and
+> [theming](https://feybon.com/guides/themes/) guides, and the interactive
+> [layout reference](https://feybon.com/components/)
 > (every layout, themable in any palette). Built from `docs/`; see
 > [`docs/README.md`](docs/README.md).
 
@@ -65,7 +65,7 @@ and what the name means — is at
   the format, and PPTX/PNG rasterize from the same render as the PDF. Mermaid diagrams pre-render
   as inline SVG. Code blocks syntax-highlight. Slides are 1280×720.
 - **More than slides.** Each is one flag or command; the
-  [command-line guide](https://lattice.style/guides/cli/) has the details.
+  [command-line guide](https://feybon.com/guides/cli/) has the details.
   - `--player` writes one HTML file that plays the deck anywhere, with an optional voice-over.
   - `--read` writes the deck as a web article instead of a slide stack.
   - A `.feybon` output is a project file the Studio opens, and the CLI renders it like a `.md`.
@@ -85,7 +85,7 @@ and what the name means — is at
   (`a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
   `a11y-achromatopsia`) re-tune the categorical hues for the common
   color-vision deficiencies and are selectable in the picker. Preview them all in the
-  [layout reference](https://lattice.style/components/).
+  [layout reference](https://feybon.com/components/).
 - **More than seventy layouts.** Title, divider, content, diagram, cards-grid,
   compare-prose, quote, timeline-list, big-number, split-panel, verdict-grid, more.
   Each layout has an authoring contract documented in [design/skill.md](design/skill.md).
@@ -96,8 +96,8 @@ and what the name means — is at
 ## Install
 
 ```sh
-git clone https://github.com/Laticent/lattice.git
-cd lattice
+git clone https://github.com/Laticent/feybon.git
+cd feybon
 npm install
 ```
 
@@ -295,7 +295,7 @@ npx @laticent/feybon test/integration/baseline-decks/gallery.md gallery.pdf
 The gallery is committed to `test/integration/baseline-decks/` as the
 ground-truth fixture for what the renderer produces (the docs site serves
 the rendered PDF at
-[/gallery.pdf](https://lattice.style/gallery.pdf)).
+[/gallery.pdf](https://feybon.com/gallery.pdf)).
 Re-rendering it after an engine or palette change should produce visually
 equivalent output; it's the regression check for the project.
 
@@ -477,7 +477,7 @@ publishes tools for crafting deck-quality documents. The repositories
 (current and planned) live at
 [github.com/Laticent](https://github.com/Laticent):
 
-- **This repo** ([Laticent/lattice](https://github.com/Laticent/lattice)). The deck rendering engine + default palette,
+- **This repo** ([Laticent/feybon](https://github.com/Laticent/feybon)). The deck rendering engine + default palette,
   and the home of **Feybon Studio Desktop** (Tauri, `desktop/`), which
   wraps the Studio (markdown editor, live preview, palette picker, and PDF,
   PowerPoint and HTML export) for people who don't run `node` from a

@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-12-02-home-redesign.md §15
 deferred: off-path — the growth is on main too; the redesign shrinks it but did not cause it
-source: https://github.com/Laticent/lattice/pull/3765
+source: https://github.com/Laticent/feybon/pull/3765
 ---
 
 # Every palette flip on the home page leaves DOM nodes, listeners and heap behind

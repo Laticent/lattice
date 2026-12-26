@@ -186,7 +186,7 @@ path.** Slice 1 removes 254KB-gz of it; slice 2 goes after the hydration cost be
 ## 6. On-device verification — and the "normal-mode red" resolved (2026-07-19)
 
 Both slices shipped (#1088 hljs→common, #1094 lazy editor, #1096 alias-hardening). The owner then
-measured the deployed `lattice.style` on a real phone, which **closes the UNVERIFIED felt-wall-clock
+measured the deployed `feybon.com` on a real phone, which **closes the UNVERIFIED felt-wall-clock
 caveat** both slice docs carried (HARD RULE #23):
 
 | Path (same "Welcome to Feybon" deck) | LCP | FCP | TOTAL REBUILD | FRAME REBUILD |

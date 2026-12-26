@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: lib/packages/code-door-worker.js
 deferred: off-path — #3666 S4 PR 3b tripped it with one comment and reworded the comment; hardening the loader changes how the code door's sanitizer page is built, a HARD RULE #22 surface that wants its own review
-source: https://github.com/Laticent/lattice/issues/3666
+source: https://github.com/Laticent/feybon/issues/3666
 ---
 
 # The code door's page loader and the docs dev shim read a `require('./…')` in a comment as a real one

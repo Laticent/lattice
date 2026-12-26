@@ -5,7 +5,7 @@ recorded: 2026-11-20
 area: website
 severity: high
 swimlane: engineering/decisions/2026-11-20-present-keeps-playing.md
-source: https://github.com/Laticent/lattice/pull/3333
+source: https://github.com/Laticent/feybon/pull/3333
 deferred: large — reworks the narration audio path in read-aloud.ts and needs a real iPhone to verify; waiting on the owner's D2
 ---
 

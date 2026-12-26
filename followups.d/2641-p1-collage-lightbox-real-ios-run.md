@@ -5,7 +5,7 @@ recorded: 2026-10-12
 area: imagery
 severity: medium
 swimlane: engineering/decisions/2026-10-11-collage-component.md §11
-source: https://github.com/Laticent/lattice/pull/2646
+source: https://github.com/Laticent/feybon/pull/2646
 ---
 
 # Run the collage lightbox's swipe and pinch on a real iPhone

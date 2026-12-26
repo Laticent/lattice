@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-06-studio-live-collaboration.md
-source: https://github.com/Laticent/lattice/pull/2633
+source: https://github.com/Laticent/feybon/pull/2633
 ---
 
 # Drive the iOS wake lock, the connection-log copy and the speaker picker on a real iPhone

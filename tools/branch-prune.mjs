@@ -346,28 +346,29 @@ export function inUse(prs) {
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /**
- * The URL forms that break when a branch is deleted: a raw file (`raw.githubusercontent.com/<owner>/<repo>/
- * <name>/…`), a blob, tree, raw, commits or compare link. The phrase starts at the repo NAME, not the owner:
- * old links still name the repo's previous owner (`SlideWright/lattice`, #1744) and GitHub redirects them. A
- * plain mention ("Branch: claude/x" in a PR body) breaks nothing, so it is not a reference: on 2026-12-18,
- * matching the bare name marked 137 of 290 branches REFERENCED, 44 of them by their own PR alone. GitHub's
- * search matches a phrase on word boundaries, so the phrase spans the slashes. PURE.
+ * The search phrase for links into branch `name`: the branch name itself. A link that breaks when a branch is deleted
+ * (a raw file, a blob, tree, raw or commits link, a compare) holds the name, so this phrase finds every one, whatever
+ * owner or repository name the link was written under: the repository was renamed (#4223) and moved owners before
+ * (#1744), and GitHub redirects every old link. GitHub's phrase search matches on word boundaries and finds plain
+ * mentions too, so every hit is confirmed against `linksTo`; a plain mention ("Branch: claude/x" in a PR body)
+ * breaks nothing and never counts. PURE.
  */
-export function urlForms(repo, name) {
-  const short = repo.split('/')[1];
-  return [`"${short}/${name}"`, `"${short}/blob/${name}"`, `"${short}/tree/${name}"`, `"${short}/raw/${name}"`, `"${short}/commits/${name}"`, `"compare/main...${name}"`];
+export function urlForms(name) {
+  return [`"${name}"`];
 }
 
 /**
- * True when `text` holds a real link into branch `name` of a repo named `short` (any owner): a raw file, a
- * blob, tree, raw or commits link, or a compare. GitHub's phrase search is loose (a Cloudflare preview host
- * `chore-x.lattice-docs…` matched the phrase `<repo>/chore/x`, #3667), so every hit is confirmed against this. PURE.
+ * True when `text` holds a real link into branch `name`: a raw file (`raw.githubusercontent.com/<owner>/<repo>/<name>/…`),
+ * a blob, tree, raw or commits link, or a compare, under ANY owner and repository name, so links written before the
+ * repository's rename or its move between owners still count. Matching more only keeps a branch, which is safe.
+ * GitHub's phrase search is loose (a Cloudflare preview host `chore-x.<project>…` matched a branch's phrase, #3667),
+ * so every hit is confirmed against this. PURE.
  */
-export function linksTo(text, short, name) {
+export function linksTo(text, name) {
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const n = esc(name);
   const end = '(?=$|[/\\s)"\'`>#?\\]])';
-  return new RegExp(`(?:/${esc(short)}/(?:(?:blob|tree|raw|commits)/)?${n}${end})|(?:/compare/[^\\s)]*\\.\\.\\.?${n}${end})`).test(String(text));
+  return new RegExp(`(?:/[\\w.-]+/[\\w.-]+/(?:(?:blob|tree|raw|commits)/)?${n}${end})|(?:/compare/[^\\s)]*\\.\\.\\.?${n}${end})`, 'i').test(String(text));
 }
 
 /** Pack OR'd terms into queries of at most 6 terms and `max` characters (GitHub's limit is 256). PURE. */
@@ -409,7 +410,6 @@ export function searchRefs(names, { repo, api = ghApi, exclude = new Set(), paus
       }
     }
   };
-  const short = repo.split('/')[1];
   const texts = new Map();
   /** The issue or PR's body and every comment, read once; null when GitHub cannot be read. */
   const textOf = (num) => {
@@ -436,12 +436,12 @@ export function searchRefs(names, { repo, api = ghApi, exclude = new Set(), paus
       else {
         const text = textOf(hit);
         // Unreadable: keep the hit (fail toward keeping the branch).
-        if (text === null || linksTo(text, short, n)) refs.get(n).add(`#${hit}`);
+        if (text === null || linksTo(text, n)) refs.get(n).add(`#${hit}`);
       }
     }
   };
   for (const kind of ['issue', 'pull-request']) {
-    for (const n of names) for (const terms of searchQueries(urlForms(repo, n))) note(n, query(terms, kind));
+    for (const n of names) for (const terms of searchQueries(urlForms(n))) note(n, query(terms, kind));
   }
   return refs;
 }
@@ -656,7 +656,7 @@ function opt(argv, name, dflt) {
 
 /** The options every command shares. */
 function config(argv) {
-  const repo = opt(argv, '--repo', process.env.GITHUB_REPOSITORY || 'Laticent/lattice');
+  const repo = opt(argv, '--repo', process.env.GITHUB_REPOSITORY || 'Laticent/feybon');
   const gitDir = path.resolve(opt(argv, '--git-dir', '.'));
   const prefix = opt(argv, '--ref-prefix', 'refs/remotes/origin/');
   const main = opt(argv, '--main', `${prefix}main`);

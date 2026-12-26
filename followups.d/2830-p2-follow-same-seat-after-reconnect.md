@@ -5,7 +5,7 @@ recorded: 2026-10-21
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-21-follow-over-tavola.md
-source: https://github.com/Laticent/lattice/pull/2830
+source: https://github.com/Laticent/feybon/pull/2830
 ---
 
 # Follow: survive the leader reconnecting

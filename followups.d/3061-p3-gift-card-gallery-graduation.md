@@ -6,7 +6,7 @@ area: statement
 severity: low
 swimlane: engineering/decisions/2026-11-06-gift-link-cli.md §5
 deferred: blocked — HARD RULE #8: a new layout graduates into the long-running galleries in a separate commit after review
-source: https://github.com/Laticent/lattice/pull/3061
+source: https://github.com/Laticent/feybon/pull/3061
 ---
 
 # Graduate a gift-card exemplar into the baseline gallery

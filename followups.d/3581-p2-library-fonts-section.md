@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/components/studio/Library.tsx
 deferred: blocked — no font store exists (design §2.1 of 2026-11-22-local-first-drive-storage.md); the owner picked (1), hide Fonts until a font store exists (2026-11-27, ~21:30 UTC, via the storage desk)
-source: https://github.com/Laticent/lattice/issues/3581
+source: https://github.com/Laticent/feybon/issues/3581
 ---
 # The Studio Library's Fonts section
 

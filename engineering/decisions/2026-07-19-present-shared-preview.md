@@ -19,7 +19,7 @@ summary: >
 # Present — share ONE warm preview iframe with the editor
 
 **Date:** 2026-07-19 · **Status:** shipped
-**Trigger:** on-device (`lattice.style`) the Present HUD showed a red TOTAL/FRAME REBUILD
+**Trigger:** on-device (`feybon.com`) the Present HUD showed a red TOTAL/FRAME REBUILD
 (~2340ms) on opening Present, while the rest of the app was sub-second (the cold-load program,
 `2026-07-19-preview-bundle-hljs-common.md` + `2026-07-19-defer-editor-hydration.md`).
 

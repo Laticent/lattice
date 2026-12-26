@@ -6,7 +6,7 @@ area: chart
 severity: medium
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md
 deferred: off-path — pre-existing on main, identical before and after #3246, in the bubble reach rather than the axis titles that PR fixes; it gets its own PR, demo deck and review (#17)
-source: https://github.com/Laticent/lattice/pull/3246
+source: https://github.com/Laticent/feybon/pull/3246
 ---
 
 # quadrant bubble: an edge bubble covers the range ticks and pushes a corner name off the canvas

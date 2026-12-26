@@ -6,4 +6,4 @@ version bumps. New layouts and new themes are additive minor versions. Mermaid C
 internal and may change in patch versions.
 
 `changeset version` writes each release's section below. The history before the first npm release
-is in [`changelog/pre-release-archive.md`](https://github.com/Laticent/lattice/blob/main/changelog/pre-release-archive.md).
+is in [`changelog/pre-release-archive.md`](https://github.com/Laticent/feybon/blob/main/changelog/pre-release-archive.md).

@@ -5,7 +5,7 @@ recorded: 2026-11-20
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-20-present-keeps-playing.md
-source: https://github.com/Laticent/lattice/pull/3333
+source: https://github.com/Laticent/feybon/pull/3333
 deferred: blocked — the front-matter shape is the owner's decision (D1 on #3333); it adds deck-format keys
 ---
 

@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/architecture.md
 deferred: off-path — the owned engine's <style> handling; this PR fixed the vector PDF's list markers
-source: https://github.com/Laticent/lattice/pull/3122
+source: https://github.com/Laticent/feybon/pull/3122
 ---
 
 # The engine applies a `<style scoped>` block to every slide, not only its own

@@ -5,7 +5,7 @@ recorded: 2026-12-08
 area: engine
 severity: low
 swimlane: engineering/mermaid.md
-source: https://github.com/Laticent/lattice/pull/3981
+source: https://github.com/Laticent/feybon/pull/3981
 deferred: off-path — a tall-canvas layout for journey, treemap and packet is new behavior in reorient.js, not the label-size change 3981 makes
 ---
 

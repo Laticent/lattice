@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-07-05-specimen-book-playground.md §4a
 deferred: off-path — #2685 moved the curated decks to on-demand fetch; the label comes from loadGalleries, which it did not change
-source: https://github.com/Laticent/lattice/pull/2685#issuecomment-6167335489
+source: https://github.com/Laticent/feybon/pull/2685#issuecomment-6167335489
 ---
 
 # The Galleries sheet counts a curated deck's slides by its `---` lines, so Jargon reads 60 and renders 58

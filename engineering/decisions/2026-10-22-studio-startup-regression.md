@@ -163,7 +163,7 @@ this adds what the regression and Lighthouse show.
 6. **React work before the slide**: fewer components mounted at startup; measure each. <!-- rename-vocabulary: keep (a React component) -->
 7. **A budget that measures time**: first slide on the phone profile and Lighthouse score, per route, with the 2026-09-22
    numbers as the floor to return to. Adding it is a CI change, so the owner decides.
-8. **Hosting that serves the split well.** Production (`lattice.style`) is on GitHub Pages: HTTP/2, gzip, a 600 s
+8. **Hosting that serves the split well.** Production (`feybon.com`) is on GitHub Pages: HTTP/2, gzip, a 600 s
    cache, no Early Hints. The PR previews are on Cloudflare Pages, which adds Brotli. Moving production to Cloudflare,
    or putting Cloudflare in front of GitHub Pages, buys Brotli, Early Hints (`103`) and long immutable caching for the
    versioned `/playground/v/<hash>/` assets. It cuts bytes and repeat-visit cost; it does not touch the CPU time that

@@ -6,7 +6,7 @@ area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §4
 deferred: large — a new finish plus an overprint mark treatment
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # A real halftone (riso) finish

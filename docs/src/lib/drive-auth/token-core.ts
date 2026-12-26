@@ -108,7 +108,7 @@ export class TokenCore {
 
 	/**
 	 * THE SEAM (design §4.2): every Drive call gets its token here and nowhere else. Slice 9's broker
-	 * replaces this body with a call to `auth.lattice.style/token`; no caller changes.
+	 * replaces this body with a call to `auth.feybon.com/token`; no caller changes.
 	 */
 	async getAccessToken(): Promise<string> {
 		const t = this.validToken();

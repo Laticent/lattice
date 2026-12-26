@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/playground/single-slide-render.ts
 deferred: off-path — unconfirmed; seen only when an automated page resizes the Studio from 1440 to 390 px, in evidence capture
-source: https://github.com/Laticent/lattice/pull/4011
+source: https://github.com/Laticent/feybon/pull/4011
 ---
 
 # After a desktop-to-phone resize, the live preview can show a half-painted placeholder of a picture slide

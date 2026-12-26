@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/lib/compose/pill-sheet.ts
 deferred: off-path — pre-existing in the pill sheet, which every Compose pill uses; found by #4383's checker and not caused by it
-source: https://github.com/Laticent/lattice/pull/4383
+source: https://github.com/Laticent/feybon/pull/4383
 ---
 
 # Compose's pills stay light after a deck turns dark from Source

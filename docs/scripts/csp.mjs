@@ -84,7 +84,8 @@ export const sha256 = (text) => `'sha256-${createHash('sha256').update(text, 'ut
 // the frame's own same-origin runtime, agents file and theme fonts, and the preview fell back to the
 // default serif. Chromium and WebKit were clean. Naming the origin explicitly is what Gecko matches
 // (0 refusals against 5 on the same page; measured 2026-11-19, engineering/gotchas/docs-site.md).
-// Production names lattice.style alone. A PR build (GitHub sets GITHUB_HEAD_REF only on a
+// Production names its two origins: feybon.com, which GitHub Pages serves, and feybon.studio, where the Studio's
+// Cloudflare Pages project serves the same build at its root (docs/scripts/stage-studio-origin.mjs). A PR build (GitHub sets GITHUB_HEAD_REF only on a
 // pull_request run: docs-preview.yml deploys one, docs.yml's production deploy runs on push) also
 // names our Cloudflare Pages project, where every preview is a subdomain, so production never
 // trusts a script from a preview branch. `--self-origin=<origin>` (repeatable) adds the origin a
@@ -94,11 +95,14 @@ export const sha256 = (text) => `'sha256-${createHash('sha256').update(text, 'ut
 // from their own throwaway server on an ephemeral port (e2e/serve-dist.ts), which Gecko must see named like any other
 // origin. Never 127.0.0.1: the specs stand up OTHER sites there, which must stay foreign to the policy.
 const SELF_ORIGIN_RE = /^https?:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::(?:\d{1,5}|\*))?$/;
-export const PREVIEW_ORIGIN = 'https://*.lattice-docs-5ji.pages.dev';
+/** The origins a production build is served from: the site, and the Studio's own origin. */
+export const PRODUCTION_ORIGINS = Object.freeze(['https://feybon.com', 'https://feybon.studio']);
+/** The PR previews' host: the `feybon-docs` Pages project on the Laticent account (docs-preview.yml). The one place it is named. */
+export const PREVIEW_ORIGIN = 'https://*.feybon-docs.pages.dev';
 export function selfOrigins(argv = process.argv, env = process.env) {
 	const extra = argv.filter((a) => a.startsWith('--self-origin=')).map((a) => a.slice('--self-origin='.length));
 	for (const o of extra) if (!SELF_ORIGIN_RE.test(o)) throw new Error(`--self-origin: "${o}" is not a scheme://host[:port] origin`);
-	return [...new Set(['https://lattice.style', ...(env.GITHUB_HEAD_REF ? [PREVIEW_ORIGIN] : []), ...extra])];
+	return [...new Set([...PRODUCTION_ORIGINS, ...(env.GITHUB_HEAD_REF ? [PREVIEW_ORIGIN] : []), ...extra])];
 }
 
 /**
@@ -276,8 +280,8 @@ export const LINK_ONLY_ORIGINS = Object.freeze([
 	'radix-ui.com', // Radix's own warning-message links
 	'rolldown.rs', // the bundler's runtime error links
 	'unpkg.com', // detect-gpu's default table URL; gpu-rank.ts replaces it with self-hosted tables
-	'lattice.dev', // the fallback origin string used when `location` is undefined (never in a browser)
-	'lattice.style', // our own production origin, in links
+	'feybon.com', // our own production origin, in links, and the fallback origin string used when `location` is undefined (never in a browser)
+	'feybon.studio', // the Studio's own origin, in links (src/lib/studio-home.mjs)
 	'stuk.github.io', // JSZip's license link
 	'evil.example', // a Vetrina fixture asserting that a hostile url() is rejected
 	'placeholder.invalid', // lib/core/subresource-csp.mjs: the base a relative URL is parsed against, never fetched

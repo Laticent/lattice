@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: website
 severity: low
 swimlane: engineering/decisions/2026-06-25-runtime-autosplit-eventual-consistency.md
-source: https://github.com/Laticent/lattice/pull/2341
+source: https://github.com/Laticent/feybon/pull/2341
 ---
 # A Playground tour step over a split slide has no browser test
 

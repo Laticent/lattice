@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-19-bundle-legibility-and-slimming.md §3 Phase 1
 deferred: off-path — a build change; #3313 is the plan and touches neither tools/build-css.js nor tools/minify-css.js
-source: https://github.com/Laticent/lattice/pull/3313
+source: https://github.com/Laticent/feybon/pull/3313
 ---
 
 # Strip prose comments from dist/feybon.css

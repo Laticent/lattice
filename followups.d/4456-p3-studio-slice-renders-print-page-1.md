@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-21-lente-code-complete-plan.md §2
 deferred: off-path — pre-existing on main (same numbers before and after PR 4); PR 4 changes which section is shown, not the page number printed on it
-source: https://github.com/Laticent/lattice/pull/4456
+source: https://github.com/Laticent/feybon/pull/4456
 ---
 
 # The Studio preview and Present print the wrong page number on a paginated portrait deck

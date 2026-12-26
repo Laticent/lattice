@@ -5,7 +5,7 @@ recorded: 2026-12-05
 area: diagram
 severity: low
 swimlane: engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §8.6
-source: https://github.com/Laticent/lattice/issues/3666
+source: https://github.com/Laticent/feybon/issues/3666
 deferred: large — the fix changes what every gitGraph diagram prints (its commit labels), on the CLI and in the browser, so it moves exported bytes and needs the owner's export sign-off; it is not a slice of #3666
 ---
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lattice.style/schemas/layout.manifest.schema.json",
+  "$id": "https://feybon.com/schemas/layout.manifest.schema.json",
   "title": "Feybon layout manifest",
   "description": "Spec + prose source-of-truth for a Feybon layout. The engine reads name/purpose/frame/content/skeleton/slots/variants. The build-layout-docs.js generator reads the prose fields (description, whenToUse, antiPatterns, related, variantDocs) to emit <name>.docs.md and <name>.gallery.md. See design/design-system.md.",
   "type": "object",

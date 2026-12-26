@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §7
 deferred: large — three token families across accent-finish, tokens and the corners register
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # L4, L5, L10: rail weight, heading-rule weight and card radius as tokens

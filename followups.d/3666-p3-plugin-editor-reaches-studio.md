@@ -5,7 +5,7 @@ recorded: 2026-12-07
 area: website
 severity: low
 swimlane: engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §8.9
-source: https://github.com/Laticent/lattice/pull/3918
+source: https://github.com/Laticent/feybon/pull/3918
 deferred: off-path — the owner ratified FPM 1.0 "as recommended" (2026-12-07): the 25 names stay for 1.0, and how a plugin's own editor reaches the Studio is a post-1.0 line of work with its own plan
 ---
 

@@ -6,7 +6,7 @@ area: website
 severity: medium
 deferred: off-path — found by a test of capital letters; these are missing recipes and tokens in the kit, each its own small design
 swimlane: engineering/decisions/2026-07-13-native-widget-shadcn-ownership.md
-source: https://github.com/Laticent/lattice/pull/4529
+source: https://github.com/Laticent/feybon/pull/4529
 ---
 
 # Laticent UI's guide leaves out five things two fresh builders both needed

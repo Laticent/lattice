@@ -183,7 +183,7 @@ printed.
 reads (chat, a relay, a PR or issue comment), a PR goes out as a clickable
 link with the session that works on it right after, its link text the session's
 own name, cut to a few words:
-`[#3427](https://github.com/Laticent/lattice/pull/3427) ([Workflow desk: two-person relay](https://claude.ai/code/session_01…))`.
+`[#3427](https://github.com/Laticent/feybon/pull/3427) ([Workflow desk: two-person relay](https://claude.ai/code/session_01…))`.
 Generic text (`session`, `desk`, `worker`) tells the owner nothing; the name is already
 in the `list_sessions` result in hand, so it costs a few words and no extra call.
 Several sessions on one PR get one named link each. A session named on its own is a

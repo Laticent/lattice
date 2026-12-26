@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-19-agenda-rail-forms.md
 deferred: off-path — the owner: "Log the Inspector 'legend shown/hidden, why' idea as a follow-up" (2026-12-19, via command center)
-source: https://github.com/Laticent/lattice/pull/4376
+source: https://github.com/Laticent/feybon/pull/4376
 ---
 
 # Inspector: say whether an agenda shows its rail, and why

@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/workflow/merging.md
 deferred: off-path — a "not"/"never" false stop, not a "don't"; #4413's authorization covers only the "don't" bug, and a hook change needs the owner's word
-source: https://github.com/Laticent/lattice/pull/4413
+source: https://github.com/Laticent/feybon/pull/4413
 ---
 # A "not" or "never" next to "all" reads as a stop of everything
 

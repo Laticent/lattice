@@ -6,7 +6,7 @@ area: theme
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §5
 deferred: large — a redesign of a shipped theme, judged against the floor
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # Give the Minimal theme a real identity

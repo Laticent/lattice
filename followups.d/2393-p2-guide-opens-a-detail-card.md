@@ -5,7 +5,7 @@ recorded: 2026-09-26
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-25-vetrina-delivery-presets.md
-source: https://github.com/Laticent/lattice/pull/2393
+source: https://github.com/Laticent/feybon/pull/2393
 ---
 
 # Should the Guide open a focused mark's detail card? (behind a setting)

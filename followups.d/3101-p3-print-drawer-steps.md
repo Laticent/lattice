@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-09-steps-as-a-behavior.md §4
 deferred: large — the Print drawer's desktop path prints the vector deck through the browser from a sanitized srcdoc (a HARD RULE #22 preview-builder sink), so a page per step there means expanding inside that frame, and the drawer's live preview, n-up layout, handout notes and raster cache all key on one page per slide
-source: https://github.com/Laticent/lattice/pull/3101
+source: https://github.com/Laticent/feybon/pull/3101
 ---
 
 # "One page per step" in the Studio's Print drawer

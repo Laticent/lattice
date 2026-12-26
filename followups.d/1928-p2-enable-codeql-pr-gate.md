@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/decisions/2026-08-17-codeql-merge-gate.md §Settled 2026-11-08
 deferred: blocked — the owner chose (2026-11-08) not to turn the gate on yet, to avoid dealing with its fallout now; it is a repository ruleset change only the owner can make
-source: https://github.com/Laticent/lattice/pull/3084
+source: https://github.com/Laticent/feybon/pull/3084
 ---
 # Turn on the CodeQL gate for pull requests (not the merge queue)
 

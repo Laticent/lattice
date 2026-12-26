@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/gotchas/ci.md
 deferred: off-path — the puppeteer and node caches in ci.yml and the nightlies; #3145 changes only the apt and Playwright caches
-source: https://github.com/Laticent/lattice/pull/3145
+source: https://github.com/Laticent/feybon/pull/3145
 ---
 # Stop every pull request saving its own puppeteer cache
 

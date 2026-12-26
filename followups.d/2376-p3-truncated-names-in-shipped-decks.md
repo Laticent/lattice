@@ -5,7 +5,7 @@ recorded: 2026-09-28
 area: chart
 severity: medium
 swimlane: lib/plugins/chart-family/kinds/waterfall/waterfall.docs.md
-source: https://github.com/Laticent/lattice/pull/2376
+source: https://github.com/Laticent/feybon/pull/2376
 ---
 
 # two shipped waterfalls still print a name cut short: "Contraction" and "Attritional"

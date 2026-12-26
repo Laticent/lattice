@@ -96,7 +96,7 @@ timings are not used to rank the arms; its correctness rows above are.
 
 **iOS Simulator** — real Mobile Safari (Safari 26.5) in the iPad and iPhone iOS Simulators on a
 GitHub macOS runner, 10 reloads per arm, via a throwaway dispatch of the platform suites
-(run [44661218740](https://github.com/Laticent/lattice/actions/runs/44661218740), branch
+(run [44661218740](https://github.com/Laticent/feybon/actions/runs/44661218740), branch
 `probe/d1-ios-bench`, not for main). The page records its own frames (`wait.ts` `benchRecorder`):
 
 | Device | Arm | Runs with a wrong frame | Placeholder frames (mean) | Block shift (median) | Coda shift |
@@ -198,7 +198,7 @@ read as one), and `wait.test.ts` holds the plugins reader to `deckPluginList` ca
 
 **The shipped code on iOS.** The iOS Simulator bench ran again on the shipped head (`0753277`, plus
 only a per-frame recorder and the bench plugin, on the throwaway branch `probe/d1-ios-shipped`; run
-[44972161874](https://github.com/Laticent/lattice/actions/runs/44972161874)), 30 reloads per device
+[44972161874](https://github.com/Laticent/feybon/actions/runs/44972161874)), 30 reloads per device
 in real Mobile Safari: iPad and iPhone each **0 of 30 reloads with a wrong frame, block shift 0 px,
 coda shift 0 px**, the afterimage on screen for a mean of 1.0 (iPad) and 1.7 (iPhone) frames before
 the drawing. Some reloads drew before any frame showed the wait, and a few recorded no drawn frame

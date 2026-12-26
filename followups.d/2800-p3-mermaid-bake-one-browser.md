@@ -2,7 +2,7 @@
 origin: 2800
 priority: P3
 recorded: 2026-10-20
-source: https://github.com/Laticent/lattice/pull/2800
+source: https://github.com/Laticent/feybon/pull/2800
 area: diagram
 severity: low
 swimlane: engineering/decisions/2026-10-19-first-party-plugins-in-the-sandbox.md

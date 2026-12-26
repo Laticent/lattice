@@ -5,7 +5,7 @@ summary: Durable tracker for the 29 polish + feature items a live mobile/landsca
 
 # Studio polish backlog (mobile review, 2026-06-28)
 
-A live review of the Studio (`lattice.style`) on mobile/landscape surfaced 29
+A live review of the Studio (`feybon.com`) on mobile/landscape surfaced 29
 polish + feature items. They are grouped into cohesive workstreams, each shipped
 as its own PR with merge sign-off. This doc is the durable tracker; delete it once
 the backlog is cleared.

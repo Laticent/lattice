@@ -62,7 +62,7 @@ const good = (over = {}) => ({
   draft: false,
   mergeableState: 'clean',
   author: 'saden1',
-  headRepo: 'Laticent/lattice',
+  headRepo: 'Laticent/feybon',
   headRef: 'claude/fix',
   headSha: HEAD,
   title: 'fix(tools): a fix',
@@ -85,7 +85,7 @@ test("the owner's clean, non-visual VERY HIGH PR whose card names its head may m
 
 test("a stranger's PR, a fork, or a card from another account or edited after posting: no", () => {
   assert.match(why({ author: 'someone-else' }), /not the owner's account/);
-  assert.match(why({ headRepo: 'someone/feybon' }), /not Laticent\/lattice/);
+  assert.match(why({ headRepo: 'someone/feybon' }), /not Laticent\/feybon/);
   assert.match(why({ comments: [comment(CARD('VERY HIGH'), { author: 'someone-else' })] }), /card was posted by someone-else/);
   assert.match(why({ comments: [comment(CARD('VERY HIGH'), { updatedAt: '2026-11-22T01:00:00Z' })] }), /edited after it was posted/);
 });
@@ -377,7 +377,7 @@ describe('a small size-limit raise', () => {
     baseLedger: ledger(),
     headLedger: ledger(648876 + 512),
     mainLedger: ledger(),
-    feature: { number: 3636, state: 'open', merged: false, headRepo: 'Laticent/lattice', declarations: [{ ...DECL, text: DECL.text.replace('427', '512') }] },
+    feature: { number: 3636, state: 'open', merged: false, headRepo: 'Laticent/feybon', declarations: [{ ...DECL, text: DECL.text.replace('427', '512') }] },
     recent: [],
     now: '2026-11-30T20:00:00Z',
     files: FILES,
@@ -411,7 +411,7 @@ describe('a small size-limit raise', () => {
   test('a named PR that is closed or already merged: no', () => {
     assert.match(no({ feature: { ...raise().feature, state: 'closed' } }), /#3636 is closed/);
     assert.match(no({ feature: { ...raise().feature, state: 'closed', merged: true } }), /#3636 is merged/);
-    assert.match(no({ feature: { ...raise().feature, headRepo: 'someone/feybon' } }), /not Laticent\/lattice/);
+    assert.match(no({ feature: { ...raise().feature, headRepo: 'someone/feybon' } }), /not Laticent\/feybon/);
   });
 
   test('a declaration only in the raise PR itself never counts: its route-budget.d file refuses the PR', () => {

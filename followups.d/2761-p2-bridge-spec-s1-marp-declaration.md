@@ -5,7 +5,7 @@ recorded: 2026-10-17
 area: infra
 severity: low
 swimlane: engineering/decisions/2026-10-17-bridge-spec-and-plugin-format.md
-source: https://github.com/Laticent/lattice/pull/2761
+source: https://github.com/Laticent/feybon/pull/2761
 ---
 
 # Build S1 of the bridge spec: the schema and the Marp declaration

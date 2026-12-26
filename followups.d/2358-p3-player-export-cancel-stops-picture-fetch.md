@@ -5,7 +5,7 @@ recorded: 2026-09-29
 area: website
 severity: low
 swimlane: engineering/decisions/2026-07-08-studio-html-player-export.md
-source: https://github.com/Laticent/lattice/pull/2495
+source: https://github.com/Laticent/feybon/pull/2495
 ---
 
 # Cancelling a webpage export does not stop its picture downloads

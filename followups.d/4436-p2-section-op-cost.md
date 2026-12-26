@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-12-11-lente-deck-state-machine.md §7
 deferred: large — the cost sits in lib/core/lente-host.mjs's settings re-read, outside #4436's planner, and its cause is not yet known
-source: https://github.com/Laticent/lattice/pull/4436
+source: https://github.com/Laticent/feybon/pull/4436
 ---
 
 # Section ops run past §7's one-region budget, cause unknown

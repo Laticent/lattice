@@ -19,9 +19,9 @@ describe('isPreviewHost', () => {
       'localhost',
       '127.0.0.1',
       '[::1]',
-      'lattice-docs-5ji.pages.dev',
-      'claude-top-5-latest-issues-m.lattice-docs-5ji.pages.dev',
-      'LATTICE-DOCS.PAGES.DEV', // case-insensitive
+      'feybon-docs.pages.dev',
+      'claude-top-5-latest-issues-m.feybon-docs.pages.dev',
+      'FEYBON-DOCS.PAGES.DEV', // case-insensitive
     ]) {
       assert.equal(isPreviewHost(h), true, `${h} should be a preview host`);
     }
@@ -31,8 +31,8 @@ describe('isPreviewHost', () => {
     const { isPreviewHost } = await load();
     for (const h of [
       'laticent.github.io',
-      'lattice.dev',
-      'docs.lattice.dev',
+      'feybon.com',
+      'docs.feybon.com',
       'example.com',
       'not-pages.dev.evil.com', // must end with .pages.dev, not merely contain it
       'pages.dev', // bare apex is not a Cloudflare subdomain we serve

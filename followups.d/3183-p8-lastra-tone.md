@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-13-image-library.md §5
 deferred: blocked — nothing uses tone until the covered-photo lift (followups.d/3183-p2-lift-covered-photos-out-of-slide-pictures.md) is built, and building it first would ship code with no caller
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # lastra slice 6: grayscale and duotone on pixels, held to the browser's blend layers

@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/components/ui/SKILL.md
 deferred: off-path — Safari draws it on older code too, rarely; two CSS fixes did not help, and the cause needs its own Simulator work
-source: https://github.com/Laticent/lattice/pull/4421
+source: https://github.com/Laticent/feybon/pull/4421
 ---
 
 # Find why the scrim sometimes stops short under Safari's bottom toolbar

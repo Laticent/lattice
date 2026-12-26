@@ -1037,7 +1037,7 @@ test('agent kit structure', { skip }, async (t) => {
 		assert.match(readKit('plugins/avatars.md'), /^ {2}- !\[\]\(marcus\.jpg\)$/m);
 		const files = ['start.md', 'layouts.md', 'authoring/universal.md', 'authoring/registers.md', ...fs.readdirSync(path.join(KIT, 'plugins')).map((f) => `plugins/${f}`)];
 		for (const rel of files) {
-			for (const m of readKit(rel).matchAll(/https:\/\/github\.com\/Laticent\/lattice\/(blob|tree)\/main\/([^)#\s]+)/g)) {
+			for (const m of readKit(rel).matchAll(/https:\/\/github\.com\/Laticent\/feybon\/(blob|tree)\/main\/([^)#\s]+)/g)) {
 				const abs = path.join(ROOT, m[2]);
 				assert.ok(fs.existsSync(abs), `${rel} links ${m[2]}, which is not in the repo`);
 				assert.equal(m[1], fs.statSync(abs).isDirectory() ? 'tree' : 'blob', `${rel} links ${m[2]} as ${m[1]}/`);

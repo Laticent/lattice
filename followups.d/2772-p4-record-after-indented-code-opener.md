@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-17-meta-record.md
 deferred: off-path — the door's code ranges (`ctx.codeRanges`) hold only fences, so indented code needs its own range scan through the engine's parser; #3136 fixed the fence and inline-span openers and touches nothing that adds indented code
-source: https://github.com/Laticent/lattice/pull/3136
+source: https://github.com/Laticent/feybon/pull/3136
 ---
 
 # A record after an unclosed `<!--` the parser does not read as a comment is dropped (indented code, an unclosed inline opener)

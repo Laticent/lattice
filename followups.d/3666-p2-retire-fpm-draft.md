@@ -5,7 +5,7 @@ recorded: 2026-12-07
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md
-source: https://github.com/Laticent/lattice/pull/3918
+source: https://github.com/Laticent/feybon/pull/3918
 deferred: large — 122 files cite spec/FPM.md by section, and each citation has to be mapped by hand to spec/FPM-1.0.md (the contract) or lib/plugins/README.md (the host's own API); it is a review of its own, not a slice of the spec PR
 ---
 

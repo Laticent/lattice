@@ -5,7 +5,7 @@ recorded: 2026-10-21
 area: chart
 severity: low
 swimlane: engineering/decisions/2026-10-20-callout-placement.md § 7 P5
-source: https://github.com/Laticent/lattice/pull/2855
+source: https://github.com/Laticent/feybon/pull/2855
 ---
 
 # Keys through `@legend` on every layout that already draws one

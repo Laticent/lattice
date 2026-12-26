@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-17-meta-record.md §15
 deferred: blocked — the owner asked for the audit first and will decide after #3563 and the one-record PR land (2026-11-27)
-source: https://github.com/Laticent/lattice/pull/3563
+source: https://github.com/Laticent/feybon/pull/3563
 ---
 
 # Decide the Marp-born record fields: background-*, color, style, paginate

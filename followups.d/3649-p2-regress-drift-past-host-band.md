@@ -6,7 +6,7 @@ area: infra
 severity: medium
 deferred: off-path — #3649 changes no render input; the drift shows on a clean `main` worktree too
 swimlane: engineering/decisions/2026-11-16-blessing-invariants-attribution.md
-source: https://github.com/Laticent/lattice/pull/3649
+source: https://github.com/Laticent/feybon/pull/3649
 ---
 
 # `npm run regress` drifts past the documented host band in the cloud sandbox

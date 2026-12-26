@@ -24,7 +24,7 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const CLI = path.join(ROOT, 'feybon.js');
-const RESERVED = /^feybon mcp: the MCP server is not available in this version\. See https:\/\/lattice\.style\/reference\/cli\/#feybon-mcp\n$/;
+const RESERVED = /^feybon mcp: the MCP server is not available in this version\. See https:\/\/feybon\.com\/reference\/cli\/#feybon-mcp\n$/;
 const run = (args, cwd = ROOT) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', timeout: 60_000 });
 
 test('feybon mcp prints one line, exits 1 and renders nothing', () => {

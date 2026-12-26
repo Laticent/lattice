@@ -5,7 +5,7 @@ recorded: 2026-12-06
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-12-05-css-architecture.md
-source: https://github.com/Laticent/lattice/pull/3817
+source: https://github.com/Laticent/feybon/pull/3817
 deferred: large — a source pass over 22 hand-written sheets is its own line of work and PR (HARD RULE #17); #3817 ships the export trim
 ---
 

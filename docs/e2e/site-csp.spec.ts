@@ -456,7 +456,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Playground live
 // file and theme fonts, and the preview fell back to the default serif (measured 2026-11-19; Chromium
 // and WebKit were clean). csp.mjs names the site's own origins beside `'self'`, which Gecko matches.
 //
-// SO IT HOLDS ONLY ON A BUILD THAT NAMES THE ORIGIN IT IS SERVED FROM. `npm run build` names https://lattice.style alone;
+// SO IT HOLDS ONLY ON A BUILD THAT NAMES THE ORIGIN IT IS SERVED FROM. `npm run build` names https://feybon.com alone;
 // served from localhost, Gecko under the worker refuses the frame's own feybon-runtime.js, the preview's font gate never
 // opens, and this cell used to spend its 30 s poll on that instead of saying it (2 runs in 2 on a full build, none in 12
 // on `build:e2e`, 2026-12-14). That is the page as a Gecko visitor would meet it on a mis-named deploy, so it fails, but

@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: engine
 severity: low
 swimlane: lib/authoring/lint-core.js
-source: https://github.com/Laticent/lattice/pull/2887
+source: https://github.com/Laticent/feybon/pull/2887
 ---
 
 # lint:deck says nothing about a deck-level `class:` token or two finishes on one slide

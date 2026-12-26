@@ -16,13 +16,13 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/cartiglio/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/cartiglio/README.md
     note: Every function, the notation, and what it refuses to draw.
   - label: The demo deck
-    href: https://github.com/Laticent/lattice/blob/main/examples/image-callouts.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/image-callouts.md
     note: Callouts on a screenshot, a landscape, a portrait and an object, rendered.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-09-image-callouts.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-12-09-image-callouts.md
     note: The rulings, the mockups and what they showed, and the notation audit.
 ---
 

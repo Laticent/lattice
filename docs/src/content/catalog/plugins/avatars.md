@@ -13,16 +13,16 @@ facts:
   - { k: Loaded, v: By default; free until a deck uses one }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/avatars/avatars.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/avatars/avatars.docs.md
     note: All sixteen traits and their values, sizes, shapes and the team-slide rules.
   - label: The conformance cases
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/avatars/avatars.fixtures.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/avatars/avatars.fixtures.md
     note: Exactly what each spelling renders to.
   - label: A sample deck
-    href: https://github.com/Laticent/lattice/blob/main/examples/avatars.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/avatars.md
     note: Avatars inline, on a team slide, and with every trait pinned.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-09-inline-avatars.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-09-inline-avatars.md
     note: The design note — including what avatars are deliberately not for.
 examples:
   - key: team

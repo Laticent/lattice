@@ -12,6 +12,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { projectRepoUrl } = require('./lib/repo-slug');
 
 const REGISTRY_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'desks.json');
 const PROJECT_PATH = path.join(__dirname, '..', 'engineering', 'fleet', 'project.json');
@@ -85,7 +86,7 @@ function loadProject(file = PROJECT_PATH) {
     if (!Number.isFinite(Date.parse(json.deadline?.at))) throw new Error(`${file}: "deadline.at" must be an ISO date and time`);
     deadline = { at: json.deadline.at, label: typeof json.deadline.label === 'string' ? json.deadline.label : '' };
   }
-  return { repo: json.repo, allowances, deadline };
+  return { repo: projectRepoUrl(json.repo), allowances, deadline };
 }
 
 /**

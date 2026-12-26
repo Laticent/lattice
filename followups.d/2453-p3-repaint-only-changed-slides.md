@@ -5,7 +5,7 @@ recorded: 2026-09-28
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-28-inline-sparks.md
-source: https://github.com/Laticent/lattice/pull/2453
+source: https://github.com/Laticent/feybon/pull/2453
 ---
 
 # Repaint only the slides whose ink changed

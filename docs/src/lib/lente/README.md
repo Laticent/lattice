@@ -14,7 +14,7 @@ subset.
 
 > The full design contract, the communication-science grounding, the adversarial review that shaped
 > it, and the human-in-the-loop guarantee live in
-> [`engineering/decisions/2026-07-13-lente-reader-lenses.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-13-lente-reader-lenses.md).
+> [`engineering/decisions/2026-07-13-lente-reader-lenses.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-13-lente-reader-lenses.md).
 
 ## Install
 
@@ -158,7 +158,7 @@ deeperLens(slides, registry, 'brief');
 view that never claimed to nest promises nothing. Altitude itself is *derived* from
 what each rung projects, not declared — `order` is a picker position and
 deliberately not this. Design note:
-[`2026-08-25-lens-view-defaults-and-depth.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md) §4.
+[`2026-08-25-lens-view-defaults-and-depth.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md) §4.
 
 ## The Doc — one open document, kept current
 
@@ -290,7 +290,7 @@ Feybon's adapter is `lib/core/lente-host.mjs` (a section, a slide, a heading spl
 `lib/core/lente-cut.mjs`, and its writer
 `docs/src/lib/lente-write.mjs`. The package's own tests
 hold a second adapter with no Feybon code: a course of modules, lessons, sections and exercises. Design:
-[`engineering/decisions/2026-12-11-lente-deck-state-machine.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-lente-deck-state-machine.md).
+[`engineering/decisions/2026-12-11-lente-deck-state-machine.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-12-11-lente-deck-state-machine.md).
 
 ## Where things live
 

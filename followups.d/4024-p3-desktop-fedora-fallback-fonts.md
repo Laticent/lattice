@@ -6,7 +6,7 @@ area: website
 deferred: off-path — D1 packages the app; this is a font audit of the Studio itself, which ships the same on the website
 severity: low
 swimlane: engineering/decisions/2026-09-24-feybon-studio-desktop.md
-source: https://github.com/Laticent/lattice/issues/4024
+source: https://github.com/Laticent/feybon/issues/4024
 ---
 
 # On a bare Fedora, the Studio's editor serif and the ⌘ key hint fall back

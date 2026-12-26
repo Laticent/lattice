@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-12-device-capability-tiers.md §3.1
 deferred: blocked — needs probe scores from real slow devices; the sandbox (≈250) and the owner's iPhone (392) are both fast
-source: https://github.com/Laticent/lattice/pull/3165
+source: https://github.com/Laticent/feybon/pull/3165
 ---
 
 # Calibrate the CPU probe's LITE (60) and floor (20) cut-offs on real slow devices

@@ -5,7 +5,7 @@ recorded: 2026-10-28
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-26-playground-anti-pattern-slide.md
-source: https://github.com/Laticent/lattice/pull/2951
+source: https://github.com/Laticent/feybon/pull/2951
 ---
 
 # Open the flowchart and state-chart deep links on a real iPhone

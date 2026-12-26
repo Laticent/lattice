@@ -5,7 +5,7 @@ recorded: 2026-10-28
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-27-filo-undo-history.md §3.5
-source: https://github.com/Laticent/lattice/pull/2940
+source: https://github.com/Laticent/feybon/pull/2940
 ---
 
 # Undo during a real IME composition, and iOS shake / three-finger undo, are unverified

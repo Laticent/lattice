@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/decisions/2026-10-28-raise-before-ask.md §6
 deferred: large — re-checks 351 items against main, a session of its own
-source: https://github.com/Laticent/lattice/pull/2955
+source: https://github.com/Laticent/feybon/pull/2955
 ---
 
 # Triage the 351 follow-ups that predate the `deferred:` rule

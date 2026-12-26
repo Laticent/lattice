@@ -25,7 +25,7 @@ items:
     title: CSP stage 2
     pr: 3307
     session: session_015KSkL5XSfvFwY6zLo8KTxh
-    build: https://github.com/Laticent/lattice/actions/runs/44790241398
+    build: https://github.com/Laticent/feybon/actions/runs/44790241398
     state: merge ask; 🚦 card posted 19:24, ci green on d67e242
     needs: merge decision
     why: "rebased on main for #3338; queue precheck clean"

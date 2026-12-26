@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-13-native-pptx-writer.md §Right, not parity
 deferred: blocked — needs #3220's native writer on main first; the owner chose a separate PR over reopening #3220's sign-off (2026-11-15)
-source: https://github.com/Laticent/lattice/pull/3220
+source: https://github.com/Laticent/feybon/pull/3220
 ---
 
 # Tight labels overflow in Apple's Office importer (Quick Look, iPhone Preview, Keynote)

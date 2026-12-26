@@ -264,12 +264,12 @@ describe('checkRelay: fails closed on everything else (the failing arms)', () =>
   test('"release all" frees only a PR in the digest\'s own list, not one named after it', () => {
     const real = [
       '🔓 Release digest',
-      '- [#4016](https://github.com/Laticent/lattice/pull/4016): branch `claude/stage-fullscreen-console`, held by Picard `session_01X`. I can\'t reach that session.',
-      '- [#3427](https://github.com/Laticent/lattice/pull/3427): branch `claude/x`, held by Picard `session_TH02`. I can\'t reach it.',
+      '- [#4016](https://github.com/Laticent/feybon/pull/4016): branch `claude/stage-fullscreen-console`, held by Picard `session_01X`. I can\'t reach that session.',
+      '- [#3427](https://github.com/Laticent/feybon/pull/3427): branch `claude/x`, held by Picard `session_TH02`. I can\'t reach it.',
       '',
       'To free all six, type `release all` as a message on its own. Answer everything below in a separate message.',
       '',
-      '7. **A security fix with no owner:** [#3927](https://github.com/Laticent/lattice/pull/3927) is green. **Put it in the merge question.**',
+      '7. **A security fix with no owner:** [#3927](https://github.com/Laticent/feybon/pull/3927) is green. **Put it in the merge question.**',
       'Type `merge #3949 #3913 #3927` to queue those three.',
     ].join('\n');
     const w = { line: line('release all'), event: typedEvent('release all'), digest: { data: [assistant(real)] } };

@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-26-squadra-lint-library.md §6
 deferred: off-path — older than PR #3194 (it reproduces on main at a80ba80f). The lint-core rewrite (3194-p1) replaces this fix path, so fix it there or before
-source: https://github.com/Laticent/lattice/pull/3194
+source: https://github.com/Laticent/feybon/pull/3194
 ---
 
 # Fix all stalls on `unknown-inline-kind` in a source holding a data-URI image

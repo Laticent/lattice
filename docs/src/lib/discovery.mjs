@@ -13,7 +13,7 @@
 // script can all import it.
 
 /** The production origin. Matches the `site` fallback in astro.config.mjs. */
-export const PRODUCTION_ORIGIN = 'https://lattice.style';
+export const PRODUCTION_ORIGIN = 'https://feybon.com';
 
 /**
  * Pages that carry `<meta name="robots" content="noindex">`, as path prefixes with a
@@ -240,7 +240,7 @@ export function canonicalUrl(site, pathname) {
  */
 export function robotsTxt({ site, index }) {
 	if (!index) {
-		return '# A preview deploy. The real site is https://lattice.style.\nUser-agent: *\nDisallow: /\n';
+		return '# A preview deploy. The real site is https://feybon.com.\nUser-agent: *\nDisallow: /\n';
 	}
 	const lines = [
 		'User-agent: *',
@@ -429,7 +429,7 @@ export const OG_IMAGE = Object.freeze({
 	alt: 'Feybon: You tell the story. Feybon designs the deck. Beside it, three slides the engine rendered.',
 });
 
-export const REPO_URL = 'https://github.com/Laticent/lattice';
+export const REPO_URL = 'https://github.com/Laticent/feybon';
 export const AGENT_KIT_URL = 'https://github.com/Laticent/kits/tree/main/ai';
 
 /**

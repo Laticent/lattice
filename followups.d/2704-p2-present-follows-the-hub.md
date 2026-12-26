@@ -5,7 +5,7 @@ recorded: 2026-10-15
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-15-fuoco-focus-sync.md §11
-source: https://github.com/Laticent/lattice/pull/2704
+source: https://github.com/Laticent/feybon/pull/2704
 ---
 
 # Present seeds from an authored-slide index and does not follow the focus hub

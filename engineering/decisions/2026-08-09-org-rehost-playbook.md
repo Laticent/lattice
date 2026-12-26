@@ -17,7 +17,7 @@ Not a rebrand — product, copyright holder and SPDX headers stay SlideWright.
 > sheet is written from *inside* the source org, so "SlideWright" names the org the
 > repo moved **from**. The 2026-09 rebrand did not sweep it: rewriting it to
 > "Laticent" would have the sheet instruct you to move Laticent out of Laticent.
-> What is observable today is that the repo lives at `github.com/Laticent/lattice`
+> What is observable today is that the repo lives at `github.com/Laticent/feybon`
 > and the org, product and dba are all **Laticent**. What is *not* recorded anywhere
 > is **which** path got it there — the repo transfer this sheet describes, or a plain
 > org rename, which is a different operation and leaves this sheet unexecuted. The
@@ -37,7 +37,7 @@ Not a rebrand — product, copyright holder and SPDX headers stay SlideWright.
 
 This repo clears that bar by an order of magnitude — five nightly crons are 35
 runs a week before a single PR, and `ci.yml` alone contains 21
-`actions/checkout` steps, each one a clone. **So `SlideWright/lattice` is
+`actions/checkout` steps, each one a clone. **So `Laticent/feybon` is
 retired the moment you press Transfer, and "just transfer it back" is not a
 rollback.** Take the snapshot in Phase 0 instead; that is the actual safety net.
 
@@ -74,7 +74,7 @@ inherited from the org.
 | Secret | Consumed by | Failure mode if lost | Observed working |
 |---|---|---|---|
 | `AUTOMATION_PAT` | `release.yml`, `sync-backlog.yml`, `golden-bless.yml` | **loud** — job reds | run 33310263995 (2026-08-30): the backlog sync PR opened |
-| `CLOUDFLARE_API_TOKEN` | `docs-preview.yml` | warning — the check stays green, the skip is shown (#1931) | run 42429639898 (2026-11-08): deploy step succeeded, preview `https://9d17c141.lattice-docs-5ji.pages.dev` |
+| `CLOUDFLARE_API_TOKEN` | `docs-preview.yml` | warning — the check stays green, the skip is shown (#1931) | run 42429639898 (2026-11-08): deploy step succeeded, a preview on the old account's docs project |
 | `OPEN_ROUTER_KEY` | `studio-e2e-nightly.yml` job `e2e-ai` | **loud** — job reds and files the rolling issue (#1931) | run 42367602567 (2026-11-07): "3 passed (52.2s)" against the live model; a keyless run printed "3 skipped" |
 | `NPM_TOKEN` | `release-publish.yml` | not set yet — the npm publish is skipped with a notice | — |
 | `GITHUB_TOKEN` | ~14 workflows | automatic; `ci.yml` and `docs.yml` declare `contents: read` at the top (#1958) | — |
@@ -110,12 +110,12 @@ Hence: re-paste regardless.
 
 | System | Wiring | Affected? |
 |---|---|---|
-| **Cloudflare Pages** | `wrangler pages deploy docs/dist --project-name=lattice-docs`, account `6e1dd8d852d61410a91dd1c909404e63` | **Deploy path: no.** But `lattice-docs` began as a Git-integrated project whose builds were merely *switched off* (`2026-07-01-docs-pr-preview.md:70,100`), so a dormant Git binding and the Cloudflare Pages GitHub App on the org may persist. **Check the dashboard before transferring.** |
-| **GitHub Pages** | `actions/deploy-pages@v4`, custom domain `lattice.style` | Custom domain must be re-entered; **verify the domain on the destination org in Phase 0** |
+| **Cloudflare Pages** | `wrangler pages deploy docs/dist` to the docs project, account `6e1dd8d852d61410a91dd1c909404e63` | **Deploy path: no.** But the docs project began as a Git-integrated project whose builds were merely *switched off* (`2026-07-01-docs-pr-preview.md:70,100`), so a dormant Git binding and the Cloudflare Pages GitHub App on the org may persist. **Check the dashboard before transferring.** |
+| **GitHub Pages** | `actions/deploy-pages@v4`, custom domain `feybon.com` | Custom domain must be re-entered; **verify the domain on the destination org in Phase 0** |
 | **npm** | nothing published | Unaffected **today**. Once OIDC trusted publishers exist they bind `owner/repo` — so set them up *after* the move (see #1455) |
 | **Claude GitHub App** | org-level install | must be installed on the destination org. **Also carries the CI-green beacon** (`ci.yml:554-585`) that wakes subscribed agent sessions — it is `continue-on-error`, so if the App isn't reinstalled the beacon stops **silently** and sessions fall back to polling |
-| **`lattice.style` registrar** | wherever the domain is registered — **not inventoried anywhere in this repo** | Unaffected by the transfer, but if this move is part of a handover, the registrar account is the one asset whose loss is unrecoverable. Confirm who holds it. |
-| **The Tauri desktop app** (`README.md:373`) | a **separate repository** that wraps this engine | Not affected by the transfer itself, but it plausibly pins `github.com/slidewright/lattice`. Check and update it — it is the only external consumer this repo has, and it is not covered by the Phase 2 sweep because it lives elsewhere. *(Corrected 2026-10-06: there is no separate desktop repo — the app will live in this repository and is not built yet. See `2026-05-10-tauri-exploration.md` §Repository structure.)* |
+| **`feybon.com` registrar** | wherever the domain is registered — **not inventoried anywhere in this repo** | Unaffected by the transfer, but if this move is part of a handover, the registrar account is the one asset whose loss is unrecoverable. Confirm who holds it. |
+| **The Tauri desktop app** (`README.md:373`) | a **separate repository** that wraps this engine | Not affected by the transfer itself, but it plausibly pins `github.com/Laticent/feybon`. Check and update it — it is the only external consumer this repo has, and it is not covered by the Phase 2 sweep because it lives elsewhere. *(Corrected 2026-10-06: there is no separate desktop repo — the app will live in this repository and is not built yet. See `2026-05-10-tauri-exploration.md` §Repository structure.)* |
 
 ### Third-party actions — four, across five workflows
 
@@ -135,7 +135,7 @@ each one closes a window that would otherwise be open during the move.
 - [ ] **Snapshot — this is the rollback.** `git clone --mirror`, plus a `gh`
       export of issues and PRs. The transfer is one-way; this is what makes the
       word "recoverable" true.
-- [ ] **Verify `lattice.style` on the destination org** — publish the
+- [ ] **Verify `feybon.com` on the destination org** — publish the
       `_github-pages-challenge-<ORG>` TXT record. Verification is repo-independent,
       so doing it now means **zero window** in which the domain is verified by
       nobody. Leave the old org's TXT record in place.
@@ -148,8 +148,8 @@ each one closes a window that would otherwise be open during the move.
 - [ ] **No `feybon` repo — and no fork in the same network** — in the destination.
 - [ ] **Recreate the Project (v2) board** on the destination org (auto-add,
       PR-merged → Done).
-- [ ] **Check the Cloudflare dashboard** — `lattice-docs` → Builds & deployments:
-      is the Git source still bound to `SlideWright/lattice`?
+- [ ] **Check the Cloudflare dashboard** — the docs project → Builds & deployments:
+      is the Git source still bound to `Laticent/feybon`?
 - [ ] **Collect all four secret values** from their consoles, ready to re-paste.
 - [ ] **Standing prohibition, effective now: never delete or rename the
       SlideWright org.** An *emptied* org keeps its name; only deletion or
@@ -167,7 +167,7 @@ each one closes a window that would otherwise be open during the move.
 2. **Transfer** — Settings → General → Danger Zone.
 3. **Confirm the repo is still public.** Private would take Pages and the merge
    queue with it, and start billing Actions.
-4. **Re-enter the Pages custom domain** (`lattice.style`). Verification is
+4. **Re-enter the Pages custom domain** (`feybon.com`). Verification is
    already done from Phase 0, so this is just re-attaching it.
 5. **Re-mint `AUTOMATION_PAT`**: resource owner = destination org, repo =
    `feybon` only, **Contents: write** + **Pull requests: write**. Approve it.
@@ -220,7 +220,7 @@ Still deliberately excluded: dated `engineering/decisions/` records and
 4. **Previews** — confirm a `*.pages.dev` comment appears. Its absence is the
    silent failure; nothing will go red.
 5. **Production docs** — merge anything touching `docs/`, `dist/`, `palettes/` or
-   `lib/` and confirm `lattice.style` serves it. If assets 404 while HTML loads,
+   `lib/` and confirm `feybon.com` serves it. If assets 404 while HTML loads,
    the custom domain is detached and Astro is serving from
    `<neworg>.github.io/feybon/` with `base: '/'`.
 6. **Project board** — file a test issue and confirm it lands on the board.
@@ -231,7 +231,7 @@ Still deliberately excluded: dated `engineering/decisions/` records and
 
 ## If it goes wrong
 
-**There is no transfer-back.** `SlideWright/lattice` is retired by the transfer
+**There is no transfer-back.** `Laticent/feybon` is retired by the transfer
 itself. Recovery means the Phase 0 mirror clone + issue export, restored into a
 **new** repository name.
 
@@ -250,7 +250,7 @@ ruleset is ever deleted and recreated, id `18317422` no longer identifies it.
 **Verified from the repo or the live API:** ruleset `18317422` (rules, zero
 bypass actors, `ci` required, 0 approvals) · second ruleset `19400032`
 (disabled) · Cloudflare account `6e1dd8d852d61410a91dd1c909404e63`, project
-`lattice-docs` · custom domain `lattice.style` (`docs/public/CNAME`) ·
+for the docs · custom domain `feybon.com` (`docs/public/CNAME`) ·
 `ci-drift-images` exists, `ci/preview-e2e-screenshots` does not yet · five
 packages, none published · every workflow uses `${{ github.repository }}`, no
 hardcoded org.

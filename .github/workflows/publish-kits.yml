@@ -231,7 +231,7 @@ jobs:
             if git rev-parse -q --verify HEAD >/dev/null && git diff --cached --quiet; then
               echo "Laticent/${repo} unchanged — nothing to publish."
             else
-              git commit -q -m "chore: publish from Laticent/lattice@${SHA}"
+              git commit -q -m "chore: publish from Laticent/feybon@${SHA}"
               git push -q origin HEAD:main
               echo "published $(git ls-files | wc -l) files to Laticent/${repo}"
             fi

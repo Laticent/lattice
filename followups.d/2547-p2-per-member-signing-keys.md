@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-06-studio-live-collaboration.md
-source: https://github.com/Laticent/lattice/pull/2547
+source: https://github.com/Laticent/feybon/pull/2547
 ---
 
 # Give every member a signing key, so a member's peer id is proven, not vouched for

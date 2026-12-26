@@ -59,7 +59,7 @@ test('makeOptions: one key and $1 by default; bounds are enforced', async () => 
 	assert.equal(o.cap, 1);
 	assert.equal(o.size, 'us');
 	assert.equal(o.label, 'gift-20261110-1200');
-	assert.equal(o.site, 'https://lattice.style');
+	assert.equal(o.site, 'https://feybon.studio');
 	assert.equal(o.pin, false);
 	assert.equal(o.withLinks, false);
 	assert.equal(o.expiresAt, '2027-02-08T12:00:00Z');

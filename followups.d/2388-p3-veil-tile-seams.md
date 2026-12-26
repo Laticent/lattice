@@ -5,7 +5,7 @@ recorded: 2026-09-26
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-26-backdrop-register.md
-source: https://github.com/Laticent/lattice/pull/2388
+source: https://github.com/Laticent/feybon/pull/2388
 ---
 
 # `--chrome-pdf` draws gray tile seams on a dimmed textured finish, at some zoom

@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-08-dynamic-components.md §The measurement
 deferred: off-path — the topic eyebrow (lib/transformers/topic-track.js); #3096 changes the agenda, not the topic
-source: https://github.com/Laticent/lattice/pull/3096
+source: https://github.com/Laticent/feybon/pull/3096
 ---
 
 # The topic eyebrow keeps a section heading's closing period; the agenda drops it

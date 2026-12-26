@@ -6,7 +6,7 @@ area: engine
 severity: medium
 deferred: off-path — it was there before PR 4519, and fixing it changes bytes in every exported player, which needs the owner's sign-off on its own PR
 swimlane: engineering/decisions/2026-07-13-native-widget-shadcn-ownership.md
-source: https://github.com/Laticent/lattice/pull/4519
+source: https://github.com/Laticent/feybon/pull/4519
 ---
 
 # The outline button's dark fill is too light under its text on five palettes

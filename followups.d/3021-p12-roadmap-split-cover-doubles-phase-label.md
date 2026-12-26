@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-06-23-read-across-carousel.md
 deferred: off-path — found while verifying roadmap@story paginates for the check:family-tiers re-bless; the re-bless does not touch roadmap's split cover
-source: https://github.com/Laticent/lattice/pull/3021
+source: https://github.com/Laticent/feybon/pull/3021
 ---
 
 # roadmap's split cover reads "Phase 01 Phase 01 →"

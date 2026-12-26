@@ -14,7 +14,7 @@ after release") · **Desk:** 🧭 Initiative desk (Kirk) · **Pinned to:** `main
 
 After the trio reviewed the initiative's *strategy* (red-team, inversion, checker; a second run, this
 time on the direction rather than on this map), the owner decided in this desk's question tool at about
-03:40 UTC. Earlier typed: "i would rather ship now than latter". The verbatim record, with the options shown, is on [PR #3611](https://github.com/Laticent/lattice/pull/3611#issuecomment-7233395493).
+03:40 UTC. Earlier typed: "i would rather ship now than latter". The verbatim record, with the options shown, is on [PR #3611](https://github.com/Laticent/feybon/pull/3611#issuecomment-7233395493).
 
 | Question | Answer |
 |---|---|
@@ -29,7 +29,7 @@ Nothing in the release plan requires it. Holding npm for months costs all adopti
 
 ## 0. The owner's decisions (2026-11-27)
 
-Typed in this desk's session; the owner's verbatim words are recorded on [PR #3587](https://github.com/Laticent/lattice/pull/3587#issuecomment-7230353813). The options were put in plain English, with pros and cons.
+Typed in this desk's session; the owner's verbatim words are recorded on [PR #3587](https://github.com/Laticent/feybon/pull/3587#issuecomment-7230353813). The options were put in plain English, with pros and cons.
 
 | # | Question | Answer |
 |---|---|---|

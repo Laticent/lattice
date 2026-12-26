@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md
 deferred: off-path — the drawn finish layer no longer hits it; only a finish whose finish layer stays in the photo, and `--chrome-pdf`, still do
-source: https://github.com/Laticent/lattice/pull/3336
+source: https://github.com/Laticent/feybon/pull/3336
 ---
 
 # A finish's export face hides the slide's own `tint-edge` rail

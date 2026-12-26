@@ -16,7 +16,7 @@ have the features we need today and tomorrow which [includes] being able to sear
 locally and doing best match ranking that is actually good. we need a real word testing. ideally i would prefer one
 library with [two] instances. one for docs and one for studio."
 
-Plan: [#4118](https://github.com/Laticent/lattice/pull/4118), approved at Lean (event fa6a3fe0). This note is its
+Plan: [#4118](https://github.com/Laticent/feybon/pull/4118), approved at Lean (event fa6a3fe0). This note is its
 first slice. The swap itself lands in later PRs.
 
 ## Recommendation

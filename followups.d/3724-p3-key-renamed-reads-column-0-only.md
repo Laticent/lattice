@@ -5,7 +5,7 @@ recorded: 2026-12-01
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-21-plain-english-key-renames.md
-source: https://github.com/Laticent/lattice/pull/3724
+source: https://github.com/Laticent/feybon/pull/3724
 deferred: off-path — every KEY_RENAMES row shares it; one fix on its own branch covers all renames
 ---
 

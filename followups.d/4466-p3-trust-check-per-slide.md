@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: large — each refusal in the trust check needs its own proof that a per-slide answer equals the whole-body one (its setext test can match across a slide boundary), the size of a slice of its own
 swimlane: engineering/decisions/2026-12-21-typing-latency-census.md
-source: https://github.com/Laticent/lattice/pull/4466
+source: https://github.com/Laticent/feybon/pull/4466
 ---
 
 # The slice route's trust check still reads the whole deck on every key

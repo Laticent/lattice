@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-08-04-shared-deck-narration-audio.md
-source: https://github.com/Laticent/lattice/pull/2910
+source: https://github.com/Laticent/feybon/pull/2910
 ---
 
 # Two more readers of the player's frames and notes that a deck can forge

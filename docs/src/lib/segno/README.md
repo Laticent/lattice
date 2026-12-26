@@ -52,8 +52,8 @@ This is 0.x: a minor version may break the API. Within that, two halves move at 
   `restrict`, `kindsOf`), a record slot's `tryRead`, and the notation's own grammar
   (`notationSpec`, `plainRecordSpec`, `TAGS`). Their names and shapes may change in any minor
   version. The notation itself is specified in
-  [`spec/SEGNO-1.0.md`](https://github.com/Laticent/lattice/blob/main/spec/SEGNO-1.0.md), and what FFM reads it for
-  in FFM 1.0 §5.1 ([`spec/FFM-1.0.md`](https://github.com/Laticent/lattice/blob/main/spec/FFM-1.0.md)); the specs
+  [`spec/SEGNO-1.0.md`](https://github.com/Laticent/feybon/blob/main/spec/SEGNO-1.0.md), and what FFM reads it for
+  in FFM 1.0 §5.1 ([`spec/FFM-1.0.md`](https://github.com/Laticent/feybon/blob/main/spec/FFM-1.0.md)); the specs
   win where they and this package disagree.
 
 The notation is one line: a newline inside a span is an ordinary character, not whitespace. That
@@ -352,13 +352,13 @@ the same document (whatever you group by: a file, a config, a slide deck), with 
 
 ## First user: Feybon
 
-[Feybon](https://github.com/Laticent/lattice/blob/main/README.md) renders slide decks from Markdown, and its inline code spans carry
+[Feybon](https://github.com/Laticent/feybon/blob/main/README.md) renders slide decks from Markdown, and its inline code spans carry
 directives: `` `{BETA, tag, c4}` `` is a pill, `` `[x]` `` a state mark, `` `[{Effort, 0..10}, Reach]` ``
 a chart's axes. Before Segno it had 27 hand-written grammars for them with 21 sigils between them;
 it is moving all of them onto the one notation, with one schema per place a span can sit. Why it
 built an engine rather than adopting a parser library, and what it measured:
-[`engineering/decisions/2026-09-28-parser-library-bakeoff.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-28-parser-library-bakeoff.md).
-The design: [`2026-09-28-segno-unified-inline-notation.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-28-segno-unified-inline-notation.md).
+[`engineering/decisions/2026-09-28-parser-library-bakeoff.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-28-parser-library-bakeoff.md).
+The design: [`2026-09-28-segno-unified-inline-notation.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-28-segno-unified-inline-notation.md).
 
 ## Speed
 
@@ -377,7 +377,7 @@ lists and 4,645 inline spans in Feybon's decks); run 2026-09-29, Node 22:
 | Ohm | PEG, memoized | 107,161 ns | 24,597 ns | did not finish |
 
 Reproduce with `npm run parser:bakeoff:versus`; the method and caveats are in
-[`2026-09-28-parser-library-bakeoff.md` § Head to head with Segno](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-28-parser-library-bakeoff.md).
+[`2026-09-28-parser-library-bakeoff.md` § Head to head with Segno](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-28-parser-library-bakeoff.md).
 Absolute times move with the machine; the ratios carry.
 
 **Against the parsers it replaces, in detail:**
@@ -613,4 +613,4 @@ about fifteen minutes and is not a CI gate.
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

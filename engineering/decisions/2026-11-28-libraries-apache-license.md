@@ -5,8 +5,8 @@ summary: 14 of the 18 public libraries move from AGPL-3.0-only to Apache-2.0 bef
 
 # The public libraries move to Apache-2.0
 
-**Date:** 2026-11-28 · **Epic:** E2 [#3542](https://github.com/Laticent/lattice/issues/3542) of
-initiative [#3540](https://github.com/Laticent/lattice/issues/3540) · **Actor:** Kirk ·
+**Date:** 2026-11-28 · **Epic:** E2 [#3542](https://github.com/Laticent/feybon/issues/3542) of
+initiative [#3540](https://github.com/Laticent/feybon/issues/3540) · **Actor:** Kirk ·
 **Pinned to:** `main` at `af35eb30` · **Map:** `2026-11-27-initiative-3540-map.md` §5 A-5, A-9.
 
 ## 1. The authority

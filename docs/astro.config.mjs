@@ -69,7 +69,7 @@ function chunkGraphPlugin() {
 	};
 }
 
-// Production home: https://lattice.style — a GitHub Pages site on a CUSTOM
+// Production home: https://feybon.com — a GitHub Pages site on a CUSTOM
 // DOMAIN, so it serves at the ROOT (base '/'), not under the old project-page
 // path. Cloudflare Pages PR previews serve at the root of their
 // *.pages.dev host too. So the base is '/' in EVERY environment now — the
@@ -80,7 +80,7 @@ function chunkGraphPlugin() {
 // Precedence: an explicit SITE_URL wins (set this in the Cloudflare project's
 // env vars so a preview's canonical URLs can point at the domain rather than
 // the *.pages.dev deployment host); otherwise fall back to the per-deployment
-// CF_PAGES_URL on Cloudflare, or the lattice.style production origin.
+// CF_PAGES_URL on Cloudflare, or the feybon.com production origin.
 const onCloudflare = Boolean(process.env.CF_PAGES);
 // One `git log` pass at config load (~1 s with history; nothing on a shallow clone).
 const lastmodFor = makeLastmod(fileURLToPath(new URL('..', import.meta.url)));
@@ -90,7 +90,7 @@ const lastmodFor = makeLastmod(fileURLToPath(new URL('..', import.meta.url)));
 const IS_PREVIEW = process.argv.includes('preview');
 
 export default defineConfig({
-	site: process.env.SITE_URL || (onCloudflare ? process.env.CF_PAGES_URL : 'https://lattice.style'),
+	site: process.env.SITE_URL || (onCloudflare ? process.env.CF_PAGES_URL : 'https://feybon.com'),
 	base: '/',
 	// Every URL that moved, old → new: a renamed, retired or merged page forwards to the one that
 	// covers it now instead of a 404. The map and the build check that keeps it complete live in
@@ -270,7 +270,7 @@ export default defineConfig({
 				useStarlightUiThemeColors: true,
 			},
 			social: [
-				{ icon: 'github', label: 'GitHub', href: 'https://github.com/Laticent/lattice' },
+				{ icon: 'github', label: 'GitHub', href: 'https://github.com/Laticent/feybon' },
 			],
 			// The docs sidebar is now docs-only: one coherent learning track,
 			// Introduction → Get started → Guides. The apps (Playground, Drawing

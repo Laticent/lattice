@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-10-27-filo-undo-history.md §3.5
 deferred: large — WebKit's own undo list after a reload belongs to the browser; making its undo command (and so, presumably, Edit → Undo) reach the stored history needs a design of its own (the Tauri app already wires its Edit menu)
-source: https://github.com/Laticent/lattice/pull/2959
+source: https://github.com/Laticent/feybon/pull/2959
 ---
 
 # Safari's undo command does not reach the history after a reload

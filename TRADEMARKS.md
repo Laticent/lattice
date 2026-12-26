@@ -1,7 +1,7 @@
 # Trademark policy
 
 **Feybon** is the product (the slide-deck engine, its Studio and its
-site, [lattice.style](https://lattice.style/)); **Laticent** is the brand
+site, [feybon.com](https://feybon.com/)); **Laticent** is the brand
 that publishes it, and the npm scope `@laticent`. "Feybon" and
 "Laticent," together with the project logos, are trademarks of Sharmarke
 Aden, doing business as Laticent. The licenses cover the code (AGPL-3.0 for

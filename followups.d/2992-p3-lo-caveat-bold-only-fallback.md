@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-01-icon-font.md
 deferred: off-path — a pre-existing font-embedding defect (same render from main at 117ddbd), in Calco's font table, not in the icon or text-split path this PR changes
-source: https://github.com/Laticent/lattice/pull/2992
+source: https://github.com/Laticent/feybon/pull/2992
 ---
 
 # LibreOffice draws a sketch heading in a fallback sans, and it wraps onto its rule

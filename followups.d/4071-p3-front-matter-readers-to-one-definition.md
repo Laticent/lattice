@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-28-slide-spine-on-segno.md §9 slice 3
 deferred: off-path — S8 moved every SPLITTER and every named front-matter pattern to the kernel; the inline YAML readers below each need a read of how they use the match, and the export ones change exported bytes (owner sign-off). Same on main
-source: https://github.com/Laticent/lattice/pull/4071
+source: https://github.com/Laticent/feybon/pull/4071
 ---
 
 # About thirty inline front-matter readers still spell their own pattern

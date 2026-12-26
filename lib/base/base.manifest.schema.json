@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lattice.style/schemas/base.manifest.schema.json",
+  "$id": "https://feybon.com/schemas/base.manifest.schema.json",
   "title": "Feybon base manifest",
   "description": "lib/base/base.manifest.json: every class word a slide accepts without a layout declaring it, grouped, and every front-matter register with the groups it stamps. See engineering/decisions/2026-11-19-deterministic-authoring-audit.md W5.",
   "type": "object",

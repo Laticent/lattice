@@ -11,7 +11,7 @@ summary: Why the Studio scored 0 on Total Blocking Time with the slide map open,
 
 ## 1. The answer
 
-A Lighthouse run on lattice.style/studio/ (desktop, November 2026) scored Performance 59, **TBT 2,956 ms** and **Speed
+A Lighthouse run on feybon.com/studio/ (desktop, November 2026) scored Performance 59, **TBT 2,956 ms** and **Speed
 Index 4.4 s**. The run carried saved data, so it was a reader coming back with the slide map open. That reader's map
 mounted **seven live preview frames** on every load, and each is a whole engine document. Those frames were about
 2 s of the blocking time and most of the Speed Index tail, because the filmstrip kept changing as tiles filled in one by one.

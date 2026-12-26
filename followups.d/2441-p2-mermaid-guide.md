@@ -5,7 +5,7 @@ recorded: 2026-09-29
 area: diagram
 severity: medium
 swimlane: engineering/decisions/2026-09-27-delivery-styles-and-component-scenes.md
-source: https://github.com/Laticent/lattice/pull/2441
+source: https://github.com/Laticent/feybon/pull/2441
 ---
 
 # A Mermaid diagram gets no Guide walk, and one inline edge label silences its narration

@@ -31,7 +31,7 @@
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const REPO = 'Laticent/lattice';
+const REPO = 'Laticent/feybon';
 const WORKFLOW = 'ci.yml';
 
 /** A failure that maps to an exit code. */

@@ -5,7 +5,7 @@ recorded: 2026-10-06
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-07-calco-native-shapes.md
-source: https://github.com/Laticent/lattice/pull/2556
+source: https://github.com/Laticent/feybon/pull/2556
 ---
 
 # Editable office export: cards, pills and rules as native shapes

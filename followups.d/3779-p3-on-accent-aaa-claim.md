@@ -6,7 +6,7 @@ area: docs
 severity: low
 deferred: off-path — a canonical design doc and a palette, outside the kit; changing either is the owner's call
 swimlane: engineering/decisions/2026-12-02-design-kit.md
-source: https://github.com/Laticent/lattice/pull/3779
+source: https://github.com/Laticent/feybon/pull/3779
 ---
 
 # design/theming.md says each palette tunes --on-accent for AAA; indaco measures AA

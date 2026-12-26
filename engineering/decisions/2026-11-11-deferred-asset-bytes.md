@@ -4,7 +4,7 @@ summary: >
   Why a deck with many Library photos hung Present on a phone and slowed every full-deck surface, and the fix.
   Present built the Stage document on open, through the export render, which writes every photo into the markup
   as base64; 18 phone photos made a 32.8 MB document that ~40 engine passes walked one by one (7.8 s, 1.1 GB in
-  Node; ~13 s and ~0.5 GB per build on lattice.style). The engine now carries a large data: value as a short
+  Node; ~13 s and ~0.5 GB per build on feybon.com). The engine now carries a large data: value as a short
   stand-in and puts the bytes back once at the end (byte-identical, with a re-render fallback). Present builds the
   Stage only while one is open, in-tab surfaces use the tab's blob: URLs, and five Studio/export scans stop reading
   photo bytes, each exactly. Every export is unchanged apart from its timestamps. Left for the owner: the
@@ -32,7 +32,7 @@ Two old pieces met a deck of photos.
 and every export. With 18 photos its HTML is 32.8 MB instead of 0.2 MB, and the engine's HTML stage (`splitSections`,
 `mapSections`, the collage and QR walkers, about forty passes) walks all of it. Measured in Node, `lib/engine`
 alone: 0.12 s with short URLs, 7.8 s and 1.1 GB RSS with the photos as `data:`. In the Studio a build took ~13 s on
-lattice.style; a phone is several times slower, and the ~1.9 GB peak is what iOS kills a tab for. Not caused by any
+feybon.com; a phone is several times slower, and the ~1.9 GB peak is what iOS kills a tab for. Not caused by any
 change of the week before: the build just before #3114 measured the same.
 
 ## 2. The engine: stand-ins (`lib/engine/deferred-urls.js`)

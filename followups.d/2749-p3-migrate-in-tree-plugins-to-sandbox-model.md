@@ -2,7 +2,7 @@
 origin: 2749
 priority: P3
 recorded: 2026-10-17
-source: https://github.com/Laticent/lattice/pull/2749
+source: https://github.com/Laticent/feybon/pull/2749
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-16-npm-plugin-threat-model.md §6

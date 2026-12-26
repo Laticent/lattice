@@ -6,7 +6,7 @@ area: imagery
 severity: medium
 swimlane: lib/transformers/picture-callouts-place.js
 deferred: off-path — the fluid viewer's own layout; found by #4011's P4 checker, not caused by the grid
-source: https://github.com/Laticent/lattice/pull/4011
+source: https://github.com/Laticent/feybon/pull/4011
 ---
 
 # The `--fluid` viewer places no picture callouts: every panel measures 0×0

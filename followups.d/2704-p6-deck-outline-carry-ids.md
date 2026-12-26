@@ -5,7 +5,7 @@ recorded: 2026-10-15
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-15-fuoco-focus-sync.md §11
-source: https://github.com/Laticent/lattice/pull/2704
+source: https://github.com/Laticent/feybon/pull/2704
 ---
 
 # The deck outliner keeps its own id matching rather than the shared carryIds

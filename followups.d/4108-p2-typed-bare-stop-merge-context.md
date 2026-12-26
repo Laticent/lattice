@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/workflow/merging.md §Merging
 deferred: off-path — the owner chose on 2026-12-18 (event a062120f-1c6d-4772-9296-4818dddedd8b, "A: merge context + reader"); a build session owns it
-source: https://github.com/Laticent/lattice/pull/4108
+source: https://github.com/Laticent/feybon/pull/4108
 ---
 
 # A typed stop that names no PR still stops every merge, in any context

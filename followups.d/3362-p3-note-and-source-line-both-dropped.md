@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — older than 3362 (same result at 893ade752) and identical on the engine and Marp, and the fix is a choice of contract the owner makes: draw both, or warn
 swimlane: engineering/decisions/2026-11-20-coda-and-marp-parity.md
-source: https://github.com/Laticent/lattice/pull/3362
+source: https://github.com/Laticent/feybon/pull/3362
 ---
 
 # A note followed by a `_Source:_` line draws neither, and `lint:deck` says nothing

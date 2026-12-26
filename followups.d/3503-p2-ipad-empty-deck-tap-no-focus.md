@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-17-compose-empty-deck.md
 deferred: blocked — needs a failing iOS-sim run that carries the fallback-timer log this PR adds; a healthy simulator does not produce the failure
-source: https://github.com/Laticent/lattice/pull/3503
+source: https://github.com/Laticent/feybon/pull/3503
 ---
 
 # iPad: a tap on the empty deck's start grid got no click and no focus

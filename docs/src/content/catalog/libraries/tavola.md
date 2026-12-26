@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/tavola/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/tavola/README.md
     note: The handshake, the gate, every option, and what it doesn't do yet.
   - label: The session
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/tavola/session.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/tavola/session.ts
     note: Knock, admit, roles and the roster, in one file.
   - label: The test suite
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/tavola/session.test.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/tavola/session.test.ts
     note: Whole sessions run over the in-memory network — the best worked examples.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-06-studio-live-collaboration.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-06-studio-live-collaboration.md
     note: The design note, the threat model and the measurements.
 ---
 

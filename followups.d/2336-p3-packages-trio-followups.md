@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-09-23-portable-packages.md
-source: https://github.com/Laticent/lattice/pull/2336
+source: https://github.com/Laticent/feybon/pull/2336
 ---
 
 # Portable packages: what the adversarial trio found and PR #2336 did not fix

@@ -5,7 +5,7 @@ recorded: 2026-09-26
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-09-25-vetrina-delivery-presets.md
-source: https://github.com/Laticent/lattice/pull/2393
+source: https://github.com/Laticent/feybon/pull/2393
 ---
 
 # On an iPhone, the Guide's underline sometimes runs past its text

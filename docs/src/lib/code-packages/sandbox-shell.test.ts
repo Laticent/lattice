@@ -51,7 +51,7 @@ describe('the sandbox shell', () => {
 	// page's document onto our origin. This runs the shell's own script against each way it can be framed.
 	it('writes a document only for a sandboxed frame whose page is on the site', () => {
 		const script = new DOMParser().parseFromString(sandboxShellHtml(), 'text/html').querySelector('script')!.textContent!;
-		const SITE = 'https://lattice.style';
+		const SITE = 'https://feybon.com';
 		const OWN = `${SHELL_DOC_PREFIX} script-src 'sha256-x'"></head><body><p>x</p></body></html>`;
 		const run = (selfOrigin: string, senderOrigin: string, html = OWN, fromParent = true) => {
 			const listeners: Array<(e: unknown) => void> = [];
@@ -84,9 +84,9 @@ describe('the sandbox shell', () => {
 			const doc = { open() {}, write: (h: string) => written.push(h), close() {} };
 			const win = { origin: 'null' };
 			new Function('self', 'window', 'parent', 'location', 'document', 'addEventListener', 'removeEventListener', script)(
-				win, win, parent, { origin: 'https://lattice.style' }, doc, (_t: string, f: (e: unknown) => void) => listeners.push(f), () => {},
+				win, win, parent, { origin: 'https://feybon.com' }, doc, (_t: string, f: (e: unknown) => void) => listeners.push(f), () => {},
 			);
-			for (const f of listeners) f({ source: parent, origin: 'https://lattice.style', data: { t: SHELL_DOC, html } });
+			for (const f of listeners) f({ source: parent, origin: 'https://feybon.com', data: { t: SHELL_DOC, html } });
 			return written.length;
 		};
 		expect(write('<!doctype html><html><head><meta charset="utf-8"></head><body><script>1</script>')).toBe(0);
@@ -105,7 +105,7 @@ describe('the sandbox shell', () => {
 		// …and every host's real document passes (code-door-core sandboxCsp, draw-frame-core drawFrameCsp
 		// and drawFrameEsmCsp), built here by the hosts' own functions.
 		const H = 'A'.repeat(43) + '=';
-		for (const csp of [sandboxCsp(H), drawFrameCsp(H, { evalOk: true }), drawFrameEsmCsp({ bootHash: H, mapHash: H, base: 'https://lattice.style/_astro/draw/', fontBases: ['https://lattice.style/fonts/'] })]) {
+		for (const csp of [sandboxCsp(H), drawFrameCsp(H, { evalOk: true }), drawFrameEsmCsp({ bootHash: H, mapHash: H, base: 'https://feybon.com/_astro/draw/', fontBases: ['https://feybon.com/fonts/'] })]) {
 			expect(write(`<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"></head>`), csp).toBe(1);
 		}
 	});

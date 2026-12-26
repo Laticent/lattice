@@ -433,11 +433,11 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 // A plain HTML form that POSTs to Buttondown — no client JS. `target="_blank"`
 // opens Buttondown's confirmation page in a new tab, so the landing page stays
 // put. The hidden `embed=1` field is Buttondown's embeddable-form marker. The
-// list lives at buttondown.com/latticestyle; endpoint per docs.buttondown.com.
+// list lives at buttondown.com/feybon; endpoint per docs.buttondown.com.
 export function WaitlistForm() {
 	return (
 		<form
-			action="https://buttondown.com/api/emails/embed-subscribe/latticestyle"
+			action="https://buttondown.com/api/emails/embed-subscribe/feybon"
 			method="post"
 			target="_blank"
 			rel="noopener"

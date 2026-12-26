@@ -208,9 +208,9 @@ nothing, so a headless browser can receive them as source.
   Google Slides and Collabora on iOS are not verified.
 
 Design, measurements and the LibreOffice behaviors the writers work around:
-[`engineering/decisions/2026-10-06-calco-office-export-library.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-06-calco-office-export-library.md).
+[`engineering/decisions/2026-10-06-calco-office-export-library.md`](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-06-calco-office-export-library.md).
 
 ## License
 
 AGPL-3.0-only. The full text ships as `LICENSE` in the package. Which part of Feybon is under which license:
-[`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+[`LICENSING.md`](https://github.com/Laticent/feybon/blob/main/LICENSING.md).

@@ -7,6 +7,8 @@
  * handoff, and a second living comment appears so readers find a stale one. Every input is
  * injected, "now" included (HARD RULE #32): no clock, no network, no git.
  */
+// The fixtures name the project's repository; pin it, so the result does not depend on this checkout's remote.
+process.env.FEYBON_REPO = 'Laticent/feybon';
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
@@ -98,7 +100,7 @@ describe('postLiving', () => {
     assert.deepEqual(r, { url: 'https://example.test/new', created: true });
     const writes = gh.calls.filter((c) => c.method !== 'GET');
     assert.equal(writes.length, 1);
-    assert.equal(writes[0].p, 'repos/Laticent/lattice/issues/3427/comments');
+    assert.equal(writes[0].p, 'repos/Laticent/feybon/issues/3427/comments');
     assert.match(writes[0].body.body, /^since: 2026-11-22T12:00:00\.000Z$/m);
   });
 
@@ -108,7 +110,7 @@ describe('postLiving', () => {
     const r = post({ api: gh.api, git: gitHead(ME) });
     assert.equal(r.created, false);
     const writes = gh.calls.filter((c) => c.method !== 'GET');
-    assert.deepEqual(writes.map((w) => `${w.method} ${w.p}`), ['PATCH repos/Laticent/lattice/issues/comments/7']);
+    assert.deepEqual(writes.map((w) => `${w.method} ${w.p}`), ['PATCH repos/Laticent/feybon/issues/comments/7']);
     assert.match(writes[0].body.body, /^since: EARLIER$/m);
     assert.match(writes[0].body.body, /^checkpoint: 2026-11-22T12:00:00\.000Z$/m);
   });

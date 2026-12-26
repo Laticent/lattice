@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/decisions/2026-10-07-first-npm-release.md §5
 deferred: blocked — a diff-aware gate adds a CI step, which is the owner's call (CLAUDE.md SECOND FILTER row 2)
-source: https://github.com/Laticent/lattice/pull/3471
+source: https://github.com/Laticent/feybon/pull/3471
 ---
 # Decide whether a PR that touches published source must carry a changeset
 

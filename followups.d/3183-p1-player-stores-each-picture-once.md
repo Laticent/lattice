@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-10-16-player-as-library-audit.md §8
 deferred: blocked — changes the bytes of every player export, so it waits for the owner's dark and light sign-off; the owner ordered lastra first
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # The webpage export stores every placed photo twice and the logo once per slide

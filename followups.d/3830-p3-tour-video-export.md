@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: lib/export/video-cli.mjs
 deferred: off-path — #3830 writes the rule; this is a new export
-source: https://github.com/Laticent/lattice/pull/3830
+source: https://github.com/Laticent/feybon/pull/3830
 ---
 
 # Video export of a tour

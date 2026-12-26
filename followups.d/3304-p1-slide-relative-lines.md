@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/gotchas/memory-profiling.md
 deferred: large — about 1,500 fixed-px lengths across the engine's layout CSS; every gallery's goldens and the export bytes move, and the owner asked for it as its own PR (2026-11-20)
-source: https://github.com/Laticent/lattice/pull/3304
+source: https://github.com/Laticent/feybon/pull/3304
 ---
 
 # Make line weights slide-relative, so a 4K deck renders the same on HD and 4K

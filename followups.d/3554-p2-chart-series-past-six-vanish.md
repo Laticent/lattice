@@ -6,7 +6,7 @@ area: chart
 severity: medium
 swimlane: engineering/decisions/2026-11-27-token-system-1-0.md §7.6
 deferred: off-path — chart cycle length, not a spec change
-source: https://github.com/Laticent/lattice/pull/3554
+source: https://github.com/Laticent/feybon/pull/3554
 ---
 
 # A grouped bar or slope chart with more than six series drops series 7 and up from the slide, and lint is clean

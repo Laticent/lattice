@@ -5,7 +5,7 @@ recorded: 2026-10-11
 area: theme
 severity: medium
 swimlane: engineering/treatments.md
-source: https://github.com/Laticent/lattice/pull/2628
+source: https://github.com/Laticent/feybon/pull/2628
 ---
 
 # Dark slides erase every gradient-slot tint (`tint-*`)

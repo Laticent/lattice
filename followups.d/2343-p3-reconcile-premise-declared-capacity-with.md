@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: statement
 severity: low
 swimlane: lib/layouts/statement/premise/premise.docs.md
-source: https://github.com/Laticent/lattice/pull/2343
+source: https://github.com/Laticent/feybon/pull/2343
 ---
 
 # Reconcile premise's declared capacity with what calibrate-capacity measures

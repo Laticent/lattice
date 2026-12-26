@@ -5,7 +5,7 @@ recorded: 2026-10-22
 area: chart
 severity: low
 swimlane: engineering/decisions/2026-10-20-callout-placement.md § 12
-source: https://github.com/Laticent/lattice/pull/2864
+source: https://github.com/Laticent/feybon/pull/2864
 ---
 
 # A callout's ring on a flowchart or state chart is a rectangle, whatever the shape

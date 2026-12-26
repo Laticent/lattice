@@ -267,7 +267,7 @@
         "lib/core/screen-canvas.mjs",
         "lib/engine/deferred-urls.js"
       ],
-      "run": "PROBE=present-memory PRESENT_BASELINE_URL=https://lattice.style bash docs/scripts/ios-safari/run.sh",
+      "run": "PROBE=present-memory PRESENT_BASELINE_URL=https://feybon.com bash docs/scripts/ios-safari/run.sh",
       "why": "What Present costs real Mobile Safari, in an iPhone iOS Simulator, on a deck of eighteen phone photos imported through \"Import deck…\" (present-memory.mjs, 24 MB; the owner's deck was 33 MB of data: text and reloaded the tab on an iPhone before #3148). It opens Present, steps six slides, times each until the next slide shows and its photo decodes, and reads the simulator's WebKit footprint with vmmap before and after. It fails when a step's photo does not decode, the page reloads, or Present adds more than PRESENT_MEMORY_CAP_MB (300; the first run read 795 MB on main and 124 MB after #3148). Times are reported, never judged (HARD RULE #32). The production site runs as a second arm that is reported, not judged, and time-boxed: the before until #3148 deployed, the live site after. A second judged arm presents the same photos on a `size: 4k` deck (#3304) and also checks that the presented slide is laid out 1280 px wide: a 4K frame is the one WebKit paid for at 3840x2160 times the density squared, and an iPhone reloaded the tab presenting one. A simulator has no memory limit, so it shows the cost, not the reload.",
       "on_pull_request": false,
       "docs_site": true
@@ -729,7 +729,7 @@
       "os": ["windows-2025"],
       "paths": ["docs/e2e-live/*", "docs/playwright.live.config.ts", "docs/playwright.config.ts"],
       "run": "cd docs && npm ci && npx playwright install chromium && npm run test:live:edge && E2E_EDGE=1 E2E_PREBUILT=1 E2E_RECORD=off npx playwright test --project=edge --trace off",
-      "why": "The core journeys in the Edge a Windows user has. Two parts: the live journeys against the deployed site https://lattice.style (docs/e2e-live/live-site.spec.ts: open, text survives reload, theme, PDF, offline), then every spec tagged with a devices journey (@journey-1 to 5 and 7 to 9: undo, deck switch, rename and delete, two tabs and full storage, import, present) against the docs site built on Linux. Run weekly by devices-weekly.yml (studio-watch PR4, owner's plan 2026-12-14).",
+      "why": "The core journeys in the Edge a Windows user has. Two parts: the live journeys against the deployed site https://feybon.com (docs/e2e-live/live-site.spec.ts: open, text survives reload, theme, PDF, offline), then every spec tagged with a devices journey (@journey-1 to 5 and 7 to 9: undo, deck switch, rename and delete, two tabs and full storage, import, present) against the docs site built on Linux. Run weekly by devices-weekly.yml (studio-watch PR4, owner's plan 2026-12-14).",
       "docs_site": true,
       "on_pull_request": false
     },

@@ -6,7 +6,7 @@ area: website
 severity: high
 deferred: large — each remaining item in the note's §6 is a PR-sized change of its own; 1(c) also needs the owner's export sign-off
 swimlane: engineering/decisions/2026-10-29-studio-activity-audit.md §6
-source: https://github.com/Laticent/lattice/pull/2984
+source: https://github.com/Laticent/feybon/pull/2984
 ---
 
 # Work the Studio activity audit's ranked plan

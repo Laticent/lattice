@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-21-lente-code-complete-plan.md §2
 deferred: off-path — #4448 keeps the slide strip's list byte-identical; the preview render path and the deck chip are untouched
-source: https://github.com/Laticent/lattice/pull/4448
+source: https://github.com/Laticent/feybon/pull/4448
 ---
 
 # A deck that opens with a link definition: the Studio counts it two ways and its links do not resolve in the preview

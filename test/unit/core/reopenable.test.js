@@ -101,7 +101,18 @@ describe('embedInPptxBytes', () => {
   test('picks a free relationship id', async () => {
     const out = await k.embedInPptxBytes(JSZip, await plainPptx('<Relationships><Relationship Id="rIdFeybon1" Type="x" Target="y"/></Relationships>'), new Uint8Array([1]));
     const rels = await (await JSZip.loadAsync(out)).file('_rels/.rels').async('string');
-    assert.match(rels, /Id="rIdFeybon2" Type="https:\/\/github\.com\/Laticent\/lattice\/relationships\/deck-source"/);
+    assert.match(rels, /Id="rIdFeybon2" Type="https:\/\/github\.com\/Laticent\/feybon\/relationships\/deck-source"/);
+  });
+
+  test('a file an earlier version embedded, under another host, ends up with exactly one deck-source relationship, ours', async () => {
+    const earlier = ['https://github.com/Laticent', ['l', 'attice'].join(''), 'relationships/deck-source'].join('/');
+    const rels = `<Relationships xmlns="r"><Relationship Id="rId1" Type="t" Target="ppt/presentation.xml"/><Relationship Id="rIdFeybon1" Type="${earlier}" Target="feybon/deck.feybon"/><Relationship Id="rId9" Type="https://example.org/relationships/deck-sources" Target="z"/></Relationships>`;
+    const out = await k.embedInPptxBytes(JSZip, await plainPptx(rels), new Uint8Array([1]));
+    const after = await (await JSZip.loadAsync(out)).file('_rels/.rels').async('string');
+    assert.equal(after.match(/\/relationships\/deck-source"/g).length, 1, 'one deck-source relationship');
+    assert.ok(after.includes(`Id="rIdFeybon1" Type="${k.PPTX_EMBED_REL}" Target="feybon/deck.feybon"`), 'ours, in the freed id');
+    assert.match(after, /Id="rId1" Type="t"/, 'other relationships stay');
+    assert.match(after, /Type="https:\/\/example\.org\/relationships\/deck-sources"/, 'a longer type is not ours and stays');
   });
 
   test('refuses a package it cannot extend rather than shipping one PowerPoint must repair', async () => {

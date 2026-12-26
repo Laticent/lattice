@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: theme
 severity: medium
 swimlane: design/theming.md
-source: https://github.com/Laticent/lattice/pull/2374
+source: https://github.com/Laticent/feybon/pull/2374
 ---
 
 # indaco dark: cat-6 and cat-8 fills are both teal

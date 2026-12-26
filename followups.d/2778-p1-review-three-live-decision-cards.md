@@ -5,7 +5,7 @@ recorded: 2026-10-19
 area: docs
 severity: low
 swimlane: engineering/workflow/post-merge.md §One layout for all four cards
-source: https://github.com/Laticent/lattice/pull/2778
+source: https://github.com/Laticent/feybon/pull/2778
 ---
 
 # Review the first three live ❓ decision cards for misreads

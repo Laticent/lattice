@@ -262,7 +262,7 @@ function demoDeckLink(text, bucket, name) {
       '## Demo deck',
       '',
       `Every variant rendered, with a live preview and an in-browser editor:`,
-      `<https://lattice.style/layouts/${bucket}/${name}>`,
+      `<https://feybon.com/layouts/${bucket}/${name}>`,
       '',
     ].join('\n'),
   );
@@ -323,8 +323,8 @@ function layoutDocs() {
  * flat files here; any other repo-relative link becomes the file on GitHub, so the pack's link
  * gate holds.
  */
-const REPO_GITHUB = 'https://github.com/Laticent/lattice/';
-const SITE = 'https://lattice.style';
+const REPO_GITHUB = 'https://github.com/Laticent/feybon/';
+const SITE = 'https://feybon.com';
 /**
  * A repo path's page on GitHub: `blob/` for a file, `tree/` for a folder. GitHub answers
  * `blob/main/<folder>/` with HTTP 400, so a folder link written as `blob/` is a dead link an
@@ -1911,8 +1911,8 @@ function reviewerTraps() {
  */
 const CHECKER_FETCH = [
   'mkdir -p feybon/review feybon/reference',
-  'curl -fsSL https://lattice.style/agents/review/check.mjs -o feybon/review/check.mjs',
-  'curl -fsSL https://lattice.style/agents/reference/layouts.json -o feybon/reference/layouts.json',
+  'curl -fsSL https://feybon.com/agents/review/check.mjs -o feybon/review/check.mjs',
+  'curl -fsSL https://feybon.com/agents/reference/layouts.json -o feybon/reference/layouts.json',
   'node feybon/review/check.mjs deck.md',
 ].join('\n');
 
@@ -1970,7 +1970,7 @@ function renderDoc() {
     '',
     '## Without a command line',
     '',
-    'Open the deck in the Feybon Studio at <https://lattice.style/studio> and export from',
+    'Open the deck in the Feybon Studio at <https://feybon.studio> and export from',
     'there. Use this when you are writing in a chat product (a Claude Project, a GPT, a',
     'Gem) that hands back a file rather than running a command.',
     '',
@@ -2042,7 +2042,7 @@ function exportToMarpDoc() {
     '',
     '## The easy way: an export bundle',
     '',
-    'In the Studio at <https://lattice.style/studio>, use **Share → Marp bundle**. From a',
+    'In the Studio at <https://feybon.studio>, use **Share → Marp bundle**. From a',
     'clone of the repository, `npm run export:marp -- your-deck.md your-deck.zip`. Either',
     'way you get a folder Marp can render with nothing else: the deck with its slide breaks',
     'written out, the stylesheet, the palette, the fonts, the runtime scripts and a config.',
@@ -2988,7 +2988,7 @@ function pluginFiles(skill) {
     description: 'Author boardroom-quality slide decks in Markdown with the Feybon layout catalog.',
     version: '1.0.0',
     author: { name: 'Feybon' },
-    homepage: 'https://lattice.style',
+    homepage: 'https://feybon.com',
     license: 'AGPL-3.0-only',
   };
   const marketplace = {
@@ -3537,7 +3537,7 @@ function startDoc(cat) {
  * The pack's gates (2026-11-17-agent-pack.md §4.4), run on the finished file map.
  *
  * 1. LINKS STAY IN THE PACK. Every relative Markdown link in every kit `.md` names a file
- *    the kit carries. The kit is served verbatim at lattice.style/agents/ and published to
+ *    the kit carries. The kit is served verbatim at feybon.com/agents/ and published to
  *    Laticent/kits, so a link that resolves here resolves in both places. Code is skipped
  *    (a `![name](photo.jpg)` inside a skeleton is an example, not a link), and so are
  *    images, anchors and absolute URLs.

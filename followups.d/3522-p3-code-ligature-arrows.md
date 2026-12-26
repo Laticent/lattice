@@ -6,14 +6,14 @@ area: website
 deferred: off-path — it changes every code block on the site and owes its own visual review at three widths
 severity: low
 swimlane: engineering/development.md
-source: https://github.com/Laticent/lattice/issues/3522
+source: https://github.com/Laticent/feybon/issues/3522
 ---
 
 # The docs site's code font draws a directive's `<!--` and `-->` as arrows
 
 ```text
   P3 · [no ticket] turn off programming ligatures in the docs site's code blocks
-       what      — every authoring skeleton on lattice.style shows `<!-- @meta{layout=X} -->`
+       what      — every authoring skeleton on feybon.com shows `<!-- @meta{layout=X} -->`
                    as `←!— @meta{layout=X} —→`: the monospace face's ligatures join `<!-`
                    and `->` into arrows. Seen at 1440, 820 and 390, light and dark, on the
                    split-panel, gantt and cards-grid pages (Discovery Desk screenshots).

@@ -4,7 +4,7 @@
 
 # Harvest: axes and joins for per-kind conformance harnesses
 
-Source checkout: /home/user/lattice at HEAD (shallow clone: `git log` has 53 commits, so past-defect
+Source checkout: /home/user/feybon at HEAD (shallow clone: `git log` has 53 commits, so past-defect
 evidence mostly comes from issue numbers cited in test headers, not from `git log`).
 Legend for coverage: **full** = enumerates every value from the source of truth; **sampled** =
 a derived subset; **hand** = a hand-written list or fixture; **none** = nothing found.

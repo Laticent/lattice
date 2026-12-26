@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-06-gift-link-cli.md §8
 deferred: blocked — slice 5 changes exported bytes, so it needs the owner's sign-off on real print-shop PDFs in light and dark (Quality Bar)
-source: https://github.com/Laticent/lattice/pull/3061
+source: https://github.com/Laticent/feybon/pull/3061
 ---
 
 # Gift links: the print-shop PDF (slice 5)

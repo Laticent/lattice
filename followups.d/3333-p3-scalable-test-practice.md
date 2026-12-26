@@ -6,7 +6,7 @@ area: infra
 severity: high
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md
 deferred: large — a practice across the e2e suite, the iOS Simulator suites, local tooling and the use-case layer; it needs its own design note and owner decisions (a CI step is one of them), not a rider on a Present PR
-source: https://github.com/Laticent/lattice/pull/3333
+source: https://github.com/Laticent/feybon/pull/3333
 ---
 
 # A scalable, sustainable, effective test practice for interactive surfaces

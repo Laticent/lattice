@@ -6,7 +6,7 @@ area: website
 severity: medium
 deferred: off-path — Studio chat tools are their own slices under E2 (#3522); the portable-skills line covers the CLI and plugin surfaces
 swimlane: engineering/decisions/2026-12-05-portable-skills.md
-source: https://github.com/Laticent/lattice/pull/3832
+source: https://github.com/Laticent/feybon/pull/3832
 ---
 
 # The Studio chat cannot carry out some steps its own guides teach

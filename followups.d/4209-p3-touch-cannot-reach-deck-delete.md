@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-28-vault-slice-3-as-built.md
 deferred: off-path — #4209 fixes what a delete does, not how a touch user reaches it
-source: https://github.com/Laticent/lattice/pull/4209
+source: https://github.com/Laticent/feybon/pull/4209
 ---
 
 # A touch user may not reach Delete in the deck switcher

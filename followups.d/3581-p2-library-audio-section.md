@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/components/studio/Library.tsx
 deferred: blocked — the owner keeps Media → Audio for audio a person owns, and there is none yet: generated narration is a cache, not Library audio (owner, 2026-11-30, command center event 3df0e037-c96d-40c1-af5d-64414df83ab5, on #3696). It waits on followups.d/3696-p3-record-own-narration-per-slide.md
-source: https://github.com/Laticent/lattice/issues/3581
+source: https://github.com/Laticent/feybon/issues/3581
 ---
 # Audio under the Library's Media section, for audio a person owns
 

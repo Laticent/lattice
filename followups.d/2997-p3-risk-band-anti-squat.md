@@ -6,7 +6,7 @@ area: chart
 severity: low
 swimlane: lib/core/render-ids.js (the anti-squat probe)
 deferred: off-path — found by the slide-facts design review; #2997 changes no id and touches neither file's logic
-source: https://github.com/Laticent/lattice/pull/2997
+source: https://github.com/Laticent/feybon/pull/2997
 ---
 
 # Add `risk-band` to the render-id anti-squat families

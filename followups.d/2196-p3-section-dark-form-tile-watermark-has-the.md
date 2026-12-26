@@ -5,7 +5,7 @@ recorded: 2026-09-22
 area: theme
 severity: medium
 swimlane: lib/base/base.docs.md
-source: https://github.com/Laticent/lattice/pull/2196#issuecomment-5673067175
+source: https://github.com/Laticent/feybon/pull/2196#issuecomment-5673067175
 ---
 
 # `section.dark.form .tile-watermark` has the identical class-vs-ground bug that #2196 just fixed for the deck logo.

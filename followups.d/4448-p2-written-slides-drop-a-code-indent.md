@@ -5,7 +5,7 @@ recorded: 2026-12-21
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-12-21-lente-code-complete-plan.md
-source: https://github.com/Laticent/lattice/pull/4448
+source: https://github.com/Laticent/feybon/pull/4448
 deferred: off-path — found by the checker on #4451 while proving the chat lens and the splice agree; the spans are #4448's (lib/core/lente-host.mjs `writtenSlideSpans`), not the chat's
 ---
 

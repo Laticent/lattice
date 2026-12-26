@@ -338,7 +338,7 @@ export function orPricePerM(raw) {
 // deck text leaves the device → gated behind explicit consent in the UI before
 // connect() is ever offered.
 function openRouterBackend(defaultModel = DEFAULT_OR_MODEL, defaultMaxTokens = 0) {
-  const referer = () => (typeof location !== 'undefined' ? location.origin : 'https://lattice.dev');
+  const referer = () => (typeof location !== 'undefined' ? location.origin : 'https://feybon.com');
   let catalogCache = readCachedCatalog(); // id→{name,…} catalog; seeded from the TTL localStorage cache so price/name survive a reload
   let catalogInflight = null; // the one catalog fetch in progress: concurrent callers (chat, picker, alias lookup) share it instead of each fetching
   let catalogGen = 0; // bumped when the cache is invalidated: a fetch that started before must not write its stale answer back

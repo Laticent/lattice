@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-11-16-terms-registry.md
 deferred: blocked — no machine judge is reliable on Gemini's voice (Whisper hears "yarn" in clips the owner hears as "yearn"), so a fix can only be scored by a human ear, on the owner's own deck in the Studio; Flash-Lite is direct-Gemini only (OpenRouter does not serve it) on a free tier of 10 requests a day; the Studio warns when it is chosen (#3319)
-source: https://github.com/Laticent/lattice/pull/3319
+source: https://github.com/Laticent/feybon/pull/3319
 ---
 
 # Gemini Flash-Lite TTS (direct) says "Yearn" wrong depending on where it sits

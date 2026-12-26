@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lattice.style/schemas/ftt-1.0.schema.json",
+  "$id": "https://feybon.com/schemas/ftt-1.0.schema.json",
   "title": "Feybon Timing Track (FTT) 1.0, canonical encoding",
   "description": "GENERATED from docs/src/lib/battuta/types.ts by tools/build-ftt-schema.js — do not edit. Rebuild: npm run ftt-schema:build. Spec: spec/FTT-1.0.md.",
   "$ref": "#/$defs/Ftt",

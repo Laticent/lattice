@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/ordito/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/ordito/README.md
     note: Every function, in one table.
   - label: The tokenizer
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/ordito/tags.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/ordito/tags.ts
     note: How one pass yields tags and skips comments, RAWTEXT and quoted values.
   - label: The section walker
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/ordito/sections.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/ordito/sections.ts
     note: Why it walks the tokenizer and not indexOf('<section'), with the bugs that taught it.
   - label: Why it is its own package
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-01-plugin-contract-hollywood.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-01-plugin-contract-hollywood.md
     note: A shared package is named for its job and holds only what more than one plugin needs (§5).
 ---
 

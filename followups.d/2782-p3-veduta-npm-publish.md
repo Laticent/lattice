@@ -5,7 +5,7 @@ recorded: 2026-10-19
 area: infra
 severity: low
 swimlane: engineering/decisions/2026-10-16-preview-as-library-audit.md
-source: https://github.com/Laticent/lattice/pull/2782
+source: https://github.com/Laticent/feybon/pull/2782
 ---
 
 # Publish @laticent/veduta to npm after the Playground adopts it unchanged.

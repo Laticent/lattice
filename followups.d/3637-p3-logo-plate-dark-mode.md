@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — a pre-existing token choice; #3637 is a rename that must move no export pixels
 swimlane: engineering/decisions/2026-08-04-finish-stacking-displaces-frame-chrome.md
-source: https://github.com/Laticent/lattice/pull/3637
+source: https://github.com/Laticent/feybon/pull/3637
 ---
 
 # The logo plate disappears in dark mode, so a dark-stroked mark has nothing to stand on.

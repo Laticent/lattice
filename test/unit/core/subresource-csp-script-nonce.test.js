@@ -14,11 +14,11 @@ const NONCE = 'wy_RIsXw0l85v73EclDX2WUl';
 
 test('no nonce: no script-src, so every other caller is unchanged', () => {
 	assert.doesNotMatch(subresourceCspPolicy({}), /script-src/);
-	assert.doesNotMatch(subresourceCspPolicy({ fontOrigins: ['https://lattice.dev'] }), /script-src/);
+	assert.doesNotMatch(subresourceCspPolicy({ fontOrigins: ['https://feybon.com'] }), /script-src/);
 });
 
 test('a nonce: nonce + strict-dynamic + eval (function-plot), no host source, never unsafe-inline', () => {
-	const p = subresourceCspPolicy({ scriptNonce: NONCE, fontOrigins: ['https://lattice.dev'] });
+	const p = subresourceCspPolicy({ scriptNonce: NONCE, fontOrigins: ['https://feybon.com'] });
 	const script = p.split('; ').find((d) => d.startsWith('script-src'));
 	// No host source beside 'strict-dynamic': every supported engine ignores it there, and Gecko warns
 	// about it on every preview render ("Ignoring … within script-src: 'strict-dynamic' specified").
@@ -45,7 +45,7 @@ test('no origin, well-formed or not, reaches script-src', () => {
 // and 'strict-dynamic' refuses the preload (the library still loads, slower). Pin the shape here.
 test('drawnLibraryPreload opens every tag the way the preview nonce stamp matches', async () => {
 	const { drawnLibraryPreload } = await import('../../../lib/plugins/drawn-library.mjs');
-	const out = drawnLibraryPreload('https://lattice.dev/feybon-runtime.js');
+	const out = drawnLibraryPreload('https://feybon.com/feybon-runtime.js');
 	const tags = out.match(/<link\b[^>]*>/g) || [];
 	assert.ok(tags.length > 0, 'at least one drawn library is preloaded beside a runtime');
 	for (const t of tags) assert.ok(t.startsWith('<link rel="preload" as="script"'), t);

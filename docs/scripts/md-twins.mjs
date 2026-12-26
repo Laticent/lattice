@@ -119,7 +119,7 @@ export function layoutDoc(route, repo = REPO) {
 	return null;
 }
 
-const REPO_BLOB = 'https://github.com/Laticent/lattice/blob/main/';
+const REPO_BLOB = 'https://github.com/Laticent/feybon/blob/main/';
 
 /**
  * A `.docs.md` links its neighbours by repo-relative path (`../../anchor/title/title.docs.md`,

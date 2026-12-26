@@ -6,7 +6,7 @@ area: engine
 deferred: off-path — found by PR 3928's checker; it predates that PR and touches every line fix (the fix bridge's front-matter reading), not the note fixes
 severity: low
 swimlane: lib/authoring/squadra/bridge.js
-source: https://github.com/Laticent/lattice/pull/3928
+source: https://github.com/Laticent/feybon/pull/3928
 ---
 
 # Every line fix silently refuses on a deck that starts with a byte-order mark and has front matter

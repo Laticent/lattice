@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/workflow/relay.md §Relay
 deferred: off-path — the three docs that own these answers are unchanged by #4336, and each answer is the owner's call
-source: https://github.com/Laticent/lattice/pull/4336
+source: https://github.com/Laticent/feybon/pull/4336
 ---
 # Answer three questions that two cold sessions could not settle from the docs
 

@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-13-compose-inline-notation-editors.md §12
-source: https://github.com/Laticent/lattice/pull/2662
+source: https://github.com/Laticent/feybon/pull/2662
 ---
 
 # Backspace on the space between a pill and a neighboring code span leaves an empty undo step

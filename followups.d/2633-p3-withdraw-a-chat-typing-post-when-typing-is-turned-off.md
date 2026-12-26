@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-06-studio-live-collaboration.md
-source: https://github.com/Laticent/lattice/pull/2633
+source: https://github.com/Laticent/feybon/pull/2633
 ---
 
 # Withdraw an already-sent chat "typing" post when the person turns typing off

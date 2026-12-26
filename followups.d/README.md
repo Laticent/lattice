@@ -57,7 +57,7 @@ area: chart
 severity: high
 swimlane: engineering/decisions/2026-09-24-six-state-marks.md §3
 deferred: large — needs the six-state model in every chart first
-source: https://github.com/Laticent/lattice/pull/2311#issuecomment-…
+source: https://github.com/Laticent/feybon/pull/2311#issuecomment-…
 ---
 
 # kanban accepts a status word it then cannot paint

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { PROBE_HEADER, serveDist } from './serve-dist';
 
-// PWA surface: the manifest is linked and valid, the service worker activates
+// PWA surface: no page links the manifest (the Studio origin does), the manifest is valid, the service worker activates
 // on the built site, and offline navigation is served from the runtime cache.
 //
 // The shared config BLOCKS service workers (see playwright.config.ts); this
@@ -15,16 +15,14 @@ import { PROBE_HEADER, serveDist } from './serve-dist';
 // and KILLS it — a real connection failure the worker must absorb.
 test.use({ serviceWorkers: 'allow' });
 
-test('manifest is linked from both page shells and parses', async ({ page, request }) => {
-	// Standalone route (via <ResourceHints>).
-	await page.goto('/');
-	await expect(page.locator('head link[rel="manifest"]')).toHaveAttribute('href', '/site.webmanifest');
-	// Starlight docs route (via the ThemeProvider override).
-	await page.goto('/overview/');
-	await expect(page.locator('head link[rel="manifest"]')).toHaveAttribute('href', '/site.webmanifest');
-	// Own-head route (carries <PwaHead> directly, not via <ResourceHints>).
-	await page.goto('/features/');
-	await expect(page.locator('head link[rel="manifest"]')).toHaveAttribute('href', '/site.webmanifest');
+test('the site links no manifest from any page shell, and the manifest the Studio origin links parses', async ({ page, request }) => {
+	// The Studio's origin, feybon.studio, is the one installable app: docs/scripts/stage-studio-origin.mjs adds the link
+	// to its copy (tested there). A page here linking it would install an app whose start page is on another origin.
+	for (const route of ['/', '/overview/', '/features/', '/studio/']) {
+		await page.goto(route);
+		await expect(page.locator('head link[rel="apple-touch-icon"]'), route).toHaveCount(1);
+		await expect(page.locator('head link[rel="manifest"]'), route).toHaveCount(0);
+	}
 
 	const manifest = await (await request.get('/site.webmanifest')).json();
 	// The Studio IS the app: installing launches the editor, not the homepage

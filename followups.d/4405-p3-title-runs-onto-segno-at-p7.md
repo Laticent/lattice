@@ -2,7 +2,7 @@
 origin: 4405
 priority: P3
 recorded: 2026-12-20
-source: https://github.com/Laticent/lattice/pull/4405
+source: https://github.com/Laticent/feybon/pull/4405
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-22-segno-completion-plan.md

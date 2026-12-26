@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-17-site-discovery.md §2
 deferred: large — two changes left: the voice demos driven under the policy, and a sandbox that opens offline (the owner accepted that gap for #3307 on 2026-11-21 and 2026-11-22, on the condition that the visitor is told; see OFFLINE). The Studio's slice (#3581 C, engineering/decisions/2026-12-11-studio-csp.md) closed FRAME, EVAL and the Studio's NETWORK
-source: https://github.com/Laticent/lattice/pull/3277
+source: https://github.com/Laticent/feybon/pull/3277
 ---
 
 # CSP: the voice demos, and the sandbox offline

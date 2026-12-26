@@ -5,7 +5,7 @@ recorded: 2026-09-28
 area: infra
 severity: low
 swimlane: design/skills/cli.md
-source: https://github.com/Laticent/lattice/pull/2447
+source: https://github.com/Laticent/feybon/pull/2447
 ---
 
 # Ship the CLI skill in the kit's Claude Code plugin

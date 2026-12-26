@@ -307,7 +307,7 @@ describe('the owner\'s word: --arm queues a PR only on the owner\'s recorded "me
   });
   // The gate's armDecision decides; the GitHub readers are stubbed (no network, HARD RULE #32).
   const check = ({ pushedAt = pushed(EARLIER), ...o }) =>
-    cli.wordCheck({ repo: 'Laticent/lattice', gate: { armDecision: gate.armDecision, githubPushedAt: pushedAt, githubNewestCard: () => null }, ...o });
+    cli.wordCheck({ repo: 'Laticent/feybon', gate: { armDecision: gate.armDecision, githubPushedAt: pushedAt, githubNewestCard: () => null }, ...o });
 
   test('parseArgs: --arm needs --word <event id>; a plan needs none', () => {
     assert.deepEqual(cli.parseArgs(['3810', '--arm', '--word', 'u1', '--word', 'u2']).words, ['u1', 'u2']);
@@ -331,7 +331,7 @@ describe('the owner\'s word: --arm queues a PR only on the owner\'s recorded "me
       { number: 3810, sha: 'a'.repeat(40) },
       { number: 3811, sha: 'b'.repeat(40) },
     ];
-    const out = await cli.armApproved({ arms, words: ['u1'], rows: [typed('merge #3810', 'u1')], gate: g, repo: 'Laticent/lattice', startedAt: 0, arm });
+    const out = await cli.armApproved({ arms, words: ['u1'], rows: [typed('merge #3810', 'u1')], gate: g, repo: 'Laticent/feybon', startedAt: 0, arm });
     assert.deepEqual(seen, [3810], 'the arm step never sees #3811');
     assert.equal(out.find((r) => r.number === 3811).ok, false);
     assert.match(out.find((r) => r.number === 3811).why, /does not approve #3811/);

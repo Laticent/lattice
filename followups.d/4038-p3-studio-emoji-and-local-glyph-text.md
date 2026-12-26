@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — it changes the emoji and local-component font bytes, not the symbol text #4038 fixes, so it needs its own export sign-off; it rides the player-parity corpus PR
 swimlane: engineering/decisions/2026-10-16-player-as-library-audit.md
-source: https://github.com/Laticent/lattice/pull/4038
+source: https://github.com/Laticent/feybon/pull/4038
 ---
 
 # Two smaller gaps in the Studio's Webpage export, found reviewing #4038

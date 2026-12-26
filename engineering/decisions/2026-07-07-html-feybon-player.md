@@ -11,7 +11,7 @@ summary: >
   strip-all-copies toggle, un-inlinable assets warn-and-degrade (external refs stripped so the file never
   phones home) — hardened by the full adversarial trio (checker + red team + Munger inversion): security
   is a v1 GATE (sanitize baked HTML, escape the whole envelope, sha256-pinned CSP). Scopes the app-hosted
-  lattice.style/deck/{id} player as its own later track (net-new server infrastructure; nothing
+  feybon.com/deck/{id} player as its own later track (net-new server infrastructure; nothing
   exists today). The prose projection is a SHARED semantic-DOM kernel (HARD RULE #1), consumed by
   both the export player and the future app player; the transport player is export-specific,
   frozen, and versioned under lib/export/ (HARD RULE, 2026-06-16 §4).
@@ -252,7 +252,7 @@ wrapper, tracked below — not resolved here.
 ## Decision C — the app-hosted player is a separate, later track
 
 The brief has two delivery channels: the shareable `.html` (above) and an **app-hosted player** at
-`lattice.style/deck/{id}` — "share a link by email, click it, land in a richer player." These are not the
+`feybon.com/deck/{id}` — "share a link by email, click it, land in a richer player." These are not the
 same build, and conflating them would stall the tractable half.
 
 **Today there is no infrastructure for the hosted player.** The docs-site survey was unambiguous: no
@@ -263,7 +263,7 @@ server-side deck sharing, no deck-by-URL/ID loading, no permalink, no persistenc
 - **persistence** (where decks live; retention; the manifest envelope is the natural at-rest format)
 - **auth & privacy** (who can view; unlisted vs public links; expiry; the OpenRouter-key threat model of
   HARD RULE #22/#24 applies if any AI feature rides along)
-- **hosting/serving** on the `lattice.style` domain
+- **hosting/serving** on the `feybon.com` domain
 
 **Relationship to the export player (the synergy):** the hosted player **reuses the same runtime** —
 the shared headless transport kernel, the prose projection (Decision A3), the palette/site-chrome
@@ -506,7 +506,7 @@ a security defect in the player JS lives **forever** in every file already sent.
   test), the boardroom demo drops the sketch pair (**256 KB fonts + 419 KB CSS saved → ~1.1 MB → ~0.38 MB file**).
   A used family's face is still glyph-subset to the doc charset by `subsetEmbeddedFonts` — a further per-family
   glyph attribution (subset display faces to heading glyphs only) is the next font lever, not yet taken.
-- **Separate track — the app-hosted `lattice.style/deck/{id}` player** (Decision C): its own decision doc,
+- **Separate track — the app-hosted `feybon.com/deck/{id}` player** (Decision C): its own decision doc,
   built on the shared kernels once P2–P4 exist.
 
 **Anti-fork (review sharpening).** The build-time guard fails if `lib/export/player/` *imports*

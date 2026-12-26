@@ -6,7 +6,7 @@ area: docs
 severity: low
 swimlane: engineering/workflow/fleet.md
 deferred: off-path — the desk skills' budget line predates #4364, and what its 10 means needs a call
-source: https://github.com/Laticent/lattice/pull/4364
+source: https://github.com/Laticent/feybon/pull/4364
 ---
 
 # Every desk skill prints a budget of N/10; fleet.md §Desks says 4 per lane

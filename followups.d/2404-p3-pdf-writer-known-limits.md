@@ -5,7 +5,7 @@ recorded: 2026-09-27
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-09-27-studio-export-one-engine.md
-source: https://github.com/Laticent/lattice/pull/2404
+source: https://github.com/Laticent/feybon/pull/2404
 ---
 
 # The shared PDF writer's known limits, and the viewers it was not checked in

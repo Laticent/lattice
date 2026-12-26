@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-10-17-meta-record.md §15
 deferred: blocked — the owner chose its own PR, right after #3563 merges (2026-11-27)
-source: https://github.com/Laticent/lattice/pull/3563
+source: https://github.com/Laticent/feybon/pull/3563
 ---
 
 # One @meta record per slide, no `carry`, and a bare layout word

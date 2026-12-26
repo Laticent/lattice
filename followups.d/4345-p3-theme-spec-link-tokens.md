@@ -6,7 +6,7 @@ area: theme
 severity: low
 swimlane: spec/PALETTE-1.0.md
 deferred: blocked — owner's call on the canonical palette spec (a new optional token is a minor spec bump, §8)
-source: https://github.com/Laticent/lattice/pull/4345
+source: https://github.com/Laticent/feybon/pull/4345
 ---
 
 # List `--link` and `--link-visited` in the palette spec

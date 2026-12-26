@@ -74,7 +74,7 @@ lenses found the same thing, both IDs are listed.
 | FTT-2 | `charOffset` never said what it counts. | **Fixed:** UTF-16 code units, in the types, the schema and the spec. |
 | FTT-3 · FTT-R1 | `canonicalJson` wrote `[1,,3]` for a sparse array, `{}` for every `Date`, and `null` for a function key. | **Fixed:** it follows `JSON.stringify`'s rules. No stored hash moves, because a valid FTT file holds plain JSON only. |
 | FTT-1 | No test pinned that an action fires on the exact word it names. | **Fixed:** two probes in the shared fixture `tour-recorded-waits.json`, at 249 ms and 250 ms. |
-| FTT-R2 · FTT-I5 | The schema's `$id` URL returned 404. | **Fixed:** the site serves the schema at its `$id`, now `https://lattice.style/schemas/ftt-1.0.schema.json`. |
+| FTT-R2 · FTT-I5 | The schema's `$id` URL returned 404. | **Fixed:** the site serves the schema at its `$id`, now `https://feybon.com/schemas/ftt-1.0.schema.json`. |
 | FTT-R3 | `unpack` threw raw `TypeError`s on malformed input. | **Fixed:** it names the part that is wrong. |
 | FTT-R4 | `timeline(ftt, { greeting: 'constructor' })` read the prototype and threw. | **Fixed:** own keys only; tested. |
 | FTT-I6 | Mixed type naming (`Cue` beside `FttSegment`). | **Ruled: fine for 0.x**, in the 0.2 follow-up. |
