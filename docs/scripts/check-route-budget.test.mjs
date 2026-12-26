@@ -208,7 +208,7 @@ describe('rebaseline', () => {
 // failing arm next to the passing one (HARD RULE #34).
 describe('plan allowance', () => {
 	const PLAN = 'https://github.com/Laticent/feybon/pull/3650#issuecomment-1';
-	const KEY = 'Laticent/feybon#issuecomment-1';
+	const KEY = 'laticent/feybon#issuecomment-1';
 	const file = (name, spent, total = 20_000, plan = PLAN) => ({
 		name,
 		text: `plan: ${plan}\nallowance: studio +${spent} of ${total}\nstudio: +${spent}\nThe plan's second slice ships the tag reader eagerly.`,
@@ -292,7 +292,7 @@ describe('plan allowance', () => {
 		const reset = evaluatePlanAllowance([raise(100, 'soft')], [], [earlierFile], [{ status: 'D', ...earlierFile }]);
 		expect(reset.problems).toEqual([]);
 		// Allowed, and said aloud on the summary page.
-		expect(reset.notes.join('')).toMatch(/this reset closes plan Laticent\/feybon#issuecomment-1 \(3601-first-slice\.md: 15000 of 20000 spent\)/);
+		expect(reset.notes.join('')).toMatch(/this reset closes plan laticent\/feybon#issuecomment-1 \(3601-first-slice\.md: 15000 of 20000 spent\)/);
 		// A plain explanation file is not a plan's record; editing it is not this rule's business.
 		const plain = { status: 'D', name: 'p.md', text: 'studio: +5\nwhy' };
 		expect(evaluatePlanAllowance([], [], [plain], [plain]).problems).toEqual([]);

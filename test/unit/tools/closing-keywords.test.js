@@ -32,7 +32,7 @@ describe('closingRefs', () => {
     assert.deepEqual(closingRefs('Fixes #1, #2 and #3', R), [1]);
   });
   test('same-repo long refs and URLs count; other repos do not', () => {
-    const t = 'fix Laticent/feybon#5. closes https://github.com/Laticent/feybon/pull/6. ' +
+    const t = 'fix Laticent/Feybon#5. closes https://github.com/laticent/feybon/pull/6. ' +
       'fixes other/repo#8. closes https://github.com/other/repo/issues/9';
     assert.deepEqual(closingRefs(t, R), [5, 6]);
   });
