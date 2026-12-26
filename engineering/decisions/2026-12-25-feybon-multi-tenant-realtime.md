@@ -314,10 +314,10 @@ knocks.
 | `api.feybon.studio` | the Worker: sessions, tenants, invitations, TURN credentials, the Realtime proxy |
 | `rooms.feybon.studio` | WebSocket upgrades to room DOs, and our Nostr relay for peer Live |
 | `files.feybon.com` | user files from R2. It is a different site from the Studio, so the Studio's cookies never reach it (§7). `feybon.com` must never set a cookie for all its subdomains |
-| `feybon.org` | redirects to `feybon.com` (to be confirmed at the rename's PR 2) |
+| `feybon.org` | redirects to `feybon.com` (to be confirmed at the rename's domain move (S8)) |
 
 This mapping comes from the command center's message of 2026-12-25 (notification
-`3c778ca1-65a9-4a4f-99fc-ded0416c105f`), which gives it as the owner's and says the rename's PR 2 confirms it. No
+`3c778ca1-65a9-4a4f-99fc-ded0416c105f`), which gives it as the owner's and says the rename's domain move (S8) confirms it. No
 owner turn for it was checked here, so treat it as the plan of record until that PR confirms it. The Studio, its API and its rooms share one site,
 so sign-in cookies stay first-party (the Drive note found the same need, §4.2 there). User files sit on the other
 site on purpose.
@@ -481,8 +481,9 @@ The command center put the questions to the owner in one dialog (command center 
 | Q9: free tenants? | "Free with small limits (Recommended)" | §6.5's free column, plus a $100 a month spend alert |
 | Q10: when does building start? | "After 1.0 and the rename" | No build session until 1.0 and the Feybon rename are done |
 
-- **The rename has shipped** (#4534, merged 2026-12-26), and the command center reports that counsel approved the
-  Feybon name. So the Q10 gate is half open: building still waits for 1.0.
+- **The rename's code and docs shipped** (#4534, merged 2026-12-26); its domain move (S8) has not. The command
+  center reports that counsel approved the Feybon name. Building still waits for 1.0, and §6.4's host and origin
+  items still wait for the domain move.
 - **Q1** was not asked separately. The note keeps "WebRTC" as the reading of "WTC", and the owner can correct it.
 - **Q3, Q5, Q6, Q7 and Q8 were not in the owner's dialog.** This session sent them to the command center as
   defaults, and the command center reports no objection. They stay **defaults not yet put to the owner**: the first
