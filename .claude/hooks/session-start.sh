@@ -31,12 +31,12 @@ cd "$CLAUDE_PROJECT_DIR"
 #
 # Not a silencer: a failing step is LOUDER than before, because its output is no longer
 # buried in a hundred lines of successful noise.
-QUIET_LOG="${TMPDIR:-/tmp}/lattice-session-start.$$.log"
+QUIET_LOG="${TMPDIR:-/tmp}/feybon-session-start.$$.log"
 # Harden the path before anything writes to it. A TMPDIR pointing at a missing directory
 # makes the redirect fail, which under `set -e` would kill the hook at a step that never
 # ran; and the file is truncated because a reused PID would otherwise append to a previous
 # session's log and get tailed with it.
-mkdir -p "$(dirname "$QUIET_LOG")" 2>/dev/null || QUIET_LOG="/tmp/lattice-session-start.$$.log"
+mkdir -p "$(dirname "$QUIET_LOG")" 2>/dev/null || QUIET_LOG="/tmp/feybon-session-start.$$.log"
 : >"$QUIET_LOG" 2>/dev/null || QUIET_LOG=/dev/null
 
 # Run a step quietly, and on failure print THAT STEP'S OWN output — not the tail of the
@@ -69,7 +69,7 @@ quiet_try() {
 #    container-state caching after the first run; the lockfile pins versions.
 #    Its `prepare` step also runs `lefthook install`, wiring the git hooks so
 #    the pre-commit / pre-push gates are actually active in this session.
-#    If it fails, nothing after it can work: CLAUDE.md says we develop Lattice from this
+#    If it fails, nothing after it can work: CLAUDE.md says we develop Feybon from this
 #    repo's own build and never from anything else, so the session must stop and tell the
 #    owner first. `cant_build` prints that in plain words below the step's own output, and
 #    the hook ends with exit 0: a SessionStart hook's stdout reaches the session's context
@@ -77,8 +77,8 @@ quiet_try() {
 #    session would start without ever seeing why. The banner is also copied to stderr, which
 #    a human sees only in verbose mode; the session saying it is what reaches the owner.
 cant_build() {
-  local banner="LATTICE CANNOT BE BUILT IN THIS SESSION: $1 failed (its output is above).
-CLAUDE.md: we develop Lattice here and never consume it. Say this to the owner FIRST,
+  local banner="FEYBON CANNOT BE BUILT IN THIS SESSION: $1 failed (its output is above).
+CLAUDE.md: we develop Feybon here and never consume it. Say this to the owner FIRST,
 before any other work, and report no measurement, test or render until a build succeeds."
   # Ask the registry the way npm itself connects (its proxy and registry config), bounded.
   # npm reports an unreachable registry several ways, so its install output is no test, and
@@ -103,7 +103,7 @@ fi
 
 # 1b. The generated bundles. dist/ and the docs-site bundles are BUILT, not
 #     committed (.gitignore, 2026-08-17), so a fresh container has neither. Almost
-#     everything here needs them: `node dist/lattice.js`, the unit and
+#     everything here needs them: `node dist/feybon.js`, the unit and
 #     integration suites, the docs site, and the agent-facing catalog
 #     dist/docs/layouts.pick.md that CLAUDE.md tells you to grep. ~16s, no
 #     browser. Idempotent — a no-op when they are already current.
@@ -142,10 +142,10 @@ if ! command -v mogrify >/dev/null 2>&1; then
   quiet_try apt-get install -y imagemagick || quiet sudo apt-get install -y imagemagick || true
 fi
 
-# 2c. Color emoji font. The owned render paths (lattice-engine, lattice)
+# 2c. Color emoji font. The owned render paths (feybon-engine, feybon)
 #     emit raw unicode emoji as plain text (no twemoji <img>), so a color emoji
 #     font must be present for them to render in color in headless Chromium. The
-#     webfont @import in lattice.css is a portable bonus, but an installed font
+#     webfont @import in feybon.css is a portable bonus, but an installed font
 #     is the reliable guarantee. Idempotent: skip if already present.
 if ! fc-list 2>/dev/null | grep -qi "noto color emoji"; then
   quiet_try apt-get install -y fonts-noto-color-emoji || quiet sudo apt-get install -y fonts-noto-color-emoji || true
@@ -214,6 +214,6 @@ fi
 #    stdout lands in the session's initial context, so this one line is what
 #    turns "rediscover the sandbox each time" into "read it once, up front".
 if [ "$BUILD_OK" = 1 ]; then
-  echo "Lattice sandbox ready — standard practice (render / docs-site / lint / test cheatsheet): see CLAUDE.md § \"Cloud sandbox\"."
+  echo "Feybon sandbox ready — standard practice (render / docs-site / lint / test cheatsheet): see CLAUDE.md § \"Cloud sandbox\"."
 fi
 exit 0

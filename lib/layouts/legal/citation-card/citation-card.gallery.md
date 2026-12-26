@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · citation-card"
+header: "Feybon · citation-card"
 ---
 
 <!-- @meta{title, class=silent} -->

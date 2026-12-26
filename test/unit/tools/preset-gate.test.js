@@ -124,7 +124,7 @@ test('the mark gate scores contrast by WCAG relative luminance, in either order'
 
 test('the overflow gate reads all three of the CLI\'s lost-content lines, and a clean log has none', () => {
   const { lostPages } = require(path.join(ROOT, 'tools', 'preset-gate.js'));
-  // The line shapes lattice.js prints (its OVERFLOW, CONTENT CLIPPED and TYPE FLOOR warnings).
+  // The line shapes feybon.js prints (its OVERFLOW, CONTENT CLIPPED and TYPE FLOOR warnings).
   const log = [
     '  ⚠ OVERFLOW — 1 slide exceed the frame and is CLIPPED in this export: page 14.',
     '  ⚠ CONTENT CLIPPED — 2 slides lose content inside a box that clips, without exceeding the frame: pages 3, 17.',

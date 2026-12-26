@@ -34,7 +34,7 @@ function pausedSteps(page: Page) {
 	};
 }
 const deckMdOnDrive = (drive: ReturnType<typeof fakeDrive>) =>
-	new TextDecoder().decode(drive.files().find((f) => f.path === `Lattice/${DECK_MD}` && !f.trashed)?.bytes ?? new Uint8Array());
+	new TextDecoder().decode(drive.files().find((f) => f.path === `Feybon/${DECK_MD}` && !f.trashed)?.bytes ?? new Uint8Array());
 const trashed = async (page: Page) => (await vaultRecords(page)).filter((e) => e.purgeAt !== undefined).map((e) => e.path);
 /** End the deck's 7 days in the Trash, as the vault's Trash sweep does (lib/vault/core.ts, THE TRASH): each of its
  *  tombstones loses `purgeAt`, so nothing can restore it; the bytes it held are left for the next scan's orphan sweep.
@@ -43,9 +43,9 @@ const trashed = async (page: Page) => (await vaultRecords(page)).filter((e) => e
 const sweepDeckFromTrash = (page: Page) =>
 	page.evaluate(
 		(id) =>
-			navigator.locks.request('lattice-vault', { mode: 'exclusive' }, async () => {
+			navigator.locks.request('feybon-vault', { mode: 'exclusive' }, async () => {
 				const db: IDBDatabase = await new Promise((res, rej) => {
-					const r = indexedDB.open('lattice-vault');
+					const r = indexedDB.open('feybon-vault');
 					r.onsuccess = () => res(r.result);
 					r.onerror = () => rej(r.error);
 				});
@@ -77,7 +77,7 @@ async function deleteOnBothWhileAHoldsUndo(devices: { a: import('@playwright/tes
 	const drive = fakeDrive();
 	await stubGoogle(devices.a, drive, undefined, 'a');
 	await stubGoogle(devices.b, drive, undefined, 'b');
-	const live = (path: string) => drive.files().some((f) => f.path === `Lattice/${path}` && !f.trashed);
+	const live = (path: string) => drive.files().some((f) => f.path === `Feybon/${path}` && !f.trashed);
 
 	const a = await devices.a.newPage();
 	await a.clock.install(); // time runs as usual until the delete below pauses it
@@ -109,7 +109,7 @@ async function deleteOnBothWhileAHoldsUndo(devices: { a: import('@playwright/tes
 	await b.locator('button[aria-label="Delete Synced deck"]').dispatchEvent('click');
 	await expectNotice(b, /^Deleted “Synced deck”/);
 	if (await b.getByRole('menu').count()) await b.keyboard.press('Escape');
-	await expect.poll(() => live(`.lattice/deleted/${ID}.json`), CADENCE).toBe(true);
+	await expect.poll(() => live(`.feybon/deleted/${ID}.json`), CADENCE).toBe(true);
 
 	// A pulls (focus polls at once), its paused time stepped on until its vault holds the deck in the Trash.
 	await a.evaluate(() => window.dispatchEvent(new Event('focus')));

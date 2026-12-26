@@ -52,8 +52,8 @@ async function slideShown(page: Page, frameSel: string) {
 		.poll(() =>
 			page.evaluate((sel) => {
 				const fr = document.querySelector(sel) as HTMLIFrameElement | null;
-				const host = fr?.parentElement as (HTMLElement & { __latticePendingLoad?: boolean }) | null | undefined;
-				return Boolean(fr && fr.style.opacity !== '0' && host?.__latticePendingLoad !== true && fr.getBoundingClientRect().width > 0);
+				const host = fr?.parentElement as (HTMLElement & { __feybonPendingLoad?: boolean }) | null | undefined;
+				return Boolean(fr && fr.style.opacity !== '0' && host?.__feybonPendingLoad !== true && fr.getBoundingClientRect().width > 0);
 			}, frameSel),
 		)
 		.toBe(true);
@@ -92,7 +92,7 @@ const touch = (cdp: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', p
 async function openFromBubble(page: Page, context: BrowserContext, referers: string[], tap: () => Promise<void>) {
 	const early = await opens(context, referers, tap, 1_500);
 	expect(early, 'a tap in the preview opened the link before Open').toBeNull();
-	await expect(page.locator('[data-lat-link-tip]')).toContainText(WEB);
+	await expect(page.locator('[data-fey-link-tip]')).toContainText(WEB);
 	return opens(context, referers, () => page.locator('[data-link-open]').click());
 }
 
@@ -136,7 +136,7 @@ test.describe('links on a live slide', () => {
 		const got = await openFromBubble(page, context, referers, async () => tap(await centerOf(page, LIVE_PREVIEW, WEB)));
 		expect(got, 'Open opened no tab').toEqual({ url: WEB, openerNull: true, referer: '' });
 		expect(page.url()).toBe(at);
-		await expect(page.locator('[data-lat-link-tip]')).toHaveCount(0);
+		await expect(page.locator('[data-fey-link-tip]')).toHaveCount(0);
 		await tap(await centerOf(page, LIVE_PREVIEW, '#1'));
 		await expect(page.frameLocator(LIVE_PREVIEW).locator('h1')).toHaveText('The first slide', { timeout: 15_000 });
 	});
@@ -147,7 +147,7 @@ test.describe('links on a live slide', () => {
 		const p = await centerOf(page, LIVE_PREVIEW, WEB);
 		await page.mouse.move(p.x - 4, p.y);
 		await page.mouse.move(p.x, p.y);
-		await expect(page.locator('[data-lat-link-tip]')).toHaveText(WEB);
+		await expect(page.locator('[data-fey-link-tip]')).toHaveText(WEB);
 		await expect(page.locator('[data-link-open]')).toHaveCount(0);
 		await expectModifierClicksOpen(page, context, referers, p, ['Control', 'Meta', 'Shift', 'Alt']);
 		// A middle drag that starts on the link still zooms, and opens nothing.
@@ -212,7 +212,7 @@ test.describe('links on a live slide', () => {
 		expect(await opens(context, referers, () => page.mouse.click(p.x, p.y), 2_000), 'a click on the panel opened the link under it').toBeNull();
 		expect(await page.evaluate(() => (window as unknown as { __applied: number }).__applied)).toBe(1);
 		await page.mouse.move(p.x + 2, p.y);
-		await expect(page.locator('[data-lat-link-tip]')).toHaveCount(0);
+		await expect(page.locator('[data-fey-link-tip]')).toHaveCount(0);
 	});
 
 	// An email link goes to the mail app: a page-level hand-off (the page's CSP refuses a hidden frame's mailto:, and the
@@ -271,7 +271,7 @@ test.describe('links on a live slide', () => {
 		const p = await centerOf(page, LIVE_PREVIEW, 'mailto:team@example.com');
 		// In the preview the tap shows the address with Open; Open hands it to the mail app.
 		await (info.project.use.hasTouch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y));
-		await expect(page.locator('[data-lat-link-tip]')).toContainText('team@example.com');
+		await expect(page.locator('[data-fey-link-tip]')).toContainText('team@example.com');
 		await page.locator('[data-link-open]').click();
 		// The hand-off ran: the page was marked for its second (link-open.mjs `handOffLink`) on every engine; Chromium and
 		// Gecko also show the anchor click itself (WebKit's patched prototype is not the one its `click()` calls).
@@ -319,7 +319,7 @@ test.describe('links on a live slide', () => {
 		await slideShown(page, TILE);
 		const p = await centerOf(page, TILE, WEB);
 		expect(await opens(context, referers, () => page.mouse.click(p.x, p.y), 2_000), 'a click on the tile opened a page').toBeNull();
-		await expect(page.locator('[data-lat-link-tip]')).toHaveCount(0);
+		await expect(page.locator('[data-fey-link-tip]')).toHaveCount(0);
 		await expect(page.frameLocator(PRESENTED).locator('h1')).toHaveText('The first slide');
 	});
 

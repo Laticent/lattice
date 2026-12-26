@@ -104,7 +104,7 @@ Subtitle copy under the divider heading.
 Subtitle copy under the divider heading.
 `;
 
-// (label, control slide, subject slide) — 1-based, matching `data-lattice-slide`.
+// (label, control slide, subject slide) — 1-based, matching `data-feybon-slide`.
 const PAIRS = [
   ['content', 1, 2],
   ['divider', 3, 4],
@@ -147,7 +147,7 @@ ${Array.from({ length: 26 }, (_, i) =>
 /** Box of `selector` inside slide `n`, in slide-relative px, plus its computed position. */
 function chromeBox(page, n, selector) {
   return page.evaluate(({ n, selector }) => {
-    const sec = document.querySelector(`section[data-lattice-slide="${n}"]`) || document.querySelectorAll('section')[n - 1];
+    const sec = document.querySelector(`section[data-feybon-slide="${n}"]`) || document.querySelectorAll('section')[n - 1];
     if (!sec) return null;
     const el = sec.querySelector(selector);
     if (!el) return null;
@@ -246,7 +246,7 @@ describe('frame chrome stays out of flow under a slide finish (real render)', ()
 // put as many differently-shaped direct children under a section as one render affords, so
 // the toggle has something to find. Every composition of `image` is here on purpose: the
 // `clean` default re-declares `position: relative` on its own photo panel and is immune,
-// which is exactly what hid `.lattice-bg` — `full-bleed` and `statement` lean on the base
+// which is exactly what hid `.feybon-bg` — `full-bleed` and `statement` lean on the base
 // rule, tie the finish rule at (0,2,1), and lost on source order. Their photo collapsed to
 // height 0 and vanished, and a probe deck that only used the default composition said the
 // layout was fine.
@@ -322,7 +322,7 @@ A sign-off line.
 describe('DERIVED: a finish changes NO direct child\'s position, on any layout (real render)', () => {
   // THE POINT OF THIS SUITE. Everything else in this file asserts named elements, so it can
   // only catch what someone already enumerated — and enumeration is what failed twice here:
-  // a six-layout probe missed `.lat-split-rail` (no split run) and `.lattice-bg` (default
+  // a six-layout probe missed `.fey-split-rail` (no split run) and `.feybon-bg` (default
   // composition immune). This asks the real cascade instead: toggle `.finish` off and on and
   // diff the computed `position` of EVERY direct child of EVERY section. It needs no list, so
   // chrome nobody has written yet is covered the day it lands — the only limit is which
@@ -420,13 +420,13 @@ describe('the k-of-N split rail stays out of flow under a finish (real render)',
 
   test('the deck actually produces section-level rails (else this suite asserts nothing)', async () => {
     const n = await page.evaluate(() =>
-      [...document.querySelectorAll('.lat-split-rail')].filter((r) => r.parentElement === r.closest('section')).length);
+      [...document.querySelectorAll('.fey-split-rail')].filter((r) => r.parentElement === r.closest('section')).length);
     assert.ok(n > 0, 'expected at least one rail docked at section level — check the split still fires');
   });
 
   test('every section-level rail is absolutely positioned, finish or not', async () => {
     const bad = await page.evaluate(() =>
-      [...document.querySelectorAll('.lat-split-rail')]
+      [...document.querySelectorAll('.fey-split-rail')]
         .filter((r) => r.parentElement === r.closest('section'))
         .filter((r) => getComputedStyle(r).position !== 'absolute')
         .map((r) => r.closest('section').className));

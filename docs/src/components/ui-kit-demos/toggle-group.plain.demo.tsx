@@ -7,7 +7,7 @@ const ITEM = "size-9 rounded-md hover:bg-accent data-[state=on]:bg-accent-soft d
 export default function ToggleGroupPlainDemo() {
   const [marks, setMarks] = useState<string[]>(["bold"])
   return (
-    <ToggleGroup type="multiple" variant="plain" value={marks} onValueChange={setMarks} aria-label="Text style" className="flex gap-1">
+    <ToggleGroup type="multiple" variant="plain" value={marks} onValueChange={setMarks} aria-label="Text Style" className="flex gap-1">
       <ToggleGroupItem variant="plain" value="bold" aria-label="Bold" className={ITEM}>
         <BoldIcon className="size-4" />
       </ToggleGroupItem>

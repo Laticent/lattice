@@ -66,7 +66,7 @@ PDFs, whitespace normalized, footer page numbers stripped, duplicates *kept*
 Those 18 are exactly **3 × 6 lines of per-slide chrome**, one set per dropped page:
 
 ```
-LATTICE · ROADMAP PORTRAIT              (running header)
+FEYBON · ROADMAP PORTRAIT               (running header)
 H1 2026 → H2 2026                       (eyebrow, top of the slide)
 Auto-horizons · four quarters stacked   (the deck's _footer:)
 Platform roadmap by                     (h2 fragment — the heading wraps)
@@ -194,10 +194,10 @@ with the mutation results measured rather than asserted:
 | None of the above is machine-independent | — | **UNVERIFIED, and unverifiable here** |
 
 Rendered with the real CLI — the command, in the form that actually runs (it
-requires an output path; `lattice-emulator.js:508` rejects it without one):
+requires an output path; `feybon-emulator.js:508` rejects it without one):
 
 ```sh
-node lattice-emulator.js examples/portrait-roadmap.md .scratch/pr-fresh.pdf -q
+node feybon-emulator.js examples/portrait-roadmap.md .scratch/pr-fresh.pdf -q
 ```
 
 On the cloud sandbox — **one machine**, which is the whole subject of this note and

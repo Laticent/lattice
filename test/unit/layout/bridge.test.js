@@ -106,7 +106,7 @@ describe('embedLayoutsInMarkdown — embedding', () => {
 
   test('does NOT strip an embedded THEME block (different marker)', () => {
     const themed =
-      '---\nx: 1\n---\n\n<style>\n/* Lattice Workbench — embedded theme "dusk" */\n:root{--bg:var(--x)}\n</style>\n\n# x';
+      '---\nx: 1\n---\n\n<style>\n/* Feybon Workbench — embedded theme "dusk" */\n:root{--bg:var(--x)}\n</style>\n\n# x';
     const out = embedLayoutsInMarkdown(themed, COMPS);
     assert.ok(out.includes('embedded theme "dusk"'), 'theme block survives');
     assert.ok(out.includes('section.split-ledger'), 'component block added');

@@ -20,7 +20,7 @@ describe('saveSnapshot / loadSnapshot', () => {
 	beforeEach(() => localStorage.clear());
 
 	it('round-trips a snapshot', () => {
-		const snap = { v: 1, html: '<div class="lattice"></div>', css: '.x{}', w: 1280, h: 720, palette: 'indaco', mode: 'light', ts: 1 };
+		const snap = { v: 1, html: '<div class="feybon"></div>', css: '.x{}', w: 1280, h: 720, palette: 'indaco', mode: 'light', ts: 1 };
 		expect(saveSnapshot(snap)).toBe(true);
 		expect(loadSnapshot()).toEqual(snap);
 	});
@@ -59,7 +59,7 @@ describe('saveSnapshot / loadSnapshot', () => {
 	it('escapes the element terminator in css at the storage boundary (#22, stylesheet channel)', () => {
 		const dirty = {
 			v: 1,
-			html: '<div class="lattice"></div>',
+			html: '<div class="feybon"></div>',
 			css: '.x::after{content:"</style><img src=x onerror=alert(1)>"}',
 			w: 1,
 			h: 1,
@@ -78,7 +78,7 @@ describe('saveSnapshot / loadSnapshot', () => {
 	});
 
 	it('leaves a real stylesheet byte-identical (the guard is identity on clean css)', () => {
-		const css = '.lattice section{color:var(--fg)}@font-face{src:url(fonts/a.woff2)}';
+		const css = '.feybon section{color:var(--fg)}@font-face{src:url(fonts/a.woff2)}';
 		expect(saveSnapshot({ v: 1, html: '<div></div>', css, w: 1, h: 1, palette: 'indaco', mode: 'light', ts: 1 })).toBe(true);
 		expect(loadSnapshot().css).toBe(css);
 	});
@@ -105,12 +105,12 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 	function fakeFrame() {
 		document.head.innerHTML = '<style>.title{color:red}section{color:blue}</style>';
 		document.body.innerHTML =
-			'<article class="lattice">' +
+			'<article class="feybon">' +
 			'<section class="title" style="transform:scale(0.3);transform-origin:top left;margin-bottom:12px"><h1>One</h1></section>' +
 			'<section class="title" style="transform:scale(0.3)"><h1>Two</h1></section>' +
 			'<section class="title" style="transform:scale(0.3)"><h1>Three</h1></section>' +
 			'</div>';
-		const first = document.querySelector('.lattice > section') as HTMLElement;
+		const first = document.querySelector('.feybon > section') as HTMLElement;
 		// Frame-local coordinates: the live slide sits 36px in and 139px down inside the frame.
 		first.getBoundingClientRect = () => rect(36, 139, 784, 441);
 		// The frame is deliberately INSET from the box (10px right, 4px down) rather than flush
@@ -120,18 +120,18 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		return { contentDocument: document, getBoundingClientRect: () => rect(348, 155, 846, 679) } as unknown as HTMLIFrameElement;
 	}
 
-	it('captures ONLY the first section, wrapped in a fresh .lattice (not the whole filmstrip)', () => {
+	it('captures ONLY the first section, wrapped in a fresh .feybon (not the whole filmstrip)', () => {
 		const snap = captureFirstSectionFromFrame(fakeFrame(), { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', w: 1280, h: 720, ts: 1 });
 		expect(snap).not.toBeNull();
 		expect(snap?.html).toContain('One');
 		expect(snap?.html).not.toContain('Two');
 		expect(snap?.html).not.toContain('Three');
 		// The captured wrapper must MIRROR the live container's element. The engine emits
-		// `<article class="lattice">` and the CSS captured with it is scoped
-		// `article.lattice > section`; a synthesized `<div>` would replay that stylesheet
+		// `<article class="feybon">` and the CSS captured with it is scoped
+		// `article.feybon > section`; a synthesized `<div>` would replay that stylesheet
 		// against a container none of it matches — a first paint of raw unstyled Markdown.
 		// This assertion used to pin `<div>`, which is why the miss went unnoticed.
-		expect(snap?.html).toMatch(/^<article class="lattice">/);
+		expect(snap?.html).toMatch(/^<article class="feybon">/);
 	});
 
 	// Kills the CAPTURE-SITE stylesheet guard specifically: this asserts the value the
@@ -153,7 +153,7 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		expect(snap?.css).not.toMatch(/<\/style/i);
 	});
 
-	// A panes deck widens every layout rule to `section.x, section lat-pane.x` (lib/core/pane-css.js).
+	// A panes deck widens every layout rule to `section.x, section fey-pane.x` (lib/core/pane-css.js).
 	// A deck with no panes must not pay for the pane arms: keeping them pushed the real
 	// Playground snapshot from 223K to 315K units, past MAX_UNITS, so nothing was stored.
 	it('drops pane arms a document without panes can never match, and keeps them when it has one', () => {
@@ -161,13 +161,13 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		const doc = frame.contentDocument as Document;
 		// `:is(h1, h2)` made the probe unevaluable under the old regex strip — the case that kept
 		// both arms. `stripPseudo` evaluates it now, and the pane rule still goes by the fast path.
-		doc.head.innerHTML = '<style>section.title > :is(h1, h2), section lat-pane.title > :is(h1, h2){color:red}</style>';
+		doc.head.innerHTML = '<style>section.title > :is(h1, h2), section fey-pane.title > :is(h1, h2){color:red}</style>';
 		const snap = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
 		expect(snap?.css).toContain('section.title');
-		expect(snap?.css).not.toContain('lat-pane');
-		(doc.querySelector('.lattice > section') as HTMLElement).insertAdjacentHTML('beforeend', '<lat-pane class="title"><h1>Pane</h1></lat-pane>');
+		expect(snap?.css).not.toContain('fey-pane');
+		(doc.querySelector('.feybon > section') as HTMLElement).insertAdjacentHTML('beforeend', '<fey-pane class="title"><h1>Pane</h1></fey-pane>');
 		const withPane = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
-		expect(withPane?.css).toContain('lat-pane');
+		expect(withPane?.css).toContain('fey-pane');
 	});
 
 	// A marks rule nests `:is()` in `:where()`, which the probe cannot strip, so it was kept
@@ -187,7 +187,7 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		const frame = fakeFrame();
 		const doc = frame.contentDocument as Document;
 		doc.head.innerHTML = '<style>section.title{color:blue} section.chart-finish-tone :where(:is(.wedge, .bar-mark)[data-hue="1"]){fill:red}</style>';
-		const section = doc.querySelector('.lattice > section') as HTMLElement;
+		const section = doc.querySelector('.feybon > section') as HTMLElement;
 		section.classList.add('chart-finish-tone');
 		const bare = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
 		expect(bare?.css).not.toContain('chart-finish-tone');
@@ -202,7 +202,7 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		const frame = fakeFrame();
 		const doc = frame.contentDocument as Document;
 		doc.head.innerHTML = '<style>section.title{color:blue} section:is(.chart-finish-pigment, .chart-finish-etch, .chart-finish-tone) :where(:is(.wedge, .bar-mark)[data-hue="1"]){fill:red}</style>';
-		const section = doc.querySelector('.lattice > section') as HTMLElement;
+		const section = doc.querySelector('.feybon > section') as HTMLElement;
 		section.classList.add('chart-finish-tone');
 		const bare = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
 		expect(bare?.css).not.toContain('chart-finish-tone');
@@ -215,7 +215,7 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		const frame = fakeFrame();
 		const doc = frame.contentDocument as Document;
 		doc.head.innerHTML = '<style>section.title{color:blue} :is(section, figure):is(.chart-finish-etch, .chart-finish-tone) .chart-status{background-clip:padding-box}</style>';
-		const section = doc.querySelector('.lattice > section') as HTMLElement;
+		const section = doc.querySelector('.feybon > section') as HTMLElement;
 		section.classList.add('chart-finish-tone');
 		section.insertAdjacentHTML('beforeend', '<span class="chart-status" data-s="done">done</span>');
 		const snap = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
@@ -228,7 +228,7 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		// The `)` in the value is text. Counted as nesting, it ended the arm early, the selector failed to parse, and
 		// the rule rode along kept; read correctly, the page holds no such mark and the rule is dropped.
 		doc.head.innerHTML = '<style>section.title{color:blue} section.chart-finish-tone :where(.bar-mark[data-note=")"]){fill:red}</style>';
-		(doc.querySelector('.lattice > section') as HTMLElement).classList.add('chart-finish-tone');
+		(doc.querySelector('.feybon > section') as HTMLElement).classList.add('chart-finish-tone');
 		const snap = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
 		expect(snap?.css).not.toContain('chart-finish-tone');
 	});
@@ -237,7 +237,7 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		const frame = fakeFrame();
 		const doc = frame.contentDocument as Document;
 		doc.head.innerHTML = '<style>section.chart-finish-tone :where(:bogus-pseudo(1)){fill:red}</style>';
-		(doc.querySelector('.lattice > section') as HTMLElement).classList.add('chart-finish-tone');
+		(doc.querySelector('.feybon > section') as HTMLElement).classList.add('chart-finish-tone');
 		const snap = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
 		expect(snap?.css).toContain('chart-finish-tone');
 	});
@@ -249,17 +249,17 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 	it('keeps only the font faces some captured element names, in any position of its stack', () => {
 		const frame = fakeFrame();
 		const doc = frame.contentDocument as Document;
-		const faces = ['Outfit', 'Noto Color Emoji', 'Caveat', 'Lattice Icons'].map((f) => `@font-face{font-family:"${f}";src:url(fonts/${f.replace(/ /g, '-').toLowerCase()}.woff2)}`).join('');
-		doc.head.innerHTML = `<style>${faces}@font-face{src:url(fonts/nameless.woff2)}section{font-family:Outfit, "Noto Color Emoji", sans-serif}.lat-icon-glyph > span{font-family:"Lattice Icons"}</style>`;
+		const faces = ['Outfit', 'Noto Color Emoji', 'Caveat', 'Feybon Icons'].map((f) => `@font-face{font-family:"${f}";src:url(fonts/${f.replace(/ /g, '-').toLowerCase()}.woff2)}`).join('');
+		doc.head.innerHTML = `<style>${faces}@font-face{src:url(fonts/nameless.woff2)}section{font-family:Outfit, "Noto Color Emoji", sans-serif}.fey-icon-glyph > span{font-family:"Feybon Icons"}</style>`;
 		const meta = { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 };
 		const plain = captureFirstSectionFromFrame(frame, meta);
 		expect(plain?.css).toContain('outfit.woff2');
 		expect(plain?.css, 'a fallback family keeps its face').toContain('noto-color-emoji.woff2');
 		expect(plain?.css, 'a face with no family is kept').toContain('nameless.woff2');
 		expect(plain?.css).not.toContain('caveat.woff2');
-		expect(plain?.css).not.toContain('lattice-icons.woff2');
-		(doc.querySelector('.lattice > section') as HTMLElement).insertAdjacentHTML('beforeend', '<span class="lat-icon-glyph"><span data-glyph="x"></span></span>');
-		expect(captureFirstSectionFromFrame(frame, meta)?.css, 'a glyph box (its span names the icon font) keeps it').toContain('lattice-icons.woff2');
+		expect(plain?.css).not.toContain('feybon-icons.woff2');
+		(doc.querySelector('.feybon > section') as HTMLElement).insertAdjacentHTML('beforeend', '<span class="fey-icon-glyph"><span data-glyph="x"></span></span>');
+		expect(captureFirstSectionFromFrame(frame, meta)?.css, 'a glyph box (its span names the icon font) keeps it').toContain('feybon-icons.woff2');
 	});
 
 	// "Noto Color Emoji" ships as range-split faces, and every theme names the family as a fallback, so the family test
@@ -271,7 +271,7 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 		const face = (file: string, range: string) => `@font-face{font-family:"Noto Color Emoji";src:url(fonts/${file}.woff2);unicode-range:${range}}`;
 		doc.head.innerHTML = `<style>${face('flags', 'U+1F1E6-1F1FF')}${face('keycap', 'U+23, U+30-39')}${face('wild', 'U+26??')}@font-face{font-family:"Noto Color Emoji";src:url(fonts/whole.woff2)}section{font-family:Outfit, "Noto Color Emoji"}</style>`;
 		const meta = { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 };
-		const sec = doc.querySelector('.lattice > section') as HTMLElement;
+		const sec = doc.querySelector('.feybon > section') as HTMLElement;
 		sec.textContent = 'Revenue 2026';
 		const plain = captureFirstSectionFromFrame(frame, meta)?.css;
 		expect(plain, 'digits are in the keycap range').toContain('keycap.woff2');
@@ -290,18 +290,18 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 	it('a pane on a LATER slide does not keep pane arms in the slide-1 snapshot', () => {
 		const frame = fakeFrame();
 		const doc = frame.contentDocument as Document;
-		doc.head.innerHTML = '<style>section.title > :is(h1, h2), section lat-pane.title > :is(h1, h2){color:red}</style>';
-		(doc.querySelectorAll('.lattice > section')[1] as HTMLElement).insertAdjacentHTML('beforeend', '<lat-pane class="title"><h1>Pane</h1></lat-pane>');
+		doc.head.innerHTML = '<style>section.title > :is(h1, h2), section fey-pane.title > :is(h1, h2){color:red}</style>';
+		(doc.querySelectorAll('.feybon > section')[1] as HTMLElement).insertAdjacentHTML('beforeend', '<fey-pane class="title"><h1>Pane</h1></fey-pane>');
 		const snap = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
 		expect(snap?.css).toContain('section.title');
-		expect(snap?.css).not.toContain('lat-pane');
+		expect(snap?.css).not.toContain('fey-pane');
 	});
 
-	it('keeps a slide rule on the host class `lat-pane-host` — it is not a pane arm', () => {
+	it('keeps a slide rule on the host class `fey-pane-host` — it is not a pane arm', () => {
 		const frame = fakeFrame();
 		const doc = frame.contentDocument as Document;
-		doc.head.innerHTML = '<style>section.lat-pane-host > h1{color:red}</style>';
-		(doc.querySelector('.lattice > section') as HTMLElement).classList.add('lat-pane-host');
+		doc.head.innerHTML = '<style>section.fey-pane-host > h1{color:red}</style>';
+		(doc.querySelector('.feybon > section') as HTMLElement).classList.add('fey-pane-host');
 		const snap = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
 		expect(snap?.css).toContain('color: red');
 	});
@@ -316,10 +316,10 @@ describe('captureFirstSectionFromFrame (Playground filmstrip → first slide onl
 	// inline transform (image-adaptive's fallback); replayed, it would paint there for good.
 	it('strips a held morph from a panel in the captured slide', () => {
 		const frame = fakeFrame();
-		const sec = (frame.contentDocument as Document).querySelector('.lattice > section') as HTMLElement;
-		sec.insertAdjacentHTML('beforeend', '<div class="lattice-bg" data-img-morph="" style="background-image:url(x.jpg);transform:translate(-100px, 30px) scale(2, 0.9);transform-origin:0 0;transition:none"></div>');
+		const sec = (frame.contentDocument as Document).querySelector('.feybon > section') as HTMLElement;
+		sec.insertAdjacentHTML('beforeend', '<div class="feybon-bg" data-img-morph="" style="background-image:url(x.jpg);transform:translate(-100px, 30px) scale(2, 0.9);transform-origin:0 0;transition:none"></div>');
 		const snap = captureFirstSectionFromFrame(frame, { box: fakeBox(), palette: 'indaco', mode: 'light', srcHash: 'abc', ts: 1 });
-		expect(snap?.html).toContain('lattice-bg');
+		expect(snap?.html).toContain('feybon-bg');
 		expect(snap?.html).not.toContain('translate(-100px');
 		expect(snap?.html).not.toContain('data-img-morph');
 		expect(snap?.html).not.toContain('transform-origin');
@@ -371,7 +371,7 @@ describe('Playground snapshot store is SEPARATE from the Studio store', () => {
 	beforeEach(() => localStorage.clear());
 
 	it('savePlaygroundSnapshot writes its OWN key, leaving the Studio key untouched', () => {
-		const snap = { v: 1, srcHash: 'h1', html: '<div class="lattice"></div>', css: '.x{}', w: 1280, h: 720, palette: 'indaco', mode: 'light', ts: 1 };
+		const snap = { v: 1, srcHash: 'h1', html: '<div class="feybon"></div>', css: '.x{}', w: 1280, h: 720, palette: 'indaco', mode: 'light', ts: 1 };
 		expect(savePlaygroundSnapshot(snap)).toBe(true);
 		expect(localStorage.getItem(PG_SNAPSHOT_KEY)).not.toBe(null);
 		expect(localStorage.getItem(SNAPSHOT_KEY)).toBe(null); // never crosses into the Studio store
@@ -391,7 +391,7 @@ describe('Playground snapshot store is SEPARATE from the Studio store', () => {
 describe('extractCriticalFromDoc', () => {
 	it('keeps rules that match the slide and drops the rest', () => {
 		document.head.innerHTML = '<style>.title{color:red}.unused-zzz{color:blue}h1{font:1em/1 x}@font-face{font-family:F;src:url(f.woff2)}</style>';
-		document.body.innerHTML = '<article class="lattice"><section class="title"><h1>Hi</h1></section></article>';
+		document.body.innerHTML = '<article class="feybon"><section class="title"><h1>Hi</h1></section></article>';
 		const css = extractCriticalFromDoc(document);
 		expect(css).toContain('.title');
 		expect(css).toContain('h1');
@@ -401,7 +401,7 @@ describe('extractCriticalFromDoc', () => {
 
 	it('drops @import (would fetch an external sheet on the top origin, red-team finding)', () => {
 		document.head.innerHTML = '<style>@import url("https://evil.example/x.css");.title{color:red}</style>';
-		document.body.innerHTML = '<article class="lattice"><section class="title"></section></article>';
+		document.body.innerHTML = '<article class="feybon"><section class="title"></section></article>';
 		const css = extractCriticalFromDoc(document);
 		expect(css).toContain('.title');
 		expect(css).not.toContain('@import');
@@ -410,8 +410,8 @@ describe('extractCriticalFromDoc', () => {
 
 	it('scopes every rule under the shell selector, re-targeting root-ish page rules', () => {
 		document.head.innerHTML =
-			'<style>html,body{background:blue;padding:18px}:root{--bg:red}.lattice{visibility:hidden}.lattice>section{color:green}</style>';
-		document.body.innerHTML = '<article class="lattice"><section class="title"></section></article>';
+			'<style>html,body{background:blue;padding:18px}:root{--bg:red}.feybon{visibility:hidden}.feybon>section{color:green}</style>';
+		document.body.innerHTML = '<article class="feybon"><section class="title"></section></article>';
 		const css = extractCriticalFromDoc(document, '.pg-ssr-shell');
 		// Page-level rules re-target ONTO the shell box (no bare html/body/:root leak into the top doc).
 		expect(css).toMatch(/\.pg-ssr-shell\s*\{[^}]*background/); // html,body{background} → .pg-ssr-shell{…}
@@ -419,8 +419,8 @@ describe('extractCriticalFromDoc', () => {
 		expect(css).not.toMatch(/(^|,|})\s*html\s*[,{]/); // no bare html rule survives
 		expect(css).not.toMatch(/(^|,|})\s*body\s*[,{]/); // no bare body rule survives
 		// Slide rules become descendant-scoped, inert anywhere but inside the shell.
-		expect(css).toContain('.pg-ssr-shell .lattice');
-		expect(css).toContain('.pg-ssr-shell .lattice>section');
+		expect(css).toContain('.pg-ssr-shell .feybon');
+		expect(css).toContain('.pg-ssr-shell .feybon>section');
 	});
 });
 
@@ -446,13 +446,13 @@ describe('stripPseudo — the probe a rule is kept by', () => {
 	});
 	it('drops a venue rule for a slide shape the captured slide is not, and keeps the one it is', () => {
 		document.head.innerHTML = '<style>section:where([data-family="square"]):not(.venue-laptop){--fs-scale:1.4}section:where([data-family="wide"]) h1{color:blue}</style>';
-		document.body.innerHTML = '<article class="lattice"><section class="title" data-family="wide"><h1>Hi</h1></section></article>';
+		document.body.innerHTML = '<article class="feybon"><section class="title" data-family="wide"><h1>Hi</h1></section></article>';
 		const css = extractCriticalFromDoc(document);
 		expect(css).not.toContain('square');
 		expect(css).toContain('wide');
 	});
 	it('keeps what the document can answer: :root, attribute values, quoted text', () => {
-		expect(stripPseudo(':root[data-palette] .lattice')).toBe(':root[data-palette] .lattice');
+		expect(stripPseudo(':root[data-palette] .feybon')).toBe(':root[data-palette] .feybon');
 		expect(stripPseudo('[data-x=":hover"] .y')).toBe('[data-x=":hover"] .y');
 		expect(stripPseudo('li:nth-child(2n+1):hover::after')).toBe('li');
 		expect(stripPseudo('.peer\\:hover .a')).toBe('.peer\\:hover .a');
@@ -460,7 +460,7 @@ describe('stripPseudo — the probe a rule is kept by', () => {
 	});
 	it('a rule behind a nested :not() is dropped when the slide cannot use it, and kept when it can', () => {
 		document.head.innerHTML = '<style>.absent :not(:is(.a, .b)) .c{color:red}.title :not(:is(.a, .b)) h1{color:blue}</style>';
-		document.body.innerHTML = '<article class="lattice"><section class="title"><div><h1>Hi</h1></div></section></article>';
+		document.body.innerHTML = '<article class="feybon"><section class="title"><div><h1>Hi</h1></div></section></article>';
 		const css = extractCriticalFromDoc(document);
 		expect(css).not.toContain('.absent');
 		expect(css).toContain('.title');

@@ -35,7 +35,7 @@ function bake(inline, html, opts) {
 describe('the CLI export reads CSS with cssRefSpans (Segno R4)', () => {
   test('every rendered deck and gallery in the repo: the same bytes, count and missing list as the frozen reader', (t) => {
     const engine = require('../../../lib/engine/index.js').createEngine();
-    // As the CLI renders (lattice.js): `sample:` art resolves into the package's sample folder as `file://`, and a
+    // As the CLI renders (feybon.js): `sample:` art resolves into the package's sample folder as `file://`, and a
     // deck-relative picture stays relative, for `inlineDocAssets` to resolve against the deck's folder.
     const samplesUrl = pathToFileURL(path.join(ROOT, 'lib', 'samples') + path.sep).href;
     const files = execFileSync('git', ['ls-files', '*.md'], { cwd: ROOT, encoding: 'utf8' })
@@ -99,7 +99,7 @@ describe('the CLI export reads CSS with cssRefSpans (Segno R4)', () => {
     // compared here as the bodies they arrive as.
     const files = execFileSync('git', ['ls-files', '*.css'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
     // The built bundle too, when the install built it: the 2.8 MB sheet a deck actually ships.
-    if (fs.existsSync(path.join(ROOT, 'dist/lattice.css'))) files.push('dist/lattice.css');
+    if (fs.existsSync(path.join(ROOT, 'dist/feybon.css'))) files.push('dist/feybon.css');
     assert.ok(files.length > 150, `only ${files.length} stylesheets`);
     const bad = [];
     let urls = 0;

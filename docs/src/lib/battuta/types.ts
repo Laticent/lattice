@@ -1,8 +1,8 @@
-// LTT — the Lattice Timing Track. Every type in the format, defined once, here.
+// FTT — the Feybon Timing Track. Every type in the format, defined once, here.
 //
-// THIS FILE IS THE SCHEMA'S SOURCE. `tools/build-ltt-schema.js` reads it and writes
-// `ltt.schema.json`; `npm run build:check` fails when the two differ (guardrail G1 of
-// engineering/decisions/2026-09-24-lattice-timing-track.md). So the file keeps to the subset
+// THIS FILE IS THE SCHEMA'S SOURCE. `tools/build-ftt-schema.js` reads it and writes
+// `ftt.schema.json`; `npm run build:check` fails when the two differ (guardrail G1 of
+// engineering/decisions/2026-09-24-feybon-timing-track.md). So the file keeps to the subset
 // of TypeScript that generator understands, and the generator refuses anything else by name:
 // interfaces, type aliases, string and number literals, `string` / `number` / `boolean`,
 // `T[]`, fixed tuples, inline object types, and unions of those. A doc comment becomes the
@@ -11,7 +11,7 @@
 // carries it: the packed encoding knows the core field by field, so an undeclared core key would
 // not survive packing, while every other object stays open for the layers a reader skips.
 //
-// The spec that gives these fields their meaning is spec/LTT-1.0.md.
+// The spec that gives these fields their meaning is spec/FTT-1.0.md.
 
 // ── The core: a caption track (moved here from Cadenza; Cadenza re-exports it) ─────────────
 
@@ -67,39 +67,39 @@ export interface CaptionTrack {
 // ── The envelope ────────────────────────────────────────────────────────────────────────────
 
 /** The unit every time in a file is written in: milliseconds, microseconds or nanoseconds. A file
- *  with no `unit` is in milliseconds (spec/LTT-1.0.md §The file). */
-export type LttUnit = 'ms' | 'us' | 'ns';
+ *  with no `unit` is in milliseconds (spec/FTT-1.0.md §The file). */
+export type FttUnit = 'ms' | 'us' | 'ns';
 
 /** A content hash, written `sha256:` and 64 lowercase hex digits. @pattern ^sha256:[0-9a-f]{64}$ */
-export type LttHash = string;
+export type FttHash = string;
 
 /** Cadenza's reading rate. */
-export type LttPace = 'slow' | 'moderate' | 'fast';
+export type FttPace = 'slow' | 'moderate' | 'fast';
 
 /** The deck's `pace:` register (lib/core/resolve-pace.mjs): how long a new slide holds. */
-export type LttDeckPace = 'brisk' | 'natural' | 'deliberate';
+export type FttDeckPace = 'brisk' | 'natural' | 'deliberate';
 
 /** Vetrina's resolved motion tier. */
-export type LttMotion = 'full' | 'legible' | 'still';
+export type FttMotion = 'full' | 'legible' | 'still';
 
 /** How far to trust a segment's numbers: Cadenza's text-only `estimate`, or re-timed to a real
  *  clip (`measured`). */
-export type LttBasis = 'estimate' | 'measured';
+export type FttBasis = 'estimate' | 'measured';
 
 /** The wait a player honors before a tour stretch starts. Never a time: how long it lasts is
  *  unknown until a run is recorded. `awaitUser` waits for the viewer, `until` for a condition in
  *  the page, `act` for an asynchronous action to finish. */
-export type LttAfter = 'awaitUser' | 'until' | 'act';
+export type FttAfter = 'awaitUser' | 'until' | 'act';
 
 /** What the file was built from, as a whole. */
-export interface LttSource {
+export interface FttSource {
 	kind: 'deck' | 'tour';
 	/** The deck's file name or the tour's id — whatever its producer uses to find it again. */
 	id: string;
 }
 
 /** The screen a tour was recorded on. */
-export interface LttViewport {
+export interface FttViewport {
 	/** @integer @minimum 1 */
 	w: number;
 	/** @integer @minimum 1 */
@@ -107,20 +107,20 @@ export interface LttViewport {
 }
 
 /** Every input that changes timing, file-wide. A segment's `hash` covers all of them. */
-export interface LttInputs {
+export interface FttInputs {
 	/** Content hash of the timing engine's build — NOT its package version, which has never moved. */
-	engine: LttHash;
-	pace: LttPace;
+	engine: FttHash;
+	pace: FttPace;
 	/** Decks only. */
-	deckPace?: LttDeckPace;
+	deckPace?: FttDeckPace;
 	/** The deck's language tag (Marp `lang:`). */
 	lang?: string;
 	/** Hash of the deck's `terms:` map. */
-	terms?: LttHash;
+	terms?: FttHash;
 	/** Tours only: the screen a recorded run's timing depended on. */
-	viewport?: LttViewport;
+	viewport?: FttViewport;
 	/** Tours only: the motion tier a recorded run played at. */
-	motion?: LttMotion;
+	motion?: FttMotion;
 	/** Tours only: the stage's `pace` multiplier a recorded run played at. @minimum 0 */
 	stagePace?: number;
 }
@@ -128,7 +128,7 @@ export interface LttInputs {
 // ── The optional layers ─────────────────────────────────────────────────────────────────────
 
 /** What spoke a clip. */
-export interface LttVoice {
+export interface FttVoice {
 	/** TTS model slug (e.g. "hexgrad/kokoro-82m"). */
 	model: string;
 	/** Voice id, model-specific (e.g. "af_heart"). */
@@ -140,25 +140,25 @@ export interface LttVoice {
 /** AUDIO layer (Suono). A reader that does not know it plays silently on the estimate.
  *
  *  One clip per CUE, not per segment (owner ruling, 2026-09-24): every producer records a sentence
- *  at a time, and the transport advances on each clip's end (spec/LTT-1.0.md §The transport,
+ *  at a time, and the transport advances on each clip's end (spec/FTT-1.0.md §The transport,
  *  rule 3). A cue with no entry in `clips` has no audio, and a player holds it for its estimate. */
-export interface LttAudio {
+export interface FttAudio {
 	/** What spoke the clips. */
-	voice: LttVoice;
+	voice: FttVoice;
 	/** The clips, in cue order, at most one per cue. */
-	clips: LttClip[];
+	clips: FttClip[];
 }
 
 /** One cue's clip. */
-export interface LttClip {
+export interface FttClip {
 	/** Index of the cue this clip speaks, in the segment's track. @integer @minimum 0 */
 	cue: number;
 	/** The clip: a path relative to the file, a `data:` URI, or, inside an HTML export, the
-	 *  fragment `#lp-audio/<block>/<n>` naming entry n of the export's audio block (spec/LTT-1.0.md
+	 *  fragment `#lp-audio/<block>/<n>` naming entry n of the export's audio block (spec/FTT-1.0.md
 	 *  §Encodings). */
 	src: string;
 	/** Content hash of the clip bytes. */
-	clip: LttHash;
+	clip: FttHash;
 	/** The clip's decoded length, once a producer has decoded it. @integer @minimum 0 */
 	measured?: number;
 	/** Encoder-inserted leading silence. A player starts the clip this far in. @integer @minimum 0 */
@@ -166,12 +166,12 @@ export interface LttClip {
 }
 
 /** ACTIONS layer (Vetrina). An action is anchored to a WORD, never to a time. */
-export interface LttAction {
+export interface FttAction {
 	/** Index of the cue in this segment's track. @integer @minimum 0 */
 	cue: number;
 	/** Index of the word in that cue. @integer @minimum 0 */
 	word: number;
-	/** The word the author named, normalized (case-folded, edge punctuation stripped). `validateLtt`
+	/** The word the author named, normalized (case-folded, edge punctuation stripped). `validateFtt`
 	 *  fails when the word at `{cue, word}` no longer normalizes to it. */
 	match: string;
 	/** What the cursor does (`click`, `type`, …) — Vetrina's verb. */
@@ -185,13 +185,13 @@ export interface LttAction {
 // ── Segments ────────────────────────────────────────────────────────────────────────────────
 
 /** A narrated deck slide: its arrival hold, then its track. */
-export interface LttSlideSegment {
+export interface FttSlideSegment {
 	id: string;
 	kind: 'slide';
-	at: LttSlideAt;
+	at: FttSlideAt;
 	/** Hash of this slide's narration text plus the file's `inputs`. */
-	hash: LttHash;
-	basis: LttBasis;
+	hash: FttHash;
+	basis: FttBasis;
 	/** The hold on arrival. 0 on the first slide. @integer @minimum 0 */
 	hold: number;
 	track: CaptionTrack;
@@ -199,67 +199,67 @@ export interface LttSlideSegment {
 	 *  at the end of its last cue, so this is the one part of a slide's length the track cannot
 	 *  say. A slide lasts `hold + track.duration + tail`. @integer @minimum 0 */
 	tail: number;
-	audio?: LttAudio;
-	actions?: LttAction[];
+	audio?: FttAudio;
+	actions?: FttAction[];
 }
 
 /** A deck slide with no narration: its arrival hold and nothing else. */
-export interface LttHoldSegment {
+export interface FttHoldSegment {
 	id: string;
 	kind: 'hold';
-	at: LttSlideAt;
+	at: FttSlideAt;
 	/** @integer @minimum 0 */
 	hold: number;
 }
 
 /** In a tour, the run between two waits. */
-export interface LttStretchSegment {
+export interface FttStretchSegment {
 	id: string;
 	kind: 'stretch';
-	at: LttBeatsAt;
+	at: FttBeatsAt;
 	/** The wait before this stretch. Absent: it follows the previous segment at once. */
-	after?: LttAfter;
+	after?: FttAfter;
 	/** How long the `after` wait took in a recorded run. Required on every waited stretch of a
 	 *  seekable file, because a seekable file must know every segment's length.
 	 *  @integer @minimum 0 */
 	waited?: number;
 	/** Hash of this stretch's narration text, the storyboard steps it spans, and the file's `inputs`. */
-	hash: LttHash;
-	basis: LttBasis;
+	hash: FttHash;
+	basis: FttBasis;
 	track: CaptionTrack;
-	audio?: LttAudio;
-	actions?: LttAction[];
+	audio?: FttAudio;
+	actions?: FttAction[];
 }
 
 /** Where a deck segment sits: its 1-based slide number. */
-export interface LttSlideAt {
+export interface FttSlideAt {
 	/** @integer @minimum 1 */
 	slide: number;
 }
 
 /** Where a tour stretch sits: the first and last storyboard beat it spans. */
-export interface LttBeatsAt {
-	beats: [LttBeatIndex, LttBeatIndex];
+export interface FttBeatsAt {
+	beats: [FttBeatIndex, FttBeatIndex];
 }
 
 /** A 0-based storyboard beat index. A named alias because a tuple element carries no doc tag.
  *  @integer @minimum 0 */
-export type LttBeatIndex = number;
+export type FttBeatIndex = number;
 
-export type LttSegment = LttSlideSegment | LttHoldSegment | LttStretchSegment;
+export type FttSegment = FttSlideSegment | FttHoldSegment | FttStretchSegment;
 
 // ── Bookends ────────────────────────────────────────────────────────────────────────────────
 
 /** A spoken line that belongs to no slide: the greeting before slide 1, or the closing after the
  *  last slide (a deck's `greeting:` / `closing:`, lib/core/resolve-bookends.mjs). It is laid out
  *  exactly like a narrated slide: `hold`, its track, then `tail`. A player plays it at most
- *  once per page load (spec/LTT-1.0.md §Bookends). */
-export interface LttBookend {
+ *  once per page load (spec/FTT-1.0.md §Bookends). */
+export interface FttBookend {
 	id: string;
 	kind: 'bookend';
 	/** Hash of the spoken text plus the file's `inputs`. */
-	hash: LttHash;
-	basis: LttBasis;
+	hash: FttHash;
+	basis: FttBasis;
 	/** The pause before the line. 0 on a greeting, which Play speaks at once; on a closing, the
 	 *  gap after the last slide. @integer @minimum 0 */
 	hold: number;
@@ -267,38 +267,38 @@ export interface LttBookend {
 	/** The breath after the line's last cue. On a greeting, the gap before slide 1; 0 on a
 	 *  closing, after which the deck is over. @integer @minimum 0 */
 	tail: number;
-	audio?: LttAudio;
+	audio?: FttAudio;
 }
 
 /** The greeting, once per period of the viewer's day. A player picks one from its local clock;
  *  `neutral` ("Hello") is for a surface with no viewer clock, such as a video. */
-export interface LttGreeting {
-	morning: LttBookend;
-	afternoon: LttBookend;
-	evening: LttBookend;
-	neutral: LttBookend;
+export interface FttGreeting {
+	morning: FttBookend;
+	afternoon: FttBookend;
+	evening: FttBookend;
+	neutral: FttBookend;
 }
 
 /** What a deck says outside its slides. Decks only. */
-export interface LttBookends {
-	greeting?: LttGreeting;
-	closing?: LttBookend;
+export interface FttBookends {
+	greeting?: FttGreeting;
+	closing?: FttBookend;
 }
 
 // ── The file ────────────────────────────────────────────────────────────────────────────────
 
-/** A Lattice Timing Track, in its canonical encoding (`*.ltt.json`). */
-export interface Ltt {
-	format: 'ltt';
-	/** `1.<minor>`. A writer writes `LTT_VERSION`; a 1.x reader reads any 1.y file. @pattern ^1\.[0-9]+$ */
+/** A Feybon Timing Track, in its canonical encoding (`*.ftt.json`). */
+export interface Ftt {
+	format: 'ftt';
+	/** `1.<minor>`. A writer writes `FTT_VERSION`; a 1.x reader reads any 1.y file. @pattern ^1\.[0-9]+$ */
 	version: string;
 	/** The unit of every time in the file. Absent: milliseconds. */
-	unit?: LttUnit;
-	source: LttSource;
-	inputs: LttInputs;
+	unit?: FttUnit;
+	source: FttSource;
+	inputs: FttInputs;
 	/** True when every segment's length is known, so the segments lay end to end on one timeline. */
 	seekable: boolean;
-	segments: LttSegment[];
+	segments: FttSegment[];
 	/** Decks only: the greeting before slide 1 and the closing after the last slide. */
-	bookends?: LttBookends;
+	bookends?: FttBookends;
 }

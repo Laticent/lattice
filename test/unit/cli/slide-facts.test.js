@@ -77,7 +77,7 @@ describe('slide facts', () => {
           start: 1,
           items: [
             item('Alpha 12', [{ text: 'Alpha ' }, { text: '12', code: true }], ['Alpha 12'], [item('sub one', [{ text: 'sub one' }])]),
-            // `{DONE}` is a Lattice pill: a state, marked as one, not the braces.
+            // `{DONE}` is a Feybon pill: a state, marked as one, not the braces.
             item('Kickoff DONE old', [{ text: 'Kickoff ' }, { text: 'DONE', pill: true }, { text: ' ' }, { text: 'old', del: true }]),
           ],
         },
@@ -106,7 +106,7 @@ describe('slide facts', () => {
   });
 
   test('the speaker note, a style block, an svg and the running chrome are not the slide’s words', () => {
-    const f = slideFacts('<section><header>H</header><style>p{color:red}</style><p>Hi</p><!-- note --><svg><text>axis</text></svg><aside class="lattice-notes">n</aside><footer>F</footer></section>');
+    const f = slideFacts('<section><header>H</header><style>p{color:red}</style><p>Hi</p><!-- note --><svg><text>axis</text></svg><aside class="feybon-notes">n</aside><footer>F</footer></section>');
     assert.equal(f.text, 'Hi');
   });
 

@@ -5,7 +5,7 @@ import { expect, test } from './studio-fixture';
  * NO AUTHORING ALARM ON A READER-FACING DOCS PAGE.
  *
  * The docs site's live layout previews are built by the one shared builder
- * (`src/playground/single-slide-render.ts`), which injects `lattice-runtime.js` into each srcdoc frame.
+ * (`src/playground/single-slide-render.ts`), which injects `feybon-runtime.js` into each srcdoc frame.
  * The runtime's overflow watcher self-boots there in AUTHOR mode, so both engine alarms can paint
  * on a page someone is merely browsing:
  *   · the red `.overflow` ring + "Overflows" tab, and
@@ -42,7 +42,7 @@ import { expect, test } from './studio-fixture';
 // shows the kept document in a script-less frame. So the alarms a reader can see are the ones the
 // bake kept, and they are read here like a live frame's. A baked frame runs no watcher of its own, so
 // the positive control below cannot inject into it; the bake runs that control on the live frame
-// before it keeps the document, and stamps the document `data-lattice-watched` only if it passed.
+// before it keeps the document, and stamps the document `data-feybon-watched` only if it passed.
 const READER_ROUTES = ['/'];
 // Every preview frame: a live one, or one the build drew (`data-baked`, docs/scripts/bake-home-slides.mjs).
 const FRAME = 'iframe.live, iframe[data-baked]';
@@ -79,7 +79,7 @@ async function slideFrames(page: import('@playwright/test').Page): Promise<numbe
 	const n = await page.locator(FRAME).count();
 	for (let i = 0; i < n; i += 1) {
 		const frame = page.frameLocator(`${FRAME} >> nth=${i}`);
-		const slides = await frame.locator('section[data-lattice-slide]').count().catch(() => 0);
+		const slides = await frame.locator('section[data-feybon-slide]').count().catch(() => 0);
 		if (slides) out.push(i);
 	}
 	return out;
@@ -159,15 +159,15 @@ test('@smoke docs: EVERY inspected preview frame is really watched', async ({ pa
 	for (const i of frames) if (await page.locator(`${FRAME} >> nth=${i}`).evaluate((f) => f.hasAttribute('data-baked'))) baked.push(i);
 	const unstamped: number[] = [];
 	for (const i of baked) {
-		const stamped = await page.frameLocator(`${FRAME} >> nth=${i}`).locator('html').evaluate((h) => h.hasAttribute('data-lattice-watched'));
+		const stamped = await page.frameLocator(`${FRAME} >> nth=${i}`).locator('html').evaluate((h) => h.hasAttribute('data-feybon-watched'));
 		if (!stamped) unstamped.push(i);
 	}
-	expect(unstamped, 'these baked frames carry no data-lattice-watched stamp: the bake never proved a watcher ran where they were drawn').toEqual([]);
+	expect(unstamped, 'these baked frames carry no data-feybon-watched stamp: the bake never proved a watcher ran where they were drawn').toEqual([]);
 
 	const live = frames.filter((i) => !baked.includes(i));
 	for (const i of live) {
 		const frame = page.frameLocator(`${FRAME} >> nth=${i}`);
-		await frame.locator('section[data-lattice-slide]').first().evaluate((s: Element) => {
+		await frame.locator('section[data-feybon-slide]').first().evaluate((s: Element) => {
 			s.insertAdjacentHTML(
 				'beforeend',
 				'<svg viewBox="0 0 900 60" width="900" height="60"><text x="0" y="40" font-size="4">tiny</text></svg>',

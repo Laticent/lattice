@@ -6,7 +6,7 @@
  * No shipped theme sets these keys yet (they arrive in the later waves), so every arm runs on a
  * PROBE theme swapped in with `withThemeTable`, and each claim carries its control: the same deck
  * without the theme, or with the key written, renders the old way. The runtime arm patches the real
- * dist/lattice-runtime.js the same way, because that bundle evaluates its own copy of the table.
+ * dist/feybon-runtime.js the same way, because that bundle evaluates its own copy of the table.
  */
 
 const test = require('node:test');
@@ -16,7 +16,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const fmk = require(path.join(ROOT, 'lib/core/front-matter-key.js'));
 const { topLevelRegisterValue, frontMatterValue, withThemeTable, DECK_THEMES } = fmk;
 const { themeTokenClass, themeTokenClassFromFrontMatter, themeTokensCss, themeTokenProblem } = require(path.join(ROOT, 'lib/core/resolve-theme.js'));
@@ -149,7 +149,7 @@ test('tokens: a value that breaks a house rule fails the build, not a slide', ()
 /* ── The engine (lib/engine + lib/integrations/markdown-it/plugins.js) ─────────────────── */
 
 test('engine: the palette a theme names renders the palette a written `palette:` does', () => {
-  const engine = latticeEngine.createEngine();
+  const engine = feybonEngine.createEngine();
   // Two stand-in palettes, each marking its own CSS, so the assertion reads which one the engine picked.
   engine.addThemes(['/* @theme cuoio */\nsection { --probe-palette: cuoio; }', '/* @theme indaco */\nsection { --probe-palette: indaco; }']);
   const palette = (md) => (engine.render(md).css.match(/--probe-palette: (\w+)/) || [])[1] ?? null;
@@ -163,7 +163,7 @@ test('engine: the palette a theme names renders the palette a written `palette:`
 });
 
 test('engine: the theme stamps its color mode, hand, marks, finish and token class on every slide', () => {
-  const engine = latticeEngine.createEngine();
+  const engine = feybonEngine.createEngine();
   withProbe(() => {
     for (const cls of classesOf(engine.render(deck(['theme: probe'])).html)) {
       for (const t of ['dark', 'sketch', 'chart-finish-etch', 'color-intensity-vivid', 'finish-40', 'finish-clear', 'theme-probe', 'heading-rule-short']) {
@@ -216,14 +216,14 @@ test('cli + export: the palette pick and the Marp bundle take the palette the th
 
 /* ── The browser runtime (lib/runtime), the export path's renderer ──────────────────────── */
 
-const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
 
 function runtimeWithProbe(deckSource, markup) {
   const bundle = fs.readFileSync(RUNTIME_BUNDLE, 'utf8');
   // The bundle evaluates its own copy of the table, so the probe goes in the same way `withThemeTable`
   // swaps it, at the one line the module seeds it from. A bundle without the line predates P0.
-  assert.ok(bundle.includes('activeTable = DECK_THEMES;'), 'dist/lattice-runtime.js predates the theme plumbing — run `npm run build`.');
+  assert.ok(bundle.includes('activeTable = DECK_THEMES;'), 'dist/feybon-runtime.js predates the theme plumbing — run `npm run build`.');
   const patched = bundle.replace('activeTable = DECK_THEMES;', `activeTable = Object.assign({}, DECK_THEMES, { probe: ${JSON.stringify(PROBE)} });`);
   const dom = new JSDOM(
     `<!DOCTYPE html><html><head></head><body>${markup}${frontMatterBlock(deckSource)}</body></html>`,

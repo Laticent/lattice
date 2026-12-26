@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · spectrum edge cases"
+header: "Feybon · spectrum edge cases"
 footer: "Edge-case deck"
 ---
 

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · a photo in a pane is fitted, never cropped"
+header: "Feybon · a photo in a pane is fitted, never cropped"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

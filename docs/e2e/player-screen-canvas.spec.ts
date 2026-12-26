@@ -42,7 +42,7 @@ test.beforeAll(async ({ browserName: _engine }, testInfo) => {
 	const md = path.join(dir, 'deck-4k.md');
 	fs.writeFileSync(md, DECK);
 	html = path.join(dir, 'deck-4k.html');
-	const res = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, html, '--player', '-q'], {
+	const res = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, html, '--player', '-q'], {
 		cwd: ROOT,
 		encoding: 'utf8',
 		timeout: 280_000,
@@ -54,7 +54,7 @@ test.beforeAll(async ({ browserName: _engine }, testInfo) => {
 /** The shown slide's laid-out box, its own 1%, and the title's width as a share of the slide. */
 function readSlide(page: Page) {
 	return page.evaluate(() => {
-		const s = document.querySelector('.lp-frame.lp-active section[data-lattice-slide]') as HTMLElement | null;
+		const s = document.querySelector('.lp-frame.lp-active section[data-feybon-slide]') as HTMLElement | null;
 		const h1 = s?.querySelector('h1') as HTMLElement | null;
 		return {
 			box: s ? getComputedStyle(s).width : '',
@@ -66,7 +66,7 @@ function readSlide(page: Page) {
 
 async function open(page: Page) {
 	await page.goto(`file://${html}`);
-	await expect(page.locator('.lp-frame.lp-active section[data-lattice-slide]')).toBeVisible();
+	await expect(page.locator('.lp-frame.lp-active section[data-feybon-slide]')).toBeVisible();
 	// The fit runs on load and on every resize; the box is the signal that it has.
 	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--lp-cw'))).not.toBe('');
 }

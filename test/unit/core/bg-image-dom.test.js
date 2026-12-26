@@ -8,7 +8,7 @@
  *
  * The parity it claimed is now tested, elsewhere:
  * `test/unit/core/marp-fidelity-render.test.js` renders this row's deck through
- * `lib/engine` and through the real `dist/lattice-runtime.js` and compares which
+ * `lib/engine` and through the real `dist/feybon-runtime.js` and compares which
  * prose nodes each folds into the `.image-text` panel. This file keeps its own
  * job — the adapter's behavior on inputs that never reach a whole-deck render.
  *
@@ -29,7 +29,7 @@ const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const bgImage = require('../../../lib/core/bg-image');
 
-const BG = '<div class="lattice-bg lattice-bg-right" style="background-image:url(\'a.jpg\')"></div>';
+const BG = '<div class="feybon-bg feybon-bg-right" style="background-image:url(\'a.jpg\')"></div>';
 const PROSE = '<p><code>Offsite</code></p><h2>A lake view.</h2><p>Body prose.</p>';
 const dom = (inner, cls = 'image') =>
   new JSDOM(`<article><section class="${cls}">${inner}</section></article>`).window.document;
@@ -40,11 +40,11 @@ describe('image text panel — applyToDom', () => {
     bgImage.wrapImageTextToDom(doc);
     const section = doc.querySelector('section.image');
     assert.equal(section.querySelectorAll(':scope > .image-text').length, 1);
-    assert.ok(section.querySelector(':scope > .lattice-bg'), 'the bg panel stays a direct child');
+    assert.ok(section.querySelector(':scope > .feybon-bg'), 'the bg panel stays a direct child');
     const panel = section.querySelector('.image-text');
     assert.equal(panel.querySelector('h2').textContent, 'A lake view.');
     assert.equal(panel.querySelectorAll('p').length, 2);
-    assert.equal(panel.querySelector('.lattice-bg'), null, 'the bg is not folded in');
+    assert.equal(panel.querySelector('.feybon-bg'), null, 'the bg is not folded in');
   });
 
   test('header and footer stay siblings — they are chrome, not slot content', () => {
@@ -111,11 +111,11 @@ describe('image text panel — applyToDom', () => {
   // sibling on that first pass. `IMAGE_TEXT_DONE` stamps the decision, so it protects
   // re-passes and not the one that matters. Found by the maker-checker pass on #2206.
   test('the page number stays a direct child on an already-engine-rendered document', () => {
-    const doc = dom(`${BG}${PROSE}<span class="lat-pagination">2</span>`);
+    const doc = dom(`${BG}${PROSE}<span class="fey-pagination">2</span>`);
     bgImage.wrapImageTextToDom(doc);
     const section = doc.querySelector('section.image');
-    assert.ok(section.querySelector(':scope > .lat-pagination'), 'the page number stays a direct child');
-    assert.equal(section.querySelectorAll('.image-text .lat-pagination').length, 0);
+    assert.ok(section.querySelector(':scope > .fey-pagination'), 'the page number stays a direct child');
+    assert.equal(section.querySelectorAll('.image-text .fey-pagination').length, 0);
   });
 
   // The panel itself, one level up from the page-number arm above. The engine's string pass
@@ -164,7 +164,7 @@ describe('image text panel — what later passes inject stays out', () => {
   // steals the `> :last-child { padding-bottom: 0 }` collapse from the real content —
   // measured as a 24px-taller panel than the engine's.
   test('script / style / template stay out, so :last-child stays the real content', () => {
-    const doc = dom(`${BG}${PROSE}<script src="lattice-runtime-min.js"></script><style>a{}</style>`);
+    const doc = dom(`${BG}${PROSE}<script src="feybon-runtime-min.js"></script><style>a{}</style>`);
     bgImage.wrapImageTextToDom(doc);
     const panel = doc.querySelector('.image-text');
     assert.equal(panel.querySelector('script'), null);
@@ -209,12 +209,12 @@ describe('image text panel — what later passes inject stays out', () => {
 describe('bgDiv — the URL cannot leave its attribute', () => {
   test("markdown's optional title is stripped, not escaped into the URL", () => {
     const div = bgImage.bgDiv('right', 'assets/p.jpg "A caption"', undefined);
-    assert.equal(div, '<div class="lattice-bg lattice-bg-right" style="background-image:url(\'assets/p.jpg\')"></div>');
+    assert.equal(div, '<div class="feybon-bg feybon-bg-right" style="background-image:url(\'assets/p.jpg\')"></div>');
   });
 
   test('quotes and angle brackets are percent-encoded, so no attribute is injected', () => {
     const div = bgImage.bgDiv('', 'x.jpg" onerror=alert(1) data-y="', undefined);
-    const doc = new JSDOM(`<section>${div}</section>`).window.document.querySelector('.lattice-bg');
+    const doc = new JSDOM(`<section>${div}</section>`).window.document.querySelector('.feybon-bg');
     assert.equal(doc.getAttributeNames().sort().join(','), 'class,style', 'only the two real attributes');
     assert.equal(doc.getAttribute('onerror'), null);
   });
@@ -245,9 +245,9 @@ describe('image text panel — the two implementations agree', () => {
     ['a full-bleed variant', BG + PROSE, 'image full'],
     ['no bg at all', PROSE, 'image'],
     // Two `![bg]` on one slide: the string pass pulled out only the FIRST, folding the
-    // second into the panel — so `:has(> .lattice-bg-left)` stopped matching and the
+    // second into the panel — so `:has(> .feybon-bg-left)` stopped matching and the
     // composition mirror fired on one path and not the other, swapping panel and photo.
-    ['two bg panels', `${BG}<div class="lattice-bg lattice-bg-left"></div>${PROSE}`, 'image'],
+    ['two bg panels', `${BG}<div class="feybon-bg feybon-bg-left"></div>${PROSE}`, 'image'],
     // `\bimage\b` matched `image-hero`, which `section.image` does not.
     ['a class that merely CONTAINS image', PROSE, 'image-hero'],
   ]) {

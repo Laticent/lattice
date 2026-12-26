@@ -6,7 +6,7 @@ import { addedNote, expect, expectNotice, gotoStudio, openAddSlide, openInspecto
 // slide carrying it). Theme: saved → listed and selectable from Look.
 //
 // Saved artifacts persist in the shared library store (IndexedDB
-// `lattice-workbench`); every test gets a fresh browser context, so the store
+// `feybon-workbench`); every test gets a fresh browser context, so the store
 // starts empty and the names below are deterministic.
 
 async function openFoundry(page: import('@playwright/test').Page): Promise<void> {

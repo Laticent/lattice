@@ -25,7 +25,7 @@ export default function DropdownMenuDemo() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline">
-          File actions <MoreHorizontalIcon />
+          File Actions <MoreHorizontalIcon />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="start">
@@ -54,7 +54,7 @@ export default function DropdownMenuDemo() {
           Show comments
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel>Page size</DropdownMenuLabel>
+        <DropdownMenuLabel>Page Size</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={size} onValueChange={setSize}>
           <DropdownMenuRadioItem value="a4">A4</DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="letter">US Letter</DropdownMenuRadioItem>

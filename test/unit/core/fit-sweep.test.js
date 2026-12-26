@@ -297,7 +297,7 @@ describe('COMPLETE — the band that covers everything', () => {
   });
 
   test('a NEW generation makes COMPLETE re-probe everything — the two are different asks', () => {
-    // `latticeSweep.complete()` vs `latticeSweep.sweep({ all: true })`: same
+    // `feybonSweep.complete()` vs `feybonSweep.sweep({ all: true })`: same
     // coverage, an order of magnitude apart, because the second invalidates first.
     // The bench measured the wrong one and reported the backstop as expensive as a
     // whole-document sweep, which is how this distinction earned a test.

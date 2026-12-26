@@ -24,7 +24,7 @@ function blankFrame() {
 	return frame as unknown as HTMLIFrameElement & { srcdoc: string };
 }
 
-const DAGRE = '/lattice-dagre-min.js';
+const DAGRE = '/feybon-dagre-min.js';
 const base = { css: '', mode: 'light', geom: { w: 1280, h: 720 }, runtimeUrl: '/r.js', dagreUrl: DAGRE, sig: 'indaco|light|1280x720' };
 const write = (html: string) => {
 	const frame = blankFrame();

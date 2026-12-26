@@ -5,11 +5,11 @@ export default function DialogFooterCloseDemo() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">What's new</Button>
+        <Button variant="outline">What's New</Button>
       </DialogTrigger>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>What's new in 2.4</DialogTitle>
+          <DialogTitle>What's New in 2.4</DialogTitle>
           <DialogDescription>Faster search, and reports you can schedule.</DialogDescription>
         </DialogHeader>
         <DialogFooter showCloseButton />

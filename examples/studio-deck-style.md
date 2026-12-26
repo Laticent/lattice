@@ -2,7 +2,7 @@
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Deck style in the Studio"
+header: "Feybon · Deck style in the Studio"
 style: |
   section h2 {
     letter-spacing: -0.01em;
@@ -19,7 +19,7 @@ style: |
 
 # The Studio shows your deck's style.
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 The front matter's `style:` now looks the same in the Studio as in the export.
 

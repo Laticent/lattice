@@ -27,7 +27,7 @@ its keymap, and in the real Studio Ctrl-Space opened the menu on Chromium with b
    shortcut on, a real Ctrl-Space reached the page 0 times in 4 and switched the input source each time.
 
 **"Features that should complete, don't."** The Studio's deck editor (`editor-complete.ts`, `makeStudioCompletion`)
-was written separately from the Playground's completer (`playground/complete.js`, `latticeAutocomplete`). Both read the
+was written separately from the Playground's completer (`playground/complete.js`, `feybonAutocomplete`). Both read the
 same kernel (`slide-context.js`), but each one wires up a different set of sources. The Studio is missing seven sources
 the Playground already ships, and the CSS editors have no completion at all.
 

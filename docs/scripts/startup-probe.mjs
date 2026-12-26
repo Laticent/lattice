@@ -7,11 +7,11 @@
 //
 //   host       the live preview host (`[aria-label="Live deck preview"]`) is in the DOM
 //   iframe     its `iframe.live` exists
-//   dom        the frame holds a `.lattice` document (any slide: the existing bench's "first slide")
+//   dom        the frame holds a `.feybon` document (any slide: the existing bench's "first slide")
 //   correct    the frame holds the EXPECTED slide, from the newest render: the expected heading, the expected slide index
-//              (`__latticeShownSlide`), no document still loading (`__latticePendingLoad`), the newest render done
-//              (`data-lattice-gate` 6) and the document in the frame written by that newest render (`__latticeShownGen`)
-//   gate       ...and the frame's font gate has opened (`__latticeFontsSettled`, lib/core/preview-font-gate.mjs). The gate
+//              (`__feybonShownSlide`), no document still loading (`__feybonPendingLoad`), the newest render done
+//              (`data-feybon-gate` 6) and the document in the frame written by that newest render (`__feybonShownGen`)
+//   gate       ...and the frame's font gate has opened (`__feybonFontsSettled`, lib/core/preview-font-gate.mjs). The gate
 //              opens on its 1.5 s backstop too, so `gate` alone does not prove the faces are in
 //   fonts      ...and `document.fonts.status` is `loaded` in the frame
 //   clear      ...and a reader can SEE it: the frame and every ancestor, in both documents, are visible with an opacity
@@ -20,7 +20,7 @@
 //   workspace  ...and the editor takes input and the controls are hit-testable (desktop: the active editor, Next slide,
 //              Present, Share; phone: the Preview and Compose buttons in the bottom bar)
 //
-// `window.__latticePreviewReady(cfg)` is the same check, callable once, so a test can hand it a constructed state and prove
+// `window.__feybonPreviewReady(cfg)` is the same check, callable once, so a test can hand it a constructed state and prove
 // each invalid one fails (test/integration/invariants/startup-probe.test.js). Long tasks come from a buffered PerformanceObserver.
 //
 // The loop costs main-thread time: `getComputedStyle` walks, and hit tests that force layout once the frame holds the right
@@ -97,23 +97,23 @@ export function installStartupProbe(cfg) {
 		} catch {
 			return { ...out, why: 'frame unreadable' };
 		}
-		const root = d?.querySelector('.lattice');
-		if (!root) return { ...out, why: 'no .lattice in frame' };
+		const root = d?.querySelector('.feybon');
+		if (!root) return { ...out, why: 'no .feybon in frame' };
 		out.dom = true;
 		// CORRECT: the expected slide, written by the newest render, with nothing newer still on its way.
 		const section = root.querySelector('section') || root;
 		const text = (section.textContent || '').replace(/\s+/g, ' ');
 		if (c.title && !text.includes(c.title)) return { ...out, why: 'wrong slide: no "' + c.title + '"' };
-		const shown = host.__latticeShownSlide;
+		const shown = host.__feybonShownSlide;
 		if (c.slideIndex != null && shown && shown.index !== c.slideIndex) return { ...out, why: 'wrong slide index ' + shown.index };
-		if (host.__latticePendingLoad) return { ...out, why: 'a document is still loading' };
-		const gateStep = host.getAttribute('data-lattice-gate');
+		if (host.__feybonPendingLoad) return { ...out, why: 'a document is still loading' };
+		const gateStep = host.getAttribute('data-feybon-gate');
 		if (gateStep != null && gateStep !== '6') return { ...out, why: 'newest render at gate step ' + gateStep };
-		if (typeof host.__latticeRenderGen === 'number' && typeof host.__latticeShownGen === 'number' && host.__latticeShownGen !== host.__latticeRenderGen)
-			return { ...out, why: 'stale: frame holds render ' + host.__latticeShownGen + ' of ' + host.__latticeRenderGen };
+		if (typeof host.__feybonRenderGen === 'number' && typeof host.__feybonShownGen === 'number' && host.__feybonShownGen !== host.__feybonRenderGen)
+			return { ...out, why: 'stale: frame holds render ' + host.__feybonShownGen + ' of ' + host.__feybonRenderGen };
 		out.correct = true;
 		// FONTS: the gate's own flag, then the document's faces.
-		if (w && w.__latticeFontsSettled === false) return { ...out, why: 'font gate closed' };
+		if (w && w.__feybonFontsSettled === false) return { ...out, why: 'font gate closed' };
 		out.gate = true;
 		if (d.fonts && d.fonts.status !== 'loaded') return { ...out, why: 'fonts ' + d.fonts.status };
 		out.fonts = true;
@@ -157,7 +157,7 @@ export function installStartupProbe(cfg) {
 		out.clear = true;
 		return out;
 	}
-	window.__latticePreviewReady = previewReady;
+	window.__feybonPreviewReady = previewReady;
 
 	// '' when the workspace is usable, else what is not yet.
 	function workspaceReady(c) {
@@ -171,7 +171,7 @@ export function installStartupProbe(cfg) {
 		}
 		return '';
 	}
-	window.__latticeWorkspaceReady = workspaceReady;
+	window.__feybonWorkspaceReady = workspaceReady;
 
 	const longTasks = [];
 	try {
@@ -184,7 +184,7 @@ export function installStartupProbe(cfg) {
 
 	// `swAtStart`: a service worker controlled this document from its first byte (it served the navigation).
 	const state = { cfg, marks: {}, why: '', longTasks, done: false, timedOut: false, swAtStart: !!navigator.serviceWorker?.controller };
-	window.__latticeStartup = state;
+	window.__feybonStartup = state;
 	if (cfg.autostart === false) return;
 
 	const mark = (k, t) => {

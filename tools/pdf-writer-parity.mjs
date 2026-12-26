@@ -13,7 +13,7 @@ import path from 'node:path';
 // it flags pages where the writer is right. Both are rasterized and pixel-diffed with the
 // regression gate's comparator (tools/pixel-check.js pixelDiff), and reports, worst first:
 // how much of each page differs, and what the writer left in the photo and why
-// (LATTICE_PDF_REPORT). Montages of the worst pages go to the output directory for a
+// (FEYBON_PDF_REPORT). Montages of the worst pages go to the output directory for a
 // human to look at: a percentage says WHERE to look, never whether it is right.
 //
 // A percentage cannot see a THIN-LINE defect: a 1px line running to the page edge moves
@@ -64,7 +64,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 function render(src, out, extra, env = {}) {
 	return new Promise((resolve) => {
-		const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), src, out, '--quiet', '--size', 'deck', ...extra], { cwd: ROOT, env: { ...process.env, ...env } });
+		const p = spawn(process.execPath, [path.join(ROOT, 'feybon.js'), src, out, '--quiet', '--size', 'deck', ...extra], { cwd: ROOT, env: { ...process.env, ...env } });
 		let err = '';
 		p.stderr.on('data', (d) => { err += d; });
 		p.on('close', (code) => resolve({ code, err }));
@@ -78,7 +78,7 @@ async function one(src) {
 	const [a, b] = await Promise.all([
 		// `--keep-html` only for the screen oracle, which reads the sidecar; it is deleted
 		// on success by default (P1).
-		render(src, mine, ORACLE === 'screen' ? ['--keep-html'] : [], { LATTICE_PDF_REPORT: rep }),
+		render(src, mine, ORACLE === 'screen' ? ['--keep-html'] : [], { FEYBON_PDF_REPORT: rep }),
 		ORACLE === 'chrome' ? render(src, chrome, ['--chrome-pdf']) : Promise.resolve({ code: 0 }),
 	]);
 	if (a.code || b.code || !fs.existsSync(rep)) return { name, error: (a.err || b.err || 'the shared writer did not run (fell back to Chrome)').split('\n')[0] };
@@ -156,11 +156,11 @@ async function screenOracle(html, outPdf) {
 	try {
 		const page = await browser.newPage();
 		await page.goto(`file://${html}`, { waitUntil: 'networkidle0' });
-		const size = await page.evaluate(() => { const r = document.querySelector('section[data-lattice-slide]').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
+		const size = await page.evaluate(() => { const r = document.querySelector('section[data-feybon-slide]').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
 		await page.setViewport({ width: size.w, height: size.h, deviceScaleFactor: 1 });
 		const doc = await PDFDocument.create();
-		for (const h of await page.$$('section[data-lattice-slide]')) {
-			await h.evaluate((el) => { el.classList.add('lattice-exporting'); window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top); });
+		for (const h of await page.$$('section[data-feybon-slide]')) {
+			await h.evaluate((el) => { el.classList.add('feybon-exporting'); window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top); });
 			const png = await h.screenshot({ type: 'png', captureBeyondViewport: false });
 			const img = await doc.embedPng(png);
 			doc.addPage([size.w * 0.75, size.h * 0.75]).drawImage(img, { x: 0, y: 0, width: size.w * 0.75, height: size.h * 0.75 });

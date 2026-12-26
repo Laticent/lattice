@@ -2,7 +2,7 @@
  * Unit: render().restyle() — the stylesheet for a deck already rendered, against the themes registered NOW.
  *
  * A host that registers a stylesheet after seeing the slides (the Playground's on-demand style loader scans
- * the rendered HTML, fetches the modules it needs, re-registers the `lattice` base, and needs the sheet that
+ * the rendered HTML, fetches the modules it needs, re-registers the `feybon` base, and needs the sheet that
  * base now composes) used to render the whole deck a second time to get it. `restyle()` recomputes only the
  * sheet: a few tens of milliseconds against a render of hundreds. The contract is that it equals what a fresh
  * render would have returned, for every deck shape the sheet depends on (a palette chain, a size, panes).
@@ -14,24 +14,24 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 const playground = require('../../../lib/playground/index.js').default;
 
 const ROOT = path.resolve(__dirname, '../../..');
-const LAYOUT = fs.existsSync(path.join(ROOT, 'dist/lattice-min.css')) ? fs.readFileSync(path.join(ROOT, 'dist/lattice-min.css'), 'utf8') : null;
+const LAYOUT = fs.existsSync(path.join(ROOT, 'dist/feybon-min.css')) ? fs.readFileSync(path.join(ROOT, 'dist/feybon-min.css'), 'utf8') : null;
 const PALETTE = fs.existsSync(path.join(ROOT, 'dist/palettes-min/indaco-min.css')) ? fs.readFileSync(path.join(ROOT, 'dist/palettes-min/indaco-min.css'), 'utf8') : null;
 const skip = !LAYOUT || !PALETTE ? 'dist is not built' : false;
 
 const SMALL = ':root{--x:1}section{color:red}';
 const DECK = '---\npalette: indaco\n---\n\n# One\n\n---\n\n<!-- _class: cols-2 -->\n\n## Two\n\n- a\n- b\n';
-const PANES = '---\npalette: indaco\n---\n\n<!-- _class: panes -->\n\n## Panes\n\n<lat-pane>\n\nleft\n\n</lat-pane>\n\n<lat-pane>\n\nright\n\n</lat-pane>\n';
+const PANES = '---\npalette: indaco\n---\n\n<!-- _class: panes -->\n\n## Panes\n\n<fey-pane>\n\nleft\n\n</fey-pane>\n\n<fey-pane>\n\nright\n\n</fey-pane>\n';
 // Panes holding layouts (a table, a list), as test/unit/core/pane-preview-sheet.test.js writes them: the deck the
 // stable pane sheet widens for.
 const LAYOUT_PANES = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=columns} -->', '', '## Two panes', '', '<!-- @meta{pane=table} -->', '', '| A | B |', '|---|---|', '| 1 | 2 |', '', '<!-- @meta{pane=list} -->', '', '- One', '- Two', ''].join('\n');
 
 function freshEngine(base) {
-  const engine = latticeEngine.createEngine({});
-  engine.addThemes([{ name: 'lattice', css: base }, { name: 'indaco', css: PALETTE }]);
+  const engine = feybonEngine.createEngine({});
+  engine.addThemes([{ name: 'feybon', css: base }, { name: 'indaco', css: PALETTE }]);
   return engine;
 }
 
@@ -41,7 +41,7 @@ describe('render().restyle()', { skip }, () => {
       const engine = freshEngine(SMALL);
       const first = engine.render(deck, 'indaco');
       assert.equal(typeof first.restyle, 'function');
-      engine.addThemes([{ name: 'lattice', css: LAYOUT }]);
+      engine.addThemes([{ name: 'feybon', css: LAYOUT }]);
       const again = first.restyle();
       assert.equal(again, engine.render(deck, 'indaco').css);
       assert.notEqual(again, first.css, 'the base changed, so the sheet must');
@@ -54,7 +54,7 @@ describe('render().restyle()', { skip }, () => {
     // recompose that same sheet.
     const engine = freshEngine(SMALL);
     const first = engine.render(LAYOUT_PANES, 'indaco', { stablePaneSheet: true });
-    engine.addThemes([{ name: 'lattice', css: LAYOUT }]);
+    engine.addThemes([{ name: 'feybon', css: LAYOUT }]);
     const fresh = engine.render(LAYOUT_PANES, 'indaco', { stablePaneSheet: true }).css;
     assert.notEqual(fresh, engine.render(LAYOUT_PANES, 'indaco').css, 'the option must change the sheet, or this case proves nothing');
     assert.equal(first.restyle(), fresh);
@@ -69,11 +69,11 @@ describe('render().restyle()', { skip }, () => {
   });
 
   test('the playground facade passes it through, still not enumerable', () => {
-    playground.addThemes([{ name: 'lattice', css: SMALL }, { name: 'indaco', css: PALETTE }]);
+    playground.addThemes([{ name: 'feybon', css: SMALL }, { name: 'indaco', css: PALETTE }]);
     const out = playground.render(DECK, 'indaco');
     assert.equal(typeof out.restyle, 'function');
     assert.equal(Object.keys(out).includes('restyle'), false);
-    playground.addThemes([{ name: 'lattice', css: LAYOUT }]);
+    playground.addThemes([{ name: 'feybon', css: LAYOUT }]);
     assert.equal(out.restyle(), playground.render(DECK, 'indaco').css);
   });
 });

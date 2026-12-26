@@ -28,14 +28,14 @@ const { JSDOM } = require('jsdom');
 
 describe('a `</style>` in caller CSS cannot break out of the exported document', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 180000;
 
 	// The payload closes the element and then asks for a cross-origin stylesheet — the
 	// shape #1718's red team drove to a real fetch. It sits inside a WELL-FORMED CSS
 	// comment on purpose: the comment is precisely what does not matter.
 	const PAYLOAD =
-		'</style><link rel="stylesheet" href="https://evil.example/beacon.css"><span id="lat-sink-sentinel">X</span>';
+		'</style><link rel="stylesheet" href="https://evil.example/beacon.css"><span id="fey-sink-sentinel">X</span>';
 	// A SECOND payload, in a `content:` STRING rather than a comment — and the distinction is
 	// load-bearing, not thoroughness. The `--player` path runs the CSS through css-tree
 	// (prunePlayerCss) and puts it back in a fresh `<style>`, and css-tree DELETES comments
@@ -45,9 +45,9 @@ describe('a `</style>` in caller CSS cannot break out of the exported document',
 	// deletable-with-everything-green. This one reaches it. Found by the inversion pass.
 	const STRING_PAYLOAD = '</style><link rel=\'stylesheet\' href=\'https://evil.example/beacon2.css\'>';
 	const DECK = `---\nmarp: true\npalette: indaco\nstyle: |\n  /* deck note ${PAYLOAD} */\n  section { --sink-probe: 1; }\n  section::before { content: "${STRING_PAYLOAD}"; }\n---\n\n# Style sink probe\n\nThe deck's own \`style:\` block rides in the page's \`<style>\` element.\n`;
-	const HOSTILE_CSS = `@import 'lattice';\n\n/* theme note ${PAYLOAD} */\n\nsection { --sink-probe: 1; }\nsection::before { content: "${STRING_PAYLOAD}"; }\n`;
+	const HOSTILE_CSS = `@import 'feybon';\n\n/* theme note ${PAYLOAD} */\n\nsection { --sink-probe: 1; }\nsection::before { content: "${STRING_PAYLOAD}"; }\n`;
 
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-sink-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-sink-'));
 	const deckFile = path.join(dir, 'deck.md');
 	const cssFile = path.join(dir, 'hostile.css');
 	fs.writeFileSync(deckFile, DECK);
@@ -83,7 +83,7 @@ describe('a `</style>` in caller CSS cannot break out of the exported document',
 			`${label}: the payload's <link> became a real element — the <style> was terminated`,
 		);
 		assert.equal(
-			doc.querySelectorAll('#lat-sink-sentinel').length, 0,
+			doc.querySelectorAll('#fey-sink-sentinel').length, 0,
 			`${label}: the payload's <span> became a real element`,
 		);
 		// The TRUNCATION detector, and the sharper of the two: the caller's own declaration
@@ -131,9 +131,9 @@ describe('a `</style>` in caller CSS cannot break out of the exported document',
 		// assembler HARVESTED the injected <link> out of the parsed document and shipped it
 		// in every copy, while the deck's own CSS after the payload was silently dropped.
 		// DELIBERATELY no `--css`: the player's CSS prune only engages when the target block
-		// is >= 50 KB (lattice.js, `bases = target.css.length >= 50000 ? … : []`), so
+		// is >= 50 KB (feybon.js, `bases = target.css.length >= 50000 ? … : []`), so
 		// the tiny hostile sheet skips it entirely and the prune re-wrap is never reached.
-		// With the real `dist/lattice.css` the prune runs (~41/3216 rules kept), the CSS makes
+		// With the real `dist/feybon.css` the prune runs (~41/3216 rules kept), the CSS makes
 		// the css-tree round trip that normalizes `<\/style` back to `</style`, and the re-wrap
 		// guard is the only thing that re-escapes it. Rendering this arm with `--css` is how a
 		// first cut left both prune guards deletable with everything green.

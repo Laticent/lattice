@@ -5,7 +5,7 @@
  * Two frames level with each other on a gallery picture, both labelled in the right lane: the far one's template ran
  * level, straight through the near one's frame. The placer (lib/transformers/picture-callouts-place.js) draws the
  * templates first, sees the tangle, and asks Trama's router in a worker; the list reads `data-routing`, not
- * `data-placed`, until the answer is placed, and the CLI waits for it before any capture (lattice.js
+ * `data-placed`, until the answer is placed, and the CLI waits for it before any capture (feybon.js
  * awaitPictureRouting). So the export must carry the routed line: square runs, none through the near frame.
  *
  * FALSIFIABLE: the PDF is read in pixels, on a flat picture. Every point sampled along the routed line's runs off the
@@ -23,8 +23,8 @@ const puppeteer = require('puppeteer');
 const { PNG } = require('pngjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CLI = path.join(ROOT, 'lattice.js');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-callout-routed-'));
+const CLI = path.join(ROOT, 'feybon.js');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-callout-routed-'));
 const FLAT = [255, 0, 255];
 const DECK = [
   '---',

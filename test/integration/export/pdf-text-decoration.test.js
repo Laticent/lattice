@@ -26,7 +26,7 @@ const os = require('os');
 const { spawnSync, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'text-decoration.md');
 const DPI = 96;
 const PX = DPI / 72;
@@ -56,7 +56,7 @@ function longestRowRun(img, box, below) {
 }
 
 describe('pdf-text-decoration', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-deco-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-deco-'));
   const pdf = path.join(dir, 'deck.pdf');
   const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, pdf, '--quiet'], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
   after(() => fs.rmSync(dir, { recursive: true, force: true }));

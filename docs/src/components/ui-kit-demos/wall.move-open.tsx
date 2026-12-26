@@ -24,11 +24,11 @@ function Palette() {
       <CommandInput placeholder="Type a command" />
       <CommandList>
         <CommandEmpty>No command matches.</CommandEmpty>
-        <CommandItem onSelect={() => toast("New project")}>
-          <PlusIcon /> New project
+        <CommandItem onSelect={() => toast("New Project")}>
+          <PlusIcon /> New Project
         </CommandItem>
         <CommandItem onSelect={() => toast("Files")}>
-          <FolderIcon /> Open files
+          <FolderIcon /> Open Files
         </CommandItem>
         <CommandItem onSelect={() => toast("Settings")}>
           <SettingsIcon /> Settings
@@ -77,8 +77,8 @@ function Menu() {
       groups={[
         {
           rows: [
-            { id: "new", label: "New project", icon: <PlusIcon />, shortcut: "Ctrl N", onSelect: say("New project") },
-            { id: "recent", label: "Open recent", icon: <FolderIcon />, rows: [{ id: "q3", label: "Q3 report", onSelect: say("Q3 report") }] },
+            { id: "new", label: "New Project", icon: <PlusIcon />, shortcut: "Ctrl N", onSelect: say("New Project") },
+            { id: "recent", label: "Open Recent", icon: <FolderIcon />, rows: [{ id: "q3", label: "Q3 report", onSelect: say("Q3 report") }] },
           ],
         },
         { rows: [{ id: "settings", label: "Settings", icon: <SettingsIcon />, onSelect: say("Settings") }] },
@@ -98,7 +98,7 @@ function Ask() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">Delete project</Button>
+        <Button variant="outline">Delete Project</Button>
       </DialogTrigger>
       <DialogContent alert showCloseButton={false}>
         <DialogHeader>
@@ -107,7 +107,7 @@ function Ask() {
         </DialogHeader>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline">Keep it</Button>
+            <Button variant="outline">Keep It</Button>
           </DialogClose>
           <DialogClose asChild>
             <Button variant="destructive">Delete</Button>
@@ -123,11 +123,11 @@ function Side() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline">Page settings</Button>
+        <Button variant="outline">Page Settings</Button>
       </SheetTrigger>
       <SheetContent side="right">
         <SheetHeader>
-          <SheetTitle>Page settings</SheetTitle>
+          <SheetTitle>Page Settings</SheetTitle>
           <SheetDescription>Changes apply to this page only.</SheetDescription>
         </SheetHeader>
         <div className="flex items-center gap-3 px-4">
@@ -150,7 +150,7 @@ export const MOVE_OPEN: Record<string, ComponentType> = {
   "dropdown-menu": () => (
     <FileMenu>
       <Button variant="outline">
-        File actions <EllipsisIcon />
+        File Actions <EllipsisIcon />
       </Button>
     </FileMenu>
   ),
@@ -162,7 +162,7 @@ export const MOVE_OPEN: Record<string, ComponentType> = {
   popover: Share,
   sonner: () => (
     <Button variant="outline" onClick={() => toast("Project saved")}>
-      Save, then say so
+      Save, Then Say So
     </Button>
   ),
   tooltip: () => (
@@ -176,7 +176,7 @@ export const MOVE_OPEN: Record<string, ComponentType> = {
   "help-tip": () => (
     <div className="flex items-center gap-2 text-sm">
       Margin
-      <HelpTip label="What margin means">Profit as a share of revenue.</HelpTip>
+      <HelpTip label="What Margin Means">Profit as a share of revenue.</HelpTip>
     </div>
   ),
   "persistent-surface": KeptDemo,

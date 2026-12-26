@@ -13,7 +13,7 @@ summary: >
   feature overrode the preference of the one user who had explicitly asked for less of it. Two
   things do ship: the CSS pseudo-element trap found on the way (a `::before` on a padded inline
   paints a visible sliver), and a contrast-walker fix for screen-reader-only text, which turned out
-  to be a PRE-EXISTING false positive affecting `.cell-sr-label` and `.lattice-description`.
+  to be a PRE-EXISTING false positive affecting `.cell-sr-label` and `.feybon-description`.
 ---
 
 # Don't label `<ins>`/`<del>` — the screen reader already does, and better
@@ -112,7 +112,7 @@ reader's bug, and duplicating text in every deck on every surface is not the pla
 - **A contrast-walker fix that was never about this feature.** `tools/check-slide-contrast.js` skipped
   only `display:none` and `visibility:hidden`, so the house screen-reader-only idiom — a 1×1 box with
   `overflow:hidden` and a zero-area clip — was scored as ink that never gets drawn. That is a
-  PRE-EXISTING false positive on `.cell-sr-label` (matrix-grid) and `.lattice-description` (the
+  PRE-EXISTING false positive on `.cell-sr-label` (matrix-grid) and `.feybon-description` (the
   player), in the same class as the SVG `<desc>`/`<style>` exclusion the file already carries.
 - **The redline manifest fix**, below.
 

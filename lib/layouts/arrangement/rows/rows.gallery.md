@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · rows"
+header: "Feybon · rows"
 ---
 
 <!-- @meta{title, class=silent} -->
@@ -149,7 +149,7 @@ Two renewals and a price rise lifted EMEA and APAC; North America held.
 - Two unrelated points
   - Two panes are one argument. If the halves say different things, make two slides.
 - A tall layout
-  - A layout that needs height (a `quote`, a `kpi` row, `radar`) does not read in a band; the engine re-orients or splits the slide, and `lattice lint` says so (`pane-arrange`).
+  - A layout that needs height (a `quote`, a `kpi` row, `radar`) does not read in a band; the engine re-orients or splits the slide, and `feybon lint` says so (`pane-arrange`).
 - Three or more things
   - A pane layout holds two panes. Three parallel items are `cards-stack` or `list`.
 

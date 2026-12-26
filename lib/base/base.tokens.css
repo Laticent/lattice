@@ -28,7 +28,7 @@
  * to the stylesheet — i.e. dist/fonts/, shipped in the npm tarball. Color emoji
  * is self-hosted the same way, as 11 unicode-range woff2 slices of Noto Color Emoji
  * (lib/fonts/emoji-faces.js): a page fetches only the slices its emoji need, and an
- * export inlines only those. Lattice Symbols ships the same way (lib/fonts/symbol-faces.js).
+ * export inlines only those. Feybon Symbols ships the same way (lib/fonts/symbol-faces.js).
  * Both sit ahead of every system font, so a deck draws the same glyphs on every machine.
  * See engineering/decisions/2026-06-26-local-font-library.md.
  */
@@ -42,7 +42,7 @@
 
   /* ── Fonts ────────────────────────────────────────────────────────── */
   /* Every stack names our own faces before any system font: the deck's face,
-     then 'Lattice Symbols' and 'Lattice Symbols Mono' (arrows, math, currency,
+     then 'Feybon Symbols' and 'Feybon Symbols Mono' (arrows, math, currency,
      enclosed numbers, dingbats the Latin subsets lack: Inter and JetBrains Mono
      cut fuller, Noto for the rest; lib/fonts/symbol-faces.js; the mono stack
      names the mono family first),
@@ -51,13 +51,13 @@
      so the same deck exports the same PDF everywhere (engineering/typography.md
      § The symbols fallback). The system generics and Apple/Segoe only catch
      what none of ours covers (CJK, by design).
-     The owned render paths (lattice-engine, lattice) emit emoji as
+     The owned render paths (feybon-engine, feybon) emit emoji as
      plain text (no twemoji). The marp-cli / marp-vscode paths instead rewrite
      emoji to <img class="emoji"> (twemoji); section img.emoji handles that
      variant. */
-  --font-display: 'Playfair Display', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji';
-  --font-body:    'Outfit', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
-  --font-mono:    'JetBrains Mono', 'Lattice Symbols Mono', 'Lattice Symbols', 'Noto Color Emoji', 'Courier New', monospace, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-display: 'Playfair Display', 'Feybon Symbols', 'Feybon Symbols Mono', 'Noto Color Emoji', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-body:    'Outfit', 'Feybon Symbols', 'Feybon Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-mono:    'JetBrains Mono', 'Feybon Symbols Mono', 'Feybon Symbols', 'Noto Color Emoji', 'Courier New', monospace, 'Apple Color Emoji', 'Segoe UI Emoji';
   /* The "label voice" — small uppercase tracked labels (eyebrows, table
      column headers, stat sub-labels, KEY INSIGHT, running header/footer).
      Defaults to the mono face, so labels share the structural voice of code
@@ -74,8 +74,8 @@
      and used only under section.sketch, so non-sketch decks never load
      them as the active family. Swap either token to re-flavor the whole
      finish in one line. */
-  --sketch-font-display: 'Caveat', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', 'Bradley Hand', cursive, 'Apple Color Emoji', 'Segoe UI Emoji';
-  --sketch-font-body:    'Shantell Sans', 'Lattice Symbols', 'Lattice Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --sketch-font-display: 'Caveat', 'Feybon Symbols', 'Feybon Symbols Mono', 'Noto Color Emoji', 'Bradley Hand', cursive, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --sketch-font-body:    'Shantell Sans', 'Feybon Symbols', 'Feybon Symbols Mono', 'Noto Color Emoji', system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 
   /* ── Spacing scale ── moved to a `:root, section` block below so it routes
    * through `--_sec-1cqi` (same as the --fs-* tokens). A section-OWN consumer
@@ -90,7 +90,7 @@
    * inline-size) so visual proportions hold across HD, 4K, and any
    * custom slide size. Values are normalized to the proven legacy
    * footprint (a touch above it), NOT the projection-floor inflation
-   * the first rethink shipped — Lattice makes boardroom PDFs read at
+   * the first rethink shipped — Feybon makes boardroom PDFs read at
    * desk distance, not slides projected at 20ft. Container body anchors
    * at 1.67cqi = 16pt (the default for cards / lists / inline prose);
    * slide-level statement bodies use --fs-message = 21pt. Reading
@@ -230,7 +230,7 @@
    * designed for; `--fluid-cols` (base.elements.css) fits as many columns as keep
    * `--col-min` each, never more than `--col-max`; its `--col-gap` default is set beside it,
    * per element, since `--sp-md` is slide-relative. The text-room rule and its three
-   * container-query thresholds are documented beside `container-name: lattice`
+   * container-query thresholds are documented beside `container-name: feybon`
    * in base.elements.css. engineering/decisions/2026-10-28-fit-everywhere-model.md §13 */
   --col-min: 19ch;
   --col-max: 1;
@@ -810,13 +810,13 @@
    * THE INK IS DELIBERATELY NOT DECLARED HERE, and since #1527 the reason is history rather
    * than mechanism. It used to be — `--code-inline: var(--accent)` sat on this line — and on
    * the CLI/export path that default silently beat the theme's own value, because
-   * `lattice.js` composed a render as `paletteCSS + '\n' + layoutCSS`: the raw palette
+   * `feybon.js` composed a render as `paletteCSS + '\n' + layoutCSS`: the raw palette
    * first, this bundle second, both declarations landing at the same specificity where source
    * order decides.
    *
    * It was path-specific, and the first version of this comment got that wrong by blaming
    * `packTheme`. The packing path did the OPPOSITE: `composeCss` inlines this bundle AT the
-   * theme's `@import 'lattice'` line, so the base lands first and the theme last, and there
+   * theme's `@import 'feybon'` line, so the base lands first and the theme last, and there
    * the theme's value won and always reached the page. That path is the browser runtime, the
    * Playground and the Studio; the CLI is where it was lost. #1527 flipped the export to match,
    * so a default here would no longer beat a theme — the line stays absent anyway, because
@@ -866,7 +866,7 @@
   --print-bg:              #FFFFFF;
   --print-bg-alt:          #F5F5F5;
   /* Containment rung. REQUIRED, not decorative: `overlayPrintVars` in
-   * lattice.js only flattens a token when a `--print-<token>` sibling
+   * feybon.js only flattens a token when a `--print-<token>` sibling
    * exists, so without this a Mermaid subgraph box keeps its THEME tint and a
    * pink/blue/violet cluster lands in an otherwise grayscale handout. Matches
    * --print-bg-alt because that is what the cluster resolved to before the fill
@@ -1403,13 +1403,13 @@ section.color-intensity-vivid, figure.color-intensity-vivid, .color-intensity-vi
   --frame-inset-r:      calc(var(--frame-inset-x) - var(--_bar-r, 0px));
 }
 
-/* A `lat-pane` is a slide inside the slide: its chrome measures from the PANE's own padding box,
+/* A `fey-pane` is a slide inside the slide: its chrome measures from the PANE's own padding box,
  * which carries no bar border, so it must not inherit the section's compensated insets (it would
  * subtract a bar it does not have, and the rail docked in a pane moved 4px with the placement).
  * The pane clears the bar flags and re-derives the same tokens, so inside it they read as the raw
  * insets they were before the bar was carved out of the padding. `--footer-pag-reserve` is derived
  * from `--frame-inset-r` in stage.css, so it is re-derived here too (check:edge-shift: columns, rows). */
-lat-pane {
+fey-pane {
   --_bar-room-t: 0px; --_bar-t: 0px; --_bar-r: 0px; --_bar-b: 0px; --_bar-l: 0px;
   --_hold-t: 0px; --_hold-r: 0px; --_hold-b: 0px; --_hold-l: 0px; --_hold-w: 0px; --_hold-h: 0px;
   --frame-inset-t: var(--frame-inset-y);
@@ -1517,7 +1517,7 @@ lat-pane {
 @property --z-spectrum   { syntax: "<integer>"; inherits: true; initial-value: 110; }
 
 :root, section {
-  --z-canvas:       -2;  /* the sheet: the finish .finish-layer field, the .lattice-bg photo
+  --z-canvas:       -2;  /* the sheet: the finish .finish-layer field, the .feybon-bg photo
                           * panel — everything that IS the surface being printed on */
   --z-atmosphere:   -1;  /* decoration BEHIND the words: the watermark ghost, oversized
                           * ghost numerals, a photo scrim, pale quote glyphs */
@@ -1634,7 +1634,7 @@ lat-pane {
  * in its own :root (cuoio). The earlier `:where(:root)` was chosen for
  * zero-specificity "any override wins"; plain `:root` gets the same result
  * because a palette's own `:root` override is the identical selector at equal
- * specificity and loads AFTER this base block (themes `@import 'lattice'`
+ * specificity and loads AFTER this base block (themes `@import 'feybon'`
  * first), so source order resolves it — the mitigation engineering/gotchas.md
  * prescribes for Marp's broken `:where`/`:has` handling. */
 :root {
@@ -1687,13 +1687,13 @@ lat-pane {
    * highlight.js class onto) — Night Owl values, EXCEPT the two solved below.
    * (These were the `--hljs-*` tokens until 2026-10-15; the history told here uses today's names.)
    *
-   * A FALLBACK IS ALL THEY ARE AGAIN. `lattice.js` used to concatenate
+   * A FALLBACK IS ALL THEY ARE AGAIN. `feybon.js` used to concatenate
    * `paletteCSS + layoutCSS`, so on the EXPORT path the base loaded AFTER the theme
    * and these values WON — a theme's own `--syntax-*` never painted there. #1527 flipped
    * it, so what paints now is the theme's value where it declares one (every base theme
    * declares all twelve; the 14 dark variants inherit them through @import) and these where
    * it does not, plus the un-themed bundle: what the golden corpus and a bare
-   * `dist/lattice.css` consumer render with.
+   * `dist/feybon.css` consumer render with.
    *
    * `--syntax-comment` and `--syntax-constant` are nonetheless solved for EVERY panel in the
    * corpus rather than for this base's alone, and they are left that way. Night Owl's
@@ -1886,12 +1886,12 @@ section[data-align-coda="spread"]:has(> .cell-coda)  { --align-v: space-evenly; 
  * selector. `--pill-fs` resolves per section there too.
  *
  * And a thing worth knowing before anyone debugs split furniture in the Studio: THE PLAYGROUND
- * HAS NO SPLITTER. `lat-split-native` appears 0 times in `docs/public/playground/
- * lattice-playground.js` against 5 in `dist/lattice.js`, and a deck that splits into
+ * HAS NO SPLITTER. `fey-split-native` appears 0 times in `docs/public/playground/
+ * feybon-playground.js` against 5 in `dist/feybon.js`, and a deck that splits into
  * a cover plus three pages on export renders as ONE slide there. It honors `size:` — the same
  * deck reports `data-family="tall"` at 719x899 — so this is the splitter being absent from that
  * bundle, not the size being ignored. So split-scoped rules do not paint there today. Treat that
- * as a MEASUREMENT WITH A DATE, not an invariant: `lattice-playground.js` is a gitignored build
+ * as a MEASUREMENT WITH A DATE, not an invariant: `feybon-playground.js` is a gitignored build
  * artifact, the count moves with `lib/playground/index.js`, and putting the splitter behind the
  * Playground is an obvious thing for someone to do next.
  *

@@ -1,5 +1,5 @@
 /**
- * Unit: both hosts pick their Lattice Symbols slices from one text (lib/fonts/symbol-faces.js `exportSymbolText`).
+ * Unit: both hosts pick their Feybon Symbols slices from one text (lib/fonts/symbol-faces.js `exportSymbolText`).
  *
  * The CLI scanned the slides, the title, the deck's `style:` CSS and the glyphs its sheet draws on those slides; the
  * Studio's Webpage export scanned the slides and the title only. A theme that draws a glyph in CSS (an a11y theme's ✓
@@ -14,7 +14,7 @@ const slides = '<section><p class="chart-status" data-s="done">Shipped</p></sect
 const sheetCss = 'section .chart-status[data-s=done]:before{content:"✓ ";content:"✓ "/""}';
 
 test('a glyph the sheet draws on these slides picks its slice', () => {
-	assert.deepEqual(symbolSlicesFor(exportSymbolText({ slidesHtml: slides, title: 'Status', sheetCss })), ['lattice-symbols-inter']);
+	assert.deepEqual(symbolSlicesFor(exportSymbolText({ slidesHtml: slides, title: 'Status', sheetCss })), ['feybon-symbols-inter']);
 });
 
 test('the failing arm: the slides and the title alone pick no slice', () => {
@@ -31,7 +31,7 @@ test('the deck style CSS and the title count, as they always did on the CLI', ()
 });
 
 test('classHtml selects the sheet rules when it differs from the scanned slides', () => {
-	assert.deepEqual(symbolSlicesFor(exportSymbolText({ slidesHtml: '<p>x</p>', classHtml: slides, sheetCss })), ['lattice-symbols-inter']);
+	assert.deepEqual(symbolSlicesFor(exportSymbolText({ slidesHtml: '<p>x</p>', classHtml: slides, sheetCss })), ['feybon-symbols-inter']);
 });
 
 // The wiring, read from the source: the unit tests above drive exportSymbolText directly, so a Studio revert to

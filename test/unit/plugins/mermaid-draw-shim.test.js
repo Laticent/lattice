@@ -49,11 +49,11 @@ describe('the Mermaid stand-in', () => {
     const shim = createMermaidShim(h, w.document, css);
     shim.initialize({ startOnLoad: false, theme: 'base', themeVariables: { fontFamily: 'Outfit, sans-serif' } });
     shim.initialize({ startOnLoad: false, theme: 'base', securityLevel: 'strict' });
-    const out = await shim.render('lattice-mmd-3', 'flowchart LR\n A-->B');
+    const out = await shim.render('feybon-mmd-3', 'flowchart LR\n A-->B');
     assert.equal(h.jobs.length, 1);
     assert.equal(h.jobs[0].kind, 'mermaid');
     assert.equal(h.jobs[0].definition, 'flowchart LR\n A-->B');
-    assert.equal(h.jobs[0].svgId, 'lattice-mmd-3');
+    assert.equal(h.jobs[0].svgId, 'feybon-mmd-3');
     assert.equal(h.jobs[0].config.securityLevel, 'strict', 'the LAST config wins: the runtime always passes the whole of it');
     assert.equal(h.jobs[0].stage, 1200, 'a body with no width asks for the default stage');
     assert.match(out.svg, /^<svg/);
@@ -98,7 +98,7 @@ describe('the Mermaid stand-in', () => {
     tooltipBinder(w.document)(root);
     const node = root.querySelector('g.clickable');
     assert.equal(node.hasAttribute('title'), false, 'the native tooltip would double ours');
-    assert.equal(node.getAttribute('data-lattice-tip'), 'Where it starts');
+    assert.equal(node.getAttribute('data-feybon-tip'), 'Where it starts');
     node.dispatchEvent(new w.MouseEvent('mouseover', { clientX: 10, clientY: 20 }));
     const tip = w.document.querySelector('body > .mermaidTooltip');
     assert.equal(tip.textContent, 'Where it starts');
@@ -137,7 +137,7 @@ describe('the Mermaid stand-in', () => {
 });
 
 describe('the plugin host installs the stand-in where the library would have landed', () => {
-  const opts = (extra) => ({ fromBase64, releaseFigure, baseUrl: 'https://example.test/rt/lattice-runtime.js', runtimeDrawn: [{ name: 'mermaid', payload: { file: 'mermaid.min.js', global: 'mermaid' } }], ...extra });
+  const opts = (extra) => ({ fromBase64, releaseFigure, baseUrl: 'https://example.test/rt/feybon-runtime.js', runtimeDrawn: [{ name: 'mermaid', payload: { file: 'mermaid.min.js', global: 'mermaid' } }], ...extra });
   const ready = (w) => () => !!w.mermaid && typeof w.mermaid.render === 'function' && typeof w.mermaid.initialize === 'function';
 
   test('with a draw host and a shim: the global is the stand-in, the answer is ready, and no script is added', () => {
@@ -164,9 +164,9 @@ test('the stand-in says it is stale once its host stops offering Mermaid, so the
   const w = new JSDOM('<!doctype html><body></body>').window;
   const host = { kinds: ['function-plot', 'mermaid'], draw: async () => '{}' };
   const shim = createMermaidShim(host, w.document, css);
-  assert.equal(shim.__latticeStale, false);
+  assert.equal(shim.__feybonStale, false);
   host.kinds = ['function-plot'];
-  assert.equal(shim.__latticeStale, true);
+  assert.equal(shim.__feybonStale, true);
   host.kinds = undefined;
-  assert.equal(shim.__latticeStale, false, 'a host that lists no kinds is not claiming to have dropped one');
+  assert.equal(shim.__feybonStale, false, 'a host that lists no kinds is not claiming to have dropped one');
 });

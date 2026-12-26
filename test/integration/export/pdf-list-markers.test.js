@@ -54,7 +54,7 @@ const os = require('os');
 const { spawnSync, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'pdf-list-markers.md');
 const DPI = 96;
 const PX = DPI / 72;
@@ -109,10 +109,10 @@ function inkLeftOf(img, box) {
 }
 
 describe('pdf-list-markers', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-markers-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-markers-'));
   const pdf = path.join(dir, 'deck.pdf');
   const reportFile = path.join(dir, 'report.json');
-  const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, pdf, '--quiet'], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, LATTICE_PDF_REPORT: reportFile } });
+  const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, pdf, '--quiet'], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, FEYBON_PDF_REPORT: reportFile } });
   /** The writer's account of the markers (tried, kept, and what refused the rest), for a failure message. */
   const markerReport = () => { try { return JSON.stringify(JSON.parse(fs.readFileSync(reportFile, 'utf8')).markers); } catch { return '(no report)'; } };
   after(() => fs.rmSync(dir, { recursive: true, force: true }));

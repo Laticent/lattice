@@ -2,14 +2,14 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · list-tabular responsive"
+header: "Feybon · list-tabular responsive"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
 # The ledger fits its own content.
 
-`Lattice · list-tabular`
+`Feybon · list-tabular`
 
 Columns size to what is in them, and the deck says which column should absorb the slack.
 

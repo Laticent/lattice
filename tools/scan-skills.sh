@@ -11,7 +11,7 @@
 #   <kit>/plugin/skills/*/           the agent kit's Claude Code plugin skill
 #   <kit>/repo/skills/*/             the agent kit's drop-in repo skill
 #   <kit>/skills/                    the agent kit's per-task skill files
-#   <kit>/repo/{CLAUDE.md,AGENTS.md,lattice.mdc}, <kit>/plugin/.claude-plugin/*.json
+#   <kit>/repo/{CLAUDE.md,AGENTS.md,feybon.mdc}, <kit>/plugin/.claude-plugin/*.json
 #                                    files an agent loads on its own, one target each
 #   <kit>/{start,paste,render,authoring,examples}/   instructions people paste into an agent
 #   <kit>/{layouts,reference,upload}/   the catalog an agent reads to pick a layout
@@ -75,7 +75,7 @@ for group in "claude:$ROOT/.claude/skills" "kit-plugin:$KIT/plugin/skills" "kit-
   done
 done
 TARGETS+=("kit-skills|$KIT/skills")
-for f in repo/CLAUDE.md repo/AGENTS.md repo/lattice.mdc plugin/.claude-plugin/plugin.json \
+for f in repo/CLAUDE.md repo/AGENTS.md repo/feybon.mdc plugin/.claude-plugin/plugin.json \
          plugin/.claude-plugin/marketplace.json start paste render authoring examples \
          components reference upload review README.md plugin/README.md; do
   TARGETS+=("kit/$f|$KIT/$f")
@@ -190,7 +190,7 @@ console.error(`scan-skills: wrote ${out} (${merged.results.length} results, one 
 EOF
 fi
 
-# Summarize. Node is the one runtime every Lattice job already has.
+# Summarize. Node is the one runtime every Feybon job already has.
 node - "$WORK" "${MD:-}" <<'EOF'
 const fs = require('node:fs');
 const path = require('node:path');

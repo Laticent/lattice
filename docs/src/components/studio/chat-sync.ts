@@ -3,7 +3,7 @@
 // (drive-sync.ts), so only behind the Drive flag, and never at boot.
 //
 // THE FILE. Each deck's chat is one Yjs document (chat-engine.ts, #4417), stored in IndexedDB. The tab that syncs
-// mirrors its state to the vault as `.lattice/chats/<deck-id>.yjs`, which syncs. Every device writes that one path,
+// mirrors its state to the vault as `.feybon/chats/<deck-id>.yjs`, which syncs. Every device writes that one path,
 // so the engine merges it instead of letting the last upload win: a copy from Drive is applied to the stored chat
 // (`mergeSyncedChat`, in one transaction), and the merged state goes back up only when it holds something Drive's copy
 // lacks. Yjs merges by design, so there is no conflict to ask about (§6.3, Conflicts: "Chats").
@@ -80,7 +80,7 @@ export function chatSyncHooks(vault: VaultHandle, store: ChatSyncStore): MergeHo
 			if (all) {
 				all = false;
 				dirty.clear();
-				const listed = await vault.list('.lattice/chats').catch(() => []);
+				const listed = await vault.list('.feybon/chats').catch(() => []);
 				const inVault = listed.filter((e) => !e.deleted).map((e) => CHAT_RE.exec(e.path)?.[1]);
 				ids = [...new Set([...(await store.ids()), ...inVault.filter((x): x is string => !!x)])];
 			} else {

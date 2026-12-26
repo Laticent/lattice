@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Spectrum keys"
+header: "Feybon · Spectrum keys"
 footer: "spectrum: solid left thick · card-spectrum: solid thick · trim-spectrum: mono"
 spectrum: solid left thick
 card-spectrum: solid thick

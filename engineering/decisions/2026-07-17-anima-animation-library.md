@@ -23,7 +23,7 @@ the **host layout** = `scene`. All three are naming calls (alternatives: `Moto`,
 ## 1. The ask, and the bar
 
 Refined 3D/cartoon motion that **enhances** a slide — but a **serious feature, not a gimmick**:
-genuinely useful, no bouncing balls. And it must fit how Lattice already works:
+genuinely useful, no bouncing balls. And it must fit how Feybon already works:
 
 1. an **animation is a fabricated asset** you **create, tune, save, and reuse** — the same
    lifecycle as a palette or a layout, authored with an LLM;
@@ -92,9 +92,9 @@ asset the `image` layout frames, and a *palette* is an asset a deck applies. Thi
 
 ## 4. The scene ASSET — a fabricated asset like a palette or a layout
 
-Lattice already has a fabricated-asset model, and this slots straight into it. `kind:'theme'` and
+Feybon already has a fabricated-asset model, and this slots straight into it. `kind:'theme'` and
 `kind:'component'` assets are created/tuned in the Studio, saved to a shared local library that
-survives reload (`docs/src/playground/asset-store.js`), and shared as `.lattice-*.zip` bundles
+survives reload (`docs/src/playground/asset-store.js`), and shared as `.feybon-*.zip` bundles
 (`docs/src/components/studio/asset-bundle.ts`, `ASSET_FORMAT`). The palette bridge emits a
 `kind:'theme'` record (`lib/palette/serialize.js`); the layout bridge a `kind:'component'` one
 (`lib/layout/scaffold.js`).
@@ -108,7 +108,7 @@ survives reload (`docs/src/playground/asset-store.js`), and shared as `.lattice-
   fields or nudging DSL controls, re-rendering live (§8). Tuning *a saved asset* is the headline of
   the ask ("create and tune"); because the spec is data, tuning is editing a contract, not code.
 - **Save + reuse:** it joins the shared asset library (`kind:'scene'`) and is usable across the
-  author's decks and shareable via a `.lattice-scene.zip` bundle — one asset, many slides.
+  author's decks and shareable via a `.feybon-scene.zip` bundle — one asset, many slides.
 - **Graduate:** promoting a scene into the shipped set is the same deliberate, human, post-review
   step every asset takes (HARD RULES #8/#9) — AI authorship bypasses no gate.
 

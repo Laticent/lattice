@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · running header"
+header: "Feybon · running header"
 ---
 
 <!-- @meta{layout=cards-grid, class=three claim-hero} -->

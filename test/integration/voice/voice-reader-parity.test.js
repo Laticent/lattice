@@ -5,13 +5,13 @@
  * ONE fake reader by design: it proves the shared map and the kernel agree. It cannot see the readers themselves
  * drift, and they are two very different machines:
  *
- *   the CLI's    `parsePaletteVars` + `readPaletteToken` (lattice.js): the palette TEXT, resolved offline by
+ *   the CLI's    `parsePaletteVars` + `readPaletteToken` (feybon.js): the palette TEXT, resolved offline by
  *                lib/core/resolve-token-expr.js, light-dark() collapsed for the band;
  *   the browser's `openVoiceReader` (lib/palette/voice-reader.js): the live section's cascade, a color probe,
  *                `srgbToRgba` and `writtenSide` to hand Mermaid the CLI's spelling.
  *
- * So this runs BOTH, unmodified, on the same palettes: the CLI reader lifted out of the shipped lattice.js by its
- * function source (lattice.js renders on require, so it cannot be imported, and a paraphrase would test the
+ * So this runs BOTH, unmodified, on the same palettes: the CLI reader lifted out of the shipped feybon.js by its
+ * function source (feybon.js renders on require, so it cannot be imported, and a paraphrase would test the
  * paraphrase), and the browser reader in Chromium on the preview's real cascade (lib/engine/css.js `composeCss`, the
  * stylesheet the Studio preview builds). Each side builds the whole Mermaid theme and the design voice, and every key
  * must match: a light slide and a `_class: dark` slide, on every theme in palettes/.
@@ -42,12 +42,12 @@ const THEMES = fs.readdirSync(path.join(ROOT, 'palettes'), { withFileTypes: true
 const FACE_TOKENS = new Set(Object.values(VOICE_FACE));
 const TOKENS = [...new Set([...diagramThemeTokens(), ...Object.values(VOICE_COLOR).flatMap((p) => [p.ink, p.ground]), ...FACE_TOKENS])];
 
-/** The CLI's reader, lifted out of the shipped lattice.js: `parsePaletteVars` and `readPaletteToken`, by source. */
+/** The CLI's reader, lifted out of the shipped feybon.js: `parsePaletteVars` and `readPaletteToken`, by source. */
 function cliReaderFactory() {
-  const src = fs.readFileSync(path.join(ROOT, 'lattice.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'feybon.js'), 'utf8');
   const lift = (name) => {
     const at = src.indexOf(`function ${name}(`);
-    assert.notEqual(at, -1, `lattice.js must still define ${name}`);
+    assert.notEqual(at, -1, `feybon.js must still define ${name}`);
     // The function runs to the first line that is exactly `}` after it.
     const end = src.indexOf('\n}\n', at);
     return src.slice(at, end + 2);
@@ -82,7 +82,7 @@ describe('the two real voice readers agree on every theme, light and dark', { ti
   let browser;
   let page;
   const cli = cliReaderFactory();
-  const LATTICE_CSS = fs.existsSync(path.join(ROOT, 'dist', 'lattice.css')) ? fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8') : '';
+  const FEYBON_CSS = fs.existsSync(path.join(ROOT, 'dist', 'feybon.css')) ? fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8') : '';
 
   before(async () => {
     if (!CHROME) return;
@@ -94,8 +94,8 @@ describe('the two real voice readers agree on every theme, light and dark', { ti
     if (browser) await browser.close();
   });
 
-  test('dist/lattice.css is built (npm run build), or nothing here measures', () => {
-    assert.ok(LATTICE_CSS.length > 0, 'run `npm run build` first');
+  test('dist/feybon.css is built (npm run build), or nothing here measures', () => {
+    assert.ok(FEYBON_CSS.length > 0, 'run `npm run build` first');
   });
 
   // The engine and composeCss are required lazily: they are heavy, and a missing browser skips before them.
@@ -103,14 +103,14 @@ describe('the two real voice readers agree on every theme, light and dark', { ti
     test(`${theme}: every Mermaid key and voice role reads the same on both paths, light and dark slides`, { skip: skipWithoutChrome(CHROME) }, async () => {
       const engine = require('../../../lib/engine');
       const { composeCss } = require('../../../lib/engine/css.js');
-      // The theme CHAIN, parent first, as the CLI reads it (lattice.js `paletteFiles`): a child theme (`*-dark`, the
-      // a11y family) imports its parent rather than `lattice`, and both readers must see the whole chain.
+      // The theme CHAIN, parent first, as the CLI reads it (feybon.js `paletteFiles`): a child theme (`*-dark`, the
+      // a11y family) imports its parent rather than `feybon`, and both readers must see the whole chain.
       const { themeChain } = await import('../../../lib/palette/chain.mjs');
       const { THEME_EDGES } = await import('../../../lib/palette/edges.generated.mjs');
       const themeCss = themeChain(theme, THEME_EDGES).map((n) => fs.readFileSync(path.join(ROOT, 'palettes', n, `${n}.css`), 'utf8')).join('\n');
       const out = engine.render('---\npalette: x\n---\n\n# Light\n\n---\n\n<!-- _class: dark -->\n\n# Dark\n', theme, { preview: true });
-      const css = composeCss({ themeCss, baseLatticeCss: LATTICE_CSS, sizeName: out.sizeName });
-      const doc = `<!doctype html><html><head><style>${css}</style></head><body><article class="lattice">${out.html}</article></body></html>`;
+      const css = composeCss({ themeCss, baseFeybonCss: FEYBON_CSS, sizeName: out.sizeName });
+      const doc = `<!doctype html><html><head><style>${css}</style></head><body><article class="feybon">${out.html}</article></body></html>`;
       await page.setContent(doc, { waitUntil: 'load' });
       // The browser reader, unmodified: its module source, wrapped as CommonJS in the page.
       const readerSrc = fs.readFileSync(path.join(ROOT, 'lib', 'palette', 'voice-reader.js'), 'utf8');
@@ -127,7 +127,7 @@ describe('the two real voice readers agree on every theme, light and dark', { ti
       }, TOKENS, [...FACE_TOKENS]);
       assert.equal(browserSides.length, 2, 'the deck renders a light slide and a dark slide');
 
-      const paletteText = `${LATTICE_CSS}\n${themeCss}`;
+      const paletteText = `${FEYBON_CSS}\n${themeCss}`;
       const mismatches = [];
       for (const side of browserSides) {
         const fromCli = themeFrom(cliValues(cli, paletteText, side.dark));

@@ -65,9 +65,9 @@ const tone = (ms, hz = 330) => {
 };
 
 const seed = ({ isHost }) => {
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' }));
-	localStorage.setItem('lattice-docs-mode', 'light');
-	if (isHost) localStorage.setItem('lattice-db-or-key', 'sk-or-test-not-a-real-key');
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' }));
+	localStorage.setItem('feybon-docs-mode', 'light');
+	if (isHost) localStorage.setItem('feybon-db-or-key', 'sk-or-test-not-a-real-key');
 	window.__copied = '';
 	try {
 		const write = navigator.clipboard.writeText.bind(navigator.clipboard);

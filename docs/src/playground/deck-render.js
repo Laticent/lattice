@@ -30,13 +30,13 @@ import { LV_ATTR, placeholderOf, SLIDE_SELECTOR, virtualHtml, visibleRange, wind
 export { paneLayoutsSig };
 
 // Patch only the <section> nodes whose HTML changed. Returns true on success
-// (a live .lattice was found), false to signal the caller to fall back to a full
+// (a live .feybon was found), false to signal the caller to fall back to a full
 // write. `prev`/`next` are arrays of per-slide HTML strings (splitSections).
 export function patchSections(frame, next, prev) {
 	const doc = frame.contentDocument;
-	const lattice = doc?.querySelector('.lattice');
-	if (!lattice) return false;
-	const cur = lattice.querySelectorAll(SLIDE_SELECTOR);
+	const feybon = doc?.querySelector('.feybon');
+	if (!feybon) return false;
+	const cur = feybon.querySelectorAll(SLIDE_SELECTOR);
 	// SAY WHICH KIND OF SWAP THIS IS, BEFORE THE WRITE — the same contract
 	// `patchSlideBody` carries in single-slide-render.ts, and for the same reason: the
 	// runtime holds a rendered diagram while an edited fence re-renders, and only the
@@ -53,12 +53,12 @@ export function patchSections(frame, next, prev) {
 	// A VIRTUAL filmstrip (virtual-window.js) keeps most slides as placeholders. A changed
 	// slide stays what it was — a placeholder is replaced by the new slide's placeholder, a
 	// mounted slide by the new slide — so an edit never mounts slides nobody is looking at.
-	const range = mountedRange(cur, lattice);
+	const range = mountedRange(cur, feybon);
 	if (next.length !== cur.length) {
-		lattice.setAttribute('data-lattice-swap', kind);
+		feybon.setAttribute('data-feybon-swap', kind);
 		// Slide added/removed: rebuild the filmstrip body only — no script re-eval;
 		// the runtime/Mermaid/FIT/SYNC agents persist and re-process.
-		lattice.innerHTML = range ? next.map((sec, i) => (i >= range.lo && i <= range.hi ? withIndex(sec, i) : placeholderCached(sec))).join('\n') : next.join('\n');
+		feybon.innerHTML = range ? next.map((sec, i) => (i >= range.lo && i <= range.hi ? withIndex(sec, i) : placeholderCached(sec))).join('\n') : next.join('\n');
 	} else {
 		const p = prev || [];
 		// STAMP ONLY WHEN A WRITE WILL FOLLOW. The runtime reads this once and clears it, so
@@ -73,7 +73,7 @@ export function patchSections(frame, next, prev) {
 			holder.innerHTML = !range ? next[i] : cur[i]?.hasAttribute(LV_ATTR) ? placeholderCached(next[i]) : withIndex(next[i], i);
 			const fresh = holder.firstElementChild;
 			if (fresh && cur[i] && !stamped) {
-				lattice.setAttribute('data-lattice-swap', kind);
+				feybon.setAttribute('data-feybon-swap', kind);
 				stamped = true;
 			}
 			// CARRY THE FOCUS MARK ACROSS THE SWAP. `db-active` is the host's own marker on the slide in focus
@@ -82,34 +82,34 @@ export function patchSections(frame, next, prev) {
 			// old diagram while the new one draws: the slot sat empty for about 11 frames per keystroke in the
 			// Playground, where the Studio holds. The mark is re-applied by the next focus report either way.
 			if (fresh && cur[i]?.classList.contains('db-active')) fresh.classList.add('db-active');
-			if (fresh && cur[i]) lattice.replaceChild(fresh, cur[i]);
+			if (fresh && cur[i]) feybon.replaceChild(fresh, cur[i]);
 		}
 	}
 	const w = frame.contentWindow;
-	if (w?.__latticeTag) w.__latticeTag();
-	if (w?.__latticeFit) w.__latticeFit();
+	if (w?.__feybonTag) w.__feybonTag();
+	if (w?.__feybonFit) w.__feybonFit();
 	return true;
 }
 
-// Restyle a live document in place: the `#lattice-doc` stylesheet AND every section, in one
+// Restyle a live document in place: the `#feybon-doc` stylesheet AND every section, in one
 // synchronous task (so no frame paints the new theme over the old sections, or the reverse).
 // The sections are all replaced, not diffed — a theme can change engine output anywhere,
 // and a full replacement is what tells the runtime every slide is new (`SWAP_REFLOW`).
 // Returns false when there is no live document to restyle; the caller then writes one.
 export function restyleDocument(frame, sections, styleText) {
 	const doc = frame.contentDocument;
-	const lattice = doc?.querySelector('.lattice');
-	const styleEl = doc?.getElementById('lattice-doc');
-	if (!lattice || !styleEl) return false;
+	const feybon = doc?.querySelector('.feybon');
+	const styleEl = doc?.getElementById('feybon-doc');
+	if (!feybon || !styleEl) return false;
 	// textContent, never markup: a `</style>` in the text cannot end the element here, and
 	// `docStyleText` already ran the engine sheet through `sanitizeStyleText`, per HARD RULE #22.
 	styleEl.textContent = styleText;
-	lattice.setAttribute('data-lattice-swap', SWAP_REFLOW);
-	const range = mountedRange(lattice.querySelectorAll(SLIDE_SELECTOR), lattice);
-	lattice.innerHTML = range ? sections.map((sec, i) => (i >= range.lo && i <= range.hi ? withIndex(sec, i) : placeholderCached(sec))).join('\n') : sections.join('\n');
+	feybon.setAttribute('data-feybon-swap', SWAP_REFLOW);
+	const range = mountedRange(feybon.querySelectorAll(SLIDE_SELECTOR), feybon);
+	feybon.innerHTML = range ? sections.map((sec, i) => (i >= range.lo && i <= range.hi ? withIndex(sec, i) : placeholderCached(sec))).join('\n') : sections.join('\n');
 	const w = frame.contentWindow;
-	if (w?.__latticeTag) w.__latticeTag();
-	if (w?.__latticeFit) w.__latticeFit();
+	if (w?.__feybonTag) w.__feybonTag();
+	if (w?.__feybonFit) w.__feybonFit();
 	return true;
 }
 
@@ -146,10 +146,10 @@ function placeholderCached(sec) {
 /** The inclusive range of REAL sections, or null for a document that is not virtual (no
  *  `data-lv` on the filmstrip and no placeholder in it). A virtual deck short enough to be
  *  fully mounted still answers with a range, so a slide typed onto its end is windowed too. */
-function mountedRange(cur, lattice) {
+function mountedRange(cur, feybon) {
 	let lo = -1;
 	let hi = -1;
-	let virtual = !!lattice?.hasAttribute?.('data-lv');
+	let virtual = !!feybon?.hasAttribute?.('data-lv');
 	for (let i = 0; i < cur.length; i++) {
 		if (cur[i].hasAttribute(LV_ATTR)) virtual = true;
 		else {
@@ -214,10 +214,10 @@ const PIN_MS = 1500;
  */
 function applyWindow(frame, sections, lo, hi, keepLo, keepHi, joined = false, pin = null) {
 	const doc = frame.contentDocument;
-	const lattice = doc?.querySelector('.lattice');
-	if (!lattice || !sections) return false;
-	const cur = lattice.querySelectorAll(SLIDE_SELECTOR);
-	if (cur.length !== sections.length || !mountedRange(cur, lattice)) return false;
+	const feybon = doc?.querySelector('.feybon');
+	if (!feybon || !sections) return false;
+	const cur = feybon.querySelectorAll(SLIDE_SELECTOR);
+	if (cur.length !== sections.length || !mountedRange(cur, feybon)) return false;
 	let changed = false;
 	let unfitted = false;
 	// Where the frame is scrolled BEFORE the swaps. A placeholder is sized exactly like its slide, so a swap
@@ -232,7 +232,7 @@ function applyWindow(frame, sections, lo, hi, keepLo, keepHi, joined = false, pi
 		// Stamped only once a node really is about to be swapped: a stamp with no write behind it
 		// would latch onto the runtime's next unrelated pass.
 		if (!changed) {
-			lattice.setAttribute('data-lattice-swap', SWAP_REFLOW);
+			feybon.setAttribute('data-feybon-swap', SWAP_REFLOW);
 			changed = true;
 		}
 		// Hand the fit the element it replaces already had (a placeholder is fitted exactly like
@@ -245,7 +245,7 @@ function applyWindow(frame, sections, lo, hi, keepLo, keepHi, joined = false, pi
 			fresh.__lfT = old.__lfT;
 			fresh.__lfM = old.__lfM;
 		} else unfitted = true;
-		lattice.replaceChild(fresh, old);
+		feybon.replaceChild(fresh, old);
 	};
 	let from = keepLo;
 	let to = keepHi;
@@ -282,7 +282,7 @@ function applyWindow(frame, sections, lo, hi, keepLo, keepHi, joined = false, pi
 	if (changed && !unfitted && win && Math.abs(win.scrollY - y0) >= win.innerHeight / 2) win.scrollTo({ top: y0, behavior: 'instant' });
 	// Whatever was cached about this window is stale now — the next scroll re-reads it.
 	if (changed && frame.contentWindow) frame.contentWindow.__lvGeom = null;
-	if (unfitted) frame.contentWindow?.__latticeFit?.();
+	if (unfitted) frame.contentWindow?.__feybonFit?.();
 	return changed;
 }
 
@@ -315,11 +315,11 @@ export function syncVirtual(frame, state) {
 		const plan = mountPlan(sections.length, { y: win.scrollY, h: win.innerHeight, top: g.top, pitch: g.pitch }, vis.first, { lo: g.lo, hi: g.hi });
 		if (g.contiguous && plan.settled) return false;
 	}
-	const lattice = frame.contentDocument?.querySelector('.lattice');
-	if (!lattice) return false;
-	const cur = lattice.querySelectorAll(SLIDE_SELECTOR);
+	const feybon = frame.contentDocument?.querySelector('.feybon');
+	if (!feybon) return false;
+	const cur = feybon.querySelectorAll(SLIDE_SELECTOR);
 	if (cur.length !== sections.length) return false;
-	const now = mountedRange(cur, lattice);
+	const now = mountedRange(cur, feybon);
 	if (!now) return false;
 	const r0 = cur[0].getBoundingClientRect();
 	const pitch = cur.length > 1 ? cur[1].getBoundingClientRect().top - r0.top : r0.height;
@@ -332,8 +332,8 @@ export function syncVirtual(frame, state) {
 	const changed = applyWindow(frame, sections, mount.lo, mount.hi, kept.lo, kept.hi, true, pin && pin.until > Date.now() ? pin : null);
 	// Re-read the run after a move (the old NodeList holds the replaced nodes). This runs only
 	// when something mounted, never on the settled frames the cache answers.
-	const after = changed ? lattice.querySelectorAll(SLIDE_SELECTOR) : cur;
-	const run = changed ? mountedRange(after, lattice) : now;
+	const after = changed ? feybon.querySelectorAll(SLIDE_SELECTOR) : cur;
+	const run = changed ? mountedRange(after, feybon) : now;
 	const contiguous = !!run && run.hi >= run.lo && isContiguous(after, run);
 	const runLo = run?.lo ?? 0;
 	const runHi = run?.hi ?? -1;
@@ -355,9 +355,9 @@ export function mountAround(frame, state, index) {
 	const mount = windowRange(index, index, n, MOUNT_OVERSCAN);
 	if (!mount) return false;
 	// Keep what is mounted now as well: the scroll that follows passes through it.
-	const lat = frame?.contentDocument?.querySelector('.lattice');
-	const cur = lat?.querySelectorAll(SLIDE_SELECTOR);
-	const now = cur ? mountedRange(cur, lat) : null;
+	const fey = frame?.contentDocument?.querySelector('.feybon');
+	const cur = fey?.querySelectorAll(SLIDE_SELECTOR);
+	const now = cur ? mountedRange(cur, fey) : null;
 	const keepLo = now && now.hi >= now.lo ? Math.min(now.lo, mount.lo) : mount.lo;
 	const keepHi = now && now.hi >= now.lo ? Math.max(now.hi, mount.hi) : mount.hi;
 	// PIN the target while the scroll to it travels. A smooth scroll's first frames are still
@@ -430,13 +430,13 @@ export function attachVirtual(frame, getState, onChange) {
 function readAnchor(frame) {
 	try {
 		const win = frame.contentWindow;
-		const secs = frame.contentDocument?.querySelector('.lattice')?.querySelectorAll(SLIDE_SELECTOR);
+		const secs = frame.contentDocument?.querySelector('.feybon')?.querySelectorAll(SLIDE_SELECTOR);
 		if (!win || !secs?.length || !(win.scrollY > 0)) return null;
 		for (let i = 0; i < secs.length; i++) {
 			const r = secs[i].getBoundingClientRect();
-			// The AUTHORED slide too (`data-lattice-slide`, `3` or `3.2` on a split page): a size
+			// The AUTHORED slide too (`data-feybon-slide`, `3` or `3.2` on a split page): a size
 			// change can split a slide into pages, and then index N names a different slide.
-			if (r.bottom > 0) return { index: i, frac: r.height ? Math.max(0, -r.top) / r.height : 0, slide: (secs[i].getAttribute('data-lattice-slide') || '').split('.')[0] };
+			if (r.bottom > 0) return { index: i, frac: r.height ? Math.max(0, -r.top) / r.height : 0, slide: (secs[i].getAttribute('data-feybon-slide') || '').split('.')[0] };
 		}
 	} catch {
 		/* a frame mid-navigation */
@@ -482,7 +482,7 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 	// without guessing the slide's own palette. Added here, not in the shared builder, so the
 	// Studio (which never writes a placeholder) does not carry it — and on both the write and
 	// the restyle path, which build the sheet from this same `css`.
-	if (virtual) css = `${css || ''}.lattice>div[data-lv-ph]{display:block;width:${geom?.w || 1280}px;height:${geom?.h || 720}px;transform-origin:top left;background:color-mix(in srgb,currentColor 6%,transparent);}`;
+	if (virtual) css = `${css || ''}.feybon>div[data-lv-ph]{display:block;width:${geom?.w || 1280}px;height:${geom?.h || 720}px;transform-origin:top left;background:color-mix(in srgb,currentColor 6%,transparent);}`;
 	// INCREMENTAL SANITIZE (the typing hot path). #616 T-CONTENT still requires every
 	// section reach the frame sanitized — but DOMPurify over the WHOLE deck is ~half
 	// the per-keystroke render cost on a big deck and grows with slide count (a
@@ -509,7 +509,7 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 	});
 	st.sanitizeCache = nextCache;
 	// Fold the asset-need flags into the signature: buildSrcdoc injects the KaTeX
-	// stylesheet only when the deck has math, and stamps `data-lattice-diagrams` on <html>
+	// stylesheet only when the deck has math, and stamps `data-feybon-diagrams` on <html>
 	// only when it holds a fence a runtime draws (Mermaid's — the fence names come from the
 	// plugin registry, lib/plugins/drawn-probe.mjs). Neither lives where a section patch
 	// reaches, so a transition (a deck GAINS or LOSES either) must force a full srcdoc
@@ -548,14 +548,14 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 	const canPatch =
 		!fresh &&
 		contentSig === st.frameSig &&
-		frame.contentDocument?.querySelector('.lattice');
+		frame.contentDocument?.querySelector('.feybon');
 	let patched = false;
 	let restyled = false;
 	if (canPatch) patched = patchSections(frame, sections, st.lastSections);
 	// RESTYLE path (a palette or light/dark flip). The caller's `restyleKey` names what the
 	// document's SHAPE depends on — the slide box — and the flags above name its injected
 	// assets; when only the rest of the signature moved (the theme, the mode), the live
-	// document can take the new look in place: swap the `#lattice-doc` stylesheet and every
+	// document can take the new look in place: swap the `#feybon-doc` stylesheet and every
 	// section in one task, so one paint shows the new theme on the new sections. A full
 	// srcdoc write here used to hide the whole deck until the new document fit and its fonts
 	// settled, and threw an Edit-view reader who was reading slide 6 back to slide 1.
@@ -573,7 +573,7 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 	// incoming document on the old theme, and every later keystroke patched on top of it,
 	// so the stale theme stuck until the next theme or size change. Found by an independent
 	// checker, reproduced in Chromium. A write in flight falls through to a new write.
-	const current = frame.contentDocument?.documentElement?.getAttribute('data-lattice-write') === String(st.writeId ?? '');
+	const current = frame.contentDocument?.documentElement?.getAttribute('data-feybon-write') === String(st.writeId ?? '');
 	if (!patched && !fresh && current && restyleSig != null && restyleSig === st.restyleSig && !hasDrawn) {
 		restyled = restyleDocument(frame, sections, docStyleText({ css, mode, geom, ...opts }));
 		if (restyled) patched = true;
@@ -607,14 +607,14 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 			const at = anchor?.index ?? 0;
 			const w = windowRange(at, at + 1, sections.length, MOUNT_OVERSCAN);
 			// `data-lv` on the filmstrip marks the document virtual for its whole life.
-			docHtml = virtualHtml(html, (i) => i >= w.lo && i <= w.hi).replace(/(<[a-z]+)((?:\s[^>]*)?\sclass="(?:[^"]*\s)?lattice(?:\s[^"]*)?")/i, '$1 data-lv=""$2');
+			docHtml = virtualHtml(html, (i) => i >= w.lo && i <= w.hi).replace(/(<[a-z]+)((?:\s[^>]*)?\sclass="(?:[^"]*\s)?feybon(?:\s[^"]*)?")/i, '$1 data-lv=""$2');
 			deck = { assets: assetsUsed, drawn: hasDrawn, dagre: hasDagre, blocked: web.blocked };
 		}
-		// `data-lattice-live-media`: the filmstrip is ON SCREEN, so a picture still loading shows the
+		// `data-feybon-live-media`: the filmstrip is ON SCREEN, so a picture still loading shows the
 		// Underpainting (lib/core/image-painting.js). The export capture and Print build with
 		// `buildSrcdoc` directly and never set it.
 		// writeSrcdoc, not `frame.srcdoc =`: a rewrite keeps Firefox's service worker serving the frame offline (lib/srcdoc-write.js).
-		writeSrcdoc(frame, buildSrcdoc({ html: sanitizeSlideHtml(docHtml), css, mode, geom, pluginStyles: true, ...opts, ...(deck ? { deck } : {}) }).replace('<html ', `<html data-lattice-write="${st.writeId}" data-lattice-live-media `));
+		writeSrcdoc(frame, buildSrcdoc({ html: sanitizeSlideHtml(docHtml), css, mode, geom, pluginStyles: true, ...opts, ...(deck ? { deck } : {}) }).replace('<html ', `<html data-feybon-write="${st.writeId}" data-feybon-live-media `));
 	}
 	st.frameSig = contentSig;
 	st.restyleSig = restyleSig;

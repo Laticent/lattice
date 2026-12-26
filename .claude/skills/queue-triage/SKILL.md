@@ -177,11 +177,11 @@ Then, once approved:
   ```
 
   Nothing runs a ~4.5-minute render tier in 10ms. That job is **opt-in behind
-  `LATTICE_FULL_PUSH=1`** and skipped; `lefthook.yml`'s own comment says so. The claim
+  `FEYBON_FULL_PUSH=1`** and skipped; `lefthook.yml`'s own comment says so. The claim
   reached a merged PR body and a pre-merge card before anyone caught it, in a PR whose
   subject was claims nobody re-derives. **Before citing any gate as evidence, name where
   it ran and check that its duration is physically possible for the work it claims to
-  have done** (#23). `export LATTICE_FULL_PUSH=1` if you want it locally; otherwise cite
+  have done** (#23). `export FEYBON_FULL_PUSH=1` if you want it locally; otherwise cite
   CI's `integration (node 22, shard K/N)` legs, which feed the required gate and really do run it.
   **The `ci-green-beacon` had the same bug and it is now fixed** (this change): it posted
   the hardcoded roster `lint · unit · integration · docs-build` regardless of what ran, so
@@ -190,7 +190,7 @@ Then, once approved:
   Beacons on commits before that fix still recite the roster — read the check runs.
 - **Never wrap `git push` in a short `timeout`.** `lefthook`'s pre-push runs lint ·
   `lint:deck:all` · `build:check` · docs-typecheck · unit (~130s) — and integration only
-  when `LATTICE_FULL_PUSH=1`, per the entry above. A 115-second cap killed the first push
+  when `FEYBON_FULL_PUSH=1`, per the entry above. A 115-second cap killed the first push
   mid-hook and looked like a failure.
 - **`npm run audit:queue` needs issue BODIES**, because the Definition of Ready lives in
   the body's headings. A label-only fetch cannot feed it.

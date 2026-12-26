@@ -32,7 +32,7 @@ const SCENARIOS = {
 async function seed(page, s) {
 	return page.evaluate(
 		async ({ s, DECK }) => {
-			const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null');
+			const idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || 'null');
 			const out = {};
 			if (s.decks) {
 				const extra = [];
@@ -40,14 +40,14 @@ async function seed(page, s) {
 					const id = `bench-${i}`;
 					extra.push({ id, title: `Bench ${i}` });
 					// stored the way studio-store write() stores it: JSON-encoded
-					localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(`${DECK}\n<!-- ${i} -->\n`));
+					localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(`${DECK}\n<!-- ${i} -->\n`));
 					if (s.chats) {
 						const msgs = Array.from({ length: s.chats }, (_, k) => ({ role: k % 2 ? 'assistant' : 'user', content: 'x'.repeat(600) + k }));
-						localStorage.setItem(`lattice-studio-chat-${id}`, JSON.stringify(msgs));
+						localStorage.setItem(`feybon-studio-chat-${id}`, JSON.stringify(msgs));
 					}
 				}
 				// keep the active deck first so the boot deck is unchanged
-				localStorage.setItem('lattice-studio-deck-index', JSON.stringify([...(idx || []), ...extra]));
+				localStorage.setItem('feybon-studio-deck-index', JSON.stringify([...(idx || []), ...extra]));
 				out.deckIndexLen = (idx || []).length + extra.length;
 			}
 			const open = (name) =>
@@ -62,7 +62,7 @@ async function seed(page, s) {
 					tx.onerror = () => rej(tx.error);
 				});
 			if (s.versions) {
-				const db = await open('lattice-studio-versions');
+				const db = await open('feybon-studio-versions');
 				if (!db.objectStoreNames.contains('checkpoints')) throw new Error('checkpoints store missing');
 				const tx = db.transaction('checkpoints', 'readwrite');
 				const st = tx.objectStore('checkpoints');
@@ -72,7 +72,7 @@ async function seed(page, s) {
 				db.close();
 			}
 			if (s.photos) {
-				const db = await open('lattice-workbench');
+				const db = await open('feybon-workbench');
 				if (!db.objectStoreNames.contains('assets')) throw new Error('assets store missing');
 				const c = new OffscreenCanvas(1600, 1200);
 				const g = c.getContext('2d');
@@ -113,11 +113,11 @@ async function seed(page, s) {
 async function paintMs(page) {
 	const t0 = Date.now();
 	await page.reload({ waitUntil: 'commit' });
-	const slide = page.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.lattice').first();
+	const slide = page.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.feybon').first();
 	await slide.waitFor({ state: 'visible', timeout: 60000 });
 	await page.waitForFunction(() => {
 		const f = document.querySelector('[aria-label="Live deck preview"] iframe.live');
-		const el = f?.contentDocument?.querySelector('.lattice');
+		const el = f?.contentDocument?.querySelector('.feybon');
 		return el && el.textContent.trim().length > 0;
 	}, null, { timeout: 60000, polling: 'raf' });
 	const wall = Date.now() - t0;
@@ -136,7 +136,7 @@ const MEASURE = (process.env.MEASURE || '').split(',').filter(Boolean);
 const rowsHoldingBytes = (page) =>
 	page.evaluate(async () => {
 		const db = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -184,7 +184,7 @@ async function exportMs(page) {
 				}).observe({ type: 'longtask', buffered: true });
 			} catch {}
 			try {
-				const k = 'lattice-studio-settings';
+				const k = 'feybon-studio-settings';
 				const cur = JSON.parse(localStorage.getItem(k) || '{}');
 				localStorage.setItem(k, JSON.stringify({ ...cur, posture: 'craft' }));
 			} catch {}
@@ -194,7 +194,7 @@ async function exportMs(page) {
 		const page = await ctx.newPage();
 		const cdp = ENGINE === 'chromium' ? await ctx.newCDPSession(page) : null;
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await page.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.lattice').first().waitFor({ timeout: 60000 });
+		await page.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.feybon').first().waitFor({ timeout: 60000 });
 		await page.waitForTimeout(1500); // let the app create its databases
 		const info = await seed(page, s);
 		const tMove = Date.now();
@@ -226,14 +226,14 @@ async function exportMs(page) {
 			for (let i = 0; i < localStorage.length; i++) {
 				const k = localStorage.key(i);
 				chars += k.length + localStorage.getItem(k).length;
-				if (k.startsWith('lattice-studio-chat-')) chatKeys++;
+				if (k.startsWith('feybon-studio-chat-')) chatKeys++;
 			}
 			return { localStorageAfterMB: +((chars * 2) / 1e6).toFixed(1), localStorageAfterChars: chars, chatKeysAfter: chatKeys };
 		});
 		if (MEASURE.includes('open') && s.photos) after.photoOpenMs = await photoOpenMs(page);
 		if (MEASURE.includes('export')) {
 			await page.reload();
-			await page.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.lattice').first().waitFor({ timeout: 60000 });
+			await page.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.feybon').first().waitFor({ timeout: 60000 });
 			after.exportMs = await exportMs(page);
 		}
 		results[name] = { ...info, ...after, paintMedian: median(runs.map((r) => r.wall)), longTaskMedian: median(runs.map((r) => r.longTasks)), longTaskBy3sMedian: median(runs.map((r) => r.longTasksAfter3s)), heapMB: median(runs.map((r) => r.heap)), runs: runs.map((r) => r.wall).join(',') };

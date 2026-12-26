@@ -46,9 +46,9 @@ const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(
 async function seed(page: import('@playwright/test').Page, vision: boolean, video = false) {
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable — the spec fails loudly on the missing control */
 		}
@@ -460,13 +460,13 @@ test("a clip's location data is overwritten before it is stored, and the clip st
 		await page.evaluate(
 			() =>
 				new Promise<string>((resolve, reject) => {
-					const r = indexedDB.open('lattice-workbench');
+					const r = indexedDB.open('feybon-workbench');
 					r.onerror = () => reject(r.error);
 					r.onsuccess = () => {
 						const q = r.result.transaction('assets').objectStore('assets').index('kind').getAll('video');
 						q.onsuccess = async () => {
 							const rec = (q.result as { blob?: Blob }[])[0];
-							const buf = new Uint8Array(await (await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(rec)).arrayBuffer());
+							const buf = new Uint8Array(await (await (window as unknown as { __feybonRowBlob: (row: unknown) => Promise<Blob> }).__feybonRowBlob(rec)).arrayBuffer());
 							let s = '';
 							for (const x of buf) s += String.fromCharCode(x);
 							resolve(btoa(s));
@@ -628,7 +628,7 @@ for (const [w, h] of [
 			async ({ png, webm }) => {
 				const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 				const db: IDBDatabase = await new Promise((res, rej) => {
-					const r = indexedDB.open('lattice-workbench');
+					const r = indexedDB.open('feybon-workbench');
 					r.onsuccess = () => res(r.result);
 					r.onerror = () => rej(r.error);
 				});
@@ -699,7 +699,7 @@ for (const [w, h] of [
 		const stillThere = await page.evaluate(
 			() =>
 				new Promise<boolean>((resolve, reject) => {
-					const r = indexedDB.open('lattice-workbench');
+					const r = indexedDB.open('feybon-workbench');
 					r.onerror = () => reject(r.error);
 					r.onsuccess = () => {
 						const q = r.result.transaction('assets').objectStore('assets').get('m_vid');

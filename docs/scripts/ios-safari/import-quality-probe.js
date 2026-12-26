@@ -8,12 +8,12 @@
  * and judges (the page has no copy of lastra, and must not grow one).
  *
  * `images` is [{ name, b64 }]: a q98 and a q60 JPEG written by lastra's encoder in run.mjs, so their quality is exact.
- * The stored bytes are read as the e2e fixture reads them (docs/e2e/studio-fixture.ts `__latticeRowBlob`): the Workbench
+ * The stored bytes are read as the e2e fixture reads them (docs/e2e/studio-fixture.ts `__feybonRowBlob`): the Workbench
  * row's Blob or ArrayBuffer, or the storage vault's file it names. The steps that open the Library mirror
  * library-probe.js. Plain browser JS: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeImportQualityProbe(images, big) {
+async function feybonImportQualityProbe(images, big) {
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], stored: {}, ok: false };
 	const step = (name, pass, detail) => {
 		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
@@ -45,18 +45,18 @@ async function latticeImportQualityProbe(images, big) {
 	const rowBlob = async (row) => {
 		if (row.blob) return row.blob;
 		if (row.data) return new Blob([row.data], { type: row.mime });
-		const index = await open('lattice-vault');
+		const index = await open('feybon-vault');
 		const rec = await get(index, 'entries', row.vault);
 		const backing = await get(index, 'meta', 'blobBacking');
 		index.close();
 		if (backing === 'indexeddb') {
-			const blobs = await open('lattice-vault-blobs');
+			const blobs = await open('feybon-vault-blobs');
 			const r = await get(blobs, 'blobs', rec.sha256);
 			blobs.close();
 			return r.blob ?? new Blob([r.data]);
 		}
 		const top = await navigator.storage.getDirectory();
-		const shard = await (await (await top.getDirectoryHandle('lattice-vault')).getDirectoryHandle('blobs')).getDirectoryHandle(rec.sha256.slice(0, 2));
+		const shard = await (await (await top.getDirectoryHandle('feybon-vault')).getDirectoryHandle('blobs')).getDirectoryHandle(rec.sha256.slice(0, 2));
 		return (await shard.getFileHandle(rec.sha256)).getFile();
 	};
 	const b64 = async (blob) => {
@@ -66,7 +66,7 @@ async function latticeImportQualityProbe(images, big) {
 		return btoa(s);
 	};
 	try {
-		await until("the Studio's first render", () => window.__latticeRenderMetrics, 150000);
+		await until("the Studio's first render", () => window.__feybonRenderMetrics, 150000);
 		// 1. Open the Library the way this layout does (library-probe.js).
 		const how = await until('a way into the Library', () => (button('Open Library') ? 'toolbar' : button('Menu') ? 'menu' : button('More controls') ? 'more-controls' : null));
 		// One opening, then wait for the entry (#32: wait for the signal). The 4x reopen this used to carry hid a slow menu:
@@ -119,7 +119,7 @@ async function latticeImportQualityProbe(images, big) {
 		const rows = await until(
 			'both photos in the Library store',
 			async () => {
-				const db = await open('lattice-workbench');
+				const db = await open('feybon-workbench');
 				const all = await new Promise((res) => {
 					const r = db.transaction('assets').objectStore('assets').index('kind').getAll('image');
 					r.onsuccess = () => res(r.result);
@@ -160,7 +160,7 @@ async function latticeImportQualityProbe(images, big) {
 			const row = await until(
 				'the big photo in the Library store',
 				async () => {
-					const db = await open('lattice-workbench');
+					const db = await open('feybon-workbench');
 					const all = await new Promise((res) => {
 						const q = db.transaction('assets').objectStore('assets').index('kind').getAll('image');
 						q.onsuccess = () => res(q.result);

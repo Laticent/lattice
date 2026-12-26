@@ -19,7 +19,7 @@ palette: indaco
 
 ## A glow under a weave
 
-The lattice is lines, and the glow under it is smooth.
+The feybon is lines, and the glow under it is smooth.
 
 ---
 

@@ -7,7 +7,7 @@ const TYPES = [
   { type: "password", label: "Password", placeholder: "At least 12 characters" },
   { type: "number", label: "Quantity", placeholder: "0" },
   { type: "tel", label: "Phone", placeholder: "555 0142" },
-  { type: "date", label: "Start date", placeholder: undefined },
+  { type: "date", label: "Start Date", placeholder: undefined },
   { type: "file", label: "Attachment", placeholder: undefined },
 ]
 

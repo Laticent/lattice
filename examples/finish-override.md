@@ -5,7 +5,7 @@ pagination: true
 ---
 
 <style>
-/* Lattice Studio — embedded finishes (self-contained: this deck keeps its surface
+/* Feybon Studio — embedded finishes (self-contained: this deck keeps its surface
    finishes even where the saved finishes are not installed). Generated on export. */
 section.finish.finish-recede {
   --fin-wash:none;
@@ -28,7 +28,7 @@ section.finish.finish-recede {
   --fin-mask: var(--fin-mask-opaque, none);
   }
 }
-section.finish.finish-recede.lattice-exporting {
+section.finish.finish-recede.feybon-exporting {
   --fin-wash:none;
   --fin-texture:repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent) 6%, var(--bg)) 0 1px, transparent 1px 34px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, var(--bg)) 0 1px, transparent 1px 34px);
   --fin-edge:radial-gradient(78% 78% at 50% 50%, var(--bg) 62%, color-mix(in srgb, var(--text-heading) 8%, var(--bg)) 100%);
@@ -53,7 +53,7 @@ section.finish.finish-beam {
   --fin-mask: var(--fin-mask-opaque, none);
   }
 }
-section.finish.finish-beam.lattice-exporting {
+section.finish.finish-beam.feybon-exporting {
   --fin-wash:linear-gradient(118deg, color-mix(in srgb, var(--accent) 12%, var(--bg)) 0%, var(--bg) 42%, color-mix(in srgb, var(--accent) 7%, var(--bg)) 100%);
   --fin-texture:radial-gradient(color-mix(in srgb, var(--accent) 8%, var(--bg)) 0 1.3px, transparent 1.7px);
   --fin-edge:none;

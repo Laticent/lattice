@@ -21,8 +21,8 @@ describe('pageToMarkdown', () => {
 	});
 
 	it('keeps a code block’s language from Expressive Code', () => {
-		const md = pageToMarkdown(article('<h1>T</h1><pre data-language="sh"><code><div class="ec-line">npm i</div><div class="ec-line">npx lattice a.md a.pdf</div></code></pre>'));
-		expect(md).toContain('```sh\nnpm i\nnpx lattice a.md a.pdf\n```');
+		const md = pageToMarkdown(article('<h1>T</h1><pre data-language="sh"><code><div class="ec-line">npm i</div><div class="ec-line">npx @laticent/feybon a.md a.pdf</div></code></pre>'));
+		expect(md).toContain('```sh\nnpm i\nnpx @laticent/feybon a.md a.pdf\n```');
 	});
 
 	it('leaves code exactly as written: highlight tokens unspaced, blank lines single', () => {
@@ -89,14 +89,14 @@ describe('rebaseLinks', () => {
 });
 
 describe('pointLinksAtTwins', () => {
-	const twins = new Set(['/guides/cli/', '/spec/lfm/', '/layouts/']);
+	const twins = new Set(['/guides/cli/', '/spec/ffm/', '/layouts/']);
 
 	it('points a link at a page with a copy to the copy, keeping the anchor', () => {
 		expect(pointLinksAtTwins('[cli](/guides/cli/) and [b](/guides/cli/#flags)', twins)).toBe('[cli](/guides/cli.md) and [b](/guides/cli.md#flags)');
 	});
 
 	it('leaves a page with no copy, an image, code, and the whole layout reference alone', () => {
-		const md = '[p](/playground/) ![i](/spec/lfm/) `[c](/guides/cli/)` [r](/layouts/)\n```\n[c](/guides/cli/)\n```\n';
+		const md = '[p](/playground/) ![i](/spec/ffm/) `[c](/guides/cli/)` [r](/layouts/)\n```\n[c](/guides/cli/)\n```\n';
 		expect(pointLinksAtTwins(md, twins)).toBe(md);
 	});
 });

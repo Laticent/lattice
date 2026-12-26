@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 ---
 
 **`compare-prose axis` cards line up and fit at every venue.** Each card is a numeral, a title and a body, and the two cards share those three rows, so the numerals, the titles and the first body line sit at the same height whatever either card holds. The numeral steps down a size (`--fs-h2`), the lede and the card pair span the full width instead of a 72cqi column, and the spacing tightens as a venue raises the type, so a 16:9 slide that clipped at conference and hall now fits.

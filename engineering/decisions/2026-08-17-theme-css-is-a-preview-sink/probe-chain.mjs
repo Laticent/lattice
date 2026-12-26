@@ -34,13 +34,13 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH
 const page = await browser.newPage();
 await page.setViewport({ width: 1280, height: 720 });
 await page.goto('http://127.0.0.1:4399/playground/', { waitUntil: 'networkidle2', timeout: 90_000 });
-await page.waitForFunction(() => !!window.LatticePlayground, { timeout: 60_000 });
+await page.waitForFunction(() => !!window.FeybonPlayground, { timeout: 60_000 });
 
 const out = await page.evaluate(async (THEME_CSS) => {
-  const PG = window.LatticePlayground;
+  const PG = window.FeybonPlayground;
   const v = [...document.querySelectorAll('script,link')].map((n) => n.src || n.href || '')
     .map((u) => (u.match(/\/playground\/v\/[a-f0-9]+\//) || [])[0]).find(Boolean) || '/playground/';
-  for (const n of ['lattice', 'indaco']) {
+  for (const n of ['feybon', 'indaco']) {
     const css = await (await fetch(`${v}palettes/${n}.css`)).text();
     PG.addThemes([{ name: n, css }]);
   }
@@ -49,7 +49,7 @@ const out = await page.evaluate(async (THEME_CSS) => {
   const r = await PG.render('# Board review\n\nA slide that must still render.', 'chain');
 
   // The preview frame, assembled exactly as docs/src/lib/single-slide-render.ts does.
-  const doc = '<!doctype html><html><head><meta charset="utf-8"><style id="lattice-theme">'
+  const doc = '<!doctype html><html><head><meta charset="utf-8"><style id="feybon-theme">'
     + `:root{color-scheme:light}html,body{background:transparent}${r.css}`
     + '</style></head><body>' + r.html + '</body></html>';
 
@@ -70,7 +70,7 @@ const out = await page.evaluate(async (THEME_CSS) => {
     styleEndInComposedCss: /<\/style/i.test(r.css),
     // Did the tokenizer build nodes after the style element ended early?
     strayImgs: d ? d.querySelectorAll('img[src="x"]').length : -1,
-    styleTextLen: d?.querySelector('#lattice-theme')?.textContent.length ?? -1,
+    styleTextLen: d?.querySelector('#feybon-theme')?.textContent.length ?? -1,
     slideRendered: d ? d.querySelectorAll('section').length : -1,
     accentApplied: d ? getComputedStyle(d.documentElement).getPropertyValue('--accent').trim() : '',
     sentinel: window.__CHAIN_PWNED || null,

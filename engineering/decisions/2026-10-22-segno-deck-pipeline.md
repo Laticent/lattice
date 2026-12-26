@@ -6,7 +6,7 @@ summary: >
   consumer reads, so the renderer, the linter, the narrator and the Studio stop each re-deriving
   slides, directives and fences. The prize, in the owner's order: one parse per edit shared by
   every consumer, consistency, then speed. markdown-it's parse is 2-7% of a render, while the
-  linter alone re-reads the deck for 19-73 ms. CommonMark first, matched to markdown-it; Lattice's
+  linter alone re-reads the deck for 19-73 ms. CommonMark first, matched to markdown-it; Feybon's
   own semantics and CSS as dialects of the same spine; Djot after. The end state is a renderer
   that reads the model and no longer depends on markdown-it.
 ---
@@ -14,12 +14,12 @@ summary: >
 # Segno reads the whole deck: a staged pipeline and one document model
 
 The owner asked (2026-10-22) for Segno to parse CommonMark and Djot "extremely fast", alongside
-the inline notation, as a library Lattice uses to read a whole deck, a slide, the inline code in
+the inline notation, as a library Feybon uses to read a whole deck, a slide, the inline code in
 it and the content of its HTML comments.
 
-**The goal, restated by the owner on 2026-10-25.** One multi-dialect parser for Lattice's own
-semantics, Markdown, Djot and CSS, built on one internal spine. Lattice's semantics plus Markdown
-come first. markdown-it is fine today, but it is a dependency Lattice cannot rely on long term,
+**The goal, restated by the owner on 2026-10-25.** One multi-dialect parser for Feybon's own
+semantics, Markdown, Djot and CSS, built on one internal spine. Feybon's semantics plus Markdown
+come first. markdown-it is fine today, but it is a dependency Feybon cannot rely on long term,
 so **the end state is a renderer that reads this parser's model and no longer needs markdown-it**
 (phase P7). The owner ranks the wins: one parse per edit shared by every consumer, then
 consistency (every reader agrees by construction), then speed. HTML stays later.
@@ -47,9 +47,9 @@ and `examples/card-tags.md` (3 KB). P0 committed this as `npm run parser:bakeoff
 | Has that cost correctness? | Repeatedly. The headers of `slide-split.js`, `slide-boundaries.mjs`, `section-source-split.js` and `boundary-parser.mjs` each record a bug where one reader disagreed with the engine about where a slide starts (`***`, setext underlines, `---` in fences, empty sections). |
 | What does Segno's generated parser look like to a pipeline? | `parse(input, rule)` over a whole string, state at module scope, the tree written into one module-level `Int32Array` that the next call overwrites (lib/core/list-text.generated.js:658, docs/src/lib/segno/codegen.ts:397). Tokenizer speed on whole CSS/HTML/Markdown files: 150-210 MB/s in V8, faster in WebKit (2026-09-28 note, § Generated-parser speed). |
 
-**Three editing layers, three Markdown parsers.** The owner's stack is LFM at the foundation,
+**Three editing layers, three Markdown parsers.** The owner's stack is FFM at the foundation,
 with three layers on it: CodeMirror edits the source, ProseMirror (Compose) is the hybrid text and
-visual editor, and the engine renders. Today each reads LFM with its own parser and its own
+visual editor, and the engine renders. Today each reads FFM with its own parser and its own
 settings:
 
 | Layer | Parser | Settings |
@@ -254,13 +254,13 @@ the leaves in between. A keystroke in a 124-slide deck re-reads one slide.
 
 - **CodeMirror: incremental, with every position.** Highlighting, folding and lint need a tree
   updated per keystroke. The model feeds CodeMirror through an adapter from the tape to a Lezer
-  tree, so the source editor reads LFM the way the renderer does instead of with its own grammar.
+  tree, so the source editor reads FFM the way the renderer does instead of with its own grammar.
 - **Compose: lossless.** A visual edit must re-emit the author's spelling everywhere it did not
   touch: list markers, spacing, table pipes. The model keeps concrete syntax (the characters as
   typed), not only meaning, so Compose builds its document from the model and serializes back
   without reformatting the deck.
 - **All three: one coordinate system.** A cursor in the source, a selection in Compose and a click
-  on the rendered slide name the same range of LFM text. Every node on the tape already carries
+  on the rendered slide name the same range of FFM text. Every node on the tape already carries
   `from` and `to`, so the three sync through the model.
 
 ## What Segno has to gain
@@ -293,7 +293,7 @@ gets faster only where the engine also stops re-deriving structure.
 
 ## Acceptance, per dialect
 
-- **CommonMark dialect:** the block structure matches markdown-it's, as Lattice configures it
+- **CommonMark dialect:** the block structure matches markdown-it's, as Feybon configures it
   (`buildMd` in lib/engine/index.js, plugins' block rules included), on every deck in the corpus
   (403 decks, 3,953 slides); the CommonMark spec examples are reported as a metric, with every
   divergence named. The slide boundaries match `slide-boundaries.mjs` exactly.
@@ -314,7 +314,7 @@ Each phase ships on its own and is worth having if the next never comes.
 | **P2. S0 + S1, CommonMark** | `deckModel(source)`: slides, boundaries, front matter, directive and fence ranges, leaf ranges, incremental re-parse | `slide-boundaries.mjs`, `boundary-parser.mjs`, `section-source-split.js` (`split-slides.js` had no caller and was deleted by #2923), and the Studio deck outline's markdown-it boundary reader (`docs/src/lib/deck-outline/deck-outline.ts`, through `boundary-parser.mjs`) |
 | **P3. S3 islands** | The directive grammar for HTML comments; inline code, fence records and chart rows read through the model | `lib/engine/directives.js`'s regexes, lint-core's own scanners, `mermaid-fences.js` |
 | **P4. S2, CommonMark** | Inline structure to spec | Compose's and the narrator's inline needs; a later token adapter that lets markdown-it render from the model |
-| **P4b. The editors on the model** | CodeMirror's tree from the tape; Compose's document built from the model and serialized losslessly | `@codemirror/lang-markdown`'s grammar and Compose's own markdown-it, so all three layers read LFM one way |
+| **P4b. The editors on the model** | CodeMirror's tree from the tape; Compose's document built from the model and serialized losslessly | `@codemirror/lang-markdown`'s grammar and Compose's own markdown-it, so all three layers read FFM one way |
 | **P5. CSS dialect** | One CSS tokenizer on the spine, as an island and as a whole stylesheet: `lib/core/remote-ref.js`'s `cssRefSpans` (#2871) is its first reader | Every hand-written CSS scan in `lib/`, one at a time, each held to the browser |
 | **P6. Djot** | Djot's S1 and S2, sharing S0 and S3 | Djot authoring, if chosen (2026-10-19 conformance probe) |
 | **P7. Render from the model** | A renderer that reads the document model; markdown-it removed | The dependency the owner cannot rely on long term. Held to byte-identical HTML on the corpus against today's renderer before the switch |
@@ -325,14 +325,14 @@ Each phase ships on its own and is worth having if the next never comes.
 ## Decisions
 
 **Decided by the owner on 2026-10-22:** D1 the structure model first; D2 CommonMark first, held
-to markdown-it as Lattice configures it, with the spec reported as a metric (D3); D4 a new
+to markdown-it as Feybon configures it, with the spec reported as a metric (D3); D4 a new
 sibling package. The options as they were put follow.
 
 **Set by the owner on 2026-10-25:** the end state is P7, rendering without markdown-it; the
-priority order is shared parse, then consistency, then speed; CSS and Lattice's own semantics are
+priority order is shared parse, then consistency, then speed; CSS and Feybon's own semantics are
 dialects of the same spine. D1 stands as the first milestone, now on the way to P7 rather than
-the destination. "LFM" in the owner's list is Lattice-flavored Markdown: Markdown plus Lattice's
-own semantics, which is what P2-P4 parse. The owner would rather Lattice's semantics did not live
+the destination. "FFM" in the owner's list is Feybon-flavored Markdown: Markdown plus Feybon's
+own semantics, which is what P2-P4 parse. The owner would rather Feybon's semantics did not live
 inside Markdown at all; Djot (P6) is the candidate, because John MacFarlane, who wrote the
 CommonMark spec, designed it so that every input has one reading.
 
@@ -351,7 +351,7 @@ and emphasis drivers it would pair a generated tokenizer with a small hand-writt
 - **D2. Dialect order.** *Recommended:* CommonMark first, because every deck is CommonMark today
   and markdown-it is an exact oracle for parity. *Alternative:* Djot first, which is simpler to
   parse but has no deck to serve until the format decision is made.
-- **D3. Fidelity bar for CommonMark.** *Recommended:* match markdown-it as Lattice configures it,
+- **D3. Fidelity bar for CommonMark.** *Recommended:* match markdown-it as Feybon configures it,
   because that is what renders; report the spec as a metric. *Alternative:* match the spec and
   accept differences from the renderer, which would bring back the disagreement this exists to
   remove.
@@ -463,7 +463,7 @@ names (`BLOCK_TRIGGERS`, now generated into `blocks.generated.mjs`): before that
 40% of the parse.
 
 **Parity (§Acceptance, CommonMark).** Token for token (type, level, nesting, line map, `hidden`) against
-markdown-it as Lattice configures it:
+markdown-it as Feybon configures it:
 
 | Input | Files | Differences |
 |---|---|---|
@@ -479,7 +479,7 @@ fuzz now has.
 
 **One dependency left.** A link reference destination holding an entity (`[a]: javascript&colon;x`) decides
 between a definition (no token) and a paragraph (which a `---` below makes a heading), so it needs the HTML
-entity table. The package takes that decision as a hook (`linkOk`), and the Lattice bridge answers with
+entity table. The package takes that decision as a hook (`linkOk`), and the Feybon bridge answers with
 markdown-it's own `validateLink(normalizeLink(unescapeAll(dest)))`. Only that path touches markdown-it.
 
 **Speed** (`npm run parser:bakeoff:deck -- --model --runs 5`, 4-core Xeon 2.8 GHz, Node 22.23, median and range):
@@ -536,7 +536,7 @@ and move now), the owner chose to raise and move (D1 B on PR #3038, 2026-11-05);
 each ceiling up by the measured growth rounded to 0.5 KB (docs/route-budget.history.md, 2026-11-05).
 
 Renders do not change: the engine's own split (`splitOnHr`) is untouched, and the moved reader's output is the
-same by the parity above. Squadra's M1b and spine S3 can read `lattice-deck` structure from the model now.
+same by the parity above. Squadra's M1b and spine S3 can read `feybon-deck` structure from the model now.
 
 ## P3 landed: the directive island (2026-11-05)
 
@@ -980,7 +980,7 @@ updates over 11 seeds, 0 mismatches. It also confirmed the contract holds for ma
 **What S2 is.** markdown-it 14.3.3's inline rules (`text`, `newline`, `escape`, `backticks`, `strikethrough`,
 `emphasis`, `link`, `image`, `autolink`, `html_inline`, `entity`) and its post-processing (`balance_pairs`, the
 strikethrough and emphasis passes), ported rule for rule onto a tape of inline records in
-`docs/src/lib/segno-markdown/inline.ts`, as P2 ported the block rules. Lattice's one plugin inline rule, math's `$`,
+`docs/src/lib/segno-markdown/inline.ts`, as P2 ported the block rules. Feybon's one plugin inline rule, math's `$`,
 runs unchanged through the plugin facade, tried only on its manifest's trigger. As with S1, the design's sketch (a
 generated Segno tokenizer plus a hand driver) gave way to the port: D3's bar is markdown-it's tokens exactly, the
 rules' languages are mostly not LL(1) (a code span's closer is a run of the opener's length; a link label nests by
@@ -1193,7 +1193,7 @@ layers, so a `/*` inside a string pairs with the next real `*/` and deletes ever
   `content: "/*"` (fixed when css-scan moved to lib/core/css-comments.mjs).
 - Measured 2026-11-17 on `main` dbc4d73a, lib/export/cli-deck-sheet.js `rootsOnBase`: a palette
   `section::after{content:"/*"}` `@import 'indaco';` `/* note */` reads as importing no palette, so `cliThemeStore`
-  prepends a second `@import 'lattice';` to a palette whose parent already brings it.
+  prepends a second `@import 'feybon';` to a palette whose parent already brings it.
 
 It is in 9 places in `lib/` (author-css.js, cli-deck-sheet.js, player-core.mjs ×4, slide-camera.mjs's `CSS_OPAQUE`
 variant, surfaces.js, layout.contract.js); each P5 PR removes every copy in the files it touches. `tools/` and
@@ -1214,7 +1214,7 @@ readers that ship.
 | core/decl-value-safe.js (**kept, reviewed in P5c:** an anchored refusal, and a token read would accept more. Held to the tokenizer by test/unit/core/slide-value-readers-differential.test.js: no value it passes leaves its declaration. That test found an open `[` block it let through, which dropped the engine's later declarations in Chromium; it now balances `[` as well as `(`) | an author's declaration value; `url()` forms allowlisted | 2 | yes | yes |
 | core/web-ref-readers.js: `MERMAID_FORBIDDEN` (**kept, reviewed in P5c:** a refusal list over the whole Mermaid source, wider than any CSS read; every remote target is read by the CSS grammar beside it. A CSS escape spelled a construct past it (`u\72l(x.png)` fetched a local file), so the list now also reads the text with its escapes decoded, through the injected `cssEscape`; test/unit/core/gallery-remote-refs.test.js) | `@import` in Mermaid CSS | 2 | yes | no |
 | core/remote-ref.js: `cssRefSpans`, the `@import` probe | off-device refs in CSS (already on the css-ref grammar, #2871) | 21 | yes | no |
-| engine/css.js: `URL_IMPORT_RE`, `THEME_IMPORT_RE` (**moved in P5c PR 2:** each pattern keeps its span, byte for byte, but a match counts only where the tokenizer reads an `@import` rule (lib/engine/real-imports.js): `@import 'lattice'` inside a string inlined the whole base there. Identity 519/0; test/unit/engine/real-imports.test.js) | a remote or quoted `@import` in author or palette CSS | 7 | yes | yes |
+| engine/css.js: `URL_IMPORT_RE`, `THEME_IMPORT_RE` (**moved in P5c PR 2:** each pattern keeps its span, byte for byte, but a match counts only where the tokenizer reads an `@import` rule (lib/engine/real-imports.js): `@import 'feybon'` inside a string inlined the whole base there. Identity 519/0; test/unit/engine/real-imports.test.js) | a remote or quoted `@import` in author or palette CSS | 7 | yes | yes |
 | engine/themes.js: `THEME_NAME_IMPORT_RE` (**moved in P5c PR 2**, with css.js: `content:"@import 'onyx';"`, `\@import 'onyx'` and an `@import` inside a url each spliced a registered palette; now only a real rule does) | which theme-name `@import` resolves against the registry; css.js's `THEME_IMPORT_RE` must agree with it and theme/gate.js allows a pinned subset of it (theme-gate.test.js), so it moves with those two | 2 | yes (through the agreement) | yes |
 | packages/import-gate.js (**kept, reviewed in P5c PR 2:** it refuses css-scan's rule ids and reads no CSS of its own) | the package gate's refusing rules (css-scan's rule ids) | 7 | yes | no |
 | core/url-scheme.js: the `url()` matcher (**kept, reviewed in P5c:** a token read would accept more, a `url(` inside a string. Alone it misses a `url(` left open at the end of the value, which CSS closes; every caller pairs it with decl-value-safe, which refuses that, and the pair fails closed against the tokenizer, test/unit/core/slide-value-readers-differential.test.js) | the scheme of each `url()` in a slide's CSS | 6 | yes | yes |
@@ -1231,7 +1231,7 @@ readers that ship.
 | export/player-fonts.js: `FACE`, `DATA_URI` (**moved in P5b:** onto lib/export/css-at-rules.js, the one face reader the font code shares; six player exports byte-identical, test/unit/export/player-fonts-differential.test.js) | the embedded woff2 faces | 3 | no | yes |
 | export/player-assets.mjs, player-images.mjs: data-URL `url()` | inlined data URLs | 1, 2 | no | yes |
 | export/katex-inline.js: `woff2Src`, the `@font-face` split (**moved in P5b:** `woff2Srcs` and `faceRules` read tokens; byte-identical on KaTeX's sheet, test/unit/export/katex-inline-differential.test.js) | KaTeX's font faces | 3 | no | yes |
-| export/marp-bundle.js: `FONT_URL`, the emoji `@font-face` drop (**moved in P5b:** `fontAssetsFor` reads `cssUrls`, `withoutEmojiFont` reads lib/export/css-at-rules.js; both answer the same on dist/lattice.css, test/unit/export/marp-bundle-fonts-differential.test.js) | font paths; one face removed | 6 | no | yes (Marp export) |
+| export/marp-bundle.js: `FONT_URL`, the emoji `@font-face` drop (**moved in P5b:** `fontAssetsFor` reads `cssUrls`, `withoutEmojiFont` reads lib/export/css-at-rules.js; both answer the same on dist/feybon.css, test/unit/export/marp-bundle-fonts-differential.test.js) | font paths; one face removed | 6 | no | yes (Marp export) |
 | export/marp-vscode-stub.js (**moved in P5b:** `stubOf` reads `cssTokens` and `cssImports`; every shipped sheet stubs the same, test/unit/export/marp-vscode-stub-differential.test.js), marp-bundle-math.js `STYLE_VALUE` (**kept, reviewed in P5b:** an anchored allowlist, not a reader; it refuses quotes, backslashes and `url(`, so its `;` split is exact on every value it accepts, and a token rewrite would move a #22 allowlist for no accuracy) | palette imports; a math style value | 3, 2 | no | yes |
 | export/pdf-asset-reader.js (**moved in P5b:** `fontFaceBlocks` reads lib/export/css-at-rules.js; every shipped sheet reads the same, test/unit/export/pdf-font-faces-differential.test.js) | a local sheet's `@font-face` blocks | 2 | no | yes (PDF) |
 | export/cli-deck-sheet.js: `THEME_IMPORT_RE`, the naive `COMMENT_RE` (**moved in P5b:** `importsTheme` reads `cssImports`; test/unit/export/cli-theme-import-differential.test.js) | whether a palette already imports a palette (the measured bypass above) | 2 | no | yes |
@@ -1245,7 +1245,7 @@ changes put the exports back:
 
 - **The Marp sheet is worked out once, at build** (tools/build-marp-sheet.js, lib/export/marp-bundle.js `MARP_SHEET`).
   The engine sheet is a build output, so `marpScopableCss(withoutEmojiFont(…))` and its `fontAssetsFor` list are too:
-  `npm run build` writes `dist/lattice-marp-min.css` and `dist/lattice-marp-min.json` (the font list, and the byte count
+  `npm run build` writes `dist/feybon-marp-min.css` and `dist/feybon-marp-min.json` (the font list, and the byte count
   and SHA-256 of both sheets). The CLI (tools/export-marp.js `marpSheet`) and the Studio (deck-export.js `marpSheetFor`)
   copy the pair when both fingerprints match (the CLI also checks a fingerprint of the lib/ code that prepared it, so an
   edit there takes effect without a rebuild; the Studio uses the pair only in a production build) and work it out live
@@ -1264,7 +1264,7 @@ lever for the large-text readers still waiting (face-css, player-core, player-as
 
 | File: symbol | Reads | Callers | #22 | Bytes |
 |---|---|---|---|---|
-| theme/chain.mjs: `flattenCssImports`'s import loop | the `@import` chain of a caller-supplied `--css` sheet | 1 (lattice.js) | no | yes |
+| theme/chain.mjs: `flattenCssImports`'s import loop | the `@import` chain of a caller-supplied `--css` sheet | 1 (feybon.js) | no | yes |
 | core/leading-is.js: `splitSelectorList`, `leadingIsArms`, `splitLeadingTrivia`, `distributeLeadingIs` | selector lists and a leading `:is()`, for the engine's `packTheme`, pane twins and the Marp bundle | 3 | no | yes |
 | core/pane-css.js: `skipToken`, `pullComments`, `widenForPanes` | strings, `url(` and comments while twinning pane selectors | 7 | no | yes |
 | theme/contrast.js: the `light-dark()` and `var(--x)` reads | a token alias, per mode | 3 | no | no |
@@ -1289,8 +1289,8 @@ order, fresh process each time:
 
 | Sheet | main cold | P5a + cache cold | main warm | P5a + cache warm |
 |---|---|---|---|---|
-| dist/lattice-min.css (1.2 MB, a Studio frame's) + 30 host faces | 36-47 ms | 484-670 ms | 16-22 ms/slide | 9-15 ms/slide |
-| dist/lattice.css (3 MB) | 58 ms | 394 ms | 30.7 ms/slide | 13.2 ms/slide |
+| dist/feybon-min.css (1.2 MB, a Studio frame's) + 30 host faces | 36-47 ms | 484-670 ms | 16-22 ms/slide | 9-15 ms/slide |
+| dist/feybon.css (3 MB) | 58 ms | 394 ms | 30.7 ms/slide | 13.2 ms/slide |
 
 One cold tokenizer pass over the 1.2 MB sheet alone takes 72-105 ms (314k tokens; under 1% of the bytes sit inside
 `url()`), so no reader that tokenizes the whole sheet can match main's cold chain. The Studio's slide-map posters would
@@ -1316,7 +1316,7 @@ when cold is no slower than main on both sheets above.
 measure the P5 reader against them (the 64 ms cold require included) and put the choice to the owner.** The later
 decision is followups.d/3042-p3-p5-css-tree-and-theme-parse.md.
 
-**Reviewed and kept as it is.** core/accessibility-textures.js `TEXTURE_REF_RE` finds `url(#latt-…)` references in
+**Reviewed and kept as it is.** core/accessibility-textures.js `TEXTURE_REF_RE` finds `url(#fey-…)` references in
 style text that the runtime glues to SVG `fill` and `stroke` attribute values (lib/runtime/index.js
 `referencedTextureSets`). It errs toward finding too much, and a miss is the bad side: a `url(#…)` with no pattern paints
 black. A tokenizer read of the glued text would drop every reference after an unclosed comment or string in it, so it
@@ -1339,7 +1339,7 @@ lives (engineering/decisions/2026-10-11-codebase-structure.md; `npm run structur
 The owner decided on 2026-11-17 that they move inside P5, not as a follow-up: P5a′, its own PR between P5a and P5b, makes
 the standard-language grammars a published workspace library, `@laticent/segno-languages` (a sibling of `@laticent/segno`
 and `@laticent/segno-markdown`, one folder and one subpath export per language: `/css`, `/html`, `/front-matter`), and
-moves these readers onto it. Lattice's own authoring syntax (the flowchart row, list text) stays in lib/core.
+moves these readers onto it. Feybon's own authoring syntax (the flowchart row, list text) stays in lib/core.
 
 **Reviewed and kept, also:** core/rough-ink-dom.js's two `/url\s*\(/i` tests run only where `CSS.supports` is missing
 (jsdom in the unit tests); rejecting anything url-shaped there is the conservative side of a color check, and a
@@ -1388,7 +1388,7 @@ lang-yaml, as a nested parse.
 **The node names are Lezer Markdown's.** The tree uses the node set of `markdown({ base: markdownLanguage })`, so the
 highlight style, the fold props, heading folds, HTML completion and the `Enter` / `Backspace` list keymap read it
 unchanged. Five names are added: `Frontmatter`, `FrontmatterMark` and `FrontmatterContent` for the front matter, and
-`LatticeBlock` and `LatticeInline` for plugin tokens (math's `$$` and `$`, the code record). A link reference
+`FeybonBlock` and `FeybonInline` for plugin tokens (math's `$$` and `$`, the code record). A link reference
 definition produces no token, so its `LinkReference` node is written from the definition the detail parse records,
 inside the quote or list item that holds it.
 
@@ -1437,7 +1437,7 @@ The owner chose, on #3596 D4, a follow-up PR that builds the package's `/front-m
 their readers onto them, each with a failing arm. This section records the first part.
 
 **`/front-matter` is the engine's fence.** The fence rule moved out of the register grammar
-(lib/core/front-matter-grammar.js, which keeps the YAML `line` rule: that is Lattice's syntax) into
+(lib/core/front-matter-grammar.js, which keeps the YAML `line` rule: that is Feybon's syntax) into
 `@laticent/segno-languages/front-matter` (docs/src/lib/segno-markdown/front-matter/: grammar.ts, fence.generated.ts,
 the driver fence.ts). lib/core/front-matter-fence.mjs is now a copy, as the CSS copies are (#3596 D3 C), with one
 difference: it stays an ES module that imports nothing, so the build inlines the parser where the source imports it.
@@ -1450,7 +1450,7 @@ disagreed in two places, measured on 20,000 seeded sources (front-matter.test.ts
   Inspector showed and edited settings that no render applied. The Studio now reads no block there either.
 - A lone `\r` line end. The engine counts it, but the old pattern did not. The Studio's writers split the body on `\n`,
   so a block whose fence line ends in a lone `\r` still reads as no block in the Studio. That is a kept gap, documented
-  at `fmExec`; no Lattice deck is written with lone `\r` line ends.
+  at `fmExec`; no Feybon deck is written with lone `\r` line ends.
 Everything else matches the engine: the BOM (which the engine drops at S0), `\r\n`, and the blank lines after the
 block, which the Studio strips with it so the body stays flush.
 

@@ -1,4 +1,4 @@
-# Audit A — Command center and fleet coordination (Lattice)
+# Audit A — Command center and fleet coordination (Feybon)
 
 Auditor scope: `engineering/roles/command-center.md`, `engineering/workflow/{fleet,relay,communication}.md`
 (plus `merging.md` where the command center (CC) drives it), `engineering/fleet/*`, `engineering/owner-profile.md`,
@@ -24,7 +24,7 @@ three main docs.
 ## 1. Practice catalogue
 
 Verdict key: GREAT (extract as-is) · GOOD (extract, trimmed) · MIXED (idea good, form heavy or brittle) · CRUFT.
-Portability: GENERIC · GENERIC-WITH-ADAPTER (adapter named) · LATTICE-ONLY.
+Portability: GENERIC · GENERIC-WITH-ADAPTER (adapter named) · FEYBON-ONLY.
 
 ### A. Topology and roles
 
@@ -33,7 +33,7 @@ Portability: GENERIC · GENERIC-WITH-ADAPTER (adapter named) · LATTICE-ONLY.
 | A1 | **One owner-facing session (command center)** | The only session that asks the human anything or asks for a merge; workers/desks route asks to it. `roles/command-center.md`, `communication.md` §Roles | Human pinged from N chats; asks lost in sessions the human never opens | decision 2026-11-21 §1–2: ~25 sessions, 30+ PRs/day with one human | GREAT | GENERIC-WITH-ADAPTER (session API: list/get/send/tag) |
 | A2 | **Singleton role claimed by tag, never by age** | Tag `command-center`; page all sessions, claim only if free, untag old holder in the same step; a second holder builds read-only. `fleet/SKILL.md`, fleet.md "Finding each other" | Two CCs silently split desk reports | Born 2026-11-23: a `/fleet table` typed in a worker made it a second CC | GOOD | GENERIC-WITH-ADAPTER (session tags) |
 | A3 | **Slim role card as an index** | 36-line card: "when X, do Y, full rule at Z". `roles/command-center.md` | Role knowledge scattered across 5 docs | Phase 1 of a workflow redesign (2026-12-01); short and actionable | GOOD | GENERIC |
-| A4 | **Desks as standing roles** | Long-lived sessions that own one kind of problem (16 standing + 10 line desks) and start workers. `fleet.md` §Desks, `.claude/skills/desk-*`, `fleet/desks.json` | Cross-cutting problems (flakes, stale PRs, deps) owned by nobody | Desks that left a trace: flake, merge, stale, optimize, Workflow, Segno, CSS speed, Rename, Spec. Stress, torture, feedback, devices, a11y, polish: little or no trace of a run beyond their own skill/registry | MIXED: lane ownership is right; 16 pre-built standing desks is speculative inventory | GENERIC (the pattern); the lane list is LATTICE-ONLY |
+| A4 | **Desks as standing roles** | Long-lived sessions that own one kind of problem (16 standing + 10 line desks) and start workers. `fleet.md` §Desks, `.claude/skills/desk-*`, `fleet/desks.json` | Cross-cutting problems (flakes, stale PRs, deps) owned by nobody | Desks that left a trace: flake, merge, stale, optimize, Workflow, Segno, CSS speed, Rename, Spec. Stress, torture, feedback, devices, a11y, polish: little or no trace of a run beyond their own skill/registry | MIXED: lane ownership is right; 16 pre-built standing desks is speculative inventory | GENERIC (the pattern); the lane list is FEYBON-ONLY |
 | A5 | **Exhaustive desk verb whitelist** | A desk may only read, `send_message` in its lane, `create_session` within budget, tag, spawn subagents, post a ❓ card. Everything else goes to the owner. fleet.md §Desks | Coordinators merging, closing, taking over, editing CI | Owner decision 2026-11-20; closes the coordinator-overreach incident | GREAT | GENERIC |
 | A6 | **Desk registry + drift test** | `desks.json` holds lane/emoji/title/skill; `fleet-meta.test.js` fails when skills, the doc table or `/fleet` drift | Emoji/heading/table disagreement | Before 2026-11-29, two skill headings disagreed with the table | GOOD as a technique (registry + drift test); it exists largely to manage the sprawl in A4 | GENERIC |
 | A7 | **Desk runs only when asked, one pass, then ends its turn** | No timers or polling; idle desk costs nothing | Polling loops burning context | Stated rule; consistent with cost rules | GOOD | GENERIC |
@@ -61,7 +61,7 @@ Portability: GENERIC · GENERIC-WITH-ADAPTER (adapter named) · LATTICE-ONLY.
 | C4 | **Approval binds to the head SHA** | `merge #N` covers the head when typed; any push re-asks; `disarm-on-push.yml` turns auto-merge off on push; `arm-batch.mjs --word <event id>` re-checks head and the event | Merging code no grader saw | 2026-11-21: CC skipped #3386 because head moved; #3386 later merged an old head anyway while queued | GREAT | GENERIC-WITH-ADAPTER (forge with merge queue/auto-merge) |
 | C5 | **Merge gate hook loaded from `origin/main`** | `.claude/settings.json` runs `owner-merge-gate.mjs` fetched from `origin/main`, not the working tree | A session editing its own gate, by accident | Stated; honest that it does not stop a hostile edit | GOOD | GENERIC |
 | C6 | **"What no machine checks, stated plainly"** | Lists of what the gates cannot see (grader really ran, transcript forgery, shared GitHub login). fleet.md §Desks, relay.md §What the baton does not do | False confidence in soft controls | Present in both docs | GREAT (habit worth copying) | GENERIC |
-| C7 | **Signatures from `LATTICE_ACTOR`** | Every PR body/comment/commit names the human actor; roster `.github/actors.json` | Two people sharing one GitHub login | E1 in relay decision | MIXED: readable, not authenticated (acknowledged) | LATTICE-ONLY (adapter: multi-human identity; better solved with separate accounts) |
+| C7 | **Signatures from `FEYBON_ACTOR`** | Every PR body/comment/commit names the human actor; roster `.github/actors.json` | Two people sharing one GitHub login | E1 in relay decision | MIXED: readable, not authenticated (acknowledged) | FEYBON-ONLY (adapter: multi-human identity; better solved with separate accounts) |
 
 ### D. Branch ownership and handoff (the relay)
 
@@ -97,7 +97,7 @@ Portability: GENERIC · GENERIC-WITH-ADAPTER (adapter named) · LATTICE-ONLY.
 
 | # | Practice | What / where | Failure it solves | Evidence | Verdict | Portability |
 |---|---|---|---|---|---|---|
-| F1 | **Plan gate** | A line needing 2+ sessions or 3+ PRs posts a plan card (slices, session letters, PR, `after`, ≤2 sessions at once, budget, risks, required `prior_work`) and asks ONE approve/change question; going over the plan needs a new plan | Overlapping fan-out; ad-hoc budget raises | Born 2026-11-29 after renames went to overlapping sessions; card checks claimed PR states against GitHub (S4 row on #3581 was stale) | GOOD | GENERIC (the byte allowance is LATTICE-ONLY; `project.json` is already the adapter) |
+| F1 | **Plan gate** | A line needing 2+ sessions or 3+ PRs posts a plan card (slices, session letters, PR, `after`, ≤2 sessions at once, budget, risks, required `prior_work`) and asks ONE approve/change question; going over the plan needs a new plan | Overlapping fan-out; ad-hoc budget raises | Born 2026-11-29 after renames went to overlapping sessions; card checks claimed PR states against GitHub (S4 row on #3581 was stale) | GOOD | GENERIC (the byte allowance is FEYBON-ONLY; `project.json` is already the adapter) |
 | F2 | **Pre-edit overlap check** | `npm run conflicts -- --files …` (hot = open in 3+ PRs) before starting; board flags PR pairs sharing >5 files | Two lines editing the same files | Used in starting-a-feature and board | GREAT, cheap | GENERIC-WITH-ADAPTER (forge PR file lists) |
 | F3 | **Claim before fix** | `claim:test:…`/`claim:pr:N`/`claim:blocker:slug` tags; check before starting; stale at 6 h or when the claimant released/archived; mirrored as `CLAIMS` in the living comment for cross-account visibility | Two sessions fixing the same test | Decision 2026-11-21 §4 | GOOD | GENERIC-WITH-ADAPTER |
 | F4 | **When sessions collide: evidence, cost of switching, owner decides** | Measure competing fixes on the same machine; count cost of leaving the queue; never tell a session to drop its work; ❓ card with both sides' numbers; default-if-silent = status quo | "Opened first" picking the worse fix | The 608 vs 748 MB incident | GREAT | GENERIC |
@@ -128,7 +128,7 @@ Portability: GENERIC · GENERIC-WITH-ADAPTER (adapter named) · LATTICE-ONLY.
 
 ---
 
-## 2. Extractable cores (generic rule text, Lattice names removed)
+## 2. Extractable cores (generic rule text, Feybon names removed)
 
 1. **Single human interface.** Exactly one coordinator session talks to the human. Every other agent sends it a one-line pointer (`ask #N`, `ready #N <sha>`, `blocker …`, `done`) and keeps the detail on the PR. The coordinator claims its role by a unique session tag and gives it up only on the human's word.
 2. **Messages cost a full-context turn.** Send a message only at a gate the receiver must act on. Read a session's PR or metadata instead of waking it. A woken session acts and replies in one line at most.
@@ -172,7 +172,7 @@ Portability: GENERIC · GENERIC-WITH-ADAPTER (adapter named) · LATTICE-ONLY.
 8. **The coordinator is a hot spot.** Every ask, merge and blocker funnels through one session, which is the most expensive context in the fleet. Rotation mitigates this, but the design has no second tier, for example letting a desk talk to the human about its own lane, which the rules forbid.
 9. **Ceremony in the UX layer.** Eleven nearly identical shortcut skill files; ornamental meters (weighted ledger, finish estimates); an 11-family tag zoo; emoji identifiers everywhere. There is also an irony: `plain-words.json` bans "baton" and "arm" in cards while the docs depend on them.
 10. **Owner profile is a junk drawer.** Process rules, product taste (home page pitch, Segno trust levels, Playwright) and superseded items share one file that every session must read at start.
-11. **Hard-coded Lattice detail inside "generic" text.** The repo URL is in `communication.md` §Briefs rule 4, the Picard/Kirk roster, Opus prices in relay.md, `route-bytes`, and US Eastern dates in CC titles.
+11. **Hard-coded Feybon detail inside "generic" text.** The repo URL is in `communication.md` §Briefs rule 4, the Picard/Kirk roster, Opus prices in relay.md, `route-bytes`, and US Eastern dates in CC titles.
 
 ## 5. Missing from the coordination layer
 

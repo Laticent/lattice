@@ -7,10 +7,10 @@
  * a three-item `list-criteria` read `01 · 01 · 01`, which tells the reader there
  * are three first criteria.
  *
- * The kernel already does its half. `auto-split.js` writes `--lat-split-offset` on
+ * The kernel already does its half. `auto-split.js` writes `--fey-split-offset` on
  * every body page of every run (the count of items on PRIOR pages), and
  * `collections.js` sets `start="N"` on a split `<ol>`. A layout picks the offset
- * up with `counter-reset: <name> var(--lat-split-offset, 0)` — the pattern
+ * up with `counter-reset: <name> var(--fey-split-offset, 0)` — the pattern
  * `list-steps`, `q-and-a` and `authority-chain` were already using — or it uses the
  * BUILT-IN `list-item` counter, which `start="N"` seeds for free (`premise`).
  *
@@ -35,7 +35,7 @@
  *     body, and measured on their own galleries at `portrait` none of them renders a numeric
  *     ordinal on a split page — nor on an unsplit one, because those counters live in variants the
  *     galleries do not exercise. Their seeds are insurance, not a demonstrated fix.
- *   · A recipe-driven run receives NO `--lat-split-offset` at all today. `applyRails` computes it
+ *   · A recipe-driven run receives NO `--fey-split-offset` at all today. `applyRails` computes it
  *     with `countAxis(inner, 'item')` whatever axis the run was cut on, so a `row`-axis run
  *     (`glossary`, `table`) gets none and a `col`-axis one (`roadmap`) gets a count of the
  *     wrong thing. Until that is fixed, seeding a recipe-driven counter changes nothing at render
@@ -77,7 +77,7 @@ const { pluginKindFolders } = require('../../../lib/packages/fs.js');
  *   · NEITHER IS EVER INCREMENTED. `journey.styles.css` contains no `counter-increment` at all,
  *     so neither counter counts anything. `counter-reset: mood var(--mood)` followed by
  *     `content: counter(mood)` is the CSS idiom for printing a custom property as text — the
- *     reset IS the value. Seeding it from `--lat-split-offset` would print `offset + mood`: a
+ *     reset IS the value. Seeding it from `--fey-split-offset` would print `offset + mood`: a
  *     mood of 4 on page three would read 6. The seed this gate asks for is not a no-op here, it
  *     is a corruption.
  *   · NEITHER RULE REACHES A SPLIT PAGE. Both are scoped to `.journey-task`, the LANDSCAPE grid
@@ -105,7 +105,7 @@ function components() {
 /**
  * Is this layout enrolled for splitting?
  *
- * `axis || split`, WHICH IS THE ENGINE'S OWN PREDICATE (`lattice.js`: the capacity map
+ * `axis || split`, WHICH IS THE ENGINE'S OWN PREDICATE (`feybon.js`: the capacity map
  * takes a layout when `axis || m.split`). The first version of this gate asked only about
  * `capacity.axis` and was therefore blind to every layout enrolled by a carousel RECIPE —
  * `compare-code`, `compare-prose`, `decision`, `redline`, `glossary`, `list-tabular` and
@@ -159,14 +159,14 @@ describe('split runs — a numbered layout keeps counting', () => {
   for (const c of splittable) {
     const resets = counterResets(c);
     if (!resets.length) continue;
-    test(`${c.name} seeds every ordinal counter from --lat-split-offset`, () => {
+    test(`${c.name} seeds every ordinal counter from --fey-split-offset`, () => {
       const exempt = NOT_AN_ORDINAL.get(c.name) || [];
       const unseeded = resets.filter((r) => !exempt.includes(r.name)
-        && !r.value.includes('--lat-split-offset'));
+        && !r.value.includes('--fey-split-offset'));
       assert.deepEqual(unseeded.map((r) => `${r.name} (line ${r.line})`), [],
         `${c.name} splits into a run of pages, but ${unseeded.length} counter(s) reset per page, `
         + 'so every page restarts at 01. Seed them: '
-        + '`counter-reset: <name> var(--lat-split-offset, 0)`.');
+        + '`counter-reset: <name> var(--fey-split-offset, 0)`.');
     });
   }
 

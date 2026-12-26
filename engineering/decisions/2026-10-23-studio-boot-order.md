@@ -28,7 +28,7 @@ what changed. Follow-up: `followups.d/2868-p1-studio-startup-back-to-baseline.md
   `build:e2e` shape does not, and its numbers are 0.1-0.2 s apart). One build of this branch, one build of main on
   2026-09-22 (`d07eb78`) in a second worktree, served on two ports of one machine, run back to back.
 - **The phone profile** is the note's: Chromium, 390 px, touch, 4x CPU slowdown, 80 ms latency, 6 Mbit/s, a cold
-  profile per run. "First slide" is the first moment the preview frame holds a `.lattice` document.
+  profile per run. "First slide" is the first moment the preview frame holds a `.feybon` document.
   `docs/scripts/startup-bench.mjs` (`npm run perf:startup`) is that harness, committed so the next run is the same
   run. Medians of 5-9 loads; the spread inside a build is about 0.1 s here.
 - **The machine is faster than the one behind the October 22 note**, so absolute seconds differ (that note has the
@@ -89,7 +89,7 @@ The baseline is 0.25 s away on this machine. Ordered by measured impact:
    grew from 702 KB to 1,289 KB since 2026-09-22; `lib/layouts/chart` is 487 KB of that. The engine builds charts
    as HTML before the frame exists, so the builders run only for a Marp preview. The design question is the
    fallback: a preview runtime that omits them needs a safe path when one is asked for, and it must leave the
-   exported runtime (`dist/lattice-runtime-min.js`, embedded in exports) byte-identical, or the export sign-off in
+   exported runtime (`dist/feybon-runtime-min.js`, embedded in exports) byte-identical, or the export sign-off in
    CLAUDE.md applies. Recommendation: a second output built from the same entry, used by the docs site only, with
    the builders behind a sibling script loaded on first use, the way dagre is today (`lib/runtime/index.js`
    `ensureDagre`). **Default if no one answers: not built.**

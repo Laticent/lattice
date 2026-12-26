@@ -14,7 +14,7 @@ const puppeteer = require('puppeteer');
 const { PNG } = require('pngjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-spot-labels-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-spot-labels-'));
 const DECK = path.join(tmp, 'spot.md');
 const OUT = path.join(tmp, 'spot.html');
 let browser;
@@ -26,7 +26,7 @@ before(async () => {
     '---\npalette: indaco\n---\n\n<!-- @meta{image, class=full-bleed} -->\n\n## Spotlight\n\n![A lake](sample:photo-wide.jpg)\n\n' +
       '`@callout{[{Lit, x=20-40, y=20-45, spotlight}, {Outside, x=62-80, y=58-80}], style=chip}`\n',
   );
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), DECK, OUT, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), DECK, OUT, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   browser = await puppeteer.launch({ headless: 'new', executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   page = await browser.newPage();

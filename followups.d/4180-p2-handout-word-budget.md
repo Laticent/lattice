@@ -16,7 +16,7 @@ source: https://github.com/Laticent/lattice/pull/4180
        why       — nothing limits a handout note today, and a long one silently prints a continued page.
        decided   — owner, 2026-12-14: soft 60 (a suggestion), warn and keep the continued page over the
                    hard line, the numbers in lib/authoring/prose-budgets.js (not the base manifest).
-                   The hard line is measured in Lattice's own fonts (the owner's point): the most every
+                   The hard line is measured in Feybon's own fonts (the owner's point): the most every
                    shipped face fits beside the slide on one sheet. Measured on b7ae953, A4 landscape
                    is the tightest sheet: Inter 115, Shantell 115, Outfit 125, Newsreader 130 (letter
                    landscape 125-150; portrait 315+). Owner confirmed 115 on 2026-12-14.

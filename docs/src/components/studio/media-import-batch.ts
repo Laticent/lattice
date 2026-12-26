@@ -36,7 +36,7 @@ export async function importPhotoBatch(files: File[], scope: string, format: Pho
 		} catch (e) {
 			// The person is told by the caller; the cause goes to the console for whoever has to debug a browser
 			// that refuses (a private window, a full quota, an engine that cannot store a Blob).
-			console.warn('lattice: could not add an image', file.name, e);
+			console.warn('feybon: could not add an image', file.name, e);
 			const msg = String((e as Error)?.message ?? '');
 			out.failed.push(e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.`);
 		}

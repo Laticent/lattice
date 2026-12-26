@@ -90,7 +90,7 @@ async function mockAll(page: Page, p: Provider) {
 	const seen = { chat: [] as { auth?: string; browserAccess?: string; model?: string }[], openRouterChat: 0 };
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable — the test fails loudly on the missing control */
 		}
@@ -174,7 +174,7 @@ for (const p of PROVIDERS) {
 		await expect(page.getByTestId('chat-model-card')).toContainText(`${p.label} · your own key`);
 		// Sealed at rest: the stored value is an envelope, never the key.
 		// The sealed write lands after the row updates, so wait for it rather than read once.
-		const stored = () => page.evaluate((id) => localStorage.getItem(`lattice-db-${id}-key`), p.id);
+		const stored = () => page.evaluate((id) => localStorage.getItem(`feybon-db-${id}-key`), p.id);
 		await expect.poll(stored).toMatch(/^v1:/);
 		expect(await stored()).not.toContain(p.key);
 
@@ -261,7 +261,7 @@ test('connecting a second key never moves the chat model; choosing one is done i
 	const reader = page.getByTestId('image-reader-card');
 	await reader.getByRole('button', { name: /Change/ }).click();
 	await page.getByRole('radio', { name: 'A model of its own' }).click();
-	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-image-selection') || '{}').mode)).toBe('own');
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-image-selection') || '{}').mode)).toBe('own');
 	await page.getByRole('radio', { name: 'Same as chat model' }).click();
 	await reader.getByRole('button', { name: /Change/ }).click();
 

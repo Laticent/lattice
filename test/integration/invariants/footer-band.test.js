@@ -105,7 +105,7 @@ describe('footer band — a contended band keeps every mark legible', () => {
         if (!rs.length) return 0;
         return Math.max(...rs.map((x) => x.bottom)) - Math.min(...rs.map((x) => x.top));
       };
-      document.querySelectorAll('section[data-lattice-slide]').forEach((s, i) => {
+      document.querySelectorAll('section[data-feybon-slide]').forEach((s, i) => {
         const cell = s.querySelector(':scope > .cell-footer');
         if (!cell) return;
         const footer = cell.querySelector(':scope > footer');
@@ -126,7 +126,7 @@ describe('footer band — a contended band keeps every mark legible', () => {
           bandDisplay: getComputedStyle(cell).display,
           // The band's resolved columns in px, named lines dropped: footer · split · rail · page.
           tracks: getComputedStyle(cell).gridTemplateColumns.split(/\s+/).filter((t) => /px$/.test(t)).map(parseFloat),
-          hasPag: !!cell.querySelector(':scope > .lat-pagination'),
+          hasPag: !!cell.querySelector(':scope > .fey-pagination'),
           footerColumn: cs.gridColumnStart,
           lineHeight: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2,
           footer: box(footer),
@@ -156,7 +156,7 @@ describe('footer band — a contended band keeps every mark legible', () => {
             k.style.width = 'max-content';
             const natural = k.getBoundingClientRect().width;
             k.style.width = prev;
-            return { cls: k.className || k.tagName, pag: k.classList.contains('lat-pagination'), width, natural };
+            return { cls: k.className || k.tagName, pag: k.classList.contains('fey-pagination'), width, natural };
           }),
           // The dots' own shape — an `on` dot is a pill, an off dot a circle, and a squeezed
           // row used to flatten both into indistinguishable slivers.
@@ -240,7 +240,7 @@ describe('footer band — a contended band keeps every mark legible', () => {
       assert.equal(b.tracks.length, 4, `p${b.page}: the band resolved ${b.tracks.length} columns, not 4: ${b.tracks.join(' ')}`);
       const [, split, rail, pag] = b.tracks;
       const railNatural = b.others.find((o) => /tile-progress/.test(o.cls))?.natural ?? 0;
-      const splitNatural = b.others.find((o) => /lat-split-rail/.test(o.cls))?.natural ?? 0;
+      const splitNatural = b.others.find((o) => /fey-split-rail/.test(o.cls))?.natural ?? 0;
       assert.ok(Math.abs(rail - railNatural) < 0.5, `p${b.page}: the rail's column is ${rail.toFixed(1)}px for a ${railNatural.toFixed(1)}px rail — it flexes`);
       assert.ok(Math.abs(split - splitNatural) < 0.5, `p${b.page}: the split column is ${split.toFixed(1)}px for a ${splitNatural.toFixed(1)}px counter — it flexes`);
       pagCols.add(pag.toFixed(1));

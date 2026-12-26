@@ -217,7 +217,7 @@ function markHtml(m) {
 function sparkHtml(text) {
   const s = resolve(text);
   if (!s) return null;
-  const attrs = ['class="lat-spark"', `data-type="${s.type}"`, `data-size="${s.size}"`, 'role="img"', `aria-label="${esc(s.label)}"`];
+  const attrs = ['class="fey-spark"', `data-type="${s.type}"`, `data-size="${s.size}"`, 'role="img"', `aria-label="${esc(s.label)}"`];
   if (s.c) attrs.push(`data-c="${s.c}"`);
   if (s.fill) attrs.push('data-fill=""');
   const par = s.type === 'ring' ? '' : ' preserveAspectRatio="none"';

@@ -116,7 +116,7 @@ async function drawnScale(file, n = '1') {
     await page.goto(`file://${file}`, { waitUntil: 'load' });
     await page.waitForFunction(() => document.fonts.status === 'loaded');
     return await page.evaluate((slide) => {
-      const svg = document.querySelector(`section[data-lattice-slide="${slide}"] .cell-stage svg[viewBox]`);
+      const svg = document.querySelector(`section[data-feybon-slide="${slide}"] .cell-stage svg[viewBox]`);
       const r = svg.getBoundingClientRect();
       const vb = svg.viewBox.baseVal;
       return Math.min(r.width / vb.width, r.height / vb.height) * vb.height;
@@ -130,13 +130,13 @@ before(async () => {
   const md = path.join(dir, 'deck.md');
   fs.writeFileSync(md, DECK);
   const pdf = path.join(dir, 'deck.pdf');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   log = `${r.stdout}${r.stderr}`;
   const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
   pages = splitSections(html.slice(html.indexOf('<section'))).filter((p) => p.type === 'section')
     .map((p) => ({
-      slide: (p.openTag.match(/data-lattice-slide="(\d+)/) || [])[1],
+      slide: (p.openTag.match(/data-feybon-slide="(\d+)/) || [])[1],
       role: (p.openTag.match(/data-split-role="([a-z]+)"/) || [])[1],
       svg: /<svg\b/.test(p.inner),
       html: p.inner,
@@ -145,7 +145,7 @@ before(async () => {
   // The deck again with every slide kept whole.
   const whole = path.join(dir, 'whole.md');
   fs.writeFileSync(whole, DECK.replaceAll('<!-- @meta{class=diagram} -->', '<!-- @meta{class=diagram fit-report} -->').replaceAll('<!-- @meta{class=line} -->', '<!-- @meta{class=line fit-report} -->'));
-  const w = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), whole, path.join(dir, 'whole.pdf'), '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const w = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), whole, path.join(dir, 'whole.pdf'), '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (w.status !== 0) throw new Error(`export failed: ${w.stderr}`);
   for (const n of ['1', '2']) {
     scale.split[n] = await drawnScale(pdf.replace(/\.pdf$/, '.html'), n);
@@ -154,7 +154,7 @@ before(async () => {
   // At 16:9.
   const wide = path.join(dir, 'wide.md');
   fs.writeFileSync(wide, DECK.replace('size: square', 'size: 16:9'));
-  const x = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), wide, path.join(dir, 'wide.pdf'), '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const x = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), wide, path.join(dir, 'wide.pdf'), '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (x.status !== 0) throw new Error(`export failed: ${x.stderr}`);
   wideLog = `${x.stdout}${x.stderr}`;
   const wh = fs.readFileSync(path.join(dir, 'wide.html'), 'utf8');

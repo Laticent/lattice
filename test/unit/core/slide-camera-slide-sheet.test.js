@@ -5,11 +5,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 
-// A page with one <style> holding `css` and the slide `slide` inside `.lattice`; the slide is the second section, so a rule
+// A page with one <style> holding `css` and the slide `slide` inside `.feybon`; the slide is the second section, so a rule
 // for the first one only must be left out.
 function pageWith(css, slide = '<h2>Title</h2><ul><li>One</li></ul>') {
-	const dom = new JSDOM(`<!doctype html><html class="mode-dark"><head><style>${css}</style></head><body><div class="lattice"><section class="title">Cover</section><section class="cards">${slide}</section></div></body></html>`);
-	return dom.window.document.querySelectorAll('.lattice > section')[1];
+	const dom = new JSDOM(`<!doctype html><html class="mode-dark"><head><style>${css}</style></head><body><div class="feybon"><section class="title">Cover</section><section class="cards">${slide}</section></div></body></html>`);
+	return dom.window.document.querySelectorAll('.feybon > section')[1];
 }
 const cut = async (css, slide) => {
 	const { slideCss } = await import('../../../lib/core/slide-camera.mjs');
@@ -19,9 +19,9 @@ const cut = async (css, slide) => {
 test('keeps the rules that reach the slide, as written, and leaves out the rest', async () => {
 	// The shorthand with a var() is the case Chrome's cssText loses (`border-top-color: ;`): the cut must keep it as written.
 	const keep = 'section.cards li{border-top:4px solid var(--accent)}';
-	const out = await cut(`${keep}\nsection.title h1{color:red}\n.lattice > section.cards h2{font-size:2em}\n.nowhere{color:blue}`);
+	const out = await cut(`${keep}\nsection.title h1{color:red}\n.feybon > section.cards h2{font-size:2em}\n.nowhere{color:blue}`);
 	assert.ok(out.includes(keep), 'a matching rule is copied byte for byte');
-	assert.ok(out.includes('.lattice > section.cards h2{font-size:2em}'));
+	assert.ok(out.includes('.feybon > section.cards h2{font-size:2em}'));
 	assert.ok(!out.includes('section.title h1'), "another slide's rule is left out");
 	assert.ok(!out.includes('.nowhere'));
 });

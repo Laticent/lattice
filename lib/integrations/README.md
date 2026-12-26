@@ -1,6 +1,6 @@
 # lib/integrations — third-party library wrappers
 
-Config, CSS, and docs for the libraries Lattice embeds. Each subfolder has
+Config, CSS, and docs for the libraries Feybon embeds. Each subfolder has
 its own `.docs.md` — read those for specifics.
 
 **These are moving to `lib/plugins/`**, one at a time
@@ -8,7 +8,7 @@ its own `.docs.md` — read those for specifics.
 `math` plugin (`lib/plugins/math/`); highlight.js is the `code` plugin (`lib/plugins/code/`).
 Function-plot and Mermaid follow.
 
-- `markdown-it/` — `plugins.js` is the single source of the Lattice
+- `markdown-it/` — `plugins.js` is the single source of the Feybon
   markdown-it transforms (badges, checklists, deck-class propagation,
   `logo:` directive, functionplot fences) shared by every render path
   (HARD RULE #1). Plus `scaffold.css`.

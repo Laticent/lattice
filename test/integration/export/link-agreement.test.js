@@ -90,7 +90,7 @@ test('the PDF, the PPTX and the previews carry the same live links', async () =>
   const src = path.join(dir, 'deck.md');
   fs.writeFileSync(src, DECK);
   for (const ext of ['pdf', 'pptx']) {
-    const r = runNodeSync(path.join(ROOT, 'lattice.js'), [src, path.join(dir, `deck.${ext}`), '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
+    const r = runNodeSync(path.join(ROOT, 'feybon.js'), [src, path.join(dir, `deck.${ext}`), '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
     assert.equal(r.status, 0, `export to ${ext} failed: ${r.stderr}`);
   }
   // What a reader may follow, and nothing else: an SVG link draws in the preview and the PDF alike.

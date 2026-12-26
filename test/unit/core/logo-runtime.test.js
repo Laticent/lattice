@@ -13,7 +13,7 @@ const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
-const BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 
 function runtime(deckSource, markup) {
   const dom = new JSDOM(
@@ -27,8 +27,8 @@ function runtime(deckSource, markup) {
   return new Promise((r) => setTimeout(() => r(dom.window.document), 1000));
 }
 
-const sec = (n, cls = '') => `<section data-lattice-slide="${n}" class="${cls}"><h2>Slide ${n}</h2></section>`;
-const DECK = (words) => `---\npalette: indaco\nlogo: lattice ${words}\n---\n\n## x\n`;
+const sec = (n, cls = '') => `<section data-feybon-slide="${n}" class="${cls}"><h2>Slide ${n}</h2></section>`;
+const DECK = (words) => `---\npalette: indaco\nlogo: feybon ${words}\n---\n\n## x\n`;
 
 test('runtime: the title scope, `no-logo`, a tint and a per-slide color override reach the engine\'s answer', async () => {
   const markup = [sec(1, 'title'), sec(2), sec(3, 'title no-logo'), sec(4, 'title logo-ink')].join('');

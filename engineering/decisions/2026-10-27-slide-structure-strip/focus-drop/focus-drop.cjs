@@ -3,7 +3,7 @@ const SHOT = require('node:os').tmpdir(); // screenshots stay out of the evidenc
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
-  await p.addInitScript(() => { try { localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' })); } catch {} });
+  await p.addInitScript(() => { try { localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' })); } catch {} });
   await p.goto('http://localhost:4321/studio/', { waitUntil: 'domcontentloaded' });
   await p.locator('.cm-content').first().waitFor({ timeout: 90000 });
   // A 60-slide deck, so the strip must window its tiles.

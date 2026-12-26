@@ -1,6 +1,6 @@
 /**
  * The export to Marp's bridge (engineering/decisions/2026-10-17-meta-record.md §7, step 4):
- *   · `withMarpDirectivesOnly` removes a comment of Lattice-only directives, which Marp would show as a speaker note;
+ *   · `withMarpDirectivesOnly` removes a comment of Feybon-only directives, which Marp would show as a speaker note;
  *   · `recordsToComments` reports a record field it leaves out rather than truncate;
  *   · both producers run the one pass list (`MARP_PASSES`) in order.
  * The Marp behavior itself (which comments become notes) was measured with `@marp-team/marp-core` and marp-cli; the
@@ -15,7 +15,7 @@ const { MARP_DIRECTIVE_KEYS, MARP_PASSES, withMarpDirectivesOnly } = require('..
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
-test('a comment of Lattice-only keys goes, its lines left blank; one with a Marp key, a note and code stay', () => {
+test('a comment of Feybon-only keys goes, its lines left blank; one with a Marp key, a note and code stay', () => {
   const deck = [
     '---', 'marp: true', '---', '',
     '<!-- _class: kpi -->', '<!-- _focusSteps: 3 -->', '', '<!-- _build -->', '', '# A', '',

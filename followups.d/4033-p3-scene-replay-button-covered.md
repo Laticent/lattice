@@ -4,7 +4,7 @@ priority: P3
 recorded: 2026-12-11
 area: engine
 severity: low
-swimlane: engineering/decisions/2026-07-07-html-lattice-player.md
+swimlane: engineering/decisions/2026-07-07-html-feybon-player.md
 deferred: off-path — #4033 changes which anime.js the player embeds, not the scene control's stacking; same on main
 source: https://github.com/Laticent/lattice/pull/4033
 ---

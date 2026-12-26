@@ -20,7 +20,7 @@
  *   guard     refuses, detects, strips or carries a shape, and over-matches on purpose; its record arm sits beside it
  *   cursor    completion or a hover reading the unclosed comment the cursor is in; slice B owns completion
  *   writer    rewrites or emits the comment form; slice C owns what writers write
- *   internal  runs after the engine's door (lib/core/meta-door.mjs, `lattice_meta_expand`) or on the Marp bundle after
+ *   internal  runs after the engine's door (lib/core/meta-door.mjs, `feybon_meta_expand`) or on the Marp bundle after
  *             `recordsToComments`, so a record has already become the directive comment it reads
  *   grammar   the shared reader or marker grammar itself, or a line it already holds
  *   research  a dated research script that reproduces a recorded measurement and ships nothing
@@ -126,12 +126,12 @@ const ALLOWED = [
   ['kit/vscode/extension.js', 1, 'cursor', "the VS Code extension's class-name completion on the line being typed, inside an unclosed comment; slice B owns completion"],
   ['lib/authoring/lint-core.js', 1, 'grammar', "reads the FRONT MATTER `class:` key for the `no-form` migration check, not a comment; slide classes come from `scanMetaSource`. Slice B owns lint-core"],
   ['lib/authoring/notes-core.js', 1, 'grammar', "classifies one line of a comment the notes extractor already holds: a `hide:` line with no on/off value is a note; it decides no slide setting"],
-  ['lib/core/agenda-autofill.js', 1, 'internal', "the engine's agenda fill adds class words to the slide's comment after the door; a record arrives as `lat-meta` and is handled by `readInternal` beside it"],
+  ['lib/core/agenda-autofill.js', 1, 'internal', "the engine's agenda fill adds class words to the slide's comment after the door; a record arrives as `fey-meta` and is handled by `readInternal` beside it"],
   ['lib/core/bake-splits.js', 1, 'internal', "de-duplicates the `<!-- _hide: \u2026 -->` line the split bake itself writes; it reads its own output"],
   ['lib/core/meta-class-line.mjs', 1, 'writer', "finds an old `<!-- _class: … -->` line to rewrite it as a record; a regex, because this module reaches the engine bundle through the image plugin's `ctx.meta` and the shared scan would pull the lint core's boundary parser in with it; the corpus sweep (slice D) retires the old form"],
   ['lib/core/meta-door.mjs', 2, 'grammar', "the shared door: `recordsToComments` writes a record back as the directive comments Marp reads, and reads its own output to quote a YAML value; `MAY_NEED_DOOR` is the door's fast path, which since the cut (slice E) also matches an old setting comment so the door can blank it (a guard: a miss only skips the door on a deck with nothing for it)"],
-  ['lib/core/pane-spec.js', 6, 'grammar', "the shared pane marker and layout grammar (`parseMarker`, `classOf`, which reads a record through meta-door `readRecord`) and the engine's internal `lat-pane` forms"],
-  ['lib/core/panes.js', 2, 'internal', "the pane carve runs on tokens after `lattice_meta_expand`, so a record is already the `_class` directive block it reads (design \u00a75.4.1)"],
+  ['lib/core/pane-spec.js', 6, 'grammar', "the shared pane marker and layout grammar (`parseMarker`, `classOf`, which reads a record through meta-door `readRecord`) and the engine's internal `fey-pane` forms"],
+  ['lib/core/panes.js', 2, 'internal', "the pane carve runs on tokens after `feybon_meta_expand`, so a record is already the `_class` directive block it reads (design \u00a75.4.1)"],
   ['lib/core/prose-words.js', 1, 'grammar', "strips class comments from a list block before the word count (moved from lib/authoring/prose-budgets.js); a record is never read inside a list item (D1), so it never sits in a counted block"],
   ['lib/core/style-markdown-scan.mjs', 1, 'guard', "a style-needs HINT read from source; a miss costs one second render. Its record arm reads `@meta{\u2026}` values beside it (style-needs-markdown.test.js)"],
   ['lib/diagnostics/slice-equivalence-core.mjs', 1, 'guard', "the pane-map refusal test, with its record arm `recordNamesPaneLayout` beside it"],

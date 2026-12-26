@@ -10,7 +10,7 @@ extends: 2026-05-10-multi-resolution-strategy.md
 
 ## Problem
 
-Lattice ships five landscape `@size` presets (`hd`, `4K`, `standard`, plus
+Feybon ships five landscape `@size` presets (`hd`, `4K`, `standard`, plus
 the `16:9` alias). Every one is wider-than-tall. Social and mobile surfaces are
 the opposite — **portrait or square**: vertical short-form video at 9:16, the
 tall feed at 4:5, the universal 1:1 square, edge-to-edge phone mockups at
@@ -21,7 +21,7 @@ Two things break when you point the current engine at a portrait canvas:
 1. **The size never reaches the PDF.** Geometry resolves from *two* registries
    that are supposed to agree but don't: the `@size` declarations in
    `lib/_theme.css` (consumed by the engine/playground/runtime) **and** a
-   hard-coded `SLIDE_SIZES` map in `lattice-emulator.js` (consumed by the
+   hard-coded `SLIDE_SIZES` map in `feybon-emulator.js` (consumed by the
    CLI/PDF `@page` + Puppeteer viewport). The emulator map is already missing
    `16:9`; an unknown name silently falls back to `hd`. So `size: story`
    renders a landscape PDF.
@@ -101,7 +101,7 @@ same deck-wide CSS for non-landscape decks:
   committed-baseline pixel diff.
 - Re-basing the cqi unit on height or the diagonal would silently move every
   landscape token and force a full re-audit of all 12 buckets. Rejected.
-- Separate `lattice-portrait.css` repeats the 25-theme-shadow problem the
+- Separate `feybon-portrait.css` repeats the 25-theme-shadow problem the
   multi-resolution ADR already rejected.
 
 ## Scope & phasing
@@ -151,7 +151,7 @@ reflow ships `examples/social-grid.md`.
 | Area | Change |
 | --- | --- |
 | `lib/_theme.css` / `lib/palette/serialize.js` | Add the 4 `@size` + aliases to the `@theme` block |
-| `lattice-emulator.js` | Delete `SLIDE_SIZES`; resolve via `engine` `resolveSize` |
+| `feybon-emulator.js` | Delete `SLIDE_SIZES`; resolve via `engine` `resolveSize` |
 | `lib/engine/css.js` | `orientationFor` / `orientationCss`; `composeCss` appends the orientation block |
 | `lib/runtime/index.js` | Same stamp per section (preview parity) |
 | `lib/base/base.tokens.css` | Route `--fs-*` / `--sp-*` through `var(--canvas-scale,1)` |

@@ -1,5 +1,5 @@
 /**
- * The inline pass (S2) and the token adapter (lib/core/model-tokens.mjs), held to markdown-it as Lattice configures
+ * The inline pass (S2) and the token adapter (lib/core/model-tokens.mjs), held to markdown-it as Feybon configures
  * it (Segno deck pipeline P4, engineering/decisions/2026-10-22-segno-deck-pipeline.md §P4 landed).
  *
  * THE ORACLE IS markdown-it ITSELF, configured as `buildMd` configures it (the engine's rules and plugins), and the

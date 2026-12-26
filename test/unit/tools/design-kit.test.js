@@ -30,7 +30,7 @@ test('every skill carries name, description and the Apache-2.0 license, and the 
   const { assembleKit, parseFrontMatter } = await load();
   const { skills } = assembleKit();
   const names = skills.map((s) => s.name);
-  for (const want of ['design-taste', 'design-tokens', 'design-type', 'design-color', 'design-space', 'design-voice', 'review-screen', 'review-break-it', 'review-jank', 'review-a11y', 'review-learn-taste', 'web-type', 'web-tokens', 'web-layout', 'web-motion']) {
+  for (const want of ['design-taste', 'design-tokens', 'design-type', 'design-color', 'design-space', 'design-voice', 'design-style', 'review-screen', 'review-break-it', 'review-jank', 'review-a11y', 'review-learn-taste', 'web-type', 'web-tokens', 'web-layout', 'web-motion']) {
     assert.ok(names.includes(want), `missing ${want}`);
   }
   for (const s of skills) {
@@ -79,9 +79,9 @@ test('the web type tokens: body is a fixed 1rem, every fluid role carries a rem 
   }
 });
 
-test('the kit carries no Lattice deck skills: those are the slides adapter, in the agent kit', async () => {
+test('the kit carries no Feybon deck skills: those are the slides adapter, in the agent kit', async () => {
   const { assembleKit } = await load();
-  for (const s of assembleKit().skills) assert.doesNotMatch(s.name, /^lattice-/);
+  for (const s of assembleKit().skills) assert.doesNotMatch(s.name, /^feybon-/);
 });
 
 test('each fluid clamp() equals its min at the narrow width and its max at the wide width', async () => {
@@ -95,7 +95,7 @@ test('each fluid clamp() equals its min at the narrow width and its max at the w
   }
 });
 
-test('the web radius scale is Lattice\'s at its 1280px reference, and the starter carries it with the card shadow', async () => {
+test('the web radius scale is Feybon\'s at its 1280px reference, and the starter carries it with the card shadow', async () => {
   const { webRadius, assembleKit } = await load();
   const base = fs.readFileSync(path.join(ROOT, 'lib/base/base.tokens.css'), 'utf8');
   const rows = webRadius();
@@ -159,5 +159,5 @@ test('web-motion carries the rules the inbox test found missing', async () => {
   assert.match(text, /A leaving element stays in the page until its exit ends/);
   assert.match(text, /A command palette\s+opened from the keyboard appears and leaves at once/);
   assert.match(text, /the UI kit's `lx-press`/);
-  assert.doesNotMatch(text, /Studio/, 'no Lattice product surface in an outside skill');
+  assert.doesNotMatch(text, /Studio/, 'no Feybon product surface in an outside skill');
 });

@@ -83,8 +83,8 @@ let delivery;
 let browser;
 
 before(async () => {
-	tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-guide-proportion-'));
-	execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), DECK, path.join(tmp, 'deck.html'), '-q'], { stdio: 'pipe' });
+	tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-guide-proportion-'));
+	execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), DECK, path.join(tmp, 'deck.html'), '-q'], { stdio: 'pipe' });
 	const docHtml = fs.readFileSync(path.join(tmp, 'deck.html'), 'utf8');
 	const source = fs.readFileSync(DECK, 'utf8');
 	const { buildTrack } = await import('@laticent/cadenza');
@@ -152,7 +152,7 @@ async function marks(cfg) {
 				await page.evaluate((slide, cue, track) => window.__g.beat(slide, cue, track, true), s, k, tracks[s]);
 				// THE SIGNALS: the beat's ink node, laid out, and its focus applied. Every cue on this deck
 				// draws one and focuses something, so a timeout here is a defect, not a slow machine.
-				await page.waitForFunction(() => [...document.querySelectorAll('.vetrina-stage [data-vt-cue]')].some((e) => Number.parseFloat(e.style.width) > 0) && !!document.querySelector('.lat-guide-undim'), { timeout: 10000 });
+				await page.waitForFunction(() => [...document.querySelectorAll('.vetrina-stage [data-vt-cue]')].some((e) => Number.parseFloat(e.style.width) > 0) && !!document.querySelector('.fey-guide-undim'), { timeout: 10000 });
 				const m = await page.evaluate(() => {
 					const sec = document.querySelector('.lp-frame.lp-active section').getBoundingClientRect();
 					const ink = [...document.querySelectorAll('.vetrina-stage [data-vt-cue]')].find((e) => Number.parseFloat(e.style.width) > 0);
@@ -168,7 +168,7 @@ async function marks(cfg) {
 					const unit = sec.width / secEl.offsetWidth;
 					const hand = px(document.querySelector('.vetrina-stage .vetrina-cursor').style.width) || 28;
 					const handExpected = 28 * Math.max(unit, 0.6);
-					const focus = [...document.querySelectorAll('.lat-guide-undim')].map((e) => e.getBoundingClientRect());
+					const focus = [...document.querySelectorAll('.fey-guide-undim')].map((e) => e.getBoundingClientRect());
 					const slack = sec.width * 0.02;
 					const meets = (r) => box.left < r.right + slack && box.left + box.width > r.left - slack && box.top < r.bottom + slack && box.top + box.height > r.top - slack;
 					const W = sec.width;
@@ -232,7 +232,7 @@ async function marks(cfg) {
 				// Clear before the next beat, and wait for the ink AND the focus to go: the next read must be
 				// the next cue's, not a peer the last focus is still fading back in.
 				await page.evaluate(() => window.__g.reset());
-				await page.waitForFunction(() => !document.querySelector('.vetrina-stage [data-vt-cue]') && !document.querySelector('.lat-guide-undim'), { timeout: 10000 });
+				await page.waitForFunction(() => !document.querySelector('.vetrina-stage [data-vt-cue]') && !document.querySelector('.fey-guide-undim'), { timeout: 10000 });
 			}
 		}
 		return out;

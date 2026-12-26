@@ -10,12 +10,12 @@ source: https://github.com/Laticent/lattice/pull/2640
 
 # Live collaboration shows a guest a stand-in for every Library photo the host's deck names
 
-why now   — Every other way a deck leaves the browser now carries its photos (the `.lattice`, the Markdown zip, the
+why now   — Every other way a deck leaves the browser now carries its photos (the `.feybon`, the Markdown zip, the
             Marp bundle, the re-openable PDF and PowerPoint). The live channel still sends only the deck text, so a
             guest who joins sees stand-ins where the host sees pictures. Owner decision 2026-10-13: split this out of
             the file-export work, because it needs its own design.
-where     — `docs/src/components/studio/live/` (live-controller.ts, the Tavola app channel). `lattice-media.ts`
-            `packLatticePhotos` / `restoreLatticePhotos` hold the pack and the untrusted-restore halves.
+where     — `docs/src/components/studio/live/` (live-controller.ts, the Tavola app channel). `feybon-media.ts`
+            `packFeybonPhotos` / `restoreFeybonPhotos` hold the pack and the untrusted-restore halves.
 done when — A guest's Studio sees that the deck names a photo it lacks and asks the host for it over the channel; the
             host answers with the bytes (or a refusal); the guest's Library gains it through `restoreMedia`, so the
             same type sniff, metadata scrub and caps apply. The design states a per-photo and a per-session size

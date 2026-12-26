@@ -23,13 +23,13 @@ const iconButton = (page: Page) => page.getByRole('button', { name: 'Edit icon d
 test.describe('compose avatar and icon editors', () => {
 	test('@smoke an avatar and an icon are drawn as the slide draws them, and opening the deck writes nothing', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
-		await expect(page.locator('.cs-npill .lat-avatar svg')).toHaveCount(1, { timeout: 20_000 });
-		await expect(page.locator('.cs-npill .lat-icon svg')).toHaveCount(1);
-		// DRAWN, not merely present: the Studio page has no Lattice Icons font, so the icon draws its <svg> and hides its glyph,
+		await expect(page.locator('.cs-npill .fey-avatar svg')).toHaveCount(1, { timeout: 20_000 });
+		await expect(page.locator('.cs-npill .fey-icon svg')).toHaveCount(1);
+		// DRAWN, not merely present: the Studio page has no Feybon Icons font, so the icon draws its <svg> and hides its glyph,
 		// whose character would fall back to a text face ("ā" for database; Compose sweep, 2026-12-07).
-		await expect(page.locator('.cs-npill .lat-icon svg')).toBeVisible();
-		await expect(page.locator('.cs-npill .lat-icon-glyph')).toBeHidden();
-		await expect(page.locator('.cs-npill .lat-pill')).toHaveCount(1);
+		await expect(page.locator('.cs-npill .fey-icon svg')).toBeVisible();
+		await expect(page.locator('.cs-npill .fey-icon-glyph')).toBeHidden();
+		await expect(page.locator('.cs-npill .fey-pill')).toHaveCount(1);
 		// A click that opens and closes an editor changes no bytes either.
 		await avatarButton(page).click();
 		await expect(editor(page)).toBeVisible();
@@ -91,8 +91,8 @@ test.describe('compose avatar and icon editors', () => {
 	// so a size pick changed the slide and not the preview (owner, 2026-12-08). Both drawings grow with each size, and the preview's
 	// box keeps one height, so the panel does not jump.
 	for (const o of [
-		{ name: 'icon', open: iconButton, drawn: '.lat-icon', sizes: ['Small', 'Standard', 'Large'] },
-		{ name: 'avatar', open: avatarButton, drawn: '.lat-avatar', sizes: ['Small', 'Standard', 'Large', 'Extra large'] },
+		{ name: 'icon', open: iconButton, drawn: '.fey-icon', sizes: ['Small', 'Standard', 'Large'] },
+		{ name: 'avatar', open: avatarButton, drawn: '.fey-avatar', sizes: ['Small', 'Standard', 'Large', 'Extra large'] },
 	])
 		test(`@crosswidth @webkit-phone @gecko an ${o.name}'s size shows in its preview and on the slide`, async ({ page }) => {
 			await openDeckInCompose(page, DECK);
@@ -121,8 +121,8 @@ test.describe('compose avatar and icon editors', () => {
 	// THE PREVIEW STAYS IN VIEW. Scrolled to a control further down, the panel kept its preview above the fold, out of sight
 	// (owner, 2026-12-08). It is pinned to the top of the scroll area, opaque, over the controls that pass under it.
 	for (const o of [
-		{ name: 'icon', open: iconButton, drawn: '.lat-icon' },
-		{ name: 'avatar', open: avatarButton, drawn: '.lat-avatar' },
+		{ name: 'icon', open: iconButton, drawn: '.fey-icon' },
+		{ name: 'avatar', open: avatarButton, drawn: '.fey-avatar' },
 	])
 		test(`@crosswidth @webkit-phone @gecko an ${o.name}'s preview stays in view while its panel scrolls`, async ({ page }) => {
 			await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 560 });
@@ -267,14 +267,14 @@ test.describe('compose avatar and icon editors', () => {
 		if (touch) await pick.tap();
 		else await pick.click();
 		await expect.poll(() => savedDeck(page)).toBe(DECK.replace('!{Ada Okafor, c3}', '!{Ada Okafor, c3, square}')).catch(witness.explain);
-		await expect(page.locator('.cs-npill .lat-avatar')).toHaveAttribute('data-shape', 'square');
+		await expect(page.locator('.cs-npill .fey-avatar')).toHaveAttribute('data-shape', 'square');
 	});
 
 	test('Edit as text turns an avatar back into the span it is, and the text door stays', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await avatarButton(page).click();
 		await editor(page).getByRole('button', { name: 'Edit as text' }).click();
-		await expect(page.locator('.cs-npill .lat-avatar')).toHaveCount(0);
+		await expect(page.locator('.cs-npill .fey-avatar')).toHaveCount(0);
 		await expect(page.locator('.cs-host .ProseMirror')).toContainText('!{Ada Okafor, c3}');
 		// Polled: the save is debounced (~400ms, `persistedSource` in studio-fixture.ts); a single read raced it on CI.
 		await expect.poll(() => savedDeck(page)).toBe(DECK);

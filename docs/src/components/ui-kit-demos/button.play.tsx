@@ -9,9 +9,9 @@ const spec: PlaySpec = {
   from: { "lucide-react": { LoaderCircleIcon, PlusIcon, TrashIcon }, "@/components/ui/button": { Button } },
   knobs: [
     { id: "variant", label: "Weight", options: [["default", "Primary"], ["outline", "Outline"], ["secondary", "Secondary"], ["ghost", "Ghost"], ["link", "Link"], ["destructive", "Destructive"]] },
-    { id: "size", label: "Size", options: [["default", "Default"], ["xs", "Extra small"], ["sm", "Small"], ["lg", "Large"]] },
+    { id: "size", label: "Size", options: [["default", "Default"], ["xs", "Extra Small"], ["sm", "Small"], ["lg", "Large"]] },
     { id: "state", label: "State", options: [["ready", "Ready"], ["busy", "Busy"], ["disabled", "Disabled"]] },
-    { id: "icon", label: "Icon", options: [["no", "None"], ["yes", "Before the label"]] },
+    { id: "icon", label: "Icon", options: [["no", "None"], ["yes", "Before the Label"]] },
   ],
   render: ({ variant, size, state, icon }) => {
     const deletes = variant === "destructive"
@@ -25,7 +25,7 @@ const spec: PlaySpec = {
         aria-disabled={busy || undefined}
       >
         {busy ? <LoaderCircleIcon className="animate-spin" /> : icon === "yes" ? deletes ? <TrashIcon /> : <PlusIcon /> : ""}
-        {busy ? (deletes ? "Deleting" : "Saving") : deletes ? "Delete project" : icon === "yes" ? "New project" : "Save report"}
+        {busy ? (deletes ? "Deleting" : "Saving") : deletes ? "Delete Project" : icon === "yes" ? "New Project" : "Save Report"}
       </Button>
     )
   },

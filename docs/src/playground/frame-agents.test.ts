@@ -20,24 +20,24 @@ function inlineScripts(doc: string): string[] {
 		.map((s) => (s.textContent ?? '').slice(0, 60));
 }
 
-const html = '<article class="lattice"><section>A</section><section>B</section></article>';
+const html = '<article class="feybon"><section>A</section><section>B</section></article>';
 
 describe('the preview documents run no inline script', () => {
 	it('buildSrcdoc, in every shape a host asks for', () => {
 		for (const opts of [{}, { sync: true }, { slideEdge: 'var(--border)' }, { clamp: false }]) {
-			const doc = buildSrcdoc({ html, css: '', mode: 'light', geom: { w: 1280, h: 720 }, runtimeUrl: '/p/v/1/lattice-runtime.js', gap: 16, ...opts });
+			const doc = buildSrcdoc({ html, css: '', mode: 'light', geom: { w: 1280, h: 720 }, runtimeUrl: '/p/v/1/feybon-runtime.js', gap: 16, ...opts });
 			expect(inlineScripts(doc), JSON.stringify(opts)).toEqual([]);
 			// …and it names the agents file beside the runtime, so it is not passing by running nothing.
-			expect(doc).toContain('src="/p/v/1/lattice-frame-agents.js" data-agent="fit"');
+			expect(doc).toContain('src="/p/v/1/feybon-frame-agents.js" data-agent="fit"');
 				// The slides are hidden only under the agents file's mark, so a file that never ran
 				// shows them rather than a blank pane; no unconditional hide is left.
-				expect(doc).toContain(`html[${AGENTS_MARK}] .lattice{visibility:hidden;}`);
-				expect(doc).not.toMatch(/(^|[;}])\.lattice\{visibility:hidden/);
+				expect(doc).toContain(`html[${AGENTS_MARK}] .feybon{visibility:hidden;}`);
+				expect(doc).not.toMatch(/(^|[;}])\.feybon\{visibility:hidden/);
 		}
 	});
 	it('the Stage, in the iframe and as the projected window', () => {
 		for (const standalone of [false, true]) {
-			const doc = buildStageDoc({ html, width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/p/v/1/lattice-runtime.js', standalone, token: 'a"b' });
+			const doc = buildStageDoc({ html, width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/p/v/1/feybon-runtime.js', standalone, token: 'a"b' });
 			expect(inlineScripts(doc), `standalone=${standalone}`).toEqual([]);
 			expect(doc).toMatch(/data-agent="stage-fit" data-sw="1280" data-sh="720"/);
 		}
@@ -111,8 +111,8 @@ describe('the agents file', () => {
 	});
 
 	it('sits beside the runtime, whatever the runtime URL carries after its path', () => {
-		expect(frameAgentsUrl('/playground/v/abc/lattice-runtime.js?x=1#y')).toBe(`/playground/v/abc/${FRAME_AGENTS_FILE}`);
-		expect(frameAgentsUrl('https://a.example/v/1/lattice-runtime.js')).toBe(`https://a.example/v/1/${FRAME_AGENTS_FILE}`);
+		expect(frameAgentsUrl('/playground/v/abc/feybon-runtime.js?x=1#y')).toBe(`/playground/v/abc/${FRAME_AGENTS_FILE}`);
+		expect(frameAgentsUrl('https://a.example/v/1/feybon-runtime.js')).toBe(`https://a.example/v/1/${FRAME_AGENTS_FILE}`);
 	});
 });
 

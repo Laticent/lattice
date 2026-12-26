@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A reader view (lens) keeps each slide's place in the full deck. Deck CSS that picks a slide by its place

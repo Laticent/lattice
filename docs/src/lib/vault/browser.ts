@@ -1,7 +1,7 @@
 /**
  * The browser backing: bytes in OPFS, written through a dedicated worker (or, where OPFS is refused, in
- * IndexedDB `lattice-vault-blobs`: `idb-blobs.ts`); the index and the journal in
- * IndexedDB `lattice-vault`; changes to other tabs over a BroadcastChannel; locks from `navigator.locks`.
+ * IndexedDB `feybon-vault-blobs`: `idb-blobs.ts`); the index and the journal in
+ * IndexedDB `feybon-vault`; changes to other tabs over a BroadcastChannel; locks from `navigator.locks`.
  *
  * Reads come straight from the main thread (`getFile()` is a file-backed Blob on every engine). Only
  * writes go through the worker.
@@ -14,7 +14,7 @@ import { BLOB_DIR, blobDir, type WritePath } from './opfs-write';
 import { VaultError, type VaultHandle } from './types';
 
 /** The OPFS folder the browser vault keeps its blobs in. */
-export const VAULT_ROOT = 'lattice-vault';
+export const VAULT_ROOT = 'feybon-vault';
 
 /** Writes a blob somewhere off the main thread and says which OPFS path it took. */
 export interface BlobWriter {
@@ -127,7 +127,7 @@ export function opfsBlobs(root: () => Promise<FileSystemDirectoryHandle>, writer
 	};
 }
 
-/** Where a browser vault keeps its bytes: OPFS files, or rows of `lattice-vault-blobs` where OPFS is refused. */
+/** Where a browser vault keeps its bytes: OPFS files, or rows of `feybon-vault-blobs` where OPFS is refused. */
 export type BlobBacking = 'opfs' | 'indexeddb';
 
 /** The index meta key that records which blob store a vault chose. Set once, never changed. */
@@ -209,7 +209,7 @@ export async function openBrowserVault(
 		};
 		let worker: Worker;
 		try {
-			worker = new Worker(new URL('./opfs.worker.ts', import.meta.url), { type: 'module', name: 'lattice-vault' });
+			worker = new Worker(new URL('./opfs.worker.ts', import.meta.url), { type: 'module', name: 'feybon-vault' });
 		} catch (err) {
 			// A refused worker (a CSP, a SecurityError) must not leak the channel and index opened above.
 			channel?.close();

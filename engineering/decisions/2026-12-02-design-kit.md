@@ -1,17 +1,17 @@
 ---
 status: in-progress
-summary: Publish Lattice's design system as Claude Code skills - a medium-neutral core, review loops and a web adapter whose rem and clamp() type is generated from Lattice's own scales - assembled by tools/build-design-kit.mjs, published to dist-kits:design/ and as plugins in Laticent/skills (with the AI and Marp kits in Laticent/kits), and read by the Studio chat from the same files.
+summary: Publish Feybon's design system as Claude Code skills - a medium-neutral core, review loops and a web adapter whose rem and clamp() type is generated from Feybon's own scales - assembled by tools/build-design-kit.mjs, published to dist-kits:design/ and as plugins in Laticent/skills (with the AI and Marp kits in Laticent/kits), and read by the Studio chat from the same files.
 ---
 
-# The Laticent design kit: Lattice's design system as Claude Code skills
+# The Laticent design kit: Feybon's design system as Claude Code skills
 
-**Status:** building (2026-12-02, reshaped 2026-12-03). The owner asked for Lattice's taste, token
+**Status:** building (2026-12-02, reshaped 2026-12-03). The owner asked for Feybon's taste, token
 system and review loops as small skills, in the shape of emilkowalski/skills, to help the Studio chat
 and any web app the owner or others build.
 
 ## The model: a medium-neutral system, one adapter per medium
 
-The owner's correction (2026-12-03): "this isn't about lattice. This is about design systems. Think
+The owner's correction (2026-12-03): "this isn't about feybon. This is about design systems. Think
 design system for the webapp vs presentations vs Illustrator." And: on the web, type is "rem and clamp
 so that it works with zoom", so not everything translates as-is.
 
@@ -26,7 +26,7 @@ Three layers:
 3. **Only one medium has it:** web zoom and reflow, touch targets, focus, font loading, stacking
    contexts; print bleed and CMYK; slide projection distance and frame overflow.
 
-Lattice already curates the key semantic: its narrow (portrait) scale compresses the display roles
+Feybon already curates the key semantic: its narrow (portrait) scale compresses the display roles
 while body holds (h1 is 2.99× body on a wide frame, 2.08× on a narrow one). The web adapter generates
 its `clamp()` tokens from exactly those two scales, with body pinned at `1rem`.
 
@@ -34,11 +34,11 @@ its `clamp()` tokens from exactly those two scales, with body pinned at `1rem`.
 
 | Group | Skills |
 |---|---|
-| Core | `design-taste` · `design-tokens` · `design-type` · `design-color` · `design-space` · `design-voice` |
+| Core | `design-taste` · `design-tokens` · `design-type` · `design-color` · `design-space` · `design-voice` · `design-style` (added 2026-12-24) |
 | Review | `review-screen` · `review-break-it` · `review-jank` · `review-a11y` · `review-learn-taste` |
 | Web adapter | `web-type` · `web-tokens` · `web-layout` · `web-motion` (added 2026-12-23, from `engineering/motion.md`), plus `tokens.css` |
 
-The slides adapter is Lattice itself: its 19 deck skills ship in the agent kit (`dist-kits:agent/`), not
+The slides adapter is Feybon itself: its 19 deck skills ship in the agent kit (`dist-kits:agent/`), not
 here, so nothing is published twice. A print adapter is not built yet.
 
 ## One source of truth
@@ -194,12 +194,12 @@ The owner created two public repositories (2026-12-03) and chose, 2026-12-05 in 
 publish them from CI after #3779 merged, not by hand, and push with an org-owned GitHub App.
 
 - **Laticent/skills** is a Claude Code plugin marketplace named `laticent`. `plugins/design` is this kit
-  (Apache-2.0). `plugins/lattice` is held back (owner, 2026-12-05): the deck skills cite `npm run`
-  scripts and `lib/layouts/`, and lattice-decks points at files the plugin lacks, so they work only
+  (Apache-2.0). `plugins/feybon` is held back (owner, 2026-12-05): the deck skills cite `npm run`
+  scripts and `lib/layouts/`, and feybon-decks points at files the plugin lacks, so they work only
   inside this repository. The portable-skills plan on #3832 makes them work with the npm CLI, then
-  turns `LATTICE_PUBLISHED` on in `tools/build-kit-repos.mjs`. When it ships, `plugins/lattice` is
-  `lattice-decks` plus every deck skill in `dist/agent-kit/skills/`,
-  renamed `lattice-<name>` as `.claude/skills/` already names them (AGPL-3.0 with the output exception).
+  turns `FEYBON_PUBLISHED` on in `tools/build-kit-repos.mjs`. When it ships, `plugins/feybon` is
+  `feybon-decks` plus every deck skill in `dist/agent-kit/skills/`,
+  renamed `feybon-<name>` as `.claude/skills/` already names them (AGPL-3.0 with the output exception).
   Install: `/plugin marketplace add Laticent/skills`, then `/plugin install design@laticent`.
 - **Laticent/kits** is `ai/` (the agent kit; the owner's word is "ai", not "agent") and `marp/`, each
   file for file what `dist-kits` carries under `agent/` and `marp/`. Since the ui-kit plan's slice 4 (#4421)
@@ -232,4 +232,4 @@ publish them from CI after #3779 merged, not by hand, and push with an org-owned
   landed (`f24ed7aa8d81` to `f88a3f59d65e`). `claude plugin validate` warns that no version is set.
 - **The tree is generated, root and all.** A publish replaces it, so a file added in either repository
   by hand is removed. Neither has a root LICENSE: each folder carries its own (Apache-2.0 for `design`,
-  AGPL-3.0 with the output exception for `lattice`, `ai/` and `marp/`), so GitHub shows no license.
+  AGPL-3.0 with the output exception for `feybon`, `ai/` and `marp/`), so GitHub shows no license.

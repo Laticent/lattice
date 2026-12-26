@@ -8,7 +8,7 @@
  *   2. stepping into the FIRST pane slide, once the new slide is on screen no pane's content ever moves
  *      again. The frame used to paint the new body under the previous slide's sheet and re-place it when the
  *      new sheet parsed (a table at 260 px, then 306 px);
- *   3. stepping on to the other pane slides, the frame keeps ONE stylesheet (the same `#lattice-sheet` href)
+ *   3. stepping on to the other pane slides, the frame keeps ONE stylesheet (the same `#feybon-sheet` href)
  *      and the same document. It used to load a different ~1.3 MB sheet per slide;
  *   4. every move's click-to-paint time is recorded in the step detail (never asserted beyond "it did not
  *      hang"): wall time on a simulator is not a number to gate on, but it is the number to read.
@@ -16,11 +16,11 @@
  * Steps 2 and 3 FAIL on the code before #2916 (measured on Playwright WebKit with six copies running at once: the
  * pane content moved from [177,177] to [177,337] after the slide painted, and every pane slide held its own sheet),
  * so a pass proves something. The file defines one global,
- * `latticePanesProbe()`, which resolves to a plain JSON result. Plain browser JS on purpose: WebDriver's
+ * `feybonPanesProbe()`, which resolves to a plain JSON result. Plain browser JS on purpose: WebDriver's
  * execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticePanesProbe() {
+async function feybonPanesProbe() {
 	const DECK = [
 		'<!-- @meta{class=title silent} -->',
 		'',
@@ -133,7 +133,7 @@ async function latticePanesProbe() {
 		const alert = box?.querySelector('[role="alert"], [role="status"]')?.textContent?.trim().slice(0, 80);
 		let sample = 'none';
 		try {
-			const s = window.__latticeRenderMetrics?.latest?.();
+			const s = window.__feybonRenderMetrics?.latest?.();
 			if (s) sample = `${s.writePath ?? '?'} path, ${Math.round(s.totalMs ?? -1)} ms`;
 		} catch {
 			sample = 'unreadable';
@@ -142,7 +142,7 @@ async function latticePanesProbe() {
 			`preview box ${box ? 'present' : 'absent'}`,
 			`iframes ${frames.map((f) => `[${f.className || '-'} ${Math.round(f.getBoundingClientRect().width)}w, opacity ${getComputedStyle(f).opacity}]`).join(' ') || 'none'}`,
 			`live frame ${live ? `${live.isConnected ? 'connected' : 'detached'}, srcdoc ${live.srcdoc.length} chars` : 'absent'}`,
-			`live doc ${doc ? `${doc.readyState}, ${doc.URL.slice(0, 20)}, ${doc.querySelectorAll('.lattice').length} .lattice, ${doc.querySelectorAll('section').length} sections, body ${doc.body?.childElementCount ?? 'none'} children` : 'unreadable'}`,
+			`live doc ${doc ? `${doc.readyState}, ${doc.URL.slice(0, 20)}, ${doc.querySelectorAll('.feybon').length} .feybon, ${doc.querySelectorAll('section').length} sections, body ${doc.body?.childElementCount ?? 'none'} children` : 'unreadable'}`,
 			`controlled ${!!navigator.serviceWorker?.controller}${navigator.serviceWorker?.controller ? ` (${navigator.serviceWorker.controller.state})` : ''}`,
 			// WHICH GATE A FIRST RENDER STALLED AT (#3368: twice, box present, no frame, no sample, no alert). The engine global
 			// is set once its ESM import settles; the bake attribute says whether the head seed's frame was offered. A resource
@@ -156,21 +156,21 @@ async function latticePanesProbe() {
 				let pane = 'unreadable';
 				let collapsed = 'unreadable';
 				try {
-					pane = localStorage.getItem('lattice-studio-phone-pane') ?? 'none';
-					collapsed = sessionStorage.getItem('lattice-docs-split-studio-collapsed') ?? 'none';
+					pane = localStorage.getItem('feybon-studio-phone-pane') ?? 'none';
+					collapsed = sessionStorage.getItem('feybon-docs-split-studio-collapsed') ?? 'none';
 				} catch {
 					// a blocked store: say so
 				}
 				return `Preview pressed ${pressed.join(',') || 'n/a'}, stored phone pane ${pane}, split collapsed ${collapsed}`;
 			})()}`,
-			`engine ${window.LatticePlayground ? 'loaded' : 'NOT loaded'}`,
-			`bake ${box?.getAttribute('data-lattice-bake') ?? 'none'}`,
+			`engine ${window.FeybonPlayground ? 'loaded' : 'NOT loaded'}`,
+			`bake ${box?.getAttribute('data-feybon-bake') ?? 'none'}`,
 			// The step the newest render is waiting on (docs/src/playground/single-slide-render.ts `markGate`). Anything short of
 			// `done` after the 4 s frame-scheduler watchdog is a render that never settled, and nothing will render again unprompted.
 			`render gate ${(() => {
 				// The renderer writes the step as a number (single-slide-render.ts `markGate`); this list names them, in its order.
 				const RENDER_GATE_STEPS = ['theme', 'engine render', 'split', 'image chunks', 'frame load', 'sheet load', 'done', 'stood down', 'failed'];
-				const g = box?.getAttribute('data-lattice-gate');
+				const g = box?.getAttribute('data-feybon-gate');
 				return g ? (RENDER_GATE_STEPS[Number(g)] ?? `step ${g}`) : 'none';
 			})()}`,
 			`finished: ${(() => {
@@ -179,12 +179,12 @@ async function latticePanesProbe() {
 					// The browser's resource list holds 250 entries by default: a file missing from a FULL list is unknown, not
 					// unfetched (the checker on #3368).
 					const absent = done.length >= 250 ? 'not seen (the list holds only 250)' : 'NO';
-					return ['esm/engine.js', 'lattice.css'].map((f) => `${f} ${done.some((n) => n.includes(f)) ? 'yes' : absent}`).join(', ');
+					return ['esm/engine.js', 'feybon.css'].map((f) => `${f} ${done.some((n) => n.includes(f)) ? 'yes' : absent}`).join(', ');
 				} catch {
 					return 'unreadable';
 				}
 			})()}`,
-			// THE GATES AFTER THE ENGINE LOADS (run 46081960658: engine loaded, engine.js and lattice.css finished, and still no
+			// THE GATES AFTER THE ENGINE LOADS (run 46081960658: engine loaded, engine.js and feybon.css finished, and still no
 			// frame for 150 s). The first render then waits on the deck's theme CSS (docs/src/lib/theme-fetch.ts) and on the lazy
 			// chunks single-slide-render.ts imports before it writes the frame. Each is named with its time and status, or "not
 			// finished" (pending, failed before a response, or never asked for: a resource entry is written only when a response ends).
@@ -221,7 +221,7 @@ async function latticePanesProbe() {
 	const setDeck = async (text) => {
 		// Re-taps the Markdown source pane until the editor shows, and never taps the inert skeleton (show-editor.js, #2911).
 		// The editor wait (show-editor.js, 150 s by default) takes its share of the probe's budget too.
-		const el = await latticeShowDeckEditor(Math.max(1000, Math.min(150000, left())));
+		const el = await feybonShowDeckEditor(Math.max(1000, Math.min(150000, left())));
 		el.focus();
 		if (el instanceof HTMLTextAreaElement) {
 			el.select();
@@ -242,12 +242,12 @@ async function latticePanesProbe() {
 	/** What the frame shows right now: the slide's title, each pane's first content top, the sheet it holds. */
 	const snapshot = () => {
 		const doc = frameDoc();
-		const sec = doc?.querySelector('.lattice section');
+		const sec = doc?.querySelector('.feybon section');
 		if (!sec) return null;
-		const sheet = doc.getElementById('lattice-sheet');
+		const sheet = doc.getElementById('feybon-sheet');
 		return {
 			title: (sec.querySelector('h2, h1')?.textContent || '').trim(),
-			tops: [...sec.querySelectorAll('lat-pane')].map((p) => {
+			tops: [...sec.querySelectorAll('fey-pane')].map((p) => {
 				const c = p.querySelector('.cell-stage > *');
 				return c ? Math.round(c.getBoundingClientRect().top) : null;
 			}),
@@ -280,12 +280,12 @@ async function latticePanesProbe() {
 	try {
 		// The Studio has booted and its preview has PAINTED a slide (the stored deck) before the probe edits it. Not "the
 		// editor exists": a phone opens on the preview and mounts the editor only when its pane is shown, which setDeck does
-		// through latticeShowDeckEditor (#2911). And not `window.__latticeRenderMetrics` alone, which this wait used to be:
+		// through feybonShowDeckEditor (#2911). And not `window.__feybonRenderMetrics` alone, which this wait used to be:
 		// that object is set when its module loads (docs/src/lib/render-metrics.ts), before any render, so the probe pasted
 		// its deck into a Studio whose preview had not mounted yet (on Playwright's WebKit at 1032 px the preview box was
 		// still absent at the paste). The edit now lands on a Studio that has shown a slide, and a preview that never
 		// paints at all fails HERE, with what it holds, instead of 60 s after the edit.
-		await untilFrame(() => window.__latticeRenderMetrics?.latest?.() && frameDoc()?.querySelector('.lattice section'), 150000, "the Studio's first render (a render sample and a slide in the preview frame)");
+		await untilFrame(() => window.__feybonRenderMetrics?.latest?.() && frameDoc()?.querySelector('.feybon section'), 150000, "the Studio's first render (a render sample and a slide in the preview frame)");
 		// On a cold page the first insert into a freshly hydrated editor can lose its opening characters (Playwright's
 		// WebKit dropped the deck's leading `---`, which turned the front matter into a fifth slide). So check the deck
 		// landed whole, by its slide count, and put it in again if it did not.
@@ -308,7 +308,7 @@ async function latticePanesProbe() {
 				if (attempt === 3) throw new Error(`the deck did not land whole after 3 tries (${slideTotal()} slides, wanted 4)`);
 			}
 		}
-		await until(() => frameDoc()?.querySelector('.lattice section'), 60000, 'a slide in the preview frame').catch((e) => {
+		await until(() => frameDoc()?.querySelector('.feybon section'), 60000, 'a slide in the preview frame').catch((e) => {
 			throw new Error(`${e.message} (now: ${previewState()}) (before the edit: ${beforeEdit})`);
 		});
 		// Back to slide 1, the plain title slide: the plain stylesheet.
@@ -320,10 +320,10 @@ async function latticePanesProbe() {
 		await untilFrame(() => snapshot()?.title === 'Panes probe', 30000, 'slide 1 (the plain title slide)');
 		await sleep(800);
 		const stamp = `p${Date.now()}`;
-		frameDoc().defaultView.__latticePanesStamp = stamp;
+		frameDoc().defaultView.__feybonPanesStamp = stamp;
 		const plainSheet = snapshot().sheet;
 		const paths = [];
-		window.__latticeRenderMetrics.on((s) => paths.push(String(s.writePath)));
+		window.__feybonRenderMetrics.on((s) => paths.push(String(s.writePath)));
 
 		const next = () => (button('Next slide') || { click() { throw new Error('no Next slide button'); } }).click();
 
@@ -350,7 +350,7 @@ async function latticePanesProbe() {
 		step('and again on the third', m4.last.sheet === paneSheet && m4.frames.every((f) => f.sheet === paneSheet), `${m4.last.sheet}, ${m4.ms} ms`);
 		const m4Moved = m4.frames.filter((f) => !sameTops(f.tops, m4.first.tops));
 		step('no pane content moves after the third pane slide paints', m4Moved.length === 0 && m4.first.tops.length === 2, `${JSON.stringify(m4.first.tops)}, ${m4.frames.length} frames`);
-		step('the frame was patched in place, never rewritten', frameDoc()?.defaultView?.__latticePanesStamp === stamp, `render paths: ${paths.join(',') || 'none'}`);
+		step('the frame was patched in place, never rewritten', frameDoc()?.defaultView?.__feybonPanesStamp === stamp, `render paths: ${paths.join(',') || 'none'}`);
 		// Each move PAINTED: `move` waits for its slide's title in the frame and throws past its hang guard, so reaching
 		// here is the signal. How long a paint took is recorded, not asserted: a 5 s budget failed once on a simulator
 		// stall (10742 ms) and passed on a re-run of the same commit (followups.d/3101-p4, HARD RULE #32 shape F1).

@@ -29,7 +29,7 @@ const allow = {
 describe('hasRuntimeDrawn — the Read pane bake gate', () => {
 	it('finds a Mermaid fence by its resolved class, and a plugin figure by the host marker', () => {
 		expect(hasRuntimeDrawn('<pre><code class="hljs language-mermaid">graph LR</code></pre>')).toBe(true);
-		expect(hasRuntimeDrawn('<div class="functionplot" data-lattice-hydrate="function-plot"></div>')).toBe(true);
+		expect(hasRuntimeDrawn('<div class="functionplot" data-feybon-hydrate="function-plot"></div>')).toBe(true);
 	});
 
 	it('does not bake for the class name in prose, or in the RAW data-class (#1358)', () => {

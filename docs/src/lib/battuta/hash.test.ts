@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalJson } from './hash';
 
 // canonicalJson follows JSON.stringify's rules, so a value that is not plain JSON still hashes as
-// JSON would write it, and its output is always valid JSON (library trio, LTT-3 / LTT-R1).
+// JSON would write it, and its output is always valid JSON (library trio, FTT-3 / FTT-R1).
 describe('canonicalJson', () => {
 	it('sorts keys at every depth and keeps array order', () => {
 		expect(canonicalJson({ b: 1, a: { d: [3, 1], c: 2 } })).toBe('{"a":{"c":2,"d":[3,1]},"b":1}');

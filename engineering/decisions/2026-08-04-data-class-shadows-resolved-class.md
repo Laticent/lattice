@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: "#1358 was filed as a transform-ORDERING defect: the deck-wide `class:` merge was believed to run after `applyAllToHtml`, so a slide naming its own `_class:` saw a stale class list. Instrumenting the real render refutes that — the merge happens at the markdown-it token stage and the class list is already complete when the first HTML-stage transform runs. The actual cause is one character class: a Lattice `<section>` carries `data-class=\"<raw _class: payload>\"` BEFORE `class=\"<resolved list>\"`, and an unguarded `/class=\"([^\"]*)\"/` matches leftmost, so it reads the directive payload and every token the engine added is invisible. Two transforms shipped that way — below-note promoted a paragraph on `class: no-note` + `_class: content`, and `wrapImageText` skipped the `.image-text` panel on `class: image` + `_class: dark`, the latter a silent divergence from the DOM path. `\\b` is not a guard: the `-`→`c` transition inside `data-class` is a word boundary. Fixed with one shared reader — the general `readAttr` plus a named `readClassAttr` wrapper, replacing a private duplicate in `lib/core/collections.js` — applied at all nine files that carried the idiom, plus a build:check gate keyed on the regex shape so it cannot grow back. Fixing the READ handed below-note's substring exclusion test the deck-wide register, which turned a latent footgun (`no-progress` matching the `progress` layout) into a live regression; that is fixed here too rather than filed, per HARD RULE #18. All 257 corpus decks render byte-identical HTML."
+summary: "#1358 was filed as a transform-ORDERING defect: the deck-wide `class:` merge was believed to run after `applyAllToHtml`, so a slide naming its own `_class:` saw a stale class list. Instrumenting the real render refutes that — the merge happens at the markdown-it token stage and the class list is already complete when the first HTML-stage transform runs. The actual cause is one character class: a Feybon `<section>` carries `data-class=\"<raw _class: payload>\"` BEFORE `class=\"<resolved list>\"`, and an unguarded `/class=\"([^\"]*)\"/` matches leftmost, so it reads the directive payload and every token the engine added is invisible. Two transforms shipped that way — below-note promoted a paragraph on `class: no-note` + `_class: content`, and `wrapImageText` skipped the `.image-text` panel on `class: image` + `_class: dark`, the latter a silent divergence from the DOM path. `\\b` is not a guard: the `-`→`c` transition inside `data-class` is a word boundary. Fixed with one shared reader — the general `readAttr` plus a named `readClassAttr` wrapper, replacing a private duplicate in `lib/core/collections.js` — applied at all nine files that carried the idiom, plus a build:check gate keyed on the regex shape so it cannot grow back. Fixing the READ handed below-note's substring exclusion test the deck-wide register, which turned a latent footgun (`no-progress` matching the `progress` layout) into a live regression; that is fixed here too rather than filed, per HARD RULE #18. All 257 corpus decks render byte-identical HTML."
 builds-on: 2026-08-04-below-note-opt-out.md
 ---
 
@@ -41,7 +41,7 @@ wrong attribute — by the same bug it was trying to measure.**
 
 ## The actual cause
 
-A Lattice `<section>` carries the class information twice, and `data-class` comes
+A Feybon `<section>` carries the class information twice, and `data-class` comes
 first:
 
 ```html
@@ -73,7 +73,7 @@ tag.match(/\sclass="([^"]*)"/)[1]  // → 'content no-note form' ← correct
 **`\b` is not a guard, and that is the subtle half.** The transition between `-`
 and `c` in `data-class` is a word boundary, so `\bclass="` matches it happily. Five
 occurrences across four files carried `\bclass="`; two of them
-(`lib/engine/index.js`, `lattice-emulator.js`) were correct only by the accident of
+(`lib/engine/index.js`, `feybon-emulator.js`) were correct only by the accident of
 a greedy `[^>]*` backtracking to the rightmost match — which would have silently
 inverted the moment any attribute after `class` contained the substring `class="`.
 
@@ -120,7 +120,7 @@ defect class is that you close it rather than trim it:
 - `lib/core/image-dimensions.js` — `\bclass=` on a section tag (a `.test()` with a required
   token, so correct today by a different route than the two below; a refactor to a capture
   would have broken it)
-- `lib/engine/index.js` · `lattice-emulator.js` — `\bclass=` + a greedy `[^>]*`, correct only
+- `lib/engine/index.js` · `feybon-emulator.js` — `\bclass=` + a greedy `[^>]*`, correct only
   because backtracking lands on the rightmost match
 - `lib/core/collections.js` · `lib/core/carousel.js` ·
   `lib/layouts/chart/roadmap/roadmap.transform.js` ·
@@ -130,7 +130,7 @@ defect class is that you close it rather than trim it:
 `main`. It changed because it is where the shared reader now lives.
 
 **Five occurrences across four files spelled it `\bclass="`**, which is the subtlest form:
-`lib/engine/index.js`, `lattice-emulator.js` (twice), `lib/core/image-dimensions.js`, and
+`lib/engine/index.js`, `feybon-emulator.js` (twice), `lib/core/image-dimensions.js`, and
 `docs/src/lib/single-slide-render.ts`.
 
 `collections.mergeClass` deserves its own note, because it is the WRITE direction of the
@@ -254,7 +254,7 @@ fs.writeFileSync(process.argv[1],JSON.stringify(out));" /tmp/corpus.json
 
 - **Covered by that:** every site the string render path executes — `below-note`, `bg-image`,
   `mapSections`, `collections`, `roadmap`, `lib/engine/index.js`.
-- **NOT covered by it:** `lattice-emulator.js` and `image-dimensions.js` (the PDF binary, not
+- **NOT covered by it:** `feybon-emulator.js` and `image-dimensions.js` (the PDF binary, not
   `render()`), the two `carousel.js` split sites (reached only through the measured overflow
   solver), and `docs/src/lib/single-slide-render.ts` (docs-site TypeScript). Those are covered
   instead by `npm run overflow:check` — 257 real emulator renders through Chromium, which

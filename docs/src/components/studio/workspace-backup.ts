@@ -3,11 +3,11 @@
 // tab eviction is just the loudest case; clearing browsing data is the common
 // one), so the workspace needs a file the USER holds. One zip:
 //
-//   lattice-workspace.zip
-//     manifest.json     { format: 'lattice-workspace/1', exportedAt, counts }
+//   feybon-workspace.zip
+//     manifest.json     { format: 'feybon-workspace/1', exportedAt, counts }
 //     workspace.json    the Studio store snapshot (decks/checkpoints/chats/settings)
 //     decks/<slug>.md   a readable copy of every deck — the backup stays useful
-//                       even opened by hand, with no Lattice at all
+//                       even opened by hand, with no Feybon at all
 //     library.zip       the saved palettes/components/finishes, as a NESTED
 //                       library bundle (package folders since 2026-09) — restore feeds it straight back
 //                       through unpackBundle, zero new parsing code
@@ -38,7 +38,7 @@ import { listStudioThemes, saveStudioTheme } from './theme-library';
 import { MAX_MEDIA_RESTORE_BYTES, MAX_MEDIA_ROWS, packMedia, renameAssetRefs, restoreMedia } from './workspace-media';
 import { declaredInflatedBytes, jsonGuard, MAX_INFLATED_BYTES, MAX_ZIP_BYTES, MAX_ZIP_ENTRIES, readBudget, readBytesBudget } from './zip-limits';
 
-export const WORKSPACE_FORMAT = 'lattice-workspace/1';
+export const WORKSPACE_FORMAT = 'feybon-workspace/1';
 // The light helpers the Studio needs on first paint live in workspace-backup-meta.ts, so this
 // module (pack and restore) loads only when a backup is made or restored.
 export { downloadBlob, isEvictionProneBrowser, storageSummary, WORKSPACE_ZIP_NAME } from './workspace-backup-meta';
@@ -157,7 +157,7 @@ export async function packWorkspace(now: number, report?: PackReport): Promise<B
 		zip.file(`decks/${name}.md`, source);
 	}
 
-	// The Library rides as a nested library bundle (package folders; a pre-2026-09 backup holds a lattice-asset/1 one) (no showcase PDFs).
+	// The Library rides as a nested library bundle (package folders; a pre-2026-09 backup holds a feybon-asset/1 one) (no showcase PDFs).
 	if (themes.length || components.length || finishes.length || scenes.length) {
 		const assets = await packBundle(themes.map((theme) => ({ theme })), components, finishes, scenes);
 		zip.file('library.zip', assets);
@@ -201,7 +201,7 @@ export async function packWorkspace(now: number, report?: PackReport): Promise<B
 				try {
 					const data = new Uint8Array(await r.deck.arrayBuffer());
 					const deckFile = `${REFDOC_DECKS_DIR}d${++deckNo}.bin`;
-					// STORED: a `.lattice`, a PowerPoint and a PDF are already compressed.
+					// STORED: a `.feybon`, a PowerPoint and a PDF are already compressed.
 					zip.file(deckFile, data, { compression: 'STORE' });
 					deckBytes += data.byteLength;
 					rest = { ...bare, deckFile };
@@ -260,7 +260,7 @@ export async function packWorkspace(now: number, report?: PackReport): Promise<B
 	if (report) report.stateBytes = (report.stateBytes ?? 0) + utf8Length(manifestJson);
 	zip.file(
 		'README.md',
-		`# Lattice workspace backup\n\nExported ${manifest.exportedAt}. ${manifest.counts.decks} deck(s), ${manifest.counts.themes} palette(s), ${manifest.counts.components} layout(s), ${manifest.counts.finishes} finish(es), ${scenes.length} scene(s), ${refdocs.length} reference doc(s), ${media.rows} photo(s).\n\n- \`decks/*.md\` — your decks, readable anywhere.\n- \`media/\` + \`media.json\` — your Library photos (a deck names one as \`asset:<name>\`).\n- \`workspace.json\` + \`library.zip\` + \`refdocs.json\` + \`refdoc-decks/\` — the full workspace; restore via Studio → Settings → Storage and backup → Restore backup.\n${unreadableScenes.length ? `- \`library-unreadable-scenes.json\` — ${unreadableScenes.length} saved scene(s) this version could not read. They are kept here exactly as stored, and a restore puts them back untouched. Nothing was discarded.\n` : ''}${scenesUnavailable ? `\n**Scenes are not in this backup.** The scene shelf could not be read when this file was written, so this backup makes no claim about your saved scenes — it does not mean you have none. Take another backup once the Studio opens normally.\n` : ''}\nYour OpenRouter connection is deliberately NOT in this file — reconnect with one click after a restore.\n`,
+		`# Feybon workspace backup\n\nExported ${manifest.exportedAt}. ${manifest.counts.decks} deck(s), ${manifest.counts.themes} palette(s), ${manifest.counts.components} layout(s), ${manifest.counts.finishes} finish(es), ${scenes.length} scene(s), ${refdocs.length} reference doc(s), ${media.rows} photo(s).\n\n- \`decks/*.md\` — your decks, readable anywhere.\n- \`media/\` + \`media.json\` — your Library photos (a deck names one as \`asset:<name>\`).\n- \`workspace.json\` + \`library.zip\` + \`refdocs.json\` + \`refdoc-decks/\` — the full workspace; restore via Studio → Settings → Storage and backup → Restore backup.\n${unreadableScenes.length ? `- \`library-unreadable-scenes.json\` — ${unreadableScenes.length} saved scene(s) this version could not read. They are kept here exactly as stored, and a restore puts them back untouched. Nothing was discarded.\n` : ''}${scenesUnavailable ? `\n**Scenes are not in this backup.** The scene shelf could not be read when this file was written, so this backup makes no claim about your saved scenes — it does not mean you have none. Take another backup once the Studio opens normally.\n` : ''}\nYour OpenRouter connection is deliberately NOT in this file — reconnect with one click after a restore.\n`,
 	);
 	return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
 }
@@ -320,7 +320,7 @@ async function readLane(entry: object | null, max: number, what: string, parseJs
 async function readDeckEntry(zip: { file: (path: string) => object | null }, deckFile: unknown, total: { used: number; max: number }, refuse: (why: string) => void): Promise<Blob | null> {
 	if (deckFile === undefined) return null;
 	if (typeof deckFile !== 'string' || !REFDOC_DECK_FILE.test(deckFile)) {
-		refuse('its path is not one Lattice writes');
+		refuse('its path is not one Feybon writes');
 		return null;
 	}
 	const entry = zip.file(deckFile);
@@ -452,7 +452,7 @@ export async function restoreWorkspace(file: Blob, now: number): Promise<Restore
 	const { default: JSZip } = await import('jszip');
 	const zip = await JSZip.loadAsync(file);
 	const manifestFile = zip.file('manifest.json');
-	if (!manifestFile) throw new Error('Not a Lattice workspace backup — manifest.json missing.');
+	if (!manifestFile) throw new Error('Not a Feybon workspace backup — manifest.json missing.');
 	const stateFile = zip.file('workspace.json');
 	const libraryFile = zip.file('library.zip');
 	const unreadableFile = zip.file('library-unreadable-scenes.json');
@@ -602,7 +602,7 @@ export async function restoreWorkspace(file: Blob, now: number): Promise<Restore
 		else {
 			const rec = row?.record && typeof row.record === 'object' ? (row.record as { name?: unknown }) : null;
 			const name = typeof rec?.name === 'string' ? rec.name : typeof row?.name === 'string' ? row.name : '(unnamed)';
-			summary.refused.push({ name: `scene ${name.slice(0, 60)}`, why: rec ? 'a working scene of this name is already here, or its name is not one Lattice writes' : 'the row is not a scene record' });
+			summary.refused.push({ name: `scene ${name.slice(0, 60)}`, why: rec ? 'a working scene of this name is already here, or its name is not one Feybon writes' : 'the row is not a scene record' });
 		}
 	}
 

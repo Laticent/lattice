@@ -17,13 +17,13 @@ const FENCE = '```ts\nconst a = 1;\n// two\n```\n';
 describe('the copy marker', () => {
   test('off by default; on for `@code{copy}` and for a deck\'s `code: copy`; `copy=off` opts one block out', () => {
     assert.doesNotMatch(render(`# A\n\n${FENCE}`), /data-copy/);
-    assert.match(render(`# A\n\n\`@code{copy}\`\n${FENCE}`), /<pre class="lat-code" data-copy>/);
+    assert.match(render(`# A\n\n\`@code{copy}\`\n${FENCE}`), /<pre class="fey-code" data-copy>/);
     const deck = render(`---\ncode: copy\n---\n\n# A\n\n${FENCE}\n---\n\n# B\n\n\`@code{copy=off}\`\n${FENCE}`);
     assert.equal((deck.match(/<pre[^>]*data-copy/g) || []).length, 1);
   });
 
   test('the render draws no button: the marker is all any export carries', () => {
-    assert.doesNotMatch(render(`# A\n\n\`@code{copy}\`\n${FENCE}`), /lat-code-copy|<button/);
+    assert.doesNotMatch(render(`# A\n\n\`@code{copy}\`\n${FENCE}`), /fey-code-copy|<button/);
   });
 });
 
@@ -39,31 +39,31 @@ describe('codeCopy — the buttons', () => {
     const api = codeCopy(win);
     assert.equal(api.install(), 1);
     assert.equal(api.install(), 0, 'a second pass adds nothing');
-    const labels = [...win.document.querySelectorAll('pre[data-copy] .lat-code-copy-btn')].map((b) => b.getAttribute('aria-label'));
+    const labels = [...win.document.querySelectorAll('pre[data-copy] .fey-code-copy-btn')].map((b) => b.getAttribute('aria-label'));
     assert.deepEqual(labels, ['Copy code', 'Copy as HTML']);
-    assert.equal(win.document.querySelectorAll('.lat-code-copy svg path, .lat-code-copy svg rect').length > 0, true, 'drawn icons, no typed glyph');
-    assert.equal(win.document.querySelector('.lat-code-copy').textContent, '', 'no text in the bar');
+    assert.equal(win.document.querySelectorAll('.fey-code-copy svg path, .fey-code-copy svg rect').length > 0, true, 'drawn icons, no typed glyph');
+    assert.equal(win.document.querySelector('.fey-code-copy').textContent, '', 'no text in the bar');
   });
 
   test('the buttons go in the block\'s title bar, which every copy block has, so they never sit over code', async () => {
     const { codeCopy } = await load();
     // The bar is in the RENDER, empty without a title: a PDF lays the block out as the browser does.
-    assert.match(render(`# A\n\n\`@code{copy}\`\n${FENCE}`), /<pre class="lat-code" data-copy><span class="lat-code-title"><\/span><code/);
-    assert.doesNotMatch(render(`# A\n\n${FENCE}`), /lat-code-title/, 'no copy, no title: no bar');
+    assert.match(render(`# A\n\n\`@code{copy}\`\n${FENCE}`), /<pre class="fey-code" data-copy><span class="fey-code-title"><\/span><code/);
+    assert.doesNotMatch(render(`# A\n\n${FENCE}`), /fey-code-title/, 'no copy, no title: no bar');
     const win = page(render(`# A\n\n\`@code{copy}\`\n${FENCE}\n\n\`@code{copy, title=a.ts}\`\n${FENCE}`));
     codeCopy(win).install();
-    const bars = [...win.document.querySelectorAll('pre[data-copy] > .lat-code-title')];
+    const bars = [...win.document.querySelectorAll('pre[data-copy] > .fey-code-title')];
     assert.equal(bars.length, 2);
-    for (const bar of bars) assert.ok(bar.querySelector(':scope > .lat-code-copy'), 'the buttons are inside the bar');
+    for (const bar of bars) assert.ok(bar.querySelector(':scope > .fey-code-copy'), 'the buttons are inside the bar');
     assert.equal(bars[1].firstChild.nodeValue, 'a.ts', 'the title text stays first');
-    assert.equal(win.document.querySelectorAll('pre > .lat-code-copy').length, 0, 'none floats over the code');
+    assert.equal(win.document.querySelectorAll('pre > .fey-code-copy').length, 0, 'none floats over the code');
   });
 
   test('a block from an older render, with no bar, still gets its buttons at the panel top', async () => {
     const { codeCopy } = await load();
-    const win = page('<section><pre class="lat-code" data-copy><code>x</code></pre></section>');
+    const win = page('<section><pre class="fey-code" data-copy><code>x</code></pre></section>');
     codeCopy(win).install();
-    assert.ok(win.document.querySelector('pre > .lat-code-copy'));
+    assert.ok(win.document.querySelector('pre > .fey-code-copy'));
   });
 
   test('"Copy code" writes the block\'s source exactly, line numbers and title excluded', async () => {
@@ -125,7 +125,7 @@ describe('codeCopy — the buttons', () => {
     // jsdom resolves no `color-mix()`, so the bands are given here as Chromium computes them: the
     // `color(srgb …)` form a pasted document cannot read, which the copy writes as rgba().
     const bands = '<style>.ln[data-diff="ins"]{background-color:color(srgb 0.2 0.6 0.4 / 0.14)}'
-      + '.ln[data-diff="del"]{background-color:rgba(200, 40, 40, 0.14)}.ln.lat-mark{background-color:rgb(1, 2, 3)}</style>';
+      + '.ln[data-diff="del"]{background-color:rgba(200, 40, 40, 0.14)}.ln.fey-mark{background-color:rgb(1, 2, 3)}</style>';
     const win = page(bands + render(`# A\n\n\`@code{copy, diff, mark=3}\`\n\`\`\`ts\n+const a = 1;\n-const b = 2;\n keep();\n\`\`\`\n`));
     win.ClipboardItem = class { constructor(items) { this.items = items; } };
     win.Blob = class { constructor(parts, o) { this.text = parts.join(''); this.type = o.type; } };

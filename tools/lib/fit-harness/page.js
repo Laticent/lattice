@@ -1,7 +1,7 @@
 /**
  * page — the fit harness's in-page half: one scorer every policy is judged by, and the
  * fit-first page builder. Injected into a rendered deck as a source string (`PAGE_SRC`), the
- * way lattice.js injects the overflow probes, so the logic is not duplicated in the page.
+ * way feybon.js injects the overflow probes, so the logic is not duplicated in the page.
  *
  * The fit oracle is the export's own: `probeSectionOverflow`, then `probeContentClipped` when a
  * box clips (lib/core/overflow-probe.js), with the export's selectors and tolerance. A page
@@ -88,7 +88,7 @@ function install(cfg) {
    *  fewer slides than the document holds. A batch where the two disagree is not scored. */
   function census() {
     const deck = sections().length;
-    const all = document.querySelectorAll('section[data-lattice-slide]').length;
+    const all = document.querySelectorAll('section[data-feybon-slide]').length;
     return { ok: deck === all, deck, all };
   }
   const fitsSplit = (s) => fits(s, true);

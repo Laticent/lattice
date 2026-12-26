@@ -343,12 +343,12 @@ section img:not(.emoji):not(.deck-logo) { max-width:100%; max-height:100%; borde
 /* A WEB IMAGE THE READER HAS NOT LOADED (portable-packages trio follow-up 11). A deck's
  * images from the web stay blocked until the reader chooses to load them, since each one
  * tells its server who opened the deck. lib/core/remote-ref.js `blockWebImages` swaps the
- * address for an empty 16:9 SVG and keeps it in `data-lattice-web-src`; this draws the
+ * address for an empty 16:9 SVG and keeps it in `data-feybon-web-src`; this draws the
  * stand-in: a hatched field in the deck's own tokens behind a hairline edge, so the slide
  * keeps its layout and a reader can see a picture is missing rather than a broken-image mark.
  * A layout that sizes its image (a photo panel, a cover) still sizes the stand-in. */
-section img[data-lattice-web-src],
-section video[data-lattice-web-src] {
+section img[data-feybon-web-src],
+section video[data-feybon-web-src] {
   aspect-ratio:16 / 9;
   /* Longhands, not the `background:` shorthand: one unresolved var() would drop both layers. */
   background-color:var(--bg-alt, var(--bg));
@@ -361,18 +361,18 @@ section video[data-lattice-web-src] {
  * Nacre is an iridescent cloud for "no slide yet", this reads as a picture being painted. A canvas
  * is laid down in one broad brush sweep (a sky wash, a horizon glow, a heavier ground, a faint linen
  * weave), and soft brushwork keeps drifting across it until the picture has decoded; then the
- * painting fades away over the picture beneath. The runtime sets `data-lattice-painting` on the
- * element whose background IS the picture — a photo panel's `.lattice-bg`, a video poster — and
- * only in a document that opted in as a live preview (`<html data-lattice-live-media>`,
+ * painting fades away over the picture beneath. The runtime sets `data-feybon-painting` on the
+ * element whose background IS the picture — a photo panel's `.feybon-bg`, a video poster — and
+ * only in a document that opted in as a live preview (`<html data-feybon-live-media>`,
  * lib/core/image-painting.js); export captures and Print never do. Every color is the deck's own token, so it follows the theme and the mode.
  * COST: like Nacre, nothing repaints per frame. The brushwork lives on the `::before` of a span the
- * runtime adds for as long as the painting shows (`.lattice-paint-brush`, image-painting.js), and
+ * runtime adds for as long as the painting shows (`.feybon-paint-brush`, image-painting.js), and
  * slides by `transform`, so the compositor moves a bitmap rasterized once. It used to move by
  * background and mask position, which repainted the whole element every frame: 34.7 fps against
  * 58.7 now on a Studio photo slide at 4K (2026-10-19, headless Chromium compositing in software,
  * so read the ratio; the design doc has the table). It runs only while a picture
  * is loading and stops for reduced motion; the one-off sweep is a clip. */
-section [data-lattice-painting] {
+section [data-feybon-painting] {
   /* Nacre's three tones: the accent, and two hue-shifted relatives (+34° and −28°, Nacre's own
      offsets). A browser without relative colors keeps plain token mixes. The guard is the rule's
      own shape: a light-dark() origin, as `--accent` is, and a calc() in the hue channel. WebKit 17.4
@@ -386,25 +386,25 @@ section [data-lattice-painting] {
   background-color: var(--bg-alt, var(--bg));
 }
 @supports (color: oklch(from light-dark(red, red) l c calc(h + 34))) {
-  section [data-lattice-painting] {
+  section [data-feybon-painting] {
     --lp-b: oklch(from var(--accent) l c calc(h + 34));
     --lp-c: oklch(from var(--accent) l c calc(h - 28));
   }
 }
-section [data-lattice-painting]::before,
-section [data-lattice-painting] > .lattice-paint-brush {
+section [data-feybon-painting]::before,
+section [data-feybon-painting] > .feybon-paint-brush {
   position: absolute;
   pointer-events: none;
   opacity: 1;
   transition: opacity 450ms ease-out;
 }
-section [data-lattice-painting]::before {
+section [data-feybon-painting]::before {
   content: "";
 }
 /* The canvas: an abstract landscape underpainting — a sky wash, a glow on the horizon, a heavier
  * ground, a faint linen weave. Opaque, so the picture beneath stays hidden until the painting
  * fades away; laid down once, left to right, in one broad sweep. */
-section [data-lattice-painting]::before {
+section [data-feybon-painting]::before {
   inset: 0;
   z-index: 0;
   border-radius: inherit;
@@ -416,7 +416,7 @@ section [data-lattice-painting]::before {
     linear-gradient(180deg, color-mix(in oklab, var(--lp-b) 26%, transparent), transparent 50%),
     repeating-linear-gradient(90deg, color-mix(in srgb, var(--text-muted) 7%, transparent) 0 1px, transparent 1px 5px),
     repeating-linear-gradient(0deg, color-mix(in srgb, var(--text-muted) 5%, transparent) 0 1px, transparent 1px 5px);
-  animation: lattice-paint-lay 1100ms cubic-bezier(0.22, 0.7, 0.2, 1) both;
+  animation: feybon-paint-lay 1100ms cubic-bezier(0.22, 0.7, 0.2, 1) both;
 }
 /* The brushwork: long strokes in the three tones, cut to stroke shapes by a mask, with dry-brush
  * striations of the canvas color running along them. A band wider than the element overflows
@@ -427,14 +427,14 @@ section [data-lattice-painting]::before {
  * tile, which loops without a seam. The tile is sized in the slide's own container units, wider
  * than any panel, so a stroke never visibly repeats inside one; every stroke ends inside its
  * tile, since one crossing the tile's edge is cut there with a hard vertical seam. */
-section [data-lattice-painting] > .lattice-paint-brush {
+section [data-feybon-painting] > .feybon-paint-brush {
   inset: 0;
   z-index: 1;
   overflow: hidden;
   border-radius: inherit;
   opacity: 0.9;
 }
-section [data-lattice-painting] > .lattice-paint-brush::before {
+section [data-feybon-painting] > .feybon-paint-brush::before {
   content: "";
   position: absolute;
   top: 0;
@@ -470,48 +470,48 @@ section [data-lattice-painting] > .lattice-paint-brush::before {
   mask-size: 64cqi 100%;
   -webkit-mask-repeat: repeat-x;
   mask-repeat: repeat-x;
-  animation: lattice-paint-brush 12s linear infinite;
+  animation: feybon-paint-brush 12s linear infinite;
 }
 /* STILL: a picture that is not coming (a web image the reader has not loaded, or one that failed).
  * The same painting, muted and motionless, so it never claims to be loading; it stays until the
  * picture is loaded (the reader taps "Load" and the slide re-renders) or the slide changes. */
-section [data-lattice-painting="still"]::before {
+section [data-feybon-painting="still"]::before {
   animation: none;
   filter: saturate(0.4);
 }
-section [data-lattice-painting="still"] > .lattice-paint-brush {
+section [data-feybon-painting="still"] > .feybon-paint-brush {
   opacity: 0.4;
   filter: saturate(0.4);
 }
-section [data-lattice-painting="still"] > .lattice-paint-brush::before {
+section [data-feybon-painting="still"] > .feybon-paint-brush::before {
   animation: none;
 }
 /* The same picture resuming in a re-created section: no second sweep. */
-section [data-lattice-painting="again"]::before {
+section [data-feybon-painting="again"]::before {
   animation: none;
 }
 /* Decoded: the painting fades away over the picture, which was painting beneath it all along. */
-section [data-lattice-painting="done"]::before,
-section [data-lattice-painting="done"] > .lattice-paint-brush {
+section [data-feybon-painting="done"]::before,
+section [data-feybon-painting="done"] > .feybon-paint-brush {
   opacity: 0;
 }
-section [data-lattice-painting="done"] > .lattice-paint-brush::before {
+section [data-feybon-painting="done"] > .feybon-paint-brush::before {
   animation-play-state: paused;
 }
-@keyframes lattice-paint-lay {
+@keyframes feybon-paint-lay {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
 }
-@keyframes lattice-paint-brush {
+@keyframes feybon-paint-brush {
   /* Exactly one tile: the loop has no seam. */
   from { transform: translateX(0); }
   to { transform: translateX(-64cqi); }
 }
 /* Less motion asked for: a still painting, and the picture simply replaces it. */
 @media (prefers-reduced-motion: reduce) {
-  section [data-lattice-painting]::before,
-  section [data-lattice-painting] > .lattice-paint-brush,
-  section [data-lattice-painting] > .lattice-paint-brush::before {
+  section [data-feybon-painting]::before,
+  section [data-feybon-painting] > .feybon-paint-brush,
+  section [data-feybon-painting] > .feybon-paint-brush::before {
     animation: none;
     transition: none;
   }
@@ -523,7 +523,7 @@ section [data-lattice-painting="done"] > .lattice-paint-brush::before {
  * atmosphere (the underpainting above, held still: an export capture must not move) so it reads as "a
  * plugin goes here" and not as a missing picture. Every paint is a deck token, so it follows the theme
  * and the mode; the mark is the `--shape-spark` mask in the element's own ink, never a typed glyph. */
-section :is(div, span)[data-lattice-plugin-off] {
+section :is(div, span)[data-feybon-plugin-off] {
   --lp-a: var(--accent);
   --lp-b: color-mix(in oklab, var(--accent) 70%, var(--text-heading));
   --lp-c: color-mix(in oklab, var(--accent) 60%, var(--bg-alt, var(--bg)));
@@ -553,14 +553,14 @@ section :is(div, span)[data-lattice-plugin-off] {
     repeating-linear-gradient(90deg, color-mix(in srgb, var(--text-muted) 7%, transparent) 0 1px, transparent 1px 5px);
 }
 @supports (color: oklch(from light-dark(red, red) l c calc(h + 34))) {
-  section :is(div, span)[data-lattice-plugin-off] {
+  section :is(div, span)[data-feybon-plugin-off] {
     --lp-b: oklch(from var(--accent) l c calc(h + 34));
     --lp-c: oklch(from var(--accent) l c calc(h - 28));
   }
 }
 /* figure (the default): the content width at the plugin's own proportions (remembered from its last drawn output, else
  * the manifest's `aspect`, else 16 / 9: the web-image placeholder's), never taller than a slide's stage can hold. */
-section :is(div, span)[data-lattice-plugin-off][data-placement="figure"] {
+section :is(div, span)[data-feybon-plugin-off][data-placement="figure"] {
   /* Height at most 30cqi (the slide's own container unit, as the type tokens use), the width following it, so a 16:9
    * figure fits the stage instead of running past the foot of the slide; a wide one still fills the row. */
   width:min(100%, calc(30cqi * var(--lp-w, 16) / var(--lp-h, 9)));
@@ -568,14 +568,14 @@ section :is(div, span)[data-lattice-plugin-off][data-placement="figure"] {
   min-height:3.4em;
 }
 /* stage: the stage box itself, the way `section.diagram > .cell-stage > .mermaid` fills it. */
-section :is(div, span)[data-lattice-plugin-off][data-placement="stage"] {
+section :is(div, span)[data-feybon-plugin-off][data-placement="stage"] {
   flex:1 1 auto;
   width:100%;
   min-height:8em;
 }
 /* chip: a square in the avatar size scale (avatars.styles.css `--avatar-size`: 1.1, 1.45, 2.4, 4em), mark only; the
  * name rides in its title and accessible name. */
-section :is(div, span)[data-lattice-plugin-off][data-placement="chip"] {
+section :is(div, span)[data-feybon-plugin-off][data-placement="chip"] {
   --lp-chip:1.45em;
   width:var(--lp-chip);
   height:var(--lp-chip);
@@ -583,17 +583,17 @@ section :is(div, span)[data-lattice-plugin-off][data-placement="chip"] {
   justify-content:center;
   border-radius:0.35em;
 }
-section :is(div, span)[data-lattice-plugin-off][data-placement="chip"][data-size="sm"] { --lp-chip:1.1em; }
-section :is(div, span)[data-lattice-plugin-off][data-placement="chip"][data-size="lg"] { --lp-chip:2.4em; }
-section :is(div, span)[data-lattice-plugin-off][data-placement="chip"][data-size="xl"] { --lp-chip:4em; }
-section :is(div, span)[data-lattice-plugin-off][data-placement="chip"] .lattice-plugin-mark { width:100%; height:100%; }
-/* A plugin's FENCE output (code-door-fence.mjs wraps it in `div[data-lattice-plugin]`) keeps every style its renderer
+section :is(div, span)[data-feybon-plugin-off][data-placement="chip"][data-size="sm"] { --lp-chip:1.1em; }
+section :is(div, span)[data-feybon-plugin-off][data-placement="chip"][data-size="lg"] { --lp-chip:2.4em; }
+section :is(div, span)[data-feybon-plugin-off][data-placement="chip"][data-size="xl"] { --lp-chip:4em; }
+section :is(div, span)[data-feybon-plugin-off][data-placement="chip"] .feybon-plugin-mark { width:100%; height:100%; }
+/* A plugin's FENCE output (code-door-fence.mjs wraps it in `div[data-feybon-plugin]`) keeps every style its renderer
  * wrote: a block drawing has real uses for positioning. `contain:paint` makes the root the containing block for its
  * `absolute` AND `fixed` descendants and clips their paint at its own edge, so a `position:fixed; inset:0` box stays
  * inside the plugin's block instead of covering the slide (the red team on PR 2687; followup 2687-p7). It also clips
  * what a drawing paints outside its box and stops a child's margins collapsing through the root. The top layer is
  * outside every box, so the door drops `popover` and `command` attributes too (door-attr.mjs `doorFinishFence`). */
-section div[data-lattice-plugin] {
+section div[data-feybon-plugin] {
   contain:paint;
 }
 /* A zip plugin's DRAWN inline span (`@kind{…}`, 2026-10-14-plugin-inline-door.md): the root is ours, and it keeps
@@ -601,7 +601,7 @@ section div[data-lattice-plugin] {
  * from reordering the author's sentence; an inline-block with contained paint, no wider than its line and no taller
  * than the largest chip (4em, the avatar scale's xl), holds anything a style the door's filter missed could paint
  * (the red team, 2026-10-14). The door also strips bidi controls and moving styles (door-attr.mjs `doorFinishInline`). */
-section span[data-lattice-plugin][data-kind] {
+section span[data-feybon-plugin][data-kind] {
   display:inline-block;
   unicode-bidi:isolate;
   contain:paint;
@@ -613,15 +613,15 @@ section span[data-lattice-plugin][data-kind] {
  * scoped stylesheet or a `position:fixed` box it drew covered the whole article (the checker on PR 3110's f11014c). The
  * reading column is narrower than a slide, so a drawing scales to it instead of being clipped. The Studio's Read view
  * (`.st-read-article`) runs in its own document and carries the same rules (docs/src/components/studio/ReadArticle.tsx). */
-#lp-article div[data-lattice-plugin] {
+#lp-article div[data-feybon-plugin] {
   contain:paint;
   max-width:100%;
 }
-#lp-article div[data-lattice-plugin] :is(svg, img) {
+#lp-article div[data-feybon-plugin] :is(svg, img) {
   max-width:100%;
   height:auto;
 }
-#lp-article span[data-lattice-plugin][data-kind] {
+#lp-article span[data-feybon-plugin][data-kind] {
   display:inline-block;
   unicode-bidi:isolate;
   contain:paint;
@@ -630,11 +630,11 @@ section span[data-lattice-plugin][data-kind] {
 }
 /* An INLINE kind's chip (`@kind{…}` of an unlisted plugin, 2026-10-14-plugin-inline-door.md): a `<span>` that stands
  * where a word stood, so it sits in the line, on the text's baseline, and takes no more room than the size it asked for. */
-section span[data-lattice-plugin-off][data-inline] {
+section span[data-feybon-plugin-off][data-inline] {
   display:inline-flex;
   vertical-align:-0.2em;
 }
-section :is(div, span)[data-lattice-plugin-off] .lattice-plugin-mark {
+section :is(div, span)[data-feybon-plugin-off] .feybon-plugin-mark {
   flex:none;
   width:1.9em;
   height:1.9em;
@@ -642,19 +642,19 @@ section :is(div, span)[data-lattice-plugin-off] .lattice-plugin-mark {
   -webkit-mask:var(--shape-spark) center / contain no-repeat;
           mask:var(--shape-spark) center / contain no-repeat;
 }
-section :is(div, span)[data-lattice-plugin-off] .lattice-plugin-words {
+section :is(div, span)[data-feybon-plugin-off] .feybon-plugin-words {
   display:flex;
   flex-direction:column;
   gap:0.15em;
   min-width:0;
 }
-section :is(div, span)[data-lattice-plugin-off] .lattice-plugin-words strong {
+section :is(div, span)[data-feybon-plugin-off] .feybon-plugin-words strong {
   color:var(--text-heading);
   font-size:var(--fs-body);
   font-weight:600;
   overflow-wrap:anywhere;
 }
-section :is(div, span)[data-lattice-plugin-off] .lattice-plugin-words span {
+section :is(div, span)[data-feybon-plugin-off] .feybon-plugin-words span {
   /* Body ink, not muted: the Nacre tones sit behind it, and the muted ink read at 2:1 on a dark deck. */
   color:var(--text-body);
   font-size:var(--fs-meta);
@@ -754,7 +754,7 @@ section footer svg {
 /* ── A TRAILING `code` IS PLAIN INLINE CODE ──────────────────────────────────
  * There is no universal pill rule. A row that wants a pill writes one in the pills plugin's
  * notation, `` `{metadata}` ``, and the plugin draws it (lib/plugins/pills/); a component places it
- * and tints it through `--lat-pill-*`. Until 2026-10 a trailing `code` on any list row was promoted
+ * and tints it through `--fey-pill-*`. Until 2026-10 a trailing `code` on any list row was promoted
  * to a metadata pill by position; that rule, its `pill-tag` transformer and the per-component copies
  * of its chrome are gone, because a pill that looks like a pill by where it sits is a pill with no
  * name. engineering/decisions/2026-10-17-pills-plugin.md. */
@@ -909,7 +909,7 @@ section.dark {
  * THE LIST IS THE FRAMES THAT PAINT A NON---bg CANVAS **AND ARE DECLARED BEFORE
  * THIS RULE**, and the second half is load-bearing rather than pedantry. At equal
  * specificity the cascade falls back to source order, so a painter declared after
- * this rule already wins and needs no entry. One exists: section.lat-split-cover
+ * this rule already wins and needs no entry. One exists: section.fey-split-cover
  * (~2,200 lines below, the shared split cover every plain-pagination layout gets)
  * paints var(--accent) at the same (0,1,1) and is correctly absent. An earlier
  * draft of this comment said "the frames that paint a canvas of their own", which
@@ -942,9 +942,9 @@ section.dark {
  * want it.
  *
  * The list cannot rot: dark-canvas-ownership.test.js parses the BUILT BUNDLE with
- * css-tree -- source order is a property of dist/lattice.css and no source file
+ * css-tree -- source order is a property of dist/feybon.css and no source file
  * knows it -- and fails on a painter declared ahead of this rule without an entry,
- * on an entry that no longer paints, and on lat-split-cover moving ahead of here.
+ * on an entry that no longer paints, and on fey-split-cover moving ahead of here.
  * Six mutants covering the shapes a source-tree regex missed all die. Add a class
  * here only when the test tells you to.
  *
@@ -957,7 +957,7 @@ section.dark {
  *
  * That is not a rounding error in the write-up, because (0,2,1) beats a frame's
  * own (0,1,1) REGARDLESS OF ORDER. The plain form would therefore have taken
- * lat-split-cover's accent -- the 1.52:1 defect above, on the most common cover
+ * fey-split-cover's accent -- the 1.52:1 defect above, on the most common cover
  * in the catalog -- and stripped the background-image from no-finish. An earlier draft described the alternative as a stray
  * background-size slot on paper, which is the wrong risk signal entirely.
  *
@@ -1443,7 +1443,7 @@ section.split-panel.watermark .panel-left :is(code, a),
 /* Not in print: the print de-flood repaints a cover with the light --bg-inverse, where --on-accent (white) would
  * read 1.18:1; the print band's own chip and link ink apply there instead. */
 section:is(.decision-cover, .compare-code-cover, .compare-split-cover,
-           .list-tabular-cover, .split-panel-cover, .lat-split-cover):not(.print) :is(code, a) {
+           .list-tabular-cover, .split-panel-cover, .fey-split-cover):not(.print) :is(code, a) {
   --code-inline: var(--on-accent);
   --link: var(--code-inline);
   --link-visited: var(--code-inline);
@@ -1587,7 +1587,7 @@ section.scale-2xl { --fs-scale: 1.5; }
  * is this file's own lesson applied to the fix for it. The first cut of this rule read
  * `section .cell-coda .below-note`, which is a DOM PATH, and it dropped the register
  * for a note that is legitimately somewhere else: the split envelope's fixture hand-
- * authors `<div class="below-note lat-split-note">` as a section child, which the Form
+ * authors `<div class="below-note fey-split-note">` as a section child, which the Form
  * transform folds into `.cell-stage`, and an author writing raw HTML can do the same.
  * Two integration tests caught it (`split-envelope-css`, both red, the unit suite green
  * throughout — the same asymmetry recorded in 2026-08-24 §8). Binding a universal block
@@ -1635,7 +1635,7 @@ section.scale-2xl { --fs-scale: 1.5; }
  * because those three were not in the 17 either; widening the union without widening
  * the anchor would have shipped a list promising three layouts a treatment the
  * selector could not deliver. Two hand-written sets, one gated and one not, is the
- * exact shape this change exists to remove. Keep them equal. A Marp deck that loads `lattice.css` without the runtime has no
+ * exact shape this change exists to remove. Keep them equal. A Marp deck that loads `feybon.css` without the runtime has no
  * coda cell and no Form structure, so the raw trailing `<p>` needs the treatment
  * directly — and here the layout's own claim is NOT visible in the DOM, only in
  * its class name. The union is therefore the catalog's below-note set, and
@@ -1756,7 +1756,7 @@ section:is(
 
 /* NO EXPORT-SAFE FLIP HERE, and the reason is a cautionary tale rather than a mechanism.
  *
- * A flip WAS written: under `@media print` and `.lattice-exporting` it swapped this
+ * A flip WAS written: under `@media print` and `.feybon-exporting` it swapped this
  * gradient hairline for a solid accent bar at `right: 62%`, because the gradient appeared
  * to render at ~22% strength in exported PDFs. It shipped, and it silently restyled every
  * page where nothing had ever been wrong — a full-width taper became a hard-edged stub at
@@ -1827,7 +1827,7 @@ section:is(
  *   decision      — verdict slide; one heading + 2-3 short justifications
  *
  * Both are CSS-only: they style the bare <ul>/<ol> Marp emits. No
- * lattice.js post-processing is required because the markdown contract
+ * feybon.js post-processing is required because the markdown contract
  * is simple enough that direct selectors do the job.
  * ════════════════════════════════════════════════════════════════════════ */
 
@@ -1847,7 +1847,7 @@ section:is(
  * accent for visibility.
  *
  * BOTH RENDERERS, same 1:1 mapping as math.styles.css — `.katex` ↔ `mjx-container`
- * and `.katex-display` ↔ `mjx-container[display="true"]`. Lattice renders KaTeX;
+ * and `.katex-display` ↔ `mjx-container[display="true"]`. Feybon renders KaTeX;
  * marp-core renders MathJax, so a deck taken through export-to-Marp or the
  * copy-and-go kit arrives typeset by the other one. These two rules were left
  * KaTeX-only when the math COMPONENT was made renderer-agnostic, which meant a
@@ -1902,7 +1902,7 @@ section.heat > ul > li.state.pass,
 section.heat > ol > li.state.pass,
 section.heat > .cell-stage > ul > li.state.pass,
 section.heat > .cell-stage > ol > li.state.pass,
-section.heat .lat-state.pass,
+section.heat .fey-state.pass,
 section.heat td .state.pass,
 section.heat td.cell-state.state-shipped { --state-color:var(--state-fail-hue); --state-ink:var(--fail); --state-signal:var(--fail-signal); --state-glyph-mark:var(--state-fail-on-ink); --state-edge:var(--state-fail-edge); }
 
@@ -1912,7 +1912,7 @@ section.heat > ul > li.state.warn,
 section.heat > ol > li.state.warn,
 section.heat > .cell-stage > ul > li.state.warn,
 section.heat > .cell-stage > ol > li.state.warn,
-section.heat .lat-state.warn,
+section.heat .fey-state.warn,
 section.heat td .state.warn,
 section.heat td.cell-state.state-wip { --state-color:var(--state-warn-hue); --state-ink:var(--warn); --state-signal:var(--warn-signal); --state-glyph-mark:var(--state-warn-on-ink); --state-edge:var(--state-warn-edge); }
 
@@ -1921,7 +1921,7 @@ section.heat > ul > li.state.fail,
 section.heat > ol > li.state.fail,
 section.heat > .cell-stage > ul > li.state.fail,
 section.heat > .cell-stage > ol > li.state.fail,
-section.heat .lat-state.fail,
+section.heat .fey-state.fail,
 section.heat td .state.fail,
 section.heat td.cell-state.state-planned,
 section.heat td.cell-state.state-missed { --state-color:var(--state-pass-hue); --state-ink:var(--pass); --state-signal:initial; --state-glyph-mark:var(--state-pass-on-ink); --state-edge:var(--state-pass-edge); }
@@ -1931,7 +1931,7 @@ section.heat > ul > li.state.skip,
 section.heat > ol > li.state.skip,
 section.heat > .cell-stage > ul > li.state.skip,
 section.heat > .cell-stage > ol > li.state.skip,
-section.heat .lat-state.skip,
+section.heat .fey-state.skip,
 section.heat td .state.skip,
 section.heat td.cell-state.state-skipped { --state-color:var(--muted-mark); --state-ink:var(--muted-mark); --state-signal:initial; --state-glyph-mark:var(--bg); --state-edge:initial; }
 
@@ -2214,7 +2214,7 @@ section.compare-prose.mirror > .cell-stage > :is(ul, ol) {
  * which matches nothing — so on marp-cli and marp-vscode a counter produced `01` on
  * EVERY divider in the deck. Measured on real marp-cli 4.5.0. Marpit's own pagination
  * is `attr(data-marpit-pagination)` for exactly this reason; `lib/core/section-index.js`
- * follows it, stamps `data-lat-section` from one kernel on both the engine's HTML and a
+ * follows it, stamps `data-fey-section` from one kernel on both the engine's HTML and a
  * live DOM, and carries the full derivation. The selector below is qualified on the
  * attribute deliberately: where nothing stamped it the numeral does not draw AT ALL,
  * because a blank mark is a gap an author can see and a wrong one is misinformation the
@@ -2264,7 +2264,7 @@ section.compare-prose.mirror > .cell-stage > :is(ul, ol) {
  *
  *   1. `packTheme` (lib/engine/css.js) mirrors Marpit's pagination plugin and
  *      COMMENTS OUT every `content` declaration on a `section…::after` rule that
- *      isn't `attr(data-lattice-pagination)`. The packed path is what the docs
+ *      isn't `attr(data-feybon-pagination)`. The packed path is what the docs
  *      Playground, the Studio and lib/runtime load, so the counter text was
  *      stripped there while the unpacked emulator/CLI path kept it — one modifier,
  *      two render paths, two different pictures.
@@ -2490,13 +2490,13 @@ section.divider.light.numbered :is(h1, h2)::after {
   border-bottom-color: var(--border);
 }
 
-section.divider.numbered :is(h1, h2)[data-lat-section]::after { content: attr(data-lat-section); }
+section.divider.numbered :is(h1, h2)[data-fey-section]::after { content: attr(data-fey-section); }
 
 /* ════════════════════════════════════════════════════════════════════════
  * OVERFLOW WARNING — visual signal when content exceeds the 1280×720 frame
  * ────────────────────────────────────────────────────────────────────────
- * The class `.overflow` is added at runtime by lattice-runtime.js (VS Code
- * preview) and by the build-time check in lattice.js (CLI / PDF) when a
+ * The class `.overflow` is added at runtime by feybon-runtime.js (VS Code
+ * preview) and by the build-time check in feybon.js (CLI / PDF) when a
  * section's scrollHeight exceeds its clientHeight. Authors get a loud red
  * inset ring on every slide that doesn't fit — no debug flag, no missed
  * defects. Drawn via `box-shadow` so it never shifts layout.
@@ -2509,11 +2509,11 @@ section.divider.numbered :is(h1, h2)[data-lat-section]::after { content: attr(da
  * no `!important` is needed and the finish frame's ordinary cascade survives.
  *
  * The `off` arm is load-bearing for a different reason: a `--fluid` export carries
- * lattice.js's OWN inline watcher, which knows nothing about the register
+ * feybon.js's OWN inline watcher, which knows nothing about the register
  * and re-stamps `.overflow` on font-settle and on every resize. A one-shot JS sweep
  * cannot win that race, so `off` has to be enforced in CSS — otherwise a deck that
  * asked for silence rendered the LOUDEST marker there is. */
-section.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]) {
+section.overflow:not([data-feybon-overflow-marker="reader"]):not([data-feybon-overflow-marker="off"]) {
   box-shadow: inset 0 0 0 4px #d4351c;
 }
 
@@ -2657,7 +2657,7 @@ section > .marker-rail {
    paints nothing (the segments carry the ground), but a zero-size positioned box at the
    frame's bottom edge is still a box, and `off` promises to leave NOTHING. */
 section:not(.clip-marked):not(.illegible) > .marker-rail,
-section[data-lattice-overflow-marker="off"] > .marker-rail { display: none !important; }
+section[data-feybon-overflow-marker="off"] > .marker-rail { display: none !important; }
 
 section.clip-marked > .marker-rail > .overflow-tab {
   /* A SEGMENT NOW, not a positioned box. The rail above owns `position`, the berth, the
@@ -2697,11 +2697,11 @@ section:not(.clip-marked) > .marker-rail > .overflow-tab { display: none; }
  * later) and on every resize. Suppressing here means a deck that asked for silence
  * stays silent no matter who stamps what afterwards. The ring itself is excluded at
  * its own rule above, so this only has the tabs left to handle. */
-section[data-lattice-overflow-marker="off"] > .marker-rail > .overflow-tab,
-section[data-lattice-overflow-marker="off"] > .marker-rail > .illegible-tab { display: none !important; }
+section[data-feybon-overflow-marker="off"] > .marker-rail > .overflow-tab,
+section[data-feybon-overflow-marker="off"] > .marker-rail > .illegible-tab { display: none !important; }
 /* (`.clip-marked` needs no entry of its own here: the attribute selector above is
  * class-agnostic and already matches every section carrying `off`.) */
-section.illegible[data-lattice-overflow-marker="off"] { box-shadow: none !important; }
+section.illegible[data-feybon-overflow-marker="off"] { box-shadow: none !important; }
 
 /* ── The READER variant of the same marker ────────────────────────────────────
  * Everything above is the AUTHORING signal: a loud red danger ring and an
@@ -2719,7 +2719,7 @@ section.illegible[data-lattice-overflow-marker="off"] { box-shadow: none !import
  * its own rule above, so the finish frame that yields to it survives. Content that
  * clips is still visibly clipped; only the tone changes.
  *
- * These rules used to be gated on `:root[data-lattice-fluid-capable]` in
+ * These rules used to be gated on `:root[data-feybon-fluid-capable]` in
  * base.fluid-view.css, because the fluid viewer was the only reader surface that
  * existed. It is not any more — an Export-to-Marp bundle renders through the same
  * runtime inside marp-cli's browser — so the gate is the level, and the rules live
@@ -2736,7 +2736,7 @@ section.illegible[data-lattice-overflow-marker="off"] { box-shadow: none !import
  * slide section instead.
  * engineering/decisions/2026-07-20-adaptive-viewport-fill.md P1,
  * engineering/decisions/2026-07-30-overflow-marker-register.md. */
-section.clip-marked[data-lattice-overflow-marker="reader"] > .marker-rail > .overflow-tab {
+section.clip-marked[data-feybon-overflow-marker="reader"] > .marker-rail > .overflow-tab {
   /* TONE ONLY. Position, berth, centering and radius all belong to `.marker-rail` above —
    * this rule restyles the SEGMENT'S INK and nothing else, which is what
    * `2026-07-30-overflow-marker-register.md` meant by "the SAME text-labeled tab
@@ -2859,7 +2859,7 @@ section.illegible > .marker-rail > .illegible-tab {
    * THE BOUND IS THE MARKER LEVEL, NOT "NEVER EXPORTED", and the distinction is one this
    * comment got wrong first time round. The tab is gated on `overflow-marker: author` — but
    * `author` is a level an EXPORT can be run at (`--overflow-marker=author`), and at that
-   * level lattice.js deliberately keeps it: its strip is `lvl !== 'author'`, and its
+   * level feybon.js deliberately keeps it: its strip is `lvl !== 'author'`, and its
    * own stderr line says "The export carries the amber ring and its tag." So an author-level
    * PDF / --html / --player carries this strip, by design. What is actually true is narrower
    * and still enough: nothing a READER receives has it, because `reader` and `off` — the
@@ -2996,14 +2996,14 @@ section:not(.fit-marked) > .fixme-tab { display: none; }
  * same reason: a marker class can arrive from a BUILD-TIME stamp or a concurrent
  * watcher that never consulted the level, and a QA outline on a delivered slide
  * is exactly what the marker register exists to prevent. */
-section[data-lattice-overflow-marker="reader"] > .fixme-tab,
-section[data-lattice-overflow-marker="off"] > .fixme-tab { display: none !important; }
-section[data-lattice-overflow-marker="reader"] .fit-culprit,
-section[data-lattice-overflow-marker="off"] .fit-culprit { outline: none; }
+section[data-feybon-overflow-marker="reader"] > .fixme-tab,
+section[data-feybon-overflow-marker="off"] > .fixme-tab { display: none !important; }
+section[data-feybon-overflow-marker="reader"] .fit-culprit,
+section[data-feybon-overflow-marker="off"] .fit-culprit { outline: none; }
 
 /* …and NEVER in a rasterized artifact, whatever the level says.
  *
- * `.lattice-exporting` is the export-safe face the Studio's raster capture stamps
+ * `.feybon-exporting` is the export-safe face the Studio's raster capture stamps
  * on the section (base.finish.css uses it the same way). It has to be honored HERE
  * because of how that capture works: html-to-image clones the SECTION AND ITS
  * DESCENDANTS ONLY, not its ancestors — which is exactly why the Fix-Me signal
@@ -3029,25 +3029,25 @@ section[data-lattice-overflow-marker="off"] .fit-culprit { outline: none; }
  * BOTH PLACEMENTS, AND BOTH LED BY `section` — the same two-form idiom
  * base.finish.css uses for this class, and not a stylistic echo of it. The engine
  * PACKS a rule whose selector does not lead with `section` onto
- * `article.lattice > section `, so the first cut of this block — written as
- * `.lattice-exporting > .fixme-tab` — came out of the packer as
- * `article.lattice > section .lattice-exporting > .fixme-tab`: a rule requiring
+ * `article.feybon > section `, so the first cut of this block — written as
+ * `.feybon-exporting > .fixme-tab` — came out of the packer as
+ * `article.feybon > section .feybon-exporting > .fixme-tab`: a rule requiring
  * the class to be a DESCENDANT of a slide, when the Studio's capture puts it ON
- * the slide (`section.classList.add('lattice-exporting')`). It matched nothing,
+ * the slide (`section.classList.add('feybon-exporting')`). It matched nothing,
  * and the suppression silently did not happen — caught by measuring the computed
  * style during a simulated capture rather than by reading the selector. This is
  * the same leading-compound trap `lib/core/leading-is.js` exists for and that the
- * `data-lattice-overflow-marker` gate above rides on the section to avoid. */
-section.lattice-exporting > .fixme-tab { display: none !important; }
-section.lattice-exporting .fit-culprit { outline: none !important; }
+ * `data-feybon-overflow-marker` gate above rides on the section to avoid. */
+section.feybon-exporting > .fixme-tab { display: none !important; }
+section.feybon-exporting .fit-culprit { outline: none !important; }
 
 /* ════════════════════════════════════════════════════════════════════════
  * CUSTOM LOGO — discreet author-supplied brand mark, top-right corner.
  * Author contract, gotchas, and full rationale at lib/base/_logo/logo.docs.md.
  * Implementation: applyDeckLogoToHtml (lib/integrations/markdown-it/plugins.js),
- * which lattice.js `require`s rather than re-implementing — this note used
+ * which feybon.js `require`s rather than re-implementing — this note used
  * to claim an "inline copy" there and there has not been one; plus
- * applyDeckLogoFromFrontMatter (lattice-runtime.js), the one genuine second
+ * applyDeckLogoFromFrontMatter (feybon-runtime.js), the one genuine second
  * implementation (a DOM mirror of the same injection).
  *
  * Placement, size and color are the `logo:` line's axis words, stamped as classes on the
@@ -3202,7 +3202,7 @@ section:is(.logo-top-left, .logo-top-center, .logo-top-right):has(> img.deck-log
 section.form:is(.logo-top-left, .logo-top-center, .logo-top-right):has(> img.deck-logo) .tile-meta,
 section:is(.logo-bottom-left, .logo-bottom-center):has(> img.deck-logo) > footer,
 section.form:is(.logo-bottom-left, .logo-bottom-center):has(> img.deck-logo) > .cell-footer > footer,
-section.logo-bottom-right:has(> img.deck-logo) :is(.lat-pagination, .tile-progress, .divider-marker) {
+section.logo-bottom-right:has(> img.deck-logo) :is(.fey-pagination, .tile-progress, .divider-marker) {
   display: none;
 }
 section.logo-bottom-right.logo-bottom-right:has(> img.deck-logo)::after { content: none; }
@@ -3276,7 +3276,7 @@ section.safe[data-orientation='square'] :is(.cell-footer, .tile-meta, [class*='p
  * split heading is not always on `--bg` — a token would be canvas-relative where the
  * heading's own inherited ink already is not. Raising the alpha keeps the property the rule
  * was written for: it composites over whatever the heading is actually on. */
-:is(h1, h2) .lat-cont {
+:is(h1, h2) .fey-cont {
   font-size: 0.5em;
   font-weight: 400;
   opacity: 0.7;
@@ -3292,7 +3292,7 @@ section.safe[data-orientation='square'] :is(.cell-footer, .tile-meta, [class*='p
 /* NOT THE POINTER'S PILL, and that is deliberate rather than an unconverted second producer.
    The two look adjacent — both are an arrow beside a few words about what comes next — and a
    reviewer read the cover's as a missed conversion. They are different elements with different
-   sources and different jobs. `.lat-split-rel` is the run's forward POINTER: relationship.js
+   sources and different jobs. `.fey-split-rel` is the run's forward POINTER: relationship.js
    builds it from the member it points AT, and it is margin furniture in the page's bottom-right.
    This is the LAYOUT's own lead-in, declared in the manifest as `split.intro` ("Two readings",
    "The reasoning"), and it is the last line of the cover's MASTHEAD — set beside the lede, in the
@@ -3335,7 +3335,7 @@ section.safe[data-orientation='square'] :is(.cell-footer, .tile-meta, [class*='p
    mark's own box, right-anchored, so nothing sits outside a box (HARD RULE #20). Its SIZE does not
    change here: venue is the only thing that sizes type (§18). It used to step down to the body
    size, which the tall venues' smaller step (x1.22 at hall) made unnecessary. */
-@container lattice (width < 17em) {
+@container feybon (width < 17em) {
   .split-cover-lead { display: block; }
   .split-cover-lead::after {
     display: inline-block; vertical-align: -0.12em; width: 1.4em;
@@ -3359,23 +3359,23 @@ section.safe[data-orientation='square'] :is(.cell-footer, .tile-meta, [class*='p
    past that the rail prints "k/N", which fits in 3.5em of the band's meta size ("14/14" measures ~3.3em). No
    `sibling-count()` here: the export Chromium (131) predates it. */
 section { --_split-rail-right: 12cqi; --_split-rail-n: 12; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(2)) { --_split-rail-n: 2; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(3)) { --_split-rail-n: 3; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(4)) { --_split-rail-n: 4; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(5)) { --_split-rail-n: 5; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(6)) { --_split-rail-n: 6; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(7)) { --_split-rail-n: 7; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(8)) { --_split-rail-n: 8; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(9)) { --_split-rail-n: 9; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(10)) { --_split-rail-n: 10; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(11)) { --_split-rail-n: 11; }
-section:has(> .lat-split-rail > .seg:first-child:nth-last-child(12)) { --_split-rail-n: 12; }
-section:has(> .lat-split-rail) {
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(2)) { --_split-rail-n: 2; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(3)) { --_split-rail-n: 3; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(4)) { --_split-rail-n: 4; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(5)) { --_split-rail-n: 5; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(6)) { --_split-rail-n: 6; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(7)) { --_split-rail-n: 7; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(8)) { --_split-rail-n: 8; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(9)) { --_split-rail-n: 9; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(10)) { --_split-rail-n: 10; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(11)) { --_split-rail-n: 11; }
+section:has(> .fey-split-rail > .seg:first-child:nth-last-child(12)) { --_split-rail-n: 12; }
+section:has(> .fey-split-rail) {
   --_split-rail-w: calc(var(--_split-rail-n) * 2.2cqi + (var(--_split-rail-n) - 1) * 0.55cqi);
   --split-rail-reserve: calc(var(--_split-rail-right) + var(--_split-rail-w) + 1.5cqi);
 }
-section:has(> .lat-split-rail > .seg-count) { --_split-rail-w: 3.5em; }
-.lat-split-rail {
+section:has(> .fey-split-rail > .seg-count) { --_split-rail-w: 3.5em; }
+.fey-split-rail {
   z-index: var(--z-chrome);
   position: absolute; right: var(--_split-rail-right, 12cqi); bottom: 2.35cqi; left: auto;
   display: flex; align-items: center; gap: 0.55cqi; pointer-events: none;
@@ -3436,11 +3436,11 @@ section:has(> .lat-split-rail > .seg-count) { --_split-rail-w: 3.5em; }
    width when the run is complete, narrower everywhere else — so the boundary still reads by
    length and no caption pays for it. `currentColor` throughout, which is what lets one rule serve
    the accent cover and the print band alike. */
-.lat-split-rail .seg {
+.fey-split-rail .seg {
   width: 1.15cqi; height: 0.6cqi; border-radius: 1cqi;
   background: currentColor; opacity: 0.7;
 }
-.lat-split-rail .seg.on { width: 2.2cqi; opacity: 1; }
+.fey-split-rail .seg.on { width: 2.2cqi; opacity: 1; }
 /* The long-run form: past `RAIL_DOT_MAX` pages the rail prints "k/N" rather than drawing a
    pill per page (lib/core/auto-split.js).
 
@@ -3449,7 +3449,7 @@ section:has(> .lat-split-rail > .seg-count) { --_split-rail-w: 3.5em; }
    chrome is stripped, 2026-09-01), so the count inherited the SLIDE's body size and rendered
    larger than the page number next to it — the quietest mark in the band shouting over the
    one that orients the reader. Measured on a real portrait render. */
-.lat-split-rail .seg-count {
+.fey-split-rail .seg-count {
   font-family: var(--font-label);
   font-size: var(--fs-meta);
   letter-spacing: 0.06em;
@@ -3477,7 +3477,7 @@ section:not(.claim-quiet):not(.claim-hero):not(.claim-bleed):not(.progress-track
    the section rail): de-absolute so the footer row lays the marks out in flow —
    footer text · k-of-N · section rail · page number, each in its own column of the band's grid. Same rule shape as
    `section.form > .cell-footer > .tile-progress` in the stage Cell. */
-section.form > .cell-footer > .lat-split-rail {
+section.form > .cell-footer > .fey-split-rail {
   position: static; inset: auto;
 }
 /* RANK 3 of the band's allocation policy (stage.css states the whole order): the author's
@@ -3527,7 +3527,7 @@ section[data-split-role="cover"] > .cell-footer > footer {
    The read-across family duplicates this accent field per layout; everything else shares
    THIS one (HARD RULE #15) since the body stays native — only the cover is new.
    Palette-blind. */
-section.lat-split-cover {
+section.fey-split-cover {
   background: var(--accent); color: var(--on-accent);
   display: flex; flex-direction: column; justify-content: center; position: relative;
 }
@@ -3537,10 +3537,10 @@ section.lat-split-cover {
    tiers are sub-AA on seven of the palettes it measured, so "if you need a quieter label here,
    spend size or weight, not alpha". This label already spends both -- `--fs-meta`, uppercase,
    0.2em tracked. See engineering/decisions/2026-08-11-on-dark-ink-tiers.md. */
-section.lat-split-cover .split-feat-eye {
+section.fey-split-cover .split-feat-eye {
   font-size: var(--fs-meta); letter-spacing: 0.2em; text-transform: uppercase;
 }
-section.lat-split-cover .split-feat-h {
+section.fey-split-cover .split-feat-h {
   font-size: var(--fs-h1); font-weight: 800; line-height: var(--lh-tight);
   /* <div> (not a heading), no bg, in a no-gap flex column — padding stands in for the
    * old eyebrow→title / title→lead gaps and measures cleanly (HARD RULE #20). */
@@ -3558,17 +3558,17 @@ section.lat-split-cover .split-feat-h {
    `closing index`, 2026-11-13). Keyed on the cover ROLE, so it reaches the components that restyle
    their own cover (compare-code, compare-prose, decision) too. */
 section[data-split-role="cover"] .split-feat-h { font-family: var(--font-display); }
-section.lat-split-cover .split-feat-h:has(+ .split-feat-sub) { padding-bottom: var(--sp-xs); }
-section.lat-split-cover .split-feat-sub {
+section.fey-split-cover .split-feat-h:has(+ .split-feat-sub) { padding-bottom: var(--sp-xs); }
+section.fey-split-cover .split-feat-sub {
   font-size: var(--fs-emphasis); font-style: italic; line-height: var(--lh-snug);
   opacity: 0.85; max-width: 22em; padding-bottom: var(--sp-sm);
 }
-section.lat-split-cover .split-feat-lede {
+section.fey-split-cover .split-feat-lede {
   font-size: var(--fs-body); line-height: var(--lh-relaxed); opacity: 0.92; max-width: 26em;
 }
 /* Bold on the cover keeps the cover's ink: `section strong` (base.elements.css) paints it
    --text-heading, the dark heading color, which vanished into the accent flood. */
-section.lat-split-cover :is(.split-feat-lede, .split-feat-sub) :is(strong, b) { color: inherit; }
+section.fey-split-cover :is(.split-feat-lede, .split-feat-sub) :is(strong, b) { color: inherit; }
 /* LIFTED — a cover that ran into its footer moved its subtitle and lede here, to the top of the
    run's first body page (lib/core/cover-lift.js, owner 2026-11-06). On the page they read as the
    slide's own subtitle and lede, at body size so they introduce the members rather than outrank
@@ -3591,7 +3591,7 @@ section[data-split-role="body"] .split-lifted .split-feat-lede {
    field became a black page between two ink-on-white slides. Palette-blind (#3): every value
    is a token, and the color modes are untouched (this rule is print-scoped).
 
-   Keyed on `data-split-role="cover"`, NOT `.lat-split-cover`: the shared cover is only ONE
+   Keyed on `data-split-role="cover"`, NOT `.fey-split-cover`: the shared cover is only ONE
    of six cover classes — the read-across strategies each emit their own
    (`compare-split-cover`, `split-panel-cover`, `list-tabular-cover`, `decision-cover`,
    `compare-code-cover`). Keyed on the class, those five got no de-flood AND no accent
@@ -3615,10 +3615,10 @@ section.print[data-split-role="cover"] .split-cover-lead { color: var(--text-bod
 /* Stack the title text over its spectrum underline with a `gap` rather than a
  * margin-top on the strip — the strip has a background, so padding-top would bleed
  * the color up into the gap (HARD RULE #20). align-items keeps both left-aligned. */
-section.lat-split-cover.split-cover-table .split-feat-h {
+section.fey-split-cover.split-cover-table .split-feat-h {
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-sm);
 }
-section.lat-split-cover.split-cover-table .split-feat-h::after {
+section.fey-split-cover.split-cover-table .split-feat-h::after {
   content: ""; display: block; height: 2px; width: 42%; min-width: 7em;
   background: var(--spectrum-structure);
 }
@@ -3647,34 +3647,34 @@ section.lat-split-cover.split-cover-table .split-feat-h::after {
    (`premise`, a `split-panel` that splits in place) has no footer cell, so the pagination Tile
    mints its number straight under the section, and only the cell arm hid it (measured on the
    `premise` and `split-panel` galleries at `square`: `2.2`, `2.3`, `4.2` printed). Its arm is
-   keyed on the CONTINUATION stamp (`data-lattice-slide="4.2"`, never the opener's `"4"`): a
+   keyed on the CONTINUATION stamp (`data-feybon-slide="4.2"`, never the opener's `"4"`): a
    coverless run has no cover, so its opening page stands in for one and keeps its number, as it
    keeps the run's footer line (`stripRunFooter`, auto-split.js). */
-section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role][data-lattice-slide*="."] > .lat-pagination,
-section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role] > :is(header, .lat-split-rail),
-section[data-split-role="body"]:not(.lat-split-footer-here)[data-split-role][data-split-role] > .cell-footer,
-section:is([data-split-role="closing"], .lat-split-footer-here)[data-split-role][data-split-role] > .cell-footer > :is(.lat-split-rail, .lat-pagination),
+section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role][data-feybon-slide*="."] > .fey-pagination,
+section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role] > :is(header, .fey-split-rail),
+section[data-split-role="body"]:not(.fey-split-footer-here)[data-split-role][data-split-role] > .cell-footer,
+section:is([data-split-role="closing"], .fey-split-footer-here)[data-split-role][data-split-role] > .cell-footer > :is(.fey-split-rail, .fey-pagination),
 section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role] > .cell-masthead:not(:has(> .masthead-bay > *)),
 section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role] > .cell-masthead > .masthead-lede,
 section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role]:not(.compare-code-split) .split-runhead,
-section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role] > .cell-stage > .lat-split-rel {
+section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role] > .cell-stage > .fey-split-rel {
   display: none;
 }
 /* THE FOOTER RIDES WITH THE CODA (owner, 2026-11-22: "footer can be on a coda page"). The page carrying the run's coda
-   (its closing page, or the last body page the beats folded onto, `lat-split-footer-here`) keeps its footer cell, the
+   (its closing page, or the last body page the beats folded onto, `fey-split-footer-here`) keeps its footer cell, the
    slide's footer line on it (the rail and the page number stay off, as above), and the run's cover drops its footer
-   line (`lat-split-footer-moved`, auto-split.js `applyRails`): a long `_footer:` on a phone cover, beside the page
+   line (`fey-split-footer-moved`, auto-split.js `applyRails`): a long `_footer:` on a phone cover, beside the page
    number, cut off mid-word. */
-section.lat-split-footer-moved:is([data-split-role="cover"], :not([data-split-role])) > .cell-footer > footer,
-section.lat-split-footer-moved:is([data-split-role="cover"], :not([data-split-role])) > footer {
+section.fey-split-footer-moved:is([data-split-role="cover"], :not([data-split-role])) > .cell-footer > footer,
+section.fey-split-footer-moved:is([data-split-role="cover"], :not([data-split-role])) > footer {
   display: none;
 }
 /* On the coda page the footer line has the band to itself (no rail, no page number), and a line too long for even that
    wraps rather than ends in an ellipsis: the band is anchored at the bottom, so it grows up into the page's spare room. */
-section:is([data-split-role="closing"], .lat-split-footer-here)[data-split-role][data-split-role] > .cell-footer {
+section:is([data-split-role="closing"], .fey-split-footer-here)[data-split-role][data-split-role] > .cell-footer {
   grid-template-rows: auto;
 }
-section:is([data-split-role="closing"], .lat-split-footer-here)[data-split-role][data-split-role] > .cell-footer > footer {
+section:is([data-split-role="closing"], .fey-split-footer-here)[data-split-role][data-split-role] > .cell-footer > footer {
   white-space: normal;
   text-overflow: clip;
   overflow: visible;
@@ -3682,7 +3682,7 @@ section:is([data-split-role="closing"], .lat-split-footer-here)[data-split-role]
 }
 /* The pill's own placement rules (below) reach (0,4,1) and come later in the file, so the
    direct-child arm carries the role stamp four times to clear them. */
-section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role][data-split-role][data-split-role] > .lat-split-rel {
+section:is([data-split-role="body"], [data-split-role="closing"])[data-split-role][data-split-role][data-split-role][data-split-role] > .fey-split-rel {
   display: none;
 }
 
@@ -3700,11 +3700,11 @@ section:is([data-split-role="body"], [data-split-role="closing"])[data-split-rol
    an item renders identically on page 1 and page 4, and the last page simply carries
    trailing air. That is what makes a split read as the same deck, just more of it —
    pacing (`balancedPerPage`) evens the COUNT, this evens the SIZE.
-   Scoped to `lat-split-native` (only pages this splitter emitted), so an unsplit slide is
+   Scoped to `fey-split-native` (only pages this splitter emitted), so an unsplit slide is
    untouched. The doubled class is a deliberate weight bump — a component's own
    `section.X > .cell-stage > ul` sits at (0,2,2) and would otherwise win. Palette-blind;
    no margin (HARD #3, #20). */
-section.form.lat-split-native.lat-split-native > .cell-stage > :is(ul, ol) {
+section.form.fey-split-native.fey-split-native > .cell-stage > :is(ul, ol) {
   flex: 0 0 auto;
   justify-content: flex-start;
   align-content: flex-start;
@@ -3717,19 +3717,19 @@ section.form.lat-split-native.lat-split-native > .cell-stage > :is(ul, ol) {
    empty page. A layout that declares no `align` default (a checklist, list-steps, an agenda)
    reads the same words from its `align-*` class. Members keep their natural height in every
    case but `fill`. */
-section.form.lat-split-native.lat-split-native[data-split-role="body"] > .cell-stage {
+section.form.fey-split-native.fey-split-native[data-split-role="body"] > .cell-stage {
   justify-content: var(--split-place, safe center);
 }
-section.lat-split-native[data-split-role="body"]:is([data-align="top"], :not([data-align]):is(.align-top, .align-fill)),
-section.lat-split-native[data-split-role="body"][data-align-coda="top"]:has(> .cell-coda) {
+section.fey-split-native[data-split-role="body"]:is([data-align="top"], :not([data-align]):is(.align-top, .align-fill)),
+section.fey-split-native[data-split-role="body"][data-align-coda="top"]:has(> .cell-coda) {
   --split-place: flex-start;
 }
-section.lat-split-native[data-split-role="body"]:is([data-align="bottom"], :not([data-align]).align-bottom),
-section.lat-split-native[data-split-role="body"][data-align-coda="bottom"]:has(> .cell-coda) {
+section.fey-split-native[data-split-role="body"]:is([data-align="bottom"], :not([data-align]).align-bottom),
+section.fey-split-native[data-split-role="body"][data-align-coda="bottom"]:has(> .cell-coda) {
   --split-place: safe flex-end;
 }
-section.lat-split-native[data-split-role="body"]:is([data-align="spread"], :not([data-align]).align-spread),
-section.lat-split-native[data-split-role="body"][data-align-coda="spread"]:has(> .cell-coda) {
+section.fey-split-native[data-split-role="body"]:is([data-align="spread"], :not([data-align]).align-spread),
+section.fey-split-native[data-split-role="body"][data-align-coda="spread"]:has(> .cell-coda) {
   --split-place: space-evenly;
 }
 /* ONE PLACEMENT PER RUN (owner, 2026-11-06). Centered page by page, a page holding three members
@@ -3737,15 +3737,15 @@ section.lat-split-native[data-split-role="body"][data-align-coda="spread"]:has(>
    (lib/core/run-placement.js, run by the export and the runtime) measures every body page, takes
    the run's tallest, and writes the top that places it as `--run-pad`; every page starts there.
    Without a script (a plain .html), each page keeps its own centering above. */
-section.form.lat-split-native.lat-split-native[data-split-role="body"][data-run-offset] > .cell-stage {
+section.form.fey-split-native.fey-split-native[data-split-role="body"][data-run-offset] > .cell-stage {
   justify-content: flex-start;
   padding-block-start: var(--run-pad, 0px);
 }
-section.form.lat-split-native.lat-split-native[data-split-role="body"][data-align="fill"] > .cell-stage > :is(ul, ol) {
+section.form.fey-split-native.fey-split-native[data-split-role="body"][data-align="fill"] > .cell-stage > :is(ul, ol) {
   flex: 1 1 auto;
   align-content: stretch;
 }
-section.form.lat-split-native.lat-split-native > .cell-stage > :is(ul, ol) > li {
+section.form.fey-split-native.fey-split-native > .cell-stage > :is(ul, ol) > li {
   flex-grow: 0;
   flex-basis: auto;
 }
@@ -3769,7 +3769,7 @@ section.form.lat-split-native.lat-split-native > .cell-stage > :is(ul, ol) > li 
    tiling ones; enrolling pricing is what surfaced it. So the fill is stated here, once, for
    every component rather than per tiling idiom.)
 
-   WEIGHT: these two rules repeat `.lat-split-native` FOUR times, not the two the natural-height
+   WEIGHT: these two rules repeat `.fey-split-native` FOUR times, not the two the natural-height
    rules above need. A component's BOX-LOCAL PORTRAIT REFLOW is the thing they have to beat, and
    those selectors are heavy: list-steps' is
    `section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) ol > li`
@@ -3777,11 +3777,11 @@ section.form.lat-split-native.lat-split-native > .cell-stage > :is(ul, ol) > li 
    fill sat at (0,5,3) and LOST, so `perPage: 1` produced a content-height card above two-thirds
    of white on exactly the components §0b had just atomized (seen on a real render of a split
    list-steps run). Four repetitions clear it with a rung to spare. */
-section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native > .cell-stage > :is(ul, ol):has(> li:only-child) {
+section.form.fey-split-native.fey-split-native.fey-split-native.fey-split-native > .cell-stage > :is(ul, ol):has(> li:only-child) {
   flex: 1 1 auto;
   align-content: stretch;   /* the wrap case (cards-grid tiles) — one line, full height */
 }
-section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native > .cell-stage > :is(ul, ol) > li:only-child {
+section.form.fey-split-native.fey-split-native.fey-split-native.fey-split-native > .cell-stage > :is(ul, ol) > li:only-child {
   flex: 1 1 auto;           /* the column case (cards-stack, actors) */
   /* …and the ROW case: a member alone on its page takes the whole measure, whatever track
      width its component computed for a row of N.
@@ -3853,11 +3853,11 @@ section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native
    page: `list-style-type: disc`, `padding-inline-start: 52.65px`, with `font-size` already at
    68.04px against a 46.98px body. So the `ul` test hoists the exclusion out to its own
    top-level `:not(:has(> li > …))`, which reads the same members and parses. */
-section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native > .cell-stage > :is(ul, ol):has(> li:only-child):not(:has(> li :is(ul, ol, dl, table, blockquote, figure, img, pre, h3, h4, h5, h6))) {
+section.form.fey-split-native.fey-split-native.fey-split-native.fey-split-native > .cell-stage > :is(ul, ol):has(> li:only-child):not(:has(> li :is(ul, ol, dl, table, blockquote, figure, img, pre, h3, h4, h5, h6))) {
   list-style: none;
   padding-inline-start: 0;
 }
-section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native > .cell-stage > :is(ul, ol) > li:only-child:not(:has(ul, ol, dl, table, blockquote, figure, img, pre, h3, h4, h5, h6)) {
+section.form.fey-split-native.fey-split-native.fey-split-native.fey-split-native > .cell-stage > :is(ul, ol) > li:only-child:not(:has(ul, ol, dl, table, blockquote, figure, img, pre, h3, h4, h5, h6)) {
   line-height: var(--lh-snug);
   text-wrap: pretty;
 }
@@ -3878,7 +3878,7 @@ section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native
    `:has()` at the top level of the compound, NOT nested inside another `:has()` — see the note on
    the lone-member rules above for why that distinction is load-bearing. Only ever matches a body
    page whose table holds exactly one row. */
-section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native > .cell-stage:has(> table > tbody > tr:only-child) {
+section.form.fey-split-native.fey-split-native.fey-split-native.fey-split-native > .cell-stage:has(> table > tbody > tr:only-child) {
   justify-content: center;
 }
 
@@ -3889,7 +3889,7 @@ section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native
    template had forced that top start on every content page (2026-10-30); it is gone, so the
    stage keeps the alignment the component and the author give it. The member still keeps its
    natural height (below), rather than stretching to the page. */
-section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native[data-split-role="body"] > .cell-stage > :is(ul, ol):has(> li:only-child) {
+section.form.fey-split-native.fey-split-native.fey-split-native.fey-split-native[data-split-role="body"] > .cell-stage > :is(ul, ol):has(> li:only-child) {
   flex: 0 0 auto;
   align-content: flex-start;
   /* A GRID collection (list) sizes its row to `minmax(min-content, --list-row-max)`, and the
@@ -3897,7 +3897,7 @@ section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native
      was drawn off the page. Content height here; a flex collection ignores the property. */
   grid-auto-rows: auto;
 }
-section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native[data-split-role="body"] > .cell-stage > :is(ul, ol) > li:only-child {
+section.form.fey-split-native.fey-split-native.fey-split-native.fey-split-native[data-split-role="body"] > .cell-stage > :is(ul, ol) > li:only-child {
   /* No GROW (in a column collection it would stretch the member down the page) but a full-width
      basis that may SHRINK: in a row collection (a cards-grid tile) `flex: 0 0 auto` held the card
      at its max-content width and ran its text off the page at every narrow box. */
@@ -3928,7 +3928,7 @@ section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native
 
    Keyed on `data-split-role="cover"`, the kernel-owned stamp (split-envelope.js `withRole`),
    because the SIX cover classes are not one class: the plain path and cover-paginate/cover-cards
-   emit `lat-split-cover`, and the read-across strategies each emit their own
+   emit `fey-split-cover`, and the read-across strategies each emit their own
    (`compare-split-cover`, `split-panel-cover`, `list-tabular-cover`, `decision-cover`,
    `compare-code-cover`). The role is what they share — the same reason the rule-9 gate had to
    be re-keyed on it. Doubled for weight: `section.form > .cell-footer > footer` sits at (0,2,2)
@@ -3936,18 +3936,18 @@ section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native
 section[data-split-role="cover"][data-split-role="cover"] > header,
 section[data-split-role="cover"][data-split-role="cover"] > footer,
 section[data-split-role="cover"][data-split-role="cover"] > .cell-footer > footer,
-section[data-split-role="cover"][data-split-role="cover"] > .lat-pagination,
+section[data-split-role="cover"][data-split-role="cover"] > .fey-pagination,
 /* (No `.tile-progress .seg` arm — the progress rail no longer emits a label on any path;
-   rank 4 of the band's allocation policy. `.lat-split-rail .seg` is a different element,
+   rank 4 of the band's allocation policy. `.fey-split-rail .seg` is a different element,
    a k-of-N segment bar, and is colored by its own rules.) */
-section[data-split-role="cover"][data-split-role="cover"] > .cell-footer > .lat-pagination {
+section[data-split-role="cover"][data-split-role="cover"] > .cell-footer > .fey-pagination {
   color: currentColor;
   opacity: 0.9;
 }
 /* The pagination PSEUDO. This used to be what a cover actually drew, since a cover has no
    footer Cell to hold the real element. Since #2206 it does have one — the pagination Tile
-   mints a section-level `<span class="lat-pagination">` on every paginated frame, which the
-   `> .lat-pagination` arm above already covered — so on a Lattice render the `::after` arm
+   mints a section-level `<span class="fey-pagination">` on every paginated frame, which the
+   `> .fey-pagination` arm above already covered — so on a Feybon render the `::after` arm
    is inert and the element arms carry the cover. Kept for the Marp path, which runs no Tile
    and still draws the pseudo. Three arms for ONE mark is the cost this issue was about. */
 section[data-split-role="cover"][data-split-role="cover"]::after {
@@ -3981,11 +3981,11 @@ section .split-pt-b > .split-pt-line + .split-pt-line {
 
 /* ── The split INSIGHT page is RETIRED (2026-09-02) ────────────────────────────────────
    A trailing key insight used to get a page of its own — `insightPage` / `insightPageFrom`
-   built it, `.lat-split-insight` styled it, and four selectors here gave it a collapsed stage,
+   built it, `.fey-split-insight` styled it, and four selectors here gave it a collapsed stage,
    a centered coda and a size bump. The 2026-09-01 ruling puts the insight on the run's CLOSING
    page beside the below-note instead; both builders were deleted with their last caller, and a
    census across four galleries measured zero pages carrying either the role or the class. Four
-   selectors shipping in `dist/lattice.css` with nothing to match is dead weight the next reader
+   selectors shipping in `dist/feybon.css` with nothing to match is dead weight the next reader
    has to disprove, which is the same argument this change makes when it deletes
    `compare-split-verdict`. The geometry survives unchanged in the closing-page block below,
    where it was always measured.
@@ -4030,7 +4030,7 @@ section .split-pt-b > .split-pt-line + .split-pt-line {
 
    The note is at its NORMAL size here, not the compact step it used to take: that step existed
    only because the note shared a page with body content, and on the closing page it does not. */
-section.form.lat-split-closing.lat-split-closing > .cell-stage {
+section.form.fey-split-closing.fey-split-closing > .cell-stage {
   flex: 0 0 auto;
   align-items: stretch;   /* a component's centered stage would otherwise shrink-wrap the cell */
 }
@@ -4051,7 +4051,7 @@ section.form.lat-split-closing.lat-split-closing > .cell-stage {
    the same reason: a child that absorbs all the free height leaves the parent's centering nothing
    to center. `--sp-lg` is the gap under the runhead; it was `0` because the coda's own centering
    used to supply the space. */
-section.form.lat-split-closing.lat-split-closing > .cell-coda {
+section.form.fey-split-closing.fey-split-closing > .cell-coda {
   padding-top: var(--sp-lg);
   flex: 0 0 auto;
   justify-content: flex-start;
@@ -4076,7 +4076,7 @@ section.form.lat-split-closing.lat-split-closing > .cell-coda {
    SIZE is written out here rather than tokenized with them. Seven scoped copies of one setting
    had already drifted to five different values; a component that wants to diverge overrides the
    property, and compare-code and table both still do. */
-section.form.lat-split-closing.lat-split-closing > .cell-stage > .split-runhead {
+section.form.fey-split-closing.fey-split-closing > .cell-stage > .split-runhead {
   font-family: var(--runhead-face);
   font-size: var(--fs-meta);
   letter-spacing: var(--runhead-ls);
@@ -4103,12 +4103,12 @@ section.form.lat-split-closing.lat-split-closing > .cell-stage > .split-runhead 
    down from the default body size, documented as "sits one step below the default body"
    (engineering/typography.md) — reused, not invented (HARD RULE #15).
 
-   The marker is the note's OWN element (`.below-note.lat-split-note` or `p.lat-split-note`)
+   The marker is the note's OWN element (`.below-note.fey-split-note` or `p.fey-split-note`)
    — never a wrapping div (found by the second maker-checker pass: a wrapper broke
    component-owned styling keyed on the direct-child relationship, e.g. `section.stats >
    .cell-stage > p { text-align: center }` no longer matching `.cell-stage > wrapper > p`).
    A rare multi-element note (more than one trailing element) still falls back to a
-   `.lat-split-note` wrapper div — the second selector in each pair below reaches it.
+   `.fey-split-note` wrapper div — the second selector in each pair below reaches it.
 
    ANNOTATION (an em-only below-note, styled at `--fs-meta` with a drawn ✦ by its own rule,
    base.modifiers.css § THE TRAILING BEATS' CHROME) is a SEPARATE, narrower variant that only
@@ -4130,33 +4130,33 @@ section.form.lat-split-closing.lat-split-closing > .cell-stage > .split-runhead 
    now reads at ANNOTATION's `--fs-meta`, one step below the compact size, on every layout.
    Palette-blind; no margin (#3, #20). */
 /* Rule 1 — a RAW note (below-note.js excludes the layout; ANNOTATION never reaches it).
- * The second selector's `.lat-split-note:not(.below-note)` guard matters: the rare
+ * The second selector's `.fey-split-note:not(.below-note)` guard matters: the rare
  * multi-span fallback wrapper (`markNote`, spans.length > 1) can carry a direct-child
  * raw `<p>` sibling of a nested `.below-note` div, and THAT `<p>` is a raw note reached
  * here — but the common single-span case marks a `.below-note` div itself directly
- * (`class="below-note lat-split-note"`), and without the guard `.lat-split-note > p`
+ * (`class="below-note fey-split-note"`), and without the guard `.fey-split-note > p`
  * also matches ITS OWN child `<p>`, out-specifying the ANNOTATION rule (which needs
  * to win on an em-only note) and wrongly forcing every wrapped note to this compact
  * size regardless of layout (found by the third maker-checker pass, confirmed on a
  * real render: an em-only cards-grid note read 16.8px instead of ANNOTATION's 14.04px). */
-section.form.lat-split-native.lat-split-native > .cell-stage > p.lat-split-note,
-section.form.lat-split-native.lat-split-native > .cell-stage > .lat-split-note:not(.below-note) > p,
+section.form.fey-split-native.fey-split-native > .cell-stage > p.fey-split-note,
+section.form.fey-split-native.fey-split-native > .cell-stage > .fey-split-note:not(.below-note) > p,
 /* The coda-Cell arm. The split's re-marked note now rides in `.cell-coda`, which the
    frame seats BESIDE the stage, so every `> .cell-stage >` arm here stopped matching:
    measured on the split-envelope demo, the checklist and cards-grid notes rendered at
    46.98px instead of --fs-body-compact's 39.96px. */
-section.form.lat-split-native.lat-split-native > .cell-coda.lat-split-note > p,
+section.form.fey-split-native.fey-split-native > .cell-coda.fey-split-note > p,
 /* The coda-beat arm. A layout whose coda takes the paragraph beat (stats, since
-   2026-11-20) wraps the raw `p.lat-split-note` in the coda's own `.below-note`, so the
-   note arrives as `.cell-coda > .below-note > p.lat-split-note` and no arm above meets it:
+   2026-11-20) wraps the raw `p.fey-split-note` in the coda's own `.below-note`, so the
+   note arrives as `.cell-coda > .below-note > p.fey-split-note` and no arm above meets it:
    the stats note on the split-envelope fixture rendered at 21.4px instead of 17.9px. */
-section.form.lat-split-native.lat-split-native > .cell-coda > .below-note > p.lat-split-note {
+section.form.fey-split-native.fey-split-native > .cell-coda > .below-note > p.fey-split-note {
   font-size: var(--fs-body-compact);
 }
 /* Rule 2 — a WRAPPED note, any layout, the common non-em-only case. */
-section.form.lat-split-native.lat-split-native > .cell-stage > .below-note.lat-split-note > p:not(:has(> em:only-child)),
-section.form.lat-split-native.lat-split-native > .cell-stage > .lat-split-note > .below-note > p:not(:has(> em:only-child)),
-section.form.lat-split-native.lat-split-native > .cell-coda.lat-split-note > .below-note > p:not(:has(> em:only-child)) {
+section.form.fey-split-native.fey-split-native > .cell-stage > .below-note.fey-split-note > p:not(:has(> em:only-child)),
+section.form.fey-split-native.fey-split-native > .cell-stage > .fey-split-note > .below-note > p:not(:has(> em:only-child)),
+section.form.fey-split-native.fey-split-native > .cell-coda.fey-split-note > .below-note > p:not(:has(> em:only-child)) {
   font-size: var(--fs-body-compact);
 }
 /* ── Shared split RELATIONSHIP SIGNAL (lib/core/relationship.js) ───────────────────
@@ -4172,7 +4172,7 @@ section.form.lat-split-native.lat-split-native > .cell-coda.lat-split-note > .be
    separating it from the body. Palette-blind (#3), spaced with padding + border only (#20).
    The text itself is DERIVED at build time and never authored, so nothing here can go stale. */
 /* KEYED ON `data-split-role`, NOT on a layout class. Every page a split emitted carries that
-   attribute whatever built it; only the PLAIN envelope's body pages carry `lat-split-native`. The
+   attribute whatever built it; only the PLAIN envelope's body pages carry `fey-split-native`. The
    ten carousel strategies give their pages their own classes (`content compare-split
    compare-split-points form`), so this treatment missed all of them — and with it the
    `display: flex` the drawn mark needs to lay out. Measured on `examples/read-across-carousel.pdf`:
@@ -4183,7 +4183,7 @@ section.form.lat-split-native.lat-split-native > .cell-coda.lat-split-note > .be
 
    NO `.form` IN THE SELECTOR EITHER, and that was a second miss in the same fix. The first pass
    widened this to `section.form[data-split-role]`, which still assumed every split page is a Form
-   layout. `premise` is not — its section is `class="premise lat-split-native"`, no `form` — so it
+   layout. `premise` is not — its section is `class="premise fey-split-native"`, no `form` — so it
    kept rendering "next: Analyze" as plain body text on `examples/split-horizontal.pdf` after the
    widening. `data-split-role` alone is the precise test: the attribute exists on split pages and
    nowhere else, so nothing narrower is needed and anything narrower encodes an assumption about
@@ -4282,9 +4282,9 @@ section.form.lat-split-native.lat-split-native > .cell-coda.lat-split-note > .be
    exactly ZERO of them ellipsise at any of the four splitting sizes. The guard exists for the
    `comparison` case, whose label has no length budget at all — measured on a six-by-six
    `verdict-grid`, which is where the box model above was caught. */
-section[data-split-role] .lat-split-rel,
-section.form.lat-split-native > .cell-stage > .lat-split-rel,
-section.form.lat-split-native > .lat-split-rel {
+section[data-split-role] .fey-split-rel,
+section.form.fey-split-native > .cell-stage > .fey-split-rel,
+section.form.fey-split-native > .fey-split-rel {
   align-self: flex-end;
   /* `align-self` right-aligns the pill only in a flex COLUMN stage, where it is the cross
      axis. In a GRID stage it is the block axis, and the inline axis falls to the default
@@ -4310,7 +4310,7 @@ section.form.lat-split-native > .lat-split-rel {
 }
 /* The label carries the clip, not the pill: `text-overflow` never applies to a flex CONTAINER,
    so on the container it would have clipped mid-word with no ellipsis. */
-.lat-split-rel > .lat-split-label {
+.fey-split-rel > .fey-split-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4360,8 +4360,8 @@ section.form.lat-split-native > .lat-split-rel {
    anything structural. Do not "fix" this by shortening those deck captions. */
 section[data-split-role] > .cell-footer > footer,
 section[data-split-role] > footer,
-section.form.lat-split-native > .cell-footer > footer,
-section.form.lat-split-native > footer {
+section.form.fey-split-native > .cell-footer > footer,
+section.form.fey-split-native > footer {
   color: var(--text-secondary);
 }
 
@@ -4388,24 +4388,24 @@ section.form.lat-split-native > footer {
    drawn mark at all ("Option 2 of 4 · comparing …"), so it is untouched by both halves.
 
    The gap to the text is the pill's own flex `gap`, never a margin (#20). */
-.lat-split-rel[data-mark]:not([data-mark="count"])::after {
+.fey-split-rel[data-mark]:not([data-mark="count"])::after {
   content: ""; flex: none; width: 1.05em; height: 1.05em;
   background-color: currentColor;
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
 }
-.lat-split-rel[data-mark="next"]::after {
+.fey-split-rel[data-mark="next"]::after {
   -webkit-mask: var(--shape-arrow-right) var(--shape-paint);
           mask: var(--shape-arrow-right) var(--shape-paint);
 }
-.lat-split-rel[data-mark="loop"]::after {
+.fey-split-rel[data-mark="loop"]::after {
   -webkit-mask: var(--shape-refresh) var(--shape-paint);
           mask: var(--shape-refresh) var(--shape-paint);
 }
-.lat-split-rel[data-mark="down"]::after {
+.fey-split-rel[data-mark="down"]::after {
   -webkit-mask: var(--shape-arrow-down) var(--shape-paint);
           mask: var(--shape-arrow-down) var(--shape-paint);
 }
-.lat-split-rel[data-mark="up"]::after {
+.fey-split-rel[data-mark="up"]::after {
   -webkit-mask: var(--shape-arrow-up) var(--shape-paint);
           mask: var(--shape-arrow-up) var(--shape-paint);
 }
@@ -4417,7 +4417,7 @@ section.form.lat-split-native > footer {
    (found on a real render: both vanished — confirmed via `table`, today's only
    `cover-cards` component). `coverCardsSections` now calls the SAME `splitRegions` /
    `markNote` / `injectTrailing` (HARD RULE #15), so the marker shape is identical; only the
-   DOM it lands in differs — `lat-split-cards` pages have no `.cell-stage` (their body is
+   DOM it lands in differs — `fey-split-cards` pages have no `.cell-stage` (their body is
    `<div class="ct-cards">`, a direct child of `<section>`), so each selector below drops the
    `.cell-stage >` step the native rules use. Same TWO rules now, same reasoning (the
    em-only guard that leaves an annotation to its own register, and the native Rule 1's
@@ -4431,22 +4431,22 @@ section.form.lat-split-native > footer {
    produces", which was wrong in the direction that gets a working rule deleted. Counted in
    Chromium on `examples/split-envelope.md`:
 
-     > p.lat-split-note                                   0
-     > .lat-split-note:not(.below-note) > p               0
-     > .below-note.lat-split-note > p:not(:has(> em…))    0
-     > .lat-split-note > .below-note > p:not(:has(> em…)) 1   ← LIVE
+     > p.fey-split-note                                   0
+     > .fey-split-note:not(.below-note) > p               0
+     > .below-note.fey-split-note > p:not(:has(> em…))    0
+     > .fey-split-note > .below-note > p:not(:has(> em…)) 1   ← LIVE
 
-   The live one reaches the real `div.cell-coda.lat-split-note > div.below-note > p` chain
+   The live one reaches the real `div.cell-coda.fey-split-note > div.below-note > p` chain
    and is what holds that note at `--fs-body-compact` (39.96px against a `--fs-body` of
    46.98px). The three dead ones are PRE-EXISTING debt from the §8 sweep that moved the note
    into `.cell-coda` and updated the NATIVE rules only — off-path, logged, not fixed here
    (HARD RULE #18). Do not delete this block on the strength of the old comment. */
-section.form.lat-split-cards.lat-split-cards > p.lat-split-note,
-section.form.lat-split-cards.lat-split-cards > .lat-split-note:not(.below-note) > p {
+section.form.fey-split-cards.fey-split-cards > p.fey-split-note,
+section.form.fey-split-cards.fey-split-cards > .fey-split-note:not(.below-note) > p {
   font-size: var(--fs-body-compact);
 }
-section.form.lat-split-cards.lat-split-cards > .below-note.lat-split-note > p:not(:has(> em:only-child)),
-section.form.lat-split-cards.lat-split-cards > .lat-split-note > .below-note > p:not(:has(> em:only-child)) {
+section.form.fey-split-cards.fey-split-cards > .below-note.fey-split-note > p:not(:has(> em:only-child)),
+section.form.fey-split-cards.fey-split-cards > .fey-split-note > .below-note > p:not(:has(> em:only-child)) {
   font-size: var(--fs-body-compact);
 }
 /* ── THE SLIDE'S CORNER — the `slide-corners:` register ──────────────────────────────
@@ -4578,7 +4578,7 @@ section {
      the SAME rule as that side's border, so the two can never disagree under the cascade.
      The edge box covers them, to take the clip-path's true corner. */
 }
-section > .slide-edge[data-lattice-berth] {
+section > .slide-edge[data-feybon-berth] {
   position: absolute;
   /* The whole BORDER box, not the padding box `inset: 0` would give: the part under a bar
      is clipped away with the bar's own overflow, and what remains takes the clip-path's
@@ -4605,7 +4605,7 @@ section > .slide-edge[data-lattice-berth] {
   section { --slide-edge-k: 0 !important; }
 }
 
-/* The inline check, `.lat-state`, is drawn by the embedded checks plugin
+/* The inline check, `.fey-state`, is drawn by the embedded checks plugin
  * (lib/plugins/checks/checks.styles.css): running text, a pill's lead and a pricing row all
  * render the same disc. */
 
@@ -4614,8 +4614,8 @@ section > .slide-edge[data-lattice-berth] {
    it. On the body canvas, so it reads as the first page of the run, and like every content page of a run it
    carries no heading or page number (the carousel ruling above hides its runhead): the subtitle italic, the
    lede at body size and line height, as a lifted lede reads (`.split-lifted` above). */
-section.lat-split-lede .split-lede-page {
+section.fey-split-lede .split-lede-page {
   display: flex; flex-direction: column; gap: var(--sp-sm);
   font-size: var(--fs-body); line-height: var(--lh-relaxed); color: var(--text-body); max-width: 30em;
 }
-section.lat-split-lede .split-lede-page > .split-feat-sub { font-style: italic; line-height: var(--lh-snug); color: var(--text-secondary); }
+section.fey-split-lede .split-lede-page > .split-feat-sub { font-style: italic; line-height: var(--lh-snug); color: var(--text-secondary); }

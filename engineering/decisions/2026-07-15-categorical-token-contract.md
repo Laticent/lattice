@@ -137,7 +137,7 @@ constraint Model B left open).
 
 ## 1. The problem
 
-A Lattice palette paints categorical data (Mermaid mindmaps, flowchart node classes, kanban
+A Feybon palette paints categorical data (Mermaid mindmaps, flowchart node classes, kanban
 lanes, roadmap sections, decision/legal cells) from a **12-slot categorical cycle**:
 
 | Token | Intended role |

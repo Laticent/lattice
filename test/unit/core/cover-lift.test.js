@@ -11,13 +11,13 @@ const { liftCoverText } = require('../../../lib/core/cover-lift');
 
 function deck({ heights, floor, room = 500 }) {
   const dom = new JSDOM(`<body>
-    <section data-split-role="cover" data-lattice-slide="9">
+    <section data-split-role="cover" data-feybon-slide="9">
       <div class="split-feat-h">Title</div><div class="split-feat-sub">Sub</div>
       <div class="split-feat-lede">Lede</div><div class="split-cover-lead">Lead</div>
       <div class="cell-footer">F</div>
     </section>
-    <section data-split-role="body" data-lattice-slide="9.2"><div class="cell-stage"><ul><li>a</li></ul></div></section>
-    <section data-split-role="body" data-lattice-slide="9.3"><div class="cell-stage"><ul><li>b</li></ul></div></section>
+    <section data-split-role="body" data-feybon-slide="9.2"><div class="cell-stage"><ul><li>a</li></ul></div></section>
+    <section data-split-role="body" data-feybon-slide="9.3"><div class="cell-stage"><ul><li>b</li></ul></div></section>
   </body>`);
   const { document, HTMLElement } = dom.window;
   HTMLElement.prototype.getBoundingClientRect = function rect() {
@@ -48,11 +48,11 @@ test('a cover that fits keeps everything', () => {
 test('the subtitle moves first, and only as much as the cover needs', () => {
   const doc = deck({ heights: { 'split-feat-h': 300, 'split-feat-sub': 60, 'split-feat-lede': 40, 'split-cover-lead': 40 }, floor: 400 });
   assert.equal(liftCoverText(doc), 1);
-  const page = doc.querySelector('[data-lattice-slide="9.2"] > .cell-stage');
+  const page = doc.querySelector('[data-feybon-slide="9.2"] > .cell-stage');
   assert.equal(page.firstElementChild.className, 'split-lifted', 'it lands above the members');
   assert.ok(page.querySelector('.split-lifted > .split-feat-sub'));
   assert.ok(doc.querySelector('[data-split-role="cover"] .split-feat-lede'), 'the lede stays: the cover fits without moving it');
-  assert.ok(!doc.querySelector('[data-lattice-slide="9.3"] .split-lifted'), 'only the first body page takes it');
+  assert.ok(!doc.querySelector('[data-feybon-slide="9.3"] .split-lifted'), 'only the first body page takes it');
   assert.equal(liftCoverText(doc), 0, 'a second pass moves nothing');
 });
 
@@ -71,11 +71,11 @@ test('a first page with no room keeps the text on the cover', () => {
 
 test('a page built without a stage cell takes the text before its first content element', () => {
   const dom = new JSDOM(`<body>
-    <section data-split-role="cover" data-lattice-slide="4">
+    <section data-split-role="cover" data-feybon-slide="4">
       <div class="split-feat-h">Title</div><div class="split-feat-lede">Lede</div>
       <div class="cell-footer">F</div>
     </section>
-    <section data-split-role="body" data-lattice-slide="4.2"><div class="split-runhead">Run</div><ul class="split-pts"><li>a</li></ul><div class="cell-footer">F</div></section>
+    <section data-split-role="body" data-feybon-slide="4.2"><div class="split-runhead">Run</div><ul class="split-pts"><li>a</li></ul><div class="cell-footer">F</div></section>
   </body>`);
   const { document, HTMLElement } = dom.window;
   const box = { 'split-feat-h': [0, 300], 'split-feat-lede': [300, 380], 'split-runhead': [0, 40], 'split-pts': [40, 200] };
@@ -85,6 +85,6 @@ test('a page built without a stage cell takes the text before its first content 
     return b ? { top: b[0], bottom: b[1] } : { top: 0, bottom: 0 };
   };
   assert.equal(liftCoverText(document), 1);
-  const page = document.querySelector('[data-lattice-slide="4.2"]');
+  const page = document.querySelector('[data-feybon-slide="4.2"]');
   assert.deepEqual([...page.children].map((e) => e.className), ['split-runhead', 'split-lifted', 'split-pts', 'cell-footer'], 'after the run head, before the points');
 });

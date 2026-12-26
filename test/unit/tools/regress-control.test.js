@@ -136,13 +136,13 @@ describe('resolveSource', () => {
   });
 });
 
-test('renderEnvOverrides refuses every LATTICE_* setting but the inert ones, and the test marker', () => {
+test('renderEnvOverrides refuses every FEYBON_* setting but the inert ones, and the test marker', () => {
   const env = {
-    PATH: '/bin', LATTICE_ACTOR: 'kirk', NODE_TEST_CONTEXT: 'child',
-    LATTICE_PDF_PHOTO_QUALITY: '60', LATTICE_MERMAID_SINGLE: '1', LATTICE_OVERFLOW_MARKER: 'off', LATTICE_HOME: '/tmp/h',
+    PATH: '/bin', FEYBON_ACTOR: 'kirk', NODE_TEST_CONTEXT: 'child',
+    FEYBON_PDF_PHOTO_QUALITY: '60', FEYBON_MERMAID_SINGLE: '1', FEYBON_OVERFLOW_MARKER: 'off', FEYBON_HOME: '/tmp/h',
   };
-  assert.deepEqual(m.renderEnvOverrides(env), ['LATTICE_HOME', 'LATTICE_MERMAID_SINGLE', 'LATTICE_OVERFLOW_MARKER', 'LATTICE_PDF_PHOTO_QUALITY', 'NODE_TEST_CONTEXT']);
-  assert.deepEqual(m.renderEnvOverrides({ PATH: '/bin', LATTICE_ACTOR: 'kirk' }), []);
+  assert.deepEqual(m.renderEnvOverrides(env), ['FEYBON_HOME', 'FEYBON_MERMAID_SINGLE', 'FEYBON_OVERFLOW_MARKER', 'FEYBON_PDF_PHOTO_QUALITY', 'NODE_TEST_CONTEXT']);
+  assert.deepEqual(m.renderEnvOverrides({ PATH: '/bin', FEYBON_ACTOR: 'kirk' }), []);
 });
 
 describe('renderBuildSteps and staleSteps', () => {
@@ -209,7 +209,7 @@ test('hostStateRefusals refuses an installed package store and an untracked plug
   const store = m.hostStateRefusals({ installed: ['component/tiered'], untrackedPluginList: false });
   assert.equal(store.length, 1);
   assert.match(store[0], /installed in your store \(component\/tiered\)/);
-  assert.match(m.hostStateRefusals({ installed: [], untrackedPluginList: true })[0], /untracked lattice-plugins\.json/);
+  assert.match(m.hostStateRefusals({ installed: [], untrackedPluginList: true })[0], /untracked feybon-plugins\.json/);
   const many = m.hostStateRefusals({ installed: ['a/1', 'a/2', 'a/3', 'a/4'], untrackedPluginList: true });
   assert.equal(many.length, 2);
   assert.match(many[0], /a\/1, a\/2, a\/3, …/);
@@ -229,7 +229,7 @@ test('renderGallery darkens with the rendered root\'s own injectDark, not this c
     fs.mkdirSync(path.join(root, 'tools'));
     fs.mkdirSync(path.join(root, 'gal'));
     fs.writeFileSync(path.join(root, 'tools', 'build-galleries.js'), "module.exports = { injectDark: (md) => 'STUB-ROOT-DARK\\n' + md };\n");
-    fs.writeFileSync(path.join(root, 'lattice.js'), "require('node:fs').copyFileSync(process.argv[2], process.argv[4]);\n");
+    fs.writeFileSync(path.join(root, 'feybon.js'), "require('node:fs').copyFileSync(process.argv[2], process.argv[4]);\n");
     const md = path.join(root, 'gal', 'probe.gallery.md');
     fs.writeFileSync(md, '# Probe\n');
     const dark = gr.renderGallery(root, md, 'dark');
@@ -240,4 +240,29 @@ test('renderGallery darkens with the rendered root\'s own injectDark, not this c
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+// Both control renders run on this machine, so a content change between them (a Producer, a word, a
+// font) is the source, even when no pixel moved: it must never pass as the cross-machine band.
+describe('controlVerdict — content decides as well as pixels', () => {
+  const still = [{ page: 1, pixels: 0, total: 100000 }];
+
+  test('no pixel moved but the content changed: source drift, which does not pass', () => {
+    const c = { ...m.controlVerdict(still, 0, ['Producer: "a" → "b"']), sha: 'abcdef1234', nightly: true, depsChanged: false };
+    assert.equal(c.verdict, 'source');
+    assert.equal(m.controlPasses(c), false);
+    assert.match(m.controlLine(c), /control @abcdef12: content changed \(Producer: "a" → "b"\) → source drift/);
+  });
+
+  test('pixels moved AND content changed: the line names both', () => {
+    const c = m.controlVerdict([{ page: 2, pixels: 9000, total: 100000 }], 0, ['text: page 2']);
+    assert.match(m.controlLine({ ...c, sha: 'abcdef1234' }), /render moved since this bless \(worst 9\.00%\) and content changed \(text: page 2\)/);
+  });
+
+  test('no pixel moved and no content changed: still the cross-machine band', () => {
+    const c = m.controlVerdict(still, 0, []);
+    assert.equal(c.verdict, 'machine');
+    assert.equal('content' in c, false);
+    assert.equal(m.controlVerdict(still, 0).verdict, 'machine');
+  });
 });

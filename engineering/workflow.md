@@ -1,4 +1,4 @@
-# Lattice — branching and feature workflow
+# Feybon — branching and feature workflow
 
 This file is the index. Each topic lives in its own file under `engineering/workflow/`: open the one you need, then read it by section (`grep -n '^## ' <file>`). A `workflow.md §X` reference written before the split names the topic file that holds §X in the table below.
 

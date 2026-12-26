@@ -42,11 +42,11 @@ summary: >
   not match, reaches the exported HTML unsubstituted with the runtime stripped), so the rule
   was gated on an attribute; and the first normalization missed the CSSOM's VALUE
   re-serialization, so every slide carrying a `![bg](…)` would still have missed. A SECOND
-  checker then found that gate was itself defective — it required `data-lattice-runtime`, a
+  checker then found that gate was itself defective — it required `data-feybon-runtime`, a
   name `lib/runtime/index.js` has always written at boot, so the rule switched itself on in
   exactly the hosts it was meant to spare and hid a late fence permanently on any host with
   the runtime and no Mermaid. The runtime was never the right precondition: a fence is
-  replaced by MERMAID, so the shipped gate is `[data-lattice-diagrams]`, stamped only when a
+  replaced by MERMAID, so the shipped gate is `[data-feybon-diagrams]`, stamped only when a
   builder injects the Mermaid script. That pass also found a SORT in the scope key that
   discarded last-one-wins (two blocks resolving to different colors normalized to one key)
   and a `--logo-*` drop that swallowed the `--logo-ink` color token; both fixed. A THIRD
@@ -173,7 +173,7 @@ large centered figure — not a reflow.
 
 Each measured on the same instrument, at ×4 CPU, medians. CSS candidates were injected
 into the preview frame at document-start (the same moment a rule shipped in
-`lattice.css` would apply); cascade position differs from shipping, so the winner is
+`feybon.css` would apply); cascade position differs from shipping, so the winner is
 re-measured from a real build before it lands.
 
 ### A — withhold the fence's ink until it is tagged  (3 lines of CSS)
@@ -327,14 +327,14 @@ self-inflicted defects, both outside the surface this change set out to touch. B
 fixed above; they are recorded because each was asserted as *verified* in three
 documents before anyone drove it.
 
-**The CSS rule blanked the source in EXPORTS.** `preprocessMermaid` (lattice-emulator.js)
+**The CSS rule blanked the source in EXPORTS.** `preprocessMermaid` (feybon-emulator.js)
 matches ```` ```mermaid ```` and nothing else, so a `~~~mermaid` fence — a form the
 Studio's own diagnostic accepts (`mermaid-check.ts`) — reaches the exported HTML
 unsubstituted, with the runtime stripped. Un-scoped, the new rule hid it: the author's
 only signal that the CLI never drew their diagram became an empty slot, silently, in
 export bytes. Reproduced with one CLI run. The rule was then gated on an
 attribute — and the FIRST gate chosen for it was itself defective; see the second-pass
-section below for what actually shipped (`[data-lattice-diagrams]`, stamped by
+section below for what actually shipped (`[data-feybon-diagrams]`, stamped by
 `previewDiagramsAttr` only when a builder injects the Mermaid script) — so the CLI export, the
 `.html` player builder and any page we did not assemble keep the old behavior — and so,
 after the third checker, does the Studio's offscreen EXPORT capture frame, which goes
@@ -358,7 +358,7 @@ with palette, `_class: dark` and a genuinely different background still splittin
 
 **A SECOND checker, on the shipping diff, found the first checker's fix was itself
 defective — and that is the finding worth carrying forward.** The gate added in response
-to the export regression required `[data-lattice-runtime]`, on the stated reasoning that
+to the export regression required `[data-feybon-runtime]`, on the stated reasoning that
 "only a builder that injects the runtime writes it". That was false:
 `lib/runtime/index.js` has always written exactly that attribute on
 `document.documentElement` at boot. So the rule switched itself ON in every document the
@@ -370,10 +370,10 @@ page, and the false claim appeared in four documents.
 
 The lesson is not "check the attribute name". **The runtime was never the right
 precondition.** A fence is replaced by MERMAID, so that is what a document has to promise,
-and the gate is now `[data-lattice-diagrams]`, written by `previewDiagramsAttr()` exactly
+and the gate is now `[data-feybon-diagrams]`, written by `previewDiagramsAttr()` exactly
 when a builder injects the Mermaid script. Both halves re-driven: a CLI export carries
-`data-lattice-runtime` (the runtime boots during the render) and NOT
-`data-lattice-diagrams`, so the unsubstituted `~~~mermaid` fence still reads; the
+`data-feybon-runtime` (the runtime boots during the render) and NOT
+`data-feybon-diagrams`, so the unsubstituted `~~~mermaid` fence still reads; the
 late-fence repro now reports `visibility: visible`.
 
 Three more from that pass, all fixed:
@@ -410,7 +410,7 @@ export path.** The card's own `raise it by:` line, spent.
   of the sentence that was wrong.
 - **Nothing in the tree joined the CSS gate to the builder's stamp.** They are coupled by a
   matching string and by nothing else: renaming either side (or restoring round 1's
-  `[data-lattice-runtime]`) left `npm test`, `build:check` and the docs suite all green,
+  `[data-feybon-runtime]`) left `npm test`, `build:check` and the docs suite all green,
   because no test read `mermaid.css`. That is the one seam that has now been wrong twice.
   Pinned in `deck-preview.test.js`: the attribute the rule keys on must equal the attribute
   `previewDiagramsAttr` writes.
@@ -627,7 +627,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   `examples/mermaid-tilde-fences.md` is the demo deck, rendered and eyeballed in light and
   dark.
 - A's failure mode is now STRUCTURAL rather than argued: the rule requires
-  `[data-lattice-diagrams]`, which only a builder injecting the MERMAID script stamps, so a
+  `[data-feybon-diagrams]`, which only a builder injecting the MERMAID script stamps, so a
   document that will not draw the diagram cannot match it. Verified on a real export (the
   fence renders `visibility: visible`) and on the second checker's own late-fence repro.
   What was still not driven: a document that stamps the attribute and then fails to load
@@ -642,7 +642,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   for every frame the Studio opens. Read back out of the downloaded file in real Chromium:
 
   ```
-  data-lattice-diagrams on <html>   false      ← the opt-out holds; rule A is not live
+  data-feybon-diagrams on <html>   false      ← the opt-out holds; rule A is not live
   <pre> data-mermaid-state          "pending"
   computed display, that <pre>      "none"     ← hidden anyway
   the fence's own text              present in the bytes, 0×0 on the page
@@ -672,12 +672,12 @@ slide; G is rejected on 116KB for what CSS does for free.
 
   | in the print document | stamped (before) | `diagrams: false` (after) |
   |---|---|---|
-  | `data-lattice-diagrams` on `<html>` | **true** | **false** |
+  | `data-feybon-diagrams` on `<html>` | **true** | **false** |
   | `data-mermaid-state` on the `<pre>` | `pending` | `pending` |
   | computed `display` of that `<pre>` | `none` | `none` |
   | the fence's box | 0×0 | 0×0 |
 
-  Read the fence AFTER the FIT agent reveals `.lattice`, or the measurement is worthless —
+  Read the fence AFTER the FIT agent reveals `.feybon`, or the measurement is worthless —
   `buildSrcdoc` holds the whole deck `visibility:hidden` until then, and a first attempt at
   this measurement reported `hidden` for a document where nothing was wrong.
 
@@ -730,7 +730,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   each replaced an answer that looked obviously right:
 
   - **Un-tagging is the wrong fix, and would have been a WORSE bug.** Rule A withholds an
-    UNTAGGED fence's ink under `[data-lattice-diagrams]`, so removing the attribute hides
+    UNTAGGED fence's ink under `[data-feybon-diagrams]`, so removing the attribute hides
     the source in exactly the documents that stamp — a fence present, correctly sized, and
     painting nothing. `wrapFences` would also have re-tagged it on the next pass, because
     its selector matches the defanged `language-mermaid-source` class too. A distinct state
@@ -766,7 +766,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   The same mechanism answers the marp-vscode half of §7 by construction, and widens it: on
   ANY host where the runtime boots and Mermaid never becomes real — the plain markdown
   preview's render-blocks-only stub, a CSP block, a 404 — a fence present at boot was tagged
-  and hidden, whatever `data-lattice-diagrams` says.
+  and hidden, whatever `data-feybon-diagrams` says.
 
   **That prediction was wrong about marp-vscode, and § 8 is the measurement that says so.**
   The host is no longer unverified: a real VS Code preview was opened and read, and neither
@@ -800,7 +800,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   `\n---\n` split, every tracked `.md`: **6656 blocks compared, 0 changed, on both.** That
   zero is not vacuous — 748 of those blocks carry a blockquote line and 747 still narrate, so
   the corpus does exercise the strip in the over-blanking direction. It carries no real
-  blockquoted fence; the two blocks that a naive scan reports as one (`spec/LFM-1.0.md` and
+  blockquoted fence; the two blocks that a naive scan reports as one (`spec/FFM-1.0.md` and
   its docs copy) are FOUR-backtick inline code spans, which both readers correctly decline
   because a ``` fence's info string may not contain a backtick. That is the nearest miss in
   the tree, and it stays a miss.
@@ -809,7 +809,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   logic this branch did not touch.
 - D's first-mount cost is now MEASURED, and it is not free. Same build, one variable — a
   three-slide deck whose third slide is a diagram, against the same deck with prose in its
-  place — timing a reload to the preview's first painted `.lattice`, 5 runs each:
+  place — timing a reload to the preview's first painted `.feybon`, 5 runs each:
 
   **SUPERSEDED — do not quote this table.** It came from a scratch script that was never
   committed, at 5 runs, and it does not reproduce on the committed instrument. It is left in
@@ -860,15 +860,15 @@ slide; G is rejected on 116KB for what CSS does for free.
   now carries the arm (`--scenario mount --deck diagram|prose`), so anyone can re-derive
   this: it types one of two decks that differ in ONE slide — the third is a diagram, or
   prose in its place, and the SHOWN slide is prose in both — reloads the Studio, and times
-  the reload against the preview's first `.lattice`, using `performance.timeOrigin` on both
+  the reload against the preview's first `.feybon`, using `performance.timeOrigin` on both
   sides so the two clocks are directly comparable. ×4 CPU, 11 runs, medians — on the
   TWO-VARIABLE arms this bench originally shipped with, superseded by the corrected pair
   below:
 
   | | before | with the loader |
   |---|---|---|
-  | frame's own clock → `.lattice`, diagram deck | 490ms (395–642) | 494ms (378–584) |
-  | frame's own clock → `.lattice`, prose deck | 441ms (268–597) | 448ms (376–490) |
+  | frame's own clock → `.feybon`, diagram deck | 490ms (395–642) | 494ms (378–584) |
+  | frame's own clock → `.feybon`, prose deck | 441ms (268–597) | 448ms (376–490) |
   | **what containing a diagram costs** | **+49ms** | **+46ms** |
   | reload → preview revealed, diagram deck | 2274ms | 2032ms |
   | reload → preview revealed, prose deck | 2044ms | 2016ms |
@@ -884,7 +884,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   draft of this paragraph said, is wrong in the other direction. There is a cost, it is around
   200ms on a loaded machine, and it sits at the edge of what this instrument can resolve.
 
-  The frame-local half explains why it is small: `.lattice` is in the markup BEFORE the script
+  The frame-local half explains why it is small: `.feybon` is in the markup BEFORE the script
   tag, so the parser reaches the slide either way, and the bundle's cost lands after that.
 
   **WHY THE LOADER STILL DID NOT SHIP.** Its page-total effect was inside the spread on the
@@ -933,14 +933,14 @@ Measured on VS Code 1.136.1 / marp-vscode 3.6.1 / Chromium 148 / Electron 42.10.
 
 **THE CONTROLLING VARIABLE IS THE MARKDOWN PREVIEW SECURITY LEVEL, and no doc in this repo
 named it.** The webview carries `script-src 'nonce-…'`. The extension's own scripts carry
-that nonce; **the deck's do not** — `mermaid-v11.min.js` and `lattice-runtime.min.js` both
+that nonce; **the deck's do not** — `mermaid-v11.min.js` and `feybon-runtime.min.js` both
 read back with `nonce: null`. So at the default level they sit in the DOM and never run.
 It is not a settings-file key either: it is a per-resource memento reached only through
 **Markdown: Change Preview Security Settings**.
 
 | read out of the live preview | Strict (the default) | Disable |
 |---|---|---|
-| `<html data-lattice-runtime>` | `null` — the runtime never boots | `"loaded"` |
+| `<html data-feybon-runtime>` | `null` — the runtime never boots | `"loaded"` |
 | `typeof window.mermaid` | `undefined` | `object` (the kit ships Mermaid locally) |
 | the fence's `data-mermaid-state` | *(untagged)* | `rendered` |
 | computed `display` of the `<pre>` | `block` | `none` |
@@ -977,8 +977,8 @@ same harm #2092 is about, arriving through the render rather than the give-up. T
 capable: calling `window.mermaid.render()` in it by hand returns an 11.6KB SVG. Reproduced
 independently twice, on two different builds of the runtime. Mechanism not chased; it is
 pre-existing and off #2092's path (HARD RULE #18), so it is logged rather than pulled in.
-One clue worth keeping: with `bierner.markdown-mermaid` also installed, Lattice's own render
-lands (21KB, one SVG, `id="lattice-mermaid-1"`, deck face) — n=2 each way, cause unknown.
+One clue worth keeping: with `bierner.markdown-mermaid` also installed, Feybon's own render
+lands (21KB, one SVG, `id="feybon-mermaid-1"`, deck face) — n=2 each way, cause unknown.
 
 **A claim in the runtime's own comments is measurably wrong at 1.32.1.** Three places
 (`lib/runtime/index.js`) describe `bierner.markdown-mermaid` as installing a STUB
@@ -1010,14 +1010,14 @@ Mermaid into the plugin host, so every deferred figure gets them. The first part
   `ctx.diagramLook`; a plugin never imports host code (2026-11-01-plugin-contract-hollywood.md).
 - **The host has a figure memory** (`lib/plugins/host-browser.mjs` `settleSwap`), on only when the runtime passes
   `scopeKey`; the serialized CLI page passes none. The runtime calls it in the swap's microtask, before Mermaid's pass
-  reads and clears the `data-lattice-swap` stamp (the runtime now reads the stamp once and hands its value on):
+  reads and clears the `data-feybon-swap` stamp (the runtime now reads the stamp once and hands its value on):
   1. a pending figure whose (plugin, scope, config, place among that plugin's figures) the memory holds gets that
      drawing back as **cloned nodes**, `rendered`. The place is in the key because function-plot seeds its ids from it;
   2. on an `in-place` swap, a figure still pending takes the outgoing figure's drawing, **moved** node for node, and
-     stays `pending` with `data-lattice-held`. The guards are §5's: pairing per record node, equal figure counts, same
+     stays `pending` with `data-feybon-held`. The guards are §5's: pairing per record node, equal figure counts, same
      plugin, same scope. An in-page draw clears the held drawing first in the same task; a frame draw (`drawInto`)
      replaces it when its answer lands.
-  Neither path writes a markup string, so no new HARD RULE #22 sink. `data-lattice-held` is on `HOST_MARKERS`
+  Neither path writes a markup string, so no new HARD RULE #22 sink. `data-feybon-held` is on `HOST_MARKERS`
   (lib/plugins/author-markup.js), so an author cannot forge it (test/unit/plugins/author-markup.test.js caught it).
 
 **Measured** on the real Studio (dev server, Chromium, a slide holding a `functionplot` figure; frames in which the
@@ -1049,7 +1049,7 @@ Measured with a real VS Code driven under xvfb: 22 keystrokes at 120 ms each, ev
 
 **Why.** The preview re-renders by diffing Marp's raw HTML into the page (morphdom), and a slide the runtime has laid out never
 equals Marp's raw slide, so every keystroke takes every laid-out slide back to raw. The Studio stamps its swaps
-(`data-lattice-swap`) and gets its layout in the observer's microtask (§5); VS Code stamps nothing, so its re-renders waited for
+(`data-feybon-swap`) and gets its layout in the observer's microtask (§5); VS Code stamps nothing, so its re-renders waited for
 the 150 ms debounce. And Mermaid's cache keys a drawing on the slide's classes (`figureScopeKey`), which on a Marp render include
 the `form` and `marks-*` stamps the runtime itself writes: the drawing was cached under the laid-out slide's key and looked up
 under the raw slide's. **0 hits in 8 re-renders.**
@@ -1079,7 +1079,7 @@ real preview showed why, in three layers, each of which had to be answered:
 1. **The fence does not survive.** VS Code's diff keeps the `<section>` but removes the laid-out cell holding the `<pre>` and
    its `.mermaid` box, and adds a NEW raw `<pre>`. So `holdEditedDiagrams` pairs within one slide: the boxes the diff removed
    from a section, in order, against the fences it now holds, in order, only when the counts agree and the slide's diagram
-   scope is the one the drawing was made under (`data-lattice-drawn-scope`, written at both draw sites).
+   scope is the one the drawing was made under (`data-feybon-drawn-scope`, written at both draw sites).
 2. **The drawing leaves its box first.** The diff pulls an element with an `id` out of a subtree it discards, and Mermaid's
    `<svg>` has one, so every removed box arrived empty; the drawing is in its own record (target: the box).
 3. **VS Code's own Mermaid script strips it.** The built-in `mermaid-markdown-features` answers every update by removing EVERY

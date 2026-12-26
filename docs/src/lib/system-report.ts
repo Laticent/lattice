@@ -95,9 +95,9 @@ export function reportRows(input: ReportInput): ReportRow[] {
 	else if (profile.tier !== profile.detected) tierValue += ` (detected: ${TIER_LABEL[profile.detected]})`;
 	rows.push({ section: 'Tier', label: 'Tier', value: tierValue, status: tierStatus(profile.tier) });
 	// Pinned, the tier is the URL's, not the device's: say so, and show what detection found in gray, so a pinned
-	// "Unsupported" never sits next to a green "nothing holds Lattice back".
+	// "Unsupported" never sits next to a green "nothing holds Feybon back".
 	if (input.pinned) rows.push({ section: 'Tier', label: 'Why', value: `Pinned for testing. Detection says ${TIER_LABEL[profile.detected]}.`, status: 'unknown' });
-	if (profile.reasons.length === 0) rows.push({ section: 'Tier', label: 'Why', value: 'Nothing on this device holds Lattice back.', status: input.pinned ? 'unknown' : 'ok' });
+	if (profile.reasons.length === 0) rows.push({ section: 'Tier', label: 'Why', value: 'Nothing on this device holds Feybon back.', status: input.pinned ? 'unknown' : 'ok' });
 	for (const r of profile.reasons) rows.push({ section: 'Tier', label: 'Why', value: r.text, status: input.pinned ? 'unknown' : r.kind === 'weak' ? 'warn' : 'bad' });
 
 	rows.push({ section: 'Device', label: 'Browser', value: input.browser, status: 'unknown' });
@@ -149,7 +149,7 @@ export function reportRows(input: ReportInput): ReportRow[] {
 
 /** The whole panel as plain text, for "Copy report". */
 export function reportText(rows: readonly ReportRow[]): string {
-	const out: string[] = ['Lattice system report'];
+	const out: string[] = ['Feybon system report'];
 	let section = '';
 	for (const r of rows) {
 		if (r.section !== section) {

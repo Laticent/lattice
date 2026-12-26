@@ -19,7 +19,7 @@ companion:
 
 **Asked.** The owner approved the design on 2026-12-20, in command center events `242e9ebb` and `dc37b7ff`: "yes, ship
 4394 and start the runs session". A title the author styles, such as `## Revenue grew; *costs* grew faster`, should keep
-its italics wherever Lattice shows it outside the slide.
+its italics wherever Feybon shows it outside the slide.
 
 ## 1. The rule
 

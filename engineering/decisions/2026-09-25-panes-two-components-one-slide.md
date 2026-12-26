@@ -4,8 +4,8 @@ summary: >-
   Panes put two components' body content on ONE slide — a list beside a table, an image beside
   prose, a chart over a stat row — while the slide keeps its one title, eyebrow, subtitle, Key
   Insight, below-note, header, footer and page number. The engine renders each pane as an
-  ordinary one-slide deck of its layout, then embeds its body in a `<lat-pane>` Cell; a deck
-  WITH panes assembles its stylesheet with a `section lat-pane` twin beside every rule arm that
+  ordinary one-slide deck of its layout, then embeds its body in a `<fey-pane>` Cell; a deck
+  WITH panes assembles its stylesheet with a `section fey-pane` twin beside every rule arm that
   reaches one of its panes (scoped to the layouts its panes hold: +18 KB, not +305), in the
   same rule, so no layout is edited and every other deck keeps its exact bytes. Each
   layout declares in its manifest whether it goes in a pane and how much one pane holds —
@@ -23,7 +23,7 @@ summary: >-
 > `2026-09-28-generic-pane-layouts-authoring.md`. The `panes:` / `pane:` comments below still
 > render, as an alias. The engine this note describes is unchanged underneath.
 
-**Answer first.** Yes, Lattice can put content from two layouts on one slide without
+**Answer first.** Yes, Feybon can put content from two layouts on one slide without
 writing a new layout for each pairing, and it can do it without touching a single
 layout. The author writes a normal slide and marks where each layout's body begins:
 
@@ -152,7 +152,7 @@ decide layout and the gallery can cover every step. An out-of-range ratio falls 
    any layout class the deck-class rule hands back before the default-component rule runs. The rule keeps the masthead, any `#`/`##` heading written inside a pane, the
    trailing coda and the running header/footer tokens on the host; cuts each pane's blocks back
    out of the source by their line maps; replaces the pane region with one placeholder; and gives
-   the section the `lat-pane-host` class (which keeps `content`, and any layout class, off it).
+   the section the `fey-pane-host` class (which keeps `content`, and any layout class, off it).
    A deck with no marker is untouched: the rule returns before it reads a token.
 2. **Render each pane as an ordinary slide**, after the host's transforms. The engine renders the
    pane's markdown as a one-slide deck of its layout (`renderPane` in `lib/engine/index.js`)
@@ -197,7 +197,7 @@ decide layout and the gallery can cover every step. An out-of-range ratio falls 
    padding) and less an eyebrow, a subtitle, a Key Insight or a below-note when the host has
    one. Each band is a fraction of the slide WIDTH (hd and 4K agree to 0.1%). A title, subtitle,
    Key Insight or note that WRAPS takes a further line height per line: the carve records each
-   one's text length (`chrome` on `env.latticePanes`) and the engine counts lines against a
+   one's text length (`chrome` on `env.feybonPanes`) and the engine counts lines against a
    measured one-line capacity, at 90% of it, so the model errs short rather than tall.
    `test/unit/core/panes.test.js` pins the canvas shape against the Chromium measurements. What
    it still does not see (a palette with a taller masthead, a font that sets wider) is gap 1 in §6.
@@ -237,7 +237,7 @@ decide layout and the gallery can cover every step. An out-of-range ratio falls 
 
    **Registers stamped on the section reach the pane.** The `cards:` register resolves to a
    `data-cards` stamp on the slide's `<section>`, and `base.tokens.css` turns it into
-   `--cards-align`. A pane is a `<lat-pane>`, so the stamp its own render resolved was dropped
+   `--cards-align`. A pane is a `<fey-pane>`, so the stamp its own render resolved was dropped
    at embed and `cards:` did nothing in a pane (measured: a pane's cards always stretched, its
    list always sat at the top). `panes.embed` now carries `data-cards` / `data-cards-coda`
    onto the pane, `pane.css` keys the two tokens on it, and a per-slide `_class: cards-*` on
@@ -254,7 +254,7 @@ decide layout and the gallery can cover every step. An out-of-range ratio falls 
    moves. Progress bars and timeline dots thin with the pane; that is the cost of keeping the
    container the budgets were measured in.
 3. **Embed** (`panes.embed`). The pane section's body moves into
-   `<lat-pane class="<layout classes>" data-family=…>` inside the host's stage. A pane
+   `<fey-pane class="<layout classes>" data-family=…>` inside the host's stage. A pane
    renders with no heading of its own (the host owns the only title): the chart family's wrap
    frames a pane's figure headless (`extractChartBody`, keyed on the pane canvas), so no
    stand-in heading is written, and any masthead a pane still grows is dropped. The placeholder carries a nonce
@@ -273,11 +273,11 @@ panes can only give one answer.
 named `section`, so something has to say "this pane counts". Every way to avoid naming it was
 checked and fails:
 
-- **Make the pane a `section`.** The engine scopes every rule to `article.lattice > section…` (a
+- **Make the pane a `section`.** The engine scopes every rule to `article.feybon > section…` (a
   CHILD combinator), so a nested section matches nothing in the Studio, Playground or player; and
   everything that counts slides — pagination, page count, present mode, export, the overflow
-  probe's `section[data-lattice-slide]` — would count the pane as a slide.
-- **Edit the layout CSS at the source** (`:is(section, lat-pane).list`). That is the build-time
+  probe's `section[data-feybon-slide]` — would count the pane as a slide.
+- **Edit the layout CSS at the source** (`:is(section, fey-pane).list`). That is the build-time
   option of §2.2: it changes the bytes every deck ships and left 111 selectors Export-to-Marp
   cannot scope.
 - **An iframe or shadow root per pane.** Two style scopes per slide, and neither reaches the PDF
@@ -292,7 +292,7 @@ Each rule arm that reaches one of the deck's panes gets a TWIN rooted at the pan
 
 ```css
 section.list > .cell-stage > ul { … }                                   /* as shipped */
-section.list > .cell-stage > ul, section lat-pane.list > .cell-stage > ul { … } /* a deck with panes */
+section.list > .cell-stage > ul, section fey-pane.list > .cell-stage > ul { … } /* a deck with panes */
 ```
 
 - **Nothing is copied.** The twin sits in the same rule, so it keeps the rule's source order and
@@ -301,11 +301,11 @@ section.list > .cell-stage > ul, section lat-pane.list > .cell-stage > ul { … 
   selector than its slide rule, the same in the CLI's raw sheet and the engine's packed one. That
   edge is load-bearing: `section:not(.math) :is(.katex-display)` matches a math pane's equations
   through the HOST section, and ties `section.math :is(.katex-display)`. The first cut twinned to
-  a bare `lat-pane.math …`, which lost that tie on source order in the CLI and gave a math pane's
+  a bare `fey-pane.math …`, which lost that tie on source order in the CLI and gave a math pane's
   equations 16px of padding a math slide does not have (measured in Chromium; 0px now).
 - **Only a deck with panes pays, and only for what its panes hold.** The twins are added where a
   deck's stylesheet is assembled — the engine's `composeCss` (Studio, Playground, player) and the
-  CLI's inlined sheet — and only when the rendered deck holds a `<lat-pane>`. They are SCOPED to
+  CLI's inlined sheet — and only when the rendered deck holds a `<fey-pane>`. They are SCOPED to
   the classes the deck's panes carry (`paneClasses`): an arm is twinned only when every plain class
   on its root compound is one of them, so a list-and-table deck gets no `kpi` twin and no
   `section.print` twin. On the demo that is 183 twins instead of 3,403 (−95%). Verified exact: every
@@ -313,7 +313,7 @@ section.list > .cell-stage > ul, section lat-pane.list > .cell-stage > ul { … 
   the demo, the a11y palette and sketch mode (370 elements each; the same comparison between two
   different decks reports 367 differing, so it can fail). The engine keeps at most 8 pane-scoped
   sheets, so an editing session that mints a new pairing per keystroke cannot grow its cache
-  without bound. The shipped `dist/lattice.css` is never widened, so every other deck, and the
+  without bound. The shipped `dist/feybon.css` is never widened, so every other deck, and the
   Export-to-Marp bundle, gets exactly the bytes it had.
 - **Palettes and base defaults are covered by the same pass.** An arm is twinned when it is rooted
   at `section` and either names a layout (or the chart family's `chart-frame`) in its first
@@ -347,7 +347,7 @@ a prelude and broke the rule that defines `--sketch-ink`, on every slide of a pa
 | **Nested `<section>` for a pane** | Layout CSS would work untouched, but about 100 code sites query every `section` (lib, docs, tools) and 48 CSS counters count them. Any one of them could count a pane as a slide: an extra PDF page, a second page number, a present-mode stop. The risk lands on export, the surface every deck depends on. |
 | **Copy each layout's rules for a pane `<div>`** | Correct, but it duplicates 2,938 selectors (+28% minified if always shipped) to express what one word already says. The owner's objection — "why copy anything?" — was right. |
 | **Hand-migrate layout CSS off `section`** | The cleanest end state, but it touches all 70 layouts for no behavior the widening doesn't already give. |
-| **Widen the shipped bundle at build time** (this PR's first design) | Shipped first and reviewed by the adversarial trio. It broke Export-to-Marp for EVERY deck: the base pass left `:is(section,lat-pane)` in the second position of a selector list, which the Marp scoper reads as a slide descendant, so ~107 rules (every table's rules among them) could never match there. It never reached palettes, which the CLI reads raw at render time, so a11y chart textures dropped out of panes. And it cost every deck +15.3% gzipped CSS (about 14 KB) and tipped the Playground's first-paint snapshot over its 240K-unit cap. |
+| **Widen the shipped bundle at build time** (this PR's first design) | Shipped first and reviewed by the adversarial trio. It broke Export-to-Marp for EVERY deck: the base pass left `:is(section,fey-pane)` in the second position of a selector list, which the Marp scoper reads as a slide descendant, so ~107 rules (every table's rules among them) could never match there. It never reached palettes, which the CLI reads raw at render time, so a11y chart textures dropped out of panes. And it cost every deck +15.3% gzipped CSS (about 14 KB) and tipped the Playground's first-paint snapshot over its 240K-unit cap. |
 
 ---
 
@@ -457,7 +457,7 @@ every number above is from the run after the fix.
 | Claim | Surface | Evidence |
 |---|---|---|
 | Existing decks render the same markup | engine, every committed deck | 303 decks (every `examples/*.md`, layout gallery and baseline deck; `panes.md` excluded): byte-identical HTML between `origin/main` (5a12c74) and this branch, each rendered from its own worktree — re-run after the carve moved ahead of the layout body rules |
-| Existing decks get the same stylesheet, plus only the pane cell's own rules | engine `render().css` | the same 303 decks: every composed sheet differs from `main` by exactly +3,011 bytes, all of it `lib/forms/cell/pane/pane.css` (keyed on `section.lat-pane-host` / `lat-pane`, which no normal slide carries); zero lines removed |
+| Existing decks get the same stylesheet, plus only the pane cell's own rules | engine `render().css` | the same 303 decks: every composed sheet differs from `main` by exactly +3,011 bytes, all of it `lib/forms/cell/pane/pane.css` (keyed on `section.fey-pane-host` / `fey-pane`, which no normal slide carries); zero lines removed |
 | The data-viz showcase gallery is unchanged | CLI PDF, both modes | 23 pages light + 23 dark, 0 differing pixels vs `main`'s committed PDFs, built by `tools/build-showcase-galleries.js` on the rebased branch (an earlier build before the rebase differed on two state-chart pages; that was the older base, not this change) |
 | Scoped pane CSS equals the full widening | CLI export, computed styles in Chromium | every computed property of every element inside every pane identical, scoped vs full, on the demo, the a11y palette and sketch mode (370 elements each); the same comparison between two different decks reports 367 differing |
 | A clipped pane is reported | CLI export | an overfull list pane and an overfull 25-row table pane each print `OVERFLOW … page N` and draw the export's clip tag — the probe reads a pane's stage as a clipping cell |
@@ -467,10 +467,10 @@ every number above is from the run after the fix.
 | The Studio's live lint runs the pane rules | the real Studio, Playwright | `docs/e2e/pane-lint.spec.ts`: `pane: kpi` stacked and a crowded `pane: list` draw `.cm-lintRange-warning` marks in the editor. The Studio's vocab carries no manifests, so lint-core falls back to a table generated into the lint bundle (`lib/authoring/pane-lint.generated.js`, built by `tools/build-stage-catalog.js`). Mutation-checked: without the fallback the test fails |
 | A chart in a pane prints slide-size labels | CLI PDF export, light and dark | a 17-slide review deck (bar, line, waterfall, pie, map, radar, quadrant, heatmap, Mermaid, tables, lists, stats, quotes, images, 25/75 to 75/25, stacked) and `examples/panes.pdf`: bar values, axis ticks and pie and map keys print at the size of a chart slide's; the export's overflow probe flags one page, a stats pane 13px too wide for its content |
 | Existing decks render the same pixels | CLI PDF export | 81 pages vs a `main` build, 0 differing pixels: `examples/a11y.md`, `sketch.md`, `finish-showcase.md`, the legal and progression galleries |
-| Export-to-Marp is unchanged | `marpScopableCss` over the shipped `dist/lattice.min.css` | 4 selectors still start with `:is(` (as on `main`; the build-time design left 111), 0 twin arms (the only `lat-pane` selectors are the pane cell's own 14 in `pane.css`) |
+| Export-to-Marp is unchanged | `marpScopableCss` over the shipped `dist/feybon.min.css` | 4 selectors still start with `:is(` (as on `main`; the build-time design left 111), 0 twin arms (the only `fey-pane` selectors are the pane cell's own 14 in `pane.css`) |
 | Two layouts on one slide, chrome kept | CLI PDF export | `examples/panes.pdf` (light, committed) and a dark render reviewed alongside it, not committed — list+table 40/60, bar+list 55/45, image+text 50/50, table+big-number 70/30, stacked line over stats, piechart+list 45/55 |
-| Palettes, sketch and finishes reach a pane correctly | CLI export, computed styles in Chromium | a11y-deuteranopia: a pie pane's wedge fills `url(#latt-a11y-chart-tex-1)` like a pie slide; `mode: sketch`: a cards pane's card computes the same 2px hand-drawn border as a cards slide; `class: dark` + `finish: atrium`: panes paint no background and no padding |
-| The Studio previews a panes slide | the real Studio (`/studio/`, docs dev server built from this branch), 1440px desktop | the demo deck typed into the editor: one host section, two `lat-pane` cells, list pills and table rules computed as on the CLI, no page errors. An earlier run found the preview's sanitizer **dropping** `<lat-pane>`; `lat-pane` joined `ADD_TAGS` in `lib/core/sanitize-slide-html.mjs` (which also covers the self-contained `.html` export) |
+| Palettes, sketch and finishes reach a pane correctly | CLI export, computed styles in Chromium | a11y-deuteranopia: a pie pane's wedge fills `url(#fey-a11y-chart-tex-1)` like a pie slide; `mode: sketch`: a cards pane's card computes the same 2px hand-drawn border as a cards slide; `class: dark` + `finish: atrium`: panes paint no background and no padding |
+| The Studio previews a panes slide | the real Studio (`/studio/`, docs dev server built from this branch), 1440px desktop | the demo deck typed into the editor: one host section, two `fey-pane` cells, list pills and table rules computed as on the CLI, no page errors. An earlier run found the preview's sanitizer **dropping** `<fey-pane>`; `fey-pane` joined `ADD_TAGS` in `lib/core/sanitize-slide-html.mjs` (which also covers the self-contained `.html` export) |
 | A pane is never a slide; slides around it survive | engine | `test/unit/core/panes.test.js`: one `<section>` and one `<h2>` per panes slide; `---` directly under a table, list or comment, and `split: headings`, keep every later slide |
 | Slide ids don't depend on later panes | engine | the same test: a piechart slide's ids are unchanged by a panes slide after it, and a panes slide's ids match between the deck render and a render alone at its offset |
 | Studio / Playground smoke | Playwright `@smoke` | 59/59 locally on `e70c7bb`; CI `studio-smoke` green on `3118e15` (not re-run on the budget commit yet) |
@@ -571,7 +571,7 @@ exports differ from `main` only by `pane.css`), byte-identical HTML over 361 dec
 `cards:` plumbing. Its two should-fixes are fixed: the stage model was 16:9-only (measured
 per size first; then the owner split panes on every non-16:9 size, which retired that table), and the `container-type: size` revert clipped a big-number caption at 50%, a slide
 measure (`43.75cqi`) meeting a pane container, now the pane's width in `pane.css` as the quote's
-is. Its nits: `paneClasses` counted a `<lat-pane class=` quoted in a comment (it now skips
+is. Its nits: `paneClasses` counted a `<fey-pane class=` quoted in a comment (it now skips
 comments), the empty-item scanner case, a pane A chart's own coda, the `cards:` reach in the
 docs, and a lint warning.
 
@@ -690,7 +690,7 @@ it through the carve's own spec: `pane-layout` (a ratio off the grid, a third ma
    HARD RULE #22), and the Studio's `extraCss` (saved layouts, a saved finish: the engine
    bundle's `widenPaneCss`, before `styleElementText`). Two gaps closed with it: `pane-css.js`
    knew only the layouts this repo ships, so a package's `section.my-card li` was never
-   twinned — each pane's own layout (the first class of its `<lat-pane>`, `paneLayouts`)
+   twinned — each pane's own layout (the first class of its `<fey-pane>`, `paneLayouts`)
    now counts; and a layout used only in a pane was not "used", so its CSS never shipped
    (`referencedLayouts` and the Studio's saved-component set read pane markers now).
 4. **Audit the runtime's section-keyed passes** — **closed** (the pane-follow-ups PR). Every pass
@@ -699,7 +699,7 @@ it through the carve's own spec: `pane-layout` (a ratio off the grid, a third ma
    obligation-matrix states, checklist states, slot labels, table row labels, inline pills, prose
    code, matrix-grid cells, glossary, the shared transformer registry) miss a pane and need not
    reach it: `renderPane` runs the same transforms at render time, confirmed in the output
-   (`span.badge`, `li.state`, `lat-row-label`, `li > strong`). Logo, backdrop, form stamp,
+   (`span.badge`, `li.state`, `fey-row-label`, `li > strong`). Logo, backdrop, form stamp,
    orientation, tiles and the fluid-view clean-up are slide-level. The overflow watcher already
    reads a pane's stage. Three did need a pane, and got one:
    - **Sketch ink.** `rough-ink.js` enrolled only a slide's own table, ledger or principles list,
@@ -713,7 +713,7 @@ it through the carve's own spec: `pane-layout` (a ratio off the grid, a third ma
      surface: in the `--fluid --overflow-marker=author` viewer no list or table picked an item on
      an ordinary slide either, and that viewer tagged the WRONG pane of an overflowing panes slide.
      **Closed (PR #2420):** the fluid view held the host's stage to its content height, and a
-     `<lat-pane>` is a size container, so both panes were 0px tall and the watcher's culprit fell
+     `<fey-pane>` is a size container, so both panes were 0px tall and the watcher's culprit fell
      on the first. `base.fluid-view.css` lets a panes host's stage grow; the panes show and the
      culprit is the pane that overflows (test/integration/export/fluid-panes.test.js). An
      overflowing table pane clipped at both ends, on the PDF too, and so did a `table` slide: the
@@ -766,8 +766,8 @@ it through the carve's own spec: `pane-layout` (a ratio off the grid, a third ma
    narration. Pinned by `docs/e2e/pane-split-index.spec.ts` at 820 and 390px, on the real Studio.
    Present now steps through the pages too (PR #2420); autoplay still advances slide by slide,
    showing a split slide's first page while it reads both panes.
-9. **Authoring surfaces and the spec** — the Studio's insert menu and Compose editor, and the LFM
-   spec (`docs/src/content/docs/spec/lfm.md`) — once the syntax is no longer experimental.
+9. **Authoring surfaces and the spec** — the Studio's insert menu and Compose editor, and the FFM
+   spec (`docs/src/content/docs/spec/ffm.md`) — once the syntax is no longer experimental.
 
 ---
 

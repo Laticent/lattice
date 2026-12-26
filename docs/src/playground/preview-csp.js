@@ -76,7 +76,7 @@ import { subresourceCspMeta } from '../../../lib/core/subresource-csp.mjs';
  */
 export function previewCspMeta({ assetUrls = [], webOrigins = [], blocked = [], scriptNonce = '' } = {}) {
 	// The site's own origin for fonts: the frame is `srcdoc`, and Firefox does not read its `'self'` as this origin, so
-	// it refused every face the site serves (the text faces fell back; Lattice Icons drew nothing). Same-origin only.
+	// it refused every face the site serves (the text faces fell back; Feybon Icons drew nothing). Same-origin only.
 	// Not in the build's jsdom bake (scripts/bake-newcomer-frame.mjs): its `location` is a stand-in no visitor shares, and a
 	// baked document must not name it.
 	const baking = typeof navigator !== 'undefined' && /\bjsdom\//.test(navigator.userAgent || '');

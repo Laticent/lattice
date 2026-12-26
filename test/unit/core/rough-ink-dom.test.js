@@ -234,11 +234,11 @@ describe('measureRoughInk — the section border', () => {
 });
 
 describe('measureRoughInk — icons', () => {
-  const ICON = [{ id: 'icon', kind: 'icon', sel: 'section.sketch .lat-icon' }];
+  const ICON = [{ id: 'icon', kind: 'icon', sel: 'section.sketch .fey-icon' }];
 
   test('an icon is measured for its tile and never for its drawing', () => {
     // The drawing holds a curve, which the spark's M/L/H/V reader would turn into a wrong line.
-    mount(`<section ${SECTION}><span class="lat-icon" style="${INK}" data-geom="100,55,30,30">` +
+    mount(`<section ${SECTION}><span class="fey-icon" style="${INK}" data-geom="100,55,30,30">` +
       '<svg viewBox="0 0 24 24" data-geom="104,59,22,22"><path d="M4 12C4 4 20 4 20 12L20 20" style="stroke: rgb(1, 1, 1)"/>' +
       '<rect x="2" y="2" width="4" height="4" style="fill: rgb(2, 2, 2)"/></svg></span></section>');
     const [plan] = measureRoughInk(ICON);
@@ -248,16 +248,16 @@ describe('measureRoughInk — icons', () => {
   });
 
   test('an icon in the running header or footer is not inked', () => {
-    mount(`<section ${SECTION}><footer><span class="lat-icon" style="${INK}" data-geom="10,10,30,30"></span></footer></section>`);
+    mount(`<section ${SECTION}><footer><span class="fey-icon" style="${INK}" data-geom="10,10,30,30"></span></footer></section>`);
     assert.deepEqual(measureRoughInk(ICON), []);
   });
 });
 
 describe('measureRoughInk — sparks', () => {
-  const SPARK = [{ id: 'spark', kind: 'spark', sel: 'section.sketch .lat-spark' }];
+  const SPARK = [{ id: 'spark', kind: 'spark', sel: 'section.sketch .fey-spark' }];
   // A 100x30 viewBox drawn into a 50x15 box at (110,60): every unit is half a pixel.
   const spark = (marks, extra = '') => mount(`<section ${SECTION}>` +
-    `<span class="lat-spark" style="${INK}" data-geom="100,55,70,25"${extra}>` +
+    `<span class="fey-spark" style="${INK}" data-geom="100,55,70,25"${extra}>` +
     `<svg viewBox="0 0 100 30" preserveAspectRatio="none" data-geom="110,60,50,15">${marks}</svg></span></section>`);
 
   test('reads each line, bar and arc into slide pixels, in its own color', () => {
@@ -284,7 +284,7 @@ describe('measureRoughInk — sparks', () => {
   });
 
   test('a spark in the running header or footer is not inked', () => {
-    mount(`<section ${SECTION}><header><span class="lat-spark" style="${INK}" data-geom="10,10,70,25">` +
+    mount(`<section ${SECTION}><header><span class="fey-spark" style="${INK}" data-geom="10,10,70,25">` +
       '<svg viewBox="0 0 100 30" preserveAspectRatio="none" data-geom="20,15,50,15"></svg></span></header></section>');
     assert.deepEqual(measureRoughInk(SPARK), []);
   });
@@ -297,7 +297,7 @@ describe('measureRoughInk — sparks', () => {
   });
 
   test('a ring reads as an arc of its dashed fraction', () => {
-    mount(`<section ${SECTION}><span class="lat-spark" style="${INK}" data-geom="100,55,30,30">` +
+    mount(`<section ${SECTION}><span class="fey-spark" style="${INK}" data-geom="100,55,30,30">` +
       '<svg viewBox="0 0 24 24" data-geom="103,58,24,24"><circle class="s-track" cx="12" cy="12" r="9"/>' +
       `<circle class="s-arc" cx="12" cy="12" r="9" stroke-dasharray="${(0.72 * 2 * Math.PI * 9).toFixed(2)} 56.55" style="stroke: rgb(4, 4, 4); stroke-width: 4"/></svg></span></section>`);
     const [plan] = measureRoughInk(SPARK);
@@ -317,7 +317,7 @@ describe('measureRoughInk — sparks', () => {
 describe('paintRoughInk — markup', () => {
   const paint = (window, paths) => {
     paintRoughInk([{ sectionIndex: 0, paths }]);
-    return window.document.querySelector('svg[data-lattice-rough-ink]');
+    return window.document.querySelector('svg[data-feybon-rough-ink]');
   };
 
   test('appends one overlay per section, with a path per stroke', () => {
@@ -344,19 +344,19 @@ describe('paintRoughInk — markup', () => {
     const window = mount(`<section ${SECTION}></section>`);
     paint(window, [{ d: 'M0 0 C1 1, 2 2, 3 3', stroke: 'rgb(1,1,1)', strokeWidth: 2 }]);
     paint(window, [{ d: 'M0 0 C1 1, 2 2, 4 4', stroke: 'rgb(1,1,1)', strokeWidth: 2 }]);
-    assert.equal(window.document.querySelectorAll('svg[data-lattice-rough-ink]').length, 1);
+    assert.equal(window.document.querySelectorAll('svg[data-feybon-rough-ink]').length, 1);
   });
 
   test('a section that lost its ink loses its overlay too', () => {
     const window = mount(`<section ${SECTION}></section>`);
     paint(window, [{ d: 'M0 0 C1 1, 2 2, 3 3', stroke: 'rgb(1,1,1)', strokeWidth: 2 }]);
     paintRoughInk([]);
-    assert.equal(window.document.querySelectorAll('svg[data-lattice-rough-ink]').length, 0);
+    assert.equal(window.document.querySelectorAll('svg[data-feybon-rough-ink]').length, 0);
   });
 
   test('sets NO handover flag — the overlay itself is the gate', () => {
     // base.sketch.css switches its fallback off with
-    // `:has(> svg[data-lattice-rough-ink])` on the section, not with a class.
+    // `:has(> svg[data-feybon-rough-ink])` on the section, not with a class.
     // A `rough-inked` class on <html> was tried and reverted: the `--player`
     // export bakes the DECK's DOM, so overlays survived and the root class did
     // not, and player-prune then removed the now-unmatched `:root.rough-inked`
@@ -365,7 +365,7 @@ describe('paintRoughInk — markup', () => {
     const window = mount(`<section ${SECTION}></section>`);
     paintRoughInk([{ sectionIndex: 0, paths: [{ d: 'M0 0 C1 1, 2 2, 3 3', stroke: 'rgb(1,1,1)', strokeWidth: 2 }] }]);
     assert.ok(!window.document.documentElement.classList.contains('rough-inked'));
-    assert.ok(window.document.querySelector('section > svg[data-lattice-rough-ink]'));
+    assert.ok(window.document.querySelector('section > svg[data-feybon-rough-ink]'));
   });
 
   test('builds nodes and never assigns a markup string (HARD RULE #22)', () => {

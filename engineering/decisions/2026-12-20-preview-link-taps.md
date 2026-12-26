@@ -52,7 +52,7 @@ and the anchor goes stale after a zoom under a still mouse. The harness and raw 
 ## What shipped
 
 - **`docs/src/playground/link-host.js`**: `linkAt` maps a viewport point through `frameGeom` and `elementFromPoint` to
-  the link (`linkOfTarget`, the frame script's `__latLinkOf`), and `frameSettled` is the load guard.
+  the link (`linkOfTarget`, the frame script's `__feyLinkOf`), and `frameSettled` is the load guard.
 - **`lib/core/link-open.mjs` `openLinkHref` / `linkOfTarget` / `handOffLink`**: the page's copy of #4352's rule. An
   email or phone link hands off from the PAGE: the page's Content-Security-Policy (`frame-src`) refuses a hidden frame's
   `mailto:`, the Windows desktop app's `on_navigation` sees only the page's own navigations, and a hand-off inside the
@@ -78,7 +78,7 @@ and the anchor goes stale after a zoom under a still mouse. The harness and raw 
   bubble for the address with Open on a plain tap (link-tip.js `tapShows`); the page opens it from Open. The script is
   the previews' only, never the exported player's.
 - **The load guard on every tap host.** The hover loop already waited for a slide change to land
-  (`__latticePendingLoad`, `__latticeShownSlide`, the same index space as `viewIndex` and Present's `clamped`); taps did
+  (`__feybonPendingLoad`, `__feybonShownSlide`, the same index space as `viewIndex` and Present's `clamped`); taps did
   not, so a tap mid-load could hit the slide just left. Video, code copy, collage and link taps in the Studio, and link
   taps in Present, now wait too.
 - **A panel over the slide keeps its own clicks.** The Studio's `PreviewOverlays` (the chat draft's band and draft slide,
@@ -100,7 +100,7 @@ and the anchor goes stale after a zoom under a still mouse. The harness and raw 
 
 - **A slide link to a heading's id** (`#costs`) moves nothing in the Studio preview or Present, and shows no label: each
   frame holds one slide, so a heading on another slide is not there to find. The exported player and a multi-slide
-  preview find it (`player-core.mjs` `slideOfId`, frame-agents `__latLinkSlide`).
+  preview find it (`player-core.mjs` `slideOfId`, frame-agents `__feyLinkSlide`).
 - **A slide number can name a different slide than the player's.** The Studio maps `#N` to the author's slide N (its
   `viewChunks`), and Present to the lens pair of author slide N; the player resolves `#N` by section id, which moves
   once a split or hidden slide comes earlier. Never unsafe (a slide link only moves the deck), and the Studio and

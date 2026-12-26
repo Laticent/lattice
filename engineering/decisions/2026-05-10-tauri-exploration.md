@@ -3,10 +3,10 @@ status: proposed
 summary: v1 architectural shape for the Laticent desktop app on Tauri, with personas, six-release plan, and engine-ownership decisions
 ---
 
-# Tauri exploration — desktop authoring app for Lattice
+# Tauri exploration — desktop authoring app for Feybon
 
 > **Architecture superseded 2026-09-24** by
-> [`2026-09-24-lattice-studio-desktop.md`](2026-09-24-lattice-studio-desktop.md): the
+> [`2026-09-24-feybon-studio-desktop.md`](2026-09-24-feybon-studio-desktop.md): the
 > desktop app WRAPS the Studio (`desktop/` in this repo) instead of building the separate
 > app described below. The personas, the gaps list and the release thinking still inform
 > it. The "Tauri's WebView is Chromium" premise is wrong on Linux and macOS; the new note
@@ -26,7 +26,7 @@ Direct from authoring intent (May 2026):
 
 - **Core.** Intuitive, seamless desktop authoring of PDF-quality slide
   decks using *native markdown*. The source the user writes is the
-  source Lattice already renders.
+  source Feybon already renders.
 - **Editor experience.** Three layout modes — *focused* (markdown
   only), *split* (markdown + preview, resizable divider, orientation
   and side both user-controlled), and *picture-in-picture* (markdown
@@ -51,7 +51,7 @@ Direct from authoring intent (May 2026):
   resolved from the system keychain, so workspace settings can be
   safely committed to git.
 - **Onboarding.** First-run welcome screen + a **welcome deck**
-  authored as a real Lattice deck (every important layout, palette,
+  authored as a real Feybon deck (every important layout, palette,
   Mermaid diagram, and code highlight — dogfooded). Re-entrant from
   the Help menu; skippable; never modal-blocking. "What's New" notice
   on version updates. **No spotlight-tour engine** — the welcome deck
@@ -162,7 +162,7 @@ playbook is genuinely differentiating.
 - Lives in markdown; uses Slidev / Marp / Reveal today
 - **Pain today:** existing markdown deck tools are visually
   mediocre; theming is fiddly; exports inconsistent.
-- **What pulls him in:** Lattice's layout polish, Reveal.js export
+- **What pulls him in:** Feybon's layout polish, Reveal.js export
   (via extension) for web embedding, project-branded theming,
   mermaid first-class.
 
@@ -208,7 +208,7 @@ answer is **"you're a Diana; our tool is for Mayas."**
 | Mermaid first-class | Already in her workflow |
 | `WorkspaceView` opens folders | Git-versioned decks alongside docs |
 | Command palette ⌘K | Power-user pattern she expects |
-| `lattice.css` opinionated layouts | Quality without design effort |
+| `feybon.css` opinionated layouts | Quality without design effort |
 | `ThemeStudio` | One-time team setup; then never touched |
 | AI chat + suggestions | Speed accelerator, not novelty |
 | `.laticent/` workspace settings | Commits next to deck source |
@@ -261,7 +261,7 @@ business model fits cleanly.
 
 ### License
 
-**MIT** for Laticent — matches Lattice's existing MIT license.
+**MIT** for Laticent — matches Feybon's existing MIT license.
 Maximum permissive, easy adoption, easy enterprise upsell. The
 eventual enterprise tier sells *features and support*, not the
 license itself.
@@ -293,7 +293,7 @@ Separate repos under the `laticent/` GitHub organization (original plan, superse
   not" — protects against unsolicited PR burden.
 - **RFC process** for significant changes (large architectural,
   format-breaking, or new-subsystem proposals).
-- **Conventional commits** — already in use across Lattice.
+- **Conventional commits** — already in use across Feybon.
 
 ### Telemetry — opt-in (changed from opt-out)
 
@@ -312,7 +312,7 @@ in the Gaps section.
    demo video. The repo is the marketing site for phase one.
 2. **Conference talks** — Maya / Theo / Khoa attend; "we use
    Laticent" is the cleanest pitch.
-3. **Lattice ecosystem effect** — existing Lattice users get a
+3. **Feybon ecosystem effect** — existing Feybon users get a
    natural upgrade path to the desktop app.
 4. **Viral PDF badge** — exported PDFs include a small "made
    with Laticent" footer (toggleable on by default; removable
@@ -387,23 +387,23 @@ Open-source-first reinforces what the release plan already does:
 - **Enterprise tier** is the v2+ funding signal — optional, not
   required
 
-## What Lattice brings to the table
+## What Feybon brings to the table
 
 Constraints the desktop shell must absorb:
 
-- **Renderer is JavaScript.** `lattice-emulator.js` (build-time) and
-  `lattice-runtime.js` (browser) — both pure JS. The runtime path is
+- **Renderer is JavaScript.** `feybon-emulator.js` (build-time) and
+  `feybon-runtime.js` (browser) — both pure JS. The runtime path is
   what the desktop app actually uses.
 - **Marp (bootstrap only).** `@marp-team/marp-core` ships a *browser
   bundle* — pure JS, runs in any WebView. Used to validate the
   no-Node WebView architecture in the H3 probe; retired once
-  `lattice-engine` reaches gallery parity (see "Own the engine"
+  `feybon-engine` reaches gallery parity (see "Own the engine"
   below). Marp CLI is a Node wrapper we never adopt.
 - **Puppeteer + bundled Chromium.** Required only by the CLI's PDF
   path. **Not needed in the desktop app** — Tauri's WebView is itself
   Chromium/WebKit, with native print-to-PDF.
 - **Palettes are CSS files.** Live preview is "change a CSS custom
-  property" — already supported by `lattice-runtime.js`.
+  property" — already supported by `feybon-runtime.js`.
 - **Output formats.** PDF / HTML / PPTX / PNG sets from the same
   source. PPTX is the one format that genuinely needs a Node sidecar
   in v1.x — but via PNG-per-slide + `pptxgenjs` assembly, not Marp.
@@ -426,19 +426,19 @@ Constraints the desktop shell must absorb:
 | UI components | **Headless or hand-rolled**, token-driven CSS | Required for the app-theming feature to work |
 | Editor | **CodeMirror 6 behind `EditorHost` facade** | Swappable to Monaco trivially; ProseMirror/Tiptap is a UX shift |
 | Document model | **Yjs (`Y.Doc`) from day one** | Unblocks AI editing + collaboration without retrofit |
-| Markdown → slides | **`lattice-engine`** (ours; bootstrapped with `@marp-team/marp-core`) | Owned engine; finishes Lattice's positioning as "the engine layer"; source-compat with Marp dialect |
+| Markdown → slides | **`feybon-engine`** (ours; bootstrapped with `@marp-team/marp-core`) | Owned engine; finishes Feybon's positioning as "the engine layer"; source-compat with Marp dialect |
 | Diagrams | **`DiagramService`** (named subsystem) | One owner for Mermaid lifecycle across editor, preview, exports |
 | Preview pipeline | **`SlideSegmenter` + `RenderCache` + `PreviewPane`** | Incremental rendering (only changed slides re-render) keyed by slide content hash |
 | Workspace layout | **`LayoutShell`** | Focused / split / PiP modes with persisted user prefs |
 | Workspace view | **`WorkspaceView`** (sidebar) | File tree consumed from storage adapter; orthogonal to editor/preview modes |
 | Settings | **`Settings`** subsystem (defaults → user → workspace) | Layered config; workspace tier travels with the project; extensions extend the schema |
-| Onboarding | **`Onboarding`** subsystem | Welcome screen + welcome deck (Lattice deck demonstrating every layout / palette / diagram); "What's New" notice on version update; no spotlight-tour engine (decided against) |
+| Onboarding | **`Onboarding`** subsystem | Welcome screen + welcome deck (Feybon deck demonstrating every layout / palette / diagram); "What's New" notice on version update; no spotlight-tour engine (decided against) |
 | UI surfaces | **Command registry + palette (⌘K) + quick switcher (⌘P) + status bar + optional toolbar** | One registry, many surfaces; extension-contributable; `when` clauses hide irrelevant items |
 | Palette contract | **Palette contract library** (lifted from test suite) | One source of truth: app, CLI, CI, ThemeStudio |
 | Palette authoring | **`ThemeStudio`** (named subsystem) | Brand-driven palette authoring with live preview |
 | Export | **Adapter interface** | Lets PPTX / Confluence / slides.com land additively |
 | Storage | **Adapter interface** | Lets Drive / OneDrive / 365 land additively |
-| AI | **Capability hub (any provider) + `DocsIndex` (RAG over Lattice docs) + `ChatPanel` + `Suggestions`** | Provider-agnostic — local default in v1.x, cloud optional; grounded in our docs; chat with tool use + ambient hints; privacy mode forces local-only |
+| AI | **Capability hub (any provider) + `DocsIndex` (RAG over Feybon docs) + `ChatPanel` + `Suggestions`** | Provider-agnostic — local default in v1.x, cloud optional; grounded in our docs; chat with tool use + ambient hints; privacy mode forces local-only |
 | Extensions & connectors | **Capability hubs + worker runtime + manifest** | Adapter interfaces above become the public API; first-party features dogfood the same API third parties will use |
 
 ### No Node in v1
@@ -459,18 +459,18 @@ Implications:
 
 ### Own the engine — bootstrap with Marp
 
-The v1 commitment: **`lattice-engine` is ours.** Markdown → slides,
+The v1 commitment: **`feybon-engine` is ours.** Markdown → slides,
 directive parsing, and slide HTML output absorbed into the existing
-Lattice codebase. The README already positions Lattice as "the
+Feybon codebase. The README already positions Feybon as "the
 engine layer of Laticent" — this finishes that positioning,
 replacing the runtime dependency on `@marp-team/marp-core` and
 `@marp-team/marp-cli`.
 
 #### Why
 
-Marp's contribution to Lattice is small — a few hundred lines of
+Marp's contribution to Feybon is small — a few hundred lines of
 slide splitting + directive parsing on top of community markdown
-libraries we'd use directly anyway. Everything else Lattice
+libraries we'd use directly anyway. Everything else Feybon
 delivers (26+ layouts, 11+ palettes, Mermaid integration, runtime,
 emulator, docs) is already ours. The cost of staying coupled is
 bigger than the cost of owning the parser:
@@ -484,10 +484,10 @@ bigger than the cost of owning the parser:
 
 #### Source compatibility, not runtime dependency
 
-`lattice-engine` reads **Marp-flavored markdown** at the source
+`feybon-engine` reads **Marp-flavored markdown** at the source
 level — same `---` separators, front matter directives,
-`<!-- _class: -->` syntax. Existing Lattice and Marp decks continue
-to work. Output HTML matches Marp's, so `lattice.css` is unchanged.
+`<!-- _class: -->` syntax. Existing Feybon and Marp decks continue
+to work. Output HTML matches Marp's, so `feybon.css` is unchanged.
 We're free to extend the dialect upward; decks stay portable
 downward.
 
@@ -497,11 +497,11 @@ Marp earns its keep validating the architecture, then retires:
 
 1. **H3 bootstrap.** `@marp-team/marp-core` in the WebView proves
    the no-Node architecture. Quick to stand up.
-2. **Build `lattice-engine` in parallel.** ~500 lines of focused
+2. **Build `feybon-engine` in parallel.** ~500 lines of focused
    parser on top of `markdown-it` (or `remark`). Self-contained
    chunk; doesn't block other v1 work.
-3. **Swap.** When `lattice-engine` passes `examples/gallery.md` and
-   `examples/mermaid-gallery.md` (the same regression bar Lattice
+3. **Swap.** When `feybon-engine` passes `examples/gallery.md` and
+   `examples/mermaid-gallery.md` (the same regression bar Feybon
    already uses), drop `marp-core` from the bundle and the dep
    list.
 
@@ -519,15 +519,15 @@ We don't gate on Marp, and we don't ship with it.
 
 | Lib | Purpose | Already in repo? |
 |---|---|---|
-| **`lattice-engine`** (ours; bootstrapped with `@marp-team/marp-core`) | Markdown → slide HTML | New module to build; marp-core retired once `lattice-engine` reaches gallery parity |
-| `markdown-it` (or `remark`) | Underlying markdown parser used by `lattice-engine` | No — add |
+| **`feybon-engine`** (ours; bootstrapped with `@marp-team/marp-core`) | Markdown → slide HTML | New module to build; marp-core retired once `feybon-engine` reaches gallery parity |
+| `markdown-it` (or `remark`) | Underlying markdown parser used by `feybon-engine` | No — add |
 | `mermaid` | Diagram rendering | Yes (`mermaid-v11.min.js`) |
 | `highlight.js` | Render-side code highlighting | Yes (dep) |
 | `@codemirror/state` + `view` + `lang-markdown` + nested language packages | Editor + markdown highlighting | No — add |
 | `yjs` + `y-codemirror.next` | CRDT document model | No — add |
 | Anthropic SDK | AI integration | No — add later |
-| `lattice.css` + palette CSS | Layouts + palettes | Yes |
-| `lattice-runtime.js` | Palette variable plumbing, Mermaid theming | Yes |
+| `feybon.css` + palette CSS | Layouts + palettes | Yes |
+| `feybon-runtime.js` | Palette variable plumbing, Mermaid theming | Yes |
 
 Curated nested-language set for v1: JS/TS, Python, Rust, Bash, YAML,
 JSON, HTML/CSS, SQL, Markdown.
@@ -592,7 +592,7 @@ Mermaid handling is consolidated into one named module:
 DiagramService
   ├─ parse(source)         → { ast, errors }
   ├─ render(source, theme) → SVGElement
-  ├─ themeVars(palette)    → Mermaid themeVariables (per lattice-runtime.js)
+  ├─ themeVars(palette)    → Mermaid themeVariables (per feybon-runtime.js)
   ├─ rasterize(svg, scale) → PNG blob
   └─ skeleton(type)        → starter source for flowchart / sequence / gantt / …
 ```
@@ -601,7 +601,7 @@ Consumers:
 
 - **Editor** — syntax highlighting in mermaid fenced blocks; focused-
   block preview; parse errors in the editor gutter.
-- **Live preview** — already works via `lattice-runtime.js`.
+- **Live preview** — already works via `feybon-runtime.js`.
 - **Export adapters** — pass-through for platforms that render
   Mermaid; rasterize for those that don't (deck-wide "flatten
   Mermaid" flag).
@@ -651,7 +651,7 @@ change invalidates exactly what the palette controls.
 
 1. `Y.Text` change → `SlideSegmenter` recomputes the slide list
 2. Diff against previous → typically 0–1 changed slides
-3. For each changed slide: render via `lattice-engine`'s
+3. For each changed slide: render via `feybon-engine`'s
    single-slide path (designed in from the start since we own the
    engine; during the H3 bootstrap phase, marp-core's equivalent —
    see **H3a** below); store in `RenderCache`
@@ -1162,9 +1162,9 @@ on user action — see trust caveat above).
 
 ### Onboarding — `Onboarding`
 
-Lattice is what we make. The most credible introduction is **a deck
+Feybon is what we make. The most credible introduction is **a deck
 that uses every important layout, palette, diagram, and code
-highlight**. So the centerpiece of onboarding is a real Lattice
+highlight**. So the centerpiece of onboarding is a real Feybon
 deck, opened on first launch, that dogfoods the product.
 
 Four pieces, in order of value.
@@ -1184,7 +1184,7 @@ After dismissal, never re-shows unless the user opts back in.
 
 #### 2. The welcome deck — onboarding *as a deck*
 
-A focused ~12-slide deck shipped with the app, authored as Lattice
+A focused ~12-slide deck shipped with the app, authored as Feybon
 markdown. Opened on first launch (and from the welcome screen).
 
 The user reads beautifully-rendered slides while the same source
@@ -1315,11 +1315,11 @@ Two pieces.
 #### Palette contract library
 
 Lifted out of `test/unit/` (the var-map check) into a first-class
-runtime module. One source of truth for "what a valid Lattice
+runtime module. One source of truth for "what a valid Feybon
 palette is," consumed by:
 
 - The app (live validation in ThemeStudio)
-- The CLI (`lattice-emulator.js` pre-render check)
+- The CLI (`feybon-emulator.js` pre-render check)
 - CI (existing test gate)
 - ThemeStudio (its core dependency)
 
@@ -1353,7 +1353,7 @@ properties.
 
 **Output.** A real `palettes/<brand>.css` file — same shape as built-in
 palettes. Palettes authored in the app are **portable**: drop the file
-into a CLI Lattice install and it works. No proprietary lock-in.
+into a CLI Feybon install and it works. No proprietary lock-in.
 
 **Draft state.** Themes-in-progress save without passing validation
 but can't apply to a deck until they do.
@@ -1418,7 +1418,7 @@ in scope.
 AI is woven through the app via four pieces:
 
 1. **Provider-agnostic capability hub** — any LLM plugs in
-2. **`DocsIndex`** — RAG grounding over Lattice's own documentation
+2. **`DocsIndex`** — RAG grounding over Feybon's own documentation
 3. **`ChatPanel`** — user-initiated conversation with tool-using assistant
 4. **`Suggestions`** — ambient, AI-initiated hints in the editor
 
@@ -1475,11 +1475,11 @@ based on user preference and provider availability:
 
 All configurable in Settings; provider-agnostic.
 
-#### 2. `DocsIndex` — RAG grounding over Lattice docs
+#### 2. `DocsIndex` — RAG grounding over Feybon docs
 
-Without grounding, a 3B model writing Lattice markdown will invent
+Without grounding, a 3B model writing Feybon markdown will invent
 directive names and layout classes. With **RAG over our docs**, the
-same model becomes a real Lattice authoring assistant.
+same model becomes a real Feybon authoring assistant.
 
 ```
 DocsIndex
@@ -1552,7 +1552,7 @@ Optional pop-out window for users who want the editor full-width.
 - Current deck (or summary if long)
 - Current slide
 - Current selection
-- `DocsIndex` retrievals for Lattice docs
+- `DocsIndex` retrievals for Feybon docs
 
 User-scoped via `@`-mentions: `@slide:3`, `@theme:indaco`,
 `@docs:layouts`, `@selection`, `@workspace`.
@@ -1833,7 +1833,7 @@ architecture above:
 - **~~Q2 (Chromium location)~~** — Tauri's WebView is Chromium; no
   separate bundle.
 - **~~Q3 (Live preview model)~~** — runtime-in-WebView via
-  `lattice-engine` + `lattice-runtime.js` (bootstrapped on
+  `feybon-engine` + `feybon-runtime.js` (bootstrapped on
   `@marp-team/marp-core` until parity).
 - **~~Q4 (PPTX)~~** — deferred to v1.x via Node sidecar; standard
   PPTX is PNG-per-slide + `pptxgenjs` assembly (no Marp needed).
@@ -1894,27 +1894,27 @@ WebRTC for peer-to-peer. Decision can wait until collaboration ships.
 Earlier hypotheses re-scoped to the no-Node v1 architecture:
 
 - **H1.** *(v1.x — PPTX only)* A Tauri Node sidecar invocation of
-  `lattice-emulator.js` produces byte-identical output to the CLI
+  `feybon-emulator.js` produces byte-identical output to the CLI
   for `examples/gallery.md`.
 - **H2.** *(v1.x — PPTX only)* Sidecar cold render latency for a
   10-slide deck is under 3 s.
 - **H3 (bootstrap).** *(v1 — load-bearing)* `@marp-team/marp-core`
-  browser bundle + `lattice-runtime.js` reaches feature parity with
+  browser bundle + `feybon-runtime.js` reaches feature parity with
   the emulator for live preview, with palette switching in real time.
-  Validates the no-Node WebView architecture before `lattice-engine`
+  Validates the no-Node WebView architecture before `feybon-engine`
   lands.
 - **H3-engine.** *(v1 — load-bearing for engine retirement)*
-  `lattice-engine` reaches output parity with `marp-core` on
+  `feybon-engine` reaches output parity with `marp-core` on
   `examples/gallery.md` and `examples/mermaid-gallery.md`. When this
   passes, `marp-core` is dropped from the bundle and the dep list.
 - **H3a.** *(v1 — load-bearing for incremental rendering during
   bootstrap; obviated post-swap)* `@marp-team/marp-core` supports
   rendering individual slides (or can be wrapped to do so) such that
   a single-slide render is identical to the same slide inside a
-  full-deck pass. `lattice-engine` is *designed* for single-slide
+  full-deck pass. `feybon-engine` is *designed* for single-slide
   render from the start, so the property is built in post-swap. If
   H3a fails during bootstrap, fallback is full-deck render + slide-
-  level DOM patching — slower but workable until `lattice-engine`
+  level DOM patching — slower but workable until `feybon-engine`
   ships.
 - **H4.** ~~Bundled Chromium adds < 200 MB to the installer.~~ N/A —
   no Chromium bundle (Tauri WebView).
@@ -1942,13 +1942,13 @@ New v1-load-bearing hypotheses:
 - **H9 — local AI quality.** *(v1.2 — load-bearing for the AI
   launch)* A small instruction-tuned local model (Phi-3-mini /
   Llama 3.2 3B / Qwen 2.5 3B) + `DocsIndex` RAG produces useful
-  Lattice-aware suggestions when graded against 10 canonical
+  Feybon-aware suggestions when graded against 10 canonical
   authoring tasks (slide-ify prose → layout selection, mermaid
   type pick, palette query, layout-class lookup, voice rewrite,
   etc.). Human grader rubric. Probe this **during v1.0 work** so
   the v1.2 plan is grounded in measurement, not hope.
 - **H10 — doc-drift.** *(continuous)* CI check that
-  `lattice.css` layout classes are referenced in
+  `feybon.css` layout classes are referenced in
   `engineering/templates.md` and vice versa, and that
   `DocsIndex` corpus parses without errors. Doc rot is treated as
   a build failure — `DocsIndex` quality directly depends on docs
@@ -1986,7 +1986,7 @@ Three v1-load-bearing probes (gating), plus engine retirement
 
 1. **H3 + H3a — Live preview parity & single-slide render
    (bootstrap).** Minimal HTML page in a Tauri WebView that loads
-   `@marp-team/marp-core` + `lattice-runtime.js`, renders
+   `@marp-team/marp-core` + `feybon-runtime.js`, renders
    `examples/gallery.md` from a string, switches palette in real
    time, **and renders a single slide independently and compares it
    to the same slide inside a full-deck render** (H3a). If both
@@ -1999,7 +1999,7 @@ Three v1-load-bearing probes (gating), plus engine retirement
    WebView API. Compare to `marp-cli --images png` reference at 3×
    scale.
 4. **H3-engine — Engine retirement (parallel, non-gating).** Build
-   `lattice-engine` against `examples/gallery.md` and
+   `feybon-engine` against `examples/gallery.md` and
    `examples/mermaid-gallery.md`. When output matches `marp-core`
    on both fixtures, drop `marp-core` from the bundle and the dep
    list. Self-contained — runs alongside editor / ThemeStudio /
@@ -2166,19 +2166,19 @@ What format do decks save in:
 
 - **The `.md` file is the source.** Version via front matter:
   ```yaml
-  schema: lattice/1
+  schema: feybon/1
   ```
 - **Companion `.laticent/decks/<slug>.json`** for things that
   don't fit in markdown — chat history, AI tool-call history,
   comments, ambient state. Also versioned.
 
-When the format evolves, `lattice-engine` runs migration functions
+When the format evolves, `feybon-engine` runs migration functions
 keyed on `schema:`. Old decks open cleanly in new versions;
 new-version decks may open with warnings in older versions.
 
 ### Worth naming — decide direction, defer implementation
 
-- **Slide transitions / animations.** Lattice's ink-on-paper
+- **Slide transitions / animations.** Feybon's ink-on-paper
   positioning argues *no transitions*, but bullet-by-bullet reveal
   is *common* and orthogonal to print quality. **Lean: yes for
   reveal, no for fade / zoom / spin transitions.**
@@ -2195,7 +2195,7 @@ new-version decks may open with warnings in older versions.
   painful. Welcome deck + tour content are already data; i18n is
   mostly mechanical when we want it.
 - **CLI integration.** A script invokes the desktop app to render
-  a deck headlessly. `lattice-emulator.js` already does this; the
+  a deck headlessly. `feybon-emulator.js` already does this; the
   desktop CLI surface stays minimal — open file, render, version.
   **v1 minimum.**
 - **Snippets format + trigger UX.** The `.laticent/snippets/`
@@ -2221,7 +2221,7 @@ add to the architecture:
 | Telemetry + crash reporting | Cross-cutting; opt-out toggle in Settings |
 | Auto-update channel | Tauri updater config + release CDN endpoint |
 | Import adapters | Reverse of export adapters; same interface, opposite direction |
-| Format version field | `lattice-engine` migration table |
+| Format version field | `feybon-engine` migration table |
 
 Nothing forces a redesign. They're additions to known seams.
 
@@ -2250,9 +2250,9 @@ The smallest thing Maya uses weekly. Zero AI runtime cost.
 **Three capabilities:**
 
 1. **Markdown-native deck authoring with live preview** —
-   CodeMirror 6 editor + Tauri WebView preview + all 26+ Lattice
-   layouts (`lattice.css` already exists) + `indaco` palette +
-   Mermaid first-class via existing `lattice-runtime.js`.
+   CodeMirror 6 editor + Tauri WebView preview + all 26+ Feybon
+   layouts (`feybon.css` already exists) + `indaco` palette +
+   Mermaid first-class via existing `feybon-runtime.js`.
 2. **Workspace-aware file management** — `WorkspaceView` sidebar
    (single-root) + open with file / folder / last-session +
    auto-save on idle + Yjs + `y-indexeddb` crash recovery.
@@ -2274,7 +2274,7 @@ The smallest thing Maya uses weekly. Zero AI runtime cost.
 - Welcome screen + minimal welcome deck (3-4 slides)
 - Keyboard nav + screen reader basics + reduced motion + WCAG AA
   (indaco verified)
-- Document format `schema: lattice/1` + companion
+- Document format `schema: feybon/1` + companion
   `.laticent/decks/<slug>.json` (format defined; mostly empty
   until later releases use it)
 - **Viral PDF badge** — "made with Laticent" footer on exported
@@ -2336,10 +2336,10 @@ basic settings UI, welcome deck expanded to the polished
    per-deck conversation history in `Y.Map`, privacy indicator
    badge ("via Local"), `@`-mentions for context, text-only
    initially (tool use → v1.3).
-3. **`DocsIndex` — RAG grounding over Lattice docs** — built-in
+3. **`DocsIndex` — RAG grounding over Feybon docs** — built-in
    corpus (`docs/`, `examples/gallery.md`, etc.) indexed at
    app-build time; in-memory vector store. This is what makes a
-   3B model actually capable of writing correct Lattice markdown.
+   3B model actually capable of writing correct Feybon markdown.
 
 **Side:** Ollama auto-detect connector (bring-your-own local
 model). **No cloud AI yet.** Privacy is real, not aspirational —
@@ -2437,7 +2437,7 @@ scale), local-AI model download CDN (~$20-50/mo at low scale).
 
 | Property | How it stays low-friction |
 |---|---|
-| Document format | `schema: lattice/1` across all v1.x; migration functions handle additive evolution |
+| Document format | `schema: feybon/1` across all v1.x; migration functions handle additive evolution |
 | Settings | Layered + extensible; new keys never break existing files |
 | AI provider abstraction | All providers behind one capability hub; swap is config, not code |
 | Architectural seams | Capability hubs exist from v1.0; v1.5 opens them as public API without rewrite |
@@ -2482,7 +2482,7 @@ Honest health check on the plan as it stands. Aggregate score:
 | Differentiation | 7/10 | Combination is sharper: OSS + private local AI grounded in our docs + brand theming |
 | Scope risk | 7/10 | Up from 4: phased v1.0-v1.5; v1.0 ships in 4-5 months; spotlight tours + native PPTX dropped |
 | Maintenance burden | 6.5/10 | OSS opens external contribution; extension API doesn't open until v1.5 |
-| Adoption potential | 7/10 | Channels named (GitHub, conferences, Lattice ecosystem, viral PDF badge, GitHub Sponsors) |
+| Adoption potential | 7/10 | Channels named (GitHub, conferences, Feybon ecosystem, viral PDF badge, GitHub Sponsors) |
 | Monetization | 7.5/10 | Open-core plan explicit; three v1.0 seams preserve enterprise optionality |
 | Competitive position | 7/10 | Sharper niche; combination is unique even without a single 10× moat |
 | Team-effort honesty | 6/10 | Phased ship + Claude leverage analyzed; solo-dev fragility still real |
@@ -2500,7 +2500,7 @@ Honest health check on the plan as it stands. Aggregate score:
   preserve enterprise optionality.
   *Superseded: the repo is AGPL-3.0-only; Desktop licensing is decided under #3541/#3546.*
 - **Adoption (5 → 7).** Channels named explicitly: GitHub
-  presence as marketing surface, conference talks, Lattice
+  presence as marketing surface, conference talks, Feybon
   ecosystem effect, viral "made with Laticent" PDF badge,
   GitHub Sponsors.
 - **Differentiation (6 → 7).** Combination is unique: OSS +
@@ -2519,7 +2519,7 @@ hands. **Mitigation:** ship v1.0 to ~20 Mayas as early access;
 measure switch rate before investing v1.1+.
 
 #### 2. Local AI quality is hypothesized, not measured
-3B model + RAG → capable Lattice assistant assumed but unproven.
+3B model + RAG → capable Feybon assistant assumed but unproven.
 **Mitigation:** **H9** added — measure during v1.0 work so the v1.2
 plan is grounded.
 
@@ -2564,7 +2564,7 @@ v1.5.
 #### 9. Doc rot directly degrades AI quality
 `DocsIndex` grounds AI in our own docs. **Mitigation:** **H10**
 added — CI check that docs are parseable into `DocsIndex` chunks
-and that `lattice.css` layouts and `templates.md` stay in sync.
+and that `feybon.css` layouts and `templates.md` stay in sync.
 Doc drift is a build failure.
 
 ### Operational adds beyond hypotheses

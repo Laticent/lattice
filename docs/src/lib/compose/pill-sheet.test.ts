@@ -10,17 +10,17 @@ function sheetFrom(css: string): CSSStyleSheet {
 
 describe('collectPillRules', () => {
 	const css = `
-		article.lattice > section .lat-pill[data-shape]{display:inline-block;padding:var(--pill-pad-y) var(--pill-pad-x);background:var(--pill-bg,var(--bg))}
-		article.lattice > section .lat-pill[data-shape="tag"]{border-radius:var(--pill-radius)}
-		article.lattice > section h2{font-size:2em;color:var(--text-heading)}
+		article.feybon > section .fey-pill[data-shape]{display:inline-block;padding:var(--pill-pad-y) var(--pill-pad-x);background:var(--pill-bg,var(--bg))}
+		article.feybon > section .fey-pill[data-shape="tag"]{border-radius:var(--pill-radius)}
+		article.feybon > section h2{font-size:2em;color:var(--text-heading)}
 		.card{background:var(--surface)}
-		@media (min-width:1px){ article.lattice > section .lat-pill{font-size:var(--pill-fs)} .other{color:red} }
+		@media (min-width:1px){ article.feybon > section .fey-pill{font-size:var(--pill-fs)} .other{color:red} }
 		@media print{ .unrelated{color:blue} }
 	`;
 	const rules = collectPillRules([sheetFrom(css)]);
 
 	it('keeps every rule that styles a pill, and nothing else', () => {
-		expect(rules.some((r) => r.includes('lat-pill[data-shape]') && r.includes('inline-block'))).toBe(true);
+		expect(rules.some((r) => r.includes('fey-pill[data-shape]') && r.includes('inline-block'))).toBe(true);
 		expect(rules.some((r) => r.includes('data-shape="tag"') || r.includes("data-shape=\"tag\""))).toBe(true);
 		expect(rules.join('\n')).not.toMatch(/h2|\.card|\.unrelated|\.other/);
 	});
@@ -28,18 +28,18 @@ describe('collectPillRules', () => {
 	it('keeps a pill rule inside @media together with its wrapper', () => {
 		const wrapped = rules.find((r) => r.startsWith('@media'));
 		expect(wrapped).toBeTruthy();
-		expect(wrapped).toContain('lat-pill');
+		expect(wrapped).toContain('fey-pill');
 		expect(wrapped).not.toContain('.other');
 	});
 
 	it('keeps the rules of an avatar and an icon too: Compose draws them as the slide does', () => {
 		const more = collectPillRules([
 			sheetFrom(`
-				article.lattice > section .lat-avatar{display:inline-grid;width:var(--avatar-size)}
-				article.lattice > section .lat-avatar[data-shape="square"]{border-radius:0}
-				article.lattice > section .lat-icon{display:inline-block;color:var(--icon-ink)}
-				article.lattice > section .lat-icon-svg{width:1em}
-				article.lattice > section h3{color:red}
+				article.feybon > section .fey-avatar{display:inline-grid;width:var(--avatar-size)}
+				article.feybon > section .fey-avatar[data-shape="square"]{border-radius:0}
+				article.feybon > section .fey-icon{display:inline-block;color:var(--icon-ink)}
+				article.feybon > section .fey-icon-svg{width:1em}
+				article.feybon > section h3{color:red}
 			`),
 		]);
 		expect(more).toHaveLength(4);
@@ -61,10 +61,10 @@ describe('tokenNames', () => {
 
 describe('buildSheetText', () => {
 	it('puts the tokens on the scope and the rules inside @scope, and leaves out empty tokens', () => {
-		const text = buildSheetText(['.lat-pill{display:inline-block}'], { '--pill-bg': 'red', '--empty': '' });
+		const text = buildSheetText(['.fey-pill{display:inline-block}'], { '--pill-bg': 'red', '--empty': '' });
 		expect(text.startsWith(`.${PILL_SCOPE}{--pill-bg:red}`)).toBe(true);
 		expect(text).not.toContain('--empty');
-		expect(text).toContain(`@scope (.${PILL_SCOPE}){.lat-pill{display:inline-block}}`);
+		expect(text).toContain(`@scope (.${PILL_SCOPE}){.fey-pill{display:inline-block}}`);
 	});
 
 	it('carries the preview frame\'s color scheme, so light-dark() resolves as it does in the slide', () => {
@@ -121,11 +121,11 @@ describe('syncPillSheet', () => {
 describe('collectContextClasses', () => {
 	it('names the layouts that set a pill color from context, and not those that style the pill itself', () => {
 		const sheet = sheetFrom(`
-			section.kpi > .cell-stage > ol > li { --lat-pill-bg: var(--state-pass-hue); }
-			section.kpi.attention > .cell-stage > ol > li:nth-child(1) { --lat-pill-edge: var(--warn-signal); }
-			section.cards .lat-pill { --lat-pill-bg: red; }
+			section.kpi > .cell-stage > ol > li { --fey-pill-bg: var(--state-pass-hue); }
+			section.kpi.attention > .cell-stage > ol > li:nth-child(1) { --fey-pill-edge: var(--warn-signal); }
+			section.cards .fey-pill { --fey-pill-bg: red; }
 			section.table td { color: var(--text-body); }
-			@media (min-width: 1px) { section.ops > ol > li { --lat-pill-ink: x; } }
+			@media (min-width: 1px) { section.ops > ol > li { --fey-pill-ink: x; } }
 		`);
 		expect([...collectContextClasses([sheet])].sort()).toEqual(['attention', 'kpi', 'ops']);
 	});

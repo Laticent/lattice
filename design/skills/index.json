@@ -8,7 +8,7 @@
       "description": "Use when reviewing a deck for accessibility: contrast, alt text and @alt notes, reading order, color as the only signal, type size, captions and motion.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3643
+      "tokens": 3641
     },
     {
       "name": "before-after",
@@ -17,7 +17,7 @@
       "description": "Use when proving what a change did to a deck: render the old and new versions, diff them page by page, and look at only the slides that moved, old above new.",
       "kind": "operate",
       "studio": false,
-      "tokens": 1338
+      "tokens": 1337
     },
     {
       "name": "chart-from-data",
@@ -26,7 +26,7 @@
       "description": "Use when the author has numbers (pasted rows, a CSV, a table) and needs the right chart on a slide: pick the kind from the question, author the data, write the claim.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3289
+      "tokens": 3285
     },
     {
       "name": "chart-kind",
@@ -35,16 +35,16 @@
       "description": "Use when adding a new chart kind to the chart family: manifest, pure SVG kernel, palette-blind chart CSS and the contrast contract.",
       "kind": "make",
       "studio": false,
-      "tokens": 6197
+      "tokens": 6196
     },
     {
       "name": "cli",
       "file": "design/skills/cli.md",
-      "title": "Render, share and check a deck with the `lattice` CLI",
+      "title": "Render, share and check a deck with the `feybon` CLI",
       "description": "Use when rendering, exporting, sharing or checking a finished deck from a terminal: PDF, PowerPoint, images, player, handouts.",
       "kind": "operate",
       "studio": false,
-      "tokens": 3638
+      "tokens": 3611
     },
     {
       "name": "deck",
@@ -53,7 +53,7 @@
       "description": "Use when writing a whole deck from a blank file: narrative arc, front matter, picking layouts, the 10/10 bar and the ship checklist.",
       "kind": "make",
       "studio": true,
-      "tokens": 3385
+      "tokens": 3380
     },
     {
       "name": "diagram",
@@ -62,7 +62,7 @@
       "description": "Use when a slide needs a diagram: a Mermaid flowchart, sequence or state diagram, or a native flowchart; when it helps, size limits, theming and what breaks.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3048
+      "tokens": 3044
     },
     {
       "name": "edit-deck",
@@ -71,7 +71,7 @@
       "description": "Use when editing or restructuring a deck that already exists: find its argument, reorder, split or merge slides, keep the author's voice and change only what was asked.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3375
+      "tokens": 3371
     },
     {
       "name": "fact-check",
@@ -89,25 +89,25 @@
       "description": "Use when creating or choosing a finish: the layered, palette-blind atmosphere painted behind slide content.",
       "kind": "make",
       "studio": true,
-      "tokens": 4006
+      "tokens": 4002
     },
     {
       "name": "fix-findings",
       "file": "design/skills/fix-findings.md",
       "title": "Fix lint, Coach and overflow findings",
-      "description": "Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type.",
+      "description": "Use when turning lint, Coach or overflow findings into fixes: reading `feybon lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3952
+      "tokens": 3949
     },
     {
       "name": "import",
       "file": "design/skills/import.md",
-      "title": "Bring outside content into Lattice",
-      "description": "Use when bringing outside content into Lattice: pasted Markdown, a Marp deck, a PowerPoint or PDF, then cleaning the result into the house deck shape.",
+      "title": "Bring outside content into Feybon",
+      "description": "Use when bringing outside content into Feybon: pasted Markdown, a Marp deck, a PowerPoint or PDF, then cleaning the result into the house deck shape.",
       "kind": "operate",
       "studio": false,
-      "tokens": 3742
+      "tokens": 3732
     },
     {
       "name": "layout-showcase",
@@ -134,7 +134,7 @@
       "description": "Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it.",
       "kind": "make",
       "studio": true,
-      "tokens": 6001
+      "tokens": 6000
     },
     {
       "name": "math",
@@ -143,7 +143,7 @@
       "description": "Use when a slide carries math: inline $x$ or a display equation, the math layout and its variants, legends for symbols, and when prose beats an equation.",
       "kind": "operate",
       "studio": true,
-      "tokens": 2833
+      "tokens": 2830
     },
     {
       "name": "palette",
@@ -152,7 +152,7 @@
       "description": "Use when creating a new palette (`palettes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes.",
       "kind": "make",
       "studio": true,
-      "tokens": 5818
+      "tokens": 5815
     },
     {
       "name": "red-team-deck",
@@ -170,7 +170,7 @@
       "description": "Use when changing how a deck looks without changing what it says: palette, color mode, theme, finish, mode, registers, per-slide modifiers, or a better-fitting layout.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3291
+      "tokens": 3287
     },
     {
       "name": "review-slides",
@@ -179,7 +179,7 @@
       "description": "Use when checking how a deck actually looks: render every slide to an image, open each one, score it against the boardroom bar in light and dark, fix what falls short and look again.",
       "kind": "operate",
       "studio": true,
-      "tokens": 1448
+      "tokens": 1447
     },
     {
       "name": "speaker-notes",
@@ -188,16 +188,16 @@
       "description": "Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric.",
       "kind": "make",
       "studio": true,
-      "tokens": 4757
+      "tokens": 4753
     },
     {
       "name": "studio",
       "file": "design/skills/studio.md",
-      "title": "Use Lattice Studio",
-      "description": "Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do.",
+      "title": "Use Feybon Studio",
+      "description": "Use when working in Feybon Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do.",
       "kind": "operate",
       "studio": true,
-      "tokens": 5710
+      "tokens": 5706
     },
     {
       "name": "typography",
@@ -206,7 +206,7 @@
       "description": "Use when choosing or checking type on a deck or a layout: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers.",
       "kind": "operate",
       "studio": true,
-      "tokens": 1838
+      "tokens": 1892
     }
   ]
 }

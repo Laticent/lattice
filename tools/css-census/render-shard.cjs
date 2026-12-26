@@ -3,13 +3,13 @@
 const fs = require('node:fs');
 const ROOT = require('node:path').resolve(__dirname, '../..');
 const { JSDOM } = require(ROOT + '/node_modules/jsdom');
-const latticeEngine = require(ROOT + '/lib/engine');
+const feybonEngine = require(ROOT + '/lib/engine');
 const [armsFile, decksFile, shard, of, outFile] = process.argv.slice(2);
 const arms = JSON.parse(fs.readFileSync(armsFile, 'utf8')); // [{q}] normalized query strings, index = arm id
 const decks = fs.readFileSync(decksFile, 'utf8').trim().split('\n').filter((_, i) => i % +of === +shard);
-const engine = latticeEngine.createEngine({});
+const engine = feybonEngine.createEngine({});
 engine.addThemes([
-  { name: 'lattice', css: fs.readFileSync(ROOT + '/dist/lattice-min.css', 'utf8') },
+  { name: 'feybon', css: fs.readFileSync(ROOT + '/dist/feybon-min.css', 'utf8') },
   { name: 'indaco', css: fs.readFileSync(ROOT + '/dist/palettes-min/indaco-min.css', 'utf8') },
 ]);
 // variants: as authored, then forced shapes, then dark

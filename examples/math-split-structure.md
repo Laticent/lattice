@@ -3,7 +3,7 @@ marp: true
 size: portrait
 palette: indaco
 pagination: true
-header: "Lattice · math splits on structure"
+header: "Feybon · math splits on structure"
 footer: "Engineering"
 terms:
   OLS: { expansion: "ordinary least squares" }

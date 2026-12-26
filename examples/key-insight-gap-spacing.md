@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · the universal coda"
+header: "Feybon · the universal coda"
 footer: "One cell for the trailing beats"
 terms:
   ROW: { expansion: row }

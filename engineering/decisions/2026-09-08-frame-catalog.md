@@ -16,7 +16,7 @@ by hand after the review, not taken from an agent report.
 
 ## 1. What was attempted
 
-A catalog of Frames a layout could select from, on the premise that Lattice's
+A catalog of Frames a layout could select from, on the premise that Feybon's
 sovereign Frames are welded one-to-one to single layouts. It grew to 28 entries,
 collapsed to nine, and acquired three laws, a three-atom definition of a Frame's
 "reading" (`order` / `rank` / `arity`), a chrome placement matrix, and a six-channel

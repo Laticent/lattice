@@ -17,10 +17,10 @@ import { commentBlockRule } from './comment-block';
 // (engineering/decisions/2026-10-21-compose-point-and-click.md §7). A prose editor cannot round-trip them (it escapes `_`
 // and `*` in `a_1`, and turns `<div>` into literal text), so the node is an atom: nothing inside it is prose.
 //
-// THE GRAMMAR IS THE ENGINE'S. Every rule a plugin declares `atomic` (math's `$…$` and `$$…$$`; spec/LPM.md §3.5) is installed
+// THE GRAMMAR IS THE ENGINE'S. Every rule a plugin declares `atomic` (math's `$…$` and `$$…$$`; spec/FPM.md §3.5) is installed
 // by the HOST (lib/plugins/host-grammar.mjs `installGrammar`), at each rule's declared anchor and in the host's order, so
 // Compose and the render draw the same boundary (HARD RULE #1) and this file names no plugin. Compose wraps each rule only to
-// keep the source bytes and to retype the token: `lattice_typed_block` / `lattice_typed_inline`, with the plugin in
+// keep the source bytes and to retype the token: `feybon_typed_block` / `feybon_typed_inline`, with the plugin in
 // `meta.plugin`. The HTML rule is markdown-it's own `html_block` rule, called with `html` on for that one call.
 //
 // TOP LEVEL ONLY for the two block rules (`blkIndent` 0), for the reason `comment-block.ts` gives: inside a list item, modeling a
@@ -58,7 +58,7 @@ export function rawBlockRules(md: MarkdownIt): void {
 	// HTML: ahead of `heading`, where markdown-it's own `html_block` sits, with its terminator list.
 	md.block.ruler.before(
 		'heading',
-		'lattice_html',
+		'feybon_html',
 		(state: State, startLine: number, endLine: number, silent: boolean) => {
 			if (!topLevel(state, startLine)) return false;
 			const begin = state.bMarks[startLine] + state.tShift[startLine];
@@ -74,7 +74,7 @@ export function rawBlockRules(md: MarkdownIt): void {
 			}
 			if (!ok || silent) return ok;
 			const token = state.tokens[state.tokens.length - 1];
-			token.type = 'lattice_html';
+			token.type = 'feybon_html';
 			// getLines keeps the final line feed; the node holds the bytes without it, as the comment node does.
 			token.content = String(token.content).replace(/\n$/, '');
 			return true;
@@ -90,25 +90,25 @@ export function rawBlockRules(md: MarkdownIt): void {
 		wrap: (run: Function, { plugin, kind }: { plugin: string; token: string; kind: string }) =>
 			kind === 'block'
 				? {
-						name: `lattice_typed_block_${plugin}`,
+						name: `feybon_typed_block_${plugin}`,
 						run: ((state: State, startLine: number, endLine: number, silent: boolean) => {
 							if (!topLevel(state, startLine)) return false;
 							const ok = (run as unknown as (s: State, a: number, b: number, c: boolean) => boolean)(state, startLine, endLine, silent);
 							if (!ok || silent) return ok;
 							const token = state.tokens[state.tokens.length - 1];
-							token.type = 'lattice_typed_block';
+							token.type = 'feybon_typed_block';
 							token.meta = { plugin };
 							token.content = state.getLines(startLine, state.line, state.blkIndent, false);
 							return true;
 						}) as Function,
 					}
 				: {
-						name: `lattice_typed_inline_${plugin}`,
+						name: `feybon_typed_inline_${plugin}`,
 						run: ((state: State, silent: boolean) => {
 							const ok = (run as unknown as (s: State, q: boolean) => boolean)(state, silent);
 							if (ok && !silent) {
 								const token = state.tokens[state.tokens.length - 1];
-								token.type = 'lattice_typed_inline';
+								token.type = 'feybon_typed_inline';
 								token.meta = { plugin };
 							}
 							return ok;
@@ -138,7 +138,7 @@ export function withoutModeledBlocks(prose: string): string {
 		return prose;
 	}
 	for (const t of tokens) {
-		if ((t.type === 'lattice_html' || t.type === 'lattice_typed_block') && t.map) {
+		if ((t.type === 'feybon_html' || t.type === 'feybon_typed_block') && t.map) {
 			for (let i = t.map[0]; i < t.map[1]; i++) lines[i] = '';
 		}
 	}
@@ -179,7 +179,7 @@ export function isInlineTex(tex: unknown): boolean {
 function readRaw(el: HTMLElement): { kind: RawKind; text: string } | false {
 	const kind = el.getAttribute('data-raw-kind');
 	const text = el.getAttribute('data-raw');
-	if (el.getAttribute('data-lattice-origin') !== CLIP_ORIGIN || !isRawBlockText(kind, text)) return false;
+	if (el.getAttribute('data-feybon-origin') !== CLIP_ORIGIN || !isRawBlockText(kind, text)) return false;
 	return { kind: kind as RawKind, text };
 }
 
@@ -190,7 +190,7 @@ export const rawBlockSpec: NodeSpec = {
 	selectable: true,
 	defining: true,
 	leafText: (node) => node.attrs.text as string,
-	toDOM: (node) => ['div', { class: 'cs-raw', 'data-raw-kind': node.attrs.kind as string, 'data-raw': node.attrs.text as string, 'data-lattice-origin': CLIP_ORIGIN }],
+	toDOM: (node) => ['div', { class: 'cs-raw', 'data-raw-kind': node.attrs.kind as string, 'data-raw': node.attrs.text as string, 'data-feybon-origin': CLIP_ORIGIN }],
 	parseDOM: [{ tag: 'div.cs-raw', getAttrs: (dom) => readRaw(dom as HTMLElement) }],
 };
 
@@ -202,14 +202,14 @@ export const mathInlineSpec: NodeSpec = {
 	draggable: false,
 	attrs: { tex: {} },
 	leafText: (node) => `$${node.attrs.tex as string}$`,
-	toDOM: (node) => ['span', { class: 'cs-math', 'data-math': node.attrs.tex as string, 'data-lattice-origin': CLIP_ORIGIN }],
+	toDOM: (node) => ['span', { class: 'cs-math', 'data-math': node.attrs.tex as string, 'data-feybon-origin': CLIP_ORIGIN }],
 	parseDOM: [
 		{
 			tag: 'span.cs-math',
 			getAttrs: (dom) => {
 				const el = dom as HTMLElement;
 				const tex = el.getAttribute('data-math');
-				return el.getAttribute('data-lattice-origin') === CLIP_ORIGIN && isInlineTex(tex) ? { tex } : false;
+				return el.getAttribute('data-feybon-origin') === CLIP_ORIGIN && isInlineTex(tex) ? { tex } : false;
 			},
 		},
 	],

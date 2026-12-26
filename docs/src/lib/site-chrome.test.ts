@@ -36,7 +36,7 @@ describe('site-chrome controller', () => {
 	it('setPalette writes the attribute + localStorage', () => {
 		setPalette('cuoio');
 		expect(document.documentElement.getAttribute('data-palette')).toBe('cuoio');
-		expect(localStorage.getItem('lattice-docs-palette')).toBe('cuoio');
+		expect(localStorage.getItem('feybon-docs-palette')).toBe('cuoio');
 		expect(getPalette()).toBe('cuoio');
 	});
 
@@ -45,7 +45,7 @@ describe('site-chrome controller', () => {
 		const r = document.documentElement;
 		expect(r.getAttribute('data-mode')).toBe('dark');
 		expect(r.getAttribute('data-theme')).toBe('dark'); // Starlight lockstep
-		expect(localStorage.getItem('lattice-docs-mode')).toBe('dark');
+		expect(localStorage.getItem('feybon-docs-mode')).toBe('dark');
 		expect(localStorage.getItem('starlight-theme')).toBe('dark');
 	});
 
@@ -55,8 +55,8 @@ describe('site-chrome controller', () => {
 	});
 
 	it('syncFromStorage re-applies the stored palette/mode to the attributes', () => {
-		localStorage.setItem('lattice-docs-palette', 'onyx');
-		localStorage.setItem('lattice-docs-mode', 'dark');
+		localStorage.setItem('feybon-docs-palette', 'onyx');
+		localStorage.setItem('feybon-docs-mode', 'dark');
 		const s = syncFromStorage();
 		expect(s).toEqual({ palette: 'onyx', mode: 'dark', pref: 'dark' });
 		expect(document.documentElement.getAttribute('data-palette')).toBe('onyx');
@@ -73,7 +73,7 @@ describe('site-chrome — the system color-mode stop', () => {
 	});
 
 	it('falls back to system for a value stored by some other build', () => {
-		localStorage.setItem('lattice-docs-mode', 'sepia');
+		localStorage.setItem('feybon-docs-mode', 'sepia');
 		expect(getModePref()).toBe('system');
 	});
 
@@ -82,7 +82,7 @@ describe('site-chrome — the system color-mode stop', () => {
 		expect(systemMode()).toBe('dark');
 		expect(resolveMode('system')).toBe('dark');
 		setModePref('system');
-		expect(localStorage.getItem('lattice-docs-mode')).toBe('system'); // the preference
+		expect(localStorage.getItem('feybon-docs-mode')).toBe('system'); // the preference
 		expect(document.documentElement.getAttribute('data-mode')).toBe('dark'); // the resolved mode
 		expect(localStorage.getItem('starlight-theme')).toBe('dark'); // Starlight only knows two
 	});

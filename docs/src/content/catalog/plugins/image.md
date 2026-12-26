@@ -112,9 +112,9 @@ Put the record on a line of its own, with a blank line above and below it:
 
 A product shot in a launch deck, a site photo in a field report, a portrait on a team slide, a screenshot in a walkthrough. Anywhere a picture should look like the deck and be named for everyone who reads it.
 
-## How Lattice uses it
+## How Feybon uses it
 
-The plugin reads the record while Lattice parses your Markdown, and the slide's class decides the seat. The CLI reads each picture's size before it loads, so the slide lays out the same whether or not the picture has arrived. Export to Marp turns a record back into an ordinary Markdown image.
+The plugin reads the record while Feybon parses your Markdown, and the slide's class decides the seat. The CLI reads each picture's size before it loads, so the slide lays out the same whether or not the picture has arrived. Export to Marp turns a record back into an ordinary Markdown image.
 
 ## What it doesn't do
 

@@ -38,10 +38,10 @@ test('the live frame, one slide at a time, gives each slide the class its place 
 		const slide = currentSlide(page).locator('section').first();
 		await expect(slide.locator('h2').first()).toHaveText(['One', 'Two', 'Three', 'Four'][k]);
 		const cls = (await slide.getAttribute('class')) ?? '';
-		return cls.split(/\s+/).filter((c) => c.startsWith('lattice-pos-')).join(' ');
+		return cls.split(/\s+/).filter((c) => c.startsWith('feybon-pos-')).join(' ');
 	};
 	// The hidden slide counts: "Three" is the third slide as written, "Four" the last.
-	expect(await placeClasses(2)).toBe('lattice-pos-n0p3');
-	expect(await placeClasses(3)).toBe('lattice-pos-l0p1');
+	expect(await placeClasses(2)).toBe('feybon-pos-n0p3');
+	expect(await placeClasses(3)).toBe('feybon-pos-l0p1');
 	expect(await placeClasses(0)).toBe('');
 });

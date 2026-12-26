@@ -55,7 +55,7 @@ read at the gesture's start where the engine reports one, because the gesture co
 **Captions in immersive ride on the slide.** Docked, the caption crawl sits in the dock under the slide at a fixed
 16-18px. Once the dock floats, that left the captions hanging mid-slide over the slide's own text (owner's iPhone
 screenshots). In immersive the crawl renders INSIDE the slide frame as a subtitle on its bottom edge
-(`.latt-cc-over` in `present/stage-chrome.js`): an inline-size container whose type is `2.5cqw` of the slide's width
+(`.fey-cc-over` in `present/stage-chrome.js`): an inline-size container whose type is `2.5cqw` of the slide's width
 (clamped 11-40px), every other length in `em`, so it grows and shrinks with the slide. Its backing is the chrome's own
 `--bg`, near-solid behind the lines, because the ink is the chrome's `--text-heading` and the pair must keep its
 contrast over any slide. While the controls show, it rises just clear of them (measured: the dock's overlap of the

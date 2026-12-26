@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Lente as Lattice runs it: a slide's lens tag is the `lens` field of its `@meta` record (docs/src/lib/lente-host.ts).
+// Lente as Feybon runs it: a slide's lens tag is the `lens` field of its `@meta` record (docs/src/lib/lente-host.ts).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,7 +58,7 @@ describe('the record carrier', () => {
 	});
 });
 
-describe('every Lattice surface reads Lente through the host', () => {
+describe('every Feybon surface reads Lente through the host', () => {
 	it('no file outside the library imports the bare package', () => {
 		const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 		const bare: string[] = [];

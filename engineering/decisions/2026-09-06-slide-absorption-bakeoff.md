@@ -54,7 +54,7 @@ Everything in this record after this section was built on a measurement error.
 ### The error
 
 `projectDeckToSpeech` is **one stage** of the narration pipeline. Both the CLI
-(`lattice-emulator.js:5037`) and the live Studio run the shared `narrateChart` **on top of it** —
+(`feybon-emulator.js:5037`) and the live Studio run the shared `narrateChart` **on top of it** —
 and for a `diagram` slide that narrator speaks the whole flowchart, node by node. This record timed
 the projection alone:
 
@@ -359,7 +359,7 @@ to the skip set would have erased the rendered diagram from the measurement. `ar
 not announce", not "do not paint".
 
 **7c.3 — Invisible SVG `<title>`/`<desc>` counted as on-slide words.** The SVG spelling of
-`.lattice-description`. A world basemap carries one `<title>` per country: `examples/map.md` slide 3
+`.feybon-description`. A world basemap carries one `<title>` per country: `examples/map.md` slide 3
 measured **257 words of which 17 are visible**, and every `map` slide pinned both beats at the
 ceiling. 144 slides carried it.
 

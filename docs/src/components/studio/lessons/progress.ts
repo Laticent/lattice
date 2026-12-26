@@ -7,8 +7,8 @@
 
 import { LESSONS, type LessonMeta } from './catalog';
 
-const DONE_KEY = 'lattice-studio-lessons-done';
-const OFFERED_KEY = 'lattice-studio-lessons-offered';
+const DONE_KEY = 'feybon-studio-lessons-done';
+const OFFERED_KEY = 'feybon-studio-lessons-offered';
 
 function readSet(key: string): Set<string> {
 	try {

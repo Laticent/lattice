@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const FIELDS = [
   { id: "sel-small", label: "Small", size: "sm", value: "utc" },
   { id: "sel-default", label: "Default", size: "default", value: "utc" },
-  { id: "sel-empty", label: "Nothing chosen", size: "default" },
+  { id: "sel-empty", label: "Nothing Chosen", size: "default" },
   { id: "sel-off", label: "Disabled", size: "default", value: "utc", disabled: true },
   { id: "sel-bad", label: "Error", size: "default", error: "Pick a time zone." },
 ] as const

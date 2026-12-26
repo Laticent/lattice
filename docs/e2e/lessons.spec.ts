@@ -66,13 +66,13 @@ test('any other input ends the lesson at once', async ({ page }) => {
 
 /** What the decks hold: the deck index, the list titles and each deck's edited source (studio-store.ts `INDEX_LS`,
  *  `LIST_TITLES_LS`, `SRC_PREFIX`). Not every key with "deck" in its name: the boot storage move writes its own
- *  bookkeeping (`lattice-deck-move-back-left`, deck-vault-move.ts) at an idle moment, which under load lands after the
+ *  bookkeeping (`feybon-deck-move-back-left`, deck-vault-move.ts) at an idle moment, which under load lands after the
  *  first read, and it is not a change to any deck (nightly 47274639830). */
 const deckContent = (page: import('@playwright/test').Page) =>
 	page.evaluate(() =>
 		JSON.stringify(
 			Object.entries(localStorage)
-				.filter(([k]) => k === 'lattice-studio-deck-index' || k === 'lattice-studio-list-titles' || k.startsWith('lattice-studio-src-'))
+				.filter(([k]) => k === 'feybon-studio-deck-index' || k === 'feybon-studio-list-titles' || k.startsWith('feybon-studio-src-'))
 				.sort(([a], [b]) => a.localeCompare(b)),
 		),
 	);

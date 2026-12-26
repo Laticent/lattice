@@ -88,7 +88,7 @@ const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 
 beforeEach(() => {
 	localStorage.clear();
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true }));
 	mockFindings.current = [{ ...FINDING }];
 	fixSpy.mockImplementation(async (_src: string, finding: { slide?: number }) => ({ status: 'ok', before: `old line ${finding.slide}`, after: `new tightened line ${finding.slide}`, edit: { action: 'replace', slide: finding.slide, body: 'new' } }));
 });

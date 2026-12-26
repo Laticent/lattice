@@ -41,7 +41,7 @@ real exception — Radix `ui/scroll-area.tsx` owns overflow *inside* an island �
 but the page scrollbar and every pseudo-element above are irreducibly CSS.
 
 **Layer 1 is the FOUNDATION shadcn sits on, not a competitor.** `color-scheme`
-(emitted per palette/mode in `lattice-tokens.generated.css`) and root
+(emitted per palette/mode in `feybon-tokens.generated.css`) and root
 `accent-color` are what let native-backed pieces render correctly in dark mode. A
 shadcn control built on a native `<input>`/`<select>` inherits the root scheme;
 without Layer 1 setting it, those surfaces render light-on-dark. So the shadcn
@@ -56,7 +56,7 @@ through the token bridge in `docs/src/styles/tailwind.css`
 
 **How the palette bridge works (the "one place to palette all shadcn").** A single
 `@theme inline { … }` block aliases shadcn's semantic color tokens onto the live
-Lattice palette tokens on `<html>`:
+Feybon palette tokens on `<html>`:
 
 - `--color-primary → var(--accent)`, `--color-primary-foreground → var(--on-accent)`
   (brand lives on `primary`, not shadcn's `accent`);
@@ -123,7 +123,7 @@ migration work on either — their native selects/drawers/tab-strips stay.
    strip, dropdown menu, modal, toggle, or combobox reaches for the `ui/*`
    primitive. If the primitive is missing (§B), build it in `ui/` first.
 2. **Palette by extending the bridge, not per-widget CSS.** Colors come from the
-   `@theme inline` map in `tailwind.css` → Lattice palette tokens. Don't
+   `@theme inline` map in `tailwind.css` → Feybon palette tokens. Don't
    hand-tint a shadcn component.
 3. **Layer 1 stays in `native-widgets.css`** — it is not "rolling our own"; it's
    the document/UA foundation shadcn depends on.

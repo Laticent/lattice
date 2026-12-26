@@ -1,4 +1,4 @@
-# Typography — how Lattice sets type
+# Typography — how Feybon sets type
 
 Typography decides **how big each piece of text is, which face speaks it, and how long its lines
 run**. Color belongs to the palette. Type belongs to the role a piece of text plays. A slide title is
@@ -8,7 +8,7 @@ This page is the entry point. Use it in this order:
 
 1. **This page**: the model on one screen, the five-minute path, the top mistakes.
 2. **`design/type-concepts.md`**: the ideas behind the rules (hierarchy, tension, isolation,
-   contrast, measure). Each one is defined, measured, and written to work outside Lattice too.
+   contrast, measure). Each one is defined, measured, and written to work outside Feybon too.
 3. **`engineering/typography.md`**: the binding contract. Every number, every exception, every gate.
    If this page and the contract disagree, the contract wins. Fix this page.
 4. **`design/skills/typography.md`**: the agent skill for type work on a deck or a layout.

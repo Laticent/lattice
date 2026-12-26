@@ -40,7 +40,7 @@ describe('importing zip plugins', () => {
 		const t = await importParsedBundle(bundle([plugin('math', 'tally'), plugin('mine', 'mermaid')]));
 		expect(t.plugins).toBe(0);
 		expect(t.refused.map((r) => r.name)).toEqual(['math', 'mine']);
-		expect(t.refused[0].why).toMatch(/ships with Lattice/);
+		expect(t.refused[0].why).toMatch(/ships with Feybon/);
 		expect(t.refused[1].why).toMatch(/`mermaid` is a fence a shipped plugin owns/);
 	});
 

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · callouts on a journey and a risk matrix"
+header: "Feybon · callouts on a journey and a risk matrix"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 ---
 
 Charts, sparks and icons now paint the colors the theme picks instead of mixing their own.

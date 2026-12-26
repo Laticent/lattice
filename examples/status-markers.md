@@ -4,7 +4,7 @@ palette: indaco
 stamp-shape: seal
 status-shape: stripe
 pagination: true
-header: "Lattice · status markers"
+header: "Feybon · status markers"
 ---
 
 <!-- @note{Status markers are a SHAPE SYSTEM. A state marker (confidential / wip / …) sets a

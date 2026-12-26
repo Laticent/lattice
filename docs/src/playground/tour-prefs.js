@@ -8,7 +8,7 @@
 // settings hides them on the Playground and Workbench too. Same-page listeners
 // let the Drawing Board flip its "Tour" button live; other pages read the flag
 // on load.
-const KEY = 'lattice-tour-enabled';
+const KEY = 'feybon-tour-enabled';
 const listeners = new Set();
 
 export function toursEnabled() {

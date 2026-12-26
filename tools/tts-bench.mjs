@@ -22,7 +22,7 @@
  *   formats  one fixed sentence in each `response_format` (--formats, default
  *            opus,aac,flac,mp3,wav,pcm): status, Content-Type, bytes, the container the
  *            first bytes actually are, decoded length and bitrate. Answers #1509: which
- *            engines hand back compressed audio, so Lattice need not encode it.
+ *            engines hand back compressed audio, so Feybon need not encode it.
  *            Opt-in only (not in the default --phase list).
  *
  * Cloud engines go through OpenRouter's /audio/speech, the same route voice-model.js's
@@ -204,7 +204,7 @@ async function speak(engine, text, format = engine.audioFormat === 'wav' ? 'pcm'
     const res = await fetch(SPEECH_URL, {
       method: 'POST',
       signal: ctl.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPEN_ROUTER_KEY}`, 'X-Title': 'Lattice tts-bench' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPEN_ROUTER_KEY}`, 'X-Title': 'Feybon tts-bench' },
       body: JSON.stringify({ model: engine.modelId, input: text, voice: engine.voice, response_format: format }),
     });
     row.status = res.status;

@@ -59,7 +59,7 @@ function fillRamp(themeFile, seen = new Set()) {
     const c = fs.readFileSync(f, 'utf8');
     let imported = '';
     for (const m of c.matchAll(/@import\s+["']?([A-Za-z0-9_-]+)["']?\s*;/g)) {
-      if (m[1] === 'lattice') continue;
+      if (m[1] === 'feybon') continue;
       const p = path.join(THEMES, m[1], `${m[1]}.css`);
       if (fs.existsSync(p)) imported += `${read(p)}\n`;
     }

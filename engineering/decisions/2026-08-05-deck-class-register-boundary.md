@@ -117,11 +117,11 @@ followed from that one choice:
 | `lib/core/marp-bundle.js` (`withRuntimeScripts`) | **MARP** stamps the front matter, before our runtime loads |
 
 The export boundary is the one that cannot be served by filtering at read time.
-An exported bundle is rendered by Marp; the Lattice runtime that loads afterwards
+An exported bundle is rendered by Marp; the Feybon runtime that loads afterwards
 is append-only by design (it sees a resolved class list, where the deck's token
 and the slide's are one string), so whatever Marp stamps is final. The refusal
 has to happen in the emitted bytes. `withSanitizedDeckClass` also collapses a
-duplicate `class:` line, because Lattice reads the first and js-yaml — which Marp
+duplicate `class:` line, because Feybon reads the first and js-yaml — which Marp
 parses with — takes the last, so a deck carrying two rendered differently on the
 two sides of the export.
 
@@ -157,7 +157,7 @@ light or dark canvas while the ink and `manifest.json` both said print: measured
 at print ink `#1A1A1A` on a dark chip `rgb(46,46,46)`, **1.28:1**. It writes
 `color-mode: print` now. A CLI flag is the strongest available statement of "this
 deck is going on paper", so it writes the register that wins rather than the one
-that loses. The transform moved out of `lattice-emulator.js` into
+that loses. The transform moved out of `feybon-emulator.js` into
 `lib/core/resolve-color-mode.js` so it is testable as behavior, and the band
 resolution is handed `WANT_PRINT` (which `--image-mode print` also sets) rather
 than the narrower `flags.print`.
@@ -194,7 +194,7 @@ resolver and this is the live runtime:
 
 - **a runtime section that names its own layout** —
   `test/integration/parity/runtime-frontmatter-refire.test.js` drives the real
-  `dist/lattice-runtime.js` in jsdom against a `<section class="kpi">`. The old
+  `dist/feybon-runtime.js` in jsdom against a `<section class="kpi">`. The old
   parity coverage only ever fed an un-classed section, which is the other half of
   why R1 was invisible.
 
@@ -262,7 +262,7 @@ key the way the thing that ACTS on it reads it**:
 | key | acted on by | so it is read |
 |---|---|---|
 | `class:` | the ENGINE's `parseFrontMatter`, which stamps it | loosely — any indentation |
-| `color-mode:` | nothing in the engine; only Lattice writers, all at column 0 | strictly — column 0 |
+| `color-mode:` | nothing in the engine; only Feybon writers, all at column 0 | strictly — column 0 |
 
 That asymmetry looks like an inconsistency and is the opposite: it is the only way
 both readers agree with what actually happens to their key. The looser reader stays the default
@@ -351,7 +351,7 @@ column 0 (it falls back to its old loose read only for a key that is nowhere top
 read-only key nested by habit still reads). The export writer `withSanitizedDeckClass` collapses a repeated `class:`
 into one line carrying the LAST value (js-yaml, Marp's parser, also takes the last), and its
 `color-mode:` read takes the last too. The ad-hoc readers follow: `size:` in the CLI export
-(`lattice.js` `sizeDirective`), `slide-class-spans`, `glossary-auto` and the Studio
+(`feybon.js` `sizeDirective`), `slide-class-spans`, `glossary-auto` and the Studio
 (`slide-size.ts`, `studio.astro`); `paginate:` and `class:` in the Export-to-Marp scope and the
 runtime's Marp host; `theme:`, `lang:`, `debug:`, `logo:` and `style:`. The two readers that
 decide what to SHIP (`lib/layout/bridge.js`, the code-package door) read every top-level `class:`

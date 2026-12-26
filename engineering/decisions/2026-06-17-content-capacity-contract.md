@@ -15,7 +15,7 @@ owns the enforcement.
 
 ## 1. The problem
 
-An LLM that knows Lattice picks a `_class` from the searcher vocabulary
+An LLM that knows Feybon picks a `_class` from the searcher vocabulary
 (tags → `whenToUse` → `antiPatterns`, per `AGENTS.md`) **without reasoning about
 how many elements the content actually has**. It reaches for `cards-grid`,
 `list-tabular`, `compare-table`, or a `verdict-grid` and then pours eight, twelve,

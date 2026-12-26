@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Step tags"
+header: "Feybon · Step tags"
 ---
 
 <!-- @meta{layout=title} -->
@@ -15,7 +15,7 @@ list-steps tags sit in the card's corner, in the categorical colors the charts u
 
 <!-- @meta{layout=list-steps} -->
 
-## Four steps take Lattice from pilot to every team.
+## Four steps take Feybon from pilot to every team.
 
 1. Pick one team
    - A team with a steady rhythm, one decision type, thirty days.

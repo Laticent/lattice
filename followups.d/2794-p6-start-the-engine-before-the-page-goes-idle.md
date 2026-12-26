@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/2794
 
 On a cold load the engine bundle is first requested at about 635 ms (loopback), 2.0 s on cable and 6.5 s on 4g, because
 `PlaygroundApp.tsx` starts it from `requestIdleCallback` and the page's own scripts, led by the 1.18 MB (411 KB gzipped)
-`lattice-runtime.js`, go first. The engine (309 KB gz) cannot start rendering until it arrives. Measured in the decision
+`feybon-runtime.js`, go first. The engine (309 KB gz) cannot start rendering until it arrives. Measured in the decision
 note §11 ("Where the first slide's time goes"); the style loader's whole saving is about 5% of what the first slide waits for.
 
 why now   — the biggest measured lever on first-slide time on slow links, and nothing in the style loader touches it.

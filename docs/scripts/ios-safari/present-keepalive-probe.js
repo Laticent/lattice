@@ -3,27 +3,27 @@
  * probe.selftest.mjs runs the same steps in Playwright's WebKit. It proves, on the surface the owner presents from, what
  * PR #3333 claims and jsdom cannot show:
  *
- *   latticeKeepalivePresentAt()   where the driver's real touch opens Present (a scripted click is no user gesture)
- *   latticeKeepaliveOpen()        Present is open; the screen wake lock is HELD (Present publishes it as `data-wake`)
- *   latticeKeepaliveImmersive()   press Fullscreen: on iPhone Safari it cannot go full screen, so Present turns on its
+ *   feybonKeepalivePresentAt()   where the driver's real touch opens Present (a scripted click is no user gesture)
+ *   feybonKeepaliveOpen()        Present is open; the screen wake lock is HELD (Present publishes it as `data-wake`)
+ *   feybonKeepaliveImmersive()   press Fullscreen: on iPhone Safari it cannot go full screen, so Present turns on its
  *                                 immersive layout instead; wait until the chrome FADES; return where to tap the slide
- *   latticeKeepaliveShown()       after the driver's real touch tap: the chrome came back
- *   latticeKeepalivePlay()        press Play; the captions ride ON the slide, inside its frame, and their highlight walks
+ *   feybonKeepaliveShown()       after the driver's real touch tap: the chrome came back
+ *   feybonKeepalivePlay()        press Play; the captions ride ON the slide, inside its frame, and their highlight walks
  *                                 the words (it used to freeze on word one while a voice was still being prepared)
- *   latticeKeepaliveNext()        press Next while playing: the next slide comes up and PLAYS on its own (continuous play
+ *   feybonKeepaliveNext()        press Next while playing: the next slide comes up and PLAYS on its own (continuous play
  *                                 survives navigation); the lock is still held
- *   latticeKeepaliveClose()       close Present: the narration stops with it
- *   latticeKeepaliveVoiceOn()     PR #3394: a phone that never picked a voice keeps `provider: ''` (it cannot run Kokoro).
+ *   feybonKeepaliveClose()       close Present: the narration stops with it
+ *   feybonKeepaliveVoiceOn()     PR #3394: a phone that never picked a voice keeps `provider: ''` (it cannot run Kokoro).
  *                                 Reopen Present with Narration ON and play: the live cue must move past cue 0, and
  *                                 preparing no voice must throw nothing (it threw `unknown key provider: ` and Present
  *                                 sat on its first cue)
- *   latticeKeepaliveArmErrors()   called once on load: records every uncaught `key provider` error from then on
+ *   feybonKeepaliveArmErrors()   called once on load: records every uncaught `key provider` error from then on
  *
  * Every wait is for a state, with a bound (HARD RULE #32); no step judges a duration. Plain browser JS on purpose:
  * WebDriver's execute-script sends source text, not a module.
  */
 
-function latticeKeepaliveHelpers() {
+function feybonKeepaliveHelpers() {
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 	const until = async (fn, ms, what) => {
 		const t0 = Date.now();
@@ -43,13 +43,13 @@ function latticeKeepaliveHelpers() {
 	const opacity = (el) => (el ? Number(getComputedStyle(el).opacity) : -1);
 	const top = () => dialog()?.querySelector('[data-present-chrome="top"]');
 	const frame = () => dialog()?.querySelector('[data-slide-frame]');
-	const band = () => frame()?.querySelector('[data-present-cc-over] .latt-cc-band[data-shown="1"]');
+	const band = () => frame()?.querySelector('[data-present-cc-over] .fey-cc-band[data-shown="1"]');
 	/** How far the caption highlight has walked: the words lit on the line being read, plus every line already read. */
 	const walked = () => {
 		const b = band();
 		if (!b) return { text: '', lit: 0 };
-		const now = b.querySelector('.latt-cc-line[data-state="now"]');
-		return { text: now?.textContent?.trim() || '', lit: b.querySelectorAll('.latt-cc-line[data-state="now"] [data-spoken="1"]').length + b.querySelectorAll('.latt-cc-line[data-state="read"]').length };
+		const now = b.querySelector('.fey-cc-line[data-state="now"]');
+		return { text: now?.textContent?.trim() || '', lit: b.querySelectorAll('.fey-cc-line[data-state="now"] [data-spoken="1"]').length + b.querySelectorAll('.fey-cc-line[data-state="read"]').length };
 	};
 	const playing = () => !!button('Pause');
 	/** Present's narration toggle, and the voice the Studio has selected ('' = none). Found by `data-voice-status`, the
@@ -58,7 +58,7 @@ function latticeKeepaliveHelpers() {
 	const voiceToggle = () => dialog()?.querySelector('button[data-voice-status]') ?? null;
 	const provider = () => {
 		try {
-			return JSON.parse(localStorage.getItem('lattice-studio-voice-selection') || '{}').provider ?? '';
+			return JSON.parse(localStorage.getItem('feybon-studio-voice-selection') || '{}').provider ?? '';
 		} catch {
 			return 'unreadable';
 		}
@@ -73,12 +73,12 @@ function latticeKeepaliveHelpers() {
 
 /** Where to tap the Studio's Present button. The DRIVER taps it with a real touch: WebKit grants the screen wake lock only
  *  inside a user gesture, and a scripted click() is not one (the first iOS run, opened that way, was refused the lock). */
-async function latticeKeepalivePresentAt() {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepalivePresentAt() {
+	const h = feybonKeepaliveHelpers();
 	// The Studio has hydrated once its first render has run (sheet-focus-probe.js waits on the same signal). Before that the
 	// header is the pre-paint skeleton, whose Present button has no handler: a click or a tap on it does nothing, which is
 	// what failed runs 44774104460 and 44781213234 on a slow simulator.
-	await h.until(() => window.__latticeRenderMetrics, 150000, "the Studio's first render");
+	await h.until(() => window.__feybonRenderMetrics, 150000, "the Studio's first render");
 	const b = await h.until(() => h.presentButton(), 30000, 'the Present button');
 	b.scrollIntoView({ block: 'center' });
 	const r = b.getBoundingClientRect();
@@ -86,7 +86,7 @@ async function latticeKeepalivePresentAt() {
 }
 
 /** Log what the page sees of the next touch (touchstart/touchend times), as tap-guard.mjs reads it. */
-function latticeKeepaliveArmTap() {
+function feybonKeepaliveArmTap() {
 	window.__kaTap = { events: [] };
 	for (const type of ['touchstart', 'touchend', 'touchcancel', 'click'])
 		window.addEventListener(type, (e) => window.__kaTap?.events.push({ type, t: e.timeStamp }), { capture: true });
@@ -94,22 +94,22 @@ function latticeKeepaliveArmTap() {
 }
 
 /** Did the tap open Present? Waits up to `ms`, then returns the touch log either way. */
-async function latticeKeepaliveOpened(ms) {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepaliveOpened(ms) {
+	const h = feybonKeepaliveHelpers();
 	const open = await h.until(() => h.dialog() && h.counter(), ms, 'Present').then(() => true, () => false);
 	return { open, log: window.__kaTap || null };
 }
 
-async function latticeKeepaliveOpen() {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepaliveOpen() {
+	const h = feybonKeepaliveHelpers();
 	await h.until(() => h.dialog() && h.counter(), 30000, 'the Present dialog and its counter (after the tap on Present)');
 	// The lock is asked for on open and arrives asynchronously; `unsupported` or `not held` after the wait is the finding.
 	const wake = await h.until(() => (h.dialog()?.getAttribute('data-wake') === 'held' ? 'held' : null), 10000, 'the screen wake lock').catch(() => h.dialog()?.getAttribute('data-wake') || 'no attribute');
 	return { ua: navigator.userAgent, width: innerWidth, total: h.counter()[1], wake, hasApi: 'wakeLock' in navigator, backdrop: !!h.backdrop() };
 }
 
-async function latticeKeepaliveImmersive() {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepaliveImmersive() {
+	const h = feybonKeepaliveHelpers();
 	const full = await h.until(() => h.button('Fullscreen'), 15000, 'the Fullscreen button');
 	// This step tests the REFUSED path: Present turns on its immersive layout when the browser will not go full screen.
 	// A scripted click is no gesture of its own, but it inherits one while the last real tap is still recent, and this
@@ -132,19 +132,19 @@ async function latticeKeepaliveImmersive() {
 }
 
 /** The lock after a real tap: Present re-asks from inside any tap while it is not held, so by now it must be held. */
-async function latticeKeepaliveWake() {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepaliveWake() {
+	const h = feybonKeepaliveHelpers();
 	return { wake: await h.until(() => (h.dialog()?.getAttribute('data-wake') === 'held' ? 'held' : null), 5000, 'the lock').catch(() => h.dialog()?.getAttribute('data-wake') || 'no attribute') };
 }
 
-async function latticeKeepaliveShown() {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepaliveShown() {
+	const h = feybonKeepaliveHelpers();
 	const shown = await h.until(() => h.opacity(h.top()) === 1, 5000, 'the chrome to come back').catch(() => false);
 	return { shown: !!shown, opacity: h.opacity(h.top()) };
 }
 
-async function latticeKeepalivePlay() {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepalivePlay() {
+	const h = feybonKeepaliveHelpers();
 	h.button('Play the presentation').click();
 	await h.until(() => h.playing(), 15000, 'the transport to read Pause');
 	const b = await h.until(() => h.band(), 30000, 'the captions on the slide');
@@ -160,8 +160,8 @@ async function latticeKeepalivePlay() {
 	return { inside, caption: later.text.slice(0, 60), lit: later.lit, fontPx: Number.parseFloat(getComputedStyle(b).fontSize), frameW: Math.round(fr.width), provider: h.provider(), voice: v ? v.getAttribute('aria-pressed') : 'no toggle' };
 }
 
-async function latticeKeepaliveNext() {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepaliveNext() {
+	const h = feybonKeepaliveHelpers();
 	const [at] = h.counter();
 	const before = h.walked().text;
 	h.button('Next slide').click();
@@ -174,8 +174,8 @@ async function latticeKeepaliveNext() {
 	return { from: at, to: h.counter()[0], still: h.playing(), caption: w.text.slice(0, 60), wake: h.dialog()?.getAttribute('data-wake') };
 }
 
-async function latticeKeepaliveClose() {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepaliveClose() {
+	const h = feybonKeepaliveHelpers();
 	h.button('Exit present', document).click();
 	await h.until(() => !h.dialog(), 10000, 'Present to close');
 	// Reopened, the deck is not mid-delivery: nothing kept speaking while it was closed.
@@ -187,7 +187,7 @@ async function latticeKeepaliveClose() {
 	return { stopped };
 }
 
-function latticeKeepaliveArmErrors() {
+function feybonKeepaliveArmErrors() {
 	window.__kaErrors = [];
 	const keep = (m) => /key provider/.test(String(m || '')) && window.__kaErrors.push(String(m).slice(0, 120));
 	addEventListener('error', (e) => keep(e.message));
@@ -196,8 +196,8 @@ function latticeKeepaliveArmErrors() {
 }
 
 /** PR #3394. Present reopened with Narration ON, on a phone with no voice chosen: the read-along runs and nothing throws. */
-async function latticeKeepaliveVoiceOn() {
-	const h = latticeKeepaliveHelpers();
+async function feybonKeepaliveVoiceOn() {
+	const h = feybonKeepaliveHelpers();
 	const provider = h.provider();
 	(await h.until(() => h.presentButton(), 15000, 'the Present button')).click();
 	await h.until(() => h.dialog() && h.counter(), 30000, 'Present to reopen');
@@ -215,7 +215,7 @@ async function latticeKeepaliveVoiceOn() {
 }
 
 /** The verdict, shared by run.mjs and probe.selftest.mjs. It judges states reached, never durations (HARD RULE #32). */
-function latticeKeepaliveChecks(r, { realSafari }) {
+function feybonKeepaliveChecks(r, { realSafari }) {
 	return [
 		// WebKit grants the lock only inside a user gesture, and a slow simulator can stretch a tap past what counts as one. So
 		// the claim is the product's: after a real tap (the one that opened Present, or the tap on the slide) the lock is held.
@@ -231,4 +231,4 @@ function latticeKeepaliveChecks(r, { realSafari }) {
 	];
 }
 
-Object.assign(globalThis, { latticeKeepaliveWake, latticeKeepaliveArmTap, latticeKeepaliveOpened, latticeKeepalivePresentAt, latticeKeepaliveOpen, latticeKeepaliveImmersive, latticeKeepaliveShown, latticeKeepalivePlay, latticeKeepaliveNext, latticeKeepaliveClose, latticeKeepaliveArmErrors, latticeKeepaliveVoiceOn, latticeKeepaliveChecks });
+Object.assign(globalThis, { feybonKeepaliveWake, feybonKeepaliveArmTap, feybonKeepaliveOpened, feybonKeepalivePresentAt, feybonKeepaliveOpen, feybonKeepaliveImmersive, feybonKeepaliveShown, feybonKeepalivePlay, feybonKeepaliveNext, feybonKeepaliveClose, feybonKeepaliveArmErrors, feybonKeepaliveVoiceOn, feybonKeepaliveChecks });

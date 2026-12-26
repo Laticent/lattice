@@ -12,7 +12,7 @@ summary: Slide-context-sensitive autocompletion for the Drawing Board editor —
 
 ## Problem / intent
 
-Authoring a Lattice deck is a vocabulary problem. The author has to know, at the
+Authoring a Feybon deck is a vocabulary problem. The author has to know, at the
 keystroke:
 
 - which **layout class** to put in `<!-- _class: … -->` (52 of them, 12
@@ -222,7 +222,7 @@ a keystroke unless `context.explicit` (`Ctrl-Space`). Apply the same everywhere.
    the chip. `catalog` already has `bucket` — join on `name` in the source, no
    build change.
 4. **Should this also land in marp-vscode?** Out of scope — that preview uses
-   `dist/lattice-runtime.js` for *render* transforms, not editor tooling. This is
+   `dist/feybon-runtime.js` for *render* transforms, not editor tooling. This is
    a Drawing-Board-editor feature only.
 
 ## Definition of done / what ships

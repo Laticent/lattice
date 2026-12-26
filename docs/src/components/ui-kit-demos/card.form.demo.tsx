@@ -7,7 +7,7 @@ export default function CardFormDemo() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>Invite a teammate</CardTitle>
+        <CardTitle>Invite a Teammate</CardTitle>
         <CardDescription>They get an email with a link.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-2">
@@ -16,7 +16,7 @@ export default function CardFormDemo() {
       </CardContent>
       <CardFooter className="justify-end gap-2">
         <Button variant="ghost">Cancel</Button>
-        <Button>Send invite</Button>
+        <Button>Send Invite</Button>
       </CardFooter>
     </Card>
   )

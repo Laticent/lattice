@@ -264,6 +264,13 @@ Never give a character a second job: `:` is not a range, `/` is not a coordinate
 
 ---
 
+## Capital letters
+
+Names get title case, sentences get sentence case. The rule for each element is the `design-style` skill
+(`design/kit/src/design-style.md`).
+
+---
+
 ## The checklist
 
 Before you send a reply, open an issue, or write a doc:

@@ -52,7 +52,7 @@ and cyclic names.
 > The store is the last line, working from content alone.
 
 That is not a soft constraint. `lib/engine` ships as the `./engine` export and as
-`window.LatticePlayground`; `addThemes([{name, css}])` is documented public API. An external
+`window.FeybonPlayground`; `addThemes([{name, css}])` is documented public API. An external
 consumer registering a stylesheet has no `edges.generated.mjs` and no manifest — the bytes are
 the only available source of its graph.
 
@@ -87,7 +87,7 @@ base separately.)
 
 **(b) The one caller that could have needed the fallback does not use it.** Studio-authored
 palettes are the concrete case §5 names. `lib/palette/serialize.js:59` emits exactly one import —
-`@import 'lattice';` — and never a sibling palette: a crafted palette is a full token map, so it
+`@import 'feybon';` — and never a sibling palette: a crafted palette is a full token map, so it
 is always a ROOT. The content path's sibling-import branch is therefore exercised today only by
 the 32 shipped palettes, every one of which the manifest already knows.
 
@@ -156,7 +156,7 @@ single one lived in the unification machinery, not in the comment fix:
 
 | # | Defect | Where it lived | Found by |
 |---|---|---|---|
-| 1 | A **third** content-side reader nobody counted (`THEME_IMPORT_RE`, `lib/engine/css.js`, quoted-only). Widening to a bare `@import x;` made `@import lattice;` resolve in the store, get handed off, and compose to 2 KB of scaffold. The cut also deleted the comment pointing at that third reader. | the widening | red team + inversion |
+| 1 | A **third** content-side reader nobody counted (`THEME_IMPORT_RE`, `lib/engine/css.js`, quoted-only). Widening to a bare `@import x;` made `@import feybon;` resolve in the store, get handed off, and compose to 2 KB of scaffold. The cut also deleted the comment pointing at that third reader. | the widening | red team + inversion |
 | 2 | Comment RANGE-SKIPPING read a closer-then-star (`/*!banner*/*{…}`) and an opener inside a string as OPENERS — one stray sequence silently dropped every later import. **Self-inflicted.** | the shared scanner | red team |
 | 3 | That skipping was O(matches × ranges) per compose: 12.5 ms → 1,945 ms on 440 KB, 20.3 s on 1 MB, on the Studio's per-keystroke path. **Self-inflicted.** | the shared scanner | red team |
 | 4 | The two consumers **still disagreed** — 129 divergences in 300,000 fuzzed inputs — because one pre-stripped and the other range-skipped. The unification's whole claim. | the unification | red team + inversion |
@@ -189,7 +189,7 @@ The comment fix itself survived all five rounds unchanged. So the scope was cut 
   masked text rather than splicing the original fails 2, a non-length-preserving mask
   fails 1, dropping escape-awareness fails 1, an unterminated comment not running to EOF
   fails 1. Arm 9 (the base hand-off) was **vacuous when first written** — the fixture
-  never registered `lattice`, so it was satisfied by the unregistered-name branch and
+  never registered `feybon`, so it was satisfied by the unregistered-name branch and
   survived deleting the hand-off outright; found by the pre-merge checker, fixed here.
 
 **Measured:**
@@ -209,11 +209,11 @@ first promoted accumulated `out += c` one character at a time, which is invisibl
 20 KB palette and not on the 1.5 MB base sheet:
 
 ```
-resolveThemeImports, dist/lattice.css (1.5 MB, 58% comment)
+resolveThemeImports, dist/feybon.css (1.5 MB, 58% comment)
   main                     3.4 ms
-  first cut              122.4 ms      (36x — uncached cssFor('lattice') +248%)
+  first cut              122.4 ms      (36x — uncached cssFor('feybon') +248%)
   shipped                 10.6 ms
-uncached cssFor: indaco 38.9 ms vs main 38.5 ms · lattice 51.2 ms vs main 49.3 ms
+uncached cssFor: indaco 38.9 ms vs main 38.5 ms · feybon 51.2 ms vs main 49.3 ms
 ```
 
 Nearly all of it was blanking the comment bytes: `replace(/[^\n]/g, ' ')` costs 132 ms on
@@ -245,7 +245,7 @@ place and what #1, #4 and #5 each demonstrated concretely.
   numbers are in §6; an earlier draft of this bullet cited "113 files, 0 divergences", which
   did not reproduce and which §6 retracts.
 - **The browser surface is VERIFIED** (HARD RULE #23) — a real Chromium against the served
-  docs site, registering through the real public API (`window.LatticePlayground.addThemes`) and
+  docs site, registering through the real public API (`window.FeybonPlayground.addThemes`) and
   reading back `render().css` from the shipped Rollup bundle. **Re-driven after the grammar
   changed** — the first version of this table was produced against the bare-accepting cut and
   its last row asserted the opposite of what now ships, which is precisely what HARD RULE #23
@@ -266,7 +266,7 @@ place and what #1, #4 and #5 each demonstrated concretely.
   pre-rebase build got 762,449 / 1,530,941 — quote the ratio, not the digits), and
   `indaco-dark` still composes with its categorical tokens on the same surface. The first cut of
   this probe used BYTE COUNT as the discriminator and was worthless: a serialized Studio palette
-  carries `@import 'lattice';`, so the base inlines either way and both arms sat at ~762 KB.
+  carries `@import 'feybon';`, so the base inlines either way and both arms sat at ~762 KB.
   **Still not driven:** the Fabricate UI click-path itself (type a description → save → preview).
   What is verified is the bundled store through the API that path calls.
 - **The narrowings are now enumerated in §6**, after a checker showed the "union minus one

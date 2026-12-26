@@ -7,7 +7,7 @@ export default function ButtonMade() {
     <div style={{ zoom: innerWidth < 500 ? 1.8 : 2.4 }}>
       <Button>
         <PlusIcon />
-        <span data-l="">New project</span>
+        <span data-l="">New Project</span>
       </Button>
     </div>
   )

@@ -17,7 +17,7 @@ async function page(body) {
     opened.push(args);
     return null;
   };
-  win.eval(`${linkOpenScript()}\nfunction __latLinkSlide(id){window.__slides.push(id);}\ndocument.addEventListener('click',__latLinkOpen,true);document.addEventListener('auxclick',__latLinkOpen,true);`);
+  win.eval(`${linkOpenScript()}\nfunction __feyLinkSlide(id){window.__slides.push(id);}\ndocument.addEventListener('click',__feyLinkOpen,true);document.addEventListener('auxclick',__feyLinkOpen,true);`);
   win.__slides = slides;
   /** Click `selector` one way; true when the page took the event (its default was prevented). */
   const click = (selector, init = {}) => {
@@ -73,7 +73,7 @@ test('a preview scrolls a slide link to the slide with that id, else to the slid
   const { JSDOM } = await import('jsdom');
   const { linkGuardAgent } = await import('../../../lib/core/frame-agents.mjs');
   const dom = new JSDOM(
-    '<!doctype html><body><section data-lattice-slide id="one"><a id="go-two" href="#two">2</a><a id="go-h" href="#deep">h</a><a id="go-x" href="#nowhere">x</a></section><section data-lattice-slide id="two"><h2 id="deep">Deep</h2></section><div id="nowhere"></div></body>',
+    '<!doctype html><body><section data-feybon-slide id="one"><a id="go-two" href="#two">2</a><a id="go-h" href="#deep">h</a><a id="go-x" href="#nowhere">x</a></section><section data-feybon-slide id="two"><h2 id="deep">Deep</h2></section><div id="nowhere"></div></body>',
     { runScripts: 'outside-only' },
   );
   const win = dom.window;
@@ -99,7 +99,7 @@ async function holdPage(host, extra = '') {
   const { JSDOM } = await import('jsdom');
   const { linkGuardAgent } = await import('../../../lib/core/frame-agents.mjs');
   const dom = new JSDOM(
-    `<!doctype html><body><section data-lattice-slide id="s1"><a id="web" href="https://example.com/docs" title="https://example.com/docs" target="_blank" rel="noopener noreferrer">web</a>${extra}</section></body>`,
+    `<!doctype html><body><section data-feybon-slide id="s1"><a id="web" href="https://example.com/docs" title="https://example.com/docs" target="_blank" rel="noopener noreferrer">web</a>${extra}</section></body>`,
     { runScripts: 'outside-only' },
   );
   const win = dom.window;
@@ -120,7 +120,7 @@ async function holdPage(host, extra = '') {
   };
   if (host) {
     // A page that hosts the bubble (docs/src/playground/link-tip.js), and this frame in it: at (100, 200), drawn at half size.
-    Object.defineProperty(win, 'parent', { value: { __latLinkTip: host }, configurable: true });
+    Object.defineProperty(win, 'parent', { value: { __feyLinkTip: host }, configurable: true });
     Object.defineProperty(win, 'frameElement', { value: { offsetWidth: 800, getBoundingClientRect: () => ({ left: 100, top: 200, width: 400 }) }, configurable: true });
   }
   win.eval(linkGuardAgent());
@@ -135,7 +135,7 @@ async function holdPage(host, extra = '') {
     timers = [];
     for (const t of due) if (t.fn && t.ms <= upTo) t.fn();
   };
-  const tip = () => win.document.querySelector('[data-lat-link-tip]');
+  const tip = () => win.document.querySelector('[data-fey-link-tip]');
   const click = () => a.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
   return { win, pointer, runTimers, tip, click, opened };
 }

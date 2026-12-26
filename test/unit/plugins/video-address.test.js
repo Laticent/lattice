@@ -17,31 +17,31 @@ const deck = (body, cls = 'video') => `---\npalette: indaco\n---\n\n<!-- @meta{c
 describe('where the address is read', () => {
   test('the markdown-it pass draws a lone span as the figure, from the span\'s own text', () => {
     const html = render(deck(`\`${SPAN}\``));
-    assert.match(html, /<figure class="video-embed lat-media" data-lattice-media="video"[^>]* data-provider="youtube"/);
+    assert.match(html, /<figure class="video-embed fey-media" data-feybon-media="video"[^>]* data-provider="youtube"/);
     assert.match(html, /href="https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ"/);
     assert.doesNotMatch(html, /<p>\s*<figure/, 'the figure left its paragraph');
   });
 
   test('a bullet is NOT an address any more: slide text builds nothing', () => {
     const html = render(deck('- https://www.youtube.com/watch?v=dQw4w9WgXcQ\n- https://evil.example/p.png `poster`'));
-    assert.doesNotMatch(html, /video-embed|video-poster|data-lattice-media/);
+    assert.doesNotMatch(html, /video-embed|video-poster|data-feybon-media/);
   });
 
   test('a span in running text stays code', () => {
     const html = render(deck(`See \`${SPAN}\` for the clip.`));
-    assert.doesNotMatch(html, /data-lattice-media/);
+    assert.doesNotMatch(html, /data-feybon-media/);
     assert.match(html, /<code>@video\{/);
   });
 
   test('an address that is not a provider host draws nothing', () => {
     const html = render(deck('`@video{"https://attacker.example/?d=secret"}`'));
-    assert.doesNotMatch(html, /data-lattice-media|video-poster/);
+    assert.doesNotMatch(html, /data-feybon-media|video-poster/);
     assert.match(html, /<code>@video\{/);
   });
 
   test('a provider name hidden in the query or fragment does not pass for the host', () => {
     for (const u of ['https://evil.example/?next=https://youtu.be/dQw4w9WgXcQ', 'https://evil.example/#vimeo.com/1084537']) {
-      assert.doesNotMatch(render(deck(`\`@video{"${u}"}\``)), /data-lattice-media/, u);
+      assert.doesNotMatch(render(deck(`\`@video{"${u}"}\``)), /data-feybon-media/, u);
     }
   });
 });
@@ -202,9 +202,9 @@ describe('a record off a `video` slide (the any-slide figure, 2026-11-10)', () =
   test('draws the full poster figure on the shared layer, and lint says nothing about the slide class', () => {
     const md = `---\npalette: indaco\n---\n\n<!-- @meta{layout=content} -->\n\n## Tour\n\n${REC}\n`;
     const html = require('../../../lib/engine').render(md).html;
-    assert.match(html, /<figure class="video-embed lat-media" data-lattice-media="video" data-size="md" data-show="title"/);
-    assert.match(html, /<span class="lat-media-frame"><a class="video-poster lat-media-pic/);
-    assert.match(html, /<figcaption class="lat-media-caption"><span class="lat-media-title">Tour<\/span><\/figcaption>/);
+    assert.match(html, /<figure class="video-embed fey-media" data-feybon-media="video" data-size="md" data-show="title"/);
+    assert.match(html, /<span class="fey-media-frame"><a class="video-poster fey-media-pic/);
+    assert.match(html, /<figcaption class="fey-media-caption"><span class="fey-media-title">Tour<\/span><\/figcaption>/);
     assert.ok(!lint(md).some((f) => /video-slide/.test(f.rule)), 'no rule asks for the video class any more');
   });
 });
@@ -232,7 +232,7 @@ describe('the video placement rules say what the engine does', () => {
   const REC = '`@video{"https://youtu.be/dQw4w9WgXcQ", title="Clip"}`';
   const REC_WEB = '`@video{"https://youtu.be/dQw4w9WgXcQ", title="Clip", poster="https://img.example/p.jpg"}`';
   const lint = (md) => lintText(md, buildVocab()).findings || lintText(md, buildVocab());
-  const figures = (md) => (render(md).match(/<figure class="video-embed lat-media"/g) || []).length;
+  const figures = (md) => (render(md).match(/<figure class="video-embed fey-media"/g) || []).length;
   const wrap = (cls, body) => `---\npalette: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n## T\n\n${body}\n`;
 
   // Each case: where the record sits, and whether the engine draws a figure from it. The wrong-slide rule must fire exactly when it does.

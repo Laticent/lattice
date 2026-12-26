@@ -3,12 +3,12 @@ kind: plugin
 name: Pills
 order: 4
 promise: A label with a shape and a color, set right inside your sentence.
-intro: 'Write `{LIVE}` in inline code and Lattice draws a pill. Add a shape or a color word and it becomes a tag, a chevron or a numbered badge: `{BETA, tag, c4}`. A pill sizes itself from the text around it, so the same pill fits a heading, a bullet and a caption without you picking a size. Pills are part of how Lattice draws a slide, so this plugin is always on.'
+intro: 'Write `{LIVE}` in inline code and Feybon draws a pill. Add a shape or a color word and it becomes a tag, a chevron or a numbered badge: `{BETA, tag, c4}`. A pill sizes itself from the text around it, so the same pill fits a heading, a bullet and a caption without you picking a size. Pills are part of how Feybon draws a slide, so this plugin is always on.'
 useWhen: A row, a heading or a sentence needs a status, a step, a count or a tag the reader can scan at a glance.
 syntax: '`{LIVE}`'
 facts:
   - { k: You write, v: '`{label, words}` in inline code' }
-  - { k: Draws with, v: "Lattice's own drawing, in the deck's colors" }
+  - { k: Draws with, v: "Feybon's own drawing, in the deck's colors" }
   - { k: Surfaces, v: Every one — drawn at render time }
   - { k: Loaded, v: "Always. Part of every deck, so it has no off switch" }
 reference:
@@ -76,7 +76,7 @@ What you want is a small, named label with its own shape and color, set right wh
 - **The shape carries meaning too.** A circle is a count, a chevron is a step or a direction, a diamond is a decision. The shape still reads when the color doesn't.
 - **It sizes itself.** A pill takes its size from the text around it, so one pill fits a heading, a bullet and a caption.
 - **The deck's colors.** `c1` to `c12` are the same slots the charts and sparks use. A slot picks contrast and never meaning.
-- **Always on.** Pills are part of how Lattice draws a slide, so there is nothing to turn on, and nothing can turn them off.
+- **Always on.** Pills are part of how Feybon draws a slide, so there is nothing to turn on, and nothing can turn them off.
 
 ## How to use it
 
@@ -103,7 +103,7 @@ In the Studio, type `` `{ `` for a menu of starter pills. After a comma, the men
 
 Anywhere a row, a heading or a line has a state: a ledger of workstreams, a status next to a heading, a step number, a count, a tag on a figure caption.
 
-## How Lattice uses it
+## How Feybon uses it
 
 Pills are part of every slide, so no slide type has to ask for the plugin. The colors are slots, not names: `c2` is a different hue on every palette, so a slot picks contrast and never meaning. Use a pill's words, not its color, to say what it means.
 
@@ -111,5 +111,5 @@ Pills are part of every slide, so no slide type has to ask for the plugin. The c
 
 - **It has no off switch.** Pills are always on. A plugin list, a host setting or a `--disable-plugin` option cannot turn them off, and naming one as disabled is an error.
 - **It doesn't guess.** An unknown or repeated word leaves the span as plain code, and the deck linter says why. `{ ok, scene }` with padded braces is code.
-- **It isn't a status system.** The label and the color mean what you write. Lattice does not check that `{STABLE}` is green.
+- **It isn't a status system.** The label and the color mean what you write. Feybon does not check that `{STABLE}` is green.
 - **Circles and diamonds hold one character or a number up to two digits.** Longer text makes an oval, and the linter points you to `tag` or `chip`.

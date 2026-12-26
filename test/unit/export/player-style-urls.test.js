@@ -59,11 +59,11 @@ test('a picture name that is a folder stays as written and is reported, so no pa
 });
 
 const deck = (inner) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Bg</title>
-<style id="lattice-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
-<style>section[data-lattice-slide]{color:red}</style></head><body>${inner}</body></html>`;
+<style id="feybon-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
+<style>section[data-feybon-slide]{color:red}</style></head><body>${inner}</body></html>`;
 
 test('a relative section background is inlined in the shipped player', async () => {
-	const doc = deck('<section data-lattice-slide="1" id="1" style="--background-image:&quot;url(\\&quot;a.png\\&quot;)&quot;;background-image:url(&quot;a.png&quot;)"><h1>Bg</h1></section>');
+	const doc = deck('<section data-feybon-slide="1" id="1" style="--background-image:&quot;url(\\&quot;a.png\\&quot;)&quot;;background-image:url(&quot;a.png&quot;)"><h1>Bg</h1></section>');
 	const { html, report } = await buildPlayerHtml({ docHtml: doc, source: '# Bg\n', now: 0, assetBaseUrl: base });
 	assert.equal(report.images, 1);
 	assert.match(html, /background-image:url\(&quot;data:image\/png;base64,/);
@@ -71,7 +71,7 @@ test('a relative section background is inlined in the shipped player', async () 
 });
 
 test('a missing one is reported, not shipped silently', async () => {
-	const doc = deck('<section data-lattice-slide="1" id="1" style="background-image:url(&quot;gone.png&quot;)"><h1>Bg</h1></section>');
+	const doc = deck('<section data-feybon-slide="1" id="1" style="background-image:url(&quot;gone.png&quot;)"><h1>Bg</h1></section>');
 	const { report } = await buildPlayerHtml({ docHtml: doc, source: '# Bg\n', now: 0, assetBaseUrl: base });
 	assert.equal(report.missing.length, 1);
 	assert.match(report.missing[0], /gone\.png$/);

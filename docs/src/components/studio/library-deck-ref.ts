@@ -1,6 +1,6 @@
 // A DECK IN THE LIBRARY — kept as reference material, opened as a deck on request.
 //
-// The Library's one Import used to turn a deck down: a `.lattice` or a `.pptx` was "not a
+// The Library's one Import used to turn a deck down: a `.feybon` or a `.pptx` was "not a
 // file the Library takes", and a deck saved as `.zip` went to the package importer, which
 // refused it for not being a package. Now every deck lands on the Files tab as a reference
 // file: its slide text and speaker notes become the reference text the chat and the
@@ -9,7 +9,7 @@
 //
 // SNIFF THE BYTES, NOT THE NAME — deck-import.ts's rule, and its own `deckZipKind` decides
 // which archive is a deck, so this file and the deck importer cannot disagree. A `.zip`
-// that holds a `.lattice` or a PowerPoint is a deck; any other `.zip` goes on to the
+// that holds a `.feybon` or a PowerPoint is a deck; any other `.zip` goes on to the
 // package importer as before.
 //
 // Loaded on demand, the first time a file is imported or dropped: the Library itself is
@@ -93,7 +93,7 @@ function withoutComments(chunk: string): string {
 }
 
 /**
- * A PowerPoint's own words, for one that carries no Lattice deck: each slide's text runs
+ * A PowerPoint's own words, for one that carries no Feybon deck: each slide's text runs
  * and the body of its notes page. Reference text only — the deck importer still refuses
  * such a file (deck-import.ts never scrapes a render into a deck), so its card has no
  * "Open as deck".
@@ -168,11 +168,11 @@ const utf8Bytes = (s: string) => new TextEncoder().encode(s).length;
 const tooLargeToKeep = (name: string) => `${name} is over the ${Math.floor(MAX_DECK_REF_BYTES / 1_048_576)} MB the Library keeps for one deck. Open it with Import deck… instead.`;
 
 /**
- * Read a file the Library already knows is a deck (`.lattice`, `.pptx`, `.html`, `.mdx`, or a zip `routeByBytes` found a
+ * Read a file the Library already knows is a deck (`.feybon`, `.pptx`, `.html`, `.mdx`, or a zip `routeByBytes` found a
  * deck in). Its size is checked first, so a file over the Library's deck cap is refused before it is read. The deck
  * importer reads it; its slide text and notes become the reference text, and a copy of its bytes is kept for "Open as
- * deck". A PowerPoint with no Lattice deck inside still lands, as its own words, without the action. Throws the
- * importer's own message for a file that is broken or is no deck (a webpage Lattice did not export), the way
+ * deck". A PowerPoint with no Feybon deck inside still lands, as its own words, without the action. Throws the
+ * importer's own message for a file that is broken or is no deck (a webpage Feybon did not export), the way
  * "Import deck…" would.
  */
 export async function readDeckReference(file: File): Promise<LibraryReference> {
@@ -191,18 +191,18 @@ export async function readDeckReference(file: File): Promise<LibraryReference> {
 /**
  * Read a reference file (`.md`, `.pdf`, `.txt`): what it always was, plus "Open as deck" where the deck importer reads
  * it.
- * - A PDF exported "Re-openable in Lattice" carries its deck, so it lands as that deck's slide text and notes, with a
+ * - A PDF exported "Re-openable in Feybon" carries its deck, so it lands as that deck's slide text and notes, with a
  *   copy of the PDF for "Open as deck". Any other PDF stays a PDF reference. Size decides first: over the deck cap is
- *   refused unread; between reference-doc.ts's 5 MB and the deck cap, only a Lattice PDF is kept (a PDF can hide its
+ *   refused unread; between reference-doc.ts's 5 MB and the deck cap, only a Feybon PDF is kept (a PDF can hide its
  *   attachment in a compressed object stream, so there is no cheap marker: it is parsed, within the deck cap).
  * - A Markdown file stays plain reference, as before: no second copy, no DECK badge, when its stored text is byte for
  *   byte the file (`sourceExact`): its card offers "Open as deck", rebuilding the file from that text. When the text is
  *   not the file (cut at the reference cap, a BOM, bytes that are not UTF-8), a copy of the file is kept, with the DECK
  *   badge, only when the file has slides (front matter or a `---` break), so a long deck still opens; a long notes file
  *   stays one copy with its own badge. A `.txt` stays plain reference: it is notes far more often than a deck.
- * - A ZIP (a `.lattice`, a PowerPoint) is a deck or nothing: it goes to `readDeckReference`, which keeps it for "Open
+ * - A ZIP (a `.feybon`, a PowerPoint) is a deck or nothing: it goes to `readDeckReference`, which keeps it for "Open
  *   as deck" or says why it cannot. The Library sorts zips out by their bytes before it calls here (`routeByBytes`),
- *   but the chat's paperclip (reference-doc-ui.tsx `addOne`) sends every file it is handed, so a `.lattice` attached
+ *   but the chat's paperclip (reference-doc-ui.tsx `addOne`) sends every file it is handed, so a `.feybon` attached
  *   there used to reach the text reader and fail.
  */
 export async function readLibraryReference(file: File): Promise<LibraryReference> {
@@ -211,7 +211,7 @@ export async function readLibraryReference(file: File): Promise<LibraryReference
 	if (ext === '.pdf' || isPdfHead(await head(file, 5))) {
 		// Over the deck cap a PDF is neither kept as a deck nor as a reference (5 MB), whichever it is; say both.
 		if (file.size > MAX_DECK_REF_BYTES)
-			throw new Error(`${file.name} is ${(file.size / 1_048_576).toFixed(1)} MB. The Library keeps a reference PDF up to 5 MB and a Lattice deck up to ${Math.floor(MAX_DECK_REF_BYTES / 1_048_576)} MB; a PDF exported from Lattice opens with Import deck….`);
+			throw new Error(`${file.name} is ${(file.size / 1_048_576).toFixed(1)} MB. The Library keeps a reference PDF up to 5 MB and a Feybon deck up to ${Math.floor(MAX_DECK_REF_BYTES / 1_048_576)} MB; a PDF exported from Feybon opens with Import deck….`);
 		// The deck importer decides, as it does for "Import deck…". A PDF it cannot open (no deck inside, or a
 		// damaged one) is still the reference PDF it always was, within the reference size.
 		const { readDeckFile } = await import('./deck-import');

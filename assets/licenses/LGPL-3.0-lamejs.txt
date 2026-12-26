@@ -12,7 +12,7 @@ way to do this is to:
    these modifications back to the LAME project, under the LGPL.
 
 --------------------------------------------------------------------------
-Vendored by Lattice from node_modules/@breezystack/lamejs/LICENSE.
+Vendored by Feybon from node_modules/@breezystack/lamejs/LICENSE.
 
 Package : @breezystack/lamejs (a JavaScript port of LAME)
 License : LGPL-3.0
@@ -28,5 +28,5 @@ The full LGPL-3.0 text is not reproduced here because the package does not
 vendor it either; it is available at https://www.gnu.org/licenses/lgpl-3.0.txt.
 What condition 2 above actually asks for — acknowledgment and a link — is
 discharged by this file plus docs/public/third-party-licenses.txt, which the
-deployed site serves. Lattice does not modify LAME, so condition 3 does not
+deployed site serves. Feybon does not modify LAME, so condition 3 does not
 apply.

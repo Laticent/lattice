@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · compare-prose"
+header: "Feybon · compare-prose"
 ---
 
 <!-- @meta{title, class=silent} -->

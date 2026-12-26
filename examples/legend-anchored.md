@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · callout plugin · anchored labels"
+header: "Feybon · callout plugin · anchored labels"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

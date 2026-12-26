@@ -3,23 +3,23 @@
  * simulator's WebKit footprint on the Mac while Present plays; probe.selftest.mjs runs the same steps in Playwright's
  * WebKit, where no footprint can be read. Each step is a global function that resolves to plain JSON:
  *
- *   latticeNarrationReceive(b64, i, n)  one piece of the `.lattice` fixture (present-narration.mjs)
- *   latticeNarrationImport(title)       hand the bytes to the Studio's own "Import deck…" input and wait for the preview
- *   latticeNarrationVoice(provider)     install the stand-in voice: a cloud voice selected, a key stored, and the
+ *   feybonNarrationReceive(b64, i, n)  one piece of the `.feybon` fixture (present-narration.mjs)
+ *   feybonNarrationImport(title)       hand the bytes to the Studio's own "Import deck…" input and wait for the preview
+ *   feybonNarrationVoice(provider)     install the stand-in voice: a cloud voice selected, a key stored, and the
  *                                       provider's speech call answered in the page with a silent WAV as long as the
  *                                       sentence would take to say. 'openrouter-gemini' is the owner's voice, Gemini
  *                                       3.1 Flash TTS through OpenRouter: asked for `pcm`, answered headerless PCM.
  *                                       'openrouter' (Kokoro, answered WAV) and 'gemini' (Gemini's own API, JSON with
  *                                       base64 WAV inside) are the other cloud paths. Run AFTER boot, never before: boot validates a stored key with
  *                                       OpenRouter, and from a simulator that real call would reject a stand-in key.
- *   latticeNarrationReady(voiceOn)      open Present on slide 1, turn Guide on, set the voice, and say where Play is:
+ *   feybonNarrationReady(voiceOn)      open Present on slide 1, turn Guide on, set the voice, and say where Play is:
  *                                       the runner TAPS it, because on iOS only a real touch unlocks audio
- *   latticeNarrationPlayButton()        Play itself, for a WebDriver element click (a native click Safari counts as a
+ *   feybonNarrationPlayButton()        Play itself, for a WebDriver element click (a native click Safari counts as a
  *                                       user gesture, which is what lets Present resume its AudioContext)
- *   latticeNarrationStarted(ms)         after the press: Present is playing (the runner tries the next way if not)
- *   latticeNarrationNext()              Present's Next: the runner walks the deck, since the simulator cannot unlock audio
- *   latticeNarrationSample()            where Present is, how much audio the page has decoded and still holds, how many
- *                                       sentences it asked to have spoken, and the mark latticeNarrationReady left (gone
+ *   feybonNarrationStarted(ms)         after the press: Present is playing (the runner tries the next way if not)
+ *   feybonNarrationNext()              Present's Next: the runner walks the deck, since the simulator cannot unlock audio
+ *   feybonNarrationSample()            where Present is, how much audio the page has decoded and still holds, how many
+ *                                       sentences it asked to have spoken, and the mark feybonNarrationReady left (gone
  *                                       means the page reloaded under the probe)
  *
  * The owner's report (2026-11-17): Present with narration and Guide reloads the tab on an iPhone, with narration off it
@@ -28,7 +28,7 @@
  * execute-script sends source text, not a module.
  */
 
-function latticeNarrationHelpers() {
+function feybonNarrationHelpers() {
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 	const until = async (fn, ms, what) => {
 		const t0 = Date.now();
@@ -59,20 +59,20 @@ function latticeNarrationHelpers() {
 	return { sleep, until, heading, dialog, counter, presented, preview, button };
 }
 
-function latticeNarrationReceive(b64, i, n) {
+function feybonNarrationReceive(b64, i, n) {
 	const bin = atob(b64);
 	const part = new Uint8Array(bin.length);
 	for (let k = 0; k < bin.length; k++) part[k] = bin.charCodeAt(k);
-	if (i === 0) window.__latticeNarrationParts = [];
-	window.__latticeNarrationParts[i] = part;
-	return { got: window.__latticeNarrationParts.filter(Boolean).length, of: n };
+	if (i === 0) window.__feybonNarrationParts = [];
+	window.__feybonNarrationParts[i] = part;
+	return { got: window.__feybonNarrationParts.filter(Boolean).length, of: n };
 }
 
-async function latticeNarrationImport(title) {
-	const h = latticeNarrationHelpers();
-	latticeWatch();
-	const file = new File(window.__latticeNarrationParts || [], 'present-narration.lattice', { type: 'application/zip' });
-	window.__latticeNarrationParts = null;
+async function feybonNarrationImport(title) {
+	const h = feybonNarrationHelpers();
+	feybonWatch();
+	const file = new File(window.__feybonNarrationParts || [], 'present-narration.feybon', { type: 'application/zip' });
+	window.__feybonNarrationParts = null;
 	// "Import deck…"'s input (StudioShell.tsx), found as present-memory-probe.js finds it.
 	const input = await h.until(() => document.querySelector('input[type="file"][aria-hidden="true"][tabindex="-1"]'), 150000, "the Studio's import input");
 	const dt = new DataTransfer();
@@ -81,16 +81,16 @@ async function latticeNarrationImport(title) {
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 	const t0 = Date.now();
 	await h.until(() => h.heading(h.preview()) === `${title}.`, 150000, `the preview to show "${title}"`).catch((e) => {
-		throw new Error(`${e.message} (${latticeStallReport()})`);
+		throw new Error(`${e.message} (${feybonStallReport()})`);
 	});
 	// The preview showed the deck; it must not have done so through a bounded wait's fallback (#2988).
-	const fell = latticeFallbacks();
+	const fell = feybonFallbacks();
 	if (fell.length) throw new Error(`the preview showed the deck only through a fallback: ${fell.join(' | ')}`);
 	return { importMs: Date.now() - t0, bytes: file.size, ua: navigator.userAgent, width: innerWidth };
 }
 
 /** A silent 16-bit mono WAV at 24 kHz, `seconds` long: what a cloud voice returns for a sentence, in bytes and length. */
-function latticeNarrationWav(seconds) {
+function feybonNarrationWav(seconds) {
 	const samples = Math.max(2400, Math.round(seconds * 24000));
 	const buf = new ArrayBuffer(44 + samples * 2);
 	const v = new DataView(buf);
@@ -113,7 +113,7 @@ function latticeNarrationWav(seconds) {
 }
 
 /** Bytes to base64, in chunks so a long clip never builds one giant argument list. */
-function latticeNarrationBase64(buf) {
+function feybonNarrationBase64(buf) {
 	const b = new Uint8Array(buf);
 	let bin = '';
 	for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
@@ -123,9 +123,9 @@ function latticeNarrationBase64(buf) {
 /** The stand-in voice. 'openrouter-gemini' (the owner's: Gemini 3.1 Flash TTS through OpenRouter) asks OpenRouter for
  *  `pcm` and gets headerless PCM back; 'openrouter' is Kokoro through OpenRouter, answered with WAV; 'gemini' answers
  *  Gemini's own `generateContent`, JSON with the WAV clip base64 inside (voice-model.js). */
-function latticeNarrationVoice(provider = 'openrouter-gemini') {
+function feybonNarrationVoice(provider = 'openrouter-gemini') {
 	const stats = { speech: 0, pcm: 0, decodedMB: 0, clips: 0, liveMB: 0, sampleRate: 0 };
-	window.__latticeNarration = stats;
+	window.__feybonNarration = stats;
 	const realFetch = window.fetch.bind(window);
 	const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
 	window.fetch = async (input, init) => {
@@ -138,7 +138,7 @@ function latticeNarrationVoice(provider = 'openrouter-gemini') {
 				try {
 					words = String(JSON.parse(init?.body || '{}').contents?.[0]?.parts?.[0]?.text || '').split(/\s+/).filter(Boolean).length;
 				} catch {}
-				return json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: latticeNarrationBase64(latticeNarrationWav(words / 2.6)) } }] } }] });
+				return json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: feybonNarrationBase64(feybonNarrationWav(words / 2.6)) } }] } }] });
 			}
 			if (bare.endsWith('/models')) return json({ models: [{ name: 'models/gemini-3.8-flash-tts' }, { name: 'models/gemini-3.8-flash-lite-tts' }] });
 			if (bare.endsWith('/voices')) return json({ voices: [{ id: 'Kore', display_name: 'Kore', gender: 'female' }] });
@@ -152,7 +152,7 @@ function latticeNarrationVoice(provider = 'openrouter-gemini') {
 				body = JSON.parse(init?.body || '{}');
 			} catch {}
 			// About 2.6 words a second, a narrator's pace (2026-07-12-narration-pace-model.md).
-			const wav = latticeNarrationWav(String(body.input || '').split(/\s+/).filter(Boolean).length / 2.6);
+			const wav = feybonNarrationWav(String(body.input || '').split(/\s+/).filter(Boolean).length / 2.6);
 			// A Gemini model asks for `pcm` (voice-model.js `isPcmOnlyModel`), and OpenRouter answers headerless 16-bit PCM
 			// with its geometry in the content type, as it does for google/gemini-3.1-flash-tts-preview.
 			if (body.response_format === 'pcm') stats.pcm++;
@@ -179,22 +179,22 @@ function latticeNarrationVoice(provider = 'openrouter-gemini') {
 	stats.contexts = [];
 	for (const name of ['AudioContext', 'webkitAudioContext']) {
 		const Orig = window[name];
-		if (!Orig || Orig.__latticeTracked) continue;
+		if (!Orig || Orig.__feybonTracked) continue;
 		const Tracked = class extends Orig {
 			constructor(...a) {
 				super(...a);
 				stats.contexts.push(this);
 			}
 		};
-		Tracked.__latticeTracked = true;
+		Tracked.__feybonTracked = true;
 		window[name] = Tracked;
 	}
 	// Count on the REAL AudioContext prototype: the loop above has already swapped window.AudioContext for its Tracked
 	// subclass, and patching that would miss every context made before this ran.
 	for (const W of [window.AudioContext, window.webkitAudioContext]) {
-		const C = W?.__latticeTracked ? Object.getPrototypeOf(W) : W;
-		if (!C || C.prototype.__latticeCounted) continue;
-		C.prototype.__latticeCounted = true;
+		const C = W?.__feybonTracked ? Object.getPrototypeOf(W) : W;
+		if (!C || C.prototype.__feybonCounted) continue;
+		C.prototype.__feybonCounted = true;
 		const orig = C.prototype.decodeAudioData;
 		C.prototype.decodeAudioData = function (...a) {
 			return orig.apply(this, a).then((buf) => {
@@ -211,14 +211,14 @@ function latticeNarrationVoice(provider = 'openrouter-gemini') {
 	// Throwaway keys, joined at run time so no literal in the file has a key's shape
 	// (engineering/testing.md §Test data). This body runs in the page, so it cannot import fakeKey.
 	if (provider === 'openrouter-gemini') {
-		localStorage.setItem('lattice-db-or-key', ['sk-or-v1-', 'probe-present-narration-0d0d'].join(''));
-		localStorage.setItem('lattice-studio-voice-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'openrouter', model: 'google/gemini-3.1-flash-tts-preview', voice: 'Kore' }));
+		localStorage.setItem('feybon-db-or-key', ['sk-or-v1-', 'probe-present-narration-0d0d'].join(''));
+		localStorage.setItem('feybon-studio-voice-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'openrouter', model: 'google/gemini-3.1-flash-tts-preview', voice: 'Kore' }));
 	} else if (provider === 'gemini') {
-		localStorage.setItem('lattice-db-gemini-key', ['AIza', 'ProbePresentNarration000d0d'].join(''));
-		localStorage.setItem('lattice-studio-voice-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-tts', voice: 'Kore' }));
+		localStorage.setItem('feybon-db-gemini-key', ['AIza', 'ProbePresentNarration000d0d'].join(''));
+		localStorage.setItem('feybon-studio-voice-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-tts', voice: 'Kore' }));
 	} else {
-		localStorage.setItem('lattice-db-or-key', ['sk-or-v1-', 'probe-present-narration-0d0d'].join(''));
-		localStorage.setItem('lattice-studio-voice-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_heart' }));
+		localStorage.setItem('feybon-db-or-key', ['sk-or-v1-', 'probe-present-narration-0d0d'].join(''));
+		localStorage.setItem('feybon-studio-voice-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_heart' }));
 	}
 	return { ok: true, provider };
 }
@@ -226,9 +226,9 @@ function latticeNarrationVoice(provider = 'openrouter-gemini') {
 /** Open Present on slide 1, Guide on, the voice on or off, and say where Play is: the RUNNER taps it. On iOS only a
  *  real touch unlocks audio, so a scripted `click()` left the voice arm on slide 1 for eight minutes, its audio never
  *  started (run 43993979079). A real presenter taps Play; so does the probe. */
-async function latticeNarrationReady(voiceOn) {
-	const h = latticeNarrationHelpers();
-	window.__latticeNarrationMark = `m${Date.now()}`;
+async function feybonNarrationReady(voiceOn) {
+	const h = feybonNarrationHelpers();
+	window.__feybonNarrationMark = `m${Date.now()}`;
 	const present = await h.until(() => h.button(/^Present$/), 30000, 'the Present button');
 	present.click();
 	await h.until(() => h.dialog() && h.counter() && h.heading(h.presented()), 60000, 'the Present dialog and its first slide');
@@ -261,23 +261,23 @@ async function latticeNarrationReady(voiceOn) {
 		look();
 	});
 	if (!at.hit) throw new Error(`the Play button never held still under its own centre (${at.x},${at.y})`);
-	return { mark: window.__latticeNarrationMark, total: h.counter()[1], x: at.x, y: at.y };
+	return { mark: window.__feybonNarrationMark, total: h.counter()[1], x: at.x, y: at.y };
 }
 
 /** Start logging, in the capture phase, every touch, pointer and click event the page sees, and what it hit: so a press that
  *  "did nothing" says whether it never arrived, arrived somewhere else, or arrived at Play and was ignored. */
-function latticeNarrationEvents() {
-	const prev = window.__latticeNarrationEvents || [];
-	window.__latticeNarrationEvents = [];
-	if (!window.__latticeNarrationListening) {
-		window.__latticeNarrationListening = true;
+function feybonNarrationEvents() {
+	const prev = window.__feybonNarrationEvents || [];
+	window.__feybonNarrationEvents = [];
+	if (!window.__feybonNarrationListening) {
+		window.__feybonNarrationListening = true;
 		for (const type of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
 			document.addEventListener(
 				type,
 				(e) => {
 					const t = e.target instanceof Element ? e.target.closest('button') || e.target : null;
 					const name = t ? t.getAttribute?.('aria-label') || t.tagName : 'none';
-					window.__latticeNarrationEvents?.push(`${type}${e.isTrusted ? '' : '(untrusted)'}@${name}`);
+					window.__feybonNarrationEvents?.push(`${type}${e.isTrusted ? '' : '(untrusted)'}@${name}`);
 				},
 				true,
 			);
@@ -287,15 +287,15 @@ function latticeNarrationEvents() {
 }
 
 /** What the dock's play controls read now. */
-function latticeNarrationDock() {
-	const h = latticeNarrationHelpers();
+function feybonNarrationDock() {
+	const h = feybonNarrationHelpers();
 	return [...(h.dialog() || document).querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label')).filter((l) => /play|pause|rehears/i.test(l));
 }
 
 /** The last way of pressing Play: a scripted click. It starts Present (run 43993979079), but iOS does not count it as a
  *  gesture, so audio stays suspended: the probe reports that rather than calling it narration. */
-function latticeNarrationScriptClick() {
-	const h = latticeNarrationHelpers();
+function feybonNarrationScriptClick() {
+	const h = feybonNarrationHelpers();
 	const b = h.button(/^Play the presentation$/, h.dialog() || document);
 	if (!b) return { error: 'no Play button' };
 	b.click();
@@ -303,10 +303,10 @@ function latticeNarrationScriptClick() {
 }
 
 /** Move Present to the next slide, as a presenter's Next does. Navigation needs no user gesture, so a script click is the
- *  real action here. On the iOS Simulator narration cannot play (see `latticeNarrationScriptClick`), so the probe walks the
+ *  real action here. On the iOS Simulator narration cannot play (see `feybonNarrationScriptClick`), so the probe walks the
  *  deck itself: each slide's narration is still requested, fetched and cached, which is the memory under test. */
-function latticeNarrationNext() {
-	const h = latticeNarrationHelpers();
+function feybonNarrationNext() {
+	const h = feybonNarrationHelpers();
 	const next = h.button(/^Next slide$/, h.dialog() || document);
 	if (!next || next.disabled) return { moved: false, slide: h.counter()?.[0] ?? null };
 	next.click();
@@ -314,14 +314,14 @@ function latticeNarrationNext() {
 }
 
 /** The Play button itself, for a WebDriver element click (execute/sync returns it as an element reference). */
-function latticeNarrationPlayButton() {
-	const h = latticeNarrationHelpers();
+function feybonNarrationPlayButton() {
+	const h = feybonNarrationHelpers();
 	return h.button(/^Play the presentation$/, h.dialog() || document) || null;
 }
 
 /** After the runner's tap: Present is playing. */
-async function latticeNarrationStarted(ms = 15000) {
-	const h = latticeNarrationHelpers();
+async function feybonNarrationStarted(ms = 15000) {
+	const h = feybonNarrationHelpers();
 	// ANY button labelled Pause, visible or not. On a phone Present hides its controls once it plays ("controls reveal as
 	// you go"), so the Pause button exists but is hidden: requiring it visible read every press as "not playing" (runs
 	// 44009322098 and 44009557663, element click, touch and mouse alike, voice on and off).
@@ -337,12 +337,12 @@ async function latticeNarrationStarted(ms = 15000) {
 	return { ok: true };
 }
 
-function latticeNarrationSample() {
-	const h = latticeNarrationHelpers();
-	const s = window.__latticeNarration || {};
+function feybonNarrationSample() {
+	const h = feybonNarrationHelpers();
+	const s = window.__feybonNarration || {};
 	const round = (n) => Math.round((n || 0) * 10) / 10;
 	const audio = (s.contexts || []).map((c) => c.state).join('/') || 'none';
-	return { slide: h.counter()?.[0] ?? null, audio, speech: s.speech || 0, pcm: s.pcm || 0, clips: s.clips || 0, decodedMB: round(s.decodedMB), liveMB: round(s.liveMB), sampleRate: s.sampleRate || 0, mark: window.__latticeNarrationMark || null };
+	return { slide: h.counter()?.[0] ?? null, audio, speech: s.speech || 0, pcm: s.pcm || 0, clips: s.clips || 0, decodedMB: round(s.decodedMB), liveMB: round(s.liveMB), sampleRate: s.sampleRate || 0, mark: window.__feybonNarrationMark || null };
 }
 
 /** After the judged arm (reported, never judged): push the page to collect, then read the audio still uncollected.
@@ -350,8 +350,8 @@ function latticeNarrationSample() {
  *  not "still referenced". JavaScriptCore collects lazily, so a climbing `liveMB` reads the same whether a clip is held
  *  or just not swept yet. Allocating and dropping a burst of memory makes a full collection very likely; a `liveMB` that
  *  then falls to a few clips was collection lag, one that stays high is audio something still holds (#3304's grade). */
-async function latticeNarrationPressure() {
-	const s = window.__latticeNarration || {};
+async function feybonNarrationPressure() {
+	const s = window.__feybonNarration || {};
 	const before = s.liveMB || 0;
 	const tick = () => new Promise((r) => setTimeout(r, 50)); // flaky-ok: yields for finalization callbacks in a probe, reported and never judged
 	for (let round = 0; round < 3; round++) {
@@ -369,4 +369,4 @@ async function latticeNarrationPressure() {
 }
 
 // Reached by name from source text (run.mjs's execute-script, probe.selftest.mjs's evaluate), so put on the global object.
-Object.assign(globalThis, { latticeNarrationReceive, latticeNarrationImport, latticeNarrationVoice, latticeNarrationReady, latticeNarrationEvents, latticeNarrationDock, latticeNarrationScriptClick, latticeNarrationNext, latticeNarrationPlayButton, latticeNarrationStarted, latticeNarrationSample, latticeNarrationPressure });
+Object.assign(globalThis, { feybonNarrationReceive, feybonNarrationImport, feybonNarrationVoice, feybonNarrationReady, feybonNarrationEvents, feybonNarrationDock, feybonNarrationScriptClick, feybonNarrationNext, feybonNarrationPlayButton, feybonNarrationStarted, feybonNarrationSample, feybonNarrationPressure });

@@ -1,7 +1,7 @@
 /**
  * dist/palettes/<name>.css — each shipped theme's tokens with its imports resolved, published as
- * `@laticent/lattice/palettes/<name>.css` (tools/build-default-bundle.js). A bundler cannot import
- * the Marp theme file, whose `@import 'lattice'` Vite reads as a file path; the palette form is
+ * `@laticent/feybon/palettes/<name>.css` (tools/build-default-bundle.js). A bundler cannot import
+ * the Marp theme file, whose `@import 'feybon'` Vite reads as a file path; the palette form is
  * what a Vite user imports after the engine. The Vite build itself is driven in
  * docs/src/lib/published-palette.test.ts, the one suite that has Vite installed.
  */
@@ -33,10 +33,10 @@ test('one palette per shipped theme, and no import or @theme header survives in 
 });
 
 test('cuoio is exactly the token block the zero-config default appends to the engine', () => {
-  // The default bundle (dist/lattice-default.css) is engine + cuoio's tokens. The palette form
+  // The default bundle (dist/feybon-default.css) is engine + cuoio's tokens. The palette form
   // must be the same tokens, so `css` + `palette/cuoio.css` composes what `default` already ships.
   const theme = fs.readFileSync(path.join(ROOT, 'palettes/cuoio/cuoio.css'), 'utf8');
-  const m = theme.match(/^[ \t]*@import\s+['"]lattice['"]\s*;?/m);
+  const m = theme.match(/^[ \t]*@import\s+['"]feybon['"]\s*;?/m);
   const norm = (s) => stripCssComments(s).replace(/^[ \t]+$/gm, '').replace(/\s+/g, ' ').trim();
   assert.equal(norm(resolvedPalette('cuoio')), norm(theme.slice(m.index + m[0].length)));
 });
@@ -46,7 +46,7 @@ test('a variant inlines its base first, so its own rules win by source order', (
   const dark = resolvedPalette('cuoio-dark');
   assert.ok(dark.startsWith(base), 'cuoio-dark does not open with cuoio');
   assert.ok(dark.length > base.length, 'cuoio-dark adds nothing of its own');
-  // The deepest chain: a11y-achromatopsia -> a11y-base -> onyx -> lattice.
+  // The deepest chain: a11y-achromatopsia -> a11y-base -> onyx -> feybon.
   const chain = resolvedPalette('a11y-achromatopsia');
   assert.ok(chain.startsWith(resolvedPalette('a11y-base')));
   assert.ok(resolvedPalette('a11y-base').startsWith(resolvedPalette('onyx')));
@@ -76,16 +76,16 @@ test('THE FAILING ARMS: a cycle and an import of no shipped theme are refused, b
 });
 
 /**
- * Resolve a `@laticent/lattice/...` specifier through the published `exports` map, as a repo path.
- * The map is the engine publish folder's (packages/lattice/package.json); the root is a private
+ * Resolve a `@laticent/feybon/...` specifier through the published `exports` map, as a repo path.
+ * The map is the engine publish folder's (packages/feybon/package.json); the root is a private
  * workspace root. A scratch install holds that manifest beside a link to the repo's dist/.
  */
 function exportsResolver(t) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'palette-exports-'));
   t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
-  const pkg = path.join(scratch, 'node_modules', '@laticent', 'lattice');
+  const pkg = path.join(scratch, 'node_modules', '@laticent', 'feybon');
   fs.mkdirSync(pkg, { recursive: true });
-  fs.copyFileSync(path.join(ROOT, 'packages', 'lattice', 'package.json'), path.join(pkg, 'package.json'));
+  fs.copyFileSync(path.join(ROOT, 'packages', 'feybon', 'package.json'), path.join(pkg, 'package.json'));
   fs.symlinkSync(path.join(ROOT, 'dist'), path.join(pkg, 'dist'), 'junction');
   return (spec) => path.relative(ROOT, require.resolve(spec, { paths: [scratch] })).split(path.sep).join('/');
 }
@@ -95,7 +95,7 @@ test('the published subpath resolves through the package exports, from Node', (t
   // arm runs on every PR, so a broken `./palettes/*.css` entry in package.json fails here first.
   const resolve = exportsResolver(t);
   for (const name of ['cuoio', 'cuoio-dark', 'a11y-achromatopsia']) {
-    assert.equal(resolve(`@laticent/lattice/palettes/${name}.css`), `dist/palettes/${name}.css`);
+    assert.equal(resolve(`@laticent/feybon/palettes/${name}.css`), `dist/palettes/${name}.css`);
   }
 });
 
@@ -105,13 +105,13 @@ test('packedSlides: one slide-scoped palette per shipped theme, and the engine s
   const { packedSlides } = require('../../../tools/build-default-bundle.js');
   const { slides, palettes: packed } = packedSlides();
   assert.deepEqual(Object.keys(packed).sort(), shipped);
-  assert.match(slides, /article\.lattice\s*>\s*section/);
+  assert.match(slides, /article\.feybon\s*>\s*section/);
   assert.match(slides, /@font-face/);
   assert.doesNotMatch(stripCssComments(slides), /@import\b/);
   for (const [name, css] of Object.entries(packed)) {
     const body = stripCssComments(css);
     assert.doesNotMatch(body, /(^|\n)\s*:root\b/, `${name} still declares tokens on :root, so a second palette could not sit beside it`);
-    assert.match(body, /article\.lattice\s*>/, `${name} is not scoped to a slide`);
+    assert.match(body, /article\.feybon\s*>/, `${name} is not scoped to a slide`);
     assert.doesNotMatch(body, /@import\b/, `${name} imports something a bundler would read as a file`);
   }
 });
@@ -123,13 +123,13 @@ test('packedSlides: a light palette pins color-scheme on the slide itself, not o
   const { packedSlides } = require('../../../tools/build-default-bundle.js');
   for (const name of ['indaco', 'cuoio', 'cuoio-dark']) {
     const body = stripCssComments(packedSlides().palettes[name]);
-    assert.match(body, /article\.lattice\s*>\s*:where\(section\):not\(\[\\20 root\]\)\s*\{\s*color-scheme:\s*(light|dark)/, name);
+    assert.match(body, /article\.feybon\s*>\s*:where\(section\):not\(\[\\20 root\]\)\s*\{\s*color-scheme:\s*(light|dark)/, name);
     assert.doesNotMatch(body, /section\s+:where\(:where\(section\)/, `${name} has the descendant-only color-scheme rule`);
   }
 });
 
 test('the packed slides.css and palettes resolve through the package exports, from Node', (t) => {
   const resolve = exportsResolver(t);
-  assert.equal(resolve('@laticent/lattice/slides.css'), 'dist/slides.css');
-  assert.equal(resolve('@laticent/lattice/palettes/indaco.slides.css'), 'dist/palettes/indaco.slides.css');
+  assert.equal(resolve('@laticent/feybon/slides.css'), 'dist/slides.css');
+  assert.equal(resolve('@laticent/feybon/palettes/indaco.slides.css'), 'dist/palettes/indaco.slides.css');
 });

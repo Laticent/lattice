@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · kpi + stats auto-lift"
+header: "Feybon · kpi + stats auto-lift"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

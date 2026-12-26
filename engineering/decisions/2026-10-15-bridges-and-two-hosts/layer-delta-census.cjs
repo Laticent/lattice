@@ -1,6 +1,6 @@
 // Layer-delta census for ../2026-10-15-bridges-and-two-hosts.md §3.1 and §9 (D2, items a and c).
 //
-// WHAT IT MEASURES. For each deck, how many elements change computed style when Lattice's
+// WHAT IT MEASURES. For each deck, how many elements change computed style when Feybon's
 // engine CSS is layered, rendered the way an author sees the Marp bundle (real allowlist,
 // runtime loaded and settled, ::before/::after/::marker), and which rules cause each change.
 // It is runtime-census.cjs's D-vs-C comparison made cheap enough for every example deck:
@@ -62,7 +62,7 @@ const CHROMIUM = process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-
 
 // ── The sheets: the same construction as layer-census.cjs, with tags and de-bumping optional ──
 const ORDER = ['root', 'base', 'scaffold', 'components', 'semi-universal', 'universal', 'diagram-overrides', 'theme'];
-const RAW = fs.readFileSync(path.join(REPO, 'dist/lattice.css'), 'utf8').replace(/@theme lattice/g, 'theme-lattice').replace(/@size /g, 'size ');
+const RAW = fs.readFileSync(path.join(REPO, 'dist/feybon.css'), 'utf8').replace(/@theme feybon/g, 'theme-feybon').replace(/@size /g, 'size ');
 const MARKER = /^\/\* === ([^*]*?) === \*\//;
 function layerFor(name, cur) {
   let want;
@@ -193,7 +193,7 @@ function paletteBody(themesDir, name, opts, meta, seen = new Set()) {
   let f = path.join(themesDir, `${name}.css`); if (!fs.existsSync(f)) f = path.join(REPO, 'dist/themes', `${name}-min.css`);
   if (!fs.existsSync(f)) throw new Error(`no palette ${name}`);
   const css = fs.readFileSync(f, 'utf8'); let out = '';
-  for (const m of css.matchAll(/@import\s*["']([^"']+)["']\s*;/g)) if (m[1] !== 'lattice') out += paletteBody(themesDir, m[1], opts, meta, seen);
+  for (const m of css.matchAll(/@import\s*["']([^"']+)["']\s*;/g)) if (m[1] !== 'feybon') out += paletteBody(themesDir, m[1], opts, meta, seen);
   const own = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;]*;/g, '');
   return `${out}${transform(own, { ...opts, meta, srcAt: () => `palettes/${name}`, layerAt: () => 'theme' })}\n`;
 }
@@ -218,8 +218,8 @@ async function sheets(themesDir, pal, { tag = false, debump = false } = {}) {
 
 // ── Rendering and the census ──
 async function settled(page) {
-  await page.waitForFunction(() => document.documentElement.dataset.latticeRuntime === 'loaded', null, { timeout: 60000 });
-  await page.waitForFunction(() => !document.querySelector('[data-lattice-settle="pending"]'), null, { timeout: 60000 });
+  await page.waitForFunction(() => document.documentElement.dataset.feybonRuntime === 'loaded', null, { timeout: 60000 });
+  await page.waitForFunction(() => !document.querySelector('[data-feybon-settle="pending"]'), null, { timeout: 60000 });
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.waitForTimeout(1500);
 }
@@ -484,7 +484,7 @@ async function main() {
     const dir = path.join(REPO, 'dist/themes'), tmp = path.join(W, 'validate'); fs.mkdirSync(tmp, { recursive: true });
     for (const pal of (val('--palettes', 'mustard,indaco-dark,a11y-protanopia')).split(',')) {
       fs.copyFileSync(path.join(REPO, `palettes/${pal}/${pal}.css`), path.join(tmp, `${pal}.css`));
-      for (const m of fs.readFileSync(path.join(tmp, `${pal}.css`), 'utf8').matchAll(/@import\s*["']([^"']+)["']/g)) if (m[1] !== 'lattice' && fs.existsSync(path.join(REPO, `palettes/${m[1]}/${m[1]}.css`))) fs.copyFileSync(path.join(REPO, `palettes/${m[1]}/${m[1]}.css`), path.join(tmp, `${m[1]}.css`));
+      for (const m of fs.readFileSync(path.join(tmp, `${pal}.css`), 'utf8').matchAll(/@import\s*["']([^"']+)["']/g)) if (m[1] !== 'feybon' && fs.existsSync(path.join(REPO, `palettes/${m[1]}/${m[1]}.css`))) fs.copyFileSync(path.join(REPO, `palettes/${m[1]}/${m[1]}.css`), path.join(tmp, `${m[1]}.css`));
       const mine = await sheets(tmp, pal), theirs = await LC.themes(tmp, pal);
       for (const k of ['L', 'C', 'D']) console.log(pal, k, fs.readFileSync(theirs[k], 'utf8') === mine[k] ? 'identical' : 'DIFFERENT');
     }

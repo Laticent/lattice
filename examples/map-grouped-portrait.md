@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: portrait
 pagination: true
-header: "Lattice · Grouped map on a portrait page"
+header: "Feybon · Grouped map on a portrait page"
 meta: "Grouped map"
 ---
 

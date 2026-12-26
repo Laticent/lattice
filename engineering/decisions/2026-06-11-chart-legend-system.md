@@ -182,7 +182,7 @@ cohort-quadrant + a long-label stress slide + roadmap, light and dark:
 
 - The categorical/semantic colour model and the SVG kernels. The rail is
   **pure CSS** keyed on existing figure/legend classes, so all three render
-  paths inherit it from `dist/lattice.css` with zero transform edits.
+  paths inherit it from `dist/feybon.css` with zero transform edits.
 - Cross-renderer parity. The roadmap key rides the shared engine
   (`transformChartSection` → `wrapRoadmapFigure`), which all three paths use;
   it adds no slides, so the page-count parity gate is unaffected.

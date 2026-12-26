@@ -9,7 +9,7 @@ export type ShelfKind = 'media' | 'theme' | 'component' | 'finish' | 'scene' | '
 // `t`: when it was staged, so another tab's boot leaves a live Undo window alone.
 type Staged = { kind: ShelfKind; id: string; t?: number };
 
-export const SHELF_STAGED_LS = 'lattice-library-staged-deletes';
+export const SHELF_STAGED_LS = 'feybon-library-staged-deletes';
 
 function load(): Staged[] {
 	try {

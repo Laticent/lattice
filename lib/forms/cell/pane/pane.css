@@ -1,9 +1,9 @@
 /* Pane cell — two components' body content on ONE slide (lib/core/panes.js).
  *
  * The host slide keeps its one masthead, coda and footer. Its stage holds one
- * `.lat-panes` row (or column, `stack`), and each `<lat-pane>` is a Cell that
+ * `.fey-panes` row (or column, `stack`), and each `<fey-pane>` is a Cell that
  * hosts one component's body. Component CSS reaches it because a deck WITH panes
- * composes its sheet through lib/core/pane-css.js, which adds a `section lat-pane…` twin
+ * composes its sheet through lib/core/pane-css.js, which adds a `section fey-pane…` twin
  * beside every rule arm that reaches a pane's body; the shipped sheet is never widened.
  *
  * Geometry comes from the AUTHORED ratio (--pane-a / --pane-b, 25–75 in 5%
@@ -19,20 +19,20 @@
  * slide has least of, so it takes the next step down: 24px either side. A component with
  * no hard edge (a chart's own whitespace, a centered number) sits further off; the gutter
  * is the minimum, never the whole of the space. */
-section.lat-pane-host {
+section.fey-pane-host {
   --pane-gap: var(--sp-2xl);
 }
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="stack"] {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="stack"] {
   --pane-gap: var(--sp-xl);
 }
-section.lat-pane-host > .cell-stage > .lat-panes {
+section.fey-pane-host > .cell-stage > .fey-panes {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: row;
   gap: var(--pane-gap);
 }
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="stack"] {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="stack"] {
   flex-direction: column;
 }
 /* THE SPINE between the panes — the chart family's diagram|key rule
@@ -43,14 +43,14 @@ section.lat-pane-host > .cell-stage > .lat-panes[data-panes="stack"] {
  *
  * Placed from the AUTHORED ratio, never from content, so a longer table cannot move
  * it: the centre of the gap is `(100% - gap) * a/100 + gap/2` along the split axis.
- * It lives on `.lat-panes` because each pane clips at its own edge (and a pseudo on
+ * It lives on `.fey-panes` because each pane clips at its own edge (and a pseudo on
  * a pane would be clipped with it). `no-spine` turns it off. */
-section.lat-pane-host > .cell-stage > .lat-panes {
+section.fey-pane-host > .cell-stage > .fey-panes {
   --pane-spine-w: clamp(1px, 0.12cqi, 2px);
   --pane-spine-at: calc((100% - var(--pane-gap)) * var(--pane-a, 50) / 100 + var(--pane-gap) / 2);
   position: relative;
 }
-section.lat-pane-host > .cell-stage > .lat-panes:not([data-rule="none"])::before {
+section.fey-pane-host > .cell-stage > .fey-panes:not([data-rule="none"])::before {
   content: '';
   position: absolute;
   inset-block: 0;
@@ -65,7 +65,7 @@ section.lat-pane-host > .cell-stage > .lat-panes:not([data-rule="none"])::before
     transparent 100%);
   pointer-events: none;
 }
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="stack"]:not([data-rule="none"])::before {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="stack"]:not([data-rule="none"])::before {
   inset-block: auto;
   inset-inline: 0;
   inset-block-start: calc(var(--pane-spine-at) - var(--pane-spine-w) / 2);
@@ -78,8 +78,8 @@ section.lat-pane-host > .cell-stage > .lat-panes[data-panes="stack"]:not([data-r
     color-mix(in oklab, var(--accent) 32%, transparent) 86%,
     transparent 100%);
 }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane,
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane,
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane {
   display: flex;
   flex-direction: column;
   flex-basis: 0;
@@ -91,30 +91,30 @@ section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane {
 /* A pane is transparent: a component root rule that paints the SLIDE's background
  * (`section.chart-frame { background: var(--bg) }`) must not paint a box over the
  * slide's own finish layer. The pane cell's own rules are rooted on the host section, so they
- * outrank every pane twin of a component root rule (`section lat-pane.chart-frame.form`,
+ * outrank every pane twin of a component root rule (`section fey-pane.chart-frame.form`,
  * at most (0,3,2)); `[class]` lifts this one to (0,4,2). */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[class],
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[class] {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[class],
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[class] {
   background: none;
 }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane:first-child,
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell:first-child {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane:first-child,
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell:first-child {
   flex-grow: var(--pane-a, 50);
 }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane:last-child,
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell:last-child {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane:last-child,
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell:last-child {
   flex-grow: var(--pane-b, 50);
 }
 /* A PANE'S HEAD — its eyebrow, `###` title and subtitle (lib/core/panes.js `paneHeadOf`) — sits
- * in a CELL beside the `<lat-pane>`, never inside it, so a component's own `h3` rule cannot
+ * in a CELL beside the `<fey-pane>`, never inside it, so a component's own `h3` rule cannot
  * reach a pane title. Only a slide whose panes carry a head is built this way; every other
- * panes slide keeps its `.lat-panes > lat-pane` markup. The base eyebrow and subtitle rules
+ * panes slide keeps its `.fey-panes > fey-pane` markup. The base eyebrow and subtitle rules
  * (lib/base/base.modifiers.css, keyed on a pill beside an `h3`) style the pills here as they do
  * on a slide. The cell is the flex item the ratio sizes; the pane fills what the head leaves. */
-section.lat-pane-host {
+section.fey-pane-host {
   --pane-head-gap: var(--sp-sm);
 }
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell {
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell {
   display: flex;
   flex-direction: column;
   flex-basis: 0;
@@ -122,12 +122,12 @@ section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell {
   min-height: 0;
   gap: var(--pane-head-gap);
 }
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane {
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane {
   flex: 1 1 auto;
 }
 /* The head reads the same wherever it lands: above a pane, or at the top of the page a narrow
  * deck splits the pane onto (lib/core/panes.js `headBlock`). */
-section .lat-pane-head {
+section .fey-pane-head {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3xs);
@@ -136,7 +136,7 @@ section .lat-pane-head {
 /* A title with no break in it (a URL, a long code path) still wraps inside its pane: `anywhere`
  * lowers the min-content width, which the shared grid track sizes from, where `break-word` does
  * not — measured, a 50-letter word ran a 25% pane 390px across the spine into the other title. */
-section .lat-pane-head > * {
+section .fey-pane-head > * {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -148,7 +148,7 @@ section .lat-pane-head > * {
  * §2.5). Tracked capitals are for a short label, so lint nudges a long one (`pane-title`).
  * `line-height` is the eyebrow's; the engine's pane box reads the measured height of it
  * (lib/core/pane-spec.js `PANE_HEAD`). */
-section .lat-pane-head > h3 {
+section .fey-pane-head > h3 {
   font-family: var(--font-label);
   font-size: var(--fs-meta);
   font-weight: 600;
@@ -159,10 +159,10 @@ section .lat-pane-head > h3 {
   color: var(--text-secondary);
 }
 /* The subtitle sits UNDER the label, not over it: a small muted line, one tier below the body. */
-section .lat-pane-head > h3 + p:has(> code:only-child):not(:where([data-prose])) {
+section .fey-pane-head > h3 + p:has(> code:only-child):not(:where([data-prose])) {
   font-size: var(--fs-body-compact);
 }
-section .lat-pane-head > h3 + p:has(> code:only-child):not(:where([data-prose])) > code {
+section .fey-pane-head > h3 + p:has(> code:only-child):not(:where([data-prose])) > code {
   color: var(--text-muted);
 }
 /* SIDE BY SIDE, THE TITLES SHARE A LINE (the design note §3). The title and the subtitle each get
@@ -172,40 +172,40 @@ section .lat-pane-head > h3 + p:has(> code:only-child):not(:where([data-prose]))
  * title by the carve, so it has no row of its own: lib/core/panes.js `paneHeadHtml`.) The
  * columns keep the authored ratio (`--pane-cols`, written by `embed`). A cell with no visible head
  * does not take part: its pane runs from the top. */
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="side"]:has(> .lat-pane-cell[data-head]) {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="side"]:has(> .fey-pane-cell[data-head]) {
   display: grid;
   grid-template-columns: var(--pane-cols);
   grid-template-rows: auto auto var(--pane-head-gap) minmax(0, 1fr);
   column-gap: var(--pane-gap);
   row-gap: 0;
 }
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="side"]:has(> .lat-pane-cell[data-head]) > .lat-pane-cell {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="side"]:has(> .fey-pane-cell[data-head]) > .fey-pane-cell {
   grid-row: 1 / -1;
   display: grid;
   grid-template-rows: subgrid;
   row-gap: 0;
 }
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="side"]:has(> .lat-pane-cell[data-head]) > .lat-pane-cell > .lat-pane-head:not([data-hidden]) {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="side"]:has(> .fey-pane-cell[data-head]) > .fey-pane-cell > .fey-pane-head:not([data-hidden]) {
   display: contents;
 }
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="side"]:has(> .lat-pane-cell[data-head]) > .lat-pane-cell > .lat-pane-head > h3 {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="side"]:has(> .fey-pane-cell[data-head]) > .fey-pane-cell > .fey-pane-head > h3 {
   grid-row: 1;
 }
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="side"]:has(> .lat-pane-cell[data-head]) > .lat-pane-cell > .lat-pane-head > h3 + p {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="side"]:has(> .fey-pane-cell[data-head]) > .fey-pane-cell > .fey-pane-head > h3 + p {
   grid-row: 2;
   padding-block-start: var(--sp-3xs);
 }
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="side"]:has(> .lat-pane-cell[data-head]) > .lat-pane-cell > lat-pane {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="side"]:has(> .fey-pane-cell[data-head]) > .fey-pane-cell > fey-pane {
   grid-row: 4;
 }
-section.lat-pane-host > .cell-stage > .lat-panes[data-panes="side"]:has(> .lat-pane-cell[data-head]) > .lat-pane-cell:not([data-head]) > lat-pane {
+section.fey-pane-host > .cell-stage > .fey-panes[data-panes="side"]:has(> .fey-pane-cell[data-head]) > .fey-pane-cell:not([data-head]) > fey-pane {
   grid-row: 1 / -1;
 }
 /* `no-title` hides a pane's title from the eye and keeps it in the document: screen readers,
  * the Read view and the outline still say what the pane is for. The same holds on the page a
  * narrow deck splits the pane onto (lib/core/panes.js `installPaneSplit`). */
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > .lat-pane-head[data-hidden],
-section .lat-pane-head[data-hidden] {
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > .fey-pane-head[data-hidden],
+section .fey-pane-head[data-hidden] {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -217,7 +217,7 @@ section .lat-pane-head[data-hidden] {
 /* The pane's own stage — the same flex column the slide's stage is
  * (lib/forms/cell/stage/stage.css), so a component's `> .cell-stage` rules
  * land on the box they were written for. */
-lat-pane > .cell-stage {
+fey-pane > .cell-stage {
   flex: 1 1 auto;
   min-height: 0;
   overflow: clip;
@@ -232,26 +232,26 @@ lat-pane > .cell-stage {
  * as base.tokens.css sets them: a stack that reads `--align-basis` (matrix-2x2's and verdict-grid's narrow
  * form) or a grid that reads `--align-track` found it unset otherwise, and under `fill` a pane's cards
  * never filled (#3060). */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align="middle"],
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align="middle"] { --align-v: center;       --align-grow: 0; --align-track: auto; --align-basis: auto; }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align="fill"],
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align="fill"] { --align-v: stretch;      --align-grow: 1; --align-track: 1fr; --align-basis: 0%; }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align="top"],
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align="top"] { --align-v: flex-start;   --align-grow: 0; --align-track: auto; --align-basis: auto; }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align="bottom"],
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align="bottom"] { --align-v: flex-end;     --align-grow: 0; --align-track: auto; --align-basis: auto; }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align="spread"],
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align="spread"] { --align-v: space-evenly; --align-grow: 0; --align-track: auto; --align-basis: auto; }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align-coda="middle"]:has(> .cell-coda),
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align-coda="middle"]:has(> .cell-coda) { --align-v: center;       --align-grow: 0; --align-track: auto; --align-basis: auto; }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align-coda="fill"]:has(> .cell-coda),
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align-coda="fill"]:has(> .cell-coda) { --align-v: stretch;      --align-grow: 1; --align-track: 1fr; --align-basis: 0%; }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align-coda="top"]:has(> .cell-coda),
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align-coda="top"]:has(> .cell-coda) { --align-v: flex-start;   --align-grow: 0; --align-track: auto; --align-basis: auto; }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align-coda="bottom"]:has(> .cell-coda),
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align-coda="bottom"]:has(> .cell-coda) { --align-v: flex-end;     --align-grow: 0; --align-track: auto; --align-basis: auto; }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-align-coda="spread"]:has(> .cell-coda),
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-align-coda="spread"]:has(> .cell-coda) { --align-v: space-evenly; --align-grow: 0; --align-track: auto; --align-basis: auto; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align="middle"],
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align="middle"] { --align-v: center;       --align-grow: 0; --align-track: auto; --align-basis: auto; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align="fill"],
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align="fill"] { --align-v: stretch;      --align-grow: 1; --align-track: 1fr; --align-basis: 0%; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align="top"],
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align="top"] { --align-v: flex-start;   --align-grow: 0; --align-track: auto; --align-basis: auto; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align="bottom"],
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align="bottom"] { --align-v: flex-end;     --align-grow: 0; --align-track: auto; --align-basis: auto; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align="spread"],
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align="spread"] { --align-v: space-evenly; --align-grow: 0; --align-track: auto; --align-basis: auto; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align-coda="middle"]:has(> .cell-coda),
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align-coda="middle"]:has(> .cell-coda) { --align-v: center;       --align-grow: 0; --align-track: auto; --align-basis: auto; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align-coda="fill"]:has(> .cell-coda),
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align-coda="fill"]:has(> .cell-coda) { --align-v: stretch;      --align-grow: 1; --align-track: 1fr; --align-basis: 0%; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align-coda="top"]:has(> .cell-coda),
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align-coda="top"]:has(> .cell-coda) { --align-v: flex-start;   --align-grow: 0; --align-track: auto; --align-basis: auto; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align-coda="bottom"]:has(> .cell-coda),
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align-coda="bottom"]:has(> .cell-coda) { --align-v: flex-end;     --align-grow: 0; --align-track: auto; --align-basis: auto; }
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-align-coda="spread"]:has(> .cell-coda),
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-align-coda="spread"]:has(> .cell-coda) { --align-v: space-evenly; --align-grow: 0; --align-track: auto; --align-basis: auto; }
 /* A padded card that is `width: 100%` in content-box (a quote's blockquote) is as wide as its
  * box PLUS its padding. On a slide its max-width binds first and hides that; in a pane narrower
  * than the max-width it ran the card past the pane (98px over at 45%). In a pane the card's
@@ -259,28 +259,28 @@ section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[dat
  * it): in a pane the container is the pane, so the same cap left a 45% pane's quote at 64% of
  * the pane, wrapped to twice the lines and clipped its attribution. The pane is the measure.
  * Scoped to panes, so no slide's card moves. */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane > .cell-stage > blockquote,
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane > .cell-stage > blockquote {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane > .cell-stage > blockquote,
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane > .cell-stage > blockquote {
   box-sizing: border-box;
   max-width: 100%;
 }
 /* The same measure, on big-number's caption: `43.75cqi` is a reading width for a SLIDE, and in
  * a pane (the container) it left a 50% pane's caption at under half the pane, six lines deep,
  * clipped 37px (measured). In a pane the pane is the measure. */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-pane="big-number"] > .cell-stage > ul > li > ul > li,
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-pane="big-number"] > .cell-stage > ul > li > ul > li {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-pane="big-number"] > .cell-stage > ul > li > ul > li,
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-pane="big-number"] > .cell-stage > ul > li > ul > li {
   max-width: 100%;
 }
 /* An image pane: the picture fills its Cell, cropped to cover. `image` is a
  * whole-slide frame, so its pane form is this rule, not the image component. */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-pane="image"] > .cell-stage > p,
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-pane="image"] > .cell-stage > p {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-pane="image"] > .cell-stage > p,
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-pane="image"] > .cell-stage > p {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
 }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-pane="image"] > .cell-stage > p > img,
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[data-pane="image"] > .cell-stage > p > img {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-pane="image"] > .cell-stage > p > img,
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane[data-pane="image"] > .cell-stage > p > img {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
@@ -296,8 +296,8 @@ section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane[dat
  * paragraph takes the height the pane has left and centers the picture in it, scaled down
  * to fit and never up past its own pixels. An `image` pane keeps its deliberate cover crop
  * above. */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane:not([data-pane="image"]) > .cell-stage > p[data-pane-figure],
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane:not([data-pane="image"]) > .cell-stage > p[data-pane-figure] {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane:not([data-pane="image"]) > .cell-stage > p[data-pane-figure],
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane:not([data-pane="image"]) > .cell-stage > p[data-pane-figure] {
   flex: 1 1 auto;
   min-height: 0;
   max-width: none; /* the prose measure would leave a wide pane's picture left of center */
@@ -305,8 +305,8 @@ section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane:not
   align-items: center;
   justify-content: center;
 }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane:not([data-pane="image"]) > .cell-stage > p[data-pane-figure] > img,
-section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane:not([data-pane="image"]) > .cell-stage > p[data-pane-figure] > img {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane:not([data-pane="image"]) > .cell-stage > p[data-pane-figure] > img,
+section.fey-pane-host > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane:not([data-pane="image"]) > .cell-stage > p[data-pane-figure] > img {
   width: auto;
   height: auto;
   max-width: 100%;
@@ -326,7 +326,7 @@ section.lat-pane-host > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane:not
  * label its own row (the STACK arm in progress.styles.css), so this three-column template stays
  * out of it: over that arm's two-column areas it squeezed each bar into the label's column.
  * Scoped to panes, so no slide's row moves. */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-pane="progress"]:not([data-family="square"], [data-family="tall"], [data-family="strip"]) .progress-bars {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-pane="progress"]:not([data-family="square"], [data-family="tall"], [data-family="strip"]) .progress-bars {
   /* The LIST owns the columns and every row is its subgrid (progress.styles.css), so the pane sets them here too.
    * Set on a row, the template made that row its own grid again, with no column gap (label touched track) and a
    * fixed pill column a long pill could outgrow. */
@@ -334,29 +334,29 @@ section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-pane="progress"
 }
 /* The track and the status pill's column are the same kind of length: `2.5cqi` of a pane is half
  * a slide's bar, and the in-bar percent — slide-sized type — overran it. Both take slide units. */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-pane="progress"]:not([data-family="square"], [data-family="tall"], [data-family="strip"]) .progress-track {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-pane="progress"]:not([data-family="square"], [data-family="tall"], [data-family="strip"]) .progress-track {
   height: calc(2.5 * var(--_sec-1cqi, 1cqi));
 }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-pane="matrix-grid"] .matrix-grid-figure thead th:first-child {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-pane="matrix-grid"] .matrix-grid-figure thead th:first-child {
   width: min(calc(18.75 * var(--_sec-1cqi, 1cqi)), 24cqi);
 }
 /* The cells' inline padding steps down as the tall family's does (matrix-grid.styles.css), and
  * the 8px each column gives back goes to the stub above. */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane[data-pane="matrix-grid"] .matrix-grid-figure td {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane[data-pane="matrix-grid"] .matrix-grid-figure td {
   padding-inline: var(--sp-2xs);
 }
 /* The chart family's STATUS PILL is sized the same way: `height: 1.71875cqi` in a 50% pane is 9px
  * around 17px of slide-sized type, so every pill a chart draws in a pane (progress, gantt,
  * state-chart, timeline-list) painted its word past its own box. In a pane the pill takes the slide's size — and
  * kanban's compact card pill keeps its own, smaller slide size rather than this one. */
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane .chart-status {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane .chart-status {
   height: calc(1.71875 * var(--_sec-1cqi, 1cqi));
   /* The chart family's own padding gives back whatever border a finish drops (`--_status-bw`, chart-family.styles.css), so
    * the pill's box holds under etch and tone; both are zero under pigment. */
   padding: calc(var(--chart-hairline) - var(--_status-bw)) calc(0.78125 * var(--_sec-1cqi, 1cqi) + var(--chart-hairline) - var(--_status-bw));
   border-radius: calc(0.859375 * var(--_sec-1cqi, 1cqi));
 }
-section.lat-pane-host > .cell-stage > .lat-panes > lat-pane .kanban-card-meta .chart-status {
+section.fey-pane-host > .cell-stage > .fey-panes > fey-pane .kanban-card-meta .chart-status {
   height: calc(1.5625 * var(--_sec-1cqi, 1cqi));
   padding: calc(var(--chart-hairline) - var(--_status-bw)) calc(0.546875 * var(--_sec-1cqi, 1cqi) + var(--chart-hairline) - var(--_status-bw));
 }

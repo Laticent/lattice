@@ -16,7 +16,7 @@ vi.mock('./studio-stage', () => ({ buildStageDocument: vi.fn(async () => ({ doc:
 
 const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 const slides = ['<!-- @meta{layout=title} -->\n\n# One', '<!-- @meta{layout=kpi} -->\n\n# Two'];
-const KEY = 'lattice-present-hint';
+const KEY = 'feybon-present-hint';
 const cue = () => screen.queryByText(/Swipe or use/);
 
 afterEach(() => {
@@ -50,7 +50,7 @@ describe('Present — the first-run gesture cue', () => {
 	});
 
 	it('stays off while notices are recorded (the test switch), seen flag or not', () => {
-		(globalThis as { __latticeNotices?: unknown[] }).__latticeNotices = [];
+		(globalThis as { __feybonNotices?: unknown[] }).__feybonNotices = [];
 		open();
 		expect(cue()).not.toBeInTheDocument();
 	});

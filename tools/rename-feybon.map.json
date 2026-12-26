@@ -1,0 +1,285 @@
+{
+  "$comment": "The Feybon rename's rules (#4223, plan v2 §3; owner round 2, 2026-12-14). Run by tools/rename-feybon.mjs on the shared engine in tools/rename-vocabulary.mjs, in this order, longest match first. No pattern spells the old name as a literal: each writes it as l[a]ttice. `allow` lists the names that stay until the public move (S8), each with its reason: the repository and the forms that follow its name, the domain, the Cloudflare Pages project and the clone path, any case, a regex-escaped `\\/` or `\\.` included. `reword` hits are left for a hand: an HR platform's or another firm's name, or plain English, which the owner reworded rather than renamed.",
+  "text": "*",
+  "keepMarker": null,
+  "skip": [
+    "dist/**",
+    "**/node_modules/**"
+  ],
+  "allow": [
+    {
+      "pattern": "(?<!@)laticent\\\\{0,2}/l[a]ttice(?![\\w-])",
+      "why": "The repository, until the public move (S8)."
+    },
+    {
+      "pattern": "l[a]ttice\\\\{0,2}\\.style(?!\\\\{0,2}\\.[a-z])(?![\\w-])",
+      "why": "The domain, until S8."
+    },
+    {
+      "pattern": "l[a]ttice\\\\{0,2}\\.dev(?![\\w-])",
+      "why": "The old .dev domain, its subdomains too: an origin fallback and the attribution header outside services see. Domains move with the owner's legal word (D6), in S8; nothing points an outside service at a domain we do not hold."
+    },
+    {
+      "pattern": "l[a]ttice(?=style(?![\\w-]))",
+      "why": "The Buttondown list the landing waitlist posts to: an outside account's name, which moves only when the owner renames the list (S8). A renamed URL posts to a list that does not exist."
+    },
+    {
+      "pattern": "(?<!\"name\":\\s*\")l[a]ttice-docs(?=-5ji\\b|[^\\w-]|$)",
+      "why": "The Cloudflare Pages project and its host, until S8; the docs package itself renames."
+    },
+    {
+      "pattern": "/home/user/l[a]ttice(?![\\w-])",
+      "why": "The clone path, until the repository renames (S8)."
+    },
+    {
+      "pattern": "/home/runner/work/l[a]ttice/l[a]ttice(?![\\w-])",
+      "why": "A GitHub Actions runner's checkout path, in a quoted CI log (an issue, a backlog.d copy of one): it follows the repository name until S8."
+    },
+    {
+      "pattern": "laticent\\\\{0,2}\\.github\\\\{0,2}\\.io\\\\{0,2}/l[a]ttice(?![\\w-])",
+      "why": "Retired GitHub Pages URLs of the repository: part of its name until S8, which removes or renames them."
+    },
+    {
+      "pattern": "(?<!@)SlideWright\\\\{0,2}/l[a]ttice(?![\\w-])",
+      "why": "The repository's earlier owner and name, an outside URL: S8 removes or renames it."
+    },
+    {
+      "pattern": "(?<=\\bcd )l[a]ttice(?![\\w./-])",
+      "why": "The folder a clone of the repository makes, right after the clone command: it follows the repository name until S8."
+    },
+    {
+      "pattern": "(?<=\\brepo['\"]?\\s*:\\s*['\"])l[a]ttice(?=['\"])",
+      "why": "The repository's name as a GitHub API field (`repo: '…'`), beside the `Laticent` owner: it moves with the repository in S8."
+    },
+    {
+      "pattern": "(?<=(?:Laticent|SlideWright)\\\\{0,2}/l[a]ttice[^'\"\\n]*['\"],\\s*['\"])l[a]ttice(?=['\"])",
+      "why": "The repository's short name passed right after one of its URLs (branch-prune's `linksTo`)."
+    }
+  ],
+  "sets": {},
+  "rules": [
+    {
+      "id": "reword",
+      "slice": "hand",
+      "kind": "census",
+      "retired": true,
+      "flags": "i",
+      "pattern": "crystal[ -]l[a]ttice|l[a]ttice the HR|l[a]ttice\\.com\\b|l[a]ttice semiconductor|@slidewright/l[a]ttice",
+      "note": "Another firm's name or plain English: the owner of the file rewords it by hand."
+    },
+    {
+      "id": "product-style",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "\\bL[a]ttice\\s+Style\\b",
+      "replace": "Feybon"
+    },
+    {
+      "id": "cli-npx",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?:\\b|(?<=\\\\[a-z]))npx(\\s+)(?:l[a]ttice|l[a]t)(?![\\w@/.-])",
+      "replace": "npx$1@laticent/feybon",
+      "note": "A doc never tells a user to run the bare command through npx: the unscoped names are not ours (owner, 2026-12-24). npx always names the scoped package."
+    },
+    {
+      "id": "cli-bin",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "include": [
+        "package.json",
+        "**/package.json",
+        "package-lock.json",
+        "**/package-lock.json"
+      ],
+      "pattern": "\"l[a]t\"(?=\\s*:)",
+      "map": {
+        "\"lat\"": "\"fey\""
+      }
+    },
+    {
+      "id": "cli-short",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?<=`)l[a]t(?=`|\\s[\\w\"'./-])|(?<=\\bnpx\\s)l[a]t(?![\\w-])|(?<=^[ \\t]*(?:\\$ )?)l[a]t(?= [\\w\"'./-])|(?<=\\bl[a]ttice,? )l[a]t(?![\\w-])|(?<=\\s-c )l[a]t(?![\\w-])|(?<=\\bbin\\.)l[a]t\\b|(?<=['\"])l[a]t(?=['\"],\\s*['\"]l[a]ttice)|(?<=l[a]ttice['\"],\\s*['\"])l[a]t(?=['\"])",
+      "map": {
+        "lat": "fey"
+      },
+      "exclude": [
+        "docs/e2e/library-image-metadata.spec.ts"
+      ],
+      "note": "The short command, wherever it is named as one: a code span, npx, a shell line, a completion script, the bin, and the lists that pair it with the long command."
+    },
+    {
+      "id": "short-prefix-double",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "flags": "i",
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[A-Za-z]))l[a]tt-",
+      "case": {
+        "from": "l[a]tt",
+        "to": "fey"
+      },
+      "note": "The stage window's double-t prefix (`#l[a]tt-rail`, `.l[a]tt-cc`). Its one name shared with the short prefix, `rail`, is an id here and a class there."
+    },
+    {
+      "id": "short-prefix",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[A-Za-z]))l[a]t-",
+      "flags": "i",
+      "case": {
+        "from": "l[a]t",
+        "to": "fey"
+      },
+      "note": "The short prefix after any non-letter or a regex escape (`.l[a]t-pane`, `\\bl[a]t-split`, `/^l[a]t-/i`), in any case, whatever follows the hyphen."
+    },
+    {
+      "id": "short-prefix-encoded",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?<![A-Za-z])l[a]t(?=&#x2d;)",
+      "map": {
+        "lat": "fey"
+      },
+      "note": "The same prefix with its hyphen written as an entity, in the id-squat tests and their notes."
+    },
+    {
+      "id": "short-camel",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "__l[a]t(?=[A-Z])",
+      "note": "Window globals that carry the short form in camelCase (`__l[a]tLinkOpen`).",
+      "case": {
+        "from": "l[a]t",
+        "to": "fey"
+      }
+    },
+    {
+      "id": "old-name",
+      "slice": "S0",
+      "kind": "regex",
+      "retired": true,
+      "flags": "i",
+      "pattern": "(?<!crystal[ -])(?<!@slidewright/)l[a]ttice(?! the HR)(?!\\.com\\b)(?! semiconductor)",
+      "case": {
+        "from": "l[a]ttice",
+        "to": "feybon"
+      }
+    },
+    {
+      "id": "old-name-paths",
+      "slice": "S0",
+      "kind": "path-pattern",
+      "retired": true,
+      "flags": "i",
+      "pattern": "l[a]ttice",
+      "case": {
+        "from": "l[a]ttice",
+        "to": "feybon"
+      }
+    },
+    {
+      "id": "acronym-markdown",
+      "slice": "S1",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[F]M|l[f]m)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[f]m(?![a-z])",
+      "case": {
+        "from": "l[f]m",
+        "to": "ffm"
+      },
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FFM (Feybon-Flavored Markdown) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "exclude": [
+        "**/vendor/**",
+        "docs/src/lib/published-routes.txt",
+        "docs/src/lib/discovery.mjs",
+        "changelog.d/site-moved-routes.fixed.md"
+      ]
+    },
+    {
+      "id": "acronym-markdown-paths",
+      "slice": "S1",
+      "kind": "path-pattern",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[F]M|l[f]m)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[f]m(?![a-z])",
+      "case": {
+        "from": "l[f]m",
+        "to": "ffm"
+      }
+    },
+    {
+      "id": "acronym-plugin-model",
+      "slice": "S1",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[P]M|l[p]m)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[p]m(?![a-z])",
+      "case": {
+        "from": "l[p]m",
+        "to": "fpm"
+      },
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FPM (Feybon Plugin Model) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "exclude": [
+        "**/vendor/**",
+        "docs/src/lib/published-routes.txt",
+        "docs/src/lib/discovery.mjs",
+        "changelog.d/site-moved-routes.fixed.md"
+      ]
+    },
+    {
+      "id": "acronym-plugin-model-paths",
+      "slice": "S1",
+      "kind": "path-pattern",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[P]M|l[p]m)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[p]m(?![a-z])",
+      "case": {
+        "from": "l[p]m",
+        "to": "fpm"
+      }
+    },
+    {
+      "id": "acronym-timing-track",
+      "slice": "S1",
+      "kind": "regex",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[T]T|l[t]t)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[t]t(?![a-z])",
+      "case": {
+        "from": "l[t]t",
+        "to": "ftt"
+      },
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FTT (Feybon Timing Track) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "exclude": [
+        "**/vendor/**",
+        "docs/src/lib/published-routes.txt",
+        "docs/src/lib/discovery.mjs",
+        "changelog.d/site-moved-routes.fixed.md"
+      ]
+    },
+    {
+      "id": "acronym-timing-track-paths",
+      "slice": "S1",
+      "kind": "path-pattern",
+      "retired": true,
+      "pattern": "(?:(?<![A-Za-z])|(?<=\\\\[a-z]))(?:L[T]T|l[t]t)(?![a-z])|(?:(?<![A-Za-z])|(?<=[a-z])|(?<=\\\\[a-z]))L[t]t(?![a-z])",
+      "case": {
+        "from": "l[t]t",
+        "to": "ftt"
+      }
+    },
+    {
+      "id": "short-bare",
+      "slice": "hand",
+      "kind": "census",
+      "pattern": "(?<![\\w.$/-])l[a]t(?![\\w-])",
+      "note": "A bare l[a]t word the command rules did not take: a local variable, or a command form to rename by hand. Counted, never applied."
+    }
+  ]
+}

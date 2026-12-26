@@ -86,33 +86,33 @@ export function PresentCaption({ track, active, className, announce = true, carr
 		// Film-subtitle, NOT a pill (2026-07-12 redesign): transparent, full-width, docked
 		// below the slide — no card/border/shadow to read as a box. The vertical mask alone
 		// fades read/upcoming lines so the active line reads clean.
-		<div className={`latt-cc${className ? ` ${className}` : ''}`}>
+		<div className={`fey-cc${className ? ` ${className}` : ''}`}>
 			{/* Scoped live status region — announces only the sentence being read (not the whole
 			    narration). role=status makes the read-along queryable as the live prompter. Skipped
 			    when Voice (TTS) is speaking, so a screen-reader user doesn't hear each line twice. */}
 			{announce ? (
-				<span className="latt-sr" role="status" aria-live="polite" aria-atomic="true">
+				<span className="fey-sr" role="status" aria-live="polite" aria-atomic="true">
 					{activeText}
 				</span>
 			) : null}
-			<div ref={winRef} aria-hidden="true" className="latt-cc-win">
-				<div ref={trackRef} className="latt-cc-track">
+			<div ref={winRef} aria-hidden="true" className="fey-cc-win">
+				<div ref={trackRef} className="fey-cc-track">
 					{carry &&
 						past.map((p) => (
-							<div key={`past-${p.id}`} data-state="read" data-past="" className="latt-cc-line">
+							<div key={`past-${p.id}`} data-state="read" data-past="" className="fey-cc-line">
 								{p.text}
 							</div>
 						))}
 					{track.cues.map((cue, ci) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: a static caption track never reorders; the cue index is its stable identity
-						<div key={ci} data-cue={ci} data-state={ci < activeCue ? 'read' : ci > activeCue ? 'up' : 'now'} className="latt-cc-line">
+						<div key={ci} data-cue={ci} data-state={ci < activeCue ? 'read' : ci > activeCue ? 'up' : 'now'} className="fey-cc-line">
 							{cue.words.map((w, wi) => (
 								<span
 									// biome-ignore lint/suspicious/noArrayIndexKey: (cueIndex, wordIndex) IS the word's stable identity on a static track
 									key={`${ci}:${wi}`}
 									data-cw={`${ci}-${wi}`}
 									data-spoken={ci === activeCue ? (wi <= activeWord ? '1' : '0') : undefined}
-									className="latt-cc-w"
+									className="fey-cc-w"
 								>
 									{w.display}{' '}
 								</span>

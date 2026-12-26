@@ -20,10 +20,10 @@ export default function AppMenuDemo() {
         groups={[
           {
             rows: [
-              { id: "new", label: "New project", icon: <PlusIcon />, shortcut: "Ctrl N", onSelect: () => setLast("New project") },
+              { id: "new", label: "New Project", icon: <PlusIcon />, shortcut: "Ctrl N", onSelect: () => setLast("New Project") },
               {
                 id: "open",
-                label: "Open recent",
+                label: "Open Recent",
                 icon: <FileTextIcon />,
                 rows: [
                   { id: "q3", label: "Q3 report", onSelect: () => setLast("Q3 report") },
@@ -36,7 +36,7 @@ export default function AppMenuDemo() {
             label: "Help",
             rows: [
               { id: "guide", label: "Guide", icon: <BookOpenIcon />, onSelect: () => setLast("Guide") },
-              { id: "keys", label: "Keyboard shortcuts", icon: <KeyboardIcon />, onSelect: () => setLast("Keyboard shortcuts") },
+              { id: "keys", label: "Keyboard Shortcuts", icon: <KeyboardIcon />, onSelect: () => setLast("Keyboard Shortcuts") },
             ],
           },
           { rows: [{ id: "settings", label: "Settings", icon: <SettingsIcon />, onSelect: () => setLast("Settings") }] },

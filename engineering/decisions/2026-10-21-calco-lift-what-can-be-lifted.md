@@ -53,7 +53,7 @@ channels separately does not fade through black.
 ## 3. What was approximated, and how the user is told
 
 `ReadResult.approximated` lists one entry per lifted shape and kind (`stacked-shadow`,
-`backdrop-blur`, `chip-highlight`). `captureSlides` passes it on, `writeOffice` tallies it, and `lattice` prints
+`backdrop-blur`, `chip-highlight`). `captureSlides` passes it on, `writeOffice` tallies it, and `feybon` prints
 `; approximated: 2 stacked shadows, 1 frosted fill` in the export line. The choice was the owner's:
 approximate and say so, rather than leave the box a picture.
 
@@ -149,7 +149,7 @@ the old order wrongly kept as shapes are now left in the picture.
 - **Radial gradients, gradient scrims over photos, inner glows, dashed borders, elliptical radii on
   tilted cards, masks that are not a plain path.** With pictures these are a picture of their own,
   not a hole in a card.
-- **A rule that follows a rounded corner** (`lat-code`'s bottom line).
+- **A rule that follows a rounded corner** (`fey-code`'s bottom line).
 - Charts, diagrams, equations and photos are pictures by design.
 
 ## 8. Found, not fixed here

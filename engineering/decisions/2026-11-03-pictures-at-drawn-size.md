@@ -177,7 +177,7 @@ suite (`studio-e2e-nightly.yml`), not on every PR: the owner's call, 2026-11-03.
 
 - **Real Studio, three engines** (Playwright's Chromium, Firefox and WebKit builds): the gate, and the
   before/after probe above.
-- **Command line**: the four-photo deck, before and after, from `dist/lattice.js`.
+- **Command line**: the four-photo deck, before and after, from `dist/feybon.js`.
 - **Unit**: the two address readers against their old regexes (fuzzed), the camera's geometry, and the
   Lanczos resize (a flat color, a transparent edge, strips against the whole array, a stripe pattern).
 - **The owner's own photos**: nine, through the real Studio on both engines (the crossover table above

@@ -3,7 +3,7 @@ name: Publish kits
 # Publishes the built kits, through tools/build-kit-repos.mjs, to these public repositories:
 #
 #   Laticent/skills   a Claude Code plugin marketplace: plugins/design (the design kit); the deck
-#                     skills join as plugins/lattice once they work outside this repo
+#                     skills join as plugins/feybon once they work outside this repo
 #   Laticent/cabina   Cabina, the agentic process kit, as its own one-plugin marketplace; only
 #                     while CABINA_PUBLISHED is on (tools/build-kit-repos.mjs)
 #   Laticent/kits     ai/ (the agent kit, renamed) and marp/ (the Marp kit)
@@ -111,7 +111,7 @@ on:
       - 'exemplars/**'
       # start.md and layouts.md name the engine version they describe, read from the
       # published package's manifest, so a version bump republishes the kit.
-      - 'packages/lattice/package.json'
+      - 'packages/feybon/package.json'
       # The publisher itself.
       - '.github/workflows/publish-kits.yml'
       # A dependency bump can change a bundled third-party asset.
@@ -121,7 +121,7 @@ on:
       - 'docs/src/components/ui/**'
       - 'docs/src/components/ui-kit-demos/**'
       - 'docs/src/lib/utils.ts'
-      - 'docs/src/styles/lattice-tokens.generated.css'
+      - 'docs/src/styles/feybon-tokens.generated.css'
       - 'docs/package-lock.json'
       - 'docs/patches/**'
       - 'tools/build-ui-kit.mjs'

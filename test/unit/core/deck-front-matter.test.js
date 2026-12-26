@@ -141,7 +141,7 @@ describe('deck front matter — the snapshot cannot go stale in duplicate', () =
     assert.equal((twice.match(new RegExp(SETTINGS_TYPE, 'g')) || []).length, 1);
     assert.equal((twice.match(new RegExp(FRONT_MATTER_TYPE, 'g')) || []).length, 0, 'the trailer carries no second copy');
     // …and the runtime tags too, which were also duplicating.
-    assert.equal((twice.match(/lattice-runtime-min\.js/g) || []).length, 1);
+    assert.equal((twice.match(/feybon-runtime-min\.js/g) || []).length, 1);
   });
 
   test('an edit to the settings block survives a re-export, with no trace of the old value', () => {
@@ -210,24 +210,24 @@ describe('deck front matter — a producer that cannot carry local files', () =>
 });
 
 describe('deck front matter — the export bundle carries it', () => {
-  test('Marp keys stay on top, Lattice keys move into the settings block under it', () => {
+  test('Marp keys stay on top, Feybon keys move into the settings block under it', () => {
     const out = withRuntimeScripts(DECK);
     // The deck's `palette:` is written in Marp's spelling, `theme:`, on its own line: Marp picks the theme from it.
-    // The one addition on top is Marp's `paginate: true` (the deck's `pagination:`, in Marp's spelling): Lattice numbers by default and Marp does not, so the Marp
+    // The one addition on top is Marp's `paginate: true` (the deck's `pagination:`, in Marp's spelling): Feybon numbers by default and Marp does not, so the Marp
     // bridge says so (lib/core/marp-bundle-scope.js).
     assert.ok(out.startsWith([
       '---', 'marp: true', 'theme: indaco', 'paginate: true', '---',
       `<script type="${SETTINGS_TYPE}">`, 'color-mode: dark', 'logo: assets/mark.svg', '</script>', '', '# A',
     ].join('\n')), out.slice(0, 200));
-    assert.match(out, /<script src="lattice-runtime-min\.js"><\/script>/);
+    assert.match(out, /<script src="feybon-runtime-min\.js"><\/script>/);
     // A deck that already says, either way, is left as written.
     const off = DECK.replace('palette: indaco', 'palette: indaco\npagination: false');
     assert.match(withRuntimeScripts(off), /^---\nmarp: true\ntheme: indaco\npaginate: false\n---\n/);
   });
 
-  test('a front-matter-less deck gets marp: true and a front matter that numbers it, as Lattice does', () => {
+  test('a front-matter-less deck gets marp: true and a front matter that numbers it, as Feybon does', () => {
     const out = withRuntimeScripts('# A\n');
-    assert.match(out, /lattice-runtime-min\.js/);
+    assert.match(out, /feybon-runtime-min\.js/);
     assert.ok(out.startsWith('---\nmarp: true\npaginate: true\n---\n\n# A'), out.slice(0, 80));
   });
 
@@ -235,7 +235,7 @@ describe('deck front matter — the export bundle carries it', () => {
     assert.match(withRuntimeScripts('---\npalette: indaco\n---\n# A\n'), /^---\nmarp: true\ntheme: indaco\n/);
   });
 
-  test('folding the bundle back gives Lattice the deck it exported, at the same line numbers', () => {
+  test('folding the bundle back gives Feybon the deck it exported, at the same line numbers', () => {
     const out = withRuntimeScripts(DECK);
     const folded = foldSettingsBlock(out);
     const fm = readFrontMatterBlock(folded);
@@ -255,14 +255,14 @@ describe('deck front matter — the export bundle carries it', () => {
 describe('pagination: a Marp round trip keeps the deck\'s setting', () => {
   const { createEngine } = require('../../../lib/engine');
   const engine = createEngine();
-  const numbered = (src) => (engine.render(src).html.match(/data-lattice-pagination="\d+"/g) || []).length;
+  const numbered = (src) => (engine.render(src).html.match(/data-feybon-pagination="\d+"/g) || []).length;
   const body = '\n\n# A\n\n---\n\n# B\n\n---\n\n# C\n';
   for (const fm of ['palette: indaco\npagination: false', 'palette: indaco\npagination: false\nfit: report', 'palette: indaco\npagination: true\npagination: false']) {
     test(JSON.stringify(fm), () => {
       const deck = `---\n${fm}\n---${body}`;
       const out = withRuntimeScripts(deck);
       assert.match(out, /\npaginate: false\n/, 'the export writes Marp\'s key');
-      assert.equal(numbered(foldSettingsBlock(out)), numbered(deck), 'reopened in Lattice, the same slides are numbered');
+      assert.equal(numbered(foldSettingsBlock(out)), numbered(deck), 'reopened in Feybon, the same slides are numbered');
       assert.equal(numbered(deck), 0);
       assert.match(withRuntimeScripts(foldSettingsBlockCompact(out)), /\npaginate: false\n/, 'a re-export keeps it off');
     });

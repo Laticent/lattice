@@ -9,7 +9,7 @@ is never painted at (0, 0) or at last frame's spot. It puts the card in the brow
 so it never fights a z-index and stays visible in fullscreen. It never sits between the pointer
 and the thing it points at. No dependencies and no framework: the core needs only the DOM.
 
-Lattice is the first user: the exported HTML player's chart detail cards. The design, the audit
+Feybon is the first user: the exported HTML player's chart detail cards. The design, the audit
 of what Floating UI and Radix leave to the caller, and the measured spike are in
 [`2026-11-16-cenno-popover-library.md`](../../../../engineering/decisions/2026-11-16-cenno-popover-library.md).
 
@@ -171,4 +171,4 @@ Every module states what it buys. There is no byte budget; a change that grows a
 
 Cenno imports nothing outside this folder (gated by `checkCennoBoundary` in
 `tools/check-ownership.js`, and by `npm run check:cenno`, a standalone typecheck with DOM types
-only). Lattice's chart reveal, which reads chart marks and builds their cards, lives outside it.
+only). Feybon's chart reveal, which reads chart marks and builds their cards, lives outside it.

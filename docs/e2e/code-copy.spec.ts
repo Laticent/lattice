@@ -26,24 +26,24 @@ test('the Studio preview draws the buttons on a block that asks, and a click cop
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
 	const frame = page.frameLocator(LIVE_PREVIEW);
-	await expect(frame.locator('pre[data-copy] .lat-code-copy-btn')).toHaveCount(2, { timeout: 20_000 });
-	await expect(frame.locator('pre:not([data-copy]) .lat-code-copy-btn'), 'a block that does not ask has none').toHaveCount(0);
+	await expect(frame.locator('pre[data-copy] .fey-code-copy-btn')).toHaveCount(2, { timeout: 20_000 });
+	await expect(frame.locator('pre:not([data-copy]) .fey-code-copy-btn'), 'a block that does not ask has none').toHaveCount(0);
 
 	await page.evaluate(() => navigator.clipboard.writeText('before'));
-	const box = await frame.locator('.lat-code-copy-btn[data-kind="text"]').boundingBox();
+	const box = await frame.locator('.fey-code-copy-btn[data-kind="text"]').boundingBox();
 	expect(box, 'the button is on screen').not.toBeNull();
 	if (!box) return;
 	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 	await expect.poll(() => clipboardText(page), { timeout: 10_000 }).toBe('const answer = 42;');
-	await expect(frame.locator('.lat-code-copy-btn[data-kind="text"]')).toHaveAttribute('aria-label', 'Copied');
+	await expect(frame.locator('.fey-code-copy-btn[data-kind="text"]')).toHaveAttribute('aria-label', 'Copied');
 
 	// "Copy as HTML" through the same bridge: the frame builds the ClipboardItem in ITS realm and the
 	// page's clipboard writes it, which is the cross-realm path the text button does not exercise.
-	const htmlBox = await frame.locator('.lat-code-copy-btn[data-kind="html"]').boundingBox();
+	const htmlBox = await frame.locator('.fey-code-copy-btn[data-kind="html"]').boundingBox();
 	expect(htmlBox, 'the HTML button is on screen').not.toBeNull();
 	if (!htmlBox) return;
 	await page.mouse.click(htmlBox.x + htmlBox.width / 2, htmlBox.y + htmlBox.height / 2);
-	await expect(frame.locator('.lat-code-copy-btn[data-kind="html"]')).toHaveAttribute('data-copied', 'yes');
+	await expect(frame.locator('.fey-code-copy-btn[data-kind="html"]')).toHaveAttribute('data-copied', 'yes');
 	const copied = await page.evaluate(async () => {
 		const [item] = await navigator.clipboard.read();
 		return item.types.includes('text/html') ? await (await item.getType('text/html')).text() : '';
@@ -58,7 +58,7 @@ test('in the Studio preview, hovering a copy button shows its label (followups.d
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
 	const frame = page.frameLocator(LIVE_PREVIEW);
-	const button = frame.locator('.lat-code-copy-btn[data-kind="text"]');
+	const button = frame.locator('.fey-code-copy-btn[data-kind="text"]');
 	await expect(button).toHaveCount(1, { timeout: 20_000 });
 	const tipOpacity = () => button.evaluate((el) => getComputedStyle(el, '::after').opacity);
 	await expect.poll(tipOpacity, { message: 'at rest the tooltip is hidden' }).toBe('0');
@@ -89,7 +89,7 @@ test('the exported webpage carries the marker and no baked button; opened, it co
 	const file = await (await pending).path();
 	const html = fs.readFileSync(file, 'utf8');
 	expect(html, 'the marker travels').toMatch(/<pre[^>]*\sdata-copy[\s>=]/);
-	expect(html, 'the capture frame drew no button into the export').not.toMatch(/class="lat-code-copy/);
+	expect(html, 'the capture frame drew no button into the export').not.toMatch(/class="fey-code-copy/);
 
 	const reader = await context.newPage();
 	// The download is saved with no extension, which a browser opens as text: give it its own name.
@@ -97,11 +97,11 @@ test('the exported webpage carries the marker and no baked button; opened, it co
 	fs.copyFileSync(file, page2);
 	await reader.goto(`file://${page2}`);
 	// Two per marked block, and the player shows each block twice: on its slide and in its reading view.
-	await expect(reader.locator('pre[data-copy] .lat-code-copy-btn')).toHaveCount(4, { timeout: 20_000 });
+	await expect(reader.locator('pre[data-copy] .fey-code-copy-btn')).toHaveCount(4, { timeout: 20_000 });
 	await reader.locator('pre[data-copy]').first().hover();
-	await reader.locator('.lat-code-copy-btn[data-kind="text"]').first().click();
+	await reader.locator('.fey-code-copy-btn[data-kind="text"]').first().click();
 	await expect.poll(() => clipboardText(reader), { timeout: 10_000 }).toBe('const answer = 42;');
-	const asHtml = reader.locator('.lat-code-copy-btn[data-kind="html"]').first();
+	const asHtml = reader.locator('.fey-code-copy-btn[data-kind="html"]').first();
 	await asHtml.click();
 	// The write is async: read the clipboard only once the button says it landed, or the read races
 	// it and returns the plain-text copy above.
@@ -121,7 +121,7 @@ test('the exported webpage carries the marker and no baked button; opened, it co
 test('Present and its slide overview draw no buttons', async ({ page }) => {
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
-	await expect(page.frameLocator(LIVE_PREVIEW).locator('pre[data-copy] .lat-code-copy-btn')).toHaveCount(2, { timeout: 20_000 });
+	await expect(page.frameLocator(LIVE_PREVIEW).locator('pre[data-copy] .fey-code-copy-btn')).toHaveCount(2, { timeout: 20_000 });
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible();
 	await page.keyboard.press('g');
@@ -132,9 +132,9 @@ test('Present and its slide overview draw no buttons', async ({ page }) => {
 		const out: Array<{ buttons: number }> = [];
 		for (const f of page.frames()) {
 			const r = await f.evaluate(() => ({
-				thumb: document.documentElement.hasAttribute('data-lattice-chromeless'),
+				thumb: document.documentElement.hasAttribute('data-feybon-chromeless'),
 				marked: document.querySelectorAll('pre[data-copy]').length,
-				buttons: document.querySelectorAll('.lat-code-copy-btn').length,
+				buttons: document.querySelectorAll('.fey-code-copy-btn').length,
 			})).catch(() => null);
 			if (r?.thumb && r.marked) out.push({ buttons: r.buttons });
 		}
@@ -146,11 +146,11 @@ test('Present and its slide overview draw no buttons', async ({ page }) => {
 
 test('the Playground draws the buttons, and its frame takes the click itself', async ({ page, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-	// Seeding `lattice-docs-pg-source` is the suite's idiom for putting a deck in the Playground
+	// Seeding `feybon-docs-pg-source` is the suite's idiom for putting a deck in the Playground
 	// (playground-kpi-pill.spec.ts).
 	await page.addInitScript((s) => {
 		try {
-			localStorage.setItem('lattice-docs-pg-source', s);
+			localStorage.setItem('feybon-docs-pg-source', s);
 		} catch {
 			/* a private-mode profile gets the default deck, and the count below fails loudly */
 		}
@@ -158,14 +158,14 @@ test('the Playground draws the buttons, and its frame takes the click itself', a
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 	const preview = page.frameLocator('#preview');
 	const pre = preview.locator('pre[data-copy]').first();
-	await expect(pre.locator('.lat-code-copy-btn')).toHaveCount(2, { timeout: 30_000 });
-	await expect(preview.locator('pre:not([data-copy]) .lat-code-copy-btn'), 'a block that does not ask has none').toHaveCount(0);
+	await expect(pre.locator('.fey-code-copy-btn')).toHaveCount(2, { timeout: 30_000 });
+	await expect(preview.locator('pre:not([data-copy]) .fey-code-copy-btn'), 'a block that does not ask has none').toHaveCount(0);
 
 	await pre.hover();
-	await pre.locator('.lat-code-copy-btn[data-kind="text"]').click();
+	await pre.locator('.fey-code-copy-btn[data-kind="text"]').click();
 	await expect.poll(() => clipboardText(page), { timeout: 10_000 }).toBe('const answer = 42;');
 	await pre.hover();
-	const asHtml = pre.locator('.lat-code-copy-btn[data-kind="html"]');
+	const asHtml = pre.locator('.fey-code-copy-btn[data-kind="html"]');
 	await asHtml.click();
 	await expect(asHtml).toHaveAttribute('data-copied', 'yes');
 	const html = await page.evaluate(async () => {

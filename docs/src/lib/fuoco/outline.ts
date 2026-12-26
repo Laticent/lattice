@@ -8,7 +8,7 @@
 //
 // An OUTLINER turns text into an outline and keeps it current as the text changes. Fuoco ships
 // one for plain text (./text-outline.ts: split by a pattern, a function or Markdown headings);
-// a host with its own parser writes its own (Lattice's slide outliner re-parses only the region
+// a host with its own parser writes its own (Feybon's slide outliner re-parses only the region
 // an edit touched). The hub (./hub.ts) speaks only this interface.
 //
 // Every lookup here is pure, allocation-free where it can be, and O(log n) or better.
@@ -52,7 +52,7 @@ export interface Outline {
 	/** `partBase[i]` = parts before unit `i`; the last entry is the total. */
 	readonly partBase: readonly number[];
 	/** Where a reader on a unit this revision removed should go, when the outliner knows: a host with a document model
-	 *  of its own (Lattice's Lente) decides it, and the hub applies it. Absent: the hub's fallback, the unit now at the
+	 *  of its own (Feybon's Lente) decides it, and the hub applies it. Absent: the hub's fallback, the unit now at the
 	 *  removed one's position. */
 	readonly land?: UnitId;
 }

@@ -10,7 +10,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildLatticeIndex } = require('../../../tools/style-needs-lattice');
+const { buildFeybonIndex } = require('../../../tools/style-needs-feybon');
 const common = require('../../../tools/style-needs-common');
 const { skipUnlessCI } = require('../../helpers/chrome');
 
@@ -28,7 +28,7 @@ describe('style-needs-common', { skip: skipUnlessCI(!built, 'dist/styles is not 
   });
 
   test('the shipped index turns the ids into module indexes, and none is unconditional already', () => {
-    const idx = buildLatticeIndex({ verified: false });
+    const idx = buildFeybonIndex({ verified: false });
     // Ids this build lacks, or has with different CSS, are skipped: the floor is the list's intersection with the modules.
     const stale = new Set(common.unknownIds(list));
     assert.deepEqual(
@@ -39,7 +39,7 @@ describe('style-needs-common', { skip: skipUnlessCI(!built, 'dist/styles is not 
   });
 
   test('the list is small next to the sheet: a floor that grew to most of it would defeat the loader', () => {
-    const idx = buildLatticeIndex({ verified: false });
+    const idx = buildFeybonIndex({ verified: false });
     const total = idx.modules.reduce((a, m) => a + m.bytes, 0);
     const floorBytes = idx.modules.reduce((a, m, i) => a + (idx.index[i].always || idx.floor.includes(i) ? m.bytes : 0), 0);
     assert.ok(floorBytes / total < 0.4, `the floor is ${((100 * floorBytes) / total).toFixed(0)}% of the sheet`);
@@ -48,7 +48,7 @@ describe('style-needs-common', { skip: skipUnlessCI(!built, 'dist/styles is not 
   test('the runtime tokens are read from the code that writes them: `.overflow` is on the list', () => {
     // The runtime toggles `.overflow` on a slide that overflows; the rule that draws the author's red
     // outline keys on it and lives in an on-demand module. A hand-kept list missed it.
-    const idx = buildLatticeIndex({ verified: false });
+    const idx = buildFeybonIndex({ verified: false });
     assert.ok(idx.runtime.c.includes('overflow'), 'overflow');
     assert.ok(idx.runtime.c.includes('fit-marked') || idx.runtime.c.includes('clip-marked'));
   });
@@ -57,7 +57,7 @@ describe('style-needs-common', { skip: skipUnlessCI(!built, 'dist/styles is not 
     // The structural split can rebuild a slide without the rail the engine put in it and the runtime puts it
     // back (`<div class="tile-progress">` in progress.transform.js), so a scan of the HTML never sees it.
     // Found on dark-canvas-ownership.md in WebKit: the rail lost its rules under the loader.
-    const idx = buildLatticeIndex({ verified: false });
+    const idx = buildFeybonIndex({ verified: false });
     for (const name of ['tile-progress', 'tile-meta', 'tile-watermark', 'function-plot']) assert.ok(idx.runtime.c.includes(name), name);
   });
 
@@ -67,14 +67,14 @@ describe('style-needs-common', { skip: skipUnlessCI(!built, 'dist/styles is not 
   });
 
   test('the floor drops an id whose recorded hash is not the module\'s CSS (a renumbered chunk)', () => {
-    const idx0 = buildLatticeIndex({ verified: false, commonList: { ids: [list.ids[0]], sha: { [list.ids[0]]: list.sha[list.ids[0]] } } });
+    const idx0 = buildFeybonIndex({ verified: false, commonList: { ids: [list.ids[0]], sha: { [list.ids[0]]: list.sha[list.ids[0]] } } });
     assert.equal(idx0.floor.length, 1, 'a matching hash keeps the id');
-    const idx1 = buildLatticeIndex({ verified: false, commonList: { ids: [list.ids[0]], sha: { [list.ids[0]]: '0'.repeat(64) } } });
+    const idx1 = buildFeybonIndex({ verified: false, commonList: { ids: [list.ids[0]], sha: { [list.ids[0]]: '0'.repeat(64) } } });
     assert.equal(idx1.floor.length, 0, 'a wrong hash leaves the id out');
   });
 
   test('no comment words reach the runtime tokens: the image module is not on every deck\'s floor', () => {
-    const idx = buildLatticeIndex({ verified: false });
+    const idx = buildFeybonIndex({ verified: false });
     assert.ok(!idx.runtime.c.includes('image'), 'image');
     assert.ok(!list.ids.includes('component:image'), 'component:image is needed by 3% of decks');
   });

@@ -92,7 +92,7 @@ a `<div>` would have touched 37 CSS selectors and 8 JS queries that expect `> ta
 
 The universal treatment (base.elements.css) only styles a table that is a direct child of `.cell-stage` or of
 the slide, so the stage already holds exactly the table in question. It becomes the container
-(`.cell-stage:has(> table.lat-reflow-*)`), and no selector anywhere changed. An unwrapped slide's own size
+(`.cell-stage:has(> table.fey-reflow-*)`), and no selector anywhere changed. An unwrapped slide's own size
 container answers instead. Panes come for free: lib/core/pane-css.js twins every `section` rule that reaches
 through `.cell-stage`, `@container` blocks included.
 
@@ -111,7 +111,7 @@ So a table switches only where it genuinely breaks: below 20em (up to four colum
 slide about 54em, so neither switches. A narrow pane, a portrait canvas and a phone do. When slides gain a
 free height (the fluid work), these numbers can rise.
 
-## The label attribute is `data-lat-col`, not `data-label`
+## The label attribute is `data-fey-col`, not `data-label`
 
 `data-label` is the Guide's mark identity: its mark tier matches a spoken sentence against it, and the set of
 files that write it is a gated contract (`SANCTIONED_MARK_IDENTITY`). Stamping it on every table cell would
@@ -120,7 +120,7 @@ have fed hundreds of column headers into that matcher. The ownership gate caught
 ## What this does not do
 
 - **Raw `<table>` HTML is not reflowed.** The markdown-it walker cannot read it, so it marks the slide
-  (`data-lat-raw-tables`) and the DOM mirror leaves that slide's unjudged tables alone too: the export and a
+  (`data-fey-raw-tables`) and the DOM mirror leaves that slide's unjudged tables alone too: the export and a
   live preview show the same table. (A first cut let the mirror reflow raw tables the engine had not, so a
   Studio preview and the PDF disagreed; the checker caught it.) On the Marp path, where the engine never ran,
   the mirror judges every table, pipe and raw alike.
@@ -136,11 +136,11 @@ record table in a 30% pane turning into cards that clipped. The owner's directio
 must work without jank in both a PAGED host (slides) and a CONTINUOUS one (long-form decks, document
 variants, continuous pages). So the narrow layouts are the same in both, and only the trigger differs:
 
-- **Continuous** (`data-lattice-flow="continuous"` on the root): the width alone. The page grows. Today only
+- **Continuous** (`data-feybon-flow="continuous"` on the root): the width alone. The page grows. Today only
   the Frame Lab declares it; a document view will. The fluid view is paged (below).
 - **Paged** (everything else, today every export): the width AND a fit check. lib/core/table-reflow-fit.js
   measures each slide whose table switched, with the shared overflow probe, and if the slide now overflows it
-  holds that slide's tables in their table form (`lat-reflow-held`). A slide therefore never comes out worse
+  holds that slide's tables in their table form (`fey-reflow-held`). A slide therefore never comes out worse
   than the table form it had before reflow existed. The CLI runs it in the export page before it measures
   overflow (and prints an `ⓘ` line naming the pages); the runtime runs it for live previews.
 
@@ -162,8 +162,8 @@ pages, and also turned about 140 tables of four or fewer columns that fit as gri
 row (48 at square, 45 at portrait, 50 at story, across the 87 decks that hold a table): on
 `table-outer-edge.md` a readable four-column grid became four cards one a page. So the widths stay where they
 were, and a table ALSO switches when the page measures its grid running past the slide's edge
-(lib/core/table-reflow-fit.js `forceOverflowingReflow`, which marks the stage `--lat-reflow-force: 1`; each
-layout's main container query reads `… or style(--lat-reflow-force: 1)`). The boundary is the slide's edge, not
+(lib/core/table-reflow-fit.js `forceOverflowingReflow`, which marks the stage `--fey-reflow-force: 1`; each
+layout's main container query reads `… or style(--fey-reflow-force: 1)`). The boundary is the slide's edge, not
 the stage's: `table-outer-edge.md`'s grid runs 7px past its stage into the slide's margin, reads whole, and the
 clip probe does not flag it. The CLI measures before the split and writes the mark into its string, and
 always reloads once anything is forced, so the page it splits is the file it ships; the Studio's measuring frame
@@ -185,7 +185,7 @@ replaced the split's own card pages with CSS cards on three decks, which now tak
 
 ## The fluid view is a paged host
 
-Follow-up p10 asked the fluid view to declare itself continuous (`data-lattice-flow="continuous"`), so
+Follow-up p10 asked the fluid view to declare itself continuous (`data-feybon-flow="continuous"`), so
 its tables would reflow on width alone. It must not. lib/base/base.fluid-view.css gives each slide
 one screen (`height: 100dvh`, scroll-snap to the next) and keeps `section { overflow: hidden }`, so a
 slide still has a fixed height and what does not fit is cut, not pushed below. Declared continuous, the
@@ -209,7 +209,7 @@ back: the runtime's holds equal a from-scratch judgment of the layout on screen,
 
 Two stale stamps made a resized slide differ from a fresh load at the same size, and the check judged
 the stale layout. The runtime never cleared `data-orientation="portrait"` when a box turned landscape again
-(it cleared `data-family` but not this), and it wrote the portrait canvas-scale style (`#lattice-orientation`:
+(it cleared `data-family` but not this), and it wrote the portrait canvas-scale style (`#feybon-orientation`:
 the type scale and the safe-area bands) once and never revised it, so a rotated phone kept a 446px content
 area where a fresh load has 518px. `stampOrientation` now clears the stamp and `injectOrientationStyle`
 follows the box. Measured in Chromium, WebKit and Gecko, and on WebKit's iPhone 15 Pro profile: after every
@@ -279,7 +279,7 @@ responsive, in this change. Each now has a narrow form, on the same two triggers
 
 | Layout | Its table | Narrow form | How |
 |---|---|---|---|
-| `glossary` | term, definition | the term above its definition (pairs) | its own 17em container rule, beside the existing `strip` rule; the generated table declares `data-lat-reflow="pairs"` so the fit check sees it |
+| `glossary` | term, definition | the term above its definition (pairs) | its own 17em container rule, beside the existing `strip` rule; the generated table declares `data-fey-reflow="pairs"` so the fit check sees it |
 | `obligation-matrix` | one row per obligation | one card per row | the shared cards: it left the deny list |
 | `statute-stack lane` | one row per provision | one card per row | the shared cards: it left the deny list |
 | `math derivation` | expression, justification | the justification under its step | its own 20em container rule |
@@ -321,13 +321,13 @@ lines, so a pill dropped below its label and centered. The owner picked an align
   same, but 35 JS readers and 20 CSS rules (obligation-matrix's `td > .state`, `heat`'s
   `td:has(> .state)`) address a cell's children directly; the anonymous cell changes no DOM.
 - **The label column is sized from the longest label**, because the label font is mono and a
-  character count is a width: lib/core/table-shape.js `labelColumn` stamps `data-lat-labels`, `s`
+  character count is a width: lib/core/table-shape.js `labelColumn` stamps `data-fey-labels`, `s`
   (up to 6 characters) or the 10-character default. Past 10 characters the table puts each label
   above its value (`stack`): a 14-character column starved the value into mid-word breaks.
   `table-layout: fixed` holds the label column to that width; in auto layout it grew.
 - **Markdown's alignment moves off the inline style.** An inline `text-align` outranks every
   stylesheet rule, so on a table that reflows the engine and the DOM mirror move it to
-  `data-lat-align` (`splitAlign`). base.table-reflow.css applies it in table form at (0,2,5), above
+  `data-fey-align` (`splitAlign`). base.table-reflow.css applies it in table form at (0,2,5), above
   every layout rule that aligns these cells, and the card form drops it. A table that keeps its
   shape keeps its inline style.
 
@@ -345,17 +345,17 @@ one shared rule over patching the aspect rules.
 **The contract** (lib/base/base.card-reflow.css; test/unit/css/card-reflow-contract.test.js):
 
 1. The shared sheet makes each card layout's content area an inline-size container named
-   `lat-cards`, once, and only on a wide or square deck. A tall or strip deck already reflows on its
+   `fey-cards`, once, and only on a wide or square deck. A tall or strip deck already reflows on its
    aspect, so the width rules stay out of it and its exports keep their forms: a first cut let them
    fire on a portrait canvas, whose content area is narrower than 36em, and the sweep against `main`
    caught pricing, statute-stack, list-steps and q-and-a pages changing there. The name is
    load-bearing: an unnamed query would fall through to the section, which is itself a container.
-2. The layout drops columns inside `@container lat-cards (width < Nem)` rules through its own column
+2. The layout drops columns inside `@container fey-cards (width < Nem)` rules through its own column
    variable, at thresholds below a full-width 16:9 content area (about 54em), so a full-width 16:9
    slide never switches. The steps keep a card at least about 11.5em wide: 46em (four across to two),
    36em (three across, or a row of three or more, to one or two), 24em (two across to one).
-3. While a narrow form is active it sets `--lat-narrow: 1` on the list, and it skips a list that
-   carries `lat-reflow-held`. The fit check (lib/core/table-reflow-fit.js) now reads that marker as
+3. While a narrow form is active it sets `--fey-narrow: 1` on the list, and it skips a list that
+   carries `fey-reflow-held`. The fit check (lib/core/table-reflow-fit.js) now reads that marker as
    well as a table's row display, so on a slide a grid whose narrow form overflows is held at its
    authored count, the guarantee tables already had. After a hold, the export page and the runtime
    ask the overflow watcher to look again: it had stamped its "Content clipped" tag on the narrow
@@ -437,7 +437,7 @@ corner is which. The card title names both poles when the author follows the doc
 gone.
 
 - **The narrow form is the tall deck's single column, plus a position mark.** It joins the shared card
-  contract (`lat-cards`, `--lat-narrow: 1`, skip a held list) and stacks below 24em of the content
+  contract (`fey-cards`, `--fey-narrow: 1`, skip a held list) and stacks below 24em of the content
   area, the two-across-to-one step. Each stacked card carries a small drawn 2×2 in its top-right corner
   with its own cell in `--accent` and the others in `--border`: drawn with background layers, not a
   typed glyph (HARD RULE #29), split into longhands so a missing token costs one layer, not the mark.
@@ -479,7 +479,7 @@ stamps still say wide.
   unnamed `@container` query answers its nearest container: the pane in a pane, the slide (about
   60em on 16:9, never switches) otherwise.
 - **The fit check reaches it.** lib/core/table-reflow-fit.js now also looks at a `.cell-stage` for the
-  same `--lat-narrow: 1` marker; a stack that would overflow is held (`lat-reflow-held`) as the grid.
+  same `--fey-narrow: 1` marker; a stack that would overflow is held (`fey-reflow-held`) as the grid.
 - **compare-code and split-panel get no new rule.** A width rule for either would fire only in a box
   no host produces (narrow, wide-stamped, not a pane), and split-panel's portrait form is about twenty
   rules that a second copy would have to track.
@@ -501,8 +501,8 @@ What it does instead:
   nothing, and within one row it never reorders because it rises with the column). In the two-per-block form
   columns 2–3 share one `order`, 4–5 the next, and the first of each pair takes the wide track. A wider table
   keeps its table form (`MAX_BLOCK_COLUMNS`, lib/core/table-shape.js).
-- **Each value cell prints its row label** from `data-lat-row`, a stamp both render paths write from the row's
-  first cell (only for `runs` and `options`), the way a card line prints its column header from `data-lat-col`.
+- **Each value cell prints its row label** from `data-fey-row`, a stamp both render paths write from the row's
+  first cell (only for `runs` and `options`), the way a card line prints its column header from `data-fey-col`.
   The header cell of each column titles its block.
 
 Two differences from the prototype follow from that. A total column is not repeated in every block (it would
@@ -542,7 +542,7 @@ chart kinds (`followups.d/3021-p9-chart-narrow-forms.md`).
 **What a screen reader hears.** The card, pair, ranked and schedule forms hide the header row, so its
 column headers leave the accessibility tree (6 of the 16 in examples/responsive-tables.md at 390px, in
 Chromium and WebKit alike). Each value is not left without its column: the label a narrow line prints
-(`data-lat-col`, drawn by `::before`) is part of the cell's accessible name, so the tree reads
+(`data-fey-col`, drawn by `::before`) is part of the cell's accessible name, so the tree reads
 `cell "Role Engineering lead"`, `cell "Sector Logistics"`, `cell "Owner Ada"`; the row's first cell is its
 title. Keeping the header row in the tree visually hidden instead was tried and dropped: the overflow
 probe read its clipped text as lost content, and the fit check then held almost every narrow table.
@@ -606,7 +606,7 @@ kernel would choose, and only then. Nothing is added to the export:
   the full type size broke "Licen ses" mid-word at 140), and one that would shorten a name the export
   printed in full is widened in steps, the kernel's own rule (`wouldShortenALabel`).
 - **What a reader cannot carry keeps the exported drawing.** A callout (`@callout`, drawn as the legend
-  layer's target and text) and a `_focus` (`lat-focus` / `lat-recede` marks) are not on the marks a reader
+  layer's target and text) and a `_focus` (`fey-focus` / `fey-recede` marks) are not on the marks a reader
   reads, and a redraw dropped both (examples/callouts-bars.md, focus-chart-marks.md). Those charts are
   refused rather than redrawn without them. So is a category the export labeled but could not draw (a
   value that does not parse, `North --5`): it has a label and no bar, so a redraw would drop it and
@@ -781,7 +781,7 @@ orientation and no canvas), so there is nothing to redraw.
   Measured on a phone that opens the export: first paint at 340-450ms showed the exported 16:9 drawings,
   and the redraw swapped them in at 640-850ms. The runtime is inlined at the end of the body, so the
   browser paints before it runs. The `--fluid` export's head script now marks a box that is not landscape
-  `data-lattice-charts-pending`; base.fluid-view.css hides chart bodies while it is set, and the runtime
+  `data-feybon-charts-pending`; base.fluid-view.css hides chart bodies while it is set, and the runtime
   clears it right after its first redraw pass, in the same task. Without script the mark is never set, and
   a 3s backstop clears it if the runtime never boots. Sampled frame by frame at 390 x 844: no painted frame
   shows a drawing that later changes (an export with the head script stripped shows one); a 1280 x 720
@@ -1016,9 +1016,9 @@ against main's) still found 19 smaller slides, from two more causes, now guarded
 
 **The docs preview runtime carries no chart readers (2026-11-11).** The merge queue put the route budget's
 `engineJsGz` 3.6KB past its ceiling (836.5 against 832.9KB): this PR adds 15.0KB gzipped to the engine routes,
-most of it the chart readers in the runtime. Only a `lattice --fluid` export boots the fluid view (lattice.js sets
-`data-lattice-fluid-capable`, nothing on the docs site does), so a preview never redraws a chart. `tools/build-runtime.js`
-now also writes `dist/lattice-runtime-preview-min.js`, the minified runtime with `./chart-readers` resolved to an empty
+most of it the chart readers in the runtime. Only a `feybon --fluid` export boots the fluid view (feybon.js sets
+`data-feybon-fluid-capable`, nothing on the docs site does), so a preview never redraws a chart. `tools/build-runtime.js`
+now also writes `dist/feybon-runtime-preview-min.js`, the minified runtime with `./chart-readers` resolved to an empty
 table, and `docs/scripts/sync-playground-assets.mjs` serves it: 8.6KB gzipped off every engine route. Exports inline
 the full runtime as before.
 
@@ -1147,7 +1147,7 @@ host and by width plus the fit check on a slide.
   held all five slides (`ⓘ … pages 1, 2, 3, 4, 5`), and the one that overflowed in table form overflowed
   identically on `main`.
 - **Both render paths agree** on the new stamps: the fidelity probe gained an option, ranked and schedule
-  table, and a `table-lists` slide, compared cell by cell (`data-lat-col` and `data-lat-row`).
+  table, and a `table-lists` slide, compared cell by cell (`data-fey-col` and `data-fey-row`).
 - **No table switches later than it did.** The 31 tables that went from cards to runs, plus a nine-column
   cross-tab, rendered on both trees with every stage forced to 12–25em (384 checks): no table that was in a
   narrow form on `main` is in table form here, no table clips that did not clip on `main`, and between 20em

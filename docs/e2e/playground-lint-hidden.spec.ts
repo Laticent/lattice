@@ -10,7 +10,7 @@ import { requestsFlushed, schedulerDrained } from './barriers';
  * first, the switch to Edit swaps in the walked deck, which is an edit of its own.
  */
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 // `kpii` is one character off `kpi`: an unknown layout, so the lint has a finding to underline.
 const DECK = '---\npalette: cuoio\n---\n\n<!-- @meta{class=kpii} -->\n\n# Stray slide\n';
 const LINT_CORE = /\/esm\/lint\.js(\?|$)/;

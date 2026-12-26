@@ -77,7 +77,7 @@ for (const { mode, deck, ink } of CASES) {
 		const engines = (mode === 'light' && width === 1440 ? ' @webkit-tablet @crosswidth' : mode === 'light' && width === 390 ? ' @webkit-phone @crosswidth' : '') + gecko;
 		test(`a thin card on a ${ink === 'light' ? 'dark' : 'bright'} photo is flagged, and the ${ink} card ink fixes it (${mode}, ${width}px)${engines}`, async ({ page }, info) => {
 			await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
-			await page.addInitScript((m) => localStorage.setItem('lattice-docs-mode', m), mode);
+			await page.addInitScript((m) => localStorage.setItem('feybon-docs-mode', m), mode);
 			await gotoStudio(page);
 			await typeDeck(page, deck);
 			await openCoach(page);
@@ -160,7 +160,7 @@ for (const width of [1440, 390]) {
 // copy is cleared, and slide 1's off-screen tooltip can only answer by reading the photo file (`photoUrl`).
 const NO_PHOTO_SLIDE = '## A second slide.\n\nNo photo here.\n';
 async function forgetKeptInk(page: import('@playwright/test').Page): Promise<void> {
-	await page.evaluate(() => localStorage.removeItem('lattice-photo-ink:v3'));
+	await page.evaluate(() => localStorage.removeItem('feybon-photo-ink:v3'));
 }
 
 test('a thin card on a slide that is not on screen still gets the one ink, read from the photo itself @crosswidth @webkit-phone @gecko', async ({ page }) => {

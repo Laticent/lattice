@@ -13,12 +13,12 @@ const { finishSankeySvg } = require('../../../lib/plugins/mermaid/shared/baked-f
 const ROOT = path.join(__dirname, '..', '..', '..');
 const RAW = fs.readFileSync(path.join(ROOT, 'test/fixtures/mermaid-sankey-raw.svg'), 'utf8').trim();
 const SHEET = fs.readFileSync(path.join(ROOT, 'lib/plugins/mermaid/mermaid.styles.css'), 'utf8');
-const cats = (svg, cls) => [...svg.matchAll(new RegExp(`<g class="${cls}( lattice-cat-(\\d+))?"`, 'g'))].map((m) => m[2] || '-');
+const cats = (svg, cls) => [...svg.matchAll(new RegExp(`<g class="${cls}( feybon-cat-(\\d+))?"`, 'g'))].map((m) => m[2] || '-');
 
 test('the fixture is Mermaid\'s raw shape: labels before bands, multiply inline, no category classes', () => {
   assert.ok(RAW.indexOf('<g class="node-labels"') < RAW.indexOf('<g class="links"'));
   assert.match(RAW, /<g class="link" style="mix-blend-mode: multiply;">/);
-  assert.doesNotMatch(RAW, /lattice-cat-/);
+  assert.doesNotMatch(RAW, /feybon-cat-/);
 });
 
 test('the labels paint after the bands', () => {
@@ -36,7 +36,7 @@ test('no band keeps Mermaid\'s inline multiply', () => {
 
 test('each band names its source bar\'s category; bars keep the shared position cycle', () => {
   const out = finishSankeySvg(RAW);
-  assert.doesNotMatch(out, /<g class="node lattice-cat/, 'bars are colored by the shared cycle, not a class');
+  assert.doesNotMatch(out, /<g class="node feybon-cat/, 'bars are colored by the shared cycle, not a class');
   // Revenue (bar 1) feeds Engine, Studio and Docs; Engine (2) feeds Payroll and Cloud; Studio (3) the same.
   assert.deepEqual(cats(out, 'link'), ['1', '1', '1', '2', '2', '3', '3']);
 });
@@ -91,16 +91,16 @@ test('the pass is idempotent, and no other family is touched', () => {
 
 test('the sheet paints each band in its source bar\'s pale fill, never a hex, with no sankey-only bar rule', () => {
   for (let n = 1; n <= 8; n++) {
-    assert.ok(SHEET.includes(`:is(section, figure) g.link.lattice-cat-${n} > path { stroke: var(--cat-${n}-pale); }`), `cat ${n} has a band rule`);
+    assert.ok(SHEET.includes(`:is(section, figure) g.link.feybon-cat-${n} > path { stroke: var(--cat-${n}-pale); }`), `cat ${n} has a band rule`);
   }
-  assert.doesNotMatch(SHEET, /\.lattice-cat-9/, 'the cycle is eight categories');
+  assert.doesNotMatch(SHEET, /\.feybon-cat-9/, 'the cycle is eight categories');
   // An unclassed band takes a low-specificity (0,0,2) fallback, so no Mermaid Tableau hex reaches a slide and every
   // class rule still wins.
   assert.ok(SHEET.includes(':is(section, figure) :where(g.links > g.link) > path { stroke: var(--cat-1-pale); }'));
   assert.match(SHEET, /:where\(svg:not\(\.mindmapDiagram\)\) g\.nodes > g\.node:nth-of-type\(1\)/, 'sankey bars stay on the shared cycle');
   assert.doesNotMatch(SHEET, /aria-roledescription="sankey"\] g\.node > rect/);
   // `normal`, outranking Mermaid's `#id .link` rule through the id lend, with no `!important`.
-  assert.match(SHEET, /:is\(svg, #lattice-no-id\)\[aria-roledescription="sankey"\] g\.links > g\.link \{ mix-blend-mode: normal; stroke-opacity: 0\.75; \}/);
+  assert.match(SHEET, /:is\(svg, #feybon-no-id\)\[aria-roledescription="sankey"\] g\.links > g\.link \{ mix-blend-mode: normal; stroke-opacity: 0\.75; \}/);
   assert.match(SHEET, /svg\[aria-roledescription="sankey"\] g\.node-labels \{ font-size: inherit; \}/);
   assert.doesNotMatch(SHEET, /stroke: var\(--cat-1-pale\) !important;\s*stroke-opacity: 0\.4 !important;/, 'the old one-color band rule is gone');
 });

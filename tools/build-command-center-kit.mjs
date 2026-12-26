@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * The command-center kit: Lattice's agentic engineering process as a project-agnostic Claude Code
+ * The command-center kit: Feybon's agentic engineering process as a project-agnostic Claude Code
  * plugin, Cabina (`cabina@cabina`). engineering/decisions/2026-12-09-agentic-process-kit.md is the
- * design and the audit behind it. Inside Lattice the role keeps its name, command center.
+ * design and the audit behind it. Inside Feybon the role keeps its name, command center.
  *
  * Source: `engineering/kit/`, laid out as the plugin itself:
  *
@@ -57,14 +57,14 @@ export const MODELS = ['inherit', 'opus', 'sonnet', 'haiku'];
  * A generic skill says "the project's rules file", never this repo's path or rule number.
  */
 export const LEAKS = [
-  [/latti(ce|cent)|laticent/i, 'names this repository or its owner'],
+  [/l[a]tti(?:ce|cent)|feybon|laticent/i, 'names this repository, its product or its owner'],
   [/\bmarp\b/i, 'names this repository\'s engine'],
   [/HARD RULE/i, 'cites this repository\'s rule registry; state the principle instead'],
   [/(^|[\s(`])#\d{1,4}\b/, 'cites a numbered rule or PR from this repository; use #N or state the principle'],
   [/\bengineering\//, 'points at this repository\'s docs folder'],
   [/\b(lib|tools|palettes|followups\.d)\/[\w.-]/, 'points at a path in this repository'],
   [/npm run (card|evidence|baton|queue:precheck|done-check|build:check|lint:deck)/, 'calls a script only this repository has'],
-  [/LATTICE_|OPEN_ROUTER/, 'names an environment variable of this repository'],
+  [/FEYBON_|OPEN_ROUTER/, 'names an environment variable of this repository'],
   // Not `.claude/`: it is Claude Code's own folder for agents and skills, so a generic skill may name it.
   [/\b(design|examples|exemplars)\/[\w.-]/, 'points at a path in this repository'],
   [/Claude-Session|Relay-Actor|npm run relay/, 'names this repository\'s commit trailers or scripts'],

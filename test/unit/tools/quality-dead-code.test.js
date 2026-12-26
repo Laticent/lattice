@@ -55,19 +55,19 @@ test('a knip category no row names (duplicates, a new one) still counts, and exi
   assert.equal(tallyKnip({ issues: [] }, 0).other, 0);
 });
 
-// The engine's dependencies are declared in packages/lattice/package.json, and the code that imports
+// The engine's dependencies are declared in packages/feybon/package.json, and the code that imports
 // them stays at the root (decision 2026-10-07-first-npm-release §8, option A). The fold credits one to
 // the other, and must still leave the two real findings standing.
 test('foldEngineManifest: root imports of engine dependencies are listed; undeclared and unloaded ones still count', (t) => {
   const os = require('node:os');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'knip-fold-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(root, 'packages', 'lattice'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'packages', 'lattice', 'package.json'), JSON.stringify({
+  fs.mkdirSync(path.join(root, 'packages', 'feybon'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'packages', 'feybon', 'package.json'), JSON.stringify({
     dependencies: { jszip: '1', 'never-loaded': '1', '@laticent/lib': '1', '@laticent/dead': '1', puppeteer: '1' },
     optionalDependencies: { 'css-tree': '1' },
   }));
-  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ private: true, workspaces: ['libs/other', 'packages/lattice'], devDependencies: { puppeteer: '1' } }));
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ private: true, workspaces: ['libs/other', 'packages/feybon'], devDependencies: { puppeteer: '1' } }));
   // Two workspace packages: shipped code imports @laticent/lib (lib/a.js), and nothing imports @laticent/dead.
   fs.mkdirSync(path.join(root, 'node_modules', '@laticent'), { recursive: true });
   for (const name of ['lib', 'dead']) {
@@ -78,10 +78,10 @@ test('foldEngineManifest: root imports of engine dependencies are listed; undecl
   fs.writeFileSync(path.join(root, 'lib', 'a.js'), "const s = require('@laticent/lib/read');\n");
   const report = {
     issues: [
-      { file: 'lattice.js', unlisted: [{ name: 'jszip' }, { name: 'css-tree' }, { name: 'left-pad' }] },
+      { file: 'feybon.js', unlisted: [{ name: 'jszip' }, { name: 'css-tree' }, { name: 'left-pad' }] },
       // Another workspace importing an engine-only package is a real finding the engine manifest does not cover.
       { file: 'libs/other/index.js', unlisted: [{ name: 'jszip' }] },
-      { file: 'packages/lattice/package.json', dependencies: [{ name: 'jszip' }, { name: 'never-loaded' }, { name: '@laticent/lib' }, { name: '@laticent/dead' }, { name: 'puppeteer' }] },
+      { file: 'packages/feybon/package.json', dependencies: [{ name: 'jszip' }, { name: 'never-loaded' }, { name: '@laticent/lib' }, { name: '@laticent/dead' }, { name: 'puppeteer' }] },
     ],
   };
   const totals = tallyKnip(foldEngineManifest(report, root), 0);

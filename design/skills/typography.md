@@ -41,6 +41,9 @@ A 10/10 page of type:
 - **Keeps content out of the frame.** Content and chrome that share a slide differ on at least two
   of face, size, weight, case and ink.
 - **Holds lines a reader can follow.** Headings run 20–35 characters, prose 45–75.
+- **Follows one rule for capitals.** Names get title case (a command, a setting, a screen); sentences,
+  headings and slide titles get sentence case. The full rule is the `design-style` skill in the
+  Laticent design kit.
 - **Passes AA contrast** on every role's worst background.
 - **Never shrinks to fit.** A slide that is too full gets cut or split.
 
@@ -58,7 +61,7 @@ A 10/10 page of type:
    | `festival` | Fraunces over Inter | culture, nonprofit, donor decks |
 
    A `theme:` may already carry a set (`editorial` carries `editorial`, `brand` carries `condensed`).
-   Full reference: `lattice layouts docs registers` § `typography:`.
+   Full reference: `feybon layouts docs registers` § `typography:`.
 3. **Pick the venue from the room**, not the screen:
 
    | `venue:` | Who is watching | Type step |
@@ -69,9 +72,9 @@ A 10/10 page of type:
    | `hall` | 50 or more people, a stage screen | 1.5× |
    | `phone` · `tablet` | a handheld screen (the default on square and portrait) | set by shape |
 
-   Every role scales together. A bigger venue fits fewer rows, and `lattice lint` reports the overflow.
-4. **Render and look.** `lattice deck.md deck.png` (one PNG per slide), then open the images and look.
-   Lint with `lattice lint <file>`.
+   Every role scales together. A bigger venue fits fewer rows, and `feybon lint` reports the overflow.
+4. **Render and look.** `feybon deck.md deck.png` (one PNG per slide), then open the images and look.
+   Lint with `feybon lint <file>`.
 
 Example front matter and slide:
 

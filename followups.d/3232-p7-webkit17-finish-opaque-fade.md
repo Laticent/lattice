@@ -21,7 +21,7 @@ source: https://github.com/Laticent/lattice/pull/3232
                    red) r g b / 0)') is false and the plain-origin form is true, so where
                    --fin-canvas resolves to a light-dark() token the gradient goes invalid and
                    that layer drops. The opaque face applies under @media print and
-                   .lattice-exporting, and the Studio's in-browser export adds that class
+                   .feybon-exporting, and the Studio's in-browser export adds that class
                    (docs/src/components/studio/export/deck-export.js), so a Studio export or a
                    print from Safari 17.5-17.6 can lose finish layers. The CLI's PDF export
                    runs in Chromium and is unaffected. Not yet seen on a real export.
@@ -31,5 +31,5 @@ source: https://github.com/Laticent/lattice/pull/3232
                    `transparent` fallback, accepting its gray fade in a PDF rasterizer), and a
                    Studio export and a print preview in WebKit 17.4 keep every finish layer.
        verify    — getComputedStyle(section, '::before').backgroundImage under
-                   .lattice-exporting in WebKit 17.4 and in Chromium.
+                   .feybon-exporting in WebKit 17.4 and in Chromium.
 ```

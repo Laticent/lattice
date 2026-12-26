@@ -222,7 +222,7 @@ const EXEMPT_TIER_FLOOR = {
   //   ↓ exempt-tier progress — gallery @ indaco: 1 below 3:1, ceiling 14. Lower it to 1.
   //
   // RATCHETED AGAIN to ZERO by #2206, and the way it got there is the point. Unifying the
-  // page number onto a real `<span class="lat-pagination">` put the mark into this gate's
+  // page number onto a real `<span class="fey-pagination">` put the mark into this gate's
   // measured population for the first time — a `section::after` pseudo has no run to
   // measure — and it failed immediately: `split-panel watermark mirror` p57 at 1.07:1
   // (`--text-muted` on the accent field, gone) and `split-panel metric` p94 at 2.2:1 on

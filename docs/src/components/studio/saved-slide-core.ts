@@ -2,7 +2,7 @@
 // Studio makes at startup or from the store. Kept apart so the startup bundle carries only these; the copying,
 // trimming and sanitizing in saved-slide.ts load on demand, after the first slide is on screen.
 
-export const SAVED_SLIDE_KEY = 'lattice-studio-saved-slide';
+export const SAVED_SLIDE_KEY = 'feybon-studio-saved-slide';
 
 /** The largest record kept, in characters. A copy is a disposable cache sharing localStorage with deck sources, so a
  *  slide whose copy would be larger (big inline drawings) is simply not saved. */

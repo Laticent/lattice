@@ -1,8 +1,8 @@
 ---
 status: proposed
 summary: >
-  Lattice's stylesheet makes its selectors do two jobs, finding the element and deciding which rule wins. Half of
-  lattice-min.css is selector text, much of it precedence logic, and 413 of its 920 `!important` are our chart finishes
+  Feybon's stylesheet makes its selectors do two jobs, finding the element and deciding which rule wins. Half of
+  feybon-min.css is selector text, much of it precedence logic, and 413 of its 920 `!important` are our chart finishes
   overriding our own chart paint. Proposed model - one rule places each property and reads its value through a `var()`
   fallback chain whose order IS the precedence (accessibility, then modifier, then finish, then palette, then the layout
   default), so no layer needs selector weight or `!important`; a chart finish is a set of token values, not paint rules.
@@ -30,14 +30,14 @@ once and replaced by changing a value, never by stacking a stronger rule on top.
 
 ## 2. What the sheet is today (main `138bb2a1f`, after `npm run build`)
 
-Sizes are KiB (1,024 bytes) throughout. Counts come from postcss over `dist/lattice-min.css`; a selector *arm* is one
+Sizes are KiB (1,024 bytes) throughout. Counts come from postcss over `dist/feybon-min.css`; a selector *arm* is one
 comma-separated selector of a rule.
 
 ### 2.1 Shape
 
 | | Value |
 |---|---|
-| `dist/lattice-min.css` | 1,201 KiB minified · 149 KiB gzip · 106 KiB brotli |
+| `dist/feybon-min.css` | 1,201 KiB minified · 149 KiB gzip · 106 KiB brotli |
 | Rules · selector arms · declarations | 5,793 · 9,190 · 18,442 (about 6,450 distinct) |
 | Selector text · declaration text | 605 KiB · 550 KiB: half the file is selectors |
 | `:where(…)` · `:not(…)` · `:is(…)` | about 2,600 uses, 130 KiB · 4,700 uses, 97 KiB · 2,180 uses, 80 KiB |
@@ -100,7 +100,7 @@ usage cluster.
 ### 2.6 Speed baseline (S0)
 
 `npm run bench:css -- --runs 5` (and `--cpu 4`) on `d19dd11d9`, 4-core sandbox, median of 5, wall time, ms. It times the
-CLI's HTML export, which inlines the whole `lattice-min.css`. *css* is parse + style recalc; *ready* is load to settled.
+CLI's HTML export, which inlines the whole `feybon-min.css`. *css* is parse + style recalc; *ready* is load to settled.
 
 | Deck | 1x parse | 1x recalc | 1x layout | 1x ready | 4x css | 4x layout | 4x ready |
 |---|---|---|---|---|---|---|---|
@@ -172,11 +172,11 @@ matched none of its rules, so whatever turns them on is not a palette alone); au
 
 | Classes | Added | Producer | Verdict |
 |---|---|---|---|
-| `cards-grid-inner`, `cards-stack-inner` | `82d22e2a7`, 2026-05-03 | the emulator (`lattice.js`, renamed `lattice-emulator.js` in `a34c62434`, 05-07); removed in `1f060727e` (#213, 2026-06-12) when the emulator moved onto `lib/engine`. Only `-inner--ordered` survives, as a query in `lib/core/card-tag-equalize.js:48,50` | dead since June. `engineering/decisions/2026-11-19-deterministic-authoring-audit/d-modifier-inventory.md:85` (#3308) called `cards-grid-inner` "engine-stamped": it is not (corrected there) |
+| `cards-grid-inner`, `cards-stack-inner` | `82d22e2a7`, 2026-05-03 | the emulator (`feybon.js`, renamed `feybon-emulator.js` in `a34c62434`, 05-07); removed in `1f060727e` (#213, 2026-06-12) when the emulator moved onto `lib/engine`. Only `-inner--ordered` survives, as a query in `lib/core/card-tag-equalize.js:48,50` | dead since June. `engineering/decisions/2026-11-19-deterministic-authoring-audit/d-modifier-inventory.md:85` (#3308) called `cards-grid-inner` "engine-stamped": it is not (corrected there) |
 | `.is-hot` (collage) | #2635 (`1b119cf81`), 2026-10-12 | never produced; #2788 (`b54040db7`) added `[data-host-hover]` for the same job | dead |
 | `inv-pairs` | #1220 (`acf9070c4`), 2026-07-28 | none; only `test/unit/tools/family-conformance.test.js:148` uses the name, as an example string | dead |
 | `topic-lede` | | `${layout}-lede` in the carousel's lede-page split (`lib/core/carousel.js:1664`) | live; the classifier missed the template |
-| `lat-never` | | none, on purpose: an always-true `:where(:not(* > .lat-never))` that adds no specificity and escapes Marp's pagination plugin (`lib/base/base.variants.css:64-70`, pinned by `test/unit/export/marp-pagination-mask.test.js`) | load-bearing: keep |
+| `fey-never` | | none, on purpose: an always-true `:where(:not(* > .fey-never))` that adds no specificity and escapes Marp's pagination plugin (`lib/base/base.variants.css:64-70`, pinned by `test/unit/export/marp-pagination-mask.test.js`) | load-bearing: keep |
 | `inherited__` | | highlight.js (`lib/plugins/code/code.styles.css:70`) | external: keep |
 
 So even the no-producer list mixes dead rules with live, external and load-bearing ones. Only the three dead orphans
@@ -187,17 +187,17 @@ above may be deleted on this evidence (§9, S9).
 `npm run bench:css -- <deck> --selectors 20` on the gallery, `data-viz-gallery` and `focus`, summed over one traced load
 each. Selector stats slow Chrome, so read the ranking, not the absolute times. These are the selectors *as the CLI export
 ships them*: `lib/export/unwrap-flat-sheet.mjs:32-33` rewrites every slide-scoped rule to start with
-`section:where(:not(section *))`, which is not in `dist/lattice-min.css`.
+`section:where(:not(section *))`, which is not in `dist/feybon-min.css`.
 
 | µs | Attempts | Matches | Selector (shortened) | Rightmost part |
 |---|---|---|---|---|
-| 94,299 | 38,384 | 36,745 | `section:where(:not(section *)) ::highlight(lat-said)` | a pseudo-element on any element |
+| 94,299 | 38,384 | 36,745 | `section:where(:not(section *)) ::highlight(fey-said)` | a pseudo-element on any element |
 | 25,357 | 38,384 | 18,545 | `:where(section:not(section *)) :where(*)` | `*` |
 | 16,744 | 38,384 | 3,130 | `section….chart-frame svg :is(.bar-mark, …)` | a multi-argument `:is()` |
 | 14,936 | 76,768 | 8 | `:where(section.contact, section.wifi, …)` | a multi-argument `:where()` |
 | 14,750 | 38,384 | 238 | `section…:is(.chart-finish-pigment, …) :where(:is([data-hue=…` | a multi-argument `:where()` |
 | 13,619 | 38,384 | 0 | `section… :where(:is(pre, marp-pre):not(…):h…` | a multi-argument `:where()` |
-| 12,054 | 38,384 | 38,026 | `::highlight(lat-said)` | the same source rule (`lib/base/base.focus.css:310`), unprefixed |
+| 12,054 | 38,384 | 38,026 | `::highlight(fey-said)` | the same source rule (`lib/base/base.focus.css:310`), unprefixed |
 | 11,995 | 38,384 | 36 | `section….chart-finish-pigment :where(.flowchart-figure…` | a multi-argument `:where()` |
 | 11,816 | 38,384 | 0 | `section…:not(.math) :is(.katex, mjx-container)` | a multi-argument `:is()` |
 | 11,807 | 23,433 | 1 | `section… [class$="TitleText"]` | an attribute suffix |
@@ -232,7 +232,7 @@ Baselines, ms: `focus` (11 slides) css 58, layout 69, ready 251 · `data-viz-gal
 | Lever (variant) | Renders the same? | focus | data-viz-gallery | gallery |
 |---|---|---|---|---|
 | control (identical copy) | 0 elements differ | css +2.0%, ready −0.5% | css −2.8%, ready −4.3% | css −2.5%, ready −4.2% |
-| **prefix**: the export's `section:where(:not(section *))` → a `data-lat-top` marker, same specificity | **0 differ** | parse −4.8%, css −1.4 ms (−2.4%) | parse −7.7%, css −3.7 ms (−2.9%) | parse −5.3%, recalc −7.2%, css −20.9 ms (−6.8%) |
+| **prefix**: the export's `section:where(:not(section *))` → a `data-fey-top` marker, same specificity | **0 differ** | parse −4.8%, css −1.4 ms (−2.4%) | parse −7.7%, css −3.7 ms (−2.9%) | parse −5.3%, recalc −7.2%, css −20.9 ms (−6.8%) |
 | **stamp**: `chart-finish-*` off slides with no svg | no: finish custom properties change on 348–4,030 elements | recalc −3.3% | recalc −0.6% | recalc −11.8% (−32 ms) |
 | **shape**: the 50 costliest selectors on the deck deleted outright (an upper bound for reshaping them) | no: live rules, rendering changes | recalc −6.2% | recalc −12.0% | not readable: rendering changed (recalc +46%, layout −59%) |
 | **layout**: `section { content-visibility: auto }` | **0 differ** on screen (the property itself aside) | layout −23%, **ready −8.3% (−21 ms)** | layout −36%, **ready −18.2% (−119 ms)** | layout −50%, **ready −41.0% (−591 ms)** |
@@ -258,7 +258,7 @@ selector shape look like a 5× lever does not carry over to the real sheet.
 
 **Slice L re-measured at 4× CPU (2026-12-07, the CSS desk).** The first re-measure overlapped other load, so it was run
 again on a quiet 4-core container, main `975d5322e`, nothing else running: the same three exports
-(`LATTICE_CSS_TRIM=off`), `make-variants.cjs`, then `css-render-bench.mjs --html A A-copy layout --cpu 4 --runs 15
+(`FEYBON_CSS_TRIM=off`), `make-variants.cjs`, then `css-render-bench.mjs --html A A-copy layout --cpu 4 --runs 15
 --clock thread`, interleaved. Median change against `A`:
 
 | Deck | control (identical copy), ready | `layout`, ready | `layout`, layout phase | `layout`, css |
@@ -349,7 +349,7 @@ Not every selector device is a precedence weapon. Some guards encode real bounda
 - **`!important` is for external markup only:** Mermaid, KaTeX and function-plot write inline styles we do not control.
   Internal `!important` goes to zero.
 - **Accessibility textures are a separate channel.** Their page-level `<pattern>` defs are outside every slide (§2.3), so
-  the texture slot points at a pattern id (`--a11y-mark-fill: url(#latt-a11y-chart-tex-1)`), not at values a pattern
+  the texture slot points at a pattern id (`--a11y-mark-fill: url(#fey-a11y-chart-tex-1)`), not at values a pattern
   inherits.
 - **`@supports` stays.** The finish paint sits in 35 `@supports (color: color(from light-dark(…)…))` blocks today; the
   finish's slot values stay inside the same blocks, so an engine without relative color keeps the unfinished paint instead
@@ -373,9 +373,9 @@ properties recalculated no slower than literal values (not reproduced here). S4 
   | Guard kind | Example | Fate |
   |---|---|---|
   | Same-element collision | `section.stats` also matches `math stats` (`lib/layouts/evidence/stats/stats.styles.css:18-30`) | stays, or the classes are renamed apart |
-  | Pane boundary | `:not(lat-pane)` keeps a slide rule out of a split-panel's panes (`timeline-list.styles.css:188-234`, `lib/core/pane-css.js`) | stays |
+  | Pane boundary | `:not(fey-pane)` keeps a slide rule out of a split-panel's panes (`timeline-list.styles.css:188-234`, `lib/core/pane-css.js`) | stays |
   | Second surface | `figure` twin arms re-host a chart in the player's Article view (`lib/transformers/prose-projection.mjs:599`) | stays |
-  | Marp escape | `:where(:not(* > .lat-never))` (§2.7) | stays |
+  | Marp escape | `:where(:not(* > .fey-never))` (§2.7) | stays |
   | Exclusion list | rules containing `:not(`: 15 in `base.sketch.css`, 61 in `base.modifiers.css`, 10 in `base.finish.css` | shrinks where §4.1 slots replace the property contest |
 
 - **A root, where one is used, is a literal `section.X` or a distributed `:is(section.X, figure.X)`.** `.chart-frame .x`
@@ -401,7 +401,7 @@ target is an estimate (about 120 KiB) until S7 measures it. Frequency decides on
 someone measures. Source order stays the master sheet's order (no `@layer`, HARD RULE #26).
 
 Bundles help the hosts that load per deck: Studio and the Playground (`docs/src/lib/style-loader.ts`). The CLI's HTML and
-PDF exports compose every deck sheet from the whole `lattice-min.css` (`lib/export/cli-deck-sheet.js:172-184`), so the
+PDF exports compose every deck sheet from the whole `feybon-min.css` (`lib/export/cli-deck-sheet.js:172-184`), so the
 parse tax in §2.6 moves there only if those exports subset their sheet per deck with the scanner we already have. That is an
 export-bytes change: the owner's call (§10). Export-to-Marp keeps one whole sheet, because its recipient may add slides.
 Inserting a bundle mid-order makes Chrome rebuild its rule set; the Studio frame bench measures that before §4.4 ships
@@ -485,7 +485,7 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 | **S1.5** | the cross-commit gate and the interleaved A/B bench (§5) | both run on a no-op change: 0 differences, gain within noise | none | none: it makes every later claim checkable |
 | S2 | this note through the adversarial trio and the owner | owner confirms §4 and §9 | none | none |
 | L | **layout:** `content-visibility: auto` on slides in the hosts that show many slides at once (CLI HTML, Studio's deck view, the player's scroll view), with print, PDF, fit checks, screenshots and scrolling verified | gate 0 diffs; A/B gain | every host that scrolls slides | time to ready −8% to −41% (§2.9) |
-| S2b | **the export's scope prefix** to a `data-lat-top` marker (exact, §2.9), and `::highlight(lat-said)` out of the slide pack | gate 0 diffs; A/B gain | CLI HTML and PDF (export bytes) | parse −5–8%; gallery css −7% |
+| S2b | **the export's scope prefix** to a `data-fey-top` marker (exact, §2.9), and `::highlight(fey-said)` out of the slide pack | gate 0 diffs; A/B gain | CLI HTML and PDF (export bytes) | parse −5–8%; gallery css −7% |
 | S3 | the CSS desk and a `css-architect` roster agent on Opus | desk listed in `engineering/fleet/desks.json` | none | none |
 | S4 | spike: a pie and a bar on §4.1 (kernel classes, fallback chain, finish slots, textures, `@supports`), measured for looks and speed; fixes the standalone-export defect on its path | gate 0 diffs under every finish and an accessibility palette; A/B within noise or better | every host | none required |
 | S5 | the §6 gates | gates green on main | lint and CI (owner's OK) | none |
@@ -596,7 +596,7 @@ data-viz gallery, at mark edges, with no black mark. `css-gate` prints the prope
    exported bytes must pass `tools/css-gate.mjs` with 0 differences, pixels included, before it is committed; the
    owner sees dark and light renders of a demo deck once, before the line's final merge. The per-deck export trim,
    the one slice that can drop content, gets its own renders before it merges.
-4. **The "finish" name: keep both.** Finish is the Lattice axis (palette, drawing, `finish:` layers); `chart-finish:` is
+4. **The "finish" name: keep both.** Finish is the Feybon axis (palette, drawing, `finish:` layers); `chart-finish:` is
    its chart setting. No rename.
 
 5. **Bundles: trim the export only (2026-12-05, after S1.5).** Per-deck loading already exists: 205 modules and a
@@ -639,7 +639,7 @@ data-viz gallery, at mark edges, with no black mark. `css-gate` prints the prope
    CSS too and needs its own proposal (HARD RULE #26). Each step: `tools/css-gate.mjs` at 0 differences and a 4× CPU
    A/B with no slowdown.
 
-**The CLI HTML trim, measured (2026-12-05).** `lattice.js` `prunePlainHtml` runs the player's kernel
+**The CLI HTML trim, measured (2026-12-05).** `feybon.js` `prunePlainHtml` runs the player's kernel
 (`prunePlayerHtml`, HARD RULE #15) on the finished plain `.html` with a one-view connector (`root: 'body'`, one
 state, no reset); its computed-style gate ships the full sheet on any difference. `--player` prunes in its own
 assembly; `--fluid` and `--read` are left whole (runtime classes, article markup). Kept rules: focus 232 of 5,813,
@@ -649,14 +649,14 @@ properties and pseudo-elements, screen and print): 0 of 448, 2,819 and 6,053 ele
 parse −58%, recalc −47%, layout −21%, ready −21% (−1.46 s). File size: focus 2.5 → 0.9 MB, gallery 3.5 → 2.2 MB.
 Cost: export wall time, focus 1.9 → 3.8 s, gallery 7.0 → 11.1 s (the prune launches its own browser).
 
-**The slide-check stamp (S2b), measured and held (2026-12-05).** `section:where([data-lattice-slide])` in place of
+**The slide-check stamp (S2b), measured and held (2026-12-05).** `section:where([data-feybon-slide])` in place of
 `section:where(:not(section *))`: gallery at 4× CPU, 21 runs, parse −10.9%, recalc +1.1%, ready −2.1% (both inside
 the noise); 0 of 6,053 elements differ. Two consumers break: the player's chart detail card copies a section without
 the stamp on purpose (`lib/runtime/chart-reveal/detail.mjs:104,170-178`), and `tools/check-viz-render.js` renders
 unstamped reference slides. Held behind the trim; it lands only with both fixed.
 
 **Reshaping the costliest selector, measured and dropped (2026-12-06).** Chrome's selector stats put
-`section:where(:not(section *)) ::highlight(lat-said)` first on the gallery (51 ms of the trace, 25,529 attempts,
+`section:where(:not(section *)) ::highlight(fey-said)` first on the gallery (51 ms of the trace, 25,529 attempts,
 next 14 ms). Removing that arm outright, the upper bound of any reshape: recalc +3.4%, ready −3.4%, both inside the
 noise (4× CPU, 15 runs). The per-selector stats do not predict what a change saves: the trace's instrumentation
 inflates each selector, and the matching cost is spread across thousands of rules, not held by a few. Lever (3) has

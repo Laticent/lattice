@@ -119,15 +119,15 @@ function listSweepThemes() {
 
 /**
  * One ThemeStore holding the default layout sheet and every shipped palette, built once —
- * the same registration `lattice.js` makes for a single deck, widened to the matrix.
+ * the same registration `feybon.js` makes for a single deck, widened to the matrix.
  */
 let _store = null;
 function sweepStore() {
   if (_store) return _store;
   const read = (f) => fs.readFileSync(f, 'utf8');
-  // The bytes lattice.js composes from (`shippedSheetText`): the minified builds, else the sources.
+  // The bytes feybon.js composes from (`shippedSheetText`): the minified builds, else the sources.
   _store = cliThemeStore(
-    shippedSheetText(ROOT, 'layout') ?? read(path.join(ROOT, 'dist', 'lattice.css')),
+    shippedSheetText(ROOT, 'layout') ?? read(path.join(ROOT, 'dist', 'feybon.css')),
     listAllThemes().map((name) => ({ name, css: shippedSheetText(ROOT, 'palette', name) ?? read(path.join(ROOT, 'palettes', name, `${name}.css`)) })),
   );
   return _store;
@@ -308,7 +308,7 @@ async function sweep(page, themes, panes = null) {
   const shipped = await page.evaluate(SHEET_TEXT, SHEET_START_MARK);
   const mark = readStartMark(shipped);
   if (!mark) {
-    throw new Error(`palette-sweep: no deck sheet marked ${SHEET_START_MARK} … ${SHEET_END_MARK} in this document — render a PDF with lattice.js --keep-html and sweep its HTML sidecar, or a plain .html with LATTICE_CSS_TRIM=off (by default it keeps only the rules its deck uses)`);
+    throw new Error(`palette-sweep: no deck sheet marked ${SHEET_START_MARK} … ${SHEET_END_MARK} in this document — render a PDF with feybon.js --keep-html and sweep its HTML sidecar, or a plain .html with FEYBON_CSS_TRIM=off (by default it keeps only the rules its deck uses)`);
   }
   // THE IDENTITY CHECK, before any swap: this tool's builder must reproduce the region the CLI
   // shipped, for the palette and size the mark names. A render made with a caller's `--css`
@@ -428,7 +428,7 @@ if (require.main === module) {
     await browser.close();
 
     console.log('');
-    console.log('  Lattice · palette sweep');
+    console.log('  Feybon · palette sweep');
     console.log('  ══════════════════════════════════════════════════════════════');
     console.log(`  ${palettes.length} palettes · ${probedRuns} distinct runs`);
     console.log(`  ${unswept.size} dropped — ${foreign.size} painted by a third-party sheet, ${ambiguous.size} ambiguous keys`);

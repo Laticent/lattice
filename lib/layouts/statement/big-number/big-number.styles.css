@@ -26,6 +26,6 @@ section.big-number > .cell-stage > ul > li > ul > li { font-family:var(--font-bo
  * what"), which the fit probe reads as unreadable. Under ~47 characters a line of body text the
  * caption takes the content area's full width instead; its size does not change (venue sets size,
  * fit-everywhere-model.md §18). */
-@container lattice (width < 23em) {
+@container feybon (width < 23em) {
   section.big-number > .cell-stage > ul > li > ul > li { max-width: none; }
 }

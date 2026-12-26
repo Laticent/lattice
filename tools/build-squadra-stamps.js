@@ -30,10 +30,10 @@ const OUT = path.join(ROOT, 'lib', 'authoring', 'rules', 'verified.generated.jso
 function rulesetInput() {
   const { NAME, RULES, VERSION } = require('../lib/authoring/rules');
   const { ruleExamples } = require('../lib/authoring/rules/examples');
-  const { latticeDeck } = require('../lib/authoring/squadra/lattice-deck');
+  const { feybonDeck } = require('../lib/authoring/squadra/feybon-deck');
   const { squadraVocab } = require('../lib/authoring/squadra/vocab');
   const { buildVocab } = require('../lib/authoring/lint');
-  return { name: NAME, version: VERSION, languages: [latticeDeck], rules: RULES, examples: ruleExamples(), vocab: squadraVocab(buildVocab()) };
+  return { name: NAME, version: VERSION, languages: [feybonDeck], rules: RULES, examples: ruleExamples(), vocab: squadraVocab(buildVocab()) };
 }
 
 /** The generated file's text. Throws a RulesetError listing every refused rule. */

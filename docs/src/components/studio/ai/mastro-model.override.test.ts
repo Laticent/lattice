@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 async function send(opts: Record<string, unknown>) {
-	localStorage.setItem('lattice-db-or-key', JSON.stringify('sk-test'));
+	localStorage.setItem('feybon-db-or-key', JSON.stringify('sk-test'));
 	let body: Record<string, unknown> = {};
 	vi.stubGlobal(
 		'fetch',
@@ -41,7 +41,7 @@ describe('a call on its own model', () => {
 // more: no `reasoning` field rides the body just because a caller listens.
 describe('reasoning stream', () => {
 	it('falls back to reasoning_details when `reasoning` is an empty string', async () => {
-		localStorage.setItem('lattice-db-or-key', JSON.stringify('sk-test'));
+		localStorage.setItem('feybon-db-or-key', JSON.stringify('sk-test'));
 		vi.stubGlobal('fetch', vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { reasoning: '', reasoning_details: [{ text: 'kept' }] } }] })}\n\ndata: [DONE]\n\n`, { status: 200 })));
 		const m = createMastroModel({ getSettings: () => ({}) });
 		let thought = '';
@@ -52,7 +52,7 @@ describe('reasoning stream', () => {
 	const sse = (chunks: unknown[]) => new Response(`${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join('')}data: [DONE]\n\n`, { status: 200 });
 
 	it('hands the thinking to onReasoning, from either shape, without adding a reasoning request', async () => {
-		localStorage.setItem('lattice-db-or-key', JSON.stringify('sk-test'));
+		localStorage.setItem('feybon-db-or-key', JSON.stringify('sk-test'));
 		let body: Record<string, unknown> = {};
 		vi.stubGlobal(
 			'fetch',
@@ -79,7 +79,7 @@ describe('reasoning stream', () => {
 
 describe('a Stop on the OpenRouter stream (#3533 S01)', () => {
 	it('rejects as an abort without reporting partial usage or tool calls', async () => {
-		localStorage.setItem('lattice-db-or-key', JSON.stringify('sk-test'));
+		localStorage.setItem('feybon-db-or-key', JSON.stringify('sk-test'));
 		const frames = [
 			{ id: 'gen-1', choices: [{ delta: { content: 'Hel' } }] },
 			{ id: 'gen-1', choices: [{ delta: { tool_calls: [{ index: 0, id: 't1', type: 'function', function: { name: 'edit_slides', arguments: '{"a":' } }] } }] },
@@ -99,7 +99,7 @@ describe('a Stop on the OpenRouter stream (#3533 S01)', () => {
 	it('a Stop on the HTTP 200, before any chunk, fires nothing the chat counts as a billed round', async () => {
 		// Measured: OpenRouter does not bill a request stopped here (tools/stop-billing-probe.mjs, run 46071814895). The chat
 		// charges a stopped round only once one of these callbacks has fired, so none may fire before the first chunk.
-		localStorage.setItem('lattice-db-or-key', JSON.stringify('sk-test'));
+		localStorage.setItem('feybon-db-or-key', JSON.stringify('sk-test'));
 		const ctl = new AbortController();
 		// The body has started (status 200) and sends nothing; the Stop lands on the transport's first read of it.
 		const body = new ReadableStream<Uint8Array>({

@@ -490,7 +490,7 @@ describe('the toolbox', () => {
 		expect(tb.verdict?.refused).toBe(false);
 	});
 
-	// The checker's round 3: a pill is Lattice syntax in backticks. The chat's real path asks the engine's own
+	// The checker's round 3: a pill is Feybon syntax in backticks. The chat's real path asks the engine's own
 	// reader (authoring-core's inlineCodeDispatches), not the kernel's fallback.
 	it('replace_text leaves a pill alone, by the engine\u2019s own reader, and still edits a KPI value', async () => {
 		const src = ['---', 'palette: indaco', '---', '', '## Status', '', 'Shipped `{BETA, tag}` with `$4.2M` tag revenue'].join('\n');

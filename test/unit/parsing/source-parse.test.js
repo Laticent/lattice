@@ -2,8 +2,8 @@
  * Unit: source files parse cleanly.
  *
  * Both engine files are scripts (not modules) with side-effecting top
- * levels — `lattice.js` is a CLI that exits on missing argv,
- * `lattice-runtime.js` references `window`/`document`. We can't safely
+ * levels — `feybon.js` is a CLI that exits on missing argv,
+ * `feybon-runtime.js` references `window`/`document`. We can't safely
  * `require()` either one inside a test process, so we delegate parse
  * checking to `node --check`, which lexes + parses without executing.
  */
@@ -30,15 +30,15 @@ describe('source-parse', () => {
     });
   }
 
-  test('lattice.js parses', () => {
-    assert.doesNotThrow(() => nodeCheck('lattice.js'));
+  test('feybon.js parses', () => {
+    assert.doesNotThrow(() => nodeCheck('feybon.js'));
   });
 
-  test('lattice-runtime.js parses', () => {
-    assert.doesNotThrow(() => nodeCheck('dist/lattice-runtime.js'));
+  test('feybon-runtime.js parses', () => {
+    assert.doesNotThrow(() => nodeCheck('dist/feybon-runtime.js'));
   });
 
-  test('dist/lattice.js parses', () => {
-    assert.doesNotThrow(() => nodeCheck('dist/lattice.js'));
+  test('dist/feybon.js parses', () => {
+    assert.doesNotThrow(() => nodeCheck('dist/feybon.js'));
   });
 });

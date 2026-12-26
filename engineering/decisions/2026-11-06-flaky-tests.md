@@ -112,7 +112,7 @@ the tick of a polling loop, and a timing that is logged and never asserted are t
 required; a bare `flaky-ok` still counts.
 
 **The tools the audit rewrites with** (first used on `test/unit/core`, 2026-11-06):
-- `test/helpers/runtime-boot.js`: `bootRuntime(dom)` runs `dist/lattice-runtime.js` in a jsdom window on a virtual
+- `test/helpers/runtime-boot.js`: `bootRuntime(dom)` runs `dist/feybon-runtime.js` in a jsdom window on a virtual
   clock and returns when its timer queue is empty, a signal where the tests slept 300 to 1,000 ms. `virtualClock(win)`
   is the same clock for any jsdom window. Nine of `test/unit/core`'s sleeps were this boot. Five of their seven files
   passed with no wait at all, so those sleeps waited for nothing; the other two fail without `settle()`.
@@ -258,7 +258,7 @@ The answer for every distinct literal in `lib/**` (keyed on its text, `/source/f
   3 s.
 
 **The gate read a `flaky-ok` mark from the wrong line after a U+2028 or U+2029.** TypeScript counts both as line
-breaks and `text.split('\n')` does not, so in `test/unit/core/lattice-doc.test.js` every mark below a string holding
+breaks and `text.split('\n')` does not, so in `test/unit/core/feybon-doc.test.js` every mark below a string holding
 one was read two lines off and ignored. `flakyTestHits` now cuts the line from TypeScript's own line starts.
 
 **The docs unit tests ran a build, not the source** (found 2026-11-11, F8's cousin). Each of the 17 `docs/src/lib`

@@ -1,5 +1,5 @@
-// `doc.apply` on a host that is not Lattice (engineering/decisions/2026-11-28-slide-spine-on-segno.md §5, §6; the state
-// machine note §8.2): the COURSE host of ./doc.test.ts, cut down, with a writer. Nothing here imports Lattice. Lattice's
+// `doc.apply` on a host that is not Feybon (engineering/decisions/2026-11-28-slide-spine-on-segno.md §5, §6; the state
+// machine note §8.2): the COURSE host of ./doc.test.ts, cut down, with a writer. Nothing here imports Feybon. Feybon's
 // own writer is held by test/unit/core/lente-host-apply.test.js, on the spine fixtures.
 
 import fc from 'fast-check';

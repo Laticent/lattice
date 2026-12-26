@@ -12,7 +12,7 @@ PR, as it would a changeset. No agent maintains it on its own.
 
 **Lean, mean, effective.** No settling, jank, tech debt or broken windows, and no wasted effort:
 every message, agent, question and turn must earn its cost. The goal is agents in beast mode,
-recursively improving every part of Lattice. (2026-11-29, command center: "No wasted effort and no
+recursively improving every part of Feybon. (2026-11-29, command center: "No wasted effort and no
 wasted energy.")
 
 ## What the owner values
@@ -138,7 +138,7 @@ wasted energy.")
   `1bf9e9f5-8bcb-495a-b2d6-52478d15ffea`; `engineering/workflow/merging.md` §Merging.)
 
 - **The home page leads with the outcome; AI is the second point.** The person tells the story,
-  Lattice designs the deck to a boardroom standard, and the assistant helps when asked; visitors pick
+  Feybon designs the deck to a boardroom standard, and the assistant helps when asked; visitors pick
   their room. The pitch first said "Human-led, AI-assisted" (2026-12-02, command center: "approve
   all", event `1d6b5154-fc28-44b6-bf5f-1b83570483f2`); the owner then set AI as the second point,
   not the center, and asked for an expert-reviewed plan before building (2026-12-02, Home Redesign

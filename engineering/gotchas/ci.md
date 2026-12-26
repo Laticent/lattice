@@ -74,7 +74,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
   ```bash
   CHROME_PATH=$(ls /root/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome | sort -V | tail -1) \
-    node dist/lattice.js <deck>.md <deck>.pdf
+    node dist/feybon.js <deck>.md <deck>.pdf
   ```
 
   `sort -V | tail -1`, not `head -1`: a cache that has accumulated two
@@ -126,9 +126,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   recomputes from current sources and compares to disk then differs for a reason
   that has nothing to do with your change.
 - **The fix is a FULL `npm run build`. Not `npm run css:build`.** This is the
-  part that costs a second round: `css:build` refreshes `dist/lattice.css` and
-  `dist/lattice-min.css` and stops there, while `dist/marp-kit/` is built by a
-  later step from `dist/lattice-min.css`. Run it alone and you trade one stale
+  part that costs a second round: `css:build` refreshes `dist/feybon.css` and
+  `dist/feybon-min.css` and stops there, while `dist/marp-kit/` is built by a
+  later step from `dist/feybon-min.css`. Run it alone and you trade one stale
   artifact for an internally *inconsistent* `dist/`, and
   `test/unit/tools/marp-kit.test.js` goes red instead — same shape, one artifact
   over. An independent reviewer of #1783 hit exactly this, following an earlier
@@ -142,7 +142,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   build failing behind a one-line notice.
 - **`--only-uncommitted` is NOT a second producer,** which is where this wastes
   the most time — #1783 was filed on that reading. `build-css.js main()` writes
-  `bundle()` verbatim to `dist/lattice.css`, the same step runs in both modes, and
+  `bundle()` verbatim to `dist/feybon.css`, the same step runs in both modes, and
   the two emit byte-identical CSS from the same sources. Only the clock differs.
 - **Why the two gates disagreed, and why both were right:** `build:check` runs
   `--exclude-uncommitted`. It deliberately does not look at `dist/`, because
@@ -348,7 +348,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   away, which turns the same placeholder into a **transition** that can only appear after a
   completed round set `deckHasContent` false — and `setAssessing(false)` is published in the same
   React batch, so `assessing` is provably false too. Same assertion, no sleep. It also sidesteps
-  the seeding trap: `lattice-studio-src-<deckId>` is `JSON.parse`d behind a `try`, so a raw string
+  the seeding trap: `feybon-studio-src-<deckId>` is `JSON.parse`d behind a `try`, so a raw string
   degrades silently to the built-in deck, which HAS `_class` directives — the test would then pass
   while exercising the opposite of its name.
 - **The tell:** before believing any test that covers a race, revert the fix and watch it fail.
@@ -598,7 +598,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   every route, 23 numbers); the same merge after running the docs typecheck and unit tests first,
   as `ci.yml` does (still +0). The build embeds no commit ID or timestamp (a grep of `docs/dist`
   for the commit and for ISO dates found none), so signing and time stamps are not in the bytes.
-  The one per-build value in the bundle is the playground hash in `__LATTICE_ASSET_BASE__`; studio
+  The one per-build value in the bundle is the playground hash in `__FEYBON_ASSET_BASE__`; studio
   and playground embed it and the other three routes do not, which matches where CI reads a
   delta, but no local build produced a different hash. So the delta appears only on CI's runners
   and its source there is unknown.
@@ -697,7 +697,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## The build fails with `Could not resolve "@laticent/<package>"` after you cut from a newer `origin/main`
 
 - **Symptom:** `npm run build` or `npm run build:check` aborts at "bootstrap step
-  lattice-runtime.js failed" with `Could not resolve "@laticent/mosaico"`, naming files you did
+  feybon-runtime.js failed" with `Could not resolve "@laticent/mosaico"`, naming files you did
   not touch (`collage.pack.js`, `logo-wall-pack.js`).
 - **Cause:** `origin/main` gained a workspace package after your `node_modules` was installed, so
   the link under `node_modules/@laticent/` does not exist. Seen on the branch for this entry: the
@@ -1117,15 +1117,15 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
 - **Removable when:** GitHub orders a PR's label and push events, or the signal stops depending on
   a label.
 
-## `git commit` runs for 11 to 19 minutes on a change to `lattice.js`
+## `git commit` runs for 11 to 19 minutes on a change to `feybon.js`
 
 - **Status:** WORKS as designed. The pre-commit `affected-tests` job runs every test that reaches a
-  staged file, and nearly every export test reaches `lattice.js`: on #4137 it took 676 s and
+  staged file, and nearly every export test reaches `feybon.js`: on #4137 it took 676 s and
   1134 s for two such commits (2026-12-14).
 - **Fix:** run `git commit` in the background and wait on it (`tools/wait-for.sh`), never under a
   short timeout: a killed commit leaves nothing committed, and the next try runs the whole job
   again. Never `--no-verify` (HARD RULE #14).
-- **Triggered by:** any commit that stages `lattice.js` or another module most tests import.
+- **Triggered by:** any commit that stages `feybon.js` or another module most tests import.
 - **Removable when:** `affected-tests` gets faster or narrower.
 - **Commits:** recorded at close of `handoffs.d/feat-lente-materialize/` (PR #4137).
 

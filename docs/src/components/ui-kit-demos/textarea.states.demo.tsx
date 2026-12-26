@@ -16,7 +16,7 @@ export default function TextareaStatesDemo() {
         </p>
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="text-off">Internal notes</Label>
+        <Label htmlFor="text-off">Internal Notes</Label>
         <Textarea id="text-off" disabled value="Only admins can edit this." readOnly />
       </div>
     </div>

@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSepa
 export default function SelectMade() {
   return (
     <Select defaultValue="rome">
-      <SelectTrigger aria-label="Time zone" className="w-60">
+      <SelectTrigger aria-label="Time Zone" className="w-60">
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 
 // The headless slide-transport kernel (lib/core/present-transport.mjs) — the ONE
 // source of truth for fit-scaling, index/nav bounds, the keymap, and swipe that the
-// three Present surfaces used to fork (P3 of 2026-07-07-html-lattice-player.md).
+// three Present surfaces used to fork (P3 of 2026-07-07-html-feybon-player.md).
 // This contract test pins the exact behavior each reconciled transport depends on.
 
 let K;

@@ -2,7 +2,7 @@
 /**
  * lib/core/remote-ref.js reads the runtime-drawn fences from lib/core/fence-refs.generated.js (`DRAWN`, behind
  * `isDrawnFenceClass`), a require-free leaf the registry build writes beside it, because the code door's sanitizer page
- * can load nothing else (spec/LPM.md §3.4). Its HARD RULE #22 scans (a diagram's remote refs, a code package's diagram
+ * can load nothing else (spec/FPM.md §3.4). Its HARD RULE #22 scans (a diagram's remote refs, a code package's diagram
  * classes in lib/core/door-attr.mjs) find a runtime-drawn block by those names, so a fence missing from that table
  * would let a runtime-drawn plugin's fences through unscanned. This holds the table to the registry's
  * `RUNTIME_DRAWN_FENCES`. What each block is read against is test/unit/core/fence-refs.test.js.

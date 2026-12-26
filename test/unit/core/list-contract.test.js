@@ -52,7 +52,7 @@ function section(md) {
   const s = html.match(/<section[\s\S]*?<\/section>/)?.[0] || '';
   // A `2.` start is a number, not a marker: it rides as the counter offset either way, so a sample
   // whose lists continue each other (`regulatory-update diff-bands`) differs from its swap by that.
-  return s.replace(/ data-ordered="(true|false)"/g, '').replace(/ start="\d+"/g, '').replace(/ style="--lat-split-offset:\d+;"/g, '');
+  return s.replace(/ data-ordered="(true|false)"/g, '').replace(/ start="\d+"/g, '').replace(/ style="--fey-split-offset:\d+;"/g, '');
 }
 
 describe('every layout that reads a list declares its contract', () => {
@@ -309,7 +309,7 @@ describe('R1, R2: the author marker is recorded where a layout reads it', () => 
     assert.deepEqual(lists('## S\n\n1. A\n   - a\n'), ['ol', 'ul']);
   });
   test('a `1.` list that starts past 1 keeps its offset when it becomes a `ul`', () => {
-    assert.deepEqual(lists('<!-- @meta{layout=cycle} -->\n\n## C\n\n3. A\n4. B\n'), ['ul style="--lat-split-offset:2;"']);
+    assert.deepEqual(lists('<!-- @meta{layout=cycle} -->\n\n## C\n\n3. A\n4. B\n'), ['ul style="--fey-split-offset:2;"']);
   });
 });
 
@@ -324,9 +324,9 @@ describe('what the contract leaves alone', () => {
   });
   test('an auto-split moves the offset of a `4.` list that became a `ul` (collections.js)', () => {
     const { partitionAxis } = require('../../../lib/core/collections.js');
-    const pages = partitionAxis('<h2>H</h2><ul style="--lat-split-offset:3;"><li>a</li><li>b</li><li>c</li><li>d</li></ul>', 'item', 2);
-    assert.match(pages[0], /--lat-split-offset:3;/);
-    assert.match(pages[1], /--lat-split-offset:5;/);
+    const pages = partitionAxis('<h2>H</h2><ul style="--fey-split-offset:3;"><li>a</li><li>b</li><li>c</li><li>d</li></ul>', 'item', 2);
+    assert.match(pages[0], /--fey-split-offset:3;/);
+    assert.match(pages[1], /--fey-split-offset:5;/);
   });
 });
 
@@ -350,7 +350,7 @@ describe('which lists are the layout\'s (the trio review of #3330)', () => {
   });
   test('the slot-label lift labels the layout\'s items only: a quoted list keeps its weight', () => {
     const html = String(engine.render('<!-- @meta{layout=decision} -->\n\n## H\n\n- Build\n  - why\n- Buy\n  - why\n\n> - quoted item\n').html);
-    assert.match(html, /<li><span class="lat-label">Build<\/span>/, 'the layout\'s own items are lifted');
+    assert.match(html, /<li><span class="fey-label">Build<\/span>/, 'the layout\'s own items are lifted');
     assert.match(html, /<li>quoted item<\/li>/, 'a quoted item is not');
   });
   test('the runtime walks the same lists: not an aside, not raw HTML', () => {
@@ -382,6 +382,6 @@ describe('the runtime mirror agrees with the engine', () => {
   test('an `ol` that becomes a `ul` keeps its start as the counter offset', () => {
     const doc = dom('<section class="kpi"><ul><li>a</li></ul></section><section class="cycle"><ol start="4"><li>a</li></ol></section>');
     normalizeListsDom(doc);
-    assert.deepEqual([...doc.querySelectorAll('section > *')].map((e) => e.outerHTML.match(/^<[^>]*>/)[0]), ['<ol>', '<ul style="--lat-split-offset:3;">']);
+    assert.deepEqual([...doc.querySelectorAll('section > *')].map((e) => e.outerHTML.match(/^<[^>]*>/)[0]), ['<ol>', '<ul style="--fey-split-offset:3;">']);
   });
 });

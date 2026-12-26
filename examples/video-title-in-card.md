@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · video"
+header: "Feybon · video"
 footer: "video keeps its title in the card"
 ---
 

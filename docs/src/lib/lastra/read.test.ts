@@ -1,13 +1,13 @@
 // @vitest-environment node
-// read.ts: the one header reader. It replaced four in Lattice, which disagreed on real files:
+// read.ts: the one header reader. It replaced four in Feybon, which disagreed on real files:
 //   A  lib/core/image-policy.js `readImageInfo` and its private EXIF copy (the recode plan)
 //   B  lib/core/pdf-compose/compose.mjs `sniffImage` + lib/core/exif-orientation.mjs `jpegOrientation` (the PDF writer)
 //   C  docs/src/components/studio/media-store.ts `sniffImageMime` (the Studio's Library)
 //   D  lib/core/image-dimensions.js `readDimensions` + exif-orientation.mjs (the image layout's shape)
 // Each disagreement is a row below: what each old reader answered, the answer lastra gives, and why that one is right.
-// "Right" is what the engines paint, probed in Chromium, WebKit and Firefox (Playwright's builds, 2026-11-13; Lattice's
+// "Right" is what the engines paint, probed in Chromium, WebKit and Firefox (Playwright's builds, 2026-11-13; Feybon's
 // docs/e2e/lastra-read-engines.spec.ts holds the engines to it). Where the engines split, Chromium decides: both of
-// Lattice's export hosts paint with it (the CLI drives Chrome; the Studio's exports are checked in it first).
+// Feybon's export hosts paint with it (the CLI drives Chrome; the Studio's exports are checked in it first).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, test } from 'vitest';
@@ -311,7 +311,7 @@ describe('readImage: JPEG', () => {
 		const px = new Uint8ClampedArray(37 * 21 * 4).fill(200);
 		assert.deepEqual(read(encodeJpeg(px, 37, 21, 90)), { format: 'jpeg', mime: 'image/jpeg', width: 37, height: 21, alpha: false, orientation: 1 });
 	});
-	test("Lattice's shipped samples: the rotated one carries 6, the upright one none", () => {
+	test("Feybon's shipped samples: the rotated one carries 6, the upright one none", () => {
 		const sample = (name: string) => new Uint8Array(readFileSync(new URL(`../../../../lib/samples/${name}`, import.meta.url)));
 		assert.equal(read(sample('photo-tall-rotated.jpg'))?.orientation, 6);
 		assert.equal(read(sample('photo-tall.jpg'))?.orientation, 1);

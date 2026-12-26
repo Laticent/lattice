@@ -29,12 +29,13 @@ license: Apache-2.0
 - **Fit by cutting, never by shrinking.** When content overflows, cut words or split the view. Never
   drop text below the reading size to make it fit.
 - **Words are design.** Headings state the claim, active voice, concrete nouns (see `design-voice`).
+  Names take title case and sentences take sentence case (see `design-style`).
 - **Measured, not guessed.** A claim about contrast, size or speed carries a number or a screenshot.
 
 ## The 10/10 rubric
 
 Score a surface on seven axes. Each is ✓ clean, ⚠ nit or ✗ real problem. The score is a judgment
-from the seven marks, not a sum. Any ✗ keeps it below 9: in Lattice's audit of 58 layouts, one ✗
+from the seven marks, not a sum. Any ✗ keeps it below 9: in Feybon's audit of 58 layouts, one ✗
 scored 6–8 and two or more scored 4–7. 10 means seven ✓ at every size you ship.
 
 | Axis | The question |

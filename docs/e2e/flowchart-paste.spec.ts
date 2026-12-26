@@ -14,7 +14,7 @@ test('a flowchart pasted into a deck with none draws without a reload', async ({
 	await setEditorContent(page, PLAIN);
 	await expect(livePreview(page).locator('h1', { hasText: 'Before' }).first()).toBeVisible();
 	// The precondition that makes this a test of the paste path: the frame has no engine.
-	expect(await livePreview(page).locator('script[src*="lattice-dagre"]').count()).toBe(0);
+	expect(await livePreview(page).locator('script[src*="feybon-dagre"]').count()).toBe(0);
 	await setEditorContent(page, FLOW);
 	const fig = livePreview(page).locator('.flowchart-figure').first();
 	await fig.waitFor({ state: 'attached' });

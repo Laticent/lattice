@@ -1,6 +1,6 @@
 // The timing functions: where in a segment a player is (`positionAt`), and where each segment
-// starts on one timeline (`timeline`). spec/LTT-1.0.md §The timing functions is the contract;
-// 2026-09-24-lattice-timing-track.md §5 is why the work splits this way.
+// starts on one timeline (`timeline`). spec/FTT-1.0.md §The timing functions is the contract;
+// 2026-09-24-feybon-timing-track.md §5 is why the work splits this way.
 //
 // `positionAt` is INLINED into the exported HTML player by serializing its source, exactly as
 // `makeCursor` is, because that script is CSP-hashed and cannot import. So every reference inside
@@ -11,16 +11,16 @@
 // minified output too. The same idiom as `keyAction`'s keymap default (lib/export/player-core.mjs).
 
 import { type Cursor, makeCursor } from './cursor.js';
-import type { LttAction, LttBookend, LttGreeting, LttSegment, LttUnit } from './types.js';
+import type { FttAction, FttBookend, FttGreeting, FttSegment, FttUnit } from './types.js';
 
 /** What a segment is doing at a moment. */
-export type LttPhase = 'wait' | 'hold' | 'cue' | 'gap' | 'end';
+export type FttPhase = 'wait' | 'hold' | 'cue' | 'gap' | 'end';
 
 /** Where in a segment a player is. */
-export interface LttPosition {
+export interface FttPosition {
 	/** `wait` and `hold` come before the first cue (a stretch's recorded wait, a slide's arrival
 	 *  hold); `cue` while a cue plays; `gap` in the breath after one; `end` once the segment is over. */
-	phase: LttPhase;
+	phase: FttPhase;
 	/** The cue playing, or whose breath is running. -1 before the first cue. */
 	cueIndex: number;
 	/** The word to show as spoken. It is held through every pause inside the segment and never goes
@@ -40,13 +40,13 @@ export interface LttPosition {
 	/** How long the segment plays: its wait or hold, every cue, and every breath. */
 	length: number;
 	/** The actions whose word has been reached, in the order the segment lists them. */
-	due: LttAction[];
+	due: FttAction[];
 }
 
 /**
  * Where in `segment` a player is, `t` after the segment starts, in the file's `unit`.
  *
- * It lays the segment out as the transport plays it (spec/LTT-1.0.md §The transport):
+ * It lays the segment out as the transport plays it (spec/FTT-1.0.md §The transport):
  *  - a slide first holds for `hold`, and a stretch for its recorded `waited` (0 if none);
  *  - a cue with a clip in the audio layer plays for its measured speech: `measured − lead`,
  *    or the track's estimate when no measurement has been recorded;
@@ -58,7 +58,7 @@ export interface LttPosition {
  *  - a BOOKEND (the greeting or the closing) lays out exactly as a slide: `hold`, its cues,
  *    then its `tail`.
  *
- * Every time, in and out, is in the file's `unit` (spec/LTT-1.0.md §The file). The two floors are
+ * Every time, in and out, is in the file's `unit` (spec/FTT-1.0.md §The file). The two floors are
  * given in milliseconds and keep their length in any unit, so `unit` scales them; it defaults to
  * `ms`, the unit of a file that names none.
  *
@@ -70,7 +70,7 @@ export interface LttPosition {
  * transport arms its timers from THIS function rather than restating the rules. The exported player
  * does: its only timing of its own is the clip's end (rule 3).
  */
-export function positionAt(segment: LttSegment | LttBookend, time: number, cursor?: Cursor, unit?: LttUnit): LttPosition {
+export function positionAt(segment: FttSegment | FttBookend, time: number, cursor?: Cursor, unit?: FttUnit): FttPosition {
 	const t = Number.isFinite(time) && time > 0 ? time : 0;
 	// Inline, not a helper: this function is serialized into the exported player (this file's header).
 	const perMs = unit === 'ns' ? 1000000 : unit === 'us' ? 1000 : 1;
@@ -114,7 +114,7 @@ export function positionAt(segment: LttSegment | LttBookend, time: number, curso
 	while (i < n - 1 && onsets[i + 1] <= t) i++;
 	const x = t - onsets[i];
 	const cue = cues[i];
-	const phase: LttPhase = x < played[i] ? 'cue' : t < length ? 'gap' : 'end';
+	const phase: FttPhase = x < played[i] ? 'cue' : t < length ? 'gap' : 'end';
 	// The crawl runs on the track: inside the cue's own span while it plays, then held at its end
 	// through a silent cue's floor and the breath after it.
 	const trackTime = cue.start + Math.min(x, cue.end - cue.start);
@@ -124,7 +124,7 @@ export function positionAt(segment: LttSegment | LttBookend, time: number, curso
 	// word, though Cadenza never does), or the track's final word has ended and is the one to hold.
 	const hit = cur.at(Math.max(cue.start, Math.min(trackTime, cue.end - 1)));
 	const word = hit && hit.cueIndex === i ? hit.wordIndex : trackTime < cue.words[0].start ? -1 : cue.words.length - 1;
-	const due: LttAction[] = [];
+	const due: FttAction[] = [];
 	for (let a = 0; a < actions.length; a++) {
 		if (actions[a].cue < i || (actions[a].cue === i && actions[a].word <= word)) due.push(actions[a]);
 	}
@@ -132,7 +132,7 @@ export function positionAt(segment: LttSegment | LttBookend, time: number, curso
 }
 
 /** One segment's place on a seekable file's timeline. */
-export interface LttTimelineEntry {
+export interface FttTimelineEntry {
 	id: string;
 	/** When the segment starts, from the start of the file. */
 	start: number;
@@ -141,16 +141,16 @@ export interface LttTimelineEntry {
 }
 
 /** A seekable file's timeline: its length, and where each segment and bookend starts. */
-export interface LttTimeline {
+export interface FttTimeline {
 	/** How long the whole file plays. */
 	duration: number;
-	segments: LttTimelineEntry[];
-	greeting?: LttTimelineEntry;
-	closing?: LttTimelineEntry;
+	segments: FttTimelineEntry[];
+	greeting?: FttTimelineEntry;
+	closing?: FttTimelineEntry;
 }
 
 /** Which greeting variant a timeline lays out. */
-export type LttGreetingVariant = keyof LttGreeting;
+export type FttGreetingVariant = keyof FttGreeting;
 
 /**
  * Lay a seekable file's segments end to end. With `positionAt`, this answers "what is on screen
@@ -167,29 +167,29 @@ export type LttGreetingVariant = keyof LttGreeting;
  * timeline, and guessing one would put every later segment at the wrong time.
  */
 export function timeline(
-	ltt: { seekable: boolean; unit?: LttUnit; segments: LttSegment[]; bookends?: { greeting?: LttGreeting; closing?: LttBookend } },
-	opts: { greeting?: LttGreetingVariant; bookends?: boolean } = {},
-): LttTimeline {
-	if (!ltt || ltt.seekable !== true) throw new TypeError('timeline: this file is not seekable — some wait has no recorded length (engineering/ltt.md §seekable)');
-	const segments: LttTimelineEntry[] = [];
-	const ends = opts.bookends === false ? undefined : ltt.bookends;
+	ftt: { seekable: boolean; unit?: FttUnit; segments: FttSegment[]; bookends?: { greeting?: FttGreeting; closing?: FttBookend } },
+	opts: { greeting?: FttGreetingVariant; bookends?: boolean } = {},
+): FttTimeline {
+	if (!ftt || ftt.seekable !== true) throw new TypeError('timeline: this file is not seekable — some wait has no recorded length (engineering/ftt.md §seekable)');
+	const segments: FttTimelineEntry[] = [];
+	const ends = opts.bookends === false ? undefined : ftt.bookends;
 	const variant = opts.greeting || 'neutral';
 	// Own keys only: a plain-JS caller's `greeting: 'constructor'` must not reach the prototype.
 	const hello = ends?.greeting && Object.hasOwn(ends.greeting, variant) ? ends.greeting[variant] : undefined;
 	let at = 0;
-	let greeting: LttTimelineEntry | undefined;
+	let greeting: FttTimelineEntry | undefined;
 	if (hello) {
-		greeting = { id: hello.id, start: 0, length: positionAt(hello, 0, undefined, ltt.unit).length };
+		greeting = { id: hello.id, start: 0, length: positionAt(hello, 0, undefined, ftt.unit).length };
 		at = greeting.length;
 	}
-	for (const seg of ltt.segments) {
-		const length = positionAt(seg, 0, undefined, ltt.unit).length;
+	for (const seg of ftt.segments) {
+		const length = positionAt(seg, 0, undefined, ftt.unit).length;
 		segments.push({ id: seg.id, start: at, length });
 		at += length;
 	}
-	let closing: LttTimelineEntry | undefined;
+	let closing: FttTimelineEntry | undefined;
 	if (ends?.closing) {
-		closing = { id: ends.closing.id, start: at, length: positionAt(ends.closing, 0, undefined, ltt.unit).length };
+		closing = { id: ends.closing.id, start: at, length: positionAt(ends.closing, 0, undefined, ftt.unit).length };
 		at += closing.length;
 	}
 	return { duration: at, segments, ...(greeting ? { greeting } : {}), ...(closing ? { closing } : {}) };

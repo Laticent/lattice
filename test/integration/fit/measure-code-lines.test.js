@@ -41,13 +41,13 @@ const PRE = 'margin:0;padding:0;font:16px/20px monospace;white-space:pre-wrap;wi
 /** Measure one overflowing 1000px section of class `cls` whose stage holds `stage`. */
 async function measure(cls, stage) {
   await page.setContent(`<!doctype html><html><body style="margin:0">
-    <section class="${cls}" data-lattice-slide="3" style="width:1000px;height:1000px;padding:0;box-sizing:border-box;overflow:hidden">
+    <section class="${cls}" data-feybon-slide="3" style="width:1000px;height:1000px;padding:0;box-sizing:border-box;overflow:hidden">
       <div class="cell-stage">${stage}</div>
     </section></body></html>`);
   return page.evaluate((src) => {
     const measureFit = new Function(`return (${src})`)();
     const verdict = () => ({ fits: () => ({ ok: false }) });
-    const slides = (doc) => [...doc.querySelectorAll('section[data-lattice-slide]')];
+    const slides = (doc) => [...doc.querySelectorAll('section[data-feybon-slide]')];
     return measureFit(verdict, {}, slides, [], false);
   }, MEASURE_FIT_SRC);
 }

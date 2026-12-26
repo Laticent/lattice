@@ -9,7 +9,7 @@
 // is why the data is not passed that way.)
 
 // biome-ignore lint/correctness/noUnusedVariables: called by the inlined script old-browser-check.ts builds.
-function latticeOldBrowserCheck(checks, src) {
+function feybonOldBrowserCheck(checks, src) {
 	var missing = [];
 	var i;
 	var j;
@@ -35,13 +35,13 @@ function latticeOldBrowserCheck(checks, src) {
 	if (!missing.length) return;
 	document.documentElement.setAttribute('data-old-browser', '');
 	try {
-		if (sessionStorage.getItem('lattice-old-browser-continue') === '1') return;
+		if (sessionStorage.getItem('feybon-old-browser-continue') === '1') return;
 	} catch (_e) {}
-	window.__latticeOldBrowser = missing;
+	window.__feybonOldBrowser = missing;
 	// Hide the page before its first paint: the notice comes in a second download and shows once the page is parsed, and
 	// until then the reader would see the broken page. The notice takes this away as it shows, its solid veil over the page.
 	var veil = document.createElement('style');
-	veil.id = 'lattice-old-browser-veil';
+	veil.id = 'feybon-old-browser-veil';
 	// Painted in the color the notice's veil starts in, so nothing shifts when it takes over. As a literal, read once
 	// here: legacy Edge flashed the whole window mustard on every refresh while a var(--bg,Canvas) form painted it, and a
 	// literal color leaves an engine nothing to resolve. The stylesheet has applied by now (a script waits for it).
@@ -67,7 +67,7 @@ function latticeOldBrowserCheck(checks, src) {
 	// And if the notice loads but never shows (a browser older than any tested), the page comes back: never a blank one.
 	// biome-ignore lint/complexity/useArrowFunction: ES5 on purpose.
 	setTimeout(function () {
-		if (document.getElementById('lattice-old-browser')) return;
+		if (document.getElementById('feybon-old-browser')) return;
 		lift();
 		// And say so, as a failed download does, so the Studio's own gate shows its screen (device-gate.ts).
 		document.documentElement.setAttribute('data-old-browser', 'failed');

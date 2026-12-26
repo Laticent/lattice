@@ -18,7 +18,7 @@ this page + the source win.
 | **texture** | the channel — fill a shape with a repeating pattern tile, not a flat color | `--cat-N-texture`, `lib/core/accessibility-textures.js` |
 | **tile** | one 8×8 pattern (a `<pattern>` element) | one entry in a family array |
 | **family** | a named collection of tiles with a shared visual language | `GEOMETRIES` (generic), `CONCRETE_GEOMETRIES` (concrete) |
-| **set** | a family instantiated with a palette's color ramp, emitted with an id prefix | `latt-onyx-tex-*`, etc. |
+| **set** | a family instantiated with a palette's color ramp, emitted with an id prefix | `fey-onyx-tex-*`, etc. |
 
 "Motif" is **not** a texture term — it belongs to the *finish* subsystem (watermark
 marks). Don't reintroduce it here. There is no separate "texture engine" and "motif
@@ -33,14 +33,14 @@ tiles themselves are the source of truth — read the `GEOMETRIES` /
 
 | Set (id prefix) | Family | Slots | Ramp | Scheme |
 |---|---|---|---|---|
-| `latt-a11y-tex` | generic | 12 | a11y light grays, ink `#1a1a1a` | static |
-| `latt-a11y-chart-tex` | generic | **8** | deeper chart grays, ink `#f5f5f5` | static |
-| `latt-onyx-tex` | generic | 12 | onyx light↔dark ramp, ink **`#8a8a8a`**↔`#f5f5f5` | scheme-flip |
-| `latt-concrete-tex` | concrete | 12 | concrete near-mono ramp | scheme-flip |
+| `fey-a11y-tex` | generic | 12 | a11y light grays, ink `#1a1a1a` | static |
+| `fey-a11y-chart-tex` | generic | **8** | deeper chart grays, ink `#f5f5f5` | static |
+| `fey-onyx-tex` | generic | 12 | onyx light↔dark ramp, ink **`#8a8a8a`**↔`#f5f5f5` | scheme-flip |
+| `fey-concrete-tex` | concrete | 12 | concrete near-mono ramp | scheme-flip |
 
 Three things in that table trip people up — they are deliberate, not accidental:
 
-- **`latt-a11y-chart-tex` emits 8, not 12.** Slot count = the ramp's fill-array length
+- **`fey-a11y-chart-tex` emits 8, not 12.** Slot count = the ramp's fill-array length
   (`GEOMETRIES.slice(0, fills.length)`); the chart ramp (`CHART_FILLS`) has 8. Consumers
   only cycle `6n`, so tiles 7–8 are currently unused headroom.
 - **onyx shares the *generic* family with a11y** and diverges only in its **light ink**
@@ -74,13 +74,13 @@ A deck on `indaco` now ships 20.
 
 | Site | Where its CSS comes from | Fallback trigger |
 |---|---|---|
-| `lattice.js` | the assembled deck `<style>` (palette chain + layout sheet, post-`sanitizeStyleText`) **plus the slide markup**, since a deck may write its own inline SVG | never — it holds the whole document |
-| `lib/runtime/index.js` | the `<style>` elements' `.textContent` in the live document, plus `[fill*="#latt-"]`-style attributes on the slides | a `<link rel=stylesheet>` (text not in the DOM), or a missing `latt-a11y-tex` **sentinel** |
+| `feybon.js` | the assembled deck `<style>` (palette chain + layout sheet, post-`sanitizeStyleText`) **plus the slide markup**, since a deck may write its own inline SVG | never — it holds the whole document |
+| `lib/runtime/index.js` | the `<style>` elements' `.textContent` in the live document, plus `[fill*="#fey-"]`-style attributes on the slides | a `<link rel=stylesheet>` (text not in the DOM), or a missing `fey-a11y-tex` **sentinel** |
 
 That sentinel is worth understanding before you touch the runtime half.
 `lib/base/base.print-textures.css` re-points all 12 print slots at
-`latt-a11y-tex-*` and ships inside the engine sheet, so **any** document carrying
-Lattice's CSS contains that id — on every palette. Not finding it does not mean
+`fey-a11y-tex-*` and ships inside the engine sheet, so **any** document carrying
+Feybon's CSS contains that id — on every palette. Not finding it does not mean
 "this deck needs no textures", it means the stylesheet did not arrive as
 readable `<style>` text. The first cut of the runtime half read it the other way
 and emitted 0 of 92 patterns on such a document; a real-Chromium probe caught it,
@@ -105,15 +105,15 @@ see:
 
 1. a reference arriving through slide **markup** is a different input to the same
    scan, and moves no stylesheet length at all;
-2. the set prefixes are **not length-distinct** — `latt-a11y-tex` and
-   `latt-onyx-tex` are both 13 characters — so retargeting `--cat-N-texture` from
+2. the set prefixes are **not length-distinct** — `fey-a11y-tex` and
+   `fey-onyx-tex` are both 12 characters — so retargeting `--cat-N-texture` from
    one to the other, the single most natural edit, is invisible **by
    construction**;
 3. an early return on an unchanged signature never notices that a live edit
    **destroyed the element**, and on a hue-carried palette nothing else puts it back.
 
 Each ends in a `url(#…)` with no `<pattern>`, which SVG paints black. So the gate
-IS the answer now: scan, compare to `data-latt-tex-sets` on the standing element,
+IS the answer now: scan, compare to `data-fey-tex-sets` on the standing element,
 re-inject on a difference or an absence. Measured in Chromium against a 1.7 MB
 inlined engine sheet, that is ~1.2 ms for the scan and 0.03 ms to gather the text
 — under 1% of the 150 ms debounce the pass already waits out. A proxy that costs
@@ -157,7 +157,7 @@ layer; keep both:
   (#1323). Gated by `test/unit/palette/texture-polarity.test.js`, which follows the
   token to the pattern and checks the ink against the fill *baked into it*.
 
-  **`data-lattice-slide-bake` is retired.** Until #1332 the two paths disagreed about
+  **`data-feybon-slide-bake` is retired.** Until #1332 the two paths disagreed about
   granularity — the emulator baked per slide, `lib/runtime/index.js` baked once from
   the FIRST section — so the pins were right on one path and wrong on the other, and
   the emulator stamped that attribute to say which was which. Pinned live on a runtime
@@ -168,9 +168,9 @@ layer; keep both:
   dangerous state: a palette rule still requiring the attribute is a permanently dead
   selector, which is #1323 again.
   **a11y follows the same pattern** (since 2026-12-12): its `:root` channel is the
-  scheme-aware `latt-a11y-dual-tex`; a dark slide inherits onyx's `latt-onyx-tex-dark`
+  scheme-aware `fey-a11y-dual-tex`; a dark slide inherits onyx's `fey-onyx-tex-dark`
   pin, which has the same fills and ink as a11y's dark side; and a light slide
-  re-asserts the literal `latt-a11y-tex`, because onyx's light ink is not a11y's.
+  re-asserts the literal `fey-a11y-tex`, because onyx's light ink is not a11y's.
   **In the player** the texture `<defs>` are rebuilt from this kernel
   (`texturePatternDefs(sets, sanitizeStyleText)` in `lib/export/player-core.mjs`), not
   passed through the slide-HTML guard: that guard drops a `<style>`, and a scheme-aware
@@ -185,7 +185,7 @@ nothing else**:
 
 ```css
 :root {
-  --cat-1-texture: url(#latt-onyx-tex-1);
+  --cat-1-texture: url(#fey-onyx-tex-1);
   /* … through --cat-12-texture */
 }
 ```
@@ -233,12 +233,12 @@ is roughly eight times today's defs markup on every page). Only then can
   the FULL emission — `texturePatternDefs()` with no argument — against
   `texture-defs.golden.svg`. Any output change fails until the golden is re-blessed
   *with justification*. A narrowed emission is a strict subset of the golden plus its
-  own `data-latt-tex-sets` value, so the lock still covers every byte of pattern
+  own `data-fey-tex-sets` value, so the lock still covers every byte of pattern
   geometry. Because the output is stable, exported
   PDF/PPTX bytes don't change from a supply-side refactor (no export sign-off needed), and
-  `dist/lattice.css` (which carries only the `--cat-N-texture` token wiring, not the defs)
-  is unaffected. The module source *is* bundled into `dist/lattice.js` /
-  `dist/lattice-runtime.js`, so a rename of its identifiers does change those bundles —
+  `dist/feybon.css` (which carries only the `--cat-N-texture` token wiring, not the defs)
+  is unaffected. The module source *is* bundled into `dist/feybon.js` /
+  `dist/feybon-runtime.js`, so a rename of its identifiers does change those bundles —
   rebuild and commit them (`build:check` enforces it).
 - **The a11y literal sets stay literal** — no `var()`, no `<style>` (the iOS all-black-pie
   guard). Only the scheme-aware sets carry a `<style>`.

@@ -318,7 +318,7 @@ function releaseNotes(body) {
 }
 
 /**
- * GitHub rejects a Release body over 125,000 characters. Lattice's
+ * GitHub rejects a Release body over 125,000 characters. Feybon's
  * `## Unreleased` is currently the whole changelog (~1.4 MB of notes), so an
  * untrimmed body fails the release at its very last step — after the tag is
  * already pushed and unrepeatable. Trim on a line boundary and say so in the

@@ -16,7 +16,7 @@ why now   — The owner's speed rule (2026-10-20) is one browser per export, so 
             macOS, Windows and an unprivileged Linux. Launching the capture browser itself the way
             `launchCodeSandbox` does would give that layer to plots AND to the capture page, with no extra
             browser.
-where     — lattice.js `renderExport` (`launchOpts`); lib/core/os-sandbox.js `launchCodeSandbox`;
+where     — feybon.js `renderExport` (`launchOpts`); lib/core/os-sandbox.js `launchCodeSandbox`;
             lib/export/locked-figures.js.
 risk      — As root on Linux `launchCodeSandbox` runs Chromium as `nobody`, which cannot read a deck's
             pictures or the export it writes under `/root`; and where the sandbox cannot start it tries

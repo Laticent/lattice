@@ -34,7 +34,7 @@ const DECK = [
 ].join('\n');
 
 async function openSeeded(page: Page): Promise<void> {
-	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), DECK);
+	await page.addInitScript((deck) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deck)), DECK);
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);
 	if (isPhone(page)) await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
@@ -82,8 +82,8 @@ test('@crosswidth @gecko @webkit-tablet an edit in a list keeps its markers, and
 });
 
 // COMPOSE PAINTS A PILL AS THE SLIDE DOES, even when the slide colors it from its context and not from the pill. A kpi row
-// sets its status pill's fill, edge and ink on the ROW (`section.kpi … > li { --lat-pill-bg: … }`, kpi.styles.css), so a
-// pill sheet that copies only `.lat-pill` rules drew every kpi pill as an outline on `--bg` while the slide filled it
+// sets its status pill's fill, edge and ink on the ROW (`section.kpi … > li { --fey-pill-bg: … }`, kpi.styles.css), so a
+// pill sheet that copies only `.fey-pill` rules drew every kpi pill as an outline on `--bg` while the slide filled it
 // (owner, 2026-12-19: "pill colors in compose are unstyled now"). The oracle is the live preview: each Compose pill's
 // computed fill, border and ink equal the slide's, pill for pill. `attention` makes the first row warn and the rest pass,
 // so the fills must also differ from each other: one recipe for every pill would fail here.
@@ -110,11 +110,11 @@ type Paint = { label: string; bg: string; edge: string; ink: string };
 for (const mode of ['light', 'dark'] as const) {
 	test(`@crosswidth @webkit-phone a kpi status pill in Compose wears the slide's fill — ${mode}`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: mode });
-		await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), KPI_DECK.replace('palette: ardesia', `palette: ardesia\ncolor-mode: ${mode}`));
+		await page.addInitScript((deck) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deck)), KPI_DECK.replace('palette: ardesia', `palette: ardesia\ncolor-mode: ${mode}`));
 		await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(page);
 		if (isPhone(page)) await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
-		const slidePills = page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]');
+		const slidePills = page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .fey-pill[data-shape]');
 		await expect(slidePills).toHaveCount(2, { timeout: 30_000 });
 		const paint = (els: Element[]): Paint[] =>
 			els.map((el) => {
@@ -124,7 +124,7 @@ for (const mode of ['light', 'dark'] as const) {
 		const slide = await slidePills.evaluateAll(paint);
 		expect(slide.map((p) => p.label)).toEqual(['At risk', 'On plan']);
 		expect(slide[0].bg, 'the slide itself fills warn and pass differently, or this test has no signal').not.toBe(slide[1].bg);
-		const composePills = page.locator('#studio-pane-editor .ProseMirror .lat-pill[data-shape]');
+		const composePills = page.locator('#studio-pane-editor .ProseMirror .fey-pill[data-shape]');
 		await expect(composePills).toHaveCount(2);
 		// The context colors arrive once the preview has painted the slide: poll for the match, never sleep (#32).
 		await expect.poll(() => composePills.evaluateAll(paint), { timeout: 15_000 }).toEqual(slide);
@@ -138,7 +138,7 @@ for (const mode of ['light', 'dark'] as const) {
 			w.__pillLog = [];
 			w.__pillStop = false;
 			const tick = () => {
-				const el = document.querySelector('#studio-pane-editor .ProseMirror .lat-pill[data-shape]');
+				const el = document.querySelector('#studio-pane-editor .ProseMirror .fey-pill[data-shape]');
 				if (el) w.__pillLog.push(getComputedStyle(el).backgroundColor);
 				if (!w.__pillStop) requestAnimationFrame(tick);
 			};
@@ -173,12 +173,12 @@ for (const mode of ['light', 'dark'] as const) {
 const TWO_SLIDES = ['---', 'palette: ardesia', '---', '', '<!-- @meta{content} -->', '', '## Where we are', '', 'One quarter in.', '', '---', '', ...KPI_DECK.split('\n').slice(4)].join('\n');
 
 test('@crosswidth @webkit-phone a kpi pill on a slide not yet shown wears a filled chip, then the slide\'s color', async ({ page }) => {
-	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), TWO_SLIDES);
+	await page.addInitScript((deck) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deck)), TWO_SLIDES);
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);
 	if (isPhone(page)) await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
 	const kpiSlide = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').nth(1);
-	const pills = kpiSlide.locator('.lat-pill[data-shape]');
+	const pills = kpiSlide.locator('.fey-pill[data-shape]');
 	await expect(pills).toHaveCount(2, { timeout: 30_000 });
 	// Pending: marked, and filled with something other than the slide ground an outline pill shows.
 	await expect(pills.first()).toHaveAttribute('data-cs-pending', '', { timeout: 15_000 });
@@ -198,7 +198,7 @@ test('@crosswidth @webkit-phone a kpi pill on a slide not yet shown wears a fill
 	}
 	// Go to the slide: the preview draws it, and the pill takes its color.
 	await caretAtEnd(kpiSlide.locator('h2').first());
-	const slidePills = page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]');
+	const slidePills = page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .fey-pill[data-shape]');
 	await expect(slidePills).toHaveCount(2, { timeout: 30_000 });
 	const slide = await slidePills.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
 	await expect.poll(() => pills.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor)), { timeout: 15_000 }).toEqual(slide);
@@ -211,15 +211,15 @@ test('@crosswidth @webkit-phone a kpi pill on a slide not yet shown wears a fill
 const HEADING_PILL = ['---', 'palette: ardesia', '---', '', '<!-- @meta{content} -->', '', '## Where we are', '', 'One quarter in.', '', '---', '', '<!-- @meta{kpi} -->', '', '## Revenue ahead `{Draft}`', '', '1. 2.4%', '   - Quarterly logo churn', '2. $11.7M', '   - Revenue', ''].join('\n');
 
 test('@crosswidth @webkit-phone a kpi pill the slide gives no color looks as on the slide once the slide is seen', async ({ page }) => {
-	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), HEADING_PILL);
+	await page.addInitScript((deck) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deck)), HEADING_PILL);
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);
 	if (isPhone(page)) await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
 	const kpiSlide = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').nth(1);
-	const pill = kpiSlide.locator('.lat-pill[data-shape]').first();
+	const pill = kpiSlide.locator('.fey-pill[data-shape]').first();
 	await expect(pill).toHaveAttribute('data-cs-pending', '', { timeout: 30_000 });
 	await caretAtEnd(kpiSlide.locator('h2').first());
-	const slidePill = page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]').first();
+	const slidePill = page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .fey-pill[data-shape]').first();
 	await expect(slidePill).toHaveText('Draft', { timeout: 30_000 });
 	const slide = await slidePill.evaluate((el) => getComputedStyle(el).backgroundColor);
 	await expect(pill).not.toHaveAttribute('data-cs-pending', { timeout: 15_000 });
@@ -234,7 +234,7 @@ async function expectWatchPendingEveryFrame(page: Page, label = 'Watch'): Promis
 				const out: string[] = [];
 				const t0 = performance.now();
 				const tick = () => {
-					const el = Array.from(document.querySelectorAll('#studio-pane-editor .ProseMirror .lat-pill[data-shape]')).find((p) => p.textContent?.trim() === name);
+					const el = Array.from(document.querySelectorAll('#studio-pane-editor .ProseMirror .fey-pill[data-shape]')).find((p) => p.textContent?.trim() === name);
 					out.push(el ? (el.hasAttribute('data-cs-pending') ? 'pending' : getComputedStyle(el).backgroundColor) : 'gone');
 					if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
 					else done(out);
@@ -251,7 +251,7 @@ async function expectWatchPendingEveryFrame(page: Page, label = 'Watch'): Promis
 async function expectWatchTakesSlideColor(page: Page, watch: Locator, neutral: string, label = 'Watch'): Promise<void> {
 	const frame = page.frameLocator('#studio-pane-preview iframe.live');
 	await page.getByRole('button', { name: /^Preview/ }).first().click();
-	const truth = frame.locator('section.kpi .lat-pill[data-shape]', { hasText: label });
+	const truth = frame.locator('section.kpi .fey-pill[data-shape]', { hasText: label });
 	await expect.poll(() => truth.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).not.toBe(neutral);
 	const slideBg = await truth.evaluate((el) => getComputedStyle(el).backgroundColor);
 	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(slideBg);
@@ -266,12 +266,12 @@ const SPLIT = ['---', 'palette: ardesia', '---', '', '<!-- @meta{kpi, class=atte
 
 /** Open the SPLIT deck and wait for the preview to draw it; returns Watch's color on the slide (neutral: row 1's second pill). */
 async function openSplitDeck(page: Page): Promise<string> {
-	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), SPLIT);
+	await page.addInitScript((deck) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deck)), SPLIT);
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);
 	const frame = page.frameLocator('#studio-pane-preview iframe.live');
-	await expect(frame.locator('section.kpi .lat-pill[data-shape]')).toHaveCount(3, { timeout: 30_000 });
-	return frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' }).evaluate((el) => getComputedStyle(el).backgroundColor);
+	await expect(frame.locator('section.kpi .fey-pill[data-shape]')).toHaveCount(3, { timeout: 30_000 });
+	return frame.locator('section.kpi .fey-pill[data-shape]', { hasText: 'Watch' }).evaluate((el) => getComputedStyle(el).backgroundColor);
 }
 
 // On the mobile project (Chromium at phone size), not webkit-phone: with an iPhone user agent ProseMirror lets the browser
@@ -282,7 +282,7 @@ test('@crosswidth an edit a hidden preview has not drawn never takes the old row
 	const neutral = await openSplitDeck(page);
 	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
 	const slide = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first();
-	const watch = slide.locator('.lat-pill[data-shape]', { hasText: 'Watch' }).first();
+	const watch = slide.locator('.fey-pill[data-shape]', { hasText: 'Watch' }).first();
 	// The preview has drawn this slide: Watch, the row's second pill, is neutral on the slide and in Compose.
 	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(neutral);
 	// Enter just before Watch: it moves into its own item. ProseMirror rewrites the selection for 200 ms after the editor
@@ -323,13 +323,13 @@ for (const { door, label, edited, saved } of SOURCE_DOORS) {
 	test(`@crosswidth ${door} in Source while the preview is hidden never leaves the old color on ${label} in Compose`, async ({ page, browserName }) => {
 		test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind the editor; webkit: see above');
 		await openSplitDeck(page);
-		const old = await page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]', { hasText: label }).evaluate((el) => getComputedStyle(el).backgroundColor);
+		const old = await page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .fey-pill[data-shape]', { hasText: label }).evaluate((el) => getComputedStyle(el).backgroundColor);
 		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
 		await expect(page.getByLabel('Deck source')).toBeVisible();
 		await setEditorContent(page, edited);
 		await expect.poll(async () => saved(await persistedSource(page))).toBe(true);
 		await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
-		const pill = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first().locator('.lat-pill[data-shape]', { hasText: label }).first();
+		const pill = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first().locator('.fey-pill[data-shape]', { hasText: label }).first();
 		await expect(pill).toBeVisible();
 		// Every frame for 2.5 s from the mount: the chip, never the frozen frame's color. Then the preview's own.
 		await expectWatchPendingEveryFrame(page, label);

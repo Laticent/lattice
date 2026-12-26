@@ -12,7 +12,7 @@ import { LABELS } from './sheets.mjs';
 import { chooseTwelve } from './slides.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DIR = process.argv[2] || '/tmp/claude-0/-home-user-lattice/6c14a229-d3f1-57bb-a80a-15db20763a55/scratchpad/writers';
+const DIR = process.argv[2] || '/tmp/claude-0/-home-user-feybon/6c14a229-d3f1-57bb-a80a-15db20763a55/scratchpad/writers';
 const slides = chooseTwelve();
 const by = Object.fromEntries(CANDIDATES.map((c) => [c.id, c]));
 const same = (a, b) => { try { assert.deepStrictEqual(a, b); return true; } catch { return false; } };

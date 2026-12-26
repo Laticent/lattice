@@ -15,8 +15,8 @@ import { frameGeom } from './frame-geom.js';
 
 /**
  * Is the frame showing the slide the reader is on? A slide change reaches the host before the frame: a full write
- * leaves the outgoing document in place until the new one loads (`__latticePendingLoad`), and the host stamps the
- * index it last drew (`__latticeShownSlide`, single-slide-render.ts `renderInto`). A tap in that window would land on
+ * leaves the outgoing document in place until the new one loads (`__feybonPendingLoad`), and the host stamps the
+ * index it last drew (`__feybonShownSlide`, single-slide-render.ts `renderInto`). A tap in that window would land on
  * the slide just left. The same two stamps the hover loop (StudioShell) and pool-capture.ts `slotShows` read.
  * @param {HTMLIFrameElement|null|undefined} frame
  * @param {number} [expect]  the slide index the reader is on; omitted, only a pending load counts
@@ -24,9 +24,9 @@ import { frameGeom } from './frame-geom.js';
  */
 export function frameSettled(frame, expect) {
 	if (!frame || frame.style.opacity === '0') return false;
-	const host = /** @type {(HTMLElement & { __latticePendingLoad?: boolean, __latticeShownSlide?: { index: number } }) | null} */ (frame.parentElement);
-	if (host?.__latticePendingLoad === true) return false;
-	if (typeof expect === 'number' && host?.__latticeShownSlide && host.__latticeShownSlide.index !== expect) return false;
+	const host = /** @type {(HTMLElement & { __feybonPendingLoad?: boolean, __feybonShownSlide?: { index: number } }) | null} */ (frame.parentElement);
+	if (host?.__feybonPendingLoad === true) return false;
+	if (typeof expect === 'number' && host?.__feybonShownSlide && host.__feybonShownSlide.index !== expect) return false;
 	return true;
 }
 

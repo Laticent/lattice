@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { runSw } from './sw-sandbox.test-helper';
 
-const ORIGIN = 'https://lattice.test';
+const ORIGIN = 'https://feybon.test';
 type Res = { ok: boolean; body: string; clone: () => Res };
 
 function loadSw() {
@@ -73,10 +73,10 @@ describe('sw.js: the Studio catalog is network-first', () => {
 
 	it('works under a base path, and other same-origin assets stay stale-while-revalidate', async () => {
 		const sw = loadSw();
-		await sw.get('/lattice/studio/component-catalog.json');
+		await sw.get('/feybon/studio/component-catalog.json');
 		await sw.get('/logo.svg');
 		sw.net.deploy = 'v2';
-		expect((await sw.get('/lattice/studio/component-catalog.json')).body).toBe('v2');
+		expect((await sw.get('/feybon/studio/component-catalog.json')).body).toBe('v2');
 		expect((await sw.get('/logo.svg')).body).toBe('v1'); // the cached copy now; the refreshed one next time
 	});
 });

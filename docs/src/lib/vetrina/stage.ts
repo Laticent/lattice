@@ -394,7 +394,7 @@ const unionRect = (a: RectLike | null, b: RectLike | null): RectLike | null => {
  * the named thing cannot be covered — there is nothing to check.
  *
  * Exported because that default is a promise this library makes to a host. A host that has
- * to decide whether the promise is safe in ITS layout (Lattice's Guide does: "past the
+ * to decide whether the promise is safe in ITS layout (Feybon's Guide does: "past the
  * block's right edge" is the slide margin on one deck and the second column on another)
  * must be able to ASK, rather than re-deriving the geometry here and drifting from it.
  *

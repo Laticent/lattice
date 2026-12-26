@@ -69,7 +69,7 @@ the Studio's capture + replay were removed); `ssg-first-slide.mjs`.
 
 ## Verification
 
-WebKit (iPhone 13, dark): the instant shell shows **Nacre only** (no `.lattice`) in a **1.78
+WebKit (iPhone 13, dark): the instant shell shows **Nacre only** (no `.feybon`) in a **1.78
 (16:9) box**; **no two-surface overlap** across the load; the sequence is `shell up (nacre) →
 shell dismissed → live slide revealed`, ending on a clean centered 16:9 card. Real iOS Safari
 confirmation is pending per HARD RULE #23 (headless WebKit can't reproduce the URL-bar reflow).
@@ -88,7 +88,7 @@ guaranteed to drift), the shell now **replays the app's OWN measured box rect**:
 
 1. `StudioShell` persists the live preview box (`previewBoxRef`) on `pagehide` /
    `visibilitychange→hidden` as **viewport fractions** (`{l,t,w,h}`) under
-   `lattice-studio-preview-rect`. Geometry only — no slide content (the skeleton stays
+   `feybon-studio-preview-rect`. Geometry only — no slide content (the skeleton stays
    Nacre-only and state-blind). Skipped while Present is open or the box is parked/0-size.
 2. The `studio.astro` seed script resolves that rect to **px in the current viewport** (not
    `vw/vh` units, so it matches whatever the app measures now), clamps it on-screen, and sets

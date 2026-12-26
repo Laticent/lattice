@@ -10,7 +10,7 @@ import { hydrate, type MediaRecord, type MediaRow } from './media-store';
 /** The flag Drive sync sits behind (lib/drive-auth/account-store.ts `DRIVE_FLAG_KEY`), read without loading sync. */
 const driveOn = (): boolean => {
 	try {
-		return localStorage.getItem('lattice:drive') === 'on';
+		return localStorage.getItem('feybon:drive') === 'on';
 	} catch {
 		return false;
 	}

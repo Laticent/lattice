@@ -15,7 +15,7 @@ const mermaidAnswer = async (blocks: ReturnType<typeof diagram>[], stale?: () =>
 };
 
 function withHost(host: unknown) {
-	vi.stubGlobal('window', { __latticeDrawHost: host });
+	vi.stubGlobal('window', { __feybonDrawHost: host });
 }
 
 afterEach(() => vi.unstubAllGlobals());

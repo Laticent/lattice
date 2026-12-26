@@ -83,9 +83,9 @@ modules.**
 ## Evidence (HARD RULE #19 / #23)
 
 Measured on the **real built `/playground`** (`docs/dist`, `astro build`), headless Chrome,
-median of 15 keystrokes in Edit mode. The Playground doesn't feed `__latticeRenderMetrics`,
+median of 15 keystrokes in Edit mode. The Playground doesn't feed `__feybonRenderMetrics`,
 so the probe stamps `t0` at the real capture-phase `keydown` and polls the preview iframe's
-`.lattice` textContent each `rAF` for the first change (the render landing) — robust to the
+`.feybon` textContent each `rAF` for the first change (the render landing) — robust to the
 node replacement a full write causes.
 
 **keydown→paint by device:**
@@ -121,7 +121,7 @@ should-fix and two nits:
   regression — closed.)
 - **off-path, logged (#18) — a stale path reference.** `lib/layouts/chart/_chart-family/
   mark-detail.js` has a JSDoc comment pointing at the old `drawing-board-chart-interact.js`
-  path. It sits in `lib/` (bundled into `lattice-runtime.js` / `lattice-emulator.js`), so
+  path. It sits in `lib/` (bundled into `feybon-runtime.js` / `feybon-emulator.js`), so
   editing even a one-word comment trips the stale-`dist` gate and would force a full engine
   bundle regeneration into this docs PR — disproportionate (#17/#18). Left as a tracked
   follow-up; the rename is complete for every LIVE reference (imports, CSS `@import`).
@@ -144,7 +144,7 @@ gaps, both folded:
   single-slide DeckPreview marks a render heavy on `writePath==='write'` **OR** `elapsed >
   HEAVY_RENDER_MS` (50ms); the Playground copy shipped only the `!patched` half. That
   backstop is not decorative: a filmstrip patch is **not** the ~2ms single-slide patch —
-  `patchSections` ends every patch with `__latticeFit()`, an **O(N-section)** reflow the
+  `patchSections` ends every patch with `__feybonFit()`, an **O(N-section)** reflow the
   `deck-preview.js` header itself calls "a layout storm on large decks." Without the
   backstop, a 50-slide deck would run that storm every frame while typing. Fixed: added
   `heavyRenderMs` (default 50) to `frame-scheduler.ts` — a render that TOOK too long now
@@ -183,7 +183,7 @@ render loop behaves exactly as designed across the device range:
 | Mid-tier (4×) | 771 ms (28 %) | 126 ms | **2** — coalesced |
 | Low-end mobile (6×) | 2384 ms (64 %) | 94 ms | **1** — coalesced |
 
-The predicted `__latticeFit` layout storm does **not** materialize: when the render can't keep
+The predicted `__feybonFit` layout storm does **not** materialize: when the render can't keep
 up (4×/6×), a 40-key burst collapses to **1–2** renders — not 40 — and **no single long-task
 exceeds ~130 ms**, so the main thread stays interruptible instead of stacking 40 O(N-section)
 reflows. When the machine *can* keep up (desktop), every keystroke renders with **zero**
@@ -191,7 +191,7 @@ long-tasks — the coalescer only engages under genuine backpressure, exactly th
 adaptive shape. This confirms the wall-clock backstop (`heavyRenderMs = 50`) reclassifies the
 50-slide write as heavy and switches to the coalesce timer on the real filmstrip, matching the
 unit-level proof in `frame-scheduler.test.ts`. (Method note: the seeded deck renders only with
-both `lattice-docs-pg-source` and `lattice-docs-pg-view=edit` seeded plus `?view=edit`, and the
+both `feybon-docs-pg-source` and `feybon-docs-pg-view=edit` seeded plus `?view=edit`, and the
 burst needs the CodeMirror `.cm-content` focused directly — a bare click can land on an
 overlapping element and drop the keys to `<body>`.)
 

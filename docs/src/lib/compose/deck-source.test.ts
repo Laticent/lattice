@@ -12,7 +12,7 @@ describe('hasLossyConstruct — detects what Compose cannot round-trip', () => {
 	it('does NOT fire on a plain GFM table (Compose models tables as real nodes and round-trips them)', () => {
 		expect(hasLossyConstruct('## Data\n\n| A | B |\n| --- | --- |\n| 1 | 2 |')).toBe(false);
 	});
-	it('does NOT fire on a table with LFM state markers (they are literal cell text that round-trips)', () => {
+	it('does NOT fire on a table with FFM state markers (they are literal cell text that round-trips)', () => {
 		expect(hasLossyConstruct('| Regime | Access |\n| --- | :---: |\n| GDPR | [x] |\n| CCPA | [-] |')).toBe(false);
 	});
 	it('does NOT fire on a table whose cell holds inline math: the atom writes it back (raw-block.ts)', () => {
@@ -204,7 +204,7 @@ describe('the Compose round trip never changes what the engine applies', async (
 		// Declaration ORDER in the style attribute is not what applies; the set of declarations is.
 		const style = attr('style').replaceAll('&quot;', '"').split(';').filter(Boolean).sort().join(';');
 		// Each pane the slide draws, with its classes: a setting moved into or out of a pane changes these.
-		const panes = (html.match(/<lat-pane[^>]*>/g) ?? []).join('');
+		const panes = (html.match(/<fey-pane[^>]*>/g) ?? []).join('');
 		// How many lists and items: a setting lifted from between two lists merges them (the grader on #3136).
 		// And whether the items are loose (each a paragraph) or tight.
 		const lists = `${(html.match(/<[ou]l[\s>]/g) ?? []).length}/${(html.match(/<li[\s>]/g) ?? []).length}/${(html.match(/<li>\s*<p>/g) ?? []).length}`;

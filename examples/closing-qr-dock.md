@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 theme: editorial
 pagination: true
-header: "Lattice · closing qr dock"
+header: "Feybon · closing qr dock"
 footer: "Feature demo · test content"
 ---
 

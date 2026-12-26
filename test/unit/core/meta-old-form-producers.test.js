@@ -44,7 +44,7 @@ const MANIFEST_SLIDE_FIELDS = new Set(['skeleton', 'sample', 'venueProbe']);
 /** Files that keep the old form on purpose, each with the reason. */
 const KEEP = Object.freeze({
   'docs/src/content/catalog/libraries/lente.md':
-    'Documents the standalone @laticent/lente package, whose default lens carrier is the `_lens` comment; the page says Lattice installs the record carrier.',
+    'Documents the standalone @laticent/lente package, whose default lens carrier is the `_lens` comment; the page says Feybon installs the record carrier.',
 });
 
 function listed(spec) {

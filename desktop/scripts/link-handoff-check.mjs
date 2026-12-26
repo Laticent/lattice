@@ -10,7 +10,7 @@
 //     every address Windows hands it to a file. The verdict is that file: the click reached the system's handler.
 //
 // Run on a Windows runner after building the app, from the repository root:
-//   node desktop/scripts/link-handoff-check.mjs <path to lattice-studio.exe> [artifact folder]
+//   node desktop/scripts/link-handoff-check.mjs <path to feybon-studio.exe> [artifact folder]
 // Exit 0 when every step passed, 1 when one failed, 2 on a usage or setup error.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -30,7 +30,7 @@ if (process.argv[2] === '--config') {
 }
 const [exe, outArg] = process.argv.slice(2);
 if (!exe || process.platform !== 'win32') {
-	console.error('usage (Windows only): node desktop/scripts/link-handoff-check.mjs <lattice-studio.exe> [artifact folder]');
+	console.error('usage (Windows only): node desktop/scripts/link-handoff-check.mjs <feybon-studio.exe> [artifact folder]');
 	process.exit(2);
 }
 const out = path.resolve(outArg || 'link-handoff');
@@ -102,8 +102,8 @@ const closeChoosers = () => spawnSync('taskkill', ['/IM', 'OpenWith.exe', '/F'],
 //    nor WebView2's AdditionalBrowserArguments policy reached it, because wry passes arguments of its own (harness run
 //    51718475547, #3 and #7). Build it, from desktop/src-tauri:
 //      TAURI_CONFIG="$(node ../scripts/link-handoff-check.mjs --config)" cargo build --locked --features tauri/custom-protocol
-const vault = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-vault-'));
-const app = spawn(exe, [], { env: { ...process.env, LATTICE_VAULT_DIR: vault }, stdio: ['ignore', 'pipe', 'pipe'] });
+const vault = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-vault-'));
+const app = spawn(exe, [], { env: { ...process.env, FEYBON_VAULT_DIR: vault }, stdio: ['ignore', 'pipe', 'pipe'] });
 app.stdout.on('data', (d) => fs.appendFileSync(path.join(out, 'app.log'), d));
 app.stderr.on('data', (d) => fs.appendFileSync(path.join(out, 'app.log'), d));
 let exited = null;
@@ -184,7 +184,7 @@ try {
 	/** What the app shows after an Open: where the page is, its frames, any other page, and the app's last log lines. */
 	const afterState = async (openErr) => {
 		const pages = browser.contexts().flatMap((c) => c.pages()).map((p) => p.url());
-		const here = await page.evaluate(() => ({ url: location.href, frames: document.querySelectorAll('iframe').length, preview: !!document.querySelector('[data-slide-frame] iframe.live'), tip: document.querySelector('[data-lat-link-tip]')?.textContent ?? null, marks: window.__linkHandingOff ?? null })).catch((e) => `no answer: ${e.message}`);
+		const here = await page.evaluate(() => ({ url: location.href, frames: document.querySelectorAll('iframe').length, preview: !!document.querySelector('[data-slide-frame] iframe.live'), tip: document.querySelector('[data-fey-link-tip]')?.textContent ?? null, marks: window.__linkHandingOff ?? null })).catch((e) => `no answer: ${e.message}`);
 		let log = '';
 		try {
 			log = fs.readFileSync(path.join(out, 'app.log'), 'utf8').trim().split(/\r?\n/).slice(-6).join(' | ');
@@ -199,7 +199,7 @@ try {
 		await page.mouse.click(p.x, p.y);
 		let shown = null;
 		for (let waited = 0; waited < 10000 && !shown; waited += 250) {
-			shown = await page.evaluate(() => document.querySelector('[data-lat-link-tip]')?.textContent ?? null);
+			shown = await page.evaluate(() => document.querySelector('[data-fey-link-tip]')?.textContent ?? null);
 			if (!shown) await sleep(250);
 		}
 		const openShown = await page.evaluate(() => document.querySelectorAll('[data-link-open]').length);

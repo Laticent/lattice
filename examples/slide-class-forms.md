@@ -4,12 +4,12 @@ palette: indaco
 size: 16:9
 pagination: true
 split: headings
-header: "Lattice · Slide class forms"
+header: "Feybon · Slide class forms"
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Fix deck`
+`Feybon · Fix deck`
 
 # Which slide is this diagram on?
 

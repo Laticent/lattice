@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · image band"
+header: "Feybon · image band"
 ---
 
 <!-- @meta{layout=image, class=full-bleed image-card-bottom image-card-band} -->

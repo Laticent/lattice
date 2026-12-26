@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · Legal & regulatory layouts"
+header: "Feybon · Legal & regulatory layouts"
 footer: "Six anchors · five variants each · candidate deck"
 ---
 
@@ -645,4 +645,4 @@ Pick when each cell carries a sentence, not a glyph.
 
 ## Mark the winners. The rest goes to the cutting room floor.
 
-`Lattice · Legal & regulatory · candidate deck`
+`Feybon · Legal & regulatory · candidate deck`

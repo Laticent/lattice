@@ -4,12 +4,12 @@
  * actually does, so it can be reviewed in PIXELS (not just structural numbers).
  *
  * Why this exists: a generated layout (Studio "Describe a component", a shared
- * layout) is not in `dist/lattice.css`, so the obvious `lattice.js
+ * layout) is not in `dist/feybon.css`, so the obvious `feybon.js
  * <deck> <css> <out>` invocation is a TRAP — the positional CSS arg REPLACES the
- * bundled `lattice.css` rather than supplementing it, so the slide renders with
+ * bundled `feybon.css` rather than supplementing it, so the slide renders with
  * NO frame (no masthead, no `.cell-stage` box, broken pagination) and a perfectly
  * good layout looks broken. This tool does the faithful thing: concatenate the
- * bundled `lattice.css` (the frame + tokens) WITH the layout's scoped CSS and
+ * bundled `feybon.css` (the frame + tokens) WITH the layout's scoped CSS and
  * render the skeleton normally, so the layout gets the exact same frame a
  * shipped layout does. The result is a true preview you can judge.
  *
@@ -31,12 +31,12 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const LATTICE_CSS = path.join(ROOT, 'dist', 'lattice.css');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const FEYBON_CSS = path.join(ROOT, 'dist', 'feybon.css');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 /** Faithful stylesheet: the bundled frame/tokens FIRST, then the layout's scoped CSS. */
-function combineCss(latticeCss, layoutCss) {
-  return `${latticeCss}\n\n/* ─── generated layout (preview) ─── */\n${String(layoutCss || '').trim()}\n`;
+function combineCss(feybonCss, layoutCss) {
+  return `${feybonCss}\n\n/* ─── generated layout (preview) ─── */\n${String(layoutCss || '').trim()}\n`;
 }
 
 /** Wrap a bare skeleton in deck front-matter; strip any front-matter the skeleton already carries. */
@@ -51,13 +51,13 @@ function buildDeck(skeleton, { theme = 'indaco' } = {}) {
  */
 function renderComponent({ name, css, skeleton }, { out, theme = 'indaco', palette } = {}) {
   if (!css || !skeleton) throw new Error('component needs both `css` and `skeleton`');
-  const latticeCss = fs.readFileSync(LATTICE_CSS, 'utf8');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-preview-'));
+  const feybonCss = fs.readFileSync(FEYBON_CSS, 'utf8');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-preview-'));
   const deckPath = path.join(tmp, 'deck.md');
   const cssPath = path.join(tmp, 'combined.css');
   const base = path.join(tmp, 'out.png');
   fs.writeFileSync(deckPath, buildDeck(skeleton, { theme }));
-  fs.writeFileSync(cssPath, combineCss(latticeCss, css));
+  fs.writeFileSync(cssPath, combineCss(feybonCss, css));
 
   const args = [EMULATOR, deckPath, cssPath, base, '--size', 'deck'];
   if (palette) args.push(palette);

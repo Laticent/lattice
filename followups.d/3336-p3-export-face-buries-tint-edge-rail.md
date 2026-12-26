@@ -16,7 +16,7 @@ why now   — A finish's export face ends its bottom glow on solid canvas (base.
             the export. Measured on an owner deck: the rail pixel read rgb(39, 32, 22) in the PDF against rgb(166, 98, 124)
             on screen. A slide with no finish keeps it. The vector finish layer draws the SCREEN face, so the rail is back
             wherever the finish layer is drawn; it is still lost on a slide whose finish layer stays in the photo (a `finish-layer-*`
-            reason in LATTICE_PDF_REPORT) and in `--chrome-pdf`.
+            reason in FEYBON_PDF_REPORT) and in `--chrome-pdf`.
 where     — lib/base/base.finish.css (the opaque flip and each theme's `-opaque` wash), lib/finishes/finish-generate.js.
 done when — a `divider tint-edge` slide under each built-in finish keeps its rail in `--chrome-pdf` and with the finish layer
             refused (force one with an inset blurred shadow), within 6 levels of the screen.

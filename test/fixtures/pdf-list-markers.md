@@ -28,7 +28,7 @@ size: hd
 ---
 
 <style>
-/* Slide 3 only: the engine applies a style block deck-wide, and rewrites a data-lattice-* selector. */
+/* Slide 3 only: the engine applies a style block deck-wide, and rewrites a data-feybon-* selector. */
 section[id="3"] li > code:first-child { display: block; padding: 20px; }
 section[id="3"] li:nth-child(3)::first-letter { color: red; }
 </style>

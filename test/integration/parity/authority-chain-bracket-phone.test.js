@@ -63,7 +63,7 @@ before(async () => {
   const pdf = path.join(dir, 'deck.pdf');
   // `--keep-html`: the laid-out sidecar is what this test inspects. Both streams: the CLI reports OVERFLOW on stderr.
   try {
-    log = execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 240000 });
+    log = execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 240000 });
   } catch (e) {
     throw new Error(`export failed: ${e.stderr || e.message}`);
   }
@@ -82,12 +82,12 @@ after(async () => {
 // Every body page of the split run: its rows, each with its card's box, its chip's box and its text column's x.
 const rowsByPage = () =>
   page.evaluate(() =>
-    [...document.querySelectorAll('section[data-lattice-slide]')]
+    [...document.querySelectorAll('section[data-feybon-slide]')]
       .map((s) => [...s.querySelectorAll('.cell-stage > :is(ol, ul) > li')].map((li) => {
         const card = li.getBoundingClientRect();
         const chip = li.querySelector(':scope > :is(ul, ol) > li:first-child > code');
         const body = li.querySelector(':scope > :is(ul, ol)');
-        return { label: li.querySelector(':scope > .lat-label')?.textContent.trim(), cardRight: card.right, chipRight: chip ? chip.getBoundingClientRect().right : null, bodyX: body ? body.getBoundingClientRect().left : null };
+        return { label: li.querySelector(':scope > .fey-label')?.textContent.trim(), cardRight: card.right, chipRight: chip ? chip.getBoundingClientRect().right : null, bodyX: body ? body.getBoundingClientRect().left : null };
       }))
       .filter((rows) => rows.length));
 

@@ -2,7 +2,7 @@
 size: portrait
 palette: indaco
 pagination: true
-header: "Lattice · Read-across carousel"
+header: "Feybon · Read-across carousel"
 footer: "Read-across carousel"
 ---
 

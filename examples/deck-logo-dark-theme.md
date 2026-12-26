@@ -2,7 +2,7 @@
 marp: true
 palette: indaco-dark
 pagination: true
-header: "Lattice · Deck logo on a dark THEME"
+header: "Feybon · Deck logo on a dark THEME"
 meta: "Deck logo · the palette is a canvas too"
 logo: sample:logo-acme-mark.svg
 ---

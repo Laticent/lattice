@@ -46,9 +46,9 @@ test('a glossary: auto deck numbers every preview slide as its PDF does, steppin
 				.locator('section')
 				.first()
 				.evaluate((el) => ({
-					n: el.getAttribute('data-lattice-pagination') ?? '',
-					tot: el.getAttribute('data-lattice-pagination-total') ?? '',
-					badge: (el.querySelector('.lat-pagination')?.textContent || '').trim(),
+					n: el.getAttribute('data-feybon-pagination') ?? '',
+					tot: el.getAttribute('data-feybon-pagination-total') ?? '',
+					badge: (el.querySelector('.fey-pagination')?.textContent || '').trim(),
 				}));
 		} catch (e) {
 			if (/Execution context was destroyed|Frame was detached/.test(String(e))) return null;

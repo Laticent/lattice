@@ -16,8 +16,8 @@ source: https://github.com/Laticent/lattice/pull/3122
        why now   — found writing the list-marker fixture (test/fixtures/pdf-list-markers.md): a
                    `<style scoped>` on slide 3 restyled slide 1 too. Marp scopes it to its own
                    slide (Marpit's `scoped` attribute), so a deck written for Marp looks different
-                   in Lattice. Repro: two slides, `<style scoped> p { color: red; } </style>` on
-                   slide 2 only; `node lattice.js deck.md out.png` paints slide 1's paragraph red too
+                   in Feybon. Repro: two slides, `<style scoped> p { color: red; } </style>` on
+                   slide 2 only; `node feybon.js deck.md out.png` paints slide 1's paragraph red too
                    (241 red sample pixels on slide 1, 222 on slide 2).
        where     — the owned engine's style handling (lib/engine); Marp's own render path is retired (#1).
        done when — a scoped block styles only its own slide in every engine output, pinned by a test;

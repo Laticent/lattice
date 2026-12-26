@@ -51,7 +51,7 @@ const { execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..');
 
 // Prefixes under which a changed file is a render input. `lib` carries the CSS that
-// `dist/lattice.css` is built from AND the transform kernel that shapes the DOM (a
+// `dist/feybon.css` is built from AND the transform kernel that shapes the DOM (a
 // change in `lib/core` or `lib/transformers` moves the render with no CSS diff at all);
 // `palettes` carries the palettes.
 //
@@ -61,7 +61,7 @@ const ROOT = path.join(__dirname, '..', '..');
 // is the stale-bundle case `npm run build:check` already covers. What must not happen
 // is prose claiming the coverage is live.
 const INPUT_DIRS = ['lib/', 'palettes/', 'dist/'];
-const INPUT_FILES = ['lattice.js'];
+const INPUT_FILES = ['feybon.js'];
 const INPUT_EXT = new Set(['.css', '.js', '.mjs', '.cjs']);
 
 // A layout's own gallery deck is not a shared input — the caller compares it

@@ -3,9 +3,9 @@
  * reasons for each key). A spec that needs a different start passes its own `storageState` built here, so it keeps
  * the pins it did not mean to drop. `storagePin({ tier: false, deck: false })` is a first visit with toasts still logged.
  *
- *   tier     `lattice-device-tier-override: lite`. `false` leaves the tier to the machine (the device-tier specs).
- *   deck     `lattice-deck-storage: local`. `false` leaves the shipped storage vault on.
- *   notices  `lattice-notices: record`: toasts are logged, never drawn (lib/notify.ts "Record mode", e2e/notices.ts).
+ *   tier     `feybon-device-tier-override: lite`. `false` leaves the tier to the machine (the device-tier specs).
+ *   deck     `feybon-deck-storage: local`. `false` leaves the shipped storage vault on.
+ *   notices  `feybon-notices: record`: toasts are logged, never drawn (lib/notify.ts "Record mode", e2e/notices.ts).
  *            'render' draws them, for a spec about the toast itself.
  */
 export const PORT = 4321;
@@ -13,9 +13,9 @@ export const BASE_URL = `http://localhost:${PORT}`;
 
 export function storagePin({ tier = 'lite', deck = true, notices = 'record' }: { tier?: 'lite' | false; deck?: boolean; notices?: 'record' | 'render' } = {}) {
 	const localStorage: { name: string; value: string }[] = [];
-	if (deck) localStorage.push({ name: 'lattice-deck-storage', value: 'local' });
-	if (tier) localStorage.push({ name: 'lattice-device-tier-override', value: tier });
-	if (notices === 'record') localStorage.push({ name: 'lattice-notices', value: 'record' });
+	if (deck) localStorage.push({ name: 'feybon-deck-storage', value: 'local' });
+	if (tier) localStorage.push({ name: 'feybon-device-tier-override', value: tier });
+	if (notices === 'record') localStorage.push({ name: 'feybon-notices', value: 'record' });
 	return { cookies: [], origins: [{ origin: BASE_URL, localStorage }] };
 }
 

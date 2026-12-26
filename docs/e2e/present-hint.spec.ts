@@ -68,7 +68,7 @@ test.describe('with notices drawn', () => {
 		// Its band stays for the rest of the open, so the slide does not jump when it leaves (it moved 24 px at 390).
 		expect(await slide.boundingBox(), 'the slide holds still as the cue leaves').toEqual(before);
 		// A timeout hides it; it does not mark it seen (only the X or a navigation does).
-		expect(await page.evaluate(() => localStorage.getItem('lattice-present-hint'))).toBeNull();
+		expect(await page.evaluate(() => localStorage.getItem('feybon-present-hint'))).toBeNull();
 	});
 
 	test('@crosswidth @webkit-phone @webkit-tablet @gecko the first navigation retires the cue for good', async ({ page }) => {
@@ -78,7 +78,7 @@ test.describe('with notices drawn', () => {
 		await page.keyboard.press('ArrowRight');
 		await expect(dialog.getByText(/^2 \/ \d+$/).first()).toBeAttached();
 		await expect(tip(page)).toHaveCount(0);
-		expect(await page.evaluate(() => localStorage.getItem('lattice-present-hint'))).toBe('1');
+		expect(await page.evaluate(() => localStorage.getItem('feybon-present-hint'))).toBe('1');
 		// Close and open again: the tip stays retired, and Present renders the same hooks closed and open (a hook placed
 		// after its closed early return broke that, and nothing else here closes Present).
 		const errors: string[] = [];

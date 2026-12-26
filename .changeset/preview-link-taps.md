@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 ---
 
 Links on a slide work in the Studio's preview, the docs Playground's preview and Present, on a phone, a tablet and a computer. What a tap does depends on where you are:

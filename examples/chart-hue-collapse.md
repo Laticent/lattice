@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Hue has two jobs"
+header: "Feybon · Hue has two jobs"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

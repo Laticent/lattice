@@ -12,7 +12,7 @@ deferred: blocked — alert policies live in the owner's Google Cloud console, w
 
 why now   — Every user's Drive calls count against one Cloud project. The owner wants to see usage climb before a
             limit or a future charge, without watching an inbox.
-where     — Google Cloud console → Monitoring → Alerting, on the project that holds the Lattice OAuth client ID. The
+where     — Google Cloud console → Monitoring → Alerting, on the project that holds the Feybon OAuth client ID. The
             metric is likely `serviceruntime.googleapis.com/quota/rate/net_usage` for `drive.googleapis.com`; confirm
             it in the console's metric picker before relying on it. Usage is also
             visible under APIs & Services → Google Drive API → Metrics and Quotas.

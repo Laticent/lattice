@@ -14,7 +14,7 @@ const [deck, out] = process.argv.slice(2);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'real-'));
   for (const size of SIZES) {
     const html = path.join(tmp, `${size}.html`);
-    execFileSync('node', [path.join(REPO, 'lattice.js'), deck, html, '--size', size, '-q'], { cwd: REPO, stdio: 'ignore' });
+    execFileSync('node', [path.join(REPO, 'feybon.js'), deck, html, '--size', size, '-q'], { cwd: REPO, stdio: 'ignore' });
     const page = await browser.newPage();
     await page.setViewport({ width: 1600, height: 1000 });
     await page.goto(`file://${html}`);

@@ -17,7 +17,7 @@ function fakeFrame(href = 'https://example.com/a') {
 	const p = doc.createElement('p');
 	doc.body.append(a, p);
 	a.getClientRects = () => [new DOMRect(200, 100, 100, 20)] as unknown as DOMRectList;
-	const host = document.createElement('div') as HTMLDivElement & { __latticePendingLoad?: boolean; __latticeShownSlide?: { index: number } };
+	const host = document.createElement('div') as HTMLDivElement & { __feybonPendingLoad?: boolean; __feybonShownSlide?: { index: number } };
 	const frame = {
 		style: { opacity: '' },
 		parentElement: host,
@@ -45,7 +45,7 @@ afterEach(() => {
 	document.body.replaceChildren();
 });
 
-const bubble = () => document.querySelector<HTMLElement>('[data-lat-link-tip]');
+const bubble = () => document.querySelector<HTMLElement>('[data-fey-link-tip]');
 const openButton = () => document.querySelector<HTMLButtonElement>('[data-link-open]');
 
 describe('link-host', () => {
@@ -60,11 +60,11 @@ describe('link-host', () => {
 
 	it('hits nothing while the next slide loads, or while the frame shows another slide', () => {
 		const f = fakeFrame();
-		f.host.__latticePendingLoad = true;
+		f.host.__feybonPendingLoad = true;
 		expect(frameSettled(f.frame)).toBe(false);
 		expect(linkAt(f.frame, f.at.x, f.at.y)).toBeNull();
-		f.host.__latticePendingLoad = false;
-		f.host.__latticeShownSlide = { index: 4 };
+		f.host.__feybonPendingLoad = false;
+		f.host.__feybonShownSlide = { index: 4 };
 		expect(linkAt(f.frame, f.at.x, f.at.y, 5)).toBeNull();
 		expect(linkAt(f.frame, f.at.x, f.at.y, 4)?.href).toBe('https://example.com/a');
 	});
@@ -200,7 +200,7 @@ describe('link-tip: the bubble with Open', () => {
 		before.focus();
 		const open = vi.fn();
 		showLinkTip('https://example.com/docs', 100, 100, { open });
-		const tip = document.querySelector('[data-lat-link-tip]') as HTMLElement;
+		const tip = document.querySelector('[data-fey-link-tip]') as HTMLElement;
 		expect(tip.getAttribute('aria-label')).toBe('Link: https://example.com/docs');
 		expect(document.activeElement?.hasAttribute('data-link-open')).toBe(true);
 		document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
@@ -222,8 +222,8 @@ describe('link-tip: the bubble with Open', () => {
 	});
 
 	it('a frame\'s bubble names the address itself, escaped, not the frame\'s raw label', () => {
-		(window as unknown as { __latLinkTip: { show: (l: string, x: number, y: number, o: { href: string }) => void } }).__latLinkTip.show('raw', 10, 10, { href: 'https://example.com/a\u202Eb' });
-		const text = document.querySelector('[data-lat-link-tip] span')?.textContent ?? '';
+		(window as unknown as { __feyLinkTip: { show: (l: string, x: number, y: number, o: { href: string }) => void } }).__feyLinkTip.show('raw', 10, 10, { href: 'https://example.com/a\u202Eb' });
+		const text = document.querySelector('[data-fey-link-tip] span')?.textContent ?? '';
 		expect(text).not.toBe('raw');
 		expect(text).not.toContain('\u202E');
 	});

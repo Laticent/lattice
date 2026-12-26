@@ -12,7 +12,7 @@
  * `player-core.mjs` and cannot `import`. `player-core` injects this string AHEAD of the player script,
  * the way the narration Guide rides, and ONLY when the deck carries a chart detail
  * (`<template class="chart-detail"`), so a deck without one stays byte-identical (the html-player
- * golden). The IIFE exposes `window.__latticeReveal.mount(host)`; the player calls it from inside its
+ * golden). The IIFE exposes `window.__feybonReveal.mount(host)`; the player calls it from inside its
  * own scope, handing over its stage, the slide on stage and its two-finger guard.
  *
  * reveal.mjs takes Cenno's factory as a parameter (it lives in the shipped lib/, which may load no package
@@ -38,7 +38,7 @@ const silent = argv.includes('--silent') || check;
 const ENTRY = `
 import { createCenno } from '@laticent/cenno';
 import { createChartReveal } from './reveal.mjs';
-window.__latticeReveal = { mount: (host) => createChartReveal({ ...host, createCenno }) };
+window.__feybonReveal = { mount: (host) => createChartReveal({ ...host, createCenno }) };
 `;
 
 const BUILD_OPTIONS = {

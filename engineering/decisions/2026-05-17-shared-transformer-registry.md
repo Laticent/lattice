@@ -10,9 +10,9 @@ Branch: `claude/shared-transformer-library-Qv38u`
 
 ## What changed
 
-Lattice now has a transformer registry at `lib/transformers/registry.js`
+Feybon now has a transformer registry at `lib/transformers/registry.js`
 that the three render paths (marp-cli via `marp.config.js`,
-`lattice-emulator.js`, and — eventually — `lattice-runtime.js`) consume
+`feybon-emulator.js`, and — eventually — `feybon-runtime.js`) consume
 through a single interface. `split-panels` is the pilot transformer.
 
 Concretely:
@@ -29,11 +29,11 @@ Concretely:
   `registry.applyAllToHtml(result.html)` instead of importing
   `split-panels.js` directly. Other transforms (`chart-family`,
   `roadmap`, `journey`, `word-cloud`) stay as direct calls for now.
-- `lattice-emulator.js` — the inline split-* block (~170 lines covering
+- `feybon-emulator.js` — the inline split-* block (~170 lines covering
   all six split-* layouts plus a local `liftListItems` helper) is
   deleted. `parseSlide` now calls
   `splitPanelsTransformer.applyToSectionInner(html, classAttr)`.
-- `lattice-runtime.js` — header comment updated to point at the
+- `feybon-runtime.js` — header comment updated to point at the
   canonical kernel; the hand-edited DOM mirror stays in place pending
   the bundler decision.
 - New `test/unit/transformers/registry.test.js` — 14 tests pinning the
@@ -70,7 +70,7 @@ See `lib/transformers/registry.js` for the long-form contract.
 
 ## What's NOT in this PR
 
-- **`lattice-runtime.js` migration.** The runtime is a 3713-line
+- **`feybon-runtime.js` migration.** The runtime is a 3713-line
   browser IIFE with no `require()`. Wiring it to the registry needs
   either a bundler (esbuild) or a hand-rolled concat step. The pilot
   defers that decision; the runtime keeps its hand-edited DOM mirror
@@ -80,20 +80,20 @@ See `lib/transformers/registry.js` for the long-form contract.
 - **Other transformers.** `chart-family`, `roadmap`, `journey`, and
   `word-cloud` still have their own direct imports in `marp.config.js`
   and (in the case of chart-family) inline duplicates in
-  `lattice-emulator.js`. Each migrates in a follow-up PR using the
+  `feybon-emulator.js`. Each migrates in a follow-up PR using the
   same shape proved here.
 
 ## Follow-up sequence
 
 1. Migrate `chart-family` to the registry. This deletes ~300 lines of
-   chart logic duplicated in `lattice-emulator.js` (L1849–2150).
+   chart logic duplicated in `feybon-emulator.js` (L1849–2150).
 2. Migrate `roadmap`, `journey`, `word-cloud`. Each is already a
    `*.transform.js` module exporting `applyToRenderedHtml` — the
    adapter pattern from this PR applies directly.
 3. Decide the runtime strategy: esbuild bundle, hand-rolled concat,
    or generated mirror with a parity test.
 4. Once 3 is decided, fill in `applyToDom` on every transformer module
-   and delete the inline DOM blocks from `lattice-runtime.js`.
+   and delete the inline DOM blocks from `feybon-runtime.js`.
 
 ## Why a registry instead of just sharing modules
 

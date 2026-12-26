@@ -31,7 +31,7 @@ const os = require('os');
 const { spawnSync, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 const STYLES = ['', 'checks-ringed', 'checks-bold', 'checks-outline', 'checks-tonal'];
 const ANSWERS = [['x', 'pass'], ['-', 'partly'], ['!', 'fail'], ['?', 'unknown'], [' ', 'todo'], ['/', 'na']];
@@ -77,10 +77,10 @@ const WORD = /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]
 
 for (const mode of ['light', 'dark']) {
 	describe(`pdf-check-vectors (${mode})`, () => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), `lattice-checks-${mode}-`));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), `feybon-checks-${mode}-`));
 		const md = path.join(dir, 'deck.md'), pdf = path.join(dir, 'deck.pdf'), report = path.join(dir, 'report.json');
 		fs.writeFileSync(md, deck(mode === 'dark'));
-		const r = spawnSync(process.execPath, [EMULATOR, md, pdf], { cwd: ROOT, encoding: 'utf8', timeout: 240000, env: { ...process.env, LATTICE_PDF_REPORT: report } });
+		const r = spawnSync(process.execPath, [EMULATOR, md, pdf], { cwd: ROOT, encoding: 'utf8', timeout: 240000, env: { ...process.env, FEYBON_PDF_REPORT: report } });
 		after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 		test('the CLI renders the deck and keeps no check in the photo', () => {
@@ -127,12 +127,12 @@ for (const mode of ['light', 'dark']) {
 }
 
 describe('pdf-check-vectors (what stays in the photo)', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-checks-refused-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-checks-refused-'));
 	after(() => fs.rmSync(dir, { recursive: true, force: true }));
 	const render = (name, body) => {
 		const md = path.join(dir, `${name}.md`), report = path.join(dir, `${name}.json`);
 		fs.writeFileSync(md, ['---', 'palette: indaco', '---', '', body, ''].join('\n'));
-		const r = spawnSync(process.execPath, [EMULATOR, md, path.join(dir, `${name}.pdf`)], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, LATTICE_PDF_REPORT: report } });
+		const r = spawnSync(process.execPath, [EMULATOR, md, path.join(dir, `${name}.pdf`)], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, FEYBON_PDF_REPORT: report } });
 		assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
 		return JSON.parse(fs.readFileSync(report, 'utf8')).refusedShapes || {};
 	};

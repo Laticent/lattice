@@ -2,7 +2,7 @@
 //
 // Cartiglio paints no color of its own. Every visual property reads a `--cartiglio-*` token, with
 // defaults declared once inside `:where()` (no specificity), so a host's value on any ancestor
-// wins: Lattice maps them to the deck's theme tokens. The ink pair is absolute on purpose: a mark
+// wins: Feybon maps them to the deck's theme tokens. The ink pair is absolute on purpose: a mark
 // sits on a photograph, not on the page, so its ink follows the picture, never the color scheme.
 // A toned callout (`tone: 'cat-3'`) draws in `--cartiglio-tone` over a `--cartiglio-tone-edge`, its number's digit in
 // `--cartiglio-on-tone`: the host sets the three on each `.cartiglio-tone--<name>` it defines.
@@ -11,10 +11,10 @@
 // strokes, each over its EDGE, a wider stroke of the opposite lightness under it; a NUMBER is the numbered circle.
 // Every width is a `--cartiglio-*-width` token, and a callout's group may set `--cartiglio-weight` (0.5 to 2, the
 // `weight` on a callout) to multiply all of them. Widths are in the overlay's own units, which are the box's pixels;
-// a host that scales its slides sets the tokens against the slide (Lattice does, in container units).
+// a host that scales its slides sets the tokens against the slide (Feybon does, in container units).
 //
 // FONTS are input too: `--cartiglio-font` (the grid's cell names) and `--cartiglio-number-font` (a number's digit,
-// set in tabular lining figures), defaulting to the system sans-serif. A host sets them to its own faces (Lattice
+// set in tabular lining figures), defaulting to the system sans-serif. A host sets them to its own faces (Feybon
 // gives them the deck's chart faces, so a callout reads in the chart's voice).
 
 export const CARTIGLIO_CSS = `

@@ -176,7 +176,7 @@ reduced-motion recording when the change touches it. A gesture claim names the d
 desktop emulation of touch stays UNVERIFIED until the 📱 devices desk checks it on a phone (HARD
 RULE #23).
 
-## 7. Where it lives in Lattice
+## 7. Where it lives in Feybon
 
 §2 to §4 hold the portable rules; the design kit's `web-motion` skill includes them word for word, so
 they name no file of ours. This section maps them onto our code. Paths are under `docs/src/components/`

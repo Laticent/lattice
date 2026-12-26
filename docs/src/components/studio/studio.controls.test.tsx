@@ -50,14 +50,14 @@ async function clickSection(user: ReturnType<typeof userEvent.setup>, name: stri
 // active — the real shape for anyone who has used the Studio before.
 beforeEach(() => {
 	localStorage.clear();
-	localStorage.setItem('lattice-studio-deck-index', JSON.stringify([
+	localStorage.setItem('feybon-studio-deck-index', JSON.stringify([
 		{ id: 'q3-board', title: 'Q3 Board Review', builtin: true },
 		{ id: 'product-strategy', title: 'FY27 Product Strategy', builtin: true },
 	]));
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
 	// These specs drive individual controls by section, so they get the ADVANCED tier (the
 	// full panel). The Basic tier's own contract is in StudioShell.test.tsx.
-	localStorage.setItem('lattice-studio-settings-tier', JSON.stringify('advanced'));
+	localStorage.setItem('feybon-studio-settings-tier', JSON.stringify('advanced'));
 });
 afterEach(() => {
 	document.documentElement.removeAttribute('data-palette');
@@ -122,7 +122,7 @@ async function setup() {
  *  vitest happened to run first, and passed for every later one. Explicit budget for the same
  *  reason `editorReady` carries one. */
 async function openFoundry(user: ReturnType<typeof userEvent.setup>) {
-	await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
+	await user.click(screen.getByRole('button', { name: 'Feybon — workspace launcher' }));
 	await user.click(await screen.findByText('Foundry'));
 	await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /^Layout$/ }, { timeout: 15000 });
 }
@@ -178,7 +178,7 @@ describe('Studio — every top-bar control responds', () => {
 		// The debounced save mirrors the heading into the index for studio.astro's
 		// pre-paint shell — and leaves the deck's creation label untouched.
 		await waitFor(() => {
-			const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { title: string; derived?: string }[];
+			const idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]') as { title: string; derived?: string }[];
 			expect(idx.at(-1)?.derived).toBe('Acme Board Pack');
 			expect(idx.at(-1)?.title).toBe('Untitled deck');
 		});
@@ -219,7 +219,7 @@ describe('Studio — every top-bar control responds', () => {
 		await user.click(editor);
 		await user.paste('---\ntitle: Board pack — Q4 FY26\n---\n\n<!-- @meta{layout=title} -->\n\n# Q4\n\n');
 		await waitFor(() => {
-			const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { title: string; derived?: string }[];
+			const idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]') as { title: string; derived?: string }[];
 			// The OVERRIDE, not the cover heading — mirroring "Q4" here would flash the very name
 			// the override exists to replace, then snap on hydration.
 			expect(idx.at(-1)?.derived).toBe('Board pack — Q4 FY26');
@@ -424,7 +424,7 @@ describe('Studio — every top-bar control responds', () => {
 
 	it('a deck that still says theme: opens as palette:, as one edit an undo takes back (vocabulary rename §3.1)', async () => {
 		// Stored by an older build: the engine reads only `palette:`, so the deck would render with no palette.
-		localStorage.setItem('lattice-studio-src-q3-board', JSON.stringify('---\ntheme: indaco\n---\n\n# Q3\n\n---\n\n## Detail')); // rename-vocabulary: keep
+		localStorage.setItem('feybon-studio-src-q3-board', JSON.stringify('---\ntheme: indaco\n---\n\n# Q3\n\n---\n\n## Detail')); // rename-vocabulary: keep
 		const user = await setup();
 		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle.
 		const view = () => (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
@@ -1530,7 +1530,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'List — every section in one scroll' }));
-		expect(localStorage.getItem('lattice-studio-settings-view')).toContain('list');
+		expect(localStorage.getItem('feybon-studio-settings-view')).toContain('list');
 		// The slide scope opens in the same view — it is the shell's state, not the panel's.
 		await user.click(screen.getByRole('button', { name: 'Slide settings' }));
 		expect(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'List — every section in one scroll' })).toHaveAttribute('aria-pressed', 'true');

@@ -50,7 +50,7 @@ simulated LCP is 87% render delay: the graph makes it wait for everything that s
 
 ## 3. The change: no runtime prefetch on the home page
 
-`RuntimeWarm.astro` warms the preview runtime (`lattice-runtime.js`, 461 KB on the wire) for pages that render a slide on
+`RuntimeWarm.astro` warms the preview runtime (`feybon-runtime.js`, 461 KB on the wire) for pages that render a slide on
 load. It was on home (for the hero) and on every layout page (for the specimen), as a static `<link rel="prefetch">` in
 the head, so the browser started the download during HTML parse, beside the fonts and the render-blocking stylesheet.
 Deleting the tag from the built home page moved LCP from 4.73-4.88 s to 2.63-2.79 s (first pass).
@@ -64,7 +64,7 @@ interleaved, two batches of four loads, batch medians):
 | prefetch appended on `load` (built first, not shipped) | 4.31 s, 4.44 s |
 | **no prefetch (shipped)** | **4.08 s, 4.09 s** |
 
-The hero asks for the runtime only after the engine (`lattice-playground.js`) has downloaded and rendered, and a prefetch
+The hero asks for the runtime only after the engine (`feybon-playground.js`) has downloaded and rendered, and a prefetch
 started any earlier shares the link with that download, so it delays the engine more than it saves on the runtime. The
 deferred form was the first fix in this branch; the maker-checker pass flagged that its "the hero does not move" claim came
 from the deletion variant, the measurement above refuted it, and it was replaced. The home page now has no `RuntimeWarm`, and
@@ -107,7 +107,7 @@ between base and head.
 
 The PR's Cloudflare Pages preview of this branch (Brotli, a real CDN), the same Lighthouse profile, three runs each. There is no
 deployed base to compare against: the `lattice-docs-5ji.pages.dev` production alias serves an older build (its Playground
-still loads `lattice-playground.js`), so these are absolute numbers for the shipped form, not a before/after.
+still loads `feybon-playground.js`), so these are absolute numbers for the shipped form, not a before/after.
 
 | Page | Score | FCP | LCP | TBT |
 |---|---|---|---|---|

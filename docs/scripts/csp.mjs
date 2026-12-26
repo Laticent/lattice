@@ -152,7 +152,7 @@ export function policyFor(html, allow = {}, own = selfOrigins()) {
 		// `blob:` URL), and the editable PowerPoint export fetched each capture's `data:` URL; refused, every slide quietly
 		// fell back to one picture (measured 2026-12-11, the Studio's first run under the policy). Both are payloads
 		// already in the document; neither reaches the network.
-		// `ipc:` and `http://ipc.localhost`: the Lattice Studio desktop app (desktop/, Tauri) saves a
+		// `ipc:` and `http://ipc.localhost`: the Feybon Studio desktop app (desktop/, Tauri) saves a
 		// file by sending its bytes with fetch (docs/src/lib/platform.js) to `ipc://localhost/save_file`
 		// on Linux and macOS, and to `http://ipc.localhost/save_file` on Windows (WebView2). Without
 		// them a save on a policy page fails in the app: Tauri falls back to a JSON message, which the
@@ -378,7 +378,7 @@ function ownPolicyBefore(code, at) {
 	return doc !== -1 && OWN_POLICY.test(pre.slice(doc));
 }
 // Any `type` but a script type is a data block the browser never runs, an interpolated one included:
-// every builder that writes `type="${…}"` writes a data envelope (lattice-doc.js, data-block.js).
+// every builder that writes `type="${…}"` writes a data envelope (feybon-doc.js, data-block.js).
 // An EMPTY type runs as JavaScript, and so do the ecmascript types, so neither is a data block.
 const NOT_RUN_TYPE = /\btype=(?!\\?["']?(?:module\b|(?:text|application)\/(?:java|ecma)script\b)|\\?["']\\?["'])/i;
 // Markup in a string starts the string, follows a tag or a line, or is spliced in; prose that names

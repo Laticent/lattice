@@ -74,7 +74,7 @@ async function openDeckInCompose(page: Page, source = DECK): Promise<void> {
 
 const editor = (page: Page) => page.locator('[data-slot="popover-content"]');
 const composeText = (page: Page) => page.locator('.cs-host .ProseMirror').innerText();
-const drawnPills = (page: Page) => page.locator('.cs-npill .lat-pill');
+const drawnPills = (page: Page) => page.locator('.cs-npill .fey-pill');
 const chip = (page: Page, name: RegExp | string) => page.getByRole('button', { name: typeof name === 'string' ? `Edit pill ${name}` : name });
 
 /**
@@ -320,9 +320,9 @@ test.describe('compose pill editor', () => {
 		await openDeckInCompose(page);
 		const fills = () =>
 			page.evaluate(() => {
-				const el = document.querySelector('.cs-npill .lat-pill') as HTMLElement;
+				const el = document.querySelector('.cs-npill .fey-pill') as HTMLElement;
 				const frame = document.querySelector('#studio-preview iframe.live') as HTMLIFrameElement;
-				const pv = frame.contentDocument?.querySelector('.lat-pill') as HTMLElement | null;
+				const pv = frame.contentDocument?.querySelector('.fey-pill') as HTMLElement | null;
 				return { compose: getComputedStyle(el).backgroundColor, preview: pv && frame.contentWindow ? frame.contentWindow.getComputedStyle(pv).backgroundColor : null };
 			});
 		// Compare the same slide: setting the deck in Source left the caret, and so the preview, on the LAST slide, and Compose

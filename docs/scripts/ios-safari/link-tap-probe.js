@@ -124,7 +124,7 @@ async function ltGo(n) {
 
 /** How much of slide `n` the frame shows, 0 to 1. */
 function ltSlideInView(n) {
-	const s = ltDoc()?.querySelectorAll('section[data-lattice-slide]')[n - 1];
+	const s = ltDoc()?.querySelectorAll('section[data-feybon-slide]')[n - 1];
 	if (!s) return 0;
 	const r = s.getBoundingClientRect();
 	const vh = ltFrame().contentWindow.innerHeight;
@@ -164,15 +164,15 @@ function ltState() {
 		frameUrl = win.location.href;
 	} catch {}
 	// The page draws the bubble (docs/src/playground/link-tip.js); a frame bubble means the page's never loaded.
-	const pageTip = document.querySelector('[data-lat-link-tip]');
-	const tip = pageTip ?? ltDoc()?.querySelector('[data-lat-link-tip]');
+	const pageTip = document.querySelector('[data-fey-link-tip]');
+	const tip = pageTip ?? ltDoc()?.querySelector('[data-fey-link-tip]');
 	return { counter: ltCounter(), slide1: ltSlideInView(1), top: location.href, frame: frameUrl, log, tip: ltTipText(tip), tipIn: pageTip ? 'page' : tip ? 'frame' : null, open: !!pageTip?.querySelector('[data-link-open]') };
 }
 
 /** Where the bubble's Open button is, in the page's CSS pixels (a tap in a preview shows the address with Open, #4533). */
 // biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
 function ltOpenTarget() {
-	const b = document.querySelector('[data-lat-link-tip] [data-link-open]');
+	const b = document.querySelector('[data-fey-link-tip] [data-link-open]');
 	if (!b) return { error: 'no Open button in the bubble' };
 	const r = b.getBoundingClientRect();
 	return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
@@ -193,7 +193,7 @@ function ltStudioFrame(where) {
 /** Put the deck in the Studio's editor through its own view, then show the preview pane (a phone keeps it apart). */
 // biome-ignore lint/correctness/noUnusedVariables: called by run.mjs through execute-script
 async function ltStudioPrepare() {
-	await latticeShowDeckEditor();
+	await feybonShowDeckEditor();
 	const view = await ltUntil(() => document.querySelector('[aria-label="Deck source"]')?.cmTile?.root?.view ?? document.querySelector('.cm-content')?.cmTile?.root?.view, 30000, 'the deck editor view');
 	view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: LT_STUDIO_DECK } });
 	const linked = () => ltStudioFrame('preview')?.contentDocument?.querySelector(`a[href="${LT_HREF.web}"]`);
@@ -211,7 +211,7 @@ async function ltStudioPresent() {
 	const btn = await ltUntil(() => [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim()) === 'Present' && !b.closest('[inert]') && b.getBoundingClientRect().width), 30000, 'the Present button');
 	btn.click();
 	// The preview's bubble from the hold before goes on its own clock (a script click is no press): wait it out.
-	await ltUntil(() => !document.querySelector('[data-lat-link-tip]'), 10000, 'the preview bubble to go');
+	await ltUntil(() => !document.querySelector('[data-fey-link-tip]'), 10000, 'the preview bubble to go');
 	await ltUntil(() => ltStudioFrame('present')?.contentDocument?.querySelector(`a[href="${LT_HREF.web}"]`), 90000, 'the link in Present');
 	await ltSleep(1500);
 	return true;
@@ -274,7 +274,7 @@ function ltStudioWatch() {
 		}, true);
 	}
 	window.__ltTipObs = new MutationObserver((recs) => {
-		for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.hasAttribute('data-lat-link-tip') && window.__ltTipSeen === null) window.__ltTipSeen = { text: ltTipText(n), open: !!n.querySelector('[data-link-open]') };
+		for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.hasAttribute('data-fey-link-tip') && window.__ltTipSeen === null) window.__ltTipSeen = { text: ltTipText(n), open: !!n.querySelector('[data-link-open]') };
 	});
 	window.__ltTipObs.observe(document.body, { childList: true });
 	return true;
@@ -300,7 +300,7 @@ function ltStudioState(where) {
 		frameSel = f?.contentWindow?.getSelection()?.toString() ?? '';
 	} catch {}
 	window.__ltTipObs?.disconnect();
-	const live = document.querySelector('[data-lat-link-tip]');
+	const live = document.querySelector('[data-fey-link-tip]');
 	const seen = window.__ltTipSeen ?? (live ? { text: ltTipText(live), open: !!live.querySelector('[data-link-open]') } : null);
 	return { tip: seen?.text ?? null, tipOpen: !!seen?.open, slide: ltStudioHeading(where), zoomed: !!ltZoomBadge(), presses: ltPresses(), selected: String(getSelection() ?? '') + frameSel, selectedIn: ltSelectedIn(frameSel), userSelect: cs ? cs.webkitUserSelect || cs.userSelect : null, top: location.href };
 }
@@ -337,7 +337,7 @@ function ltPresentChrome() {
 async function ltStudioClear() {
 	document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 	ltZoomBadge()?.click();
-	await ltUntil(() => !document.querySelector('[data-lat-link-tip]') && !ltZoomBadge(), 10000, 'the bubble and the zoom to clear');
+	await ltUntil(() => !document.querySelector('[data-fey-link-tip]') && !ltZoomBadge(), 10000, 'the bubble and the zoom to clear');
 	return true;
 }
 

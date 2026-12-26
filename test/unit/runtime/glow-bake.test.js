@@ -270,7 +270,7 @@ test('glow-apply: a document lets go of decoded pictures it no longer asks for o
   store.pics.set(ga.glowKey(bd, page.win), pic('blob:light'));
   ga.applyReadyGlows(page.doc);
   await page.decodeAll();
-  const here = page.win.__latticeGlowLocal;
+  const here = page.win.__feybonGlowLocal;
   assert.deepEqual([...here.images.keys()], ['blob:light']);
   assert.deepEqual([...here.decoded], ['blob:light']);
 });
@@ -352,7 +352,7 @@ test('glow-apply: a page hears about a picture another page drew, and a page tha
   await m.bakeGlows(preview.doc, { longEdge: 24, tier: 'grain2' }); // the preview draws the picture
   assert.equal(store.listeners.size, 2, 'the preview listens now; the page that is gone was dropped');
   await present.decodeAll();
-  assert.equal(present.win.__latticeGlowLocal.decoded.size > 0, true, 'Present decoded the picture the preview drew');
+  assert.equal(present.win.__feybonGlowLocal.decoded.size > 0, true, 'Present decoded the picture the preview drew');
   assert.equal(shown.baked(), true, 'and its unpainted slide shows it');
 });
 
@@ -412,7 +412,7 @@ test('bakeGlows: draws in the worker when one starts, and on the page when the w
       }
     };
     page.layer(NIMBUS).onScreen = false;
-    await m.bakeGlows(page.doc, { longEdge: 24, tier: 'grain2', workerSrc: 'https://x/lattice-glow-bake.js' });
+    await m.bakeGlows(page.doc, { longEdge: 24, tier: 'grain2', workerSrc: 'https://x/feybon-glow-bake.js' });
     const ga = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
     assert.equal(ga.glowStore(page.win).pics.size, 1, fails ? 'drawn on the page after the worker failed' : 'drawn in the worker');
     assert.deepEqual(posted.sort(), ['edge', 'glow'], 'both layers went to the worker first');
@@ -442,11 +442,11 @@ test('glow-apply: a hidden page lets go of what it warmed when a page the audien
   store.pics.set(`"w 120 90 0 0 14 60"|rgb(1, 2, 3)||1.8`, other); // another finish in the same colors: warmed ahead
   ga.applyReadyGlows(preview.doc);
   await preview.decodeAll();
-  assert.ok(preview.win.__latticeGlowLocal.decoded.has('blob:loom'), 'a visible page warms the other finish');
+  assert.ok(preview.win.__feybonGlowLocal.decoded.has('blob:loom'), 'a visible page warms the other finish');
   preview.win.frameElement = { checkVisibility: () => false }; // Present opens over the preview
   present.layer(NIMBUS);
   ga.applyReadyGlows(present.doc); // a pass on the page the audience sees
-  assert.deepEqual([...preview.win.__latticeGlowLocal.images.keys()].sort(), ['blob:nimbus', 'blob:nimbus-edge'], 'the hidden preview keeps only what its slide shows');
+  assert.deepEqual([...preview.win.__feybonGlowLocal.images.keys()].sort(), ['blob:nimbus', 'blob:nimbus-edge'], 'the hidden preview keeps only what its slide shows');
 });
 
 test('glow-apply: a page that becomes visible warms what it skipped while hidden', async () => {
@@ -455,11 +455,11 @@ test('glow-apply: a page that becomes visible warms what it skipped while hidden
   ga.glowStore(page.win).pics.set(`"w 120 90 0 0 14 60"|rgb(1, 2, 3)||1.8`, next);
   ga.applyReadyGlows(page.doc);
   await page.decodeAll();
-  assert.equal(page.win.__latticeGlowLocal.images.has('blob:next'), false, 'hidden: nothing warmed ahead');
+  assert.equal(page.win.__feybonGlowLocal.images.has('blob:next'), false, 'hidden: nothing warmed ahead');
   reveal();
   page.paint();
   await page.decodeAll();
-  assert.equal(page.win.__latticeGlowLocal.decoded.has('blob:next'), true, 'shown: the next slide\'s picture is warmed');
+  assert.equal(page.win.__feybonGlowLocal.decoded.has('blob:next'), true, 'shown: the next slide\'s picture is warmed');
 });
 
 test('bakeLayer: a worker job with a bad size, color or dither name draws nothing it should not', async () => {
@@ -481,7 +481,7 @@ test('glow-first-paint: a slide born with a decoded picture shows it at once; a 
   assert.equal(fp.applyAtFirstPaint(page.doc), true, 'a finish layer asks for a picture');
   page.paint(); // the first slide is on screen now
   givePicture(ga, page, seen, 'blob:n', 'blob:e');
-  for (const u of ['blob:n', 'blob:e']) page.win.__latticeGlowLocal.decoded.add(u); // decoded by the idle pass
+  for (const u of ['blob:n', 'blob:e']) page.win.__feybonGlowLocal.decoded.add(u); // decoded by the idle pass
   const next = page.layer(NIMBUS);
   fp.applyAtFirstPaint(page.doc);
   assert.equal(next.baked(), true, 'the new slide takes the decoded picture before its first paint');
@@ -572,7 +572,7 @@ test('bakeGlows: starts decoding what is drawn at once, draws only once the page
   givePicture(ga, page, drawn, 'blob:n', 'blob:e');
   const missing = page.layer('"w 120 90 0 0 14 60"'); // no picture yet
   const first = m.bakeGlows(page.doc, { longEdge: 32, tier: 'grain' });
-  assert.equal(page.win.__latticeGlowLocal.images.size, 2, 'the drawn picture and its vignette decode before the page is idle');
+  assert.equal(page.win.__feybonGlowLocal.images.size, 2, 'the drawn picture and its vignette decode before the page is idle');
   assert.equal(ga.glowStore(page.win).pics.size, 1, 'nothing is drawn before the page is idle');
   await m.bakeGlows(page.doc, { longEdge: 32, tier: 'grain' }); // joins the wait already queued
   assert.equal(idle.length, 1, 'one idle wait for the burst');
@@ -589,7 +589,7 @@ test('bakeGlows: starts no worker when there is nothing to draw', async () => {
     page.win.Worker = class { constructor() { workers++; } postMessage() {} };
     const bd = page.layer(spec);
     if (spec !== 'none') givePicture(ga, page, bd, 'blob:n', 'blob:e'); // every picture already drawn
-    await m.bakeGlows(page.doc, { longEdge: 32, tier: 'grain', workerSrc: 'https://site.test/lattice-glow-bake.js' });
+    await m.bakeGlows(page.doc, { longEdge: 32, tier: 'grain', workerSrc: 'https://site.test/feybon-glow-bake.js' });
   }
   assert.equal(workers, 0, 'a finish with no glow, and a page whose pictures are all in the store, start none');
 });
@@ -661,7 +661,7 @@ test('--fin-bake mirrors the CSS it stands in for, for every radial wash, streng
 test('glow-bake-lazy: hands the page to a bake already loaded; with no runtime URL of its own it loads nothing', async () => {
   const lazy = await import(path.join(__dirname, '../../../lib/runtime/glow-bake-lazy.mjs'));
   const calls = [];
-  const doc = { defaultView: { LatticeGlowBake: { bakeGlows: async (d, o) => calls.push([d, o]) } } };
+  const doc = { defaultView: { FeybonGlowBake: { bakeGlows: async (d, o) => calls.push([d, o]) } } };
   await lazy.bakeGlows(doc, { tier: 'grain' });
   assert.equal(calls.length, 1);
   assert.equal(calls[0][1].tier, 'grain');
@@ -671,6 +671,6 @@ test('glow-bake-lazy: hands the page to a bake already loaded; with no runtime U
   assert.equal(await lazy.bakeGlows(bare), undefined);
   assert.equal(created, 0, 'no <script> without the runtime URL to resolve it against');
   // With the runtime's own URL, the bake file beside it is also the worker's script.
-  await lazy.bakeGlows(doc, { src: 'https://site.test/playground/v/1/lattice-runtime.js' });
-  assert.equal(calls[1][1].workerSrc, 'https://site.test/playground/v/1/lattice-glow-bake.js');
+  await lazy.bakeGlows(doc, { src: 'https://site.test/playground/v/1/feybon-runtime.js' });
+  assert.equal(calls[1][1].workerSrc, 'https://site.test/playground/v/1/feybon-glow-bake.js');
 });

@@ -40,7 +40,7 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The frozen shared transport kernel (HARD RULE #1) — the SAME swipe geometry the
 // vanilla export player uses, so a swipe means the same thing in both surfaces.
 import { frontMatterMatch } from '../../../../lib/core/front-matter-fence.mjs';
-import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
+import { feybonCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { keyAction, PRESENT_KEYMAP, stepMove } from '../../../../lib/core/present-transport.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { type PresentLens, presentationPairs } from '../../lib/deck-lint';
@@ -59,6 +59,7 @@ import { PresentRail } from './PresentRail';
 import { presentPageRuns } from './page-runs';
 import { mayHavePaneSlides } from './pane-probe';
 import { cueDisplayText, guideAimFor, guideAimIn, guideCueFor, guideCueInDoc, type SceneRef, type SceneStyle, sceneCue, shownSection as shownSlideSection } from './present-guide';
+import { type PlayClaim, playClaimStep } from './present-play-claim';
 import { isSectionBoundary, sectionsFromSlides } from './present-sections';
 import ReadAloudOverlay from './ReadAloudOverlay';
 import { narrationCanSynthesize, narrationLatencyKey, narrationReadiness, narrationStage, prefetchFrontOf, sentenceHash, setRoomClipSource, slideToSpeech, spokenSentencesPerSlide, useReadAloud, useSelectedVoiceLabel, warmNarrationWindow } from './read-aloud';
@@ -445,7 +446,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// it, the way `--lens` cuts a deck; each waits for the rewrite to load, and a set that moved nothing stays as written.
 	const placesReady = useLensPlaces(lensDoc.text);
 	const presentedDeck = React.useCallback(
-		(fm: string) => withPresentedPlaces(fm + set.join(SLIDE_SEP), projection.status === 'ok' ? projection.pairs.map((p) => p.index + 1) : [], lensDoc, latticeCutAdapter),
+		(fm: string) => withPresentedPlaces(fm + set.join(SLIDE_SEP), projection.status === 'ok' ? projection.pairs.map((p) => p.index + 1) : [], lensDoc, feybonCutAdapter),
 		[set, projection, lensDoc],
 	);
 	// Reader-side picker catalog: a registry deck offers ONLY reader-eligible lenses (approved,
@@ -974,7 +975,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				setStageHost(() => {
 					if (!win) return null;
 					try {
-						return { win, cc: win.document.getElementById('latt-cc'), rail: win.document.getElementById('latt-rail') };
+						return { win, cc: win.document.getElementById('fey-cc'), rail: win.document.getElementById('fey-rail') };
 					} catch {
 						return null; // not ours any more — the controller's poll will confirm it
 					}
@@ -1149,7 +1150,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	//
 	// The chrome's palette is baked into the Stage document when it is BUILT, which is the
 	// mechanism that works — an inline property on the popup's `<html>` is SHADOWED by the
-	// baked rule on `#latt-chrome` itself (measured), so the painter that used to sit here
+	// baked rule on `#fey-chrome` itself (measured), so the painter that used to sit here
 	// was writing where nothing could read it. Baking is only CURRENT, though, if the
 	// document gets rebuilt: and the rebuild keys on `paletteOverride`, which is the deck's
 	// own theme name and does not move when the SITE palette changes underneath it. So the
@@ -1312,20 +1313,16 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// started again on what is up now.
 	const narrationIdxRef = React.useRef(narration.idx);
 	narrationIdxRef.current = narration.idx;
-	const playForRef = React.useRef<{ idx: number; track: typeof reader.track } | null>(null);
+	// The decision is `playClaimStep` (present-play-claim.ts), which also says why a claim outlives an `autoplay` that is
+	// still off: the effects of a commit made before the press can run before the press's own commit.
+	const playForRef = React.useRef<PlayClaim<typeof reader.track> | null>(null);
 	React.useEffect(() => {
 		const want = playForRef.current;
 		if (want === null) return;
-		const same = narration.idx === want.idx && reader.track === want.track;
-		if (!autoplayRef.current || (reader.playing && same && want.idx === clamped)) {
-			playForRef.current = null;
-			return;
-		}
-		// `reader.playing` can still be the torn-down read's on the commit the new record lands
-		// (the rebuild's own setPlaying(false) is in this same commit), so wait for it to drop.
-		if (same || narration.idx !== clamped || reader.playing || autoAdvanceRef.current || holdingRef.current) return;
+		const step = playClaimStep(want, { narrationIdx: narration.idx, clamped, track: reader.track, playing: reader.playing, autoplay: autoplayRef.current, handOff: autoAdvanceRef.current || holdingRef.current });
+		if (step === 'wait') return;
 		playForRef.current = null;
-		readerRef.current.play();
+		if (step === 'replay') readerRef.current.play();
 	}, [narration, clamped, reader.playing, reader.track]);
 	playingRef.current = reader.playing;
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
@@ -2105,6 +2102,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				if (g && clampedRef.current === 0 && anyNarrationRef.current() && !alreadyGreets(narrationAtRef.current(0).text)) {
 					bookendCueRef.current = { waitMs: 0 };
 					setBookend({ kind: 'greeting', text: greetingText(g.template, greetingPeriod(new Date().getHours())) });
+					playForRef.current = null; // the greeting owns the start; no older claim may replay inside it
 					return;
 				}
 			}
@@ -2115,7 +2113,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// slide when its projection lands a frame before the click: the swap's new text commits with
 			// the Play and rebuilds the reader under it. So remember which record and which track this
 			// Play was for; the effect after the reader replays it if either is replaced first (#904).
-			playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track };
+			playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track, live: false };
 			if (narrationIdxRef.current !== clampedRef.current) return;
 			readerRef.current.play();
 		}
@@ -2255,7 +2253,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Leaving a deck on the projector after the presenter has walked back into the editor
 	// is the one failure mode of a second window that a room actually notices.
 	React.useEffect(() => {
-		if (!open) { setRehearse(false); setElapsed(0); setPlaying(false); setAutoplay(false); setNotesOpen(false); setFocusMode(false); stageRef.current?.close(); }
+		if (!open) { playForRef.current = null; setRehearse(false); setElapsed(0); setPlaying(false); setAutoplay(false); setNotesOpen(false); setFocusMode(false); stageRef.current?.close(); }
 		// LEAVING PRESENT SILENCES IT. This component stays mounted across close and reopen (it renders nothing while
 		// closed), so the reader — and the narration it is sounding — would play on over the editor. Stop it, and drop
 		// any beat still waiting to start the next slide.
@@ -2872,7 +2870,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		return () => window.removeEventListener('resize', measure);
 	}, [open, immersive, revealed]);
 	if (!open) return null;
-	// The caption band owns its space while captions are on (`data-reserved`, stage-chrome.js `.latt-cc-band`), playing
+	// The caption band owns its space while captions are on (`data-reserved`, stage-chrome.js `.fey-cc-band`), playing
 	// or paused, so Play and Pause never resize the slide: `showCaption` only fades the crawl in and out. Turning CC on or
 	// off adds or removes the band in one step, one resize. It used to reserve space only while crawling, so every Play
 	// shrank the slide and every Pause grew it back, rescaling the slide frame each time. On an iPhone, with Guide on,
@@ -2979,8 +2977,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// reader announcement is suppressed. While captions are on the band holds its full height, and is
 	// transparent when there is nothing to show, so a caption fading in never moves the slide.
 	const captionBand = (
-		<div className="latt-cc-band" data-reserved={captionsOn && !rehearse ? '1' : '0'} data-shown={showCaption ? '1' : '0'}>
-			{showCaption && <PresentCaption track={reader.track} active={reader.active} announce={muted} carry={!immersive || !!stageHost} className={delivery.caption === 'still' ? 'latt-cc--still' : undefined} />}
+		<div className="fey-cc-band" data-reserved={captionsOn && !rehearse ? '1' : '0'} data-shown={showCaption ? '1' : '0'}>
+			{showCaption && <PresentCaption track={reader.track} active={reader.active} announce={muted} carry={!immersive || !!stageHost} className={delivery.caption === 'still' ? 'fey-cc--still' : undefined} />}
 		</div>
 	);
 	const railBar = <PresentRail sections={sections} current={clamped} frac={rehearse ? 0 : reader.progress} prefetchFront={rehearse ? 0 : prefetchFront} ready={rehearse ? undefined : readyFractions} onJump={setIdx} />;
@@ -3244,11 +3242,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 							<DeckPreview focused options={options} webOrigins={webOrigins} sample={presentSample ?? ''} slideIndex={clamped} slideCount={set.length} paneCounts={paneCounts} pageIndex={paneCounts ? page : undefined} slideMarkdown={presentSlideAlone} step={shownStep} onSteps={onSteps} drawn={presentDrawn} paletteOverride={paletteOverride} extraTheme={extraTheme} modeOverride={modeOverride} extraCss={extraCss} active={open} coalesce chromeless className="size-full" aria-label="Presented slide" loader onRender={() => chartDetailRef.current?.onSlide(0)} />
 							{/* Pinned chart-detail reveal for the delivery slide (the frame here is one section, so
 							    onSlide(0)). Enabled only while presenting; the popover portals to <body>. */}
-							{/* IMMERSIVE CAPTIONS ride ON the slide, as subtitles, sized by the slide (`.latt-cc-over`); docked
+							{/* IMMERSIVE CAPTIONS ride ON the slide, as subtitles, sized by the slide (`.fey-cc-over`); docked
 							    below it they would float mid-slide once the dock floats. Lifted clear of the controls while
 							    they show. */}
 							{immersive && !dockLetsGo && (
-								<div className="latt-cc-over" data-present-cc-over style={ccLift ? { transform: `translateY(-${ccLift}px)` } : undefined}>
+								<div className="fey-cc-over" data-present-cc-over style={ccLift ? { transform: `translateY(-${ccLift}px)` } : undefined}>
 									{captionBand}
 								</div>
 							)}

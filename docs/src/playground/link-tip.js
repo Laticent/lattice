@@ -1,7 +1,7 @@
 // THE ADDRESS BUBBLE: one look for every page that shows a deck link's address on a press-and-hold.
 //
 // The Studio's preview and Present draw it from their holder (link-hold-host.js). The Playground's frame draws it
-// through `window.__latLinkTip`, which this module sets on the page that hosts the frame (lib/core/frame-agents.mjs
+// through `window.__feyLinkTip`, which this module sets on the page that hosts the frame (lib/core/frame-agents.mjs
 // `linkGuardAgent` looks for it and maps its point out of the scaled frame). So the bubble lives in the page, at
 // the page's size however small the slide is drawn, and looks the same everywhere (owner, 2026-12-23: the
 // Playground's bubble had a different look). A frame with no host, such as one whose page never loaded this
@@ -67,7 +67,7 @@ export function showLinkTip(label, x, y, opts = {}) {
 	tip = document.createElement('div');
 	tip.setAttribute('role', open ? 'group' : 'tooltip');
 	if (open) tip.setAttribute('aria-label', `Link: ${label}`);
-	tip.setAttribute('data-lat-link-tip', '');
+	tip.setAttribute('data-fey-link-tip', '');
 	tip.className = `lx-ui ${open ? 'flex items-center gap-2' : 'pointer-events-none'} fixed z-(--z-popup) max-w-64 rounded-md border bg-popover px-2 py-1 text-[12px] font-medium text-popover-foreground shadow-md`;
 	tip.style.cssText = 'left:0;top:0;visibility:hidden;overflow-wrap:anywhere';
 	if (open) {
@@ -136,4 +136,4 @@ function showForFrame(label, x, y, opts = {}) {
 	showLinkTip(label, x, y, href ? { open: () => openLinkHref(href, { win: window }) === 'handoff' && handOffLink(href) } : {});
 }
 
-if (typeof window !== 'undefined') window.__latLinkTip = { show: showForFrame, hide: hideLinkTip, contains: linkTipContains, tapShows: true };
+if (typeof window !== 'undefined') window.__feyLinkTip = { show: showForFrame, hide: hideLinkTip, contains: linkTipContains, tapShows: true };

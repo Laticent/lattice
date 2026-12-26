@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  What a tap, click, hold, hover and key does to a link on each Lattice surface. Editors (Google Slides, Docs,
+  What a tap, click, hold, hover and key does to a link on each Feybon surface. Editors (Google Slides, Docs,
   PowerPoint, Keynote, Figma) show the link's address when it is clicked in EDIT mode and open it only on a deliberate
   step (Ctrl/Cmd-click, or the box's Open); in PRESENT mode every one of them opens on one click. Recommendation: the
   Studio editing preview follows the editors (one tap shows the address with Open; Ctrl/Cmd-click opens at once);
@@ -17,7 +17,7 @@ friction. let's think about what others do and what is considered safe/secure"
 
 ## What "editing" means here
 
-"Editing" means the PREVIEW you watch while writing. Lattice has no visual editor. So a tap shows the address + Open
+"Editing" means the PREVIEW you watch while writing. Feybon has no visual editor. So a tap shows the address + Open
 in the Studio's Preview pane AND in the docs Playground's preview, the same as each other. One tap opens in Present and
 the exported player/handout. (Owner's pick, clarified through the command center, 2026-12-23.)
 
@@ -45,10 +45,10 @@ tap is the system's zoom gesture.
 ## What counts as safe
 
 - **The destination is never a surprise.** Apple's guidance puts a link's preview behind touch-and-hold (the context
-  menu, which replaced Peek and Pop) [6]; browsers show the address on hover. Lattice already shows the real address on
+  menu, which replaced Peek and Pop) [6]; browsers show the address on hover. Feybon already shows the real address on
   hover and hold, and the address it shows is the address it opens (content-policy `linkAddressLabel`, #4352).
 - **The opened page cannot reach back.** OWASP and CWE-1022: a link that opens a new tab carries `noopener noreferrer`
-  [7]. Lattice opens web links with no opener and no referrer on every surface (#4352, `link-open.mjs`).
+  [7]. Feybon opens web links with no opener and no referrer on every surface (#4352, `link-open.mjs`).
 - **Only safe kinds open at all**: a slide, `https:`, `mailto:`, `tel:` (owner, 2026-12-18; #4352).
 
 A confirm step adds no safety on top of these three; what it buys is protection from an accidental tap while editing.

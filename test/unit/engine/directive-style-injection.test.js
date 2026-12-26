@@ -109,7 +109,7 @@ describe('ordinary prose is untouched', () => {
   const PROSE = [
     'Acme Q3 Board Pack',
     "Auto-split — the Fit Ladder's split move",
-    "Lattice · the slide's depth axis",
+    "Feybon · the slide's depth axis",
     'She said "hello" and left',
     'Charts — sketch reskins the heading; the SVG marks stay clean',
     'Acme (Q3) · Confidential',
@@ -296,7 +296,7 @@ describe('the value survives, and the oracle can tell', () => {
     'a\nx;--z-canvas:9;y',
     "Ladder's move",
     'She said "hello"',
-    '"lattice"',
+    '"feybon"',
   ];
   for (const value of ROUND_TRIP) {
     test(`preserved: ${JSON.stringify(value).slice(0, 34)}`, () => {

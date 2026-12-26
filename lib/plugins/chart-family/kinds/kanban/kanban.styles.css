@@ -501,7 +501,7 @@
  * not this file's call; the split (lib/core/carousel.js `kanban-lanes`, or a deck's measured `fit: pack`) decides.
  * This replaces the 2026-06-19 reflow (2026-06-19-chart-adaptive-sizing.md), which spread the lanes over the stage
  * and wrapped each lane's cards into a row of 14cqi cards. */
-@container lattice (width < 34em) {
+@container feybon (width < 34em) {
   section.kanban .kanban-board {
     flex-direction: column;
     align-items: stretch;

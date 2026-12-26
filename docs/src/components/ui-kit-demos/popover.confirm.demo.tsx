@@ -7,9 +7,9 @@ export default function PopoverConfirmDemo() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline">Clear filters</Button>
+        <Button variant="outline">Clear Filters</Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64" aria-label="Clear filters">
+      <PopoverContent align="start" className="w-64" aria-label="Clear Filters">
         <PopoverHeader>
           <PopoverTitle>Clear 4 filters?</PopoverTitle>
           <PopoverDescription>Your saved views stay.</PopoverDescription>

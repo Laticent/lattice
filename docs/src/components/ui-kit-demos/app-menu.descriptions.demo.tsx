@@ -18,7 +18,7 @@ export default function AppMenuDescriptionsDemo() {
       groups={[
         {
           rows: [
-            { id: "basics", label: "The basics", description: "Create a project and invite your team" },
+            { id: "basics", label: "The Basics", description: "Create a project and invite your team" },
             { id: "reports", label: "Reports", description: "Build one from your own data" },
           ],
         },

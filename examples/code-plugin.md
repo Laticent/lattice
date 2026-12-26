@@ -66,13 +66,13 @@ Each line's `+` or `-` sets its band; the rest of the line is colored as Python.
 ## A command list colors its commands and flags.
 
 ```bash
-npm install @laticent/lattice
+npm install @laticent/feybon
 docker compose up -d --build
 kubectl apply -f k8s/ --namespace prod
 terraform apply -auto-approve -var-file=prod.tfvars
 ```
 
-Stock highlight.js left this block gray. Lattice's shell grammar colors the commands and flags, in the Studio, the PDF and an Export to Marp.
+Stock highlight.js left this block gray. Feybon's shell grammar colors the commands and flags, in the Studio, the PDF and an Export to Marp.
 
 ---
 
@@ -85,7 +85,7 @@ const total = items
   .reduce((sum, i) => sum + i.price * i.qty, 0);
 ```
 
-This was one minified line. `lattice fmt`, or **Format code blocks** in the Studio, rewrote it at the record's 48 columns, so the source, the slide and every export show the same lines.
+This was one minified line. `feybon fmt`, or **Format code blocks** in the Studio, rewrote it at the record's 48 columns, so the source, the slide and every export show the same lines.
 
 ---
 
@@ -126,7 +126,7 @@ command: ["billing", "--listen=0.0.0.0:8080", "--db=postgres://billing@db.intern
 
 `@code{copy}`
 ```bash
-npx lattice fmt deck.md --check
+npx @laticent/feybon fmt deck.md --check
 ```
 
 `copy` puts two buttons on a block in the Studio, the Playground and the exported webpage: copy the code, or copy it as colored HTML. A PDF like this one never shows them.

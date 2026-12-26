@@ -23,10 +23,10 @@
  *
  * ── Why baked path data, not a fetched asset ────────────────────────────────
  * The kernel (map.transform.js) `require()`s the JSON this writes. esbuild
- * inlines it into dist/lattice.js and dist/lattice-runtime.js (CJS
+ * inlines it into dist/feybon.js and dist/feybon-runtime.js (CJS
  * requires are not tree-shaken, and the chart-family dispatcher is always
  * loaded), so the basemap ships in those two JS bundles — never in
- * dist/lattice.css, which carries only color rules. Baking it inline keeps
+ * dist/feybon.css, which carries only color rules. Baking it inline keeps
  * the zero-fetch contract (the emulator CLI renders offline; the runtime is
  * a single <script>). The cost is bounded by integer-rounding the geometry.
  *

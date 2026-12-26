@@ -40,8 +40,8 @@ const slide = (heading: string, spoken: string) => `<!-- @meta{layout=title} -->
 beforeEach(() => {
 	// Brisk with an explicit 0 beat: the chain plays straight through, so a 3-slide run
 	// finishes in the time the prose takes rather than in three 1.4s holds.
-	localStorage.setItem('lattice-present-pace', 'brisk');
-	localStorage.setItem('lattice-present-slide-beat', '0');
+	localStorage.setItem('feybon-present-pace', 'brisk');
+	localStorage.setItem('feybon-present-slide-beat', '0');
 });
 afterEach(() => {
 	localStorage.clear();

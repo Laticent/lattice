@@ -17,7 +17,7 @@ build changed what is proposed below — including a straight REVERSAL of §3 �
    script). CLAUDE.md makes that a hard stop: render a representative deck in both modes and
    get maintainer sign-off before it ships.
 2. It is an **export-format fork**. The five questions the ticket lists are not implementation
-   details — they decide what a `.lattice` artifact IS, and they bear directly on #757 (the
+   details — they decide what a `.feybon` artifact IS, and they bear directly on #757 (the
    self-contained player + asset envelope). Answering them in code without answering them out
    loud is how a format decision gets made by accident.
 
@@ -48,8 +48,8 @@ More than it looks:
 - **The bytes exist and are addressable.** The on-device clip store (#1352) holds synthesized
   audio under a content-complete key (`rung | model·voice | speed | sentence`). Baking is
   reading a cache, not synthesizing.
-- **The manifest already has the slot.** `lib/core/lattice-doc.js` documents
-  `readAlong.slides[].audio`, carries it verbatim, and `lattice-doc.test.js` pins that it
+- **The manifest already has the slot.** `lib/core/feybon-doc.js` documents
+  `readAlong.slides[].audio`, carries it verbatim, and `feybon-doc.test.js` pins that it
   round-trips byte-exact. Nothing populates it.
 - **The deck already carries its rhythm.** Front-matter `pace:` shipped (#1399), and survives
   both export carriers.
@@ -69,7 +69,7 @@ different product. Inline as `data:audio/mpeg;base64,…` on `readAlong.slides[]
 The cost is honest and should be stated in the UI rather than hidden: base64 inflates by ~33%.
 
 **This is the question most worth a second opinion**, because it is the one that constrains
-#757. If the asset envelope there is going to be a real container (zip-in-HTML, or a `.lattice`
+#757. If the asset envelope there is going to be a real container (zip-in-HTML, or a `.feybon`
 bundle), audio belongs in it and this becomes a temporary shape.
 
 ### 2. Size — opt-in, with the number shown before the write
@@ -108,8 +108,8 @@ artifact can say what it was narrated with.
 ### 5. Pace — the deck already carries it; the player does not yet read it
 
 Half done, and worth being precise about which half. What ships today is the **carrier**:
-front-matter `pace:` (#1399) survives both export paths — the `.lattice` envelope byte-exact and
-the baked `application/lattice-front-matter` block — and `test/unit/core/pace-export-roundtrip.test.js`
+front-matter `pace:` (#1399) survives both export paths — the `.feybon` envelope byte-exact and
+the baked `application/feybon-front-matter` block — and `test/unit/core/pace-export-roundtrip.test.js`
 pins that at both boundaries.
 
 What does **not** exist is a **consumer**. `lib/export/player-core.mjs` contains no reference to
@@ -258,7 +258,7 @@ The recommendation was inline `data:` URIs on `readAlong.slides[].audio[]`. Inli
 are correct and shipped. The manifest is not the right place to put them, for two reasons the
 proposal did not weigh:
 
-- **Double encoding.** `lattice-doc.js` base64s the WHOLE manifest, deliberately, so no deck
+- **Double encoding.** `feybon-doc.js` base64s the WHOLE manifest, deliberately, so no deck
   content can terminate the script element (§Security). Audio nested inside it is therefore
   base64'd twice: 1.33× on the clip, then 1.33× again on the manifest — **1.78× over raw
   instead of 1.33×**. On the ~10 MB deck §2 uses as its example that is ~4.5 MB of pure
@@ -267,7 +267,7 @@ proposal did not weigh:
   the entire manifest — megabytes of main-thread work to play one sentence, on a viewer's
   phone, at the moment they press Play.
 
-So the audio rides in **one inert `<script type="application/lattice+audio">` block per
+So the audio rides in **one inert `<script type="application/feybon+audio">` block per
 narrated slide**, a sibling of the envelope. Every property §1 actually argued for is
 preserved: one file, inline `data:` URIs, `default-src 'none'`, no network origin, nothing to
 keep next to the deck. What changes is that the player parses one slide at a time, and a
@@ -289,7 +289,7 @@ ampersand. Pinned by a test that goes red when the escape is removed.
 §5 correctly separated carrier from consumer, and correctly said the consumer was missing. But
 it prescribed the wrong fix: *"read the baked front matter the player already parses."* The
 player does not parse it and cannot. `assemblePlayer` strips every `<script>` that is not the
-manifest envelope, so the `application/lattice-front-matter` block **does not survive into the
+manifest envelope, so the `application/feybon-front-matter` block **does not survive into the
 player at all**. There was nothing to read.
 
 The beat is therefore resolved by the ASSEMBLER, off the verbatim source, and baked in as a
@@ -643,21 +643,21 @@ Measured under the pre-#1470 mutation (`lpEl` back to `getElementById`, the band
 control back on descendant selectors): all four replacement checks fail, as does the Next check.
 
 **The slide and frame lists are rooted at `#lp-stage`.** They were the last two document-wide
-lookups. `class` and `data-lattice-slide` survive sanitizing, so a slide carrying
-`<div class="lp-frame">` and a nested `<section data-lattice-slide>` made a three-slide export
+lookups. `class` and `data-feybon-slide` survive sanitizing, so a slide carrying
+`<div class="lp-frame">` and a nested `<section data-feybon-slide>` made a three-slide export
 read "1 / 5" in real Chromium, and Next showed a blank stage. The runtime now reads
-`#lp-stage > .lp-frame` and each frame's `> section[data-lattice-slide]`, and the assembler
+`#lp-stage > .lp-frame` and each frame's `> section[data-feybon-slide]`, and the assembler
 frames only top-level slides, so the nested copy stays inside its slide instead of also
 becoming a frame. After the fix the same file reads "1 / 3" and Next shows slide two.
 
 **Checked and left as is:** the consent banner's buttons are still found with
 `getElementById`, and that is safe by order, not by luck: the banner is emitted before
 `#lp-app`, so the real buttons come first in document order. The notes lookup
-(`aside.lattice-notes`) reads text the author controls anyway; it is not a boundary.
+(`aside.feybon-notes`) reads text the author controls anyway; it is not a boundary.
 
 ### 12. Compressed audio straight from the provider: not offered (#1509, 2026-11-12)
 
-#1509 asked whether a cloud voice would send `opus`, `aac` or `flac`, so Lattice could skip its own encode. No
+#1509 asked whether a cloud voice would send `opus`, `aac` or `flac`, so Feybon could skip its own encode. No
 provider does. OpenRouter's speech route accepts only `mp3` and `pcm`, for every engine, and refuses any other value at
 its gateway before a provider sees the request. Gemini's direct API has no audio-format option at all. So §9's local
 encode stays where it is, for the engines that answer raw audio. The per-engine table and the method are in

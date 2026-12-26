@@ -1,7 +1,7 @@
 // @vitest-environment node
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
-// Unit: the v1 → v2 upgrade of the `lattice-workbench` database.
+// Unit: the v1 → v2 upgrade of the `feybon-workbench` database.
 //
 // This is the one path in the history feature that can break somebody who already
 // has a Library. Every OTHER test opens a database that never existed, so it takes
@@ -16,7 +16,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 
-const DB_NAME = 'lattice-workbench';
+const DB_NAME = 'feybon-workbench';
 
 /** Create the database exactly as v1 shipped it: one `assets` store, one theme in it. */
 function seedV1(): Promise<void> {
@@ -39,7 +39,7 @@ function seedV1(): Promise<void> {
 	});
 }
 
-describe('lattice-workbench v1 → current', () => {
+describe('feybon-workbench v1 → current', () => {
 	it('adds assetHistory and keeps every existing asset', async () => {
 		await seedV1();
 

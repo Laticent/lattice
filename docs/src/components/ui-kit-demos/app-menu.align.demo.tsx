@@ -13,7 +13,7 @@ export default function AppMenuAlignDemo() {
           key={align}
           phone={phone}
           align={align}
-          trigger={<Button variant="outline">{align}</Button>}
+          trigger={<Button variant="outline" className="capitalize">{align}</Button>}
           groups={[
             {
               rows: [

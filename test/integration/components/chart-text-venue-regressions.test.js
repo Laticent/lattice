@@ -27,7 +27,7 @@ const puppeteer = require('puppeteer');
 const { ownClassOf } = require('../../helpers/slide-class.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CLI = path.join(ROOT, 'lattice.js');
+const CLI = path.join(ROOT, 'feybon.js');
 const OFF = path.join(__dirname, 'chart-text-venue.off.cjs');
 const KINDS = path.join(ROOT, 'lib/plugins/chart-family/kinds');
 const COVERED = ['bar', 'ep-curve', 'funnel', 'heatmap', 'histogram', 'line', 'stacked-bar', 'waterfall', 'scatter', 'piechart', 'radar'];
@@ -84,7 +84,7 @@ function measure() {
 }
 
 describe('chart text follows the venue without costing a label', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-chart-venue-reg-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-chart-venue-reg-'));
   const results = {};
   let browser;
   before(async () => {

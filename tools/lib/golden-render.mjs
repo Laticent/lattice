@@ -82,7 +82,7 @@ function deckSizeArgs(root) {
 
 // ── Fresh renders ─────────────────────────────────────────────────────────────
 // A gallery renders the same way build-galleries blesses the golden: emulator +
-// dist/lattice.css + indaco, dark via injectDark.
+// dist/feybon.css + indaco, dark via injectDark.
 //
 // CRITICAL: the emulator resolves a deck's relative asset paths (`![bg](sample-image.svg)`,
 // logo files) against the OUTPUT path's directory, not the source markdown's. So the fresh
@@ -90,8 +90,8 @@ function deckSizeArgs(root) {
 // does — or every image/logo slide renders blank and false-fails. A `.regr-` dotfile keeps
 // it out of the committed tree; the caller removes it via the returned cleanup list.
 export function renderGallery(root, galleryMd, theme) {
-  const emulator = join(root, 'lattice.js');
-  const themeCss = join(root, 'dist', 'lattice.css');
+  const emulator = join(root, 'feybon.js');
+  const themeCss = join(root, 'dist', 'feybon.css');
   const dir = dirname(galleryMd);
   const name = galleryName(galleryMd);
   const outPdf = join(dir, `.regr-${name}.${theme}.pdf`);
@@ -129,7 +129,7 @@ export function renderGallery(root, galleryMd, theme) {
 // Passing a theme CSS / palette the way the gallery path does would override the deck's
 // theme and false-fail every deck that names another one.
 export function renderDeck(root, md) {
-  const emulator = join(root, 'lattice.js');
+  const emulator = join(root, 'feybon.js');
   const outPdf = join(dirname(md), `.regr-${basename(md, '.md')}.pdf`);
   const cleanup = [outPdf, outPdf.replace(/\.pdf$/, '.html')];
   try {

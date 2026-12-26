@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · q-and-a alignment pass"
+header: "Feybon · q-and-a alignment pass"
 ---
 
 <!-- @meta{layout=title, footer=Title slide · title} -->

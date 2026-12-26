@@ -7,7 +7,7 @@ function slideDoc(): Document {
 	const frame = document.createElement('iframe');
 	document.body.appendChild(frame);
 	const doc = frame.contentDocument as Document;
-	doc.body.innerHTML = '<article class="lattice"><section class="cards-grid"><p><code>Quarter 11</code></p><h2>Results</h2><ul><li>One</li></ul></section></article>';
+	doc.body.innerHTML = '<article class="feybon"><section class="cards-grid"><p><code>Quarter 11</code></p><h2>Results</h2><ul><li>One</li></ul></section></article>';
 	return doc;
 }
 function sheetFor(doc: Document, css: string): CSSStyleSheet {
@@ -39,15 +39,15 @@ describe('testableSelector', () => {
 	it('keeps structural selectors and relative ones whole', () => {
 		expect(testableSelector('p:has(+ h2) > code')).toBe('p:has(+ h2) > code');
 		expect(testableSelector('section:where([data-family="tall"], [data-family="square"]) .chart')).toBe('section:where([data-family="tall"], [data-family="square"]) .chart');
-		expect(testableSelector('article.lattice > section.cards-grid > ul > li')).toBe('article.lattice > section.cards-grid > ul > li');
+		expect(testableSelector('article.feybon > section.cards-grid > ul > li')).toBe('article.feybon > section.cards-grid > ul > li');
 	});
 });
 
 describe('ruleApplies', () => {
 	it('matches what is on the slide and nothing else', () => {
 		const doc = slideDoc();
-		expect(ruleApplies(doc, 'article.lattice > section.cards-grid > ul > li')).toBe(true);
-		expect(ruleApplies(doc, 'article.lattice > section.bar .chart-body')).toBe(false);
+		expect(ruleApplies(doc, 'article.feybon > section.cards-grid > ul > li')).toBe(true);
+		expect(ruleApplies(doc, 'article.feybon > section.bar .chart-body')).toBe(false);
 		// A selector list inside :where must not be split at its commas: neither branch is on the slide.
 		expect(ruleApplies(doc, 'section.bar:where([data-family="tall"], [data-family="strip"]) svg')).toBe(false);
 	});
@@ -87,7 +87,7 @@ describe('captureSavedSlide', () => {
 		document.body.appendChild(frame);
 		const doc = frame.contentDocument as Document;
 		doc.open();
-		doc.write('<!doctype html><html><head><link rel="stylesheet" href="x.css"><script>1</script><style>h2{color:red}</style></head><body><article class="lattice"><section><h2>Results</h2></section></article></body></html>');
+		doc.write('<!doctype html><html><head><link rel="stylesheet" href="x.css"><script>1</script><style>h2{color:red}</style></head><body><article class="feybon"><section><h2>Results</h2></section></article></body></html>');
 		doc.close();
 		frame.style.width = '1280px';
 		frame.style.height = '720px';
@@ -188,7 +188,7 @@ describe('paintSavedSlide (the head part)', () => {
 
 	it('paints the copy for the deck and slide the Studio will open, scaled to the box and hidden until ready', () => {
 		storeSavedSlide(record);
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		const f = painted();
 		expect(f).not.toBeNull();
@@ -200,13 +200,13 @@ describe('paintSavedSlide (the head part)', () => {
 	});
 	it('paints nothing for another slide, another deck, or without the stored box', () => {
 		storeSavedSlide(record);
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 3 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 3 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(painted()).toBeNull();
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd2', slideIndex: 2 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd2', slideIndex: 2 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(painted()).toBeNull();
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		document.documentElement.removeAttribute('data-ssr-rect');
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(painted()).toBeNull();
@@ -214,20 +214,20 @@ describe('paintSavedSlide (the head part)', () => {
 	it("paints this tab's own deck, not the deck another tab used last", () => {
 		storeSavedSlide(record);
 		// Another tab moved the shared key to d1, where the saved slide is; this tab has d2 open.
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
-		sessionStorage.setItem('lattice-studio-tab-deck', JSON.stringify({ deckId: 'd2', slideIndex: 2 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		sessionStorage.setItem('feybon-studio-tab-deck', JSON.stringify({ deckId: 'd2', slideIndex: 2 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(painted(), 'no flash of the other tab’s deck').toBeNull();
 		// This tab's own deck is the saved slide's, whatever the shared key says.
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd2', slideIndex: 0 }));
-		sessionStorage.setItem('lattice-studio-tab-deck', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd2', slideIndex: 0 }));
+		sessionStorage.setItem('feybon-studio-tab-deck', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(painted()?.dataset.sig).toBe('abc');
 	});
 	it('an address naming this deck still paints; one naming another deck, or carrying another param, paints none', () => {
 		storeSavedSlide(record);
-		sessionStorage.removeItem('lattice-studio-tab-deck');
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		sessionStorage.removeItem('feybon-studio-tab-deck');
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		try {
 			history.replaceState(null, '', `${location.pathname}?deck=d1`);
 			paintSavedSlide(SAVED_SLIDE_KEY);
@@ -245,13 +245,13 @@ describe('paintSavedSlide (the head part)', () => {
 	});
 	it('runs from its own source text, as the page head runs it', () => {
 		storeSavedSlide(record);
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		new Function(`(${paintSavedSlide.toString()})(${JSON.stringify(SAVED_SLIDE_KEY)});`)();
 		expect(painted()).not.toBeNull();
 	});
 	it('drops a copy saved from another version of the deck, and keeps a current one', () => {
 		storeSavedSlide(record);
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(dropStaleSavedSlide('abc')).toBe(false);
 		expect(painted()?.style.opacity).toBe('0');

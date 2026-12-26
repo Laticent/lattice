@@ -11,7 +11,7 @@ import { galleryRemoteRefs } from './gallery-gate';
 describe('galleryRemoteRefs', () => {
 	beforeEach(() => {
 		renderMarkdown.mockClear();
-		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { referenceTargets: () => [], pluginService: (plugin: string, name: string) => (plugin === 'mermaid' && name === 'fences' ? () => [] : null) };
+		(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { referenceTargets: () => [], pluginService: (plugin: string, name: string) => (plugin === 'mermaid' && name === 'fences' ? () => [] : null) };
 	});
 
 	it('renders the gallery alone and as inserted, never warming the draw host', async () => {
@@ -23,7 +23,7 @@ describe('galleryRemoteRefs', () => {
 
 describe('galleryRemoteRefs reads the markup with remote-ref.js scanHtml', () => {
 	beforeEach(() => {
-		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { referenceTargets: () => [], pluginService: (plugin: string, name: string) => (plugin === 'mermaid' && name === 'fences' ? () => [] : null) };
+		(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { referenceTargets: () => [], pluginService: (plugin: string, name: string) => (plugin === 'mermaid' && name === 'fences' ? () => [] : null) };
 	});
 
 	it('lists a remote image in the rendered slide', async () => {

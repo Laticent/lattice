@@ -177,17 +177,17 @@ resulting hex values, so a reviewer sees each one.
 
 A see-through wash keeps the curated color and only lowers its opacity; a mix makes a color nobody picked.
 
-**Mermaid computes what we do not hand it.** Lattice maps 166 Mermaid theme settings to tokens
+**Mermaid computes what we do not hand it.** Feybon maps 166 Mermaid theme settings to tokens
 (`lib/plugins/mermaid/shared/mermaid-theme-map.js`). Mermaid fills every other setting from its own formulas
 (`lighten`, `darken`, `invert` of the background). Its bundled palette code holds about 212 settings with a computed
-default (an estimate from the minified bundle, `chunk-VLFMOWSA.mjs`; a measured run of which settings a Lattice deck
+default (an estimate from the minified bundle, `chunk-VLFMOWSA.mjs`; a measured run of which settings a Feybon deck
 leaves to Mermaid is the first step of §7.4). The map's own comments record two that shipped off-brand before they
 were mapped: the ER row bands (`lighten(background)`) and the flowchart arrowhead (`invert(background)`, a light
 peach on a dark deck).
 
 ### 7.2 Concrete examples, checked on rendered slides
 
-Rendered in indaco, light and dark, with `dist/lattice.js` to HTML and Playwright (scratch only, `.scratch/tok/`).
+Rendered in indaco, light and dark, with `dist/feybon.js` to HTML and Playwright (scratch only, `.scratch/tok/`).
 Two of the four first-draft examples were wrong, and are corrected here.
 
 1. **Default charts paint curated colors.** A bar, a pie and a flowchart in indaco all paint category 1 with
@@ -243,9 +243,9 @@ explicitly.
   an alias. What remains is (a) the 13 CSS mixes in `mermaid.styles.css` (the mindmap lines among them) and (b) the
   settings Mermaid fills itself, to be measured.
 - **The chart family is the real work.** It declares 274 tokens; 167 declaration lines are formulas or engine hex.
-- **The manifest cannot carry it yet.** `contributes.tokens` (`plugin.schema.json:485`, LPM §3.4) lists the tokens a
+- **The manifest cannot carry it yet.** `contributes.tokens` (`plugin.schema.json:485`, FPM §3.4) lists the tokens a
   plugin's CSS READS; it has no place for a token the plugin DEFINES with a default. The proposal needs a new field
-  (for example `defines: { "--mermaid-edge": "--rule" }`), a schema change, an LPM change and a generator. LPM is a
+  (for example `defines: { "--mermaid-edge": "--rule" }`), a schema change, an FPM change and a generator. FPM is a
   draft, so this is allowed, but it is new work.
 - **What an alias cannot do.** §7.2's mock-up is the counterexample: an alias to an existing role gave the wrong
   color, because no role was picked for that job. Under the proposal the palette would need a role for it, or the
@@ -340,7 +340,7 @@ and ramp jobs.
 for that palette to it. Every render path (preview, PDF, PPTX, the player, the Marp export) already loads the palette's
 file, so the plugin's colors arrive with no runtime lookup and no second code path (HARD RULE #1). A `-dark` palette that
 composes a light one gets the light one's plugin file, because the values are light/dark pairs. Needs: a manifest
-field, `plugin.schema.json`, LPM §3.3, and the bundler step. A zip plugin's palette files are a stylesheet channel, so
+field, `plugin.schema.json`, FPM §3.3, and the bundler step. A zip plugin's palette files are a stylesheet channel, so
 they pass `sanitizeStyleText` (HARD RULE #22) before they join a palette file. The runtime alternative (the plugin's
 browser half fetches its file by palette name) is rejected: the CLI export has no browser half to run it.
 
@@ -446,12 +446,12 @@ the THEME PR's, under the trio.
 
 - **THEME 1.0** describes the core of §8.2: the jobs, their names, and the two contrast rules. It cites a token
   registry (EXTENDING §3) for the list. It no longer lists `--syntax-*`, `--diagram-*`, `--c-*` or `--chart-*`.
-- **LPM** gains `contributes.themes` and the contrast-pair declaration. LPM stays a draft at 1.0.
+- **FPM** gains `contributes.themes` and the contrast-pair declaration. FPM stays a draft at 1.0.
 - **EXTENDING §4** already reserves prefixed names for plugins; a plugin's token prefix is its name.
 
 ### 8.6 Still open
 
-Timing and freezing (whether THEME 1.0 freezes this core before Lattice 1.0, about December 1–2) are the owner's,
+Timing and freezing (whether THEME 1.0 freezes this core before Feybon 1.0, about December 1–2) are the owner's,
 still under discussion. Nothing here is built. The work, when the owner says when: the audit and rename list; the
 indaco category pairs that disagree in hue (§7.2); the two ramps for all 33 palettes, solver-written and reviewed; the
 plugin files for Mermaid and code highlighting; the manifest field and its build step; the contrast-pair checker. A
@@ -478,7 +478,7 @@ to its strong chart colors.
 
 **Status.** The owner chose "Do it all before 1.0" in the command center's question tool (2026-11-27, about 06:10
 UTC); a typed confirmation is pending, so nothing is built. Dates below are UTC. Known fixed points: the breaking-change
-freeze Saturday 28 November 23:59 (the @meta step E session's date), rc.1 Sunday 29 November, Lattice 1.0 about
+freeze Saturday 28 November 23:59 (the @meta step E session's date), rc.1 Sunday 29 November, Feybon 1.0 about
 1–2 December.
 
 ### 9.1 What is breaking, and what is not
@@ -509,7 +509,7 @@ on the gallery and the example decks) on Monday 30; round 2 (T6, the export name
   Saturday; T3 and T5 Saturday and Sunday; T6 and T7 Monday. This desk coordinates and does T1 itself.
 - **Agents:** 0 used so far of the 12. This plan needs: 5 worker sessions (T2–T6; T7 is this desk's); 3 trios (T5,
   T6, T7) = 9; maker-checker for T2, T3, T4 = 3; a card grader per merge ask, 6 = 6. **Total 23 for the token work.**
-  The spec PRs already planned (EXTENDING, LFM, Diagnostics, LTT, LATTICE-FILE, each with its pre-approved trio and a
+  The spec PRs already planned (EXTENDING, FFM, Diagnostics, FTT, FEYBON-FILE, each with its pre-approved trio and a
   grader) are 20 more. **New ceiling needed: about 43, against today's 12.**
 
 ### 9.4 What slips the release if a slice misses
@@ -537,7 +537,7 @@ long that takes; if it takes past Sunday 29, T5–T7 cannot finish before about 
 
 ### 9.6 Every Mermaid diagram type in the core colors (scratch, 2026-11-27)
 
-All 22 diagram types Lattice maps, rendered in indaco and cuoio, light and dark, today beside a scratch palette where
+All 22 diagram types Feybon maps, rendered in indaco and cuoio, light and dark, today beside a scratch palette where
 Mermaid's category fills are the core STRONG colors with white text on them (sent to the owner as four contact
 sheets). Each label measured against the smallest filled shape behind it:
 
@@ -571,7 +571,7 @@ starts last (§9.5), and building waits for the owner's typed go.
 
 | PR | Commits, in order | Review |
 |---|---|---|
-| **A, the specs** (#3554, this branch) | the design notes; EXTENDING 1.0; LFM 1.0 consolidated (after @meta E merges); Diagnostics 1.0 with the finding schema; LTT 1.0 with its added cases; LATTICE-FILE 1.0 | one adversarial trio over everything A ships, one card grader |
+| **A, the specs** (#3554, this branch) | the design notes; EXTENDING 1.0; FFM 1.0 consolidated (after @meta E merges); Diagnostics 1.0 with the finding schema; FTT 1.0 with its added cases; FEYBON-FILE 1.0 | one adversarial trio over everything A ships, one card grader |
 | **B, the token system** (one branch, one worker session for its whole life) | T1 registry and names; T2 plumbing; T3 move plugin colors; T4 categories and ramps; T5 rewire renderers; T6 rename sweep; T7 THEME 1.0 | one adversarial trio over the renames and the rewiring (T3, T5, T6) and THEME, one card grader |
 
 **Agents, against 12.** PR A: trio 3 + grader 1. PR B: trio 3 + grader 1, plus 1 worker session. That is 9. The
@@ -667,7 +667,7 @@ etch and tone computed by design?). Mermaid's colors wait on the A/B ruling and 
 
 The owner ruled B (event `4d2ab7e2`): Mermaid derives its colors from core tokens, in its own commit with its own
 light and dark sign-off. A palette declares no Mermaid color. The plugin's document-level sheet
-(`lib/plugins/mermaid/mermaid.global.css`, `contributes.globalStyles`, first in `dist/lattice.css`) names each
+(`lib/plugins/mermaid/mermaid.global.css`, `contributes.globalStyles`, first in `dist/feybon.css`) names each
 `--mermaid-*` color, on `:root` so the PDF path's offline reader sees it. A palette may still declare one; its `:root`
 loads later and wins. Names follow `names.md` line 85.
 
@@ -722,7 +722,7 @@ loads later and wins. Names follow `names.md` line 85.
   status solids.
 - **The critText fix.** Mermaid has no rule for a critical bar's label, so it fell through to `.taskText` and the
   pale-bar ink. A rule in `mermaid.styles.css` paints it `--on-mark`, and one with an id's specificity
-  (`:is(svg, #lattice-no-id)`) puts any state label set outside its bar back on `--text-heading`.
+  (`:is(svg, #feybon-no-id)`) puts any state label set outside its bar back on `--text-heading`.
 - **The contract rows.** `lib/palette/contract.js` gains `--on-mark` on `--warn-mark`, `--mute-mark` and `--fail-mark`
   (worst 4.60:1, warn dark) and `--mermaid-on-ticket` on `--mermaid-ticket`. The two containment pairs move to
   `TINT_PAIRS`, composited over `--bg`, with `under` stacking the container wash beneath the sub-container's.

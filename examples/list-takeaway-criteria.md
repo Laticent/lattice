@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · list takeaway with a gloss"
+header: "Feybon · list takeaway with a gloss"
 ---
 
 <!-- @meta{layout=title} -->

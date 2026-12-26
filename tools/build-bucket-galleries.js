@@ -39,8 +39,8 @@ const { stalenessAgainstInputs } = require('./lib/render-inputs');
 
 const ROOT = path.join(__dirname, '..');
 const LAYOUTS_DIR = path.join(ROOT, 'lib', 'layouts');
-const EMULATOR = path.join(ROOT, 'lattice.js');
-const THEME_CSS = path.join(ROOT, 'dist', 'lattice.css');
+const EMULATOR = path.join(ROOT, 'feybon.js');
+const THEME_CSS = path.join(ROOT, 'dist', 'feybon.css');
 
 // Human-facing copy for the bucket title slides. Keep terse — the
 // title slide is a wayfinder, not a tutorial. The audience-facing

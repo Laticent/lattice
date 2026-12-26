@@ -14,5 +14,5 @@ source: https://github.com/Laticent/lattice/pull/3247
 why now   — #3247's checker rendered the stress slide with `drawing: sketch` at story. The fix gave the gutter back, which cut the overrun from 120px (main) to 60px, but the hand face's wider labels still run the fifth column past the box, and the export warns CONTENT CLIPPED at story and at mobile.
 where     — lib/plugins/chart-family/kinds/matrix-grid/matrix-grid.styles.css (the tall/strip arm; the `table-layout: auto` arm's note on what closing it costs).
 done when — matrix-grid.gallery.md's stress slide (6 × 5) exports with no CONTENT CLIPPED at story and mobile in `drawing: sketch`, every column label and pill in full.
-evidence  — `node dist/lattice.js <the stress slide, size: story, drawing: sketch> -o out.pdf` prints `⚠ CONTENT CLIPPED … page 2`; the same at `size: mobile`.
+evidence  — `node dist/feybon.js <the stress slide, size: story, drawing: sketch> -o out.pdf` prints `⚠ CONTENT CLIPPED … page 2`; the same at `size: mobile`.
 verify    — export the stress slide at story and mobile with `drawing: sketch`, and read the CLI's clip report.

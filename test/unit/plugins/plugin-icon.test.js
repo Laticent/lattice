@@ -1,4 +1,4 @@
-// A plugin's mark (spec/LPM.md §3.1 `icon`): path data in the manifest, drawn by
+// A plugin's mark (spec/FPM.md §3.1 `icon`): path data in the manifest, drawn by
 // lib/plugins/plugin-icon.mjs. The renderer is the one place the data becomes markup, so it must
 // emit nothing a plugin chose but path numbers, and refuse anything else rather than pass it on.
 

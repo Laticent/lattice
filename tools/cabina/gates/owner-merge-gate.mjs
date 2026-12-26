@@ -69,7 +69,7 @@ import { createApprovalCore } from '../core/approval.mjs';
 import { cardField } from '../core/card-read.mjs';
 import { answerStop, groupApprovals, namedPrs, REVERT_WORD, revocations } from '../core/words.mjs';
 
-/** Lattice's settings for the core: the one repository, the owner's account, and afk's window and never-list. */
+/** Feybon's settings for the core: the one repository, the owner's account, and afk's window and never-list. */
 export const DEFAULT_REPO = 'Laticent/lattice';
 export const OWNER_LOGINS = ['saden1'];
 /**

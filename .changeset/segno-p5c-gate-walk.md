@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The component gate now reads a stylesheet the way the browser does, so a Studio component can no longer style other
@@ -18,7 +18,7 @@ slides through a rule the gate misread:
   `section:not(.x)`, `:is(section.x, section)` and `section.x ~ section` are refused. `section:where(.x.a)` and
   `@scope (section.x) {…}` pass.
 - **Shared names.** `@keyframes`, `@counter-style` and `@font-face` names must start with the component's name (`x-…`),
-  and a component named into one of Lattice's own namespaces (`lattice-…`, `fa-…`) cannot own names there. `@property`, `@font-palette-values` and
+  and a component named into one of Feybon's own namespaces (`feybon-…`, `fa-…`) cannot own names there. `@property`, `@font-palette-values` and
   `@position-try` are refused: a component's `@property --color-text` turned every slide red, and no prefix can prove a
   token name is the component's own. The Studio prompts now say so.
 - **Addresses.** The on-device check trims only what the URL parser trims, so `url("\a0 data:/../collect")` (a no-break

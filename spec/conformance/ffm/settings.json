@@ -1,0 +1,8 @@
+{
+ "title": "logo: and plugins: carry values that are not one word from a list",
+ "spec": "FFM-1.0",
+ "section": "4.2",
+ "rows": [
+  { "name": "an application key is ignored", "source": "---\ntitle: Q3 board review\n---\n\n## A\n\nText.\n", "L1": { "slideCount": 1 } }
+ ]
+}

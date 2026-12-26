@@ -1,8 +1,8 @@
 {
   "name": "a file in nanoseconds reads",
-  "why": "spec/LTT-1.0.md §The file: \"ms\", \"us\" and \"ns\" are all units a 1.x reader knows.",
-  "ltt": {
-    "format": "ltt",
+  "why": "spec/FTT-1.0.md §The file: \"ms\", \"us\" and \"ns\" are all units a 1.x reader knows.",
+  "ftt": {
+    "format": "ftt",
     "version": "1.0",
     "unit": "ns",
     "source": {

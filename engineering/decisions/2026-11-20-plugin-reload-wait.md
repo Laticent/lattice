@@ -19,7 +19,7 @@ stays as C+'s fallback. See [What shipped](#what-shipped).
 ## Why the moment exists
 
 A reload has three windows before a plugin draws. In each one the engine renders the fence as a
-code block (`<pre class="lat-code">`), because nothing on the page knows the fence belongs to a plugin yet:
+code block (`<pre class="fey-code">`), because nothing on the page knows the fence belongs to a plugin yet:
 
 1. The Studio reads the Library from IndexedDB (`listStudioPlugins`).
 2. The door chunk loads (`code-packages/door.ts`, lazy) and `setPlugins` runs.
@@ -27,16 +27,16 @@ code block (`<pre class="lat-code">`), because nothing on the page knows the fen
 
 ## The four arms
 
-All four were built in `docs/src/lib/code-packages/wait.ts`, switched by `localStorage['lattice-d1-arm']`
+All four were built in `docs/src/lib/code-packages/wait.ts`, switched by `localStorage['feybon-d1-arm']`
 (`off` | `a` | `b` | `c` | `cplus`); `off` was main. The arms, the switch and the benchmark harness
 are in the tree at commit `d95b712` (#3337's head before the pick) and removed after it.
 
 | Arm | What the reader sees | How |
 |---|---|---|
 | **A — hold** | the old preview stays hidden until the plugin can draw (3 s cap) | `StudioShell.tsx` keeps the preview `invisible` while `holdsPreview` says a listed plugin is not ready |
-| **B — box** | a quiet box the size of the block's slot | `withWaits` swaps the fence for a sized `div` before the eager render, from a registry the door writes (`lattice-plugin-waits`) |
+| **B — box** | a quiet box the size of the block's slot | `withWaits` swaps the fence for a sized `div` before the eager render, from a registry the door writes (`feybon-plugin-waits`) |
 | **C — skeleton** | a muted bar-chart outline in the same box | as B, drawn as bars |
-| **C+ — afterimage** | the block's own last drawing, as gray shapes and text bars | `capture` records the drawn block's boxes after each paint (`lattice-plugin-afterimages`, keyed by plugin and body); a reload draws them. No afterimage yet: falls back to C |
+| **C+ — afterimage** | the block's own last drawing, as gray shapes and text bars | `capture` records the drawn block's boxes after each paint (`feybon-plugin-afterimages`, keyed by plugin and body); a reload draws them. No afterimage yet: falls back to C |
 
 Every arm keeps the coda (the `.cell-coda` key-insight band) where it lands: the stage absorbs the
 slack, so the coda never moves in any arm (measured below).
@@ -151,16 +151,16 @@ With bytes at 40% instead of 15%, A overtakes C+. The pick was made on an estima
 **C+**, in two halves:
 
 - `docs/src/lib/code-packages/wait.ts`, on the Studio's first load only: the registry of each
-  plugin's fence (`lattice-plugin-waits`), `withWaits` (the deck with each listed plugin's block
+  plugin's fence (`feybon-plugin-waits`), `withWaits` (the deck with each listed plugin's block
   swapped for its wait before the eager render), `waitMarkup` (the afterimage, else the skeleton)
   and `waitKey`. `StudioShell.tsx` hands the three to `entry.ts` `setWaits`; the door chunks reach
   them through `getWaits`, so no other route and no door chunk carries them.
 - `docs/src/lib/code-packages/wait-capture.ts`, loaded with the door: `rememberWaits` writes the
-  registry, and each preview's `lattice-preview-painted` event (fired by `single-slide-render.ts`
+  registry, and each preview's `feybon-preview-painted` event (fired by `single-slide-render.ts`
   and `StudioShell.tsx` `onLivePreviewPaint`) hands its document to a recorder that measures each
-  drawn block and stores its boxes as numbers (`lattice-plugin-afterimages`, 100 blocks, 150 boxes
+  drawn block and stores its boxes as numbers (`feybon-plugin-afterimages`, 100 blocks, 150 boxes
   each). A Studio with no plugin never loads it.
-- `door-run.ts` stamps each drawn block with `data-lattice-wait-key` and, in the stamp-less
+- `door-run.ts` stamps each drawn block with `data-feybon-wait-key` and, in the stamp-less
   override, draws the block's wait instead of the engine's code block.
 
 Every stored value is forced to a whole number (`n`) before it is written into the SVG, so nothing in

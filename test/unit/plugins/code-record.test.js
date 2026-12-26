@@ -66,34 +66,34 @@ describe('the record reader', () => {
 describe('rendering a record', () => {
   test('`indent=` stamps the panel, so a tab draws at that width; the deck default does too', () => {
     const tabbed = '```go\nfunc f() {\n\treturn\n}\n```\n';
-    assert.match(pre(render(`# A\n\n\`@code{indent=tab}\`\n${tabbed}`)), /^<pre class="lat-code" data-indent="tab">/);
-    assert.match(pre(render(`---\ncode: indent=2\n---\n\n# A\n\n${tabbed}`)), /^<pre class="lat-code" data-indent="2">/);
-    assert.match(pre(render(`# A\n\n${tabbed}`)), /^<pre class="lat-code">/, 'no indent, no attribute: CSS keeps 8');
+    assert.match(pre(render(`# A\n\n\`@code{indent=tab}\`\n${tabbed}`)), /^<pre class="fey-code" data-indent="tab">/);
+    assert.match(pre(render(`---\ncode: indent=2\n---\n\n# A\n\n${tabbed}`)), /^<pre class="fey-code" data-indent="2">/);
+    assert.match(pre(render(`# A\n\n${tabbed}`)), /^<pre class="fey-code">/, 'no indent, no attribute: CSS keeps 8');
   });
 
   test('the record line renders nothing; the fence below carries it', () => {
     const html = render(`# A\n\n\`@code{numbers}\`\n\n${FENCE}`);
     assert.doesNotMatch(html, /@code/);
-    assert.match(pre(html), /^<pre class="lat-code lat-code-numbers">/);
+    assert.match(pre(html), /^<pre class="fey-code fey-code-numbers">/);
   });
 
   test('numbers, focus and mark land on SOURCE lines, across a multi-line comment', () => {
     const html = pre(render(`# A\n\n\`@code{numbers, start=7, focus=4, mark=3}\`\n${FENCE}`));
     assert.match(html, /data-focus-style="spotlight" data-focus-axis="line"/);
-    assert.match(html, /<span class="ln lat-recede" data-n="7"><span class="hljs-keyword">const<\/span>/);
-    assert.match(html, /<span class="ln lat-recede lat-mark" data-n="9"><span class="hljs-comment">lines \*\/<\/span><\/span>/);
-    assert.match(html, /<span class="ln lat-focus" data-n="10"><span class="hljs-keyword">let<\/span>/);
+    assert.match(html, /<span class="ln fey-recede" data-n="7"><span class="hljs-keyword">const<\/span>/);
+    assert.match(html, /<span class="ln fey-recede fey-mark" data-n="9"><span class="hljs-comment">lines \*\/<\/span><\/span>/);
+    assert.match(html, /<span class="ln fey-focus" data-n="10"><span class="hljs-keyword">let<\/span>/);
   });
 
   test('a title is a bar inside the panel, escaped', () => {
     const html = pre(render(`# A\n\n\`@code{title="<b>a.ts"}\`\n${FENCE}`));
-    assert.match(html, /<span class="lat-code-title">&lt;b&gt;a\.ts<\/span><code class="language-ts">/);
+    assert.match(html, /<span class="fey-code-title">&lt;b&gt;a\.ts<\/span><code class="language-ts">/);
   });
 
   test('diff keeps the markers and highlights the rest in the fence language', () => {
     const html = pre(render('# A\n\n`@code{diff}`\n```ts\n const a = 1;\n-let b = 2;\n+let b = 3;\n```\n'));
-    assert.match(html, /<span class="ln" data-diff="del"><span class="lat-diff-mark">-<\/span><span class="hljs-keyword">let<\/span>/);
-    assert.match(html, /<span class="ln" data-diff="ins"><span class="lat-diff-mark">\+<\/span><span class="hljs-keyword">let<\/span>/);
+    assert.match(html, /<span class="ln" data-diff="del"><span class="fey-diff-mark">-<\/span><span class="hljs-keyword">let<\/span>/);
+    assert.match(html, /<span class="ln" data-diff="ins"><span class="fey-diff-mark">\+<\/span><span class="hljs-keyword">let<\/span>/);
   });
 
   test('three-digit numbers widen the number column', () => {
@@ -103,14 +103,14 @@ describe('rendering a record', () => {
 
   test('`wrap` alone splits the block into lines, which carry its hanging indent', () => {
     const html = pre(render(`# A\n\n\`@code{wrap}\`\n${FENCE}`));
-    assert.match(html, /class="lat-code lat-code-wrap"/);
-    assert.match(html, /^<pre class="lat-code lat-code-wrap"><code class="language-ts"><span class="ln">/);
+    assert.match(html, /class="fey-code fey-code-wrap"/);
+    assert.match(html, /^<pre class="fey-code fey-code-wrap"><code class="language-ts"><span class="ln">/);
   });
 
   test('the deck default applies to every fence, and a record overrides it', () => {
     const html = render(`---\ncode: numbers, wrap\n---\n\n# A\n\n${FENCE}\n---\n\n# B\n\n\`@code{title=x}\`\n${FENCE}`);
-    assert.match(pre(html, 0), /class="lat-code lat-code-numbers lat-code-wrap"/);
-    assert.match(pre(html, 1), /class="lat-code lat-code-numbers lat-code-wrap"><span class="lat-code-title">x<\/span>/);
+    assert.match(pre(html, 0), /class="fey-code fey-code-numbers fey-code-wrap"/);
+    assert.match(pre(html, 1), /class="fey-code fey-code-numbers fey-code-wrap"><span class="fey-code-title">x<\/span>/);
   });
 
   test('a record that is not directly above a fence stays inline code', () => {
@@ -129,22 +129,22 @@ describe('rendering a record', () => {
     const html = render('---\ncode: numbers, diff\n---\n\n# A\n\n```mermaid\nflowchart LR\n  A --> B\n```\n');
     const block = /<pre[^>]*><code class="language-mermaid">[\s\S]*?<\/code><\/pre>/.exec(html)?.[0] || '';
     assert.ok(block, 'the mermaid source block renders');
-    assert.doesNotMatch(block, /class="ln|lat-diff-mark|lat-code-numbers/);
+    assert.doesNotMatch(block, /class="ln|fey-diff-mark|fey-code-numbers/);
   });
 });
 
 describe('a record and the slide directives share one line model', () => {
   test("a slide's `_focus: line` marks the record's line spans instead of nesting new ones", () => {
     const html = pre(render(`<!-- @meta{focus=line 4} -->\n\n# A\n\n\`@code{numbers}\`\n${FENCE}`));
-    assert.match(html, /<span class="ln lat-focus" data-n="4">/);
+    assert.match(html, /<span class="ln fey-focus" data-n="4">/);
     assert.doesNotMatch(html, /<span class="ln[^"]*"><span class="ln/);
   });
 
   test("the block's own `focus=` wins over a slide's `_focus: line`", () => {
     const html = pre(render(`<!-- @meta{focus=line 1} -->\n\n# A\n\n\`@code{focus=4}\`\n${FENCE}`));
-    assert.match(html, /<span class="ln lat-focus">/);
-    assert.equal((html.match(/lat-focus/g) || []).length, 1);
-    assert.match(html, /^<pre[^>]*>[\s\S]*<span class="ln lat-recede"><span class="hljs-keyword">const/);
+    assert.match(html, /<span class="ln fey-focus">/);
+    assert.equal((html.match(/fey-focus/g) || []).length, 1);
+    assert.match(html, /^<pre[^>]*>[\s\S]*<span class="ln fey-recede"><span class="hljs-keyword">const/);
   });
 
   test('`_build: lines` steps the record\'s line spans', () => {

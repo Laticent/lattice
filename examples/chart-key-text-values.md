@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · chart keys"
+header: "Feybon · chart keys"
 footer: "A key's value column fits its values"
 ---
 

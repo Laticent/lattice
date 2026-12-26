@@ -4,7 +4,7 @@
 // WHY THIS EXISTS. Every docs render surface (single-slide-render.ts,
 // playground-engine.ts, the Studio's Foundry faculties, share-export.ts
 // — the Workbench studios and the Studio's Share/export pipeline) used to call
-// `window.LatticePlayground.render(...)` directly. That stopped being enough
+// `window.FeybonPlayground.render(...)` directly. That stopped being enough
 // once KaTeX needed to load lazily (~78.5KB gz, was 13.5% of the engine bundle
 // unconditionally, even for decks with zero math — see engineering/decisions/
 // 2026-07-10-landing-perf-katex-defer.md §4): deferring it means gating the
@@ -12,9 +12,9 @@
 // synchronous render(). With 7 independent call sites, that gate would need
 // to be added — and kept correct — in 7 places forever after. This module
 // exists so it's added in ONE: tools/build-playground.js aliases math.js's
-// `katex` import to lib/engine/katex-browser-stub.js, so lattice-playground.js
+// `katex` import to lib/engine/katex-browser-stub.js, so feybon-playground.js
 // no longer bundles KaTeX at all — a separate on-demand bundle
-// (lib/plugins/math/shared/katex-provider.js → lattice-katex.js) carries it instead,
+// (lib/plugins/math/shared/katex-provider.js → feybon-katex.js) carries it instead,
 // loaded here only when a pre-scan (lib/plugins/math/math.syntax.mjs's
 // sourceHasMath, KaTeX-free by construction) finds math syntax in the source.
 //
@@ -30,7 +30,7 @@ import { ensureCalloutLayer, ensureCharts, ensurePositional } from './ensure-cha
 import { ensureFenceLanguages } from './ensure-hljs-language';
 import { ensurePluginData } from './ensure-plugin-data';
 import { ensurePluginLibraries } from './ensure-plugin-libraries';
-import type { LatticePlaygroundEngine } from './playground-global';
+import type { FeybonPlaygroundEngine } from './playground-global';
 import { warmPreviewDrawHost } from './preview-draw-host';
 
 
@@ -84,7 +84,7 @@ export type RenderMarkdownOpts = {
 	stablePaneSheet?: boolean;
 	/** The build-precomposed default preview sheet (theme-font-urls.mjs `PREPARED_PREVIEW_FILE`): the
 	 *  engine uses it in place of composing one, and only for a preview render of the default `cuoio`
-	 *  HD deck with no panes while neither `lattice` nor `cuoio` is registered (lib/engine/index.js). */
+	 *  HD deck with no panes while neither `feybon` nor `cuoio` is registered (lib/engine/index.js). */
 	preparedPreviewCss?: { css: string };
 	/** Will this render be split by measurement (lib/engine/index.js `activeMeasured`)? Unset: the deck's `fit:` decides.
 	 *  `false` for a surface that shows a slide unsplit (the Studio's Present and slide overview), so a chart on a phone
@@ -130,7 +130,7 @@ export type RenderMarkdownResult = {
  * KaTeX does: `PG.render` is synchronous BY DESIGN (lib/engine/README.md), so
  * anything that must be fetched before a render has to be awaited above it — and
  * this is the one chokepoint every docs render surface passes through. The engine
- * bundle carries highlight.js core and Lattice's shell grammar only
+ * bundle carries highlight.js core and Feybon's shell grammar only
  * (engineering/decisions/2026-10-15-code-plugin.md), so `ensureFenceLanguages` fetches
  * the grammars this deck names, and the ones those embed — median 2.1 KB each — and
  * never rejects: a grammar that will not load costs its fence its color, not its text.
@@ -143,7 +143,7 @@ export type RenderMarkdownResult = {
 const DRAW_WARM_PATTERNS = Object.entries(DRAW_WARM).map(([kind, source]) => [kind, new RegExp(source, 'm')] as const);
 
 export async function renderMarkdown(
-	PG: LatticePlaygroundEngine,
+	PG: FeybonPlaygroundEngine,
 	source: string,
 	theme: string,
 	opts?: RenderMarkdownOpts,

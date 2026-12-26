@@ -12,11 +12,11 @@ as amended on 2026-12-11).
 | `client.ts` | The page's side: one lazily started worker, kept in a module closure, a promise per call |
 | `gis.ts` | Google Identity Services' token client, loaded only when a storage surface opens; passes the kept email as `login_hint` |
 | `account.ts` | The account store: `disconnected`, `connecting`, `connected`, `paused`, `mismatch`; connect, renew, disconnect, forget after 7 days |
-| `account-store.ts` | What this browser keeps: `lattice:drive-account` (name, permission id, the email as login hint, `usedAt`) and `lattice:drive-photo` (a `data:` URL). `cleanName`, `cleanHint`, `FORGET_AFTER_MS`. No imports |
+| `account-store.ts` | What this browser keeps: `feybon:drive-account` (name, permission id, the email as login hint, `usedAt`) and `feybon:drive-photo` (a `data:` URL). `cleanName`, `cleanHint`, `FORGET_AFTER_MS`. No imports |
 | `config.ts` | The owner's Google Web client ID (public by design). Its JavaScript origins are the owner's to set in Google's console |
 
 **The flag.** The Library shows the account chip (`components/studio/AccountChip.tsx`) only when
-`localStorage['lattice:drive']` is `on`. Sync (slice 6, `../drive-sync/README.md`) ships behind the same flag.
+`localStorage['feybon:drive']` is `on`. Sync (slice 6, `../drive-sync/README.md`) ships behind the same flag.
 
 **Renewal: the quiet pause** (ruling 9, amended 2026-12-11). The token lasts about an hour. When it
 lapses, nothing opens on its own: the chip reads "Sync paused · tap to resume". Only a storage action

@@ -88,12 +88,12 @@ deleted by mistake can come back. The Trash list in the Studio is a later slice;
 
 - **The delete has not been pushed yet**: the restored file's bytes match what sync last sent, so nothing goes up and
   Drive never sees a delete.
-- **The delete reached Drive** (deck.md in Drive's trash, `.lattice/deleted/<id>.json` uploaded, other devices removed
+- **The delete reached Drive** (deck.md in Drive's trash, `.feybon/deleted/<id>.json` uploaded, other devices removed
   the deck): sync sends the restored files up as new files, and a deck's upload trashes its Drive tombstone
   (`drive-sync/engine.ts` `pushOne`). Every other device pulls them, as it would a deck made again with that id, so
   **the deck comes back everywhere**. This is the same rule as a deck edited after another device deleted it (§6.3,
   "comes back"). Drive's trash copy is left alone, so nothing is overwritten on either side.
-- **A deck restores as a set, deck.md first.** A deck is `Decks/<id>.md` plus its `.lattice/decks/<id>/` files, and
+- **A deck restores as a set, deck.md first.** A deck is `Decks/<id>.md` plus its `.feybon/decks/<id>/` files, and
   deck.md goes up only once its doc files hold its text, so a restore of deck.md alone waits in the vault rather than send
   Drive a deck without its history. The Trash list restores deck.md first and stops on `exists`, so no old doc file lands
   in the folder of a deck made again at that id; then every doc file in the Trash under it (bookkeeping removes erase, so
@@ -135,12 +135,12 @@ covered by fakes here (UNVERIFIED on a device until the Trash list's e2e).
 | `backing.ts` | What a host supplies: a `BlobStore` and an `IndexStore`; the lock shape |
 | `core.ts` | Every rule above storage: ids, revisions, tombstones, the journal, the change feed, the startup scan |
 | `memory.ts` | The memory backing |
-| `idb-index.ts` | The browser index: IndexedDB `lattice-vault` (`entries`, `journal`, `meta`) |
+| `idb-index.ts` | The browser index: IndexedDB `feybon-vault` (`entries`, `journal`, `meta`) |
 | `browser.ts` | The browser backing: OPFS blobs, the worker client, `openBrowserVault()` and which blob store it keeps |
-| `idb-blobs.ts` | The blob store where OPFS is refused: IndexedDB `lattice-vault-blobs`, a Blob or an ArrayBuffer per blob |
+| `idb-blobs.ts` | The blob store where OPFS is refused: IndexedDB `feybon-vault-blobs`, a Blob or an ArrayBuffer per blob |
 | `opfs.worker.ts` · `opfs-write.ts` | The dedicated worker every browser write goes through, and its write core |
 | `shared.ts` | `sharedVault()`: the one vault a tab opens, for every caller (the Studio's `studioVault` re-exports it) |
-| `desktop.ts` · `desktop-open.ts` · `host-vault.ts` | The desktop backing: the real `Lattice/` folder on disk (§The desktop folder), its opener with the first-run copy, and `openHostVault`, which picks the folder or the browser vault inside the lazy chunk |
+| `desktop.ts` · `desktop-open.ts` · `host-vault.ts` | The desktop backing: the real `Feybon/` folder on disk (§The desktop folder), its opener with the first-run copy, and `openHostVault`, which picks the folder or the browser vault inside the lazy chunk |
 
 **Bytes are content-addressed.** A blob is stored under its own SHA-256 (`blobs/<2 hex>/<sha256>` in OPFS)
 and never changes after it is written. A write stores the blob first and then commits the index record and
@@ -157,7 +157,7 @@ checks it, and every record after it, again; a file that never reads holds that 
 removed. When a scan finds bytes it trusted now torn, it settles every path that names them before it moves on.
 `trimJournal` never trims past what a scan has checked.
 
-**Locks.** Writers hold `lattice-vault` shared from blob to commit; the scan's marking and orphan sweep, and the
+**Locks.** Writers hold `feybon-vault` shared from blob to commit; the scan's marking and orphan sweep, and the
 blob sweep, hold it exclusive, so none mistakes an uncommitted blob for an orphan. The scan hashes without
 it. That makes a write that never settles dangerous (it would wedge every tab), so the worker client fails every pending and later call once the
 worker errors or is closed. `nextSeq()` runs under its own Web Lock, so two tabs never get the same seq for
@@ -168,10 +168,10 @@ backing that reads, yields and writes, as the desktop's JSON index will.
 for a write or a remove (0 when there was none, even if a tombstone sits there), the file at `from` for a
 move. It is what `write`'s `baseRevision` option is checked against.
 
-**`.lattice/backups/` never syncs.** The move into the vault keeps its one workspace backup there (slice 2).
+**`.feybon/backups/` never syncs.** The move into the vault keeps its one workspace backup there (slice 2).
 It holds a copy of every deck and photo, so sync (slice 6) must leave that folder on the device.
 
-**Decks (slice 3).** Each deck is `Decks/<id>.md` (the readable copy) plus `.lattice/decks/<id>/`: `base-<sha256>.yjs`,
+**Decks (slice 3).** Each deck is `Decks/<id>.md` (the readable copy) plus `.feybon/decks/<id>/`: `base-<sha256>.yjs`,
 `updates/<device>-<seq>.yjsu` (at most one a minute per tab), `pending/<device>-<slot>.yjsu` and `head.json` (the
 stamp). **`pending/` never syncs**: it is one tab's edits since its last update file, rewritten on every save, and
 it becomes an update file when the slot's next holder opens. Layout and save order: `deck-vault.ts`; the Yjs rules:
@@ -179,7 +179,7 @@ it becomes an update file when the slot's next holder opens. Layout and save ord
 place on every save, so a file-backed read of `Decks/*.md` must be read at once, never held.
 
 **Narration audio (slice 2b).** Each clip is `Library/Audio/<sha256 of its cache key>.<ext>`; its index (key, size,
-recency, type, and the path) stays in IndexedDB `lattice-narration`. It is a cache: every eviction is a `remove` with `trash: false` (its bytes go at once, never to the Trash), so it
+recency, type, and the path) stays in IndexedDB `feybon-narration`. It is a cache: every eviction is a `remove` with `trash: false` (its bytes go at once, never to the Trash), so it
 is the vault's busiest writer of tombstones and journal lines, and nothing trims either until sync does. As built:
 `engineering/decisions/2026-11-30-vault-slice-2b-as-built.md`.
 
@@ -197,7 +197,7 @@ proves Mobile Safari 26.5 does too, on iPhone and iPad, with every file read bac
 
 **No OPFS: IndexedDB blobs** (slice 2, D1 option B). WebKit refuses OPFS in an ephemeral session
 (`getDirectory()` throws UnknownError in Playwright's default WebKit context; IndexedDB still works), and a
-private window may too. There `openBrowserVault()` keeps its bytes in IndexedDB `lattice-vault-blobs`
+private window may too. There `openBrowserVault()` keeps its bytes in IndexedDB `feybon-vault-blobs`
 (`idb-blobs.ts`): a Blob per blob, or an ArrayBuffer once the engine refuses a Blob, as a Safari private window
 does. The vault records which store it chose (`blobBacking` in `meta`) and keeps it: a vault that chose OPFS
 and finds it refused throws `VaultError('unavailable')` rather than open on empty blobs, which the startup scan
@@ -205,9 +205,9 @@ would read as every file damaged. `unavailable` otherwise means no IndexedDB at 
 
 ## The desktop folder
 
-**In Lattice Studio Desktop the vault is a real folder** (slice 10a; as built:
-`engineering/decisions/2026-12-19-vault-slice-10a-as-built.md`): `~/Documents/Lattice/` by default, or
-`$LATTICE_VAULT_DIR`. A deck is `Decks/<id>.md`, and its doc files sit under `.lattice/decks/<id>/`, as in the
+**In Feybon Studio Desktop the vault is a real folder** (slice 10a; as built:
+`engineering/decisions/2026-12-19-vault-slice-10a-as-built.md`): `~/Documents/Feybon/` by default, or
+`$FEYBON_VAULT_DIR`. A deck is `Decks/<id>.md`, and its doc files sit under `.feybon/decks/<id>/`, as in the
 browser. **The folder is the truth**: a file a person edits, adds or deletes in their file manager reaches every
 `watch()` listener with `origin: 'remote'`, as another tab's edit does, so an open deck takes the edit in.
 
@@ -216,7 +216,7 @@ browser. **The folder is the truth**: a file a person edits, adds or deletes in 
   index per folder (`vault-index-<folder key>.json`), so a folder that moved never reads another's records. Its
   `apply` makes the folder match before it commits: a live record's bytes go to its path, a move renames the file,
   a remove moves the file to the stash, and a bookkeeping remove (`trash: false`) erases it when it is the Studio's
-  own (under `.lattice/`) and sends it to the OS trash when it is a person's. Rust refuses to erase anything else.
+  own (under `.feybon/`) and sends it to the OS trash when it is a person's. Rust refuses to erase anything else.
   If the index cannot be saved, the change is undone in memory and the next reconcile adopts it from disk.
 - **Never over a person's file.** A write, move or restore onto a path that holds a file the index does not know is
   refused (`conflict`), and so is a remove of a file edited outside since the index read it; reconcile adopts the

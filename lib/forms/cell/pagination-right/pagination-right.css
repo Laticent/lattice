@@ -8,13 +8,13 @@
  * of that were true, and #2206 paid them: the conversion happened, it touched all three
  * paths, and it does change exported bytes. What it bought is that the page number is ONE
  * mark. It was two — this pseudo on the nine sovereign frames, a real
- * `<span class="lat-pagination">` in the footer Cell on `minimal`/`standard` — with two box
+ * `<span class="fey-pagination">` in the footer Cell on `minimal`/`standard` — with two box
  * models, two styling surfaces, and no way for an author to tell which a slide had.
  *
  * So the token is read in TWO places now, and they are the same value: this rule (the
- * pseudo, which is what the Marp path still draws, since it runs no Lattice Tile) and
- * `section > .lat-pagination` (lib/forms/tile/pagination/pagination.css, the real element
- * every Lattice render draws). The pseudo's appearance (mono, --fs-meta, color) stays in
+ * pseudo, which is what the Marp path still draws, since it runs no Feybon Tile) and
+ * `section > .fey-pagination` (lib/forms/tile/pagination/pagination.css, the real element
+ * every Feybon render draws). The pseudo's appearance (mono, --fs-meta, color) stays in
  * the engine scaffold (lib/integrations/markdown-it/scaffold.css + lib/engine/css.js); the
  * element's sits beside its inset in pagination.css. */
 section.form::after {

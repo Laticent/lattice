@@ -72,7 +72,7 @@ describe('deck facts: the answer states and pinning (§3 rules 4, 6)', () => {
   });
   it('a pinned version this catalog does not have is refused in plain words; the current one is honored', () => {
     assert.equal(pinnedVersion(CATALOG_VERSION), CATALOG_VERSION);
-    assert.throws(() => deckFact('', 'deck.size', { version: CATALOG_VERSION + 1 }), /made for a newer Lattice/);
+    assert.throws(() => deckFact('', 'deck.size', { version: CATALOG_VERSION + 1 }), /made for a newer Feybon/);
     assert.throws(() => deckFact('', 'deck.size', { version: 0 }), /a whole number from 1/);
     assert.throws(() => deckFact('', 'deck.size', { version: 1.5 }), /a whole number from 1/);
   });
@@ -569,10 +569,10 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
 // ── F5: the CSS estimate, which fails closed (§5) ─────────────────────────────
 
 const { cssModulesEstimate } = await import('../../../lib/core/deck-facts.mjs');
-const { buildLatticeIndex } = require('../../../tools/style-needs-lattice.js');
+const { buildFeybonIndex } = require('../../../tools/style-needs-feybon.js');
 
 describe('deck facts: cssModules, an estimate that folds what a per-slide scan misses (§5)', () => {
-  const built = buildLatticeIndex({ verified: false });
+  const built = buildFeybonIndex({ verified: false });
   const ids = (doc, o = {}) => cssModulesEstimate(doc, { index: built.index, ...o }).value.map((k) => built.modules[k].id);
   it('is always an estimate, and needs the host\'s style index', () => {
     const a = cssModulesEstimate(openDeck('# A\n'), { index: built.index });

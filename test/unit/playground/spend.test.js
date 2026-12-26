@@ -2,7 +2,7 @@
  * Unit: the Drawing Board settings module's persisted readers.
  *
  * The DOM (the settings panel itself) is verified headless. Here we prove the pure
- * persistence helper the chat feeds and the strip reads — the per-Lattice spend
+ * persistence helper the chat feeds and the strip reads — the per-Feybon spend
  * tally — with in-memory localStorage/sessionStorage stubs (the module's reads are
  * guarded, so it loads in Node; we only need the globals when exercising spend).
  */
@@ -19,7 +19,7 @@ function memStore() {
   };
 }
 
-describe('per-Lattice spend tally (recordSpend / readSpend)', () => {
+describe('per-Feybon spend tally (recordSpend / readSpend)', () => {
   test('accumulates session + all-time from usage.cost; ignores junk/non-positive', async () => {
     global.localStorage = memStore();
     global.sessionStorage = memStore();
@@ -55,7 +55,7 @@ describe('per-Lattice spend tally (recordSpend / readSpend)', () => {
     const local = memStore();
     global.localStorage = local;
     global.sessionStorage = memStore(); // fresh "tab" — empty session
-    local.setItem('lattice-db-spend-total', '5.00'); // pretend prior sessions spent $5
+    local.setItem('feybon-db-spend-total', '5.00'); // pretend prior sessions spent $5
     const { readSpend } = await import('../../../docs/src/components/studio/ai/spend.js');
     const s = readSpend();
     assert.equal(s.total, 5);

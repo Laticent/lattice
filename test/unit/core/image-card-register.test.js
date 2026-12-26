@@ -15,7 +15,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const { IMAGE_CARD_REGISTER, imageCardClasses, imageCardDeckTokens } = require(path.join(ROOT, 'lib/core/resolve-image-card.js'));
 const { TOKENS: IMAGE_CARD_TOKENS, parse: parseImageCard, read: readImageCard, tokenAxis: imageCardTokenAxis } = IMAGE_CARD_REGISTER;
 const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
@@ -23,7 +23,7 @@ const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 const IMAGE = (cls = '') => `<!-- @meta{class=image full-bleed ${cls}} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)`;
 const deck = (fm, slides) => ['---', 'palette: indaco', ...fm, '---', '', slides.join('\n\n---\n\n')].join('\n');
 const classesOf = (fm, slides) => {
-  const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, slides)).html).window.document;
+  const doc = new JSDOM(feybonEngine.createEngine().render(deck(fm, slides)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
 };
 
@@ -114,13 +114,13 @@ test('engine: a slide\'s class evicts the deck\'s word on its own axis only', ()
 
 /* ── The runtime's own mirror, from a baked block (the export path) ──────────────────── */
 
-const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
 
 function renderRuntimeBaked(deckSource, markup) {
   const bundle = fs.readFileSync(RUNTIME_BUNDLE, 'utf8');
   assert.ok(bundle.includes('image-card'),
-    'dist/lattice-runtime.js predates the image-card register — run `npm run runtime:build` and re-run.');
+    'dist/feybon-runtime.js predates the image-card register — run `npm run runtime:build` and re-run.');
   const dom = new JSDOM(
     `<!DOCTYPE html><html><head></head><body>${markup}${frontMatterBlock(deckSource)}</body></html>`,
     { url: 'https://example.test/deck.html', runScripts: 'dangerously', pretendToBeVisual: true },

@@ -14,7 +14,7 @@ export function HeroCopy() {
 				<span className="block">You tell the story.</span> <span className="block">The room gets it.</span>
 			</h1>
 			<p className="m-0 max-w-[46ch] text-pretty text-[clamp(17px,1.5vw,20px)] text-foreground">
-				Write what you mean, like a memo. Lattice designs each slide as you go.
+				Write what you mean, like a memo. Feybon designs each slide as you go.
 			</p>
 		</div>
 	);

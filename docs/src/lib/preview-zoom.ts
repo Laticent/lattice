@@ -116,7 +116,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		onZoom?.(s.scale);
 		// Announced on window for preview-image-scale.ts, which waits for the gesture to rest and then
 		// asks a host that now draws wider for sharper photo copies.
-		dispatchEvent(new Event('lattice:preview-zoom'));
+		dispatchEvent(new Event('feybon:preview-zoom'));
 		const el = target();
 		if (!el) return;
 		el.style.transformOrigin = '0 0';

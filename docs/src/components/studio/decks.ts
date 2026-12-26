@@ -1,4 +1,4 @@
-// Demo decks for the Studio prototype. Plain Markdown using shipped Lattice
+// Demo decks for the Studio prototype. Plain Markdown using shipped Feybon
 // layout classes — the Compose preview renders these LIVE through the engine
 // (DeckPreview), so they must be valid deck source authored to each layout's
 // contract (lib/layouts/<bucket>/<name>/<name>.docs.md). Every slide is a real
@@ -14,8 +14,8 @@ export type StudioDeck = {
 
 export const DECKS: StudioDeck[] = [
 	{
-		// The newcomer's first deck (DECKS[0] → the first-run default). It is about Lattice,
-		// told the home page's way: the presenter's story with Lattice beside them, outcome and
+		// The newcomer's first deck (DECKS[0] → the first-run default). It is about Feybon,
+		// told the home page's way: the presenter's story with Feybon beside them, outcome and
 		// craft first, the plain-text source a supporting detail
 		// (engineering/decisions/2026-12-04-home-story-plan.md §3, §4 and §7). One distinct
 		// layout per slide, so a first-time author learns the system by reading it.
@@ -40,27 +40,27 @@ export const DECKS: StudioDeck[] = [
 			// `clear`, so a chart's gridlines are the only lines in its plot, with `finish-open`
 			// on the two covers and a corner spotlight only on a slide whose content is small and
 			// centered (a big number): on a chart slide the spotlight window reaches the axes.
-			`---\nfinish: nimbus open\ncover-layout: frame\nvenue: huddle\n---\n\n<!-- @meta{title} -->\n\n# You tell the story. The room gets it.\n\n\`Lattice · Welcome\`\n\nLattice is beside you for the part that used to take the night.`,
+			`---\nfinish: nimbus open\ncover-layout: frame\nvenue: huddle\n---\n\n<!-- @meta{title} -->\n\n# You tell the story. The room gets it.\n\n\`Feybon · Welcome\`\n\nFeybon is beside you for the part that used to take the night.`,
 			`<!-- @meta{list-steps} -->\n\n## Spend the evening on the argument, not the slides.\n\n1. Write what you mean\n   - Plain text, like a memo. Every slide is drawn while you type.\n2. Pick the slide's job\n   - Compare, prove or decide. The layout follows, and your words stay put.\n3. Walk in\n   - Present from here, or send PDF, PowerPoint or a link. One deck, any room.\n\n> Nothing on these slides was placed by hand.`,
 			// The demo: the fenced source on the left is the chart on the right, line for line, and
 			// the numbers are the live catalog's components per family (Lists is `inventory`,
 			// Compare is `comparison`, Text is `statement`). welcome-deck-counts.test.js holds them
 			// to the manifests, so a new component fails that test until both copies here move.
 			`<!-- @meta{columns, class=ratio-40-60} -->\n\n\`Real data: layouts per family\`\n\n## Type the numbers. The room sees the chart.\n\n### You write\n\n\`\`\`markdown\n<!-- @meta{bar} -->\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\`\n\`\`\`\n\n<!-- @meta{pane=bar} -->\n\n### The room sees\n\n- Charts \`28\`\n- Lists \`12\`\n- Compare \`8\`\n- Legal \`6\`\n- Text \`5\`\n- Nine others \`21\``,
-			`<!-- @meta{split-panel} -->\n\n\`Checked for the room\`\n\n## Too full? You know first.\n\nLattice checks every slide for the room before the room sees it.\n\n- Too full for the screen\n  - Flagged as you write, before you present.\n- Hard to read\n  - Every theme passes contrast checks, light and dark.\n- The back row\n  - Name the room and the type scales to reach it.`,
+			`<!-- @meta{split-panel} -->\n\n\`Checked for the room\`\n\n## Too full? You know first.\n\nFeybon checks every slide for the room before the room sees it.\n\n- Too full for the screen\n  - Flagged as you write, before you present.\n- Hard to read\n  - Every theme passes contrast checks, light and dark.\n- The back row\n  - Name the room and the type scales to reach it.`,
 			// The layout and chart-kind counts are checked against the live manifest catalog by
 			// `test/unit/playground/welcome-deck-counts.test.js`: the component count once read 53
 			// while the engine shipped 61, and the landing page points visitors straight at this
 			// deck, so a stale number here is a stale number on the conversion path. If that test
 			// fails, update the number here; don't relax the test.
-			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Lattice\`\n\n## You start with the design done.\n\n| Task | Slide editor | Lattice |\n| --- | --- | --- |\n| Layout | You place every box | 80 layouts, charts included |\n| Charts | Pasted as pictures | 28 kinds, drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Next quarter | Rebuild the deck | Change the numbers |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
+			`<!-- @meta{table, class=table-fill} -->\n\n\`Why Feybon\`\n\n## You start with the design done.\n\n| Task | Slide editor | Feybon |\n| --- | --- | --- |\n| Layout | You place every box | 80 layouts, charts included |\n| Charts | Pasted as pictures | 28 kinds, drawn from your numbers |\n| Restyle | Touch every slide | Change one theme |\n| Next quarter | Rebuild the deck | Change the numbers |\n| Sharing | Email a file around | Send a link that presents anywhere |`,
 			// The closing has its own composition (a masthead rule and a next-steps list), so it
 			// never mirrors the framed cover, and it ends on three things a new user can do now.
 			`<!-- @meta{closing, class=index cover-masthead} -->\n\n## Where to start.\n\n\`Your turn\`\n\n- **Edit** — any slide in this deck; the design holds\n- **Read** — Q3 Board Review, a finished board pack\n- **Write** — a blank deck, for the room you have next`,
 		],
 	},
 	{
-		// A board pack for a fictional company (Alder Systems), so the Studio shows Lattice on a
+		// A board pack for a fictional company (Alder Systems), so the Studio shows Feybon on a
 		// real job: a KPI read, revenue against plan, an ARR bridge, a funnel, and one ask (the FY27 strategy deck is its plan). The
 		// numbers reconcile: monthly revenue tracks ARR (Sep $4.0M ≈ $48.2M / 12), the bridge sums
 		// from $43.1M to $48.2M, Q3 revenue is $11.7M against an $11.1M plan, and 61% of the
@@ -111,9 +111,9 @@ export const DECKS: StudioDeck[] = [
 		id: 'getting-started',
 		title: 'Your first deck, in the Studio.',
 		slides: [
-			`---\npalette: cuoio\nfinish: gallery\ncover-layout: poster\nvenue: huddle\npagination: true\nprofile: teaching\nheader: "Getting started · Lattice Studio"\n---\n\n<!-- @meta{title} -->\n\n# Your first deck, in the Studio.\n\n\`Getting started\`\n\nA walk through the Studio, from the first open to a shared deck, and the keys that make it quick.`,
+			`---\npalette: cuoio\nfinish: gallery\ncover-layout: poster\nvenue: huddle\npagination: true\nprofile: teaching\nheader: "Getting started · Feybon Studio"\n---\n\n<!-- @meta{title} -->\n\n# Your first deck, in the Studio.\n\n\`Getting started\`\n\nA walk through the Studio, from the first open to a shared deck, and the keys that make it quick.`,
 			`<!-- @meta{collage} -->\n\n\`The tour\`\n\n## Seven stops take you from a blank page to the room.\n\nOpen, write, add, style, check, present, share. Every picture in this deck is the real Studio.\n\n- ![The layout menu open on a slide](/studio-samples/getting-started/layout-menu.jpg) \`hero\`\n- ![The palette menu](/studio-samples/getting-started/palette-menu.jpg)\n- ![The Coach panel](/studio-samples/getting-started/coach-panel.jpg)\n- ![The Share sheet](/studio-samples/getting-started/share-sheet.jpg)\n- ![The keyboard shortcuts list](/studio-samples/getting-started/keys-dialog.jpg)`,
-			`<!-- @meta{image, class=full-bleed image-card-bottom image-card-band} -->\n\n\`Step 1 · Open\`\n\n## A deck is waiting the moment you open the Studio.\n\nNo Lattice account and nothing to install. The editor sits on the left, the live slide on the right.\n\n![The Studio on first open: the editor beside the live preview of the Welcome deck](/studio-samples/getting-started/write.jpg)\n\n\`@callout{[{The editor, x=1-45.5, y=12-60}, {The live slide, x=47-99, y=25-77}]}\``,
+			`<!-- @meta{image, class=full-bleed image-card-bottom image-card-band} -->\n\n\`Step 1 · Open\`\n\n## A deck is waiting the moment you open the Studio.\n\nNo Feybon account and nothing to install. The editor sits on the left, the live slide on the right.\n\n![The Studio on first open: the editor beside the live preview of the Welcome deck](/studio-samples/getting-started/write.jpg)\n\n\`@callout{[{The editor, x=1-45.5, y=12-60}, {The live slide, x=47-99, y=25-77}]}\``,
 			`<!-- @meta{image, class=split} -->\n\n\`Step 2 · Write\`\n\n## Each slide's layout is one click away.\n\nClick the layout name above a slide. Its looks and the layouts that fit the same words open in place, and your text stays put.\n\n![The layout menu open on a list-steps slide, with its looks and alternative layouts](/studio-samples/getting-started/layout-menu.jpg)\n\n\`@callout{[{The layout name, x=34.7-66.9, y=4.4-10.3}, {Its looks, x=3-90, y=33.3-75.5, snap}]}\``,
 			`<!-- @meta{image, class=full-bleed image-card-bottom-right image-card-sm} -->\n\n\`Step 3 · Add\`\n\n## New slide opens every layout, grouped by its job.\n\nSearch by name or by what you want to say. The slide lands after the one you are on.\n\n![The New slide gallery: a search field, the job filters, and a picture of each layout](/studio-samples/getting-started/newslide.jpg)\n\n\`@callout{[{Search, x=15-85, y=13.3-19.9, snap}, {Its jobs, x=15.5-63, y=20-25, snap}]}\``,
 			`<!-- @meta{image, class=mirror} -->\n\n\`Step 4 · Style\`\n\n## The palette button restyles every slide at once.\n\nFourteen palettes, four more tuned for color-blind viewers, and the moon beside it for dark mode.\n\n![The palette menu open over the deck, listing the curated, accessible and other palettes](/studio-samples/getting-started/palette-menu.jpg)\n\n\`@callout{[{"Palette, dark mode", x=71-96, y=1.5-13, snap}, {Color-blind safe, x=3-84, y=62-100, snap}]}\``,

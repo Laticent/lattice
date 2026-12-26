@@ -7,7 +7,7 @@ export default function HelpTipDemo() {
     <div className="flex items-center gap-3">
       <Switch id="stay" defaultChecked />
       <Label htmlFor="stay">Keep me signed in</Label>
-      <HelpTip label="About staying signed in">
+      <HelpTip label="About Staying Signed In">
         You stay signed in on this device for 30 days. Turn it off on a computer you share.
       </HelpTip>
     </div>

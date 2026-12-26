@@ -26,7 +26,7 @@ export default function BreadcrumbMenuDemo() {
         <BreadcrumbItem>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Show the hidden steps">
+              <Button variant="ghost" size="icon-sm" aria-label="Show the Hidden Steps">
                 <BreadcrumbEllipsis />
               </Button>
             </DropdownMenuTrigger>

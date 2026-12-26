@@ -11,8 +11,8 @@ const shellOf = (f) => f.startsWith('docs-') ? 'Docs (Starlight)' : f === 'compo
 function plan(p, f) {
   const P = (path, kind, change) => ({ path, kind, change });
   if (p === '/overview/') return P('Front door', 'hub', 'Rewrite: ask what the reader came to do; name the Studio');
-  if (p === '/introduction/') return P('Why Lattice', 'story', 'Refresh: add the Studio; derive the layout count');
-  if (p === '/principles/' || p === '/story/') return P('Why Lattice', 'story', 'Keep; add the opening and the close');
+  if (p === '/introduction/') return P('Why Feybon', 'story', 'Refresh: add the Studio; derive the layout count');
+  if (p === '/principles/' || p === '/story/') return P('Why Feybon', 'story', 'Keep; add the opening and the close');
   if (p === '/getting-started/') return P('Write in Markdown', 'start', 'Split: the browser start moves to Make a deck; one install story; show the first slide');
   if (p === '/guides/authoring/') return P('Write in Markdown', 'guide', 'Split: Studio how-tos move to Make a deck; the rest becomes "How a deck is written"');
   if (p === '/guides/deck-settings/') return P('Write in Markdown', 'guide', 'Keep');
@@ -25,8 +25,8 @@ function plan(p, f) {
   if (p === '/guides/status/upgrading/') return P('Write in Markdown', 'guide', 'Keep');
   if (p.startsWith('/guides/inline/') || p.startsWith('/guides/status/')) return P('Write in Markdown', 'guide', 'Keep; shares one tab bar with its plugin demo and Learn page');
   if (p.startsWith('/reference/')) return P('Look it up', 'reference', 'Keep');
-  if (p === '/faq/') return P('Why Lattice', 'reference', 'Keep; linked from every Make a deck page');
-  if (p === '/privacy/') return P('Why Lattice', 'reference', 'Adapt: one Trust page (privacy, storage, licenses, accessibility)');
+  if (p === '/faq/') return P('Why Feybon', 'reference', 'Keep; linked from every Make a deck page');
+  if (p === '/privacy/') return P('Why Feybon', 'reference', 'Adapt: one Trust page (privacy, storage, licenses, accessibility)');
   if (p === '/craft/') return P('Make it yours', 'hub', 'Adapt: lead with the look and the no-code route');
   if (p.startsWith('/craft/')) {
     const kind = /first-/.test(p) ? 'start' : /checklist|examples|glossary/.test(p) ? 'reference' : /troubleshooting/.test(p) ? 'guide' : 'concept';
@@ -34,7 +34,7 @@ function plan(p, f) {
   }
   if (p === '/model/form-model/') return P('Build with code', 'concept', 'Adapt: name the reader; the diagrams come before the tables');
   if (p.startsWith('/model/')) return P('Build with code', 'concept', 'Adapt: picture first, motion started by the reader, name the reader');
-  if (p === '/spec/understanding-lfm/') return P('Build with code', 'concept', 'Keep; linked from Write in Markdown');
+  if (p === '/spec/understanding-ffm/') return P('Build with code', 'concept', 'Keep; linked from Write in Markdown');
   if (p.startsWith('/spec/')) return P('Build with code', 'reference', 'Keep');
   if (f === 'components-index') return P('Look it up', 'hub', 'Adapt: a picture of each layout; enter site search');
   if (f === 'component') return P('Look it up', 'show and tell', 'Adopt the live-slide frame; enter site search');
@@ -44,8 +44,8 @@ function plan(p, f) {
   if (f === 'plugins-hub') return P('Write in Markdown', 'hub', 'Keep');
   if (f === 'plugin-demo') return P('Write in Markdown', 'show and tell', 'Adopt the live-slide frame');
   if (f === 'plugin-learn') return P('Write in Markdown', 'show and tell', 'Keep; enter site search');
-  if (p === '/features/') return P('Why Lattice', 'reference', 'Refresh: it still says "No GUI"');
-  if (p === '/comparison/') return P('Why Lattice', 'story', 'Keep; its buttons open the Playground, not the Studio');
+  if (p === '/features/') return P('Why Feybon', 'reference', 'Refresh: it still says "No GUI"');
+  if (p === '/comparison/') return P('Why Feybon', 'story', 'Keep; its buttons open the Playground, not the Studio');
   return P('?', '?', '?');
 }
 const rows = [];
