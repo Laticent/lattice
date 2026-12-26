@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-frame-scheduler-watchdog-teardown
 state: working
-updated: 2026-12-26T22:18:21Z
+updated: 2026-12-26T22:39:22Z
 budget: 1 agent run (Opus)
 goal: a live preview leaves no timer behind when it unmounts (merge-queue run 52006656654's unhandled window error)
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Fix committed (e031fca2): FrameScheduler.dispose(), used by DeckPreview and PlaygroundApp on unmount. Unit arms, suite arm and the loaded full docs suite all done (see PR #4571 body). Running: preview e2e specs on desktop, mobile-touch, webkit-phone, gecko.
+Fix e031fca2 (scheduler dispose) plus ca927c7c (Playground render epoch, from the code review's one low finding, with its own unit test and failing arm). All browser and load evidence is in the PR #4571 body. Next: CI green on the head, the same checker grades, card.
 
 ## Open questions
 None.
