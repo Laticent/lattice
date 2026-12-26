@@ -1,5 +1,5 @@
 ---
-title: "🧪 fix: build step deadline (run 51949338421 hang)"
+title: "🧪 fix: build step deadline"
 owner: John Luke Picard · session_01DPMMjHZYfSQKXN5SiPSkkr
 branch: fix/build-step-deadline
 pr: 4558
@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-build-step-deadline
 state: working
-updated: 2026-12-26T14:58:45Z
+updated: 2026-12-26T15:00:12Z
 budget: 1 agent runs (Opus)
 goal: A hung tools/build.js step fails the build fast and names itself.
 waits_on: none
@@ -28,7 +28,7 @@ None.
 1. **P1 · CI green, then card**
    - why: the merge ask needs a conforming card (#28)
    - where: PR #4558
-   - done when: CI and platform run 51964629500 are green; the PR body is updated; the checker grades; `npm run handoff -- close`; `queue:precheck` exits 0; `npm run card` is posted
+   - done when: CI and platform run 51964629500 green; card posted
    - evidence: the check-run list and the platform job logs
    - verify: `gh api repos/laticent/lattice/commits/<sha>/check-runs`
 
