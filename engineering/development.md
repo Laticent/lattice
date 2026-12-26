@@ -13,7 +13,7 @@ This file is the index. Each topic lives in its own file under `engineering/deve
 
 | When you need… | File | Sections |
 |---|---|---|
-| Getting started: the quick reference, the Node floor, npm scripts, the editor | [`setup.md`](development/setup.md) | Quick reference · Node version policy · npm scripts · What `build:check` does and does not cover · Editor setup |
+| Getting started: the quick reference, the Node floor, npm scripts, the editor | [`setup.md`](development/setup.md) | Quick reference · Node version policy · npm scripts · What `build:check` does and does not cover · A step that hangs fails the build, named · Editor setup |
 | Where a test goes, which tests a change runs, coverage, the integration cache | [`tests.md`](development/tests.md) | Test layout · Contrast: two tools, one probe · Affected tests · Coverage · Integration test cache |
 | Biome, and the lefthook pre-commit and pre-push hooks | [`lint-hooks.md`](development/lint-hooks.md) | Lint · Hooks |
 | The CI workflow, and waiting on a slow job with `tools/wait-for.sh` | [`ci.md`](development/ci.md) | CI · Waiting for a slow job |

@@ -139,6 +139,16 @@ unit tests read `dist/` (`agent-kit-structure.test.js` reads the built kit). If 
 fails on a test your branch does not touch, run `npm run build` before reading further —
 and `npm run build:check:all` is what asks the question directly.
 
+### A step that hangs fails the build, named
+
+Every step `tools/build.js` runs has a deadline: 600 s, about 7 times the slowest step measured on Ubuntu, macOS
+and Windows runners (the ownership guard, 82 s on macOS). A step past it fails the build. The build prints the step's label and,
+for a background step, what it printed so far. Then it kills that step, the processes under it and every other running
+step, and exits 1. Every 60 s a `build: still running:` line names each step that has run longer than that, so a log cut
+off by a CI job's cap still names the culprit. On a machine slower than any measured, raise the deadline with
+`FEYBON_BUILD_STEP_DEADLINE_S=<seconds>` (`FEYBON_BUILD_HEARTBEAT_S` sets the heartbeat). The measurement is in the
+comment above `STEP_DEADLINE_S`.
+
 ## Editor setup
 
 `jsconfig.json` gives VS Code / JetBrains / Neovim project-wide
