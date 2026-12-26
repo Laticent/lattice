@@ -2,7 +2,8 @@
  * Which `@laticent/*` packages a release publishes, and the checks that hold that list true.
  *
  * The owner set the 1.0.0 publish list on 2026-11-23 (issue #3449): the engine plus twelve
- * libraries, each on its own version line. Six more libraries exist and must NOT publish yet;
+ * libraries, each on its own version line; Cartiglio joined on 2026-12-09 (PR #4011), so it is
+ * thirteen libraries today. Six more libraries exist and must NOT publish yet;
  * `.changeset/config.json` `ignore` holds them back, and each joins a later weekly release by
  * moving from `IGNORED` here and from `ignore` there, in one reviewed PR.
  *
