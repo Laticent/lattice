@@ -9,7 +9,7 @@
  *
  * Algorithm:
  *   1. Walk every .css and .js source file under lib/, src/, palettes/,
- *      plus the top-level lattice.css and lattice.js
+ *      plus the top-level feybon.css and feybon.js
  *      so author-set inline tokens count as defined.
  *   2. Collect every `var(--token)` reference (with file:line provenance).
  *   3. Collect every `--token:` setter — CSS rules AND JS template literals
@@ -74,7 +74,7 @@ const KNOWN_UNRESOLVED_BASELINE = new Set([
   // Empty.
 ]);
 
-// Directories to scan. Generated bundle (lattice-runtime.js) intentionally
+// Directories to scan. Generated bundle (feybon-runtime.js) intentionally
 // excluded — it's a build artifact; we want to catch issues at the source.
 const SOURCE_DIRS = [
   path.join(ROOT, 'lib'),
@@ -82,8 +82,8 @@ const SOURCE_DIRS = [
 ];
 
 const SOURCE_FILES = [
-  path.join(ROOT, 'dist', 'lattice.css'),
-  path.join(ROOT, 'lattice.js'),
+  path.join(ROOT, 'dist', 'feybon.css'),
+  path.join(ROOT, 'feybon.js'),
 ];
 
 const SKIP_DIRS = new Set(['node_modules', '.git', '.scratch', 'dist']);

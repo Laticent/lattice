@@ -47,6 +47,6 @@ test('a repo package imports into the Library and exports as the same files', as
 	const back: Record<string, string> = {};
 	for (const p of Object.keys(out.files)) if (!out.files[p].dir && p.startsWith('probe-content/')) back[p.slice('probe-content/'.length)] = await out.file(p)!.async('string');
 	expect(back).toEqual(files);
-	const evidence = process.env.LATTICE_EVIDENCE_DIR;
+	const evidence = process.env.FEYBON_EVIDENCE_DIR;
 	if (evidence) fs.copyFileSync(await download.path(), `${evidence}/probe-content.roundtrip.zip`);
 });

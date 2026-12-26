@@ -11,7 +11,7 @@ describe('a Marp bundle deck', () => {
 	// The bundle writes the deck's `palette:` as Marp's `theme:` on top and its other keys in a settings block
 	// (lib/export/bundle-front-matter.js). The Studio reads it folded, as the engine does, or the bundle
 	// would open in the site palette.
-	const bundle = '---\nmarp: true\ntheme: indaco\n---\n<script type="application/lattice-settings">\ncolor-mode: dark\n</script>\n# A\n';
+	const bundle = '---\nmarp: true\ntheme: indaco\n---\n<script type="application/feybon-settings">\ncolor-mode: dark\n</script>\n# A\n';
 	it('keeps its palette and color mode', () => {
 		expect(deckThemeName(bundle)).toBe('indaco');
 		expect(readFrontMatter(bundle).palette).toBe('indaco');

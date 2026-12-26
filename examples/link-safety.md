@@ -1,7 +1,7 @@
 ---
 marp: true
 pagination: true
-header: "Lattice · links"
+header: "Feybon · links"
 ---
 
 `Feature demo · links`
@@ -16,7 +16,7 @@ Every other address draws as plain text, the same in the preview, the player, th
 
 ## Each of these opens the place it names.
 
-- A web page: [Lattice on the web](https://example.com/lattice)
+- A web page: [Feybon on the web](https://example.com/feybon)
 - An email: [team@example.com](mailto:team@example.com)
 - A phone number: [+1 555 0100](tel:+15550100)
 - Another slide: [back to the first slide](#1)
@@ -49,4 +49,4 @@ Every other address draws as plain text, the same in the preview, the player, th
 ## Link text should name the place it goes.
 
 - This link reads as one address and goes to another: [https://example.com/account](https://example.net/account)
-- `lattice lint` flags it, so the author fixes the text or the address.
+- `feybon lint` flags it, so the author fixes the text or the address.

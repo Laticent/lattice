@@ -61,7 +61,7 @@ scripts whose union equals the old `test:integration`:
   mirroring perf-nightly so it never spams.
 
 `test:integration` itself is unchanged (= every suite) and remains what the
-pre-push hook runs under `LATTICE_FULL_PUSH=1` — the strongest local early
+pre-push hook runs under `FEYBON_FULL_PUSH=1` — the strongest local early
 warning, now catching nightly-tier regressions before they reach `main`.
 
 ## What this trades away, and why it's acceptable
@@ -72,7 +72,7 @@ the next morning rather than blocked on the PR. Acceptable because: (1) the
 stale-artifact class is double-covered by the pre-commit rebuild + freshness
 hooks, so it rarely escapes a well-formed commit in the first place; (2) the
 nightly's rolling issue makes the catch loud and single-threaded; (3) the
-`LATTICE_FULL_PUSH=1` pre-push path lets any session run the full tier on demand;
+`FEYBON_FULL_PUSH=1` pre-push path lets any session run the full tier on demand;
 and (4) re-tiering is a one-line script edit, so if a `[nightly]` suite proves to
 need PR-time blocking we pull it back into `:pr` trivially.
 

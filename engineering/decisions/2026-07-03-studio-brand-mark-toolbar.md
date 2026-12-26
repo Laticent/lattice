@@ -14,7 +14,7 @@ Four defects on the ~390px Studio bar:
 1. **The brand was a text tile.** The topbar (and focus header) rendered a
    `bg-primary` square with the letter "L" — the only surface in the product
    that doesn't use the real mark (`SiteHeader.astro` renders
-   `lattice-mark-min.svg` at 30px everywhere else).
+   `feybon-mark-min.svg` at 30px everywhere else).
 2. **The launcher didn't read as a menu.** Its ChevronDown was `hidden sm:block`,
    so below 640px the workspace launcher looked like a static logo.
 3. **The deck title was starved.** Capped at `max-w-[150px]` while a `flex-1`
@@ -59,7 +59,7 @@ keep the single-row bar (they have no pane bar and no squeeze).
 
 Supporting changes, all widths:
 
-1. **Real mark, inlined** (`LatticeMark.tsx`). Not `<img src>`: the SVG file's
+1. **Real mark, inlined** (`FeybonMark.tsx`). Not `<img src>`: the SVG file's
    dark variant rides `@media (prefers-color-scheme: dark)`, which follows the
    **OS** scheme — the Studio flips mode via its own `data-mode`, so an OS-light
    machine in Studio-dark would get navy bonds on a dark header. The inline copy
@@ -109,4 +109,4 @@ vertical cost. Revisit a true second bar only if the desktop row grows past
   `studio.controls.test.tsx` New-deck flow repointed at the switcher.
 - Visual: puppeteer captures at 390 / 820 / 1440, light + dark, including the
   mark-on-dark-header case, the open ⋯ menu, and the open launcher at 390px —
-  the full "Welcome to Lattice" title renders on the 390px bar.
+  the full "Welcome to Feybon" title renders on the 390px bar.

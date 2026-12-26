@@ -88,7 +88,7 @@ function allLayouts() {
 }
 
 /** The slide selector for a given 1-based slide number in the rendered deck. */
-const slideSel = (n) => `section[data-lattice-slide="${n}"]`;
+const slideSel = (n) => `section[data-feybon-slide="${n}"]`;
 // Mermaid samples (chart + diagram buckets) spawn mmdc per diagram — give them room.
 const MERMAID = new Set(['chart', 'diagram']);
 const renderTimeout = (m) => (MERMAID.has(m.purpose) || MERMAID.has(m.bucket) ? 240000 : 60000);
@@ -113,7 +113,7 @@ const renderTimeout = (m) => (MERMAID.has(m.purpose) || MERMAID.has(m.bucket) ? 
  * on its own rather than skipping.
  */
 function slideIndexByClass(names) {
-  const sections = [...document.querySelectorAll('section[data-lattice-slide]')];
+  const sections = [...document.querySelectorAll('section[data-feybon-slide]')];
   const out = [];
   let cursor = 0;
   for (const name of names) {
@@ -122,7 +122,7 @@ function slideIndexByClass(names) {
       if (sections[i].classList.contains(name)) { found = i; break; }
     }
     if (found === null) { out.push(null); continue; }
-    out.push(Number(sections[found].getAttribute('data-lattice-slide')));
+    out.push(Number(sections[found].getAttribute('data-feybon-slide')));
     cursor = found + 1;
   }
   return out;

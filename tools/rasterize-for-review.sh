@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rasterize a PDF for inline review at FULL QUALITY.
 #
-# Lattice is a design system. Visual fidelity matters: font edges,
+# Feybon is a design system. Visual fidelity matters: font edges,
 # gradient stops, palette accuracy, image rendering. Downscaling a
 # rasterized slide to fit a session image limit defeats the purpose
 # of looking — you'd be reviewing a blurred approximation of the

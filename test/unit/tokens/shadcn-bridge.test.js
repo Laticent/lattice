@@ -1,5 +1,5 @@
 /**
- * Unit: invariants of the shadcn ↔ Lattice token bridge (docs/src/styles/
+ * Unit: invariants of the shadcn ↔ Feybon token bridge (docs/src/styles/
  * tailwind.css). The website's whole "switch palette → every shadcn component
  * re-themes" guarantee rests on these, and the Preflight-off invariant is what
  * keeps Tailwind from silently resetting the ~7k lines of hand-written site CSS
@@ -180,10 +180,10 @@ describe('shadcn bridge: required semantic tokens are mapped', () => {
 		});
 	}
 
-	test('never redefines the Lattice brand --accent (collision guard)', () => {
+	test('never redefines the Feybon brand --accent (collision guard)', () => {
 		// shadcn's accent is a hover surface; the brand must stay --primary, and the
 		// bridge must not declare a raw `--accent:` (which would clobber 900+ rules).
-		assert.doesNotMatch(css, /(^|[^-])--accent\s*:/m, 'bridge must not redefine the Lattice --accent token');
+		assert.doesNotMatch(css, /(^|[^-])--accent\s*:/m, 'bridge must not redefine the Feybon --accent token');
 		assert.match(css, /--color-primary:\s*var\(--accent\)/, 'brand accent must flow through --color-primary');
 	});
 });

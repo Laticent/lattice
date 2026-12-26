@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 size: square
-header: "Lattice · Histogram edge labels"
+header: "Feybon · Histogram edge labels"
 meta: "Histogram edge labels"
 ---
 

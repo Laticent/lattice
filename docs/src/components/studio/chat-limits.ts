@@ -12,13 +12,13 @@ export const CHAT_TRACE_KEEP = 20;
 export const CHAT_GONE_KEEP = 1000;
 
 /** + deckId → ChatMessage[], the legacy localStorage key an older build wrote. */
-export const CHAT_PREFIX = 'lattice-studio-chat-';
+export const CHAT_PREFIX = 'feybon-studio-chat-';
 /** + deckId → base64 Yjs state: this build's localStorage fallback. Not under CHAT_PREFIX: an older build must never
  *  read it as a thread (and save "[]" over it). */
-export const CHAT_DOC_PREFIX = 'lattice-studio-chatdoc-';
+export const CHAT_DOC_PREFIX = 'feybon-studio-chatdoc-';
 /** Keys under CHAT_PREFIX that are NOT a deck's thread: the chat's model choice (`CHAT_SELECTION_KEY`,
  *  lib/model-selection.js; chat-store.test.ts pins the two together) and the previous build's fallback marks. */
-export const NOT_A_THREAD: ReadonlySet<string> = new Set(['lattice-studio-chat-selection', 'lattice-studio-chat-fallback']);
+export const NOT_A_THREAD: ReadonlySet<string> = new Set(['feybon-studio-chat-selection', 'feybon-studio-chat-fallback']);
 
 /** A chat that could not be stored or read, for the author's notice (storage-notices.ts). */
 export type ChatStoreError = { deckId: string; error: unknown; kind: 'save' | 'read' };

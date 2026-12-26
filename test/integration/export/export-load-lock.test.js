@@ -25,7 +25,7 @@ const { trackPageWork } = require('../../helpers/page-settle');
 const { trackConnections } = require('../../helpers/request-log');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const TIMEOUT = 300000;
 
 let dir;
@@ -43,7 +43,7 @@ before(async () => {
   ({ drained } = trackConnections(server));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   H = `http://127.0.0.1:${server.address().port}`;
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-load-lock-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-load-lock-'));
   fs.writeFileSync(path.join(dir, 'local.js'), 'window.__localScriptRan = true;');
   fs.writeFileSync(path.join(dir, 'local.css'), 'body { --local-css: loaded; }');
   fs.writeFileSync(path.join(dir, 'frame.html'), '<!doctype html><title>frame</title><p>local frame</p>');

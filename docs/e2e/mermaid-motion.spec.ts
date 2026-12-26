@@ -18,7 +18,7 @@ import { expect, test } from './studio-fixture';
 //   3. With NO STILL FLASH: from the moment the fence flips to `rendered`, the drawn diagram is
 //      never on screen un-hidden and un-mounted.
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 const SEEDED = 'e2e-mermaid-motion-seeded';
 
 const DECK = `---
@@ -73,10 +73,10 @@ function sampleBuild(page: import('@playwright/test').Page, maxFrames: number): 
 				let settledFor = 0;
 				const tick = () => {
 					const d = (document.querySelector('#preview') as HTMLIFrameElement | null)?.contentDocument;
-					const pre = d?.querySelector('pre[data-lattice-hydrate="mermaid"][data-lattice-settle]');
+					const pre = d?.querySelector('pre[data-feybon-hydrate="mermaid"][data-feybon-settle]');
 					const fig = d?.querySelector('.mermaid');
 					const live = fig?.querySelector('.scene-live');
-					const drawn = pre?.getAttribute('data-lattice-settle') === 'rendered';
+					const drawn = pre?.getAttribute('data-feybon-settle') === 'rendered';
 					const hidden = !!fig && (fig.classList.contains('anima-prehide') || getComputedStyle(fig).visibility === 'hidden');
 					const parts = live
 						? Array.from(live.querySelectorAll('[data-anima-role]:not([data-anima-role="label"])')).map((el) => ({
@@ -98,7 +98,7 @@ function sampleBuild(page: import('@playwright/test').Page, maxFrames: number): 
 test('a Mermaid diagram builds in — box, then nodes, then arrows — with no still flash', async ({ page }) => {
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 	// Start sampling BEFORE the diagram draws, so the flash window is inside the record.
-	await page.waitForFunction(() => !!(document.querySelector('#preview') as HTMLIFrameElement | null)?.contentDocument?.querySelector('.lattice'), null, {
+	await page.waitForFunction(() => !!(document.querySelector('#preview') as HTMLIFrameElement | null)?.contentDocument?.querySelector('.feybon'), null, {
 		timeout: 45_000,
 	});
 	const rows = await sampleBuild(page, 1200);

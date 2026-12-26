@@ -1,5 +1,5 @@
 /**
- * The Lattice Icons font (engineering/decisions/2026-11-01-icon-font.md § 6 step 1): its codepoints never move, it
+ * The Feybon Icons font (engineering/decisions/2026-11-01-icon-font.md § 6 step 1): its codepoints never move, it
  * matches the icon drawings it was built from, and every glyph carries the metrics that put it where the SVG draws.
  *
  * The font is built by hand (`npm run icons:font`, which needs Python); these read the committed files. The bearing
@@ -40,7 +40,7 @@ test('every curated icon has its own private-use codepoint, and none is reused',
 
 test('the committed font matches the drawings it was built from', () => {
   assert.deepEqual(staleIconFont(), []);
-  assert.equal(ICON_FAMILY, 'Lattice Icons');
+  assert.equal(ICON_FAMILY, 'Feybon Icons');
   assert.deepEqual(ICON_FACES.map((f) => [f.weight, f.stroke]), FACES.map((f) => [f.weight, f.stroke]));
 });
 

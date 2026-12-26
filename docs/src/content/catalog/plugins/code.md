@@ -24,7 +24,7 @@ reference:
   - label: The compare-code slide
     href: /layouts/code/compare-code/
     note: Two versions side by side.
-  - label: lattice fmt
+  - label: feybon fmt
     href: /reference/cli/
     note: Format every block in a deck from the command line.
 examples:
@@ -153,13 +153,13 @@ export async function load(id: string): Promise<User> {
 | Copy buttons in the browser | `copy` |
 | The same setting on every block | `code: numbers, wrap` in the deck's front matter |
 
-To keep code tidy, `lattice fmt deck.md` formats every block with the usual formatter for its language — Prettier for web languages, ruff for Python, sql-formatter for SQL. In the Studio, `@code{format}` formats a block when you leave the editor.
+To keep code tidy, `feybon fmt deck.md` formats every block with the usual formatter for its language — Prettier for web languages, ruff for Python, sql-formatter for SQL. In the Studio, `@code{format}` formats a block when you leave the editor.
 
 ## Where else it fits
 
-Lattice uses highlight.js, the same widely used open-source highlighter many documentation sites and blogs run. So the habits carry over: a fenced block copied from a README, a pull request or a wiki page lands on a slide unchanged and comes out highlighted. Code slides suit engineering reviews and design walkthroughs, API launches, onboarding decks, incident write-ups (the query that caused it, the diff that fixed it), and teaching.
+Feybon uses highlight.js, the same widely used open-source highlighter many documentation sites and blogs run. So the habits carry over: a fenced block copied from a README, a pull request or a wiki page lands on a slide unchanged and comes out highlighted. Code slides suit engineering reviews and design walkthroughs, API launches, onboarding decks, incident write-ups (the query that caused it, the diff that fixed it), and teaching.
 
-## How Lattice uses it
+## How Feybon uses it
 
 The `code` slide gives one block the room, and the `compare-code` slide sets two versions side by side; both require this plugin. On any other slide, a fence is still highlighted. A fence another plugin owns — ```` ```mermaid ````, ```` ```math ````, ```` ```functionplot ```` — goes to that plugin instead, so a diagram is drawn, not colored as text.
 
@@ -169,4 +169,4 @@ The `code` slide gives one block the room, and the `compare-code` slide sets two
 - **It doesn't run or check your code.** It colors words by their kind; a typo highlights as happily as working code.
 - **A slide holds about fourteen lines.** A code slide doesn't scroll or shrink the type, so longer blocks are cut off, and `lint:deck` warns first. Trim to the lines that make the point.
 - **Copy buttons stay in the browser.** A PDF, a PowerPoint, an image or a video never shows them.
-- **Formatting is an editing step.** Rendering never reformats your code; `lattice fmt` or the Studio does, where you can see the change.
+- **Formatting is an editing step.** Rendering never reformats your code; `feybon fmt` or the Studio does, where you can see the change.

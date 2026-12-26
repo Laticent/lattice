@@ -23,7 +23,7 @@ function engine() {
   const e = createEngine();
   const dir = path.join(ROOT, 'palettes');
   e.addThemes([
-    { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8') },
+    { name: 'feybon', css: fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8') },
     ...themeEntries(dir).filter((f) => f.endsWith('.css'))
       .map((f) => ({ name: f.replace(/\.css$/, ''), css: fs.readFileSync(themePath(dir, f), 'utf8') })),
   ]);
@@ -32,7 +32,7 @@ function engine() {
 const render = (md) => engine().render(md).html;
 const count = (html, re) => (html.match(re) || []).length;
 const sectionTags = (html) => [...html.matchAll(/<section\b[^>]*>/g)].map((m) => m[0]);
-const cells = (html) => [...html.matchAll(/<lat-pane class="([^"]*)" data-pane="([^"]*)"/g)].map((m) => m[2]);
+const cells = (html) => [...html.matchAll(/<fey-pane class="([^"]*)" data-pane="([^"]*)"/g)].map((m) => m[2]);
 const paneRules = (md) => lintText(md).filter((f) => f.rule.startsWith('pane-')).map((f) => f.rule);
 
 const NEW = [
@@ -44,10 +44,10 @@ const NEW = [
 
 test('_class: columns lays out two panes at its ratio, and names no class of its own', () => {
   const html = render(NEW);
-  assert.match(html, /<div class="lat-panes" data-panes="side" data-heads style="--pane-a: 60; --pane-b: 40; --pane-cols: minmax\(0, 60fr\) minmax\(0, 40fr\)">/);
+  assert.match(html, /<div class="fey-panes" data-panes="side" data-heads style="--pane-a: 60; --pane-b: 40; --pane-cols: minmax\(0, 60fr\) minmax\(0, 40fr\)">/);
   assert.deepEqual(cells(html), ['bar', 'list']);
   const host = sectionTags(html)[0];
-  assert.match(host, /class="lat-pane-host chart-finish-pigment color-intensity-muted form"/);
+  assert.match(host, /class="fey-pane-host chart-finish-pigment color-intensity-muted form"/);
   assert.doesNotMatch(host, /columns|60\/40/);
 });
 
@@ -58,13 +58,13 @@ test('_class: rows stacks the panes; other classes in the _class stay the slide\
   assert.doesNotMatch(sectionTags(html)[0], /\brows\b/);
 });
 
-test('each pane\'s head sits in a cell beside its <lat-pane>, never inside it', () => {
+test('each pane\'s head sits in a cell beside its <fey-pane>, never inside it', () => {
   const html = render(NEW);
-  const heads = [...html.matchAll(/<div class="lat-pane-cell" data-head><div class="lat-pane-head">([\s\S]*?)<\/div><lat-pane/g)].map((m) => m[1]);
+  const heads = [...html.matchAll(/<div class="fey-pane-cell" data-head><div class="fey-pane-head">([\s\S]*?)<\/div><fey-pane/g)].map((m) => m[1]);
   assert.equal(heads.length, 2);
   assert.match(heads[0], /<h3>Revenue by line<\/h3><p><code>\$M, trailing four quarters<\/code><\/p>/);
   assert.match(heads[1], /<h3>What changed<\/h3>/);
-  for (const pane of html.match(/<lat-pane[\s\S]*?<\/lat-pane>/g)) assert.doesNotMatch(pane, /<h3>/, 'no pane title inside a pane');
+  for (const pane of html.match(/<fey-pane[\s\S]*?<\/fey-pane>/g)) assert.doesNotMatch(pane, /<h3>/, 'no pane title inside a pane');
 });
 
 test('with no marker, each top-level ### starts a content pane', () => {
@@ -85,16 +85,16 @@ test('every ### is a pane title: adding a marker above one ### of an outline kee
 test('a layout that owns its ### keeps them all, and a marker carries its modifiers', () => {
   const md = '<!-- @meta{layout=columns, class=ratio-65-35} -->\n\n## T\n\n<!-- @meta{pane=team-profile sides} -->\n\n### Your team\n\n- Ada\n  - `Lead`\n\n### Our team\n\n- Bo\n  - `Rep`\n\n<!-- @meta{pane=list} -->\n### Notes\n\n- x\n';
   const html = render(md);
-  const team = html.match(/<lat-pane class="([^"]*)" data-pane="team-profile"[\s\S]*?<\/lat-pane>/);
+  const team = html.match(/<fey-pane class="([^"]*)" data-pane="team-profile"[\s\S]*?<\/fey-pane>/);
   assert.match(team[1], /\bsides\b/, 'the modifier reaches the pane');
   assert.match(team[0], /Your team[\s\S]*Our team/);
-  assert.equal(count(html, /<lat-pane\b/g), 2);
+  assert.equal(count(html, /<fey-pane\b/g), 2);
   assert.deepEqual(lintText(md).filter((f) => f.rule.startsWith('pane-') || f.rule === 'unknown-class'), []);
 });
 
 test('no-title hides a pane title from the eye and keeps it in the document', () => {
   const html = render(NEW.replace('<!-- @meta{pane=list} -->', '<!-- @meta{pane=list no-title} -->'));
-  assert.match(html, /<div class="lat-pane-cell"><div class="lat-pane-head" data-hidden><h3>What changed<\/h3><\/div>/);
+  assert.match(html, /<div class="fey-pane-cell"><div class="fey-pane-head" data-hidden><h3>What changed<\/h3><\/div>/);
   // `_pane: no-title` names the default layout.
   const plain = render('<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=no-title} -->\n### Hidden\n\nx\n\n<!-- @meta{pane=list} -->\n\n- y\n');
   assert.deepEqual(cells(plain), ['content', 'list']);
@@ -104,8 +104,8 @@ test('no-title hides a pane title from the eye and keeps it in the document', ()
 test('a pane\'s trailing Key Insight or note is the slide\'s; a > mid-pane is a quotation and stays', () => {
   const html = render('<!-- @meta{layout=columns} -->\n\n## T\n\n### A\n\nSection 12 reads:\n\n> No person shall.\n\nThe court read it narrowly.\n\n> Pane A insight.\n\n### B\n\n- three\n\n— A note.\n');
   const host = html.slice(html.indexOf('<section'), html.indexOf('</section>'));
-  const panesPart = host.slice(host.indexOf('<div class="lat-panes"'), host.lastIndexOf('</lat-pane>'));
-  const slideCoda = host.slice(host.lastIndexOf('</lat-pane>'));
+  const panesPart = host.slice(host.indexOf('<div class="fey-panes"'), host.lastIndexOf('</fey-pane>'));
+  const slideCoda = host.slice(host.lastIndexOf('</fey-pane>'));
   assert.match(panesPart, /No person shall/);
   assert.match(panesPart, /The court read it narrowly/);
   assert.doesNotMatch(panesPart, /Pane A insight|A note/);
@@ -114,14 +114,14 @@ test('a pane\'s trailing Key Insight or note is the slide\'s; a > mid-pane is a 
 
 test('a layout\'s claimed coda stays in its pane (a quote\'s attribution)', () => {
   const html = render('<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=list} -->\n\n- a\n- b\n\n<!-- @meta{pane=quote} -->\n\n> Ship less, think more.\n\n— Jane Doe, CTO\n');
-  const quote = html.match(/<lat-pane class="[^"]*quote[\s\S]*?<\/lat-pane>/)[0];
+  const quote = html.match(/<fey-pane class="[^"]*quote[\s\S]*?<\/fey-pane>/)[0];
   assert.match(quote, /Ship less/);
   assert.match(quote, /Jane Doe/);
 });
 
 test('a pane that IS one blockquote keeps it as content', () => {
   const html = render('<!-- @meta{layout=columns} -->\n\n## T\n\n### A\n\n> Only this.\n\n### B\n\n- x\n');
-  assert.match(html.match(/<lat-pane[\s\S]*?<\/lat-pane>/)[0], /Only this/);
+  assert.match(html.match(/<fey-pane[\s\S]*?<\/fey-pane>/)[0], /Only this/);
 });
 
 test('a titled pane gets a shorter chart canvas than an untitled one', () => {
@@ -139,13 +139,13 @@ test('a titled pane gets a shorter chart canvas than an untitled one', () => {
 test('the alias still renders the same panes as the syntax', () => {
   const alias = render('## T\n\n<!-- @meta{panes=60/40} -->\n<!-- @meta{pane=bar} -->\n\n- A `4`\n\n<!-- @meta{pane=list} -->\n\n- x\n');
   const now = render('<!-- @meta{layout=columns, class=ratio-60-40} -->\n\n## T\n\n<!-- @meta{pane=bar} -->\n\n- A `4`\n\n<!-- @meta{pane=list} -->\n\n- x\n');
-  const row = (h) => h.match(/<div class="lat-panes"[\s\S]*?<\/section>/)[0];
+  const row = (h) => h.match(/<div class="fey-panes"[\s\S]*?<\/section>/)[0];
   assert.equal(row(now), row(alias));
 });
 
 test('a deck that names no layout and no _pane marker renders as it did', () => {
   const md = '## Plain\n\n### Not a pane\n\n- a\n\n<!-- @meta{class=dark} -->\n';
-  assert.doesNotMatch(render(md), /lat-pane/);
+  assert.doesNotMatch(render(md), /fey-pane/);
   assert.equal(spec.mayHavePanes(md), false);
 });
 
@@ -156,8 +156,8 @@ test('a narrow deck splits each pane onto its own page, its head held together',
   // A narrow deck gives each pane its OWN PAGE, which is a slide: it is stamped like any other.
   assert.match(tags[0], /class="bar chart-finish-pigment color-intensity-muted form chart-frame"/);
   const flat = html.replace(/>\s+</g, '><');
-  assert.match(flat, /<div class="lat-pane-head"><h3>Revenue by line<\/h3><p><code>\$M, trailing four quarters<\/code><\/p><\/div>/);
-  assert.match(flat, /<div class="lat-pane-head" data-hidden><h3>What changed<\/h3><\/div>/);
+  assert.match(flat, /<div class="fey-pane-head"><h3>Revenue by line<\/h3><p><code>\$M, trailing four quarters<\/code><\/p><\/div>/);
+  assert.match(flat, /<div class="fey-pane-head" data-hidden><h3>What changed<\/h3><\/div>/);
   // The chart's wrap no longer lifts the pane's subtitle into the page masthead.
   const mast = html.match(/<div class="cell-masthead">[\s\S]*?<hr class="masthead-rule">/)[0];
   assert.doesNotMatch(mast, /trailing four quarters/);
@@ -172,11 +172,11 @@ test('a pane split onto its own page keeps its one paragraph under its title, no
   const html = render(md);
   assert.equal(sectionTags(html).length, 2);
   const flat = html.replace(/>\s+</g, '><');
-  assert.match(flat, /<div class="lat-pane-head"><h3>Context<\/h3><\/div><p>Both beat the plan set in January\.<\/p>/);
+  assert.match(flat, /<div class="fey-pane-head"><h3>Context<\/h3><\/div><p>Both beat the plan set in January\.<\/p>/);
   assert.doesNotMatch(flat, /below-note"><p>Both beat/);
   // The live-DOM arm answers the same.
   const { applyToDom } = require('../../../lib/core/coda.js');
-  const dom = new JSDOM('<section class="content"><div class="lat-pane-head"><h3>Context</h3></div><p>Both beat.</p></section>'
+  const dom = new JSDOM('<section class="content"><div class="fey-pane-head"><h3>Context</h3></div><p>Both beat.</p></section>'
     + '<section class="content"><ul><li>a</li></ul><p>Both beat.</p></section>');
   applyToDom(dom.window.document);
   const [head, list] = dom.window.document.querySelectorAll('section');
@@ -187,10 +187,10 @@ test('a pane split onto its own page keeps its one paragraph under its title, no
 test('an eyebrow pill above a pane title joins it as one label, above a pane and on a split page', () => {
   const md = '<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=list} -->\n`Shortlist`\n### Cleared\n\n- a\n\n<!-- @meta{pane=content} -->\n### B\n\ny\n';
   const flat = (h) => h.replace(/>\s+</g, '><');
-  assert.match(flat(render(md)), /<div class="lat-pane-head"><h3>Shortlist · Cleared<\/h3><\/div>/);
+  assert.match(flat(render(md)), /<div class="fey-pane-head"><h3>Shortlist · Cleared<\/h3><\/div>/);
   assert.doesNotMatch(flat(render(md)), /<p><code>Shortlist<\/code><\/p>/);
   const narrow = flat(render(`---\nsize: portrait\n---\n\n${md}`));
-  assert.match(narrow, /<div class="lat-pane-head"><h3>Shortlist · Cleared<\/h3><\/div>/);
+  assert.match(narrow, /<div class="fey-pane-head"><h3>Shortlist · Cleared<\/h3><\/div>/);
   assert.doesNotMatch(narrow, /<code>Shortlist<\/code>/);
 });
 
@@ -234,7 +234,7 @@ test('a host with fewer than two panes still renders as content; a host inside a
     assert.ok(classOfFirst(render(md)).includes('content'), md);
   }
   const inPane = render('<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=columns} -->\n### A\n\nx\n\n### B\n\ny\n');
-  assert.deepEqual([...inPane.matchAll(/<lat-pane class="([^"]*)"/g)].map((m) => m[1].split(' ')[0]), ['content', 'content']);
+  assert.deepEqual([...inPane.matchAll(/<fey-pane class="([^"]*)"/g)].map((m) => m[1].split(' ')[0]), ['content', 'content']);
   assert.equal(sectionTags(inPane).length, 1);
   const f = lintText('<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=columns} -->\n### A\n\nx\n\n### B\n\ny\n').filter((x) => x.rule.startsWith('pane-'));
   assert.deepEqual(f.map((x) => x.rule), ['pane-layout']);
@@ -286,7 +286,7 @@ test('lint: the retired alias is an old setting comment, an error with the whole
   const f = lintText(src).filter((x) => x.rule === 'legacy-directive-comment');
   assert.deepEqual(f.map((x) => [x.severity, x.autofixable]), [['error', true], ['error', true], ['error', true]]);
   assert.equal(lintText(src).some((x) => x.rule === 'pane-syntax'), false, 'pane-syntax is retired with the alias');
-  assert.equal(count(render(src), /<lat-pane\b/g), 0, 'the engine reads none of it');
+  assert.equal(count(render(src), /<fey-pane\b/g), 0, 'the engine reads none of it');
 });
 
 test('lint: a layout with fewer than two panes, two insights, a layout in the layout class', () => {
@@ -348,7 +348,7 @@ test('a double-backtick pill above a ### is one pill: linter and engine both cou
   assert.equal(spec.scanPanes(slide).split.markers, 2);
   assert.deepEqual(lintCore.paneStarts(slide), [4, 10]);
   const html = render(slide);
-  assert.equal(count(html, /<lat-pane /g), 2);
+  assert.equal(count(html, /<fey-pane /g), 2);
   assert.deepEqual(spec.paneHeadText('``a`b``\n### One\n'), { eyebrow: 'a`b', title: 'One', subtitle: null, body: '' });
   assert.equal(paneRules(slide).includes('pane-layout'), false);
   for (const [line, want] of [['`a`', true], ['``a`b``', true], ['`` `x` ``', true], ['``a``b``', false], ['`a` b', false], ['`a`b`', false], ['```', false]]) {
@@ -382,7 +382,7 @@ test('the slide map reads a split ### slide as two pages, and a wide one as one 
 test('Read view: each pane\'s head reads before its body, hidden or not', async () => {
   const { projectDeckToProse } = await import('../../../lib/transformers/prose-projection.mjs');
   const html = render(NEW.replace('<!-- @meta{pane=list} -->', '<!-- @meta{pane=list no-title} -->'));
-  const dom = new JSDOM(`<body>${html.replace(/<section/g, '<section data-lattice-slide')}</body>`);
+  const dom = new JSDOM(`<body>${html.replace(/<section/g, '<section data-feybon-slide')}</body>`);
   const { articleHtml } = projectDeckToProse([...dom.window.document.querySelectorAll('section')]);
   const at = (t) => articleHtml.indexOf(t);
   assert.ok(at('Revenue by line') >= 0 && at('Revenue by line') < at('What changed'));
@@ -400,12 +400,12 @@ test('export-to-Marp rewrites a marker-less columns slide too', () => {
 
 test('a pane that is only a quote and its attribution stays a pane', () => {
   const html = render('<!-- @meta{layout=columns} -->\n\n## T\n\n### Voice of customer\n\n> We cut onboarding from 3 weeks to 4 days.\n\n— Jane Doe, CFO\n\n### Numbers\n\n- a\n- b\n');
-  const first = html.match(/<lat-pane[\s\S]*?<\/lat-pane>/)[0];
+  const first = html.match(/<fey-pane[\s\S]*?<\/fey-pane>/)[0];
   assert.match(first, /We cut onboarding/);
   assert.match(first, /Jane Doe/);
   // Nothing reached the slide's own coda (the pane's layout may set its quote as its own).
   const host = html.slice(html.indexOf('<section'), html.indexOf('</section>'));
-  assert.doesNotMatch(host.slice(host.lastIndexOf('</lat-pane>')), /cell-coda/);
+  assert.doesNotMatch(host.slice(host.lastIndexOf('</fey-pane>')), /cell-coda/);
 });
 
 test('lint does not throw on a multi-line _class that also names a component', () => {
@@ -414,22 +414,22 @@ test('lint does not throw on a multi-line _class that also names a component', (
 });
 
 test('the retired alias, migrated, renders its panes in the record syntax: a pane ### is its layout\'s', () => {
-  // The alias (`<!-- pane: … -->` markers alone) is not read since the cut; `lattice migrate meta` writes each marker as a
+  // The alias (`<!-- pane: … -->` markers alone) is not read since the cut; `feybon migrate meta` writes each marker as a
   // `pane` record, which renders the same two panes. One rule differs, and the cut accepts it: the syntax lifts a closing
   // `>` quote to the slide's insight, where the alias kept it in pane A.
   const alias = '## T\n\n<!-- pane: content -->\n\n- x\n\n> Pane A insight.\n\n<!-- pane: team-profile -->\n\n### Your team\n\n- Ada\n  - Lead\n\n### Our team\n\n- Bo\n  - Rep\n';
-  assert.equal(count(render(alias), /<lat-pane\b/g), 0);
+  assert.equal(count(render(alias), /<fey-pane\b/g), 0);
   const { migrateMetaSource } = require('../../../lib/authoring/meta-migrate.mjs');
   const { META_MIGRATE_KIT } = require('../../../lib/core/meta-scan.mjs');
   const html = render(migrateMetaSource(alias, { kit: META_MIGRATE_KIT }).source);
-  assert.doesNotMatch(html, /lat-pane-cell|lat-pane-head/);
-  assert.match(html.match(/<lat-pane[\s\S]*?<\/lat-pane>/g)[1], /Your team[\s\S]*Our team/);
+  assert.doesNotMatch(html, /fey-pane-cell|fey-pane-head/);
+  assert.match(html.match(/<fey-pane[\s\S]*?<\/fey-pane>/g)[1], /Your team[\s\S]*Our team/);
   assert.match(html, /Pane A insight/);
 });
 
 test('a lowercase comment that starts with "pane:" is a speaker note, not a marker', () => {
   const src = '## T\n\n<!-- pane: check the numbers -->\n\nx\n\n<!-- pane: and the dates -->\n\ny\n';
-  assert.equal(count(render(src), /<lat-pane\b/g), 0);
+  assert.equal(count(render(src), /<fey-pane\b/g), 0);
   assert.equal(spec.parseMarker('<!-- pane: check the numbers -->'), null);
   assert.deepEqual(spec.parseMarker('<!-- pane: bar no-title -->'), { cls: 'bar', mods: ['no-title'], modifiers: [], legacy: true });
   // …so it is no old setting either: the linter names nothing, and the migration leaves the note as written.
@@ -441,10 +441,10 @@ test('a lowercase comment that starts with "pane:" is a speaker note, not a mark
 
 test('the last _class names the layout, as the last _class is the one applied', () => {
   const lastDark = '<!-- @meta{layout=columns} -->\n<!-- @meta{class=dark} -->\n\n## T\n\n### A\n\nx\n\n### B\n\ny\n';
-  assert.equal(count(render(lastDark), /<lat-pane\b/g), 0);
+  assert.equal(count(render(lastDark), /<fey-pane\b/g), 0);
   assert.deepEqual(paneRules(lastDark), []);
   const lastColumns = render('<!-- @meta{class=dark} -->\n<!-- @meta{layout=columns} -->\n\n## T\n\n### A\n\nx\n\n### B\n\ny\n');
-  assert.equal(count(lastColumns, /<lat-pane\b/g), 2);
+  assert.equal(count(lastColumns, /<fey-pane\b/g), 2);
   assert.doesNotMatch(sectionTags(lastColumns)[0], /\bdark\b/);
   const rowsLast = render('<!-- @meta{layout=columns} -->\n<!-- @meta{layout=rows, class=ratio-40-60} -->\n\n## T\n\n### A\n\nx\n\n### B\n\ny\n');
   assert.match(rowsLast, /data-panes="stack"/);
@@ -461,15 +461,15 @@ test('lint ignores a _class quoted in a fence, reads a spaced ratio, and counts 
 // ── Found by the red team ─────────────────────────────────────────────────────────────────────
 
 test('an author cannot write the internal marker: it is inert, and a pane attribute is escaped', () => {
-  const html = render('<!-- lat-panes: 50/50 heads -->\n<!-- lat-pane: {"cls":"bar\\" onmouseover=\\"alert(1)\\" x=\\"","mods":[],"modifiers":[]} -->\n\n- a\n\n<!-- lat-pane: {"cls":"content","mods":[],"modifiers":[]} -->\n\n- b\n');
+  const html = render('<!-- fey-panes: 50/50 heads -->\n<!-- fey-pane: {"cls":"bar\\" onmouseover=\\"alert(1)\\" x=\\"","mods":[],"modifiers":[]} -->\n\n- a\n\n<!-- fey-pane: {"cls":"content","mods":[],"modifiers":[]} -->\n\n- b\n');
   assert.doesNotMatch(html, /onmouseover="alert/);
-  assert.equal(count(html, /<lat-pane\b/g), 0);
+  assert.equal(count(html, /<fey-pane\b/g), 0);
 });
 
 test('a columns slide with fewer than two panes keeps columns as the class it was (a Marp deck\'s own)', () => {
   const html = render('<!-- @meta{layout=columns} -->\n\n## T\n\n- a list\n\nA paragraph.\n');
   assert.match(sectionTags(html)[0], /\bcolumns\b/);
-  assert.doesNotMatch(html, /lat-pane/);
+  assert.doesNotMatch(html, /fey-pane/);
   // Export to Marp runs on the deck in Marp's comments (records go back first, `recordsToComments`).
   const out = stripPaneMarkers('<!-- _class: columns -->\n\n## T\n\n- a\n');
   assert.match(out, /<!-- _class: columns -->/);
@@ -489,7 +489,7 @@ test('a pane pill renders through the host\'s inline rules, as a slide pill does
   // its <code>: the text inside is the slide pill's text, whatever escaping it took.
   const inner = (h) => h.replace(/^<p[^>]*>\s*<code[^>]*>([\s\S]*?)<\/code>\s*<\/p>$/, '$1');
   const slidePill = inner(pillOf(slide, /(<p[^>]*>(?:(?!<p).)*?Q3[\s\S]*?<\/p>)/));
-  assert.equal(pillOf(pane, /<div class="lat-pane-head"><h3>([\s\S]*?) · A<\/h3>/), slidePill);
+  assert.equal(pillOf(pane, /<div class="fey-pane-head"><h3>([\s\S]*?) · A<\/h3>/), slidePill);
 });
 
 test('lint: a folded marker, columns with rows, a ### above the title, a bare ###', () => {

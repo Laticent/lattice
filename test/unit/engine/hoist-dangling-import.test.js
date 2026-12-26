@@ -135,27 +135,27 @@ describe('hoistImports — a dangling theme name is dropped, a URL is hoisted', 
 describe('composeCss — the dangling import never reaches position 0', () => {
   const store = (leafCss) => {
     const s = new ThemeStore();
-    s.add('lattice', ':root{--base:1}');
+    s.add('feybon', ':root{--base:1}');
     s.add('ardesia', ':root{--ardesia:1}');
     s.add('leaf', leafCss);
     return s;
   };
 
   test('an unknown theme name is gone from the composed sheet', () => {
-    const css = store("@import 'lattice';\n@import 'ghost-theme';\n:root{--y:2}").cssFor('leaf');
+    const css = store("@import 'feybon';\n@import 'ghost-theme';\n:root{--y:2}").cssFor('leaf');
     assert.ok(!css.includes('ghost-theme'), css.slice(0, 120));
   });
 
   test('an escaped name that names a registered theme is gone too', () => {
-    const css = store("@import 'lattice';\n" + String.raw`@import '\61 rdesia';` + '\n:root{--y:2}').cssFor('leaf');
+    const css = store("@import 'feybon';\n" + String.raw`@import '\61 rdesia';` + '\n:root{--y:2}').cssFor('leaf');
     assert.ok(!/@import/.test(css.split('\n')[0]), css.slice(0, 120));
     assert.ok(!css.includes('rdesia'), css.slice(0, 120));
   });
 
   test('a cyclic import — already inlined once — is dropped, not hoisted', () => {
     const s = new ThemeStore();
-    s.add('lattice', ':root{--base:1}');
-    s.add('a', "@import 'lattice';\n@import 'b';\n:root{--a:1}");
+    s.add('feybon', ':root{--base:1}');
+    s.add('a', "@import 'feybon';\n@import 'b';\n:root{--a:1}");
     s.add('b', "@import 'a';\n:root{--b:1}");
     const css = s.cssFor('a');
     assert.ok(!/^@import/m.test(css.split('\n')[0]), css.slice(0, 120));
@@ -167,10 +167,10 @@ describe('the 32 shipped themes are untouched', () => {
   // The fix can only DROP, so the risk it carries is dropping something real. Every
   // shipped palette imports by bare name and every one of those names resolves, so
   // nothing here should reach the drop branch at all.
-  const base = fs.readFileSync(path.join(__dirname, '../../../dist/lattice.css'), 'utf8');
+  const base = fs.readFileSync(path.join(__dirname, '../../../dist/feybon.css'), 'utf8');
   const files = themeEntries(THEMES_DIR).filter((f) => f.endsWith('.css')).sort();
   const s = new ThemeStore();
-  s.add('lattice', base);
+  s.add('feybon', base);
   for (const f of files) s.add(path.basename(f, '.css'), fs.readFileSync(themePath(THEMES_DIR, f), 'utf8'));
 
   test('every theme composes with no surviving @import statement', () => {
@@ -194,18 +194,18 @@ describe('the 32 shipped themes are untouched', () => {
 
   test('a real url() import in a theme still survives composition', () => {
     // The corpus arm below can only show that nothing was over-dropped for sheets that
-    // have nothing to hoist — every shipped theme imports only `lattice`, which is
+    // have nothing to hoist — every shipped theme imports only `feybon`, which is
     // inlined before hoistImports runs. This is the arm that would fail if the drop
     // ever widened to real URLs.
     const s = new ThemeStore();
-    s.add('lattice', ':root{--base:1}');
-    s.add('withfont', "@import 'lattice';\n@import url(https://fonts.example/f.css);\n:root{--y:2}");
+    s.add('feybon', ':root{--base:1}');
+    s.add('withfont', "@import 'feybon';\n@import url(https://fonts.example/f.css);\n:root{--y:2}");
     const css = s.cssFor('withfont');
     assert.ok(css.startsWith('@import url(https://fonts.example/f.css);'), css.slice(0, 60));
   });
 
   test('composeCss emits no stray @import for a plain theme', () => {
-    const plain = composeCss({ themeCss: ':root{--x:1}', baseLatticeCss: ':root{--b:1}' });
+    const plain = composeCss({ themeCss: ':root{--x:1}', baseFeybonCss: ':root{--b:1}' });
     assert.ok(!plain.includes('@import'));
     assert.ok(plain.includes('--x:1'));
   });
@@ -218,8 +218,8 @@ describe('the 32 shipped themes are untouched', () => {
 test('composeCss: a /* inside a string is not a comment opener', () => {
   const { composeCss } = require('../../../lib/engine/css.js');
   const out = composeCss({
-    themeCss: "@import 'lattice';\n:root{--from-theme:1}",
-    baseLatticeCss: 'h1::before{content:"/*"} /* a real comment */ :root{--from-base:2}',
+    themeCss: "@import 'feybon';\n:root{--from-theme:1}",
+    baseFeybonCss: 'h1::before{content:"/*"} /* a real comment */ :root{--from-base:2}',
   });
   assert.match(out, /content:"\/\*"/, 'the string survives');
   assert.match(out, /--from-base:2/, 'the rule after the string survives');

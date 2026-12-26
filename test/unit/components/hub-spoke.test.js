@@ -345,8 +345,8 @@ describe('hub-spoke solver', () => {
       ops: model('Memphis DC', [['Northeast', ['3,600']], ['Southeast', ['3,100']], ['Midwest', ['2,400']], ['Southwest', ['1,700']],
         ['West', ['1,200']], ['Returns center', ['400', 'flow:in']]], ['flow-out'], ['12,000']),
       three: model('Hub', [['North'], ['South'], ['West']]),
-      eight: model('Lattice platform', Array.from({ length: 8 }, (_, i) => [`Partner number ${i + 1}`])),
-      twelve: model('Lattice platform', Array.from({ length: 12 }, (_, i) => [`Partner ${i + 1}`, [`Group${'ABCD'[i % 4]}`]])),
+      eight: model('Feybon platform', Array.from({ length: 8 }, (_, i) => [`Partner number ${i + 1}`])),
+      twelve: model('Feybon platform', Array.from({ length: 12 }, (_, i) => [`Partner ${i + 1}`, [`Group${'ABCD'[i % 4]}`]])),
       tiered: model('Platform org', [['Payments', [], [['Card issuing'], ['Acquiring'], ['Fraud scoring', ['at-risk']]]],
         ['Data', [], [['Warehouse'], ['Streaming']]], ['Core banking', ['blocked'], [['Ledger'], ['Accounts']]]], ['tiered']),
     };
@@ -766,8 +766,8 @@ describe('hub-spoke — the rows it owns, and nothing past them', () => {
 
   test('a second list after a paragraph is prose: its pills, marks and icons render', () => {
     const h = render(deck('- Hub\n  - A\n  - B\n\nSource: survey\n\n- Note `{NEW}` with `[x]` and `^{database}`\n')).html;
-    assert.match(h, /class="lat-pill"/);
-    assert.match(h, /class="lat-icon"/);
+    assert.match(h, /class="fey-pill"/);
+    assert.match(h, /class="fey-icon"/);
     assert.doesNotMatch(h, /<code>\{NEW\}<\/code>/);
   });
 

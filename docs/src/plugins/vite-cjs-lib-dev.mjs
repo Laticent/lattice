@@ -55,7 +55,7 @@ export function inlineSiblingLeaves(src, dir, imports = []) {
 		// `require` is hoisted to an import of the outer module, pushed onto `imports`, under a name of its own.
 		// The name carries a per-call copy number, so a sibling required twice, or two siblings whose names differ only in
 		// a non-word character, never bind the same identifier twice.
-		const esm = hoistEsmSiblings(sibling, `__latticeEsm_${name.replace(/\W/g, '_')}_${copy++}_`);
+		const esm = hoistEsmSiblings(sibling, `__feybonEsm_${name.replace(/\W/g, '_')}_${copy++}_`);
 		if (!IS_CJS_LEAF(esm.body)) refused = true;
 		if (esm.imports) imports.push(esm.imports);
 		return wrapModule(esm.body);
@@ -68,7 +68,7 @@ const REQUIRE_ESM_SIBLING = /\brequire\(\s*(['"])\.\/([A-Za-z0-9_.-]+?\.mjs)\1\s
  * Hoist every `require('./sibling.mjs')` in `src` to an `import * as` binding: `{ imports, body }`, both strings.
  * The namespace object is what Node's require of an ES module returns, so the module reads the same names.
  */
-export function hoistEsmSiblings(src, prefix = '__latticeEsm') {
+export function hoistEsmSiblings(src, prefix = '__feybonEsm') {
 	const imports = [];
 	const body = src.replace(REQUIRE_ESM_SIBLING, (_whole, _q, name) => {
 		const id = `${prefix}${imports.length}`;
@@ -83,7 +83,7 @@ export default function viteCjsLibDev(repoRoot) {
 	// would be inert exactly where it is needed.
 	const libDir = `${path.join(repoRoot, 'lib').split(path.sep).join('/')}/`;
 	return {
-		name: 'lattice:cjs-lib-dev',
+		name: 'feybon:cjs-lib-dev',
 		apply: 'serve',
 		enforce: 'pre',
 		load(id) {

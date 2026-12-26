@@ -1,7 +1,7 @@
 // Google Drive sync in the Studio (slice 6 of engineering/decisions/2026-11-22-local-first-drive-storage.md; the
-// engine is lib/drive-sync/engine.ts). Loaded with the account chip, so only behind the `lattice:drive` flag.
+// engine is lib/drive-sync/engine.ts). Loaded with the account chip, so only behind the `feybon:drive` flag.
 //
-// ONE TAB SYNCS: the tab holding the `lattice-drive-sync` Web Lock runs the engine; another tab waits on the lock and
+// ONE TAB SYNCS: the tab holding the `feybon-drive-sync` Web Lock runs the engine; another tab waits on the lock and
 // takes over when that tab closes. Other tabs hear the decks it pulls through the vault's own cross-tab channel.
 // The engine starts when the account store reads `connected` in this tab, and stops on anything else: a lapsed
 // sign-in is the quiet pause (ruling 9), and the chip's tap renews it.
@@ -18,7 +18,7 @@ export type StudioSync = SyncStatus & { leader: boolean };
 const IDLE: StudioSync = { phase: 'off', pending: 0, remoteOnly: 0, lastSyncAt: null, savedAt: null, error: null, leader: false };
 /** The recovery point the tab that syncs last reported (S6c): read by every tab, and while sync is paused or stopped,
  *  so "Saved to Drive at" stays true when no engine runs. */
-export const SAVED_AT_KEY = 'lattice:drive-saved-at';
+export const SAVED_AT_KEY = 'feybon:drive-saved-at';
 let current: StudioSync = IDLE;
 const listeners = new Set<() => void>();
 let engine: SyncEngine | null = null;
@@ -75,7 +75,7 @@ export const driveSync = {
 		if (a.get().phase === 'paused') await a.renew();
 		await engine?.syncNow();
 	},
-	/** "Lattice folder missing": make a fresh one and upload everything again. */
+	/** "Feybon folder missing": make a fresh one and upload everything again. */
 	recreateFolder: () => engine?.recreateFolder() ?? Promise.resolve(),
 	/** A big file that stayed in Drive (§6.3), fetched when someone opens it. Null when there is none. */
 	fetchRemote: (path: string) => engine?.fetchRemote(path) ?? Promise.resolve(null),
@@ -122,7 +122,7 @@ function start(): Promise<void> {
 				// Wait for leadership; publish "another tab syncs" meanwhile.
 				publish({ ...IDLE, phase: 'syncing', leader: false });
 				await new Promise<void>((resolve) => {
-					void locks.request('lattice-drive-sync', () => {
+					void locks.request('feybon-drive-sync', () => {
 						resolve();
 						return new Promise<void>((release) => {
 							releaseLock = release;

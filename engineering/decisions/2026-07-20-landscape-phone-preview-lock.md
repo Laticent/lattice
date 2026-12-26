@@ -226,7 +226,7 @@ promoted to a standing debug lever, built to the **same pattern as the existing
 Performance and Viz-diagnostics overlays** (HARD RULE #15 — reuse, don't reinvent):
 
 - **`docs/src/playground/viewport-debug-prefs.ts`** — the shared-pref SSOT (localStorage
-  key `lattice-viewport-debug`), mirroring `viz-overlay-prefs.ts`: `viewportDebugEnabled()`
+  key `feybon-viewport-debug`), mirroring `viz-overlay-prefs.ts`: `viewportDebugEnabled()`
   / `setViewportDebugEnabled()` / `onViewportDebugEnabledChange()` (same-page listener
   fan-out, so a switch flip mounts/unmounts the overlay live) / `applyViewportDebugUrlParam()`
   (the `?vvdebug` param writes the same flag — a phone still enables it without the drawer).

@@ -88,7 +88,7 @@ export function measureSparkFit(doc: Document): SparkFitReport[] {
 	const view = doc.defaultView;
 	if (!view) return [];
 	const out = new Map<string, SparkFitReport>();
-	for (const el of doc.querySelectorAll<HTMLElement>('section[data-lattice-slide] .lat-spark[data-src]')) {
+	for (const el of doc.querySelectorAll<HTMLElement>('section[data-feybon-slide] .fey-spark[data-src]')) {
 		// Running chrome repeats on every slide, and a `fill` spark is full-width by design.
 		if (el.closest('header, footer') || el.hasAttribute('data-fill')) continue;
 		const section = el.closest('section');

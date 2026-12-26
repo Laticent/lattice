@@ -21,10 +21,10 @@ const { removeProfile } = require('../../../lib/core/os-sandbox.js');
 test('removeProfile hands fs.rmSync a retry budget for a file Windows still holds', (t) => {
   const seen = [];
   t.mock.method(fs, 'rmSync', (dir, opts) => seen.push([dir, opts]));
-  removeProfile('/tmp/lattice-code-sandbox-x');
+  removeProfile('/tmp/feybon-code-sandbox-x');
   assert.equal(seen.length, 1);
   const [dir, opts] = seen[0];
-  assert.equal(dir, '/tmp/lattice-code-sandbox-x');
+  assert.equal(dir, '/tmp/feybon-code-sandbox-x');
   assert.equal(opts.recursive, true);
   assert.equal(opts.force, true);
   assert.ok(opts.maxRetries >= 5, `maxRetries is ${opts.maxRetries}`);
@@ -32,7 +32,7 @@ test('removeProfile hands fs.rmSync a retry budget for a file Windows still hold
 });
 
 test('removeProfile removes a real profile-shaped folder', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-code-sandbox-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-code-sandbox-'));
   fs.mkdirSync(path.join(dir, 'Default', 'Cache', 'Cache_Data'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'Default', 'Cache', 'Cache_Data', 'sqldb0'), 'x');
   removeProfile(dir);
@@ -40,7 +40,7 @@ test('removeProfile removes a real profile-shaped folder', () => {
 });
 
 test('no code-sandbox profile is removed with a bare fs.rmSync', () => {
-  // The sites that remove a `lattice-code-sandbox-` profile: the three in os-sandbox.js (a failed launch as another
+  // The sites that remove a `feybon-code-sandbox-` profile: the three in os-sandbox.js (a failed launch as another
   // user, a failed launch here, a normal close) and code-door.js's reap of a killed worker's browser.
   const src = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   const sandbox = src('lib/core/os-sandbox.js');

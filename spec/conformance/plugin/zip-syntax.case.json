@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "Parser rules are reserved for a host's own plugins",
   "section": "8",
   "manifest": {

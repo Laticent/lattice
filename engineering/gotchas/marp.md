@@ -13,7 +13,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   Element-name selectors (`pre`) match the latter but not the former.
 - **Mitigation:** Use `:is(pre, marp-pre)` for any rule that needs to
   hit both render paths. Currently applied to the inline-code chip
-  reset at [lattice.css:114-120](../dist/lattice.css#L114-L120).
+  reset at [feybon.css:114-120](../dist/feybon.css#L114-L120).
 - **Triggered by:** Any fenced code block — including mermaid sources
   before they're upgraded to SVG.
 - **Removable when:** marp-vscode unifies on `<pre is="marp-pre">`.
@@ -33,14 +33,14 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `section img { …; display:block; max-width:100% }`, which is intended
   for author-inserted figures. Block + 100% width = own line, full slide
   width. The VS Code Marp preview (and any marp-cli-rendered Export-to-Marp
-  bundle) hits this; lattice leaves emoji as raw text (no rewrite) but inherits
+  bundle) hits this; Feybon's engine leaves emoji as raw text (no rewrite) but inherits
   the inline alignment issue when no emoji font is in the stack.
-- **Mitigation:** Two parts in [lattice.css](../dist/lattice.css):
+- **Mitigation:** Two parts in [feybon.css](../dist/feybon.css):
   1. Exempt the emoji class from the block image rule — the catch-all
      is now `section img:not(.emoji)`, and `section img.emoji` is set
      to `display:inline-block; height:1em; vertical-align:-0.1em`.
   2. Append `'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'`
-     to every `--font-*` stack in `:root` so the lattice path
+     to every `--font-*` stack in `:root` so the Feybon engine path
      (raw unicode) also has a defined emoji font and doesn't fall back
      to a glyph with wildly different metrics.
 - **Triggered by:** Any unicode emoji anywhere in a deck.
@@ -60,8 +60,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** The `deckClassPropagate` markdown-it plugin in
   `lib/integrations/markdown-it/plugins.js` (run by the owned engine)
   reads the front-matter `class:` line directly from source and *appends*
-  its tokens to every section. The lattice front-matter parser
-  mirrors this in [lattice.js](../lattice.js).
+  its tokens to every section. Feybon's front-matter parser
+  mirrors this in [feybon.js](../feybon.js).
   This intentionally diverges from Marpit's spec.
 - **Triggered by:** Any `class: <value>` in deck front matter — except a value the
   register refuses: a LAYOUT name (it would claim every slide's layout, and collide
@@ -88,12 +88,12 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   section nested inside another section (which never exists).
 - **FIXED in the owned engine (2026-07-13).** Our browser render path
   (playground / Studio / Player) does NOT use Marp's `<foreignObject>`, so it
-  re-scopes every selector under `article.lattice > section` via `packTheme` in
+  re-scopes every selector under `article.feybon > section` via `packTheme` in
   [lib/engine/css.js](../lib/engine/css.js) — a *mirrored port* of Marpit's
   prefixer, which inherited the **same** leading-`:is()` bug. `packSelector` now
   **distributes** a leading `:is(a, b, …)` before scoping, so each arm scopes by
-  its own leftmost combinator (`section.X` → `article.lattice > section.X …`;
-  `figure.Y` → `article.lattice > section figure.Y …`). A leading `:is()` is
+  its own leftmost combinator (`section.X` → `article.feybon > section.X …`;
+  `figure.Y` → `article.feybon > section figure.Y …`). A leading `:is()` is
   therefore SAFE on our engine now; the chart family relies on it (every
   layout leads with `:is(section.<comp>, figure.chart-frame)`, the Read·Article
   re-host broadening). Guard: [test/unit/engine/css-scope.test.js](../test/unit/engine/css-scope.test.js).
@@ -108,7 +108,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   (`--map-base`, quadrant's `--cell-*`, radar's base) stayed undefined, and every
   SVG fill reading it fell to SVG's **black** initial value — the map/quadrant/
   radar "black tiles." (PDF/emulator was genuinely fine: there each `section` IS
-  the page, so no `article.lattice > section` re-scoping happens.)
+  the page, so no `article.feybon > section` re-scoping happens.)
 - **Mitigation (only for decks EXPORTED to real marp-cli / VS Code Marp**, which
   still use Marpit's own unpatched prefixer): expand to a comma-separated union
   with the leading `section.X` repeated for each branch —
@@ -183,9 +183,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   treatment landed and a delivered PDF kept the red author ring.
 - **Cause:** marp-core scopes every palette rule off its **leftmost compound**. A
   literal leading `section` is understood as the slide itself; anything else is
-  rewritten as a slide DESCENDANT. `:root[data-lattice-overflow-marker="reader"]
+  rewritten as a slide DESCENDANT. `:root[data-feybon-overflow-marker="reader"]
   section.overflow` came out of a real marp-cli render as
-  `div#\:\$p > svg > foreignObject > :where(section):not([\20 root])[data-lattice-overflow-marker=reader] section.overflow`
+  `div#\:\$p > svg > foreignObject > :where(section):not([\20 root])[data-feybon-overflow-marker=reader] section.overflow`
   — a slide nested inside a slide, which cannot match. Same mechanism as the leading
   `:is(section.x, figure.x)` trap `lib/core/leading-is.js` exists for, from the other
   direction.
@@ -202,14 +202,14 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   palette), but the marp-cli PDF render comes out with white background,
   black text, and no palette tokens — looks like dark mode is broken,
   or like the palette silently failed. The same deck rendered through the
-  owned engine (`lattice.js`) looks fine.
+  owned engine (`feybon.js`) looks fine.
 - **Cause:** marp-cli only resolves palette names to files registered in
   its `themeSet` (or passed via `--theme-set`). If the palette file isn't
   registered, marp-cli falls back to no palette — every color token
   (`--bg`, `--text-body`, etc.) is undefined and the defaults render as
   browser defaults. The owned-engine path doesn't have this problem:
   palette registration is handled by the engine's ThemeStore
-  (`lib/engine/themes.js`), which loads `lattice.css` (which `@import`s
+  (`lib/engine/themes.js`), which loads `feybon.css` (which `@import`s
   the palette via the palette positional argument) directly.
 - **Mitigation:** The `lib/export/marp-bundle.js` exporter emits an
   Export-to-Marp bundle that registers every bundled palette so a

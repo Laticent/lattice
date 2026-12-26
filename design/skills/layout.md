@@ -243,7 +243,7 @@ reflow rule that matches its `adapt.mode: "reflow"`, every variant documented, t
 - `tags: ["grid", "cards"]` — restates form/name; tags must be complementary.
 - Listing `dark` or `compact` in `variants` — those are universal/semi-universal,
   added automatically.
-- Landing a transform in `lattice.js` only — HARD RULE #1; it must run in
+- Landing a transform in `feybon.js` only — HARD RULE #1; it must run in
   all three paths via the shared kernel.
 - Editing `<name>.docs.md` by hand — it's generated; edit the manifest and rebuild.
 

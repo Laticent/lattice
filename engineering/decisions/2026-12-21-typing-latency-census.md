@@ -53,7 +53,7 @@ to fix. It changes no product code.
     an upper bound on "visible".
   - *key → runtime pass*: to the frame's last change within 250 ms of the patch: the runtime's 150 ms debounce, then
     its pass.
-  - *renderer total* and *engine*: the renderer's own timings (`window.__latticeRenderMetrics`), read each frame
+  - *renderer total* and *engine*: the renderer's own timings (`window.__feybonRenderMetrics`), read each frame
     without subscribing.
 - **Stages.** A separate run with the Chromium CPU profiler on (100 µs sampling). Each sample inside a key's
   [key, patch] window goes to the stage of the innermost stack frame that matches a stage rule; shared helpers in `lib/core`

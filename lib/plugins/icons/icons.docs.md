@@ -96,7 +96,7 @@ deck can frame its sparks and leave its icons bare.
 icon: svg
 ```
 
-An icon draws as a glyph of **Lattice Icons**, our own font of the curated icons, unless the deck says
+An icon draws as a glyph of **Feybon Icons**, our own font of the curated icons, unless the deck says
 `icon: svg` (or a slide says `<!-- @meta{class=icon-svg} -->`). Both look the same on the slide: every glyph
 lands within a third of a pixel of its drawing, and color, tile, look, corners and size all come from
 the same rules. What `font` adds is in the exports:
@@ -127,18 +127,18 @@ cloud service is a role icon, the service's name, and a color:
 ```
 
 Write a vendor name as an icon (`^{s3}`, `icon=lambda`) and the span stays code, and
-`lattice lint` names the role icon to use: "`s3` is a service, not an icon — use the role icon
+`feybon lint` names the role icon to use: "`s3` is a service, not an icon — use the role icon
 `bucket` and put s3 in the text beside it". The table of about 100 service names is
 `lib/plugins/_icons-source/coaching.json`.
 
 ## What stays literal
 
 A span that opens with `^{` and does not read stays code, and nothing is guessed: an unknown
-name, a repeated or unknown word, `c13`. `lattice lint` warns (`icon-literal`) with the reason and,
+name, a repeated or unknown word, `c13`. `feybon lint` warns (`icon-literal`) with the reason and,
 for a typo, the nearest names. `\^{database}` shows the notation itself. A regex anchor
 (`` `^foo` ``) is not an icon: only `^{` followed by a word opens one.
 
-An alias and its icon are one icon written two ways, so `lattice lint` asks a deck to pick one
+An alias and its icon are one icon written two ways, so `feybon lint` asks a deck to pick one
 (`mixed-spelling`): `^{db}` among three `^{database}` gets a warning and a one-click fix.
 
 ## The set
@@ -168,10 +168,10 @@ checks every node is plain geometry (no fill, no style, no link).
 
 The engine draws icons at parse time, as it draws sparks, so the CLI's PDF and HTML exports, the
 Studio and the player agree. In the Studio the drawings arrive as their own script
-(`lattice-plugin-icons.js`) before the first render of a deck that writes an icon. Until they
+(`feybon-plugin-icons.js`) before the first render of a deck that writes an icon. Until they
 arrive, an icon and a pill that asks for one stay code as written: nothing is drawn without the
 icon the author asked for. On a raw Marp render (an Export-to-Marp bundle, or a Marp preview that
-loads the Lattice runtime), the runtime fetches the same script from beside itself and draws. With the plugin switched off, a pill shows its label alone and a
+loads the Feybon runtime), the runtime fetches the same script from beside itself and draws. With the plugin switched off, a pill shows its label alone and a
 chart node its name.
 
 On a sketch slide (`drawing: sketch`, or a slide's `sketch` class), a framed icon's tile is redrawn

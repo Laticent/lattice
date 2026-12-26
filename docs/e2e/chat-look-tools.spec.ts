@@ -25,9 +25,9 @@ async function mockModel(page: Page, rounds: unknown[][]): Promise<Body[]> {
 	const bodies: Body[] = [];
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}
@@ -52,7 +52,7 @@ async function send(page: Page, message: string) {
 const storedSources = (page: Page) =>
 	page.evaluate(() =>
 		Object.keys(localStorage)
-			.filter((k) => k.startsWith('lattice-studio-src-'))
+			.filter((k) => k.startsWith('feybon-studio-src-'))
 			.map((k) => {
 				try {
 					return String(JSON.parse(localStorage.getItem(k) ?? '""'));

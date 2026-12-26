@@ -16,7 +16,7 @@
  * emulator already writes a complete, production-faithful HTML document as a
  * sidecar next to its PDF, and test/helpers/render.js caches it by a content hash
  * of every render input — so we reuse that exact artifact. Same DOM + same CSS the
- * shipped `lattice` CLI produces.
+ * shipped `feybon` CLI produces.
  *
  * Determinism: computed styles, selector matches, and the overflow flag are
  * logical facts of the laid-out DOM (given the same Chromium + the emulator's

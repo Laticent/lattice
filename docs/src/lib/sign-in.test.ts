@@ -20,7 +20,7 @@ describe('signIn — the Studio never leaves the screen on desktop', () => {
 	it('builds the URL for the localhost callback and hands both to the sign-in window', async () => {
 		invoke.mockResolvedValue(`${DESKTOP_SIGN_IN_CALLBACK}?code=abc`);
 		const begin = vi.fn(async (cb: string) => `https://openrouter.ai/auth?callback_url=${encodeURIComponent(cb)}`);
-		const done = await signIn(begin, 'https://lattice.example/studio/');
+		const done = await signIn(begin, 'https://feybon.example/studio/');
 		expect(begin).toHaveBeenCalledWith(DESKTOP_SIGN_IN_CALLBACK);
 		expect(invoke).toHaveBeenCalledWith('sign_in', {
 			url: `https://openrouter.ai/auth?callback_url=${encodeURIComponent(DESKTOP_SIGN_IN_CALLBACK)}`,
@@ -64,9 +64,9 @@ describe('signIn — web host', () => {
 		Object.defineProperty(window, 'location', { configurable: true, value: { ...original, set href(v: string) { assign(v); } } });
 		try {
 			const begin = vi.fn(async (cb: string) => `https://openrouter.ai/auth?cb=${cb}`);
-			expect(await signIn(begin, 'https://lattice.example/studio/')).toEqual({ kind: 'navigated' });
-			expect(begin).toHaveBeenCalledWith('https://lattice.example/studio/');
-			expect(assign).toHaveBeenCalledWith('https://openrouter.ai/auth?cb=https://lattice.example/studio/');
+			expect(await signIn(begin, 'https://feybon.example/studio/')).toEqual({ kind: 'navigated' });
+			expect(begin).toHaveBeenCalledWith('https://feybon.example/studio/');
+			expect(assign).toHaveBeenCalledWith('https://openrouter.ai/auth?cb=https://feybon.example/studio/');
 		} finally {
 			Object.defineProperty(window, 'location', { configurable: true, value: original });
 		}

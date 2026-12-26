@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Scaffold a new Lattice palette from the indaco template.
+ * Scaffold a new Feybon palette from the indaco template.
  *
  * Usage:
  *   npm run new:theme <name>           # creates palettes/<name>/<name>.css
@@ -10,7 +10,7 @@
  * The new files copy palettes/indaco/indaco.css and palettes/indaco-dark/indaco-dark.css verbatim,
  * with the @theme directive rewritten and a single TODO(palette) checklist
  * block inserted at the top of the light file. The DIAGRAM OVERRIDES
- * section in lattice.css references --diagram-* tokens by var(--token),
+ * section in feybon.css references --diagram-* tokens by var(--token),
  * so it inherits the author's new values without selector edits.
  *
  * See palettes/README.md for the mental model and 5-minute path.
@@ -38,7 +38,7 @@ const PLACEHOLDER_SWATCH = '#FF00FF';
 // scaffold over a shipped palette. A name list that has to be remembered is one that
 // eventually is not. See engineering/decisions/2026-08-09-theme-token-contract.md.
 const RESERVED = new Set([
-  'lattice',
+  'feybon',
   ...themeEntries(THEMES_DIR)
     .filter((f) => f.endsWith('.manifest.json'))
     .map((f) => f.replace(/\.manifest\.json$/, '')),
@@ -95,7 +95,7 @@ function checklistBlock(name) {
  *                          and it writes them from your ramp hue (--ramp-hue,
  *                          else --cat-1), pages and inks (lib/palette/ramps.js).
  *
- * The DIAGRAM OVERRIDES section in lattice.css consumes --diagram-*
+ * The DIAGRAM OVERRIDES section in feybon.css consumes --diagram-*
  * by name, so per-diagram CSS picks up your values automatically.
  *
  * Delete this block when the palette ships.
@@ -112,10 +112,10 @@ function transformPalette(src, name) {
   // silently produce a half-rewritten file.
   const checks = [
     [/@theme\s+indaco(?!-)/,                                  'opening @theme directive'],
-    [/Lattice · Indaco palette/,                              'header title line'],
-    [/The default Lattice palette — cool indigo\./,           'indigo description block'],
+    [/Feybon · Indaco palette/,                              'header title line'],
+    [/The default Feybon palette — cool indigo\./,           'indigo description block'],
     [/This file is the canonical palette template/,           'canonical-template block'],
-    [/\*\/\s*\n@import\s+'lattice'/,                          'header-to-@import boundary'],
+    [/\*\/\s*\n@import\s+'feybon'/,                          'header-to-@import boundary'],
     // Checklist item 8 tells the author the ramps are built by the curation tool. That is a claim about this
     // template's shape (it carries the tool's block), so it is asserted rather than assumed.
     [/RAMPS — curated by tools\/curate-chart-solids\.js/,     'curated ramps block'],
@@ -127,18 +127,18 @@ function transformPalette(src, name) {
     }
   }
 
-  const indigoDescription = / \* The default Lattice palette — cool indigo\. Pale-cool surfaces with\n \* saturated brand navy borders and dark slate ink\. Saturated red is\n \* reserved for alarm states \(gantt critical, error fills\) — every other\n \* surface in this palette stays pale so the deck reads as ink-on-paper\.\n/;
+  const indigoDescription = / \* The default Feybon palette — cool indigo\. Pale-cool surfaces with\n \* saturated brand navy borders and dark slate ink\. Saturated red is\n \* reserved for alarm states \(gantt critical, error fills\) — every other\n \* surface in this palette stays pale so the deck reads as ink-on-paper\.\n/;
   const templateNote = / \*\n \* This file is the canonical palette template: copy it to\n \* palettes\/<name>\.css and edit the tokens to author a new palette\.\n/;
 
   return src
     .replace(/@theme\s+indaco(?!-)/g, `@theme ${name}`)
-    .replace(/Lattice · Indaco palette/g, `Lattice · ${Title} palette`)
+    .replace(/Feybon · Indaco palette/g, `Feybon · ${Title} palette`)
     .replace(indigoDescription,
       ` * TODO(palette): one-paragraph voice for ${Title}. Name the hue\n` +
       ` * family, the surface character, and any deviations from the default\n` +
       ` * pale-fill / saturated-border / alarm-only-red contract below.\n`)
     .replace(templateNote, '')
-    .replace(/(\*\/\s*\n)(@import\s+'lattice')/, `$1${checklistBlock(name)}\n$2`);
+    .replace(/(\*\/\s*\n)(@import\s+'feybon')/, `$1${checklistBlock(name)}\n$2`);
 }
 
 function transformDarkWrapper(src, name) {
@@ -147,7 +147,7 @@ function transformDarkWrapper(src, name) {
   const checks = [
     [/@theme\s+indaco-dark\b/,         'opening @theme directive (dark)'],
     [/@import\s+'indaco'/,             '@import target (dark wrapper)'],
-    [/Lattice · Indaco \(dark canvas\)/, 'header title line (dark)'],
+    [/Feybon · Indaco \(dark canvas\)/, 'header title line (dark)'],
   ];
   for (const [re, label] of checks) {
     if (!re.test(src)) {
@@ -159,7 +159,7 @@ function transformDarkWrapper(src, name) {
   return src
     .replace(/@theme\s+indaco-dark\b/g, `@theme ${name}-dark`)
     .replace(/@import\s+'indaco'/g,     `@import '${name}'`)
-    .replace(/Lattice · Indaco \(dark canvas\)/g, `Lattice · ${Title} (dark canvas)`)
+    .replace(/Feybon · Indaco \(dark canvas\)/g, `Feybon · ${Title} (dark canvas)`)
     .replace(/Thin wrapper over indaco/g, `Thin wrapper over ${name}`)
     .replace(/indaco's light-dark\(\)/g, `${name}'s light-dark()`);
 }
@@ -237,9 +237,9 @@ function main() {
     `     should sit in the curated group. Then run \`npm run theme-catalog:build\`.\n` +
     `  2. Edit the brand axis first; everything else hangs off it.\n` +
     `  3. Build a deck:\n` +
-    `       node lattice.js examples/gallery.md /tmp/${name}.pdf ${name}\n` +
+    `       node feybon.js examples/gallery.md /tmp/${name}.pdf ${name}\n` +
     `  4. Verify diagrams:\n` +
-    `       node lattice.js examples/mermaid-gallery.md /tmp/${name}-mermaid.pdf ${name}\n` +
+    `       node feybon.js examples/mermaid-gallery.md /tmp/${name}-mermaid.pdf ${name}\n` +
     `  5. Audit contrast:\n` +
     `       node tools/contrast-audit.js ${name}\n` +
     `\n` +

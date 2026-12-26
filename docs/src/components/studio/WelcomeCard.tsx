@@ -48,7 +48,7 @@ export function WelcomeCard({ mode, onClose, onStart, onTest, onLessons, copy, e
 			{mode === 'start' && (
 				<DialogContent data-welcome="start" className="sm:max-w-md">
 					<DialogHeader>
-						<DialogTitle>{copy?.title ?? 'Welcome to Lattice'}</DialogTitle>
+						<DialogTitle>{copy?.title ?? 'Welcome to Feybon'}</DialogTitle>
 						<DialogDescription>{copy?.body ?? 'A narrated tour of the Studio, about two minutes. It plays best with your sound on, ideally through headphones.'}</DialogDescription>
 					</DialogHeader>
 					<div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2.5">

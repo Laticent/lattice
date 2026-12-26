@@ -15,7 +15,7 @@ const { checkPaginationOwners, SANCTIONED_PAGINATORS } = require('../../../tools
 
 // A temp tree, never the real one: tests run concurrently, and a probe in lib/ would be seen by
 // check-ownership.test.js scanning the same tree.
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-paginators-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-paginators-'));
 after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
 let n = 0;
@@ -65,11 +65,11 @@ test('an unlisted writer fails, in every spelling', () => {
   }
 });
 
-test('a writer in docs/src (including .astro) or lattice.js is found too', () => {
+test('a writer in docs/src (including .astro) or feybon.js is found too', () => {
   const src = 'x.dataset.splitRun = r;';
   assert.equal(run(tree({ 'docs/src/lib/pager.ts': src }), []).length, 1);
   assert.equal(run(tree({ 'docs/src/pages/pager.astro': `---\n${src}\n---\n` }), []).length, 1);
-  assert.equal(run(tree({ 'lattice.js': src }), []).length, 1);
+  assert.equal(run(tree({ 'feybon.js': src }), []).length, 1);
 });
 
 test('readers are not writes', () => {

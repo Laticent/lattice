@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 header: 'Q3 Board Review'
-footer: 'Confidential · Lattice'
+footer: 'Confidential · Feybon'
 ---
 
 <!-- @meta{layout=title} -->

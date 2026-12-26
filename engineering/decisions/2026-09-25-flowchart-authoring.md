@@ -8,7 +8,7 @@ summary: The flowchart chart's authoring grammar and rendering rules, decided wi
 **Status: in progress.** Slices 1–3 shipped in #2385 (slices 4–5 pending). *(Its layout kernel and browser pipeline moved into Trama, `@laticent/trama`, on 2026-09-27: see `2026-09-27-trama-graph-chart-library.md`. Paths below that name `_chart-family/graph-layout.js` now mean `docs/src/lib/trama/kernel.ts`.)* The prototypes that proved each rule
 were throwaway scripts under `.scratch/flow/`, so this note is the record. The
 images in the companion folder `2026-09-25-flowchart-authoring/` were rendered
-by those prototypes inside real Lattice slides (real palette tokens, real finish
+by those prototypes inside real Feybon slides (real palette tokens, real finish
 backdrops). They predate the review fixes in this note, so small details differ
 (see section 11).
 
@@ -374,7 +374,7 @@ A dotted overlay moving along a line, a separate path above the real edge.
   (the only differences were GWT `$H` object counters). But its bundle is
   **1.61 MB minified and 470 KB gzipped**, against dagre's **64 KB and 22 KB**:
   about 25 times heavier minified and 21 times gzipped. The owner declined it.
-  dagre is already vendored (`dist/lattice-dagre.min.js`), so routing quality is
+  dagre is already vendored (`dist/feybon-dagre.min.js`), so routing quality is
   our router's job, with ELK's renders as the target.
 - **The router is the largest cost, and the review said it was underpriced.** The
   state chart's router is about 3,000 lines, took four PRs in 19 days, and still
@@ -549,7 +549,7 @@ A dotted overlay moving along a line, a separate path above the real edge.
     per key, 16 keys took 2,471 ms to get through instead of the small chart's
     1,138; at 120 ms per key, 19 keys took 4,203 ms instead of 2,700. So the
     Studio's editing preview (and no other host) stamps
-    `data-lattice-live-layout` on its frame. There, a chart the document has
+    `data-feybon-live-layout` on its frame. There, a chart the document has
     drawn before is measured on the main thread, laid out in a worker built from
     the kernel's own source plus the dagre script the frame already loaded, and
     painted when the answer comes back. Meanwhile the figure keeps its last
@@ -830,7 +830,7 @@ this spine as **state chart v2**, after the flowchart (the owner's sequencing).
 - **One behavior change:** a prose sub-bullet under a state is detail text in v1
   and makes a group in v2. Measured in-repo: 7 lines in 4 files. They move to a
   second line or a note.
-- **No v1 compatibility.** Lattice is not GA, so v1 syntax is dropped, not
+- **No v1 compatibility.** Feybon is not GA, so v1 syntax is dropped, not
   deprecated: a codemod migrates the repo in one PR and nothing reads
   `` `event => N` `` or `:::token` afterwards. Measured in-repo: 64 state-chart
   slides in 20 files (13 under `examples/`), 458 transitions (mechanical: the

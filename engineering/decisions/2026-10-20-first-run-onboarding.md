@@ -127,7 +127,7 @@ sound-test card is first-run only; a tour started from the menu or from "Go furt
 inside that click, so audio is unlocked.
 
 **Why the start card may not show.** It opens by itself only for a first-time visitor on the
-production site, once (`lattice-studio-welcomed`), and never on a PR preview, a dev server or under
+production site, once (`feybon-studio-welcomed`), and never on a PR preview, a dev server or under
 test automation. `/studio/?welcome=1` forces it anywhere. Show me → Welcome tour runs the tour
 without the card.
 

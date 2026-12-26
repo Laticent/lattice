@@ -76,7 +76,7 @@ One toggle (`⤢ Focus`, in the actions cluster) hides the whole toolbar via
 `:root[data-pg-focus]` so the deck (Explore) or the editor (Edit) owns the full
 height; a slim floating pill (`⤡`) brings the toolbar back. The walk bar stays
 in Explore, so stepping — the function — is never lost. The state persists
-(`lattice-docs-pg-focus`) at every width and is **seeded pre-paint** on `<html>`
+(`feybon-docs-pg-focus`) at every width and is **seeded pre-paint** on `<html>`
 in `playground.astro`, so a returning focus-mode visitor never sees the SSR
 toolbar flash then vanish. This is the "allow users to reclaim space without
 compromising the functionality" ask — one control, one clear mental model,

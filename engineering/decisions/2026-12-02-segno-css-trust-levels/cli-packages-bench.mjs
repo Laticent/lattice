@@ -8,7 +8,7 @@
  *
  *   node engineering/decisions/2026-12-02-segno-css-trust-levels/cli-packages-bench.mjs [tree ...]
  *
- * Each `tree` is a checkout holding lattice.js (default: this one); pass the base branch's to compare. Prints the median
+ * Each `tree` is a checkout holding feybon.js (default: this one); pass the base branch's to compare. Prints the median
  * of RUNS renders per tree and package count, as a markdown table; the trees take turns each round. The deck renders to `.html`: no browser, so the
  * figure is the engine and the gates, not Chromium.
  */
@@ -31,7 +31,7 @@ const sheets = execFileSync('git', ['ls-files', 'lib/layouts/*.styles.css', 'lib
   .slice(0, 20);
 
 function store(n) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), `lattice-bench-${n}-`));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), `feybon-bench-${n}-`));
   for (let i = 0; i < n; i++) {
     const orig = path.basename(sheets[i].f).replace(/\.styles\.css$/, '');
     const name = `bench-pkg-${i}`;
@@ -45,7 +45,7 @@ function store(n) {
   return home;
 }
 
-const deckDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-bench-deck-'));
+const deckDir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-bench-deck-'));
 const deck = path.join(deckDir, 'deck.md');
 fs.writeFileSync(deck, '---\npalette: indaco\n---\n\n# One slide\n\nA paragraph.\n\n---\n\n<!-- @meta{class=bench-pkg-0} -->\n\n## Two\n');
 
@@ -57,7 +57,7 @@ for (let k = 0; k < RUNS + 1; k++) {
   for (const n of COUNTS) {
     for (const tree of TREES) {
       const t0 = process.hrtime.bigint();
-      const r = spawnSync(process.execPath, [path.join(tree, 'lattice.js'), deck, path.join(deckDir, 'out.html')], { encoding: 'utf8', env: { ...process.env, LATTICE_HOME: homes[n] } });
+      const r = spawnSync(process.execPath, [path.join(tree, 'feybon.js'), deck, path.join(deckDir, 'out.html')], { encoding: 'utf8', env: { ...process.env, FEYBON_HOME: homes[n] } });
       const t = Number(process.hrtime.bigint() - t0) / 1e6;
       if (r.status !== 0) throw new Error(`${tree} with ${n} packages failed: ${r.stderr.slice(0, 400)}`);
       if (k > 0) times.set(key(tree, n), [...(times.get(key(tree, n)) ?? []), t]); // round 0 warms the disk cache

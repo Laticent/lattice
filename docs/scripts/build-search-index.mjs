@@ -7,7 +7,7 @@
 //
 // WHAT TEXT. That element's text, less what is interface rather than content: md-twins.mjs's DROP list (scripts,
 // buttons, navigation, the table of contents, hidden and screen-reader-only furniture, `data-pagefind-ignore`).
-// The title is the page's <h1>, else its <title> before " | Lattice". Headings are its <h2> and <h3>; the lead is
+// The title is the page's <h1>, else its <title> before " | Feybon". Headings are its <h2> and <h3>; the lead is
 // its meta description.
 //
 // Runs after `astro build` and before csp.mjs. Standalone: `node scripts/build-search-index.mjs` (needs dist/).
@@ -46,7 +46,7 @@ export function pageSearchDoc(html, route) {
 	for (const sel of DROP) for (const node of selectAll(sel, body)) Object.assign(node, { type: 'comment', value: '', children: [] });
 	const h1 = select('h1', body);
 	const titleTag = select('title', tree);
-	const title = squash(h1 ? text(h1) : titleTag ? text(titleTag).replace(/\s*\|\s*Lattice\s*$/, '') : route);
+	const title = squash(h1 ? text(h1) : titleTag ? text(titleTag).replace(/\s*\|\s*Feybon\s*$/, '') : route);
 	const headings = selectAll('h2, h3', body)
 		.map((h) => squash(text(h)))
 		.filter(Boolean);

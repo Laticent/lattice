@@ -36,7 +36,7 @@ The Firefox profiler on Playwright's Firefox 159 (`MOZ_PROFILER_STARTUP=1`, feat
 one Studio session that writes a prose deck. In the preview frame's window (`about:srcdoc`), the first flush after the
 navigation is a `DoFlushPendingNotifications Layout` marker whose cause is the refresh driver's label
 **"Update the rendering: Layout, content-visibility and resize observers"**. It lands while the parser is blocked on the
-head's `lattice-frame-agents.js`, which runs 35 ms later. No page script is on that stack.
+head's `feybon-frame-agents.js`, which runs 35 ms later. No page script is on that stack.
 
 ## 3. A/B evidence
 

@@ -4,7 +4,7 @@
 only the string they are given: no DOM, no Node, no dependencies.
 
 The engine and its plugins read rendered slide HTML as a string, and they must agree on where a section, a
-heading or a list item ends. This package is the one place that answer lives. For example, Lattice's code plugin numbers, focuses and marks the lines of a highlighted fence, and the engine's `_focus: line`
+heading or a list item ends. This package is the one place that answer lives. For example, Feybon's code plugin numbers, focuses and marks the lines of a highlighted fence, and the engine's `_focus: line`
 and `_build: lines` read the same lines. All of them need line N of the slide to be line N of the source, even
 when a highlighter's token (a multi-line comment or string) spans several lines. This package is where that split
 lives, so the plugin and the engine agree without the plugin importing the engine.
@@ -50,4 +50,4 @@ Tests: `cd docs && npx vitest run src/lib/ordito`.
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

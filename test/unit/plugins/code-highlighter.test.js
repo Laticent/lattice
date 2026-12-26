@@ -4,7 +4,7 @@
  * The engine used to require highlight.js's full 192-language build at load. The code plugin loads
  * `highlight.js/lib/core` and each grammar the first time a fence names it, plus the grammars that
  * one embeds (languages.generated.js `requires`). These tests pin that the lazy load colors EXACTLY
- * what the full build did, for every language, and that the shell grammar stays Lattice's.
+ * what the full build did, for every language, and that the shell grammar stays Feybon's.
  *
  * The reference is a separate highlight.js instance with every grammar registered, built from the
  * same modules: the lazy one is the process-wide core singleton, so loading the full build into it
@@ -91,7 +91,7 @@ describe('code plugin — lazy highlighter', () => {
     const shell = new Set(['bash', 'sh', 'zsh']);
     const differ = [];
     for (const [alias, canon] of Object.entries(ALIASES)) {
-      if (shell.has(alias)) continue; // Lattice's shell grammar owns these on purpose
+      if (shell.has(alias)) continue; // Feybon's shell grammar owns these on purpose
       if (full.getLanguage(alias)?.name !== full.getLanguage(canon)?.name) differ.push(`${alias} → ${canon}`);
     }
     assert.deepEqual(differ, []);
@@ -113,7 +113,7 @@ describe('code plugin — lazy highlighter', () => {
     assert.equal(highlighter.canColor('no-such-language'), false);
   });
 
-  test('bash is Lattice\'s shell grammar, even after the full build re-registers the stock one', () => {
+  test('bash is Feybon\'s shell grammar, even after the full build re-registers the stock one', () => {
     assert.match(highlighter.highlight('docker compose up -d', 'sh'), /hljs-built_in">docker/);
     require('highlight.js'); // the full build, into the same core singleton: stock bash replaces ours
     assert.match(highlighter.highlight('docker compose up -d', 'bash'), /hljs-built_in">docker/);

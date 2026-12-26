@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 Narration reads a value pill as the words the slide shows, so `{1.5}` is spoken as "1.5" instead of with its braces.
 The base narration flattener read every inline code span as written, while the engine draws a plain value record as a

@@ -29,18 +29,18 @@ const DECK = ['# One', '', 'body one', '', '---', '', '## Two', '', 'body two', 
 describe('parseEdits', () => {
   test('extracts a four-backtick replace block and returns the prose without it', async () => {
     const { parseEdits } = await load();
-    const reply = 'Tightened slide 2.\n\n````lattice-edit slide=2\n## Two (tighter)\n\nbody\n````\n\nDone.';
+    const reply = 'Tightened slide 2.\n\n````feybon-edit slide=2\n## Two (tighter)\n\nbody\n````\n\nDone.';
     const { text, edits } = parseEdits(reply);
     assert.equal(edits.length, 1);
     assert.deepEqual(edits[0], { action: 'replace', slide: 2, body: '## Two (tighter)\n\nbody' });
     assert.match(text, /Tightened slide 2\./);
     assert.match(text, /Done\./);
-    assert.doesNotMatch(text, /lattice-edit/);
+    assert.doesNotMatch(text, /feybon-edit/);
   });
 
   test('a slide body may itself contain a triple-backtick chart fence', async () => {
     const { parseEdits } = await load();
-    const reply = '````lattice-edit slide=1\n<!-- _class: big-number -->\n```chart\nbar\n10\n```\n````';
+    const reply = '````feybon-edit slide=1\n<!-- _class: big-number -->\n```chart\nbar\n10\n```\n````';
     const { edits } = parseEdits(reply);
     assert.equal(edits.length, 1);
     assert.match(edits[0].body, /```chart\nbar\n10\n```/); // the inner fence survives
@@ -48,18 +48,18 @@ describe('parseEdits', () => {
 
   test('parses insert (after=N, after=end) and delete', async () => {
     const { parseEdits } = await load();
-    const ins = parseEdits('````lattice-edit after=2\n## New\n````').edits[0];
+    const ins = parseEdits('````feybon-edit after=2\n## New\n````').edits[0];
     assert.equal(ins.action, 'insert');
     assert.equal(ins.slide, 2);
-    const end = parseEdits('````lattice-edit after=end\n## Last\n````').edits[0];
+    const end = parseEdits('````feybon-edit after=end\n## Last\n````').edits[0];
     assert.equal(end.slide, Number.MAX_SAFE_INTEGER);
-    const del = parseEdits('````lattice-edit delete=3\n````').edits[0];
+    const del = parseEdits('````feybon-edit delete=3\n````').edits[0];
     assert.deepEqual(del, { action: 'delete', slide: 3, body: '' });
   });
 
   test('multiple blocks parse in order; an unrecognised block stays in the prose', async () => {
     const { parseEdits } = await load();
-    const reply = '````lattice-edit slide=1\nA\n````\nmid\n````lattice-edit bogus=1\nkeep me\n````';
+    const reply = '````feybon-edit slide=1\nA\n````\nmid\n````feybon-edit bogus=1\nkeep me\n````';
     const { text, edits } = parseEdits(reply);
     assert.equal(edits.length, 1);
     assert.equal(edits[0].slide, 1);
@@ -83,7 +83,7 @@ describe('parseEdits', () => {
 describe('parseEdits — line endings', () => {
   test('a CRLF edit block yields an LF body, so the splice cannot produce a mixed-EOL deck', async () => {
     const { parseEdits, applyEdit } = await load();
-    const reply = 'Here you go.\r\n\r\n```lattice-edit slide=1\r\n# One\r\n\r\nnew body\r\n```\r\n';
+    const reply = 'Here you go.\r\n\r\n```feybon-edit slide=1\r\n# One\r\n\r\nnew body\r\n```\r\n';
     const { edits } = parseEdits(reply);
     assert.equal(edits.length, 1);
     assert.equal(edits[0].body, '# One\n\nnew body');
@@ -100,7 +100,7 @@ describe('parseEdits — line endings', () => {
 
   test('lone CR is covered, which a reader-style `\\r?\\n` could not be', async () => {
     const { parseEdits } = await load();
-    const { edits } = parseEdits('```lattice-edit slide=1\r# One\r\rbody\r```');
+    const { edits } = parseEdits('```feybon-edit slide=1\r# One\r\rbody\r```');
     assert.equal(edits.length, 1);
     assert.equal(edits[0].body, '# One\n\nbody');
   });
@@ -262,7 +262,7 @@ describe('diffLines', () => {
 describe('parse → apply round trips (the whole protocol)', () => {
   test('a replace block from a reply applies to the right slide', async () => {
     const { parseEdits, applyEdit } = await load();
-    const { edits } = parseEdits('Here:\n````lattice-edit slide=3\n### Three (edited)\n````');
+    const { edits } = parseEdits('Here:\n````feybon-edit slide=3\n### Three (edited)\n````');
     const out = applyEdit(DECK, edits[0]);
     assert.match(out, /### Three \(edited\)/);
     assert.match(out, /## Two\n\nbody two/); // neighbors intact
@@ -418,7 +418,7 @@ describe('edit protocol — the failures that produced silent corruption', () =>
 
   test('a TILDE wrapper carries a ```mermaid payload intact (the protocol we now publish)', async () => {
     const { parseEdits } = await load();
-    const { edits, problems } = parseEdits(`Here.\n\n~~~lattice-edit slide=2\n${DIAGRAM}\n~~~\n`);
+    const { edits, problems } = parseEdits(`Here.\n\n~~~feybon-edit slide=2\n${DIAGRAM}\n~~~\n`);
     assert.equal(problems.length, 0);
     assert.equal(edits.length, 1);
     assert.equal(edits[0].body.trim(), DIAGRAM); // the whole slide, fence and all
@@ -428,7 +428,7 @@ describe('edit protocol — the failures that produced silent corruption', () =>
     const { parseEdits } = await load();
     // The payload's bare ``` legally closes a same-marker wrapper (CommonMark), so the
     // body arrives amputated at the diagram. This used to be applied as a heading-only slide.
-    const { edits, problems } = parseEdits(`Here.\n\n${TICK}lattice-edit slide=2\n${DIAGRAM}\n${TICK}\n`);
+    const { edits, problems } = parseEdits(`Here.\n\n${TICK}feybon-edit slide=2\n${DIAGRAM}\n${TICK}\n`);
     assert.equal(edits.length, 0, 'nothing is applied on a guess');
     assert.equal(problems.length, 1);
     assert.equal(problems[0].kind, 'fence-collision');
@@ -439,7 +439,7 @@ describe('edit protocol — the failures that produced silent corruption', () =>
     const { parseEdits } = await load();
     // The old expression recovered by re-matching a SHORTER fence, cutting the body at the
     // payload's first ``` — so a truncated deck became a slide with its diagram amputated.
-    const { edits, problems } = parseEdits(`Done — 13 slides added.\n\n${'`'.repeat(4)}lattice-edit after=end\n${DIAGRAM.slice(0, 70)}`);
+    const { edits, problems } = parseEdits(`Done — 13 slides added.\n\n${'`'.repeat(4)}feybon-edit after=end\n${DIAGRAM.slice(0, 70)}`);
     assert.equal(edits.length, 0);
     assert.equal(problems.length, 1);
     assert.equal(problems[0].kind, 'unterminated');
@@ -451,7 +451,7 @@ describe('edit protocol — the failures that produced silent corruption', () =>
   test('a complete four-backtick block parses whole, payload fence and all', async () => {
     const { parseEdits } = await load();
     const four = '`'.repeat(4);
-    const { edits, problems } = parseEdits(`x\n\n${four}lattice-edit slide=1\n${DIAGRAM}\n${four}\n`);
+    const { edits, problems } = parseEdits(`x\n\n${four}feybon-edit slide=1\n${DIAGRAM}\n${four}\n`);
     assert.equal(problems.length, 0);
     assert.equal(edits.length, 1);
     assert.match(edits[0].body, /class Order/, 'the payload survived past its own fence');
@@ -491,8 +491,8 @@ describe('edit protocol — the failures that produced silent corruption', () =>
 
   test('EDIT_PROTOCOL tells the model to use tildes, and that it has no tools', async () => {
     const { EDIT_PROTOCOL } = await load();
-    assert.match(EDIT_PROTOCOL, /~~~lattice-edit/, 'the EXAMPLE is what a model copies');
-    assert.doesNotMatch(EDIT_PROTOCOL, /````lattice-edit/, 'no four-backtick example left to imitate');
+    assert.match(EDIT_PROTOCOL, /~~~feybon-edit/, 'the EXAMPLE is what a model copies');
+    assert.doesNotMatch(EDIT_PROTOCOL, /````feybon-edit/, 'no four-backtick example left to imitate');
     assert.match(EDIT_PROTOCOL, /NO tools/i);
     assert.match(EDIT_PROTOCOL, /Never say you tested/i);
   });
@@ -507,23 +507,23 @@ describe('edit protocol — what the trio found', () => {
 
   test('an opener must not swallow a longer token', async () => {
     const { parseEdits } = await load();
-    // `~~~lattice-edit-example slide=2` used to parse as a LIVE EDIT.
-    assert.equal(parseEdits('~~~lattice-edit-example slide=2\n## X\n~~~').edits.length, 0);
-    assert.equal(parseEdits('~~~lattice-editslide=2\n## X\n~~~').edits.length, 0);
-    assert.equal(parseEdits('~~~lattice-edit slide=2\n## X\n~~~').edits.length, 1); // still works
+    // `~~~feybon-edit-example slide=2` used to parse as a LIVE EDIT.
+    assert.equal(parseEdits('~~~feybon-edit-example slide=2\n## X\n~~~').edits.length, 0);
+    assert.equal(parseEdits('~~~feybon-editslide=2\n## X\n~~~').edits.length, 0);
+    assert.equal(parseEdits('~~~feybon-edit slide=2\n## X\n~~~').edits.length, 1); // still works
   });
 
   test('an opener inside the model\'s own fenced prose is an EXAMPLE, not an instruction', async () => {
     const { parseEdits } = await load();
     // Also the untrusted-deck vector: a shared deck carrying this line, echoed back by the
     // model, used to produce a live "Delete slide 1" card it never intended.
-    const reply = `Here's the shape:\n\n${TICK}\n~~~lattice-edit delete=1\n~~~\n${TICK}\n\nThat's it.`;
+    const reply = `Here's the shape:\n\n${TICK}\n~~~feybon-edit delete=1\n~~~\n${TICK}\n\nThat's it.`;
     assert.equal(parseEdits(reply).edits.length, 0);
   });
 
   test('an unterminated opener keeps the rest of the reply instead of swallowing the answer', async () => {
     const { parseEdits } = await load();
-    const { text, problems } = parseEdits('Note:\n\n~~~lattice-edit slide=1\n\nHere is the real answer you asked for.');
+    const { text, problems } = parseEdits('Note:\n\n~~~feybon-edit slide=1\n\nHere is the real answer you asked for.');
     assert.equal(problems.length, 1);
     assert.match(text, /the real answer/); // was discarded entirely
     assert.doesNotMatch(problems[0].message, /looks cut off, so/); // no longer asserts truncation as fact
@@ -559,7 +559,7 @@ describe('edit protocol — what the trio found', () => {
   test('a fence collision consumes the wrapper\'s orphan closer, so the explanation still renders as prose', async () => {
     const { parseEdits } = await load();
     const slide = `<!-- _class: diagram -->\n\n${TICK}mermaid\nflowchart TD\n  A --> B\n${TICK}`;
-    const { text, problems } = parseEdits(`Here.\n\n${TICK}lattice-edit slide=2\n${slide}\n${TICK}\n\nAnything else?`);
+    const { text, problems } = parseEdits(`Here.\n\n${TICK}feybon-edit slide=2\n${slide}\n${TICK}\n\nAnything else?`);
     assert.equal(problems.length, 1);
     // The orphan ``` used to be left behind, turning the rest of the chat into a code block.
     assert.doesNotMatch(text, /```/);

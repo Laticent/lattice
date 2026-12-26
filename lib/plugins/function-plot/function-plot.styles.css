@@ -3,7 +3,7 @@
  * Moved here from the math component (engineering/decisions/2026-09-27-plugin-system.md §6):
  * a plot renders on any slide, so its paint belongs to the plugin, and the math component no
  * longer names it. How BIG a plot is stays with whatever layout holds it — the math `canvas`
- * stage sizes any hydrated figure through the host's `[data-lattice-hydrate]` marker.
+ * stage sizes any hydrated figure through the host's `[data-feybon-hydrate]` marker.
  *
  * function-plot stamps inline `stroke="..."` attributes on its trace paths (`.line-0`,
  * `.line-1`, …) and axis chrome (`stroke="black"` on `.domain`, `fill="currentColor"` on tick

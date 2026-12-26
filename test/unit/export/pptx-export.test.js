@@ -25,7 +25,7 @@ const ONE_PX_PNG = Buffer.from(
 
 describe('pptx-export', () => {
   function tmpFile() {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-pptx-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-pptx-'));
     return path.join(dir, 'out.pptx');
   }
 

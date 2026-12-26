@@ -9,7 +9,7 @@ summary: >
 
 # The fleet: a command center, desks, and one human (2026-11-21)
 
-**Answer.** Lattice is built by one person and many Claude sessions at once. On 2026-11-21 the fleet ran about 25
+**Answer.** Feybon is built by one person and many Claude sessions at once. On 2026-11-21 the fleet ran about 25
 sessions and merged more than 30 PRs in a day. The structure that makes that safe has three layers:
 
 - **One owner** who makes every merge, CI, shared-state and naming decision, by typing it.
@@ -198,7 +198,7 @@ deleting the follow-up a fix closes and writing new traps and leftovers back thr
 writes an unfixed finding anywhere public. The backlog
 desk stays the one that folds a follow-up into an issue or retires it.
 
-**Five more, from the owner on 2026-11-21, ahead of Lattice's disclosure day.** A census of the lanes tonight's
+**Five more, from the owner on 2026-11-21, ahead of Feybon's disclosure day.** A census of the lanes tonight's
 work touched found three lanes with no owner (accessibility, docs, devices) and two that matter at launch
 (release, feedback):
 

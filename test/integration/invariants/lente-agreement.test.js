@@ -92,13 +92,13 @@ let lente;
 let dir;
 before(async () => {
   lente = { ...(await import(path.join(ROOT, 'lib/core/lente-host.mjs'))), ...(await import('@laticent/lente')) };
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-lente-agree-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-lente-agree-'));
 });
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 function cli(src, out, ...args) {
-  const res = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), src, out, '-q', ...args], { cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT });
-  assert.equal(res.status, 0, `lattice ${path.basename(out)} failed:\n${res.stderr}`);
+  const res = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), src, out, '-q', ...args], { cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT });
+  assert.equal(res.status, 0, `feybon ${path.basename(out)} failed:\n${res.stderr}`);
 }
 
 for (const [size, slug, want] of [['16:9', 'wide', 5], ['portrait', 'portrait', 6]]) {
@@ -130,9 +130,9 @@ for (const [size, slug, want] of [['16:9', 'wide', 5], ['portrait', 'portrait', 
     test("the exported HTML shows as many sections, and pageOf maps each stamp to Lente's page", { timeout: TIMEOUT }, () => {
       const html = path.join(dir, `${slug}.html`);
       cli(src(), html);
-      const sections = (fs.readFileSync(html, 'utf8').match(/<section\b[^>]*\bdata-lattice-slide="[^"]*"[^>]*>/g) || []).filter((s) => !/\sdata-lattice-hidden\b/.test(s));
+      const sections = (fs.readFileSync(html, 'utf8').match(/<section\b[^>]*\bdata-feybon-slide="[^"]*"[^>]*>/g) || []).filter((s) => !/\sdata-feybon-hidden\b/.test(s));
       assert.equal(sections.length, ps.length);
-      const stamps = sections.map((s) => /data-lattice-slide="([^"]*)"/.exec(s)[1]);
+      const stamps = sections.map((s) => /data-feybon-slide="([^"]*)"/.exec(s)[1]);
       assert.deepEqual(stamps.map((st) => ref(lente.pageOf(doc, st, { pieces: piecesFor(text), shown: true }))), ps.map(ref));
       const runs = lente.pageRuns(doc, { pieces: piecesFor(text), shown: true });
       assert.equal(runs.reduce((a, b) => a + b, 0), ps.length);

@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 venue: conference
-header: "Lattice · Venue"
+header: "Feybon · Venue"
 ---
 
 <!-- @meta{layout=title, header="", footer=""} -->

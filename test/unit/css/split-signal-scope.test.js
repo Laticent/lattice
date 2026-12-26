@@ -3,7 +3,7 @@
  *
  * The one-line "→ next: …" / "→ continues" adornment is a RUN-level fact — it tells the reader
  * the run has not ended — so its styling has to follow the ELEMENT, not the class of whatever
- * built the page. It did not: the treatment was keyed on `section.form.lat-split-native`, which
+ * built the page. It did not: the treatment was keyed on `section.form.fey-split-native`, which
  * only the PLAIN envelope's body pages carry. The ten carousel strategies give their pages their
  * own classes (`content compare-split compare-split-points form`), so all of them missed it.
  *
@@ -20,7 +20,7 @@
  * a split run reads as one swipe and the cover's lead-in is its one cue. The markup still ships
  * (relationship.js stamps it, and conservation counts it), so this suite now pins TWO things on
  * every page shape: that a content page HIDES the signal, which the first cut of the carousel rule
- * missed on every shape with no `.cell-stage` (a descendant `section > .lat-split-rel` arm cannot
+ * missed on every shape with no `.cell-stage` (a descendant `section > .fey-split-rel` arm cannot
  * match a section's own child), and that the signal's chrome styling still holds wherever a page
  * does show it, measured on a copy of each shape stamped as a cover.
  *
@@ -60,7 +60,7 @@
  *     right-aligned box sits well inside it BY DESIGN. That measurement cannot tell a correctly
  *     right-aligned line from a stranded mark. The BOX's own edges can.
  *
- *   · The label is wrapped in `.lat-split-label`, and the `ellipsises` test below is why:
+ *   · The label is wrapped in `.fey-split-label`, and the `ellipsises` test below is why:
  *     `text-overflow` never applies to a flex CONTAINER, so a label past the pill's width could
  *     be clipped mid-word but never ellipsised without an element to carry it.
  *
@@ -87,7 +87,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 // The DEFAULT-theme bundle, not the bare one:  is
 // invalid at computed-value time when the token is undefined, so a themeless page would report a
 // missing hairline that a real render has.
-const CSS = path.join(ROOT, 'dist/lattice-default.css');
+const CSS = path.join(ROOT, 'dist/feybon-default.css');
 
 /** The page shapes a split emits, as the engine actually writes them — MEASURED, not assumed.
  *
@@ -108,11 +108,11 @@ const CSS = path.join(ROOT, 'dist/lattice-default.css');
  * section never carries one. Zero observed across every shipped split deck. The row that used to
  * be here modeled a page that does not exist, so a real fourth strategy shape takes its place. */
 const PAGES = [
-  { name: 'plain envelope body', cls: 'content form lat-split-native', role: 'body' },
+  { name: 'plain envelope body', cls: 'content form fey-split-native', role: 'body' },
   { name: 'carousel strategy body (compare-prose)', cls: 'content compare-split compare-split-points form', role: 'body', stage: false },
   { name: 'carousel strategy body (split-panel)', cls: 'content split-panel-split split-panel-points form', role: 'body', stage: false },
   { name: 'carousel strategy body (list-tabular)', cls: 'content list-tabular-split list-tabular-points form', role: 'body', stage: false },
-  // A NON-FORM layout. `premise` renders as `class="premise lat-split-native"` with no `form`,
+  // A NON-FORM layout. `premise` renders as `class="premise fey-split-native"` with no `form`,
   // and the first widening of this rule still required `.form` — so premise pages kept rendering
   // their signal as plain body text, and this suite certified the fix because every fixture above
   // was a Form page. A gate whose fixtures come only from the shapes already seen confirms the
@@ -123,7 +123,7 @@ const PAGES = [
   // describe a DOM that shape has never emitted — and the shrink-wrap assertion then failed on it
   // for a reason that does not exist in production (measured there: a 346px pill in a 1080px
   // section, 105px off the right edge, exactly as intended).
-  { name: 'non-Form layout (premise)', cls: 'premise lat-split-native', role: 'body', stage: false },
+  { name: 'non-Form layout (premise)', cls: 'premise fey-split-native', role: 'body', stage: false },
 ];
 
 describe('the split signal reads as chrome on every page a split emitted', () => {
@@ -149,11 +149,11 @@ describe('the split signal reads as chrome on every page a split emitted', () =>
       // the pill, and "the pill is as wide as its stage" reads as a stretched bar when it is
       // actually shrink-wrapped. The non-Form `premise` shape failed exactly that way — it is the
       // one page whose section is not a Form and so takes no width of its own here.
-      `<section class="${p.cls}" data-split-role="${role || p.role}" data-split-run="1" data-lattice-slide="${prefix}${i + 1}"`
+      `<section class="${p.cls}" data-split-role="${role || p.role}" data-split-run="1" data-feybon-slide="${prefix}${i + 1}"`
       + ` style="width:960px;display:flex;flex-direction:column">`
       + (p.stage === false ? '' : `<div class="cell-stage" style="display:flex;flex-direction:column">`)
       + `<ul><li>member</li></ul>`
-      + signalMarkup('Something', 'next').replace('class="lat-split-rel"', `class="lat-split-rel" id="${prefix}sig${i}"`)
+      + signalMarkup('Something', 'next').replace('class="fey-split-rel"', `class="fey-split-rel" id="${prefix}sig${i}"`)
       + (p.stage === false ? '' : `</div>`)
       + `</section>`).join('');
     // `cover`: the styling copies (no carousel rule applies to a cover). The shapes' own role:
@@ -163,8 +163,8 @@ describe('the split signal reads as chrome on every page a split emitted', () =>
     // label has no length budget — `relationship.js` joins every criterion badge with no
     // `LABEL_MAX` — so this is the string a split `verdict-grid` really produces, minus the
     // layout.
-    const long = `<section class="content form lat-split-native" data-split-role="cover" data-split-run="9"`
-      + ` data-lattice-slide="99" style="width:960px;display:flex;flex-direction:column">`
+    const long = `<section class="content form fey-split-native" data-split-role="cover" data-split-run="9"`
+      + ` data-feybon-slide="99" style="width:960px;display:flex;flex-direction:column">`
       + `<div class="cell-stage" style="display:flex;flex-direction:column">`
       + `<ul><li>member</li></ul>`
       // ALL SIX criteria, not a shortened stand-in. Narrowing the column instead does nothing:
@@ -183,7 +183,7 @@ describe('the split signal reads as chrome on every page a split emitted', () =>
         'Option 1 of 6 · comparing SOC 2 Type II attestation · Residency in the EU and UK · '
         + 'Self-serve onboarding path · Twenty-four hour support · Per-seat annual pricing · '
         + 'Single sign-on with SCIM', 'count')
-        .replace('class="lat-split-rel"', 'class="lat-split-rel" id="siglong"')
+        .replace('class="fey-split-rel"', 'class="fey-split-rel" id="siglong"')
       + `</div></section>`;
     await page.setContent(`<style>${css}</style><main>${sections}${long}</main>`, { waitUntil: 'load' });
   });
@@ -216,7 +216,7 @@ describe('the split signal reads as chrome on every page a split emitted', () =>
             const rt = p.right - parseFloat(ps.borderRightWidth) - parseFloat(ps.paddingRight);
             return { leftOffset: r.left - l, rightGap: rt - r.right };
           })(),
-          hasLabelSpan: !!el.querySelector('.lat-split-label'),
+          hasLabelSpan: !!el.querySelector('.fey-split-label'),
           bodyFontSize: getComputedStyle(el.closest('section')).fontSize,
           markWidth: mark.width,
         };
@@ -264,7 +264,7 @@ describe('the split signal reads as chrome on every page a split emitted', () =>
     { const why = skipWithoutChrome(exe); if (why) return t.skip(why); }
     const got = await page.evaluate(() => {
       const el = document.getElementById('siglong');
-      const lbl = el.querySelector('.lat-split-label');
+      const lbl = el.querySelector('.fey-split-label');
       const r = el.getBoundingClientRect();
       const p = el.parentElement.getBoundingClientRect();
       const ps = getComputedStyle(el.parentElement);

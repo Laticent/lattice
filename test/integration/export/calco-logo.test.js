@@ -31,7 +31,7 @@ const PANEL = (() => {
   return `data:image/png;base64,${PNG.sync.write(png).toString('base64')}`;
 })();
 
-const slide = (extra = '') => `<section data-lattice-slide="1" class="finish">
+const slide = (extra = '') => `<section data-feybon-slide="1" class="finish">
   <div class="finish-layer"><div class="finish-layer-mask"></div></div>
   <img class="deck-logo" src="${LOGO}" alt="">
   <img class="panel" src="${PANEL}" alt="a panel">
@@ -87,7 +87,7 @@ describe('calco deck logo', () => {
     test(`${mode}: the logo is its own transparent picture, in neither the background nor the panel`, async () => {
       // `reads` is forced by a blend on the logo's neighbor in 'whole' mode.
       await tab.setContent(page(slide(mode === 'whole' ? '<div style="position:absolute;left:600px;top:500px;width:50px;height:50px;background:#ccc;mix-blend-mode:multiply"></div>' : '')), { waitUntil: 'load' });
-      const handles = await tab.$$('section[data-lattice-slide]');
+      const handles = await tab.$$('section[data-feybon-slide]');
       const shots = [];
       const { slides, backgrounds } = await captureOfficeSlides(hostFor(handles, shots), 1, { sprites: true });
       const pictures = slides[0].shapes.filter((s) => s.kind === 'picture');
@@ -115,7 +115,7 @@ describe('calco deck logo', () => {
   }
 
   test('the logo is shot once per look, however many slides carry it', async () => {
-    await tab.setContent(page([slide(), slide(), slide()].join('').replace(/data-lattice-slide="1"/g, (m, i) => m)), { waitUntil: 'load' });
+    await tab.setContent(page([slide(), slide(), slide()].join('').replace(/data-feybon-slide="1"/g, (m, i) => m)), { waitUntil: 'load' });
     const handles = await tab.$$('section');
     const shots = [];
     const { slides } = await captureOfficeSlides(hostFor(handles, shots), 3, { sprites: true });

@@ -7,7 +7,7 @@
 // That group is hidden on desktop (the header nav carries it) and revealed
 // only inside the mobile hamburger menu, so a reader on a phone/tablet can
 // always get back to the landing page or jump anywhere on the site — the
-// complaint that the logo was the only way out. Styling: lattice.css
+// complaint that the logo was the only way out. Styling: feybon.css
 // (.lx-sitenav). Default Sidebar: @astrojs/starlight/components/Sidebar.astro.
 import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
 import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
@@ -54,7 +54,7 @@ const links = [{ label: 'Home', href: url(''), match: [] }, ...primaryNav(url)];
 <style>
 	/* "Preview" (or any nav pill) on the mobile site-nav — a small accent-tinted
 	   chip, palette-token only so it tracks the theme. Scoped to this override so
-	   it never touches the engine's lattice.css. */
+	   it never touches the engine's feybon.css. */
 	.lx-sitenav-badge {
 		display: inline-flex;
 		align-items: center;

@@ -32,7 +32,7 @@ const layoutFiles = (name = 'probe-card', prefix = name) => ({
 
 const themeFiles = (name = 'harbor', directive = name) => ({
   [`${name}.manifest.json`]: JSON.stringify({ name, role: 'base', family: 'brand', modes: ['light'] }),
-  [`${name}.css`]: `/* @theme ${directive} */\n@import 'lattice';\n:root { --accent: #123456; }`,
+  [`${name}.css`]: `/* @theme ${directive} */\n@import 'feybon';\n:root { --accent: #123456; }`,
 });
 
 describe('kinds', () => {
@@ -43,7 +43,7 @@ describe('kinds', () => {
   test('a transform.js is a layout\'s one code role', () => {
     assert.deepEqual(KINDS.component.code, ['transform.js']);
   });
-  test('a plugin\'s code roles are its grammar, its renderers, its browser half, its bake, its highlight grammar, its dispatch, its inline-code kinds, its services, its three draw-frame halves, its page in the host\'s locked page, its lint rules, its source hook, its check, its figure, its narrator and its editor grammar (plugin-system §4.1, inline-icons § 6a, first-party-plugins-in-the-sandbox §3.x, plugin-contract-hollywood §2, charts-one-plugin §7, meta-record §5.0, LPM §4.8-4.11)', () => {
+  test('a plugin\'s code roles are its grammar, its renderers, its browser half, its bake, its highlight grammar, its dispatch, its inline-code kinds, its services, its three draw-frame halves, its page in the host\'s locked page, its lint rules, its source hook, its check, its figure, its narrator and its editor grammar (plugin-system §4.1, inline-icons § 6a, first-party-plugins-in-the-sandbox §3.x, plugin-contract-hollywood §2, charts-one-plugin §7, meta-record §5.0, FPM §4.8-4.11)', () => {
     assert.deepEqual(KINDS.plugin.code, ['syntax.mjs', 'render.js', 'hydrate.js', 'bake.js', 'highlight.js', 'dispatch.js', 'inline.js', 'services.js', 'draw-frame.js', 'draw-host.mjs', 'draw-shim.mjs', 'page.js', 'lint.js', 'source.mjs', 'check.mjs', 'figure.mjs', 'narrate.js', 'editor.mjs']);
     assert.ok(KINDS.plugin.optional.includes('styles.css'), 'a plugin may ship token-only CSS');
     assert.deepEqual(KINDS.plugin.required, ['manifest.json', 'docs.md', 'fixtures.md']);
@@ -92,7 +92,7 @@ describe('readPackage — strict (the repo gate)', () => {
   test('a newer format is refused, not half-read', () => {
     const files = layoutFiles();
     files['probe-card.manifest.json'] = JSON.stringify({ name: 'probe-card', type: 'component', format: 2 });
-    assert.match(readPackage(files).errors.join('\n'), /made by a newer Lattice/);
+    assert.match(readPackage(files).errors.join('\n'), /made by a newer Feybon/);
   });
 
   test('a loose package with no type anywhere is refused', () => {
@@ -205,7 +205,7 @@ describe('registry', () => {
 
   test('a shipped package cannot be removed; a user one can', () => {
     const reg = createRegistry(index);
-    assert.throws(() => reg.remove('palette', 'indaco'), /shipped with Lattice/);
+    assert.throws(() => reg.remove('palette', 'indaco'), /shipped with Feybon/);
     reg.add(readPackage(themeFiles('harbor'), { type: 'palette' }).pkg);
     assert.equal(reg.remove('palette', 'harbor'), true);
     assert.deepEqual(reg.list({ type: 'palette' }).map((p) => p.name), ['indaco']);
@@ -214,7 +214,7 @@ describe('registry', () => {
 
 describe('the build walk and the identity gate', () => {
   function fixtureRepo() {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-packages-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-packages-'));
     const write = (rel, files) => {
       fs.mkdirSync(path.join(root, rel), { recursive: true });
       for (const [f, v] of Object.entries(files)) fs.writeFileSync(path.join(root, rel, f), v ?? '');
@@ -254,7 +254,7 @@ describe('the build walk and the identity gate', () => {
   });
 
   test('listLayoutFolders keeps loadAll’s legacy shapes', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-components-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-components-'));
     fs.mkdirSync(path.join(root, 'legacy'));
     fs.writeFileSync(path.join(root, 'legacy', 'manifest.json'), '{}');
     fs.writeFileSync(path.join(root, 'flat.json'), '{}');
@@ -314,7 +314,7 @@ describe('finish packages', () => {
   });
 
   function finishRepo(css) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-finishes-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-finishes-'));
     fs.mkdirSync(path.join(root, 'lib/finishes/velvet'), { recursive: true });
     fs.writeFileSync(path.join(root, 'lib/finishes/velvet/velvet.manifest.json'), JSON.stringify({ name: 'velvet', type: 'finish', format: 1 }));
     fs.writeFileSync(path.join(root, 'lib/finishes/velvet/velvet.recipe.json'), '{}');
@@ -380,7 +380,7 @@ describe('plugin shared/ — the one subfolder a plugin may carry, in-tree only'
     [`${name}.fixtures.md`]: '## a case',
   });
   function repoWith(extra) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-dirs-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-plugin-dirs-'));
     const dir = path.join(root, 'lib/plugins/probe');
     fs.mkdirSync(dir, { recursive: true });
     for (const [f, v] of Object.entries(pluginFiles())) fs.writeFileSync(path.join(dir, f), v);
@@ -414,7 +414,7 @@ describe('plugin shared/ — the one subfolder a plugin may carry, in-tree only'
   });
 
   test('a symlink in a plugin folder is refused, never followed', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-link-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-plugin-link-'));
     const dir = path.join(root, 'lib/plugins/probe');
     fs.mkdirSync(dir, { recursive: true });
     for (const [f, v] of Object.entries(pluginFiles())) fs.writeFileSync(path.join(dir, f), v);

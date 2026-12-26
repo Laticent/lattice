@@ -91,8 +91,8 @@ await ctx.addInitScript(() => {
 		// The Craft posture, as the e2e fixture seeds it: the editor and the activity bar are on screen.
 		// Source, not the shipped Compose default (#3128): the typing and paste activities click the Markdown
 		// editor ("Deck source"), which a Compose-first Studio does not show, so each one timed out at 30 s.
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
-		localStorage.setItem('lattice-studio-settings-tier', JSON.stringify('advanced'));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
+		localStorage.setItem('feybon-studio-settings-tier', JSON.stringify('advanced'));
 	} catch {}
 	// No on-device voice: its worker would pull ~80 MB of weights (studio-fixture.ts explains why not a route()).
 	const NativeWorker = window.Worker;
@@ -214,7 +214,7 @@ const pss = (stage) => {
 const TYPED = ' The quick brown fox jumps over the dog.';
 await measure('boot to first slide (cold)', async () => {
 	await page.goto(URL, { waitUntil: 'commit' });
-	await page.frameLocator(FRAME).locator('.lattice').first().waitFor({ state: 'visible', timeout: 120_000 });
+	await page.frameLocator(FRAME).locator('.feybon').first().waitFor({ state: 'visible', timeout: 120_000 });
 }, 0);
 await measure('5 s after the first slide', () => page.waitForTimeout(5000), 0);
 pss('booted');

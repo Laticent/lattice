@@ -1,7 +1,7 @@
 /**
  * Integration: deck-wide `finish:` register in front matter.
  *
- * `finish:` is a Lattice extension (Marpit has no native key): the three render
+ * `finish:` is a Feybon extension (Marpit has no native key): the three render
  * paths read it, map it to CSS class tokens (lib/core/resolve-finish.js), and
  * APPEND those to every section — the same compose-not-replace semantic as the
  * deck-wide `class:` directive. It composes with the separate `drawing:` axis

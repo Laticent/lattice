@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · fit by text room"
+header: "Feybon · fit by text room"
 size: story
 venue: hall
 ---

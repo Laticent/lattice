@@ -9,12 +9,12 @@ import { expect, gotoStudio, test } from './studio-fixture';
 // Below the Stage launcher's `md` breakpoint there is no Stage, so the narrow widths skip.
 
 async function failRendersOnDemand(page: Page) {
-	await expect.poll(() => page.evaluate(() => typeof (window as unknown as { LatticePlayground?: { render?: unknown } }).LatticePlayground?.render)).toBe('function');
+	await expect.poll(() => page.evaluate(() => typeof (window as unknown as { FeybonPlayground?: { render?: unknown } }).FeybonPlayground?.render)).toBe('function');
 	await page.evaluate(() => {
-		const w = window as unknown as { LatticePlayground: { render: (...a: unknown[]) => unknown }; __stageFail: boolean };
-		const real = w.LatticePlayground.render.bind(w.LatticePlayground);
+		const w = window as unknown as { FeybonPlayground: { render: (...a: unknown[]) => unknown }; __stageFail: boolean };
+		const real = w.FeybonPlayground.render.bind(w.FeybonPlayground);
 		w.__stageFail = false;
-		w.LatticePlayground.render = (...a: unknown[]) => {
+		w.FeybonPlayground.render = (...a: unknown[]) => {
 			if (w.__stageFail) throw new Error('injected render failure');
 			return real(...a);
 		};
@@ -50,7 +50,7 @@ test('a Stage build that failed before the press is retried on the press, and th
 	const stage = await popup;
 	// The press built it again, and the Stage went live: the rail renders INTO the Stage, not on the console.
 	await expect(buildOutcome(page)).toHaveAttribute('data-stage-build', 'built');
-	await expect(stage.locator('#latt-rail [role="group"]')).toHaveCount(1);
+	await expect(stage.locator('#fey-rail [role="group"]')).toHaveCount(1);
 	await expect(dialog.getByRole('group', { name: /Deck progress/ })).toHaveCount(0);
 	await expect(launcher).toHaveAttribute('aria-pressed', 'true');
 });
@@ -92,7 +92,7 @@ test('a live Stage keeps its deck when a rebuild fails while a rewrite is in fli
 	const popup = context.waitForEvent('page');
 	await launcher.click();
 	const stage = await popup;
-	await expect(stage.locator('#latt-rail [role="group"]')).toHaveCount(1);
+	await expect(stage.locator('#fey-rail [role="group"]')).toHaveCount(1);
 	await page.evaluate(() => ((window as unknown as { __swallowReady: boolean }).__swallowReady = true));
 
 	// A site chrome change rebuilds the Stage document, and the Stage's chrome ink is baked from the console's accent,
@@ -100,13 +100,13 @@ test('a live Stage keeps its deck when a rebuild fails while a rewrite is in fli
 	const repaint = (accent: string) =>
 		page.evaluate((a) => {
 			document.documentElement.style.setProperty('--accent', a);
-			window.dispatchEvent(new CustomEvent('lattice-chrome-change'));
+			window.dispatchEvent(new CustomEvent('feybon-chrome-change'));
 		}, accent);
 	await setFail(page, false);
 	await repaint('rgb(20, 90, 160)');
 	await expect(buildOutcome(page)).toHaveAttribute('data-stage-build', 'built');
 	// The rewrite replaced the document and nothing has said `ready`, so the console has not handed the rail back in.
-	await expect(stage.locator('#latt-rail [role="group"]')).toHaveCount(0);
+	await expect(stage.locator('#fey-rail [role="group"]')).toHaveCount(0);
 	// …and before it says `ready`, the next rebuild fails.
 	await setFail(page, true);
 	await repaint('rgb(160, 40, 40)');

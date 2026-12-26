@@ -1,4 +1,4 @@
-// The per-slide review of an edit made to the open deck outside Lattice (§6.4 and §7 of
+// The per-slide review of an edit made to the open deck outside Feybon (§6.4 and §7 of
 // engineering/decisions/2026-11-22-local-first-drive-storage.md; rows and apply: outside-review.ts). Loaded only behind
 // the Drive flag (StudioShell), so the Studio's eager bundle carries none of it.
 //
@@ -30,10 +30,10 @@ const KIND: Record<ReviewRow['kind'], string> = { changed: 'changed in Drive', a
 
 export function OutsideReview({ record, onApply, onKeepDrive, onLater }: { record: ReviewRecord; onApply: (choices: Choice[], rows: ReviewRow[]) => void | Promise<void>; onKeepDrive: () => void; onLater: () => void }) {
 	const rows = React.useMemo(() => reviewRows(record.before, record.after), [record]);
-	// Lattice's side is the default on every row (§7).
-	const [choices, setChoices] = React.useState<Choice[]>(() => rows.map(() => 'lattice'));
-	React.useEffect(() => setChoices(rows.map(() => 'lattice')), [rows]);
-	const lattice = choices.filter((c) => c === 'lattice').length;
+	// Feybon's side is the default on every row (§7).
+	const [choices, setChoices] = React.useState<Choice[]>(() => rows.map(() => 'feybon'));
+	React.useEffect(() => setChoices(rows.map(() => 'feybon')), [rows]);
+	const feybon = choices.filter((c) => c === 'feybon').length;
 	return (
 		<Dialog open onOpenChange={(o) => !o && onLater()}>
 			<DialogContent className="flex max-h-[min(88dvh,720px)] max-w-2xl flex-col" data-outside-review>
@@ -43,12 +43,12 @@ export function OutsideReview({ record, onApply, onKeepDrive, onLater }: { recor
 						This deck was edited in Google Drive
 					</DialogTitle>
 					<DialogDescription>
-						Someone changed its Markdown file outside Lattice, and Lattice took the changes in. For each slide, keep Lattice's version or Drive's. Lattice's is picked; the deck as it was before is saved in Version history.
+						Someone changed its Markdown file outside Feybon, and Feybon took the changes in. For each slide, keep Feybon's version or Drive's. Feybon's is picked; the deck as it was before is saved in Version history.
 					</DialogDescription>
 				</DialogHeader>
 				<ol className="-mx-1 flex min-h-0 flex-col gap-3 overflow-y-auto px-1" data-review-rows>
 					{rows.map((row, k) => (
-						<li key={`${row.kind}:${row.n}:${row.lattice ?? row.drive ?? ''}`} className="rounded-xl border border-border bg-card p-3" data-review-row={row.kind}>
+						<li key={`${row.kind}:${row.n}:${row.feybon ?? row.drive ?? ''}`} className="rounded-xl border border-border bg-card p-3" data-review-row={row.kind}>
 							<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
 								<span className="text-[12.5px] font-semibold text-[var(--text-heading)]">
 									Slide {row.n} <span className="font-normal text-muted-foreground">· {KIND[row.kind]}</span>
@@ -60,21 +60,21 @@ export function OutsideReview({ record, onApply, onKeepDrive, onLater }: { recor
 									className="overflow-hidden rounded-lg border border-border text-[12px]"
 									aria-label={`Slide ${row.n}: which version to keep`}
 								>
-									{(['lattice', 'drive'] as const).map((side) => (
+									{(['feybon', 'drive'] as const).map((side) => (
 										<ToggleGroupItem key={side} value={side} className="px-2.5 py-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground" data-review-choice={side}>
-											{side === 'lattice' ? "Lattice's" : "Drive's"}
+											{side === 'feybon' ? "Feybon's" : "Drive's"}
 										</ToggleGroupItem>
 									))}
 								</ToggleGroup>
 							</div>
 							<div className="grid gap-2 sm:grid-cols-2">
-								{(['lattice', 'drive'] as const).map((side) => {
-									const text = preview(side === 'lattice' ? row.lattice : row.drive);
+								{(['feybon', 'drive'] as const).map((side) => {
+									const text = preview(side === 'feybon' ? row.feybon : row.drive);
 									return (
 										<div key={side} className={cn('min-w-0 rounded-lg border p-2', choices[k] === side ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-border')}>
-											<div className="mb-1 text-[11px] font-semibold text-muted-foreground">{side === 'lattice' ? 'Lattice' : 'Drive'}</div>
+											<div className="mb-1 text-[11px] font-semibold text-muted-foreground">{side === 'feybon' ? 'Feybon' : 'Drive'}</div>
 											{text === null ? (
-												<div className="text-[12px] italic text-muted-foreground">{side === 'lattice' ? 'Not in the deck' : 'Deleted'}</div>
+												<div className="text-[12px] italic text-muted-foreground">{side === 'feybon' ? 'Not in the deck' : 'Deleted'}</div>
 											) : (
 												<pre className="overflow-hidden whitespace-pre-wrap break-words font-mono text-[11.5px] leading-snug text-foreground">{text}</pre>
 											)}
@@ -91,7 +91,7 @@ export function OutsideReview({ record, onApply, onKeepDrive, onLater }: { recor
 					</Button>
 					<Button onClick={() => void onApply(choices, rows)} data-review-apply>
 						Apply {rows.length} {rows.length === 1 ? 'choice' : 'choices'}
-						{lattice < rows.length ? ` (${lattice} Lattice's)` : ''}
+						{feybon < rows.length ? ` (${feybon} Feybon's)` : ''}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

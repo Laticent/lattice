@@ -9,10 +9,10 @@
  */
 
 export const FOLDER_MIME = 'application/vnd.google-apps.folder';
-/** The `appProperties` key that marks the folder Lattice made as its root. */
-export const ROOT_PROP = 'latticeRoot';
+/** The `appProperties` key that marks the folder Feybon made as its root. */
+export const ROOT_PROP = 'feybonRoot';
 /** The root's `appProperties` key for the Drive format version (engine `FORMAT`). */
-export const FORMAT_PROP = 'latticeFormat';
+export const FORMAT_PROP = 'feybonFormat';
 /** A stated `Retry-After` longer than this is held to it: a cycle never sleeps for an hour on one header. */
 export const RETRY_AFTER_MAX_S = 300;
 /** Backoff cap (§6.3). */
@@ -139,7 +139,7 @@ export class DriveApi {
 		return (await (await this.req(path, init)).json()) as T;
 	}
 
-	/** The oldest live folder Lattice made as its root (§6.3: chosen deterministically), or null. */
+	/** The oldest live folder Feybon made as its root (§6.3: chosen deterministically), or null. */
 	async findRoot(): Promise<DriveFile | null> {
 		const query = `appProperties has { key='${ROOT_PROP}' and value='1' } and trashed = false`;
 		const r = await this.json<{ files: DriveFile[] }>(`/drive/v3/files?q=${encodeURIComponent(query)}&orderBy=createdTime&pageSize=10&fields=${encodeURIComponent(`files(${FILE_FIELDS})`)}`);
@@ -177,7 +177,7 @@ export class DriveApi {
 	/** A create with metadata and bytes in one multipart request; an update when `id` is given. */
 	upload(o: { id?: string; name?: string; parent?: string; bytes: Uint8Array; mime?: string; props?: Record<string, string> }): Promise<DriveFile> {
 		// A counter, not the jitter generator: an upload must not shift the seeded backoff sequence.
-		const boundary = `lattice-boundary-${++this.uploads}`;
+		const boundary = `feybon-boundary-${++this.uploads}`;
 		const meta: Record<string, unknown> = {};
 		if (!o.id) {
 			meta.name = o.name;
@@ -201,7 +201,7 @@ export class DriveApi {
 		return this.json<DriveFile>(`/drive/v3/files/${encodeURIComponent(id)}?fields=${encodeURIComponent(FILE_FIELDS)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appProperties: props }) });
 	}
 
-	/** A file's revisions, oldest first (Drive keeps them; §6.4 walks every one since the last Lattice wrote). */
+	/** A file's revisions, oldest first (Drive keeps them; §6.4 walks every one since the last Feybon wrote). */
 	async revisions(id: string): Promise<{ id: string }[]> {
 		const r = await this.json<{ revisions?: { id: string }[] }>(`/drive/v3/files/${encodeURIComponent(id)}/revisions?pageSize=200&fields=${encodeURIComponent('revisions(id)')}`);
 		return r.revisions ?? [];

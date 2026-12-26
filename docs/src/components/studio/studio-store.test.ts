@@ -106,7 +106,7 @@ describe('studio-store — deck index', () => {
 		saveSource(d.id, '# One\n\n---\n\n# Two');
 		expect(deckMetaFor(d.id), 'a save that held no count stores none').toBe('2 pages');
 		saveSource(d.id, '# One', { pages: 9 });
-		localStorage.setItem(`lattice-studio-src-${d.id}`, JSON.stringify('# A\n\n---\n\n# B\n\n---\n\n# C'));
+		localStorage.setItem(`feybon-studio-src-${d.id}`, JSON.stringify('# A\n\n---\n\n# B\n\n---\n\n# C'));
 		expect(deckMetaFor(d.id), 'another length: the stored count no longer names this text').toBe('3 pages');
 		// A restore, an import or a sync saves through saveSource with no count: even the same text is counted again.
 		saveSource(d.id, '# One', { pages: 9 });
@@ -117,10 +117,10 @@ describe('studio-store — deck index', () => {
 	it('a deck counted once stores its count with its list entry, beside its title', () => {
 		const d = createDeck('Counted once', '# One\n\n---\n\n# Two');
 		saveSource(d.id, '# One\n\n---\n\n# Two');
-		const before = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[d.id];
+		const before = JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}')[d.id];
 		expect(before?.[3], 'no count yet').toBeUndefined();
 		expect(deckMetaFor(d.id)).toBe('2 pages');
-		const after = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[d.id];
+		const after = JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}')[d.id];
 		expect(after).toEqual([before[0], before[1], null, 2, expect.stringMatching(/^\d+:[0-9a-z]+$/)]);
 	});
 
@@ -171,7 +171,7 @@ describe('studio-store — deck index', () => {
 
 	it('offers the welcome deck to a returning user once — appended, and deletable', () => {
 		// A saved index from before the welcome deck existed (no `welcome`, no flag).
-		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([
+		localStorage.setItem('feybon-studio-deck-index', JSON.stringify([
 			{ id: 'q3-board', title: 'Q3 Board Review', builtin: true },
 			{ id: 'product-strategy', title: 'FY27 Product Strategy', builtin: true },
 		]));
@@ -216,7 +216,7 @@ describe('studio-store — per-deck source', () => {
 		localStorage.clear();
 		const setItem = Storage.prototype.setItem;
 		Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
-			if (key.startsWith('lattice-studio-src-')) throw new DOMException('full', 'QuotaExceededError');
+			if (key.startsWith('feybon-studio-src-')) throw new DOMException('full', 'QuotaExceededError');
 			return setItem.call(this, key, value);
 		};
 		let summary: ReturnType<typeof importStudioState>;
@@ -240,10 +240,10 @@ describe('studio-store — per-deck source', () => {
 			sources: { ...snap.sources, [builtin]: '# Built-in from the backup', [mine]: '# Mine in the backup' },
 			chats: { [builtin]: [{ role: 'user' as const, content: 'hi' }], [mine]: [{ role: 'user' as const, content: 'hi' }] },
 		};
-		localStorage.removeItem(`lattice-studio-src-${builtin}`);
+		localStorage.removeItem(`feybon-studio-src-${builtin}`);
 		const setItem = Storage.prototype.setItem;
 		Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
-			if (key.startsWith('lattice-studio-src-')) throw new DOMException('full', 'QuotaExceededError');
+			if (key.startsWith('feybon-studio-src-')) throw new DOMException('full', 'QuotaExceededError');
 			return setItem.call(this, key, value);
 		};
 		let summary: ReturnType<typeof importStudioState>;
@@ -611,7 +611,7 @@ describe('studio-store — the `title:` front-matter override (shelf name ≠ co
 		// the author deliberately named something else, then snap on hydration.
 		const deck = createDeck('Untitled deck');
 		syncDerivedTitle(deck.id, resolveTitle(OVERRIDDEN)?.text ?? null);
-		const row = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]').find((e: { id: string }) => e.id === deck.id);
+		const row = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]').find((e: { id: string }) => e.id === deck.id);
 		expect(row.derived).toBe('Board pack — Q4 FY26 (final)');
 		expect(row.title).toBe('Untitled deck'); // the creation label still stays put
 	});
@@ -629,14 +629,14 @@ describe('studio-store — the index label vs the derived mirror', () => {
 
 		expect(loadDeckList().find((x) => x.id === d.id)?.title).toBe('Q4 Board Update'); // display tracks the heading
 		expect(deckLabels().find((x) => x.id === d.id)?.label).toBe('My First Deck'); // …the label does not move
-		const raw = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { id: string; derived?: string }[];
+		const raw = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]') as { id: string; derived?: string }[];
 		expect(raw.find((e) => e.id === d.id)?.derived).toBe('Q4 Board Update'); // the pre-paint shell's only source
 	});
 
 	it('syncDerivedTitle ignores a heading-less deck (nothing to mirror)', () => {
 		const d = createDeck('Temp');
 		syncDerivedTitle(d.id, headingText('no heading at all'));
-		const raw = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { id: string; derived?: string }[];
+		const raw = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]') as { id: string; derived?: string }[];
 		expect(raw.find((e) => e.id === d.id)?.derived).toBeUndefined();
 	});
 
@@ -675,9 +675,9 @@ describe('studio-store — settings', () => {
 		expect(loadSettings()).toMatchObject({ imageModel: '~anthropic/claude-sonnet-latest', imageLook: 'careful' });
 		saveSettings({ imageModel: 'openai/gpt-5', imageLook: 'thorough' });
 		expect(loadSettings()).toMatchObject({ imageModel: 'openai/gpt-5', imageLook: 'thorough' });
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ imageModel: 'not a model id', imageLook: 'extreme' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ imageModel: 'not a model id', imageLook: 'extreme' }));
 		expect(loadSettings()).toMatchObject({ imageModel: '~anthropic/claude-sonnet-latest', imageLook: 'careful' });
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ imageModel: 42 }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ imageModel: 42 }));
 		expect(loadSettings().imageModel).toBe('~anthropic/claude-sonnet-latest');
 	});
 
@@ -690,14 +690,14 @@ describe('studio-store — settings', () => {
 
 	it('derives the boot posture, and drops the legacy flag', () => {
 		// (1) A legacy engaged user (onboarded:true) reached the full surface → keep it → Craft.
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ onboarded: true }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ onboarded: true }));
 		expect(loadSettings().posture).toBe('craft');
 		// The retired flag is not re-persisted — no stale second source of truth beside posture.
 		saveSettings({ pageNumbers: false });
-		expect('onboarded' in JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}')).toBe(false);
+		expect('onboarded' in JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}')).toBe(false);
 		// (2) Prior Studio use, no full surface → Write.
 		localStorage.clear();
-		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'x', title: 'X', builtin: true }]));
+		localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'x', title: 'X', builtin: true }]));
 		expect(loadSettings().posture).toBe('write');
 		// (3) A true first visit → Write too. It used to derive Read, the gentlest
 		// home — but Read hides the editor, so the first act of every newcomer to a
@@ -721,19 +721,19 @@ describe('studio-store — settings', () => {
 		// The full stop was called 'build' until 2026-08-11. Every returning power user still
 		// has that literal in localStorage, and without POSTURE_ALIASES the value reads as
 		// corruption → derivePosture → Write. That is a silent demotion, not a rename.
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'build' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'build' }));
 		expect(loadSettings().posture).toBe('craft');
 		// It counts as EXPLICITLY stored, so the mount effect never re-derives over it.
 		expect(hasStoredPosture()).toBe(true);
 		// …and the next save normalizes storage to the current name, so the alias is a
 		// read-side shim with a finite life rather than a second persisted spelling.
 		saveSettings({ pageNumbers: false });
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('craft');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('craft');
 	});
 
 	it('still rejects a genuinely unknown stored stop', () => {
 		// The alias widens what is ACCEPTED; it must not widen it to anything.
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'sculpt' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'sculpt' }));
 		expect(loadSettings().posture).toBe('write');
 		expect(hasStoredPosture()).toBe(false);
 	});
@@ -746,7 +746,7 @@ describe('studio-store — settings', () => {
 		// attacker-adjacent (importStudioState restores a .json's settings verbatim).
 		for (const junk of ['constructor', 'toString', 'valueOf', '__proto__', 'hasOwnProperty']) {
 			localStorage.clear();
-			localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: junk }));
+			localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: junk }));
 			expect(loadSettings().posture).toBe('write');
 			expect(hasStoredPosture()).toBe(false);
 		}
@@ -759,10 +759,10 @@ describe('studio-store — settings', () => {
 		// normalize it lands back in storage and the alias has to live forever.
 		localStorage.clear();
 		saveSettings({ posture: 'build' } as unknown as Partial<StudioSettings>);
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('craft');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('craft');
 		// Junk arriving the same way falls back rather than being persisted as-is.
 		saveSettings({ posture: 'sculpt' } as unknown as Partial<StudioSettings>);
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
 	});
 
 	it('seeds language from the browser the first time, then honors the saved pick', () => {
@@ -785,7 +785,7 @@ describe('studio-store — standing instructions', () => {
 		saveInstructions('Be terse.');
 		expect(loadInstructions()).toBe('Be terse.');
 		// Stored verbatim — the format the drawer has always written.
-		expect(localStorage.getItem('lattice-studio-instructions')).toBe('Be terse.');
+		expect(localStorage.getItem('feybon-studio-instructions')).toBe('Be terse.');
 	});
 });
 
@@ -796,7 +796,7 @@ describe('studio-store — on-device standing instructions (separate + capped)',
 		saveOnDeviceInstructions('Short local note.');
 		expect(loadInstructions()).toBe('Cloud voice.');
 		expect(loadOnDeviceInstructions()).toBe('Short local note.');
-		expect(localStorage.getItem('lattice-studio-ondevice-instructions')).toBe('Short local note.');
+		expect(localStorage.getItem('feybon-studio-ondevice-instructions')).toBe('Short local note.');
 	});
 
 	it('caps what is saved at ON_DEVICE_INSTRUCTIONS_MAX characters', () => {
@@ -807,7 +807,7 @@ describe('studio-store — on-device standing instructions (separate + capped)',
 
 	it('also caps on READ — a value written before the cap existed (or restored raw) never injects an oversized block', () => {
 		const long = 'y'.repeat(ON_DEVICE_INSTRUCTIONS_MAX + 200);
-		localStorage.setItem('lattice-studio-ondevice-instructions', long); // bypass saveOnDeviceInstructions
+		localStorage.setItem('feybon-studio-ondevice-instructions', long); // bypass saveOnDeviceInstructions
 		expect(loadOnDeviceInstructions().length).toBe(ON_DEVICE_INSTRUCTIONS_MAX);
 	});
 
@@ -945,9 +945,9 @@ describe('studio-store — Privacy & Data (clearAllDecks / deckContentStats)', (
 	});
 
 	it('clearAllDecks keeps the chat model choice, which shares the chat key prefix but is a preference', () => {
-		localStorage.setItem('lattice-studio-chat-selection', '{"v":1,"source":"device"}');
+		localStorage.setItem('feybon-studio-chat-selection', '{"v":1,"source":"device"}');
 		clearAllDecks();
-		expect(localStorage.getItem('lattice-studio-chat-selection')).toBe('{"v":1,"source":"device"}');
+		expect(localStorage.getItem('feybon-studio-chat-selection')).toBe('{"v":1,"source":"device"}');
 	});
 
 	it('clearAllDecks leaves settings and standing instructions untouched (data, not preferences)', () => {
@@ -1023,9 +1023,9 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	});
 
 	it('a malformed active record reads back as null (never throws)', () => {
-		localStorage.setItem('lattice-studio-active', '{"deckId":""}'); // empty id
+		localStorage.setItem('feybon-studio-active', '{"deckId":""}'); // empty id
 		expect(loadActiveDeck()).toBeNull();
-		localStorage.setItem('lattice-studio-active', 'not json');
+		localStorage.setItem('feybon-studio-active', 'not json');
 		expect(loadActiveDeck()).toBeNull();
 	});
 
@@ -1042,7 +1042,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		expect(loadBootDeck().id).toBe(d.id);
 	});
 
-	// EACH TAB HAS ITS OWN OPEN DECK. `lattice-studio-active` is the deck last used in ANY tab; this tab's own deck lives
+	// EACH TAB HAS ITS OWN OPEN DECK. `feybon-studio-active` is the deck last used in ANY tab; this tab's own deck lives
 	// in sessionStorage. Another tab is modeled by writing the shared key directly. Each case loads the store afresh:
 	// the deck a page booted on and a refused sessionStorage are per page, so they must not leak between cases.
 	// A fresh module is a new page in a new tab, whose address names no deck yet (studio-store setUrlDeck).
@@ -1068,7 +1068,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		const theirs = st.createDeck('Theirs');
 		st.saveActiveDeck(mine.id, 3);
 		expect(st.openDeckId()).toBe(mine.id);
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 0 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 0 }));
 		expect(st.loadActiveDeck()?.deckId, 'the deck last used is the other tab’s').toBe(theirs.id);
 		expect(st.openDeckId(), 'this tab still has its own deck open').toBe(mine.id);
 		// A reload of this tab boots its own deck and slide.
@@ -1080,11 +1080,11 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		const st = await freshStore();
 		const first = st.createDeck('First');
 		const later = st.createDeck('Later');
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: first.id, slideIndex: 1 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: first.id, slideIndex: 1 }));
 		expect(st.loadBootDeck().id).toBe(first.id);
 		expect(st.loadBootSlide()).toBe(1);
 		// Before this tab records its own deck, another tab switches: this tab still has the deck it booted on.
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: later.id, slideIndex: 0 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: later.id, slideIndex: 0 }));
 		expect(st.openDeckId()).toBe(first.id);
 	});
 
@@ -1094,7 +1094,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		const theirs = st.createDeck('Theirs');
 		st.saveActiveDeck(theirs.id, 0);
 		st.saveActiveDeck(mine.id, 1);
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 2 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 2 }));
 		st.deleteDeck(mine.id);
 		expect(st.loadTabDeck()).toBeNull();
 		expect(st.loadBootDeck().id).toBe(theirs.id);
@@ -1109,7 +1109,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		const st = await freshStore();
 		const mine = st.createDeck('Mine');
 		const theirs = st.createDeck('Theirs');
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 4 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 4 }));
 		sessionStorage.clear();
 		history.replaceState(null, '', `${location.pathname}?deck=${mine.id}`);
 		expect(st.loadBootDeck().id).toBe(mine.id);
@@ -1132,11 +1132,11 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		const st = await freshStore();
 		const a = st.createDeck('A');
 		const b = st.createDeck('B');
-		sessionStorage.setItem('lattice-studio-tab-deck', JSON.stringify({ deckId: a.id, slideIndex: 3 }));
+		sessionStorage.setItem('feybon-studio-tab-deck', JSON.stringify({ deckId: a.id, slideIndex: 3 }));
 		history.replaceState(null, '', `${location.pathname}?deck=${b.id}`);
 		expect(st.loadBootDeck().id).toBe(b.id);
 		expect(st.openDeckId(), 'the tab record follows the deck that opened').toBe(b.id);
-		expect(JSON.parse(sessionStorage.getItem('lattice-studio-tab-deck') ?? 'null')?.deckId).toBe(b.id);
+		expect(JSON.parse(sessionStorage.getItem('feybon-studio-tab-deck') ?? 'null')?.deckId).toBe(b.id);
 	});
 
 	it('a save records the deck’s size beside its title, for a pre-paint with no copy of the text', async () => {
@@ -1145,13 +1145,13 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		st.saveSource(sq.id, '---\nsize: square\n---\n# Square\n');
 		const plain = st.createDeck('Plain');
 		st.saveSource(plain.id, '# Plain\n');
-		const mirror = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}');
+		const mirror = JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}');
 		expect(mirror[sq.id]?.[2]).toBe('square');
 		expect(mirror[plain.id]?.length, 'no size: two fields, as before').toBe(2);
 		// With a page count: the size slot holds the size, or null, which the pre-paint (studio.astro) skips as no size.
 		st.saveSource(sq.id, '---\nsize: square\n---\n# Square\n', { pages: 1 });
 		st.saveSource(plain.id, '# Plain\n', { pages: 1 });
-		const counted = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}');
+		const counted = JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}');
 		expect(counted[sq.id]?.slice(2, 4)).toEqual(['square', 1]);
 		expect(counted[plain.id]?.slice(2, 4)).toEqual([null, 1]);
 	});
@@ -1164,7 +1164,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		st.shelfInternals.markVault(v.id, true);
 		st.shelfInternals.recordListTitles({ [v.id]: [JSON.stringify(text).length, 'V'] }); // an older build's two fields
 		st.saveActiveDeck(v.id, 0);
-		expect(JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[v.id]).toEqual([JSON.stringify(text).length, 'V', 'square']);
+		expect(JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}')[v.id]).toEqual([JSON.stringify(text).length, 'V', 'square']);
 	});
 
 	it('a malformed id, or one this device does not have, is no deck: the address never hands its own text on', async () => {
@@ -1181,7 +1181,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	it('the address borrows the slide from a record that names the same deck', async () => {
 		const st = await freshStore();
 		const mine = st.createDeck('Mine');
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: mine.id, slideIndex: 2 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: mine.id, slideIndex: 2 }));
 		sessionStorage.clear();
 		history.replaceState(null, '', `${location.pathname}?deck=${mine.id}`);
 		expect(st.loadBootSlide()).toBe(2);
@@ -1190,7 +1190,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	it('an unknown or deleted deck in the address falls back, and the address then names the deck that opened', async () => {
 		const st = await freshStore();
 		const last = st.createDeck('Last');
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: last.id, slideIndex: 0 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: last.id, slideIndex: 0 }));
 		sessionStorage.clear();
 		history.replaceState(null, '', `${location.pathname}?deck=deck-gone&lesson=intro#notes`);
 		expect(st.loadBootDeck().id).toBe(last.id);
@@ -1215,7 +1215,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		const st = await freshStore();
 		const booted = st.createDeck('Booted');
 		const opened = st.createDeck('Opened');
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: booted.id, slideIndex: 0 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: booted.id, slideIndex: 0 }));
 		expect(st.loadBootDeck().id).toBe(booted.id);
 		st.saveActiveDeck(opened.id, 0);
 		st.deleteDeck(opened.id);
@@ -1225,7 +1225,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		// The deck the page booted on, deleted before the tab recorded any: no deck open either, not the deleted one.
 		const again = await freshStore();
 		const only = again.createDeck('Only');
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: only.id, slideIndex: 0 }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: only.id, slideIndex: 0 }));
 		sessionStorage.clear();
 		expect(again.loadBootDeck().id).toBe(only.id);
 		again.stageDeckDelete(only.id);
@@ -1247,7 +1247,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		} finally {
 			spy.mockRestore();
 		}
-		expect(sessionStorage.getItem('lattice-studio-tab-deck'), 'the stale record is gone').toBeNull();
+		expect(sessionStorage.getItem('feybon-studio-tab-deck'), 'the stale record is gone').toBeNull();
 		expect(st.openDeckId()).toBe(next.id);
 		expect(st.loadTabDeck()?.deckId).toBe(next.id);
 	});
@@ -1303,7 +1303,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	it('a built-in absent from a PERSISTED index is not a valid boot target (guards the astro parity)', () => {
 		// A saved index that omits the built-in `q3-board` (e.g. it was deleted), plus an
 		// active pointer that still names it (a stale cross-tab write).
-		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'welcome', title: 'Welcome to Lattice', builtin: true }]));
+		localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'welcome', title: 'Welcome to Feybon', builtin: true }]));
 		saveActiveDeck('q3-board', 2);
 		// Not in the persisted list → falls back to index[0], NOT the deleted built-in.
 		expect(loadBootDeck().id).toBe('welcome');
@@ -1313,7 +1313,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	it('a built-in IS a valid boot target when NO index is persisted (the switched-to-before-any-mutation case)', () => {
 		// No persisted index → loadIndex() seeds from all built-ins, so a switched-to
 		// built-in boots. studio.astro accepts it via BD in exactly this (idx empty) case.
-		expect(localStorage.getItem('lattice-studio-deck-index')).toBeNull();
+		expect(localStorage.getItem('feybon-studio-deck-index')).toBeNull();
 		saveActiveDeck('q3-board', 1);
 		expect(loadBootDeck().id).toBe('q3-board');
 		expect(loadBootSlide()).toBe(1);
@@ -1332,7 +1332,7 @@ describe('studio-store — chat draft (Mastro no-lost-work)', () => {
 		saveChatDraft('deck-a', 'half a thought');
 		saveChatDraft('deck-a', '');
 		expect(loadChatDraft('deck-a')).toBe('');
-		expect(localStorage.getItem('lattice-studio-chatdraft-deck-a')).toBeNull();
+		expect(localStorage.getItem('feybon-studio-chatdraft-deck-a')).toBeNull();
 	});
 });
 
@@ -1367,7 +1367,7 @@ describe('studio-store — settings another tab wrote', () => {
 		const heard = vi.fn();
 		window.addEventListener(SETTINGS_EVENT, heard);
 		try {
-			window.dispatchEvent(new StorageEvent('storage', { key: 'lattice-studio-other', newValue: '1' }));
+			window.dispatchEvent(new StorageEvent('storage', { key: 'feybon-studio-other', newValue: '1' }));
 			expect(heard).not.toHaveBeenCalled();
 			window.dispatchEvent(new StorageEvent('storage', { key: SETTINGS_LS, newValue: '{"calloutGrid":true}' }));
 			expect(heard).toHaveBeenCalled(); // once per copy of this module (earlier tests reload it)

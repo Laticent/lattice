@@ -72,7 +72,7 @@ async function tabB(): Promise<Store> {
 /** Seed the previous build's database with a v1 record, as #3138's build stored it. */
 function seedOldDb(deckId: string, messages: { role: string; content: string }[]): Promise<void> {
 	return new Promise((resolve, reject) => {
-		const req = indexedDB.open('lattice-studio-chats', 1);
+		const req = indexedDB.open('feybon-studio-chats', 1);
 		req.onupgradeneeded = () => req.result.createObjectStore('chats', { keyPath: 'deckId' });
 		req.onsuccess = () => {
 			const t = req.result.transaction('chats', 'readwrite');
@@ -118,7 +118,7 @@ describe('chat-store: storage', () => {
 		await store.hydrateChat('d');
 		await send(store, 'd', 'hello');
 		await send(store, 'd', 'hi there', 'assistant');
-		expect(Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-chat'))).toEqual([]);
+		expect(Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-chat'))).toEqual([]);
 		expect(await stored('d')).toEqual(['hello', 'hi there']);
 	});
 
@@ -399,14 +399,14 @@ describe('chat-store: older builds', () => {
 		await store.hydrateChat('d');
 		await send(store, 'd', 'x');
 		const names = (await indexedDB.databases()).map((d) => d.name);
-		expect(names).not.toContain('lattice-studio-chats');
+		expect(names).not.toContain('feybon-studio-chats');
 	});
 
 	it('leaves the chat model preference alone: it shares the prefix but is not a thread', async () => {
-		localStorage.setItem('lattice-studio-chat-selection', '{"m":1}');
+		localStorage.setItem('feybon-studio-chat-selection', '{"m":1}');
 		await store.hydrateAllChats();
 		await store.clearChats();
-		expect(localStorage.getItem('lattice-studio-chat-selection')).toBe('{"m":1}');
+		expect(localStorage.getItem('feybon-studio-chat-selection')).toBe('{"m":1}');
 	});
 });
 

@@ -301,8 +301,8 @@ That is WCAG 1.4.13 and keyboard access, and it is also a print rule: the PDF ha
 **Hue is preserved inside the pattern content, which is where the problem actually is.** The new sets emit a tile whose base rect paints `fill="currentColor"` with the ink geometry over it at fixed literal hex — so the mark's own `color` (set to its slot hue by the member rule) supplies the field and the pattern supplies only the geometry:
 
 ```
-latt-chart-ov-dark-1..8    currentColor field + dark  ink geometry   (for light canvases)
-latt-chart-ov-light-1..8   currentColor field + light ink geometry   (for dark  canvases)
+fey-chart-ov-dark-1..8    currentColor field + dark  ink geometry   (for light canvases)
+fey-chart-ov-light-1..8   currentColor field + light ink geometry   (for dark  canvases)
 ```
 
 They are **appended** to `TEXTURE_SETS`, which the table's docblock says is the documented-safe operation because emission order is byte-locked. Ink geometry stays literal hex — page-level defs, zero token resolution — the exact constraint `accessibility-textures.js` documents after the all-black-pie regression on real iOS Safari. `currentColor` is the one inherited value that resolves at the *reference* site rather than the def site, which is why it is available here and `var()` is not; **this is UNVERIFIED on iOS Safari** and is called out again in §6. Polarity picks through `light-dark()` in a CSS rule with a literal presentation-attribute fallback — the graceful-degradation shape `schemeAwarePatternSet` already ships — plus pinned selectors for per-slide `_class: dark`, in lockstep with onyx's, which `texture-polarity.test.js` holds.

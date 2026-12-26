@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · line motion"
+header: "Feybon · line motion"
 motion: on
 ---
 

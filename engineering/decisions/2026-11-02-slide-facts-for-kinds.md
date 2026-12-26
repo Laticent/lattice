@@ -41,7 +41,7 @@ cause in both cases is that HTML is the interface between the engine and a kind.
 
 **One builder, at the boundary.** The host's chart frame (`lib/transformers/chart-frame.js`) runs on every path:
 the engine and CLI render, the Studio's single-slide render, and the browser runtime (`applyToDom`), which also
-rebuilds charts in Export-to-Marp bundles, where Marp renders the markdown and no Lattice engine runs. The page's
+rebuilds charts in Export-to-Marp bundles, where Marp renders the markdown and no Feybon engine runs. The page's
 HTML is the one input every path has, so the frame builds the tree from the section it holds. It is an adapter in
 Robert Martin's sense: HTML is a detail, kinds never see it, and the builder can later take a better source (the
 engine's own parse on the paths that have one) with no kind changing. One builder serves all paths (HARD RULE #1).
@@ -94,7 +94,7 @@ could not draw yet come back in the frame's result instead of module state.
 
 ## 5. Ids
 
-Each figure gets a unique prefix as data (`lat-r<render>-s<slide>-f<figure>-`) and names its parts under it. The
+Each figure gets a unique prefix as data (`fey-r<render>-s<slide>-f<figure>-`) and names its parts under it. The
 id state becomes a per-render object the host creates, not module globals (`lib/core/render-ids.js`), which also
 makes kinds testable without resets. This changes every chart id's spelling, so it lands first, as its own small PR
 with dark and light exports for the owner's sign-off. Kinds are converted once, straight to the prefix.

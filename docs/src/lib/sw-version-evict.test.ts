@@ -14,8 +14,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runSw } from './sw-sandbox.test-helper';
 
-const ORIGIN = 'https://lattice.test';
-const ASSETS = 'lattice-v1-assets';
+const ORIGIN = 'https://feybon.test';
+const ASSETS = 'feybon-v1-assets';
 
 class MockCache {
 	store = new Map<string, unknown>();
@@ -111,33 +111,33 @@ describe('sw.js — cross-deploy version eviction', () => {
 	});
 
 	it('a new-hash copy evicts the old-hash copy of the SAME asset', async () => {
-		await sw.asset('/playground/v/aaaaaaaa1111/lattice-runtime.js');
-		expect(sw.assetKeys()).toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/lattice-runtime.js`);
+		await sw.asset('/playground/v/aaaaaaaa1111/feybon-runtime.js');
+		expect(sw.assetKeys()).toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/feybon-runtime.js`);
 
-		await sw.asset('/playground/v/bbbbbbbb2222/lattice-runtime.js'); // a redeploy
+		await sw.asset('/playground/v/bbbbbbbb2222/feybon-runtime.js'); // a redeploy
 		const keys = sw.assetKeys();
-		expect(keys).toContain(`${ORIGIN}/playground/v/bbbbbbbb2222/lattice-runtime.js`);
-		expect(keys).not.toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/lattice-runtime.js`);
+		expect(keys).toContain(`${ORIGIN}/playground/v/bbbbbbbb2222/feybon-runtime.js`);
+		expect(keys).not.toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/feybon-runtime.js`);
 		expect(keys).toHaveLength(1);
 	});
 
 	it('keeps DIFFERENT assets under the current hash (only same-suffix siblings evict)', async () => {
-		await sw.asset('/playground/v/cccccccc3333/lattice-runtime.js');
+		await sw.asset('/playground/v/cccccccc3333/feybon-runtime.js');
 		await sw.asset('/playground/v/cccccccc3333/palettes/indaco.css');
 		expect(sw.assetKeys()).toHaveLength(2); // different suffixes, both current → both kept
 	});
 
 	it('does NOT touch a non-versioned same-origin asset', async () => {
 		await sw.asset('/_astro/chunk.js');
-		await sw.asset('/playground/v/dddddddd4444/lattice-runtime.js');
+		await sw.asset('/playground/v/dddddddd4444/feybon-runtime.js');
 		expect(sw.assetKeys()).toContain(`${ORIGIN}/_astro/chunk.js`); // untouched by version eviction
 	});
 
 	it('does NOT evict itself when the SAME current-hash asset is re-cached (SWR revalidate)', async () => {
-		await sw.asset('/playground/v/eeeeeeee5555/lattice-runtime.js');
-		await sw.asset('/playground/v/eeeeeeee5555/lattice-runtime.js'); // revalidation re-put, same URL
+		await sw.asset('/playground/v/eeeeeeee5555/feybon-runtime.js');
+		await sw.asset('/playground/v/eeeeeeee5555/feybon-runtime.js'); // revalidation re-put, same URL
 		const keys = sw.assetKeys();
-		expect(keys).toContain(`${ORIGIN}/playground/v/eeeeeeee5555/lattice-runtime.js`);
+		expect(keys).toContain(`${ORIGIN}/playground/v/eeeeeeee5555/feybon-runtime.js`);
 		expect(keys).toHaveLength(1); // survived — the self-skip (key.url === request.url) held
 	});
 
@@ -167,11 +167,11 @@ describe('sw.js — cross-deploy version eviction', () => {
 describe('sw.js — one cache listing per put', () => {
 	it('a versioned put lists the cache once, not twice', async () => {
 		const sw = loadSw();
-		await sw.asset('/playground/v/aaaaaaaa1111/lattice-runtime.js');
+		await sw.asset('/playground/v/aaaaaaaa1111/feybon-runtime.js');
 		const cache = sw.assetCache()!;
 		cache.keysCalls = 0;
-		await sw.asset('/playground/v/bbbbbbbb2222/lattice-runtime.js');
-		await vi.waitFor(() => expect(sw.assetKeys()).not.toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/lattice-runtime.js`));
+		await sw.asset('/playground/v/bbbbbbbb2222/feybon-runtime.js');
+		await vi.waitFor(() => expect(sw.assetKeys()).not.toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/feybon-runtime.js`));
 		// The eviction above proves the put is under way; wait for it to finish its cap pass too, then count the listings.
 		await sw.settled();
 		expect(cache.keysCalls).toBe(1);
@@ -209,14 +209,14 @@ describe('sw.js — one sweep per burst of puts', () => {
 	it('in one burst, the last hash put of an asset wins, and the cap still holds', async () => {
 		const sw = await overCap();
 		await Promise.all([
-			sw.asset('/playground/v/bbbbbbbb2222/lattice-runtime.js'),
-			sw.asset('/playground/v/cccccccc3333/lattice-runtime.js'),
+			sw.asset('/playground/v/bbbbbbbb2222/feybon-runtime.js'),
+			sw.asset('/playground/v/cccccccc3333/feybon-runtime.js'),
 			sw.asset('/playground/v/cccccccc3333/seed.js'),
 		]);
 		await sw.settled();
 		const keys = sw.assetKeys();
-		expect(keys).toContain(`${ORIGIN}/playground/v/cccccccc3333/lattice-runtime.js`);
-		expect(keys).not.toContain(`${ORIGIN}/playground/v/bbbbbbbb2222/lattice-runtime.js`);
+		expect(keys).toContain(`${ORIGIN}/playground/v/cccccccc3333/feybon-runtime.js`);
+		expect(keys).not.toContain(`${ORIGIN}/playground/v/bbbbbbbb2222/feybon-runtime.js`);
 		expect(keys).not.toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/seed.js`);
 		expect(keys).toHaveLength(800);
 		expect(keys).not.toContain(`${ORIGIN}/_astro/old-0.js`);

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · layout debug"
+header: "Feybon · layout debug"
 debug: on-hover
 ---
 

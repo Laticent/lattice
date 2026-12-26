@@ -135,7 +135,7 @@
  * capture layer, so dismissing the card could advance a slide.
  */
 @media (pointer: fine) {
-	[data-radix-popper-content-wrapper]:has(> .lat-chart-detail-pop) {
+	[data-radix-popper-content-wrapper]:has(> .fey-chart-detail-pop) {
 		pointer-events: none;
 	}
 }

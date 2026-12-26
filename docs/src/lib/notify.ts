@@ -92,9 +92,9 @@ import { toast } from 'sonner';
 // would turn off notifications toast … during tests. the only test that dont disable them are tests that need to
 // validate the toast comes up"). So while the log exists, every raise appends one entry to it and draws NOTHING.
 //
-//   · The switch is the log itself, `globalThis.__latticeNotices` (an array). vitest.setup.ts installs a fresh one
+//   · The switch is the log itself, `globalThis.__feybonNotices` (an array). vitest.setup.ts installs a fresh one
 //     before every unit test. The e2e suite cannot reach `globalThis` before boot from one place, so it seeds
-//     `localStorage['lattice-notices'] = 'record'` in the config's storage pin, and the first read below turns that
+//     `localStorage['feybon-notices'] = 'record'` in the config's storage pin, and the first read below turns that
 //     into the log. Production sets neither, and nothing below runs for it.
 //   · An entry keeps its button labels (a sticky's close X is "Close"), and `press(label)` presses one, so a test still drives Undo. One entry per
 //     kind is OPEN at a time, as one pill per kind is on screen: a raise closes the open entry of its kind, a dismiss
@@ -123,19 +123,19 @@ export type NoticeRecord = {
 };
 
 /** The storage value that turns record mode on for a page (the e2e suite's switch). */
-export const NOTICES_STORAGE_KEY = 'lattice-notices';
+export const NOTICES_STORAGE_KEY = 'feybon-notices';
 
-type NoticeGlobal = { __latticeNotices?: NoticeRecord[] };
+type NoticeGlobal = { __feybonNotices?: NoticeRecord[] };
 const G = globalThis as NoticeGlobal;
 
 /** The record-mode log, or undefined when notices render. Created from the storage switch on first read. */
 function noticeLog(): NoticeRecord[] | undefined {
 	try {
-		if (!G.__latticeNotices && localStorage.getItem(NOTICES_STORAGE_KEY) === 'record') G.__latticeNotices = [];
+		if (!G.__feybonNotices && localStorage.getItem(NOTICES_STORAGE_KEY) === 'record') G.__feybonNotices = [];
 	} catch {
 		// no storage (a node test, a locked-down browser): only an installed log turns record mode on
 	}
-	return G.__latticeNotices;
+	return G.__feybonNotices;
 }
 /**
  * True while notices are logged rather than drawn (every unit test, every e2e spec but a toast spec). An ambient
@@ -150,7 +150,7 @@ noticeLog();
 
 /** Close every entry under `id`: a rewrite reuses a live id, so one id can name several entries. */
 function closeRecord(id: NoticeHandle): void {
-	for (const n of G.__latticeNotices ?? []) if (n.id === id) n.open = false;
+	for (const n of G.__feybonNotices ?? []) if (n.id === id) n.open = false;
 }
 
 /** Base of each kind's toast id. A `#n` suffix advances when that kind's pill has
@@ -389,8 +389,8 @@ export function notifyAction(message: string, opts: ActionOptions): NoticeHandle
  * (docs/route-budget.json). The listener calls `preventDefault()` to say it showed the
  * notice, so the sender can fall back when no page code is listening.
  */
-export const NOTIFY_ACTION_EVENT = 'lattice:notify-action';
-export const NOTIFY_DISMISS_EVENT = 'lattice:notify-dismiss';
+export const NOTIFY_ACTION_EVENT = 'feybon:notify-action';
+export const NOTIFY_DISMISS_EVENT = 'feybon:notify-dismiss';
 if (typeof window !== 'undefined') {
 	window.addEventListener(NOTIFY_ACTION_EVENT, (e) => {
 		const d = (e as CustomEvent<{ message?: string; opts?: ActionOptions }>).detail;

@@ -15,7 +15,7 @@ const served = await GET().text();
 
 function run(ua: string, missing: string[] = ['CSS :has()']): HTMLElement {
 	Object.defineProperty(window.navigator, 'userAgent', { value: ua, configurable: true });
-	(window as unknown as { __latticeOldBrowser: string[] }).__latticeOldBrowser = missing;
+	(window as unknown as { __feybonOldBrowser: string[] }).__feybonOldBrowser = missing;
 	new Function(served)();
 	const screen = document.querySelector<HTMLElement>('[data-testid="old-browser"]');
 	if (!screen) throw new Error('the notice did not show');
@@ -61,7 +61,7 @@ describe('the inline check in <head>', () => {
 
 	afterEach(() => {
 		document.documentElement.removeAttribute('data-old-browser');
-		delete (window as unknown as { __latticeOldBrowser?: unknown }).__latticeOldBrowser;
+		delete (window as unknown as { __feybonOldBrowser?: unknown }).__feybonOldBrowser;
 	});
 
 	it('is ES5 as it is inlined, data included', () => {
@@ -81,7 +81,7 @@ describe('the inline check in <head>', () => {
 	it('marks the page and loads the notice when a feature is missing, naming what is missing', () => {
 		expect(check(/:has\(|color-mix/)).not.toBeNull();
 		expect(document.documentElement.hasAttribute('data-old-browser')).toBe(true);
-		expect((window as unknown as { __latticeOldBrowser: string[] }).__latticeOldBrowser).toEqual(['CSS :has()', 'CSS color-mix()']);
+		expect((window as unknown as { __feybonOldBrowser: string[] }).__feybonOldBrowser).toEqual(['CSS :has()', 'CSS color-mix()']);
 	});
 
 	it('marks the page "failed" when the notice cannot load, so the app can say it instead', () => {
@@ -92,7 +92,7 @@ describe('the inline check in <head>', () => {
 	});
 
 	describe('hides the page before its first paint, so the broken page never flashes', () => {
-		const hider = () => document.getElementById('lattice-old-browser-veil');
+		const hider = () => document.getElementById('feybon-old-browser-veil');
 		afterEach(() => {
 			hider()?.remove();
 			vi.useRealTimers();
@@ -116,7 +116,7 @@ describe('the inline check in <head>', () => {
 		});
 
 		it('not once this tab chose Continue anyway', () => {
-			sessionStorage.setItem('lattice-old-browser-continue', '1');
+			sessionStorage.setItem('feybon-old-browser-continue', '1');
 			check(/:has\(/);
 			expect(hider()).toBeNull();
 		});
@@ -164,7 +164,7 @@ describe('the inline check in <head>', () => {
 	});
 
 	it('marks the page but loads nothing once this tab chose Continue anyway', () => {
-		sessionStorage.setItem('lattice-old-browser-continue', '1');
+		sessionStorage.setItem('feybon-old-browser-continue', '1');
 		expect(check(/:has\(/)).toBeNull();
 		expect(document.documentElement.hasAttribute('data-old-browser')).toBe(true);
 	});
@@ -225,7 +225,7 @@ describe('what it says to each browser', () => {
 	it('a browser whose user agent claims a new enough version gets the general advice, never a contradiction', () => {
 		const screen = run('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36');
 		expect(screen.querySelector('.lob-spec')).toBeNull();
-		expect(text(screen, '.lob-note')).toEqual(["We couldn't tell which browser this is. Lattice works in current versions of Chrome, Edge, Firefox and Safari. On your own device, install or update one of them; Supported browsers below lists the versions."]);
+		expect(text(screen, '.lob-note')).toEqual(["We couldn't tell which browser this is. Feybon works in current versions of Chrome, Edge, Firefox and Safari. On your own device, install or update one of them; Supported browsers below lists the versions."]);
 	});
 
 	it('an unknown browser gets nothing to click away to; the supported list waits in the footer', () => {
@@ -278,7 +278,7 @@ describe('what it says to each browser', () => {
 		expect(screen.textContent).toContain('the latest security fixes');
 		expect(screen.textContent).toContain('Nothing is wrong with your device or your files.');
 		expect(screen.querySelector<HTMLImageElement>('figure img')?.getAttribute('src')).toBe('/old-browser/hero-dark.jpg');
-		expect(screen.querySelector('h1')?.textContent).toBe('Lattice needs a newer browser.');
+		expect(screen.querySelector('h1')?.textContent).toBe('Feybon needs a newer browser.');
 		expect(document.activeElement).toBe(screen.querySelector('h1'));
 		document.documentElement.removeAttribute('data-mode');
 	});
@@ -313,13 +313,13 @@ describe('its structure, for a reader who listens or tabs', () => {
 		expect(screen.getAttribute('role')).toBe('alertdialog');
 		expect(screen.getAttribute('aria-modal')).toBe('true');
 		expect(document.getElementById(screen.getAttribute('aria-labelledby') ?? '')?.tagName).toBe('H1');
-		expect(document.getElementById(screen.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/^Lattice turns a few lines/);
+		expect(document.getElementById(screen.getAttribute('aria-describedby') ?? '')?.textContent).toMatch(/^Feybon turns a few lines/);
 		// The decorations say nothing.
 		expect(screen.querySelector('.lob-veil')?.getAttribute('aria-hidden')).toBe('true');
 		// The site's top bar is branding only: hidden from assistive technology, its mark without alt text.
 		expect(screen.querySelector('.lob-bar')?.getAttribute('aria-hidden')).toBe('true');
 		expect(screen.querySelector<HTMLImageElement>('.lob-bar img')?.alt).toBe('');
-		expect(screen.querySelector('.lob-bar span')?.textContent).toBe('Lattice');
+		expect(screen.querySelector('.lob-bar span')?.textContent).toBe('Feybon');
 	});
 
 	it('reads in order: header, figure, a titled section, footer', () => {
@@ -335,7 +335,7 @@ describe('its structure, for a reader who listens or tabs', () => {
 
 	it('gives the versions as a description list and the steps as a numbered list', () => {
 		const screen = run('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Safari/605.1.15');
-		expect(text(screen, 'dl dt')).toEqual(['You have', 'Lattice needs']);
+		expect(text(screen, 'dl dt')).toEqual(['You have', 'Feybon needs']);
 		expect(screen.querySelector('.lob-note')?.textContent).toBe("Safari updates along with your Mac's system software.");
 		const steps = text(screen, 'ol li');
 		expect(steps).toEqual(BROWSER_FLOOR.find((b) => b.id === 'safari')?.steps);
@@ -372,20 +372,20 @@ describe('what an old engine gets wrong', () => {
 	it("keeps body text at weight 400: an old browser draws a weight the page hasn't loaded as the light 300, for good", () => {
 		const screen = run('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Safari/537.36');
 		// The root sets 400 for everything that inherits; these are the elements that set a weight of their own.
-		for (const sel of ['#lattice-old-browser', '.lob-cant-q', '.lob-cant-ways strong', '.lob-primary', '.lob-go', '.lob-toggle']) {
+		for (const sel of ['#feybon-old-browser', '.lob-cant-q', '.lob-cant-ways strong', '.lob-primary', '.lob-go', '.lob-toggle']) {
 			for (const el of screen.querySelectorAll(sel)) expect(getComputedStyle(el).fontWeight, sel).toBe('400');
 		}
 	});
 
 	it('sets its own readable selection colors: the site tints a selection with color-mix(), which an old engine paints solid', () => {
 		run('SomeBrowser/1.0');
-		const css = document.getElementById('lattice-old-browser-style')?.textContent ?? '';
-		expect(css).toContain('#lattice-old-browser ::selection{background:Highlight;color:HighlightText}');
+		const css = document.getElementById('feybon-old-browser-style')?.textContent ?? '';
+		expect(css).toContain('#feybon-old-browser ::selection{background:Highlight;color:HighlightText}');
 	});
 
 	it('keeps the two-column card behind @supports (display:grid), so an engine without grid keeps the narrow stacked card', () => {
 		run('SomeBrowser/1.0');
-		const css = document.getElementById('lattice-old-browser-style')?.textContent ?? '';
+		const css = document.getElementById('feybon-old-browser-style')?.textContent ?? '';
 		expect(css).toMatch(/@supports \(display:grid\)\{@media \(min-width:980px\)\{[^@]*display:grid/);
 		expect(css.slice(0, css.indexOf('@supports'))).not.toContain('display:grid');
 	});
@@ -430,13 +430,13 @@ describe('collapsed sections: one button disclosure in every engine, never <deta
 describe('on the Studio and the Playground', () => {
 	it("Continue anyway also sets the device tier's continue key and tells the page, so the app runs as Lite", () => {
 		const heard = vi.fn();
-		document.addEventListener('lattice-old-browser-continue', heard);
+		document.addEventListener('feybon-old-browser-continue', heard);
 		const screen = run('SomeBrowser/1.0');
 		screen.querySelector<HTMLButtonElement>('.lob-go')?.click();
-		expect(sessionStorage.getItem('lattice-old-browser-continue')).toBe('1');
-		expect(sessionStorage.getItem('lattice-device-continue')).toBe('1');
+		expect(sessionStorage.getItem('feybon-old-browser-continue')).toBe('1');
+		expect(sessionStorage.getItem('feybon-device-continue')).toBe('1');
 		expect(heard).toHaveBeenCalledTimes(1);
-		document.removeEventListener('lattice-old-browser-continue', heard);
+		document.removeEventListener('feybon-old-browser-continue', heard);
 	});
 
 	it('what an app adds to <body> after the notice shows joins the page beneath, and is given back', async () => {
@@ -490,7 +490,7 @@ describe('on the Studio and the Playground', () => {
 
 	it('says plainly that the browser is too old, without defining the word for the reader', () => {
 		const lead = run('SomeBrowser/1.0').querySelector('.lob-lead')?.textContent ?? '';
-		expect(lead).toContain('Your browser is too old to run Lattice.');
+		expect(lead).toContain('Your browser is too old to run Feybon.');
 		expect(lead).not.toContain('the app you use');
 	});
 
@@ -530,7 +530,7 @@ describe('the page beneath', () => {
 		expect(main.style.userSelect).toBe('');
 		expect(aside.getAttribute('aria-hidden')).toBe('false');
 		expect(aside.style.filter).toBe('grayscale(1)');
-		expect(sessionStorage.getItem('lattice-old-browser-continue')).toBe('1');
+		expect(sessionStorage.getItem('feybon-old-browser-continue')).toBe('1');
 	});
 });
 

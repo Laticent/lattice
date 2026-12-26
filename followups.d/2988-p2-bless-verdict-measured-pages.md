@@ -19,7 +19,7 @@ why now   — #2988 makes the measured split the default for every square, portr
             dispatches `bless_held` once). After that, a font or Chrome update can hold some again with no source
             change. Found by the inversion review of #2988 (2026-11-22).
 where     — tools/lib/golden-bless-verdict.mjs `slidesExplainPages`, tools/golden-bless.mjs, .github/workflows/golden-bless.yml;
-            the split pages are stamped `data-split-role` / `data-lattice-slide="N.k"` (lib/core/auto-split.js)
+            the split pages are stamped `data-split-role` / `data-feybon-slide="N.k"` (lib/core/auto-split.js)
 done when — the bless verdict explains a page delta by the split pages of the authored slides that changed (count
             `data-split-role` sections per authored slide, or compare a plan digest), so a golden whose authored
             slides are unchanged and whose extra pages are all split pages of them is blessed or reported as a split

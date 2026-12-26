@@ -4,11 +4,11 @@
  *
  * `listBasePalettes()` decides which palettes the docs site offers in its picker
  * (and, through `tools/build-landing-tokens.js`, which ones get a landing-page
- * token block). It used to test the CSS for `@import 'lattice'`; it now asks
+ * token block). It used to test the CSS for `@import 'feybon'`; it now asks
  * whether the theme sits at the ROOT of its chain. Two properties have to hold
  * for that swap to be safe, and neither had a test:
  *
- *  1. The two encodings agree. `checkThemeRoles` gates `@import 'lattice'` ⟺ no
+ *  1. The two encodings agree. `checkThemeRoles` gates `@import 'feybon'` ⟺ no
  *     `extends`, so this is gate-MAINTAINED rather than a coincidence of today's
  *     32 palettes — but the gate lives in `build:check` and this is the consumer
  *     that would silently ship an empty picker if it ever broke.
@@ -60,11 +60,11 @@ describe('base-palette predicate', () => {
     // worth anything if the two sides are computed independently.
     for (const n of paletteNames) {
       const css = fs.readFileSync(path.join(THEMES_DIR, n, `${n}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-      const importsLattice = /@import\s*['"]lattice['"]/.test(css);
+      const importsFeybon = /@import\s*['"]feybon['"]/.test(css);
       assert.equal(
         isRoot(n, THEME_EDGES),
-        importsLattice,
-        `${n}: manifest says root=${isRoot(n, THEME_EDGES)}, CSS says @import 'lattice'=${importsLattice}`,
+        importsFeybon,
+        `${n}: manifest says root=${isRoot(n, THEME_EDGES)}, CSS says @import 'feybon'=${importsFeybon}`,
       );
     }
   });

@@ -36,9 +36,9 @@ defineLibraryBuild({
   name: 'segno',
   // The barrel; `values` — the number and time readers alone (`@laticent/segno/values`), for a
   // consumer that reads only values and is bundled by a tool that cannot tree-shake a CommonJS
-  // `require` (Lattice's chart-values.js reaches the exported guide player that way); and
+  // `require` (Feybon's chart-values.js reaches the exported guide player that way); and
   // `read` — parse, the schema and the types without the grammar compiler
-  // (`@laticent/segno/read`), which Lattice's lib/ takes for the same reason on the Studio's
+  // (`@laticent/segno/read`), which Feybon's lib/ takes for the same reason on the Studio's
   // startup path.
   entries: [
     { entry: 'index.ts', out: 'index' },

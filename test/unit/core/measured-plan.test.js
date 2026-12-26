@@ -8,9 +8,9 @@ const { groupSizes } = require('../../../lib/core/collections');
 
 const list = (n) => `<ul>${Array.from({ length: n }, (_, i) => `<li>item ${i + 1}</li>`).join('')}</ul>`;
 const cap = { cards: { axis: 'item', hard: 4 } };
-const deck = (n) => `<section data-lattice-slide="1" class="cards"><h2>T</h2>${list(n)}</section>`;
+const deck = (n) => `<section data-feybon-slide="1" class="cards"><h2>T</h2>${list(n)}</section>`;
 const pages = (html) => html.split(/(?=<section\b)/).filter((p) => p.startsWith('<section'));
-const bodies = (html) => pages(html).filter((p) => /lat-split-native/.test(p));
+const bodies = (html) => pages(html).filter((p) => /fey-split-native/.test(p));
 const items = (page) => (page.match(/<li>/g) || []).length;
 
 describe('measured plan: the builders build what the plan names', () => {
@@ -19,7 +19,7 @@ describe('measured plan: the builders build what the plan names', () => {
     assert.equal(r.changed, 1);
     assert.deepEqual(bodies(r.html).map(items), [3, 2, 2]);
     assert.equal(items(r.html), 7);
-    assert.equal((r.html.match(/lat-split-cover/g) || []).length, 1, 'one cover');
+    assert.equal((r.html.match(/fey-split-cover/g) || []).length, 1, 'one cover');
   });
 
   test('"whole" keeps a slide that fits whole', () => {
@@ -32,7 +32,7 @@ describe('measured plan: the builders build what the plan names', () => {
     const r = splitDoc(deck(4), cap, { plan: { 1: [4] } });
     assert.equal(r.changed, 1);
     assert.deepEqual(bodies(r.html).map(items), [4]);
-    assert.equal((r.html.match(/lat-split-cover/g) || []).length, 1);
+    assert.equal((r.html.match(/fey-split-cover/g) || []).length, 1);
   });
 
   test('a stale plan (sizes that do not place every member) falls back to one member a page', () => {
@@ -80,7 +80,7 @@ test('plan "whole" keeps every slide whole: the stamped, unsplit deck a browser 
 });
 
 test('a folded plan puts the key insight on the last body page and emits no closing page', () => {
-  const withInsight = `<section data-lattice-slide="1" class="cards"><h2>T</h2>${list(5)}<blockquote><p>The point.</p></blockquote></section>`;
+  const withInsight = `<section data-feybon-slide="1" class="cards"><h2>T</h2>${list(5)}<blockquote><p>The point.</p></blockquote></section>`;
   const unfolded = splitDoc(withInsight, cap, { plan: { 1: [3, 2] } });
   const folded = splitDoc(withInsight, cap, { plan: { 1: { sizes: [3, 2], foldCoda: true } } });
   assert.equal((unfolded.html.match(/The point\./g) || []).length, 1);
@@ -93,7 +93,7 @@ test('a folded plan puts the key insight on the last body page and emits no clos
 
 describe('a split content page centers its cards unless the author chose', () => {
   const cardsCap = { 'cards-grid': { axis: 'item', hard: 2 } };
-  const grid = (cls, cards) => `<section data-lattice-slide="1" class="cards-grid${cls}" data-align="${cards}"><h2>T</h2>${list(4)}</section>`;
+  const grid = (cls, cards) => `<section data-feybon-slide="1" class="cards-grid${cls}" data-align="${cards}"><h2>T</h2>${list(4)}</section>`;
   const stamps = (html) => [...html.matchAll(/<section\b[^>]*data-split-role="body"[^>]*>/g)].map((m) => (m[0].match(/data-align="([^"]*)"/) || [])[1]);
   test('no choice: every content page centers, whatever the layout default was', () => {
     const r = splitDoc(grid('', 'spread'), cardsCap);

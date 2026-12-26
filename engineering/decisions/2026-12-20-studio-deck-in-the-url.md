@@ -58,7 +58,7 @@ wipes localStorage and IndexedDB too, so the Studio showed the welcome deck. Tha
   `pageshow` listener points the restored entry at the deck open now.
 - **The pre-paint agrees.** `studio.astro`'s `tabAct` reads the same order, checked against the deck index, so the shell
   draws the deck the app will open. With no copy of that deck's text, the ratio comes from the size the deck's last save
-  recorded in the list-title mirror (`lattice-studio-list-titles`, a third field written only when the deck names a size).
+  recorded in the list-title mirror (`feybon-studio-list-titles`, a third field written only when the deck names a size).
   An entry written before this field existed learns it the next time its deck is opened (`writeBootCache`).
 - **`?deck=` alone is not a query.** The newcomer bake, the shell's deck caption and the saved-slide copy turn off for a
   link to another deck or a lesson. They now ignore a `deck=` param on its own, so a returning tab keeps its fast first

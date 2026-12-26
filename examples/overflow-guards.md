@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 fit: trim
-header: "Lattice · fit: trim"
+header: "Feybon · fit: trim"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

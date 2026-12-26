@@ -52,8 +52,8 @@ section.cards-stack > .cell-stage > ul > li::marker, section.cards-stack > .cell
  *   with the pills plugin's notation (`` `{shipped}` ``) and the plugin draws it; the stack only
  *   places it on the title's baseline. A top-level `li` and the emulator's `.card` (which is not
  *   inside a ul/ol) both hold it as a direct child. — */
-section.cards-stack > .cell-stage > ul > li > .lat-pill, section.cards-stack > .cell-stage > ol > li > .lat-pill,
-section.cards-stack .card > .lat-pill {
+section.cards-stack > .cell-stage > ul > li > .fey-pill, section.cards-stack > .cell-stage > ol > li > .fey-pill,
+section.cards-stack .card > .fey-pill {
   align-self:baseline;
 }
 
@@ -77,9 +77,9 @@ section.cards-stack .card > ul > li, section.cards-stack .card > ol > li {
  * on the ordered shape (`> ol` / `--ordered` modifier class). Composes with
  * `horizontal`: the badge sits in the same corner whether cards stack
  * vertically or flow as a row. ── */
-/* `var(--lat-split-offset, 0)` continues the run's numbering across split pages —
+/* `var(--fey-split-offset, 0)` continues the run's numbering across split pages —
    without it every atomized page restarts at 01 (test/unit/css/split-ordinal-continuity.test.js). */
-section.cards-stack > .cell-stage > ol { counter-reset:stack var(--lat-split-offset, 0); }
+section.cards-stack > .cell-stage > ol { counter-reset:stack var(--fey-split-offset, 0); }
 section.cards-stack > .cell-stage > ol > li {
   counter-increment:stack;
   --card-tag-gap: var(--sp-xs);   /* a stack row's own top padding; reserve in base.card-tag.css */
@@ -88,7 +88,7 @@ section.cards-stack > .cell-stage > ol > li {
 section.cards-stack > .cell-stage > ol > li::before {
   content:counter(stack);   /* geometry + color: lib/base/base.card-tag.css */
 }
-section.cards-stack .cards-stack-inner--ordered { counter-reset:stack var(--lat-split-offset, 0); }
+section.cards-stack .cards-stack-inner--ordered { counter-reset:stack var(--fey-split-offset, 0); }
 section.cards-stack .cards-stack-inner--ordered > .card {
   counter-increment:stack;
   --card-tag-gap: var(--sp-xs);   /* a stack row's own top padding; reserve in base.card-tag.css */
@@ -188,9 +188,9 @@ section.cards-stack.horizontal:not(:where([data-family="square"], [data-family="
 /* ── Width reflow (lib/base/base.card-reflow.css). `horizontal` lays the cards on one row
  * and never wraps them (a zero basis keeps them on one line), so a narrow box squeezed each
  * card. Below 36em of the content area the row stacks back to the component's own column. */
-@container lat-cards (width < 36em) {
-  section.cards-stack.cards-stack.horizontal > .cell-stage > :is(ul, ol):not(.lat-reflow-held),
-  section.cards-stack.cards-stack.horizontal .cards-stack-inner:not(.lat-reflow-held) {
-    flex-direction: column; flex-wrap: nowrap; --lat-narrow: 1;
+@container fey-cards (width < 36em) {
+  section.cards-stack.cards-stack.horizontal > .cell-stage > :is(ul, ol):not(.fey-reflow-held),
+  section.cards-stack.cards-stack.horizontal .cards-stack-inner:not(.fey-reflow-held) {
+    flex-direction: column; flex-wrap: nowrap; --fey-narrow: 1;
   }
 }

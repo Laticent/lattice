@@ -36,7 +36,7 @@ const settle = () => new Promise<void>((r) => queueMicrotask(r));
  *
  * BOTH halves matter, and a first version only did the second. A traversal moves the
  * current entry to the PREVIOUS one, which does not carry our marker; dispatching a bare
- * `popstate` while `history.state` still says `__latticeOverlayBack` models a browser
+ * `popstate` while `history.state` still says `__feybonOverlayBack` models a browser
  * that does not exist, and it is what let a real defect hide — `adopt()` re-claiming an
  * entry the traversal had already spent. Clearing the state first is the whole difference
  * between a test that can tell the two orderings of `adopt()` apart and one that cannot.
@@ -210,7 +210,7 @@ describe('useOverlayBack', () => {
 		// exactly the post-reload condition. Before this, the module read that marked
 		// entry as "a genuine page navigation" and pushed a SECOND one on top, so every
 		// open/close cycle after a reload orphaned one more. Found by the checker.
-		history.replaceState({ __latticeOverlayBack: true }, '');
+		history.replaceState({ __feybonOverlayBack: true }, '');
 		__resetOverlayBack();
 		const noop = () => {};
 
@@ -267,7 +267,7 @@ describe('useOverlayBack', () => {
 		const { rerender } = render(<Harness outer={true} inner={false} onOuter={noop} onInner={noop} />);
 		await settle();
 		expect(push).toHaveBeenCalledTimes(1);
-		expect(history.state?.__latticeOverlayBack, 'the entry must really be marked').toBe(true);
+		expect(history.state?.__feybonOverlayBack, 'the entry must really be marked').toBe(true);
 
 		rerender(<Harness outer={false} inner={false} onOuter={noop} onInner={noop} />);
 		await settle();

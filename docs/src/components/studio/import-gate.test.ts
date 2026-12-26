@@ -23,7 +23,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { installNodeEngine } from '../../test/node-engine';
 import { refuseImportedComponent, refuseImportedTheme } from './import-gate';
 
-const CLEAN_THEME = "/* @theme mine */\n@import 'lattice';\n:root{--accent:#2f6feb;--bg:#fff;--text-body:#111}";
+const CLEAN_THEME = "/* @theme mine */\n@import 'feybon';\n:root{--accent:#2f6feb;--bg:#fff;--text-body:#111}";
 
 describe('refuseImportedTheme', () => {
 	it('refuses a remote url() — the beacon', async () => {
@@ -59,7 +59,7 @@ describe('refuseImportedTheme', () => {
 
 	it('allows a theme that merely fails the token contract', async () => {
 		// Wrong, and it still renders. Conformance is never a refusal.
-		expect(await refuseImportedTheme("/* @theme sparse */\n@import 'lattice';\n:root{--accent:#111}", 'Sparse')).toBeNull();
+		expect(await refuseImportedTheme("/* @theme sparse */\n@import 'feybon';\n:root{--accent:#111}", 'Sparse')).toBeNull();
 	});
 
 	it('allows a data: URI and a #fragment ref', async () => {
@@ -120,7 +120,7 @@ describe('refuseImportedComponent', () => {
 		const css = 'section.w .a{color:var(--accent)}';
 		expect(await refuseImportedComponent(css, 'w', '---\nx: "![](https://evil.example/fm.png)"\n---\n\n<!-- @meta{class=w} -->\n')).not.toBeNull();
 		expect((await refuseImportedComponent(css, 'w', '---\nstyle: "section{color:red}"\n---\n\n<!-- @meta{class=w} -->\n'))?.why).toMatch(/style:/);
-		expect(await refuseImportedComponent(css, 'w', '---\nmarp: true\npalette: indaco\nprofile: teaching\nheader: "Lattice · w"\n---\n\n<!-- @meta{class=w} -->\n')).toBeNull();
+		expect(await refuseImportedComponent(css, 'w', '---\nmarp: true\npalette: indaco\nprofile: teaching\nheader: "Feybon · w"\n---\n\n<!-- @meta{class=w} -->\n')).toBeNull();
 	});
 
 	it('refuses a sample slide that carries script, whichever attribute names its source', async () => {
@@ -135,12 +135,12 @@ describe('refuseImportedComponent', () => {
 	});
 
 	it('refuses, rather than waves through, a sample slide it could not check', async () => {
-		const pg = window.LatticePlayground;
-		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { render: () => { throw new Error('boom'); }, referenceTargets: () => [], pluginService: () => () => [] };
+		const pg = window.FeybonPlayground;
+		(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { render: () => { throw new Error('boom'); }, referenceTargets: () => [], pluginService: () => () => [] };
 		try {
 			expect((await refuseImportedComponent('section.w .a{color:var(--accent)}', 'w', '<!-- @meta{class=w} -->'))?.why).toMatch(/could not be checked \(boom\)/);
 		} finally {
-			(window as unknown as { LatticePlayground: unknown }).LatticePlayground = pg;
+			(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = pg;
 		}
 	});
 

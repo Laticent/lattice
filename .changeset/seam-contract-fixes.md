@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Deleted words on a redline slide now stay legible on every theme: they print in heading ink, with the red strike and the red tint still marking the deletion.

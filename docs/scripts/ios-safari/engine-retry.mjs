@@ -33,7 +33,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LONG_PRESS_MS, tapClicked, tapHold } from './tap-guard.mjs';
 
-// The shared page helpers (show-editor.js): the trace's boot line is its `latticeBootReport`, as studio-probe.js's is.
+// The shared page helpers (show-editor.js): the trace's boot line is its `feybonBootReport`, as studio-probe.js's is.
 const SHOW_EDITOR = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'show-editor.js'), 'utf8');
 
 /** True for a request the proxy treats as an engine sub-file (the entry, `engine.js`, is never failed). */
@@ -181,7 +181,7 @@ export async function startFaultProxy(target, mode = 'drop') {
 const PREVIEW = '[aria-label="Live deck preview"]';
 /** In-page: the engine global, else the card's button word, else nothing. Shows the preview pane on a phone. */
 const STATE_EXPR = `(() => {
-	if (window.LatticePlayground) return 'loaded';
+	if (window.FeybonPlayground) return 'loaded';
 	const card = document.querySelector('${PREVIEW} .nacre-failed');
 	if (!card) {
 		const tab = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Preview' && b.offsetParent);
@@ -252,13 +252,13 @@ export async function runEngineRetryProbe(wd, id, base, mode = 'drop') {
 	/** What reached the proxy, what Safari fetched for the engine, and how far the page got: the trace that names the gate of
 	 *  a stalled page (followups.d/3368-p1). `where` names the step; `what` says what was seen there. */
 	const trace = async (where, what) => {
-		const page = await wd('POST', `/session/${id}/execute/sync`, { script: `return 'readyState ' + document.readyState + '; engine ' + (window.LatticePlayground ? 'loaded' : 'absent') + '; preview ' + (document.querySelector('${PREVIEW}') ? 'present' : 'absent') + '; frames ' + document.querySelectorAll('${PREVIEW} iframe').length + '; modulepreload ' + [...document.querySelectorAll('link[rel=modulepreload]')].filter((l) => /\\/playground\\/v\\//.test(l.href)).length;`, args: [] }).catch((e) => `page unreadable: ${String(e).slice(0, 80)}`);
+		const page = await wd('POST', `/session/${id}/execute/sync`, { script: `return 'readyState ' + document.readyState + '; engine ' + (window.FeybonPlayground ? 'loaded' : 'absent') + '; preview ' + (document.querySelector('${PREVIEW}') ? 'present' : 'absent') + '; frames ' + document.querySelectorAll('${PREVIEW} iframe').length + '; modulepreload ' + [...document.querySelectorAll('link[rel=modulepreload]')].filter((l) => /\\/playground\\/v\\//.test(l.href)).length;`, args: [] }).catch((e) => `page unreadable: ${String(e).slice(0, 80)}`);
 		// The Studio's own boot: an island Astro has not hydrated still carries `ssr`; a script or modulepreload the page names
 		// but Resource Timing never logged was never fetched (or is still pending); a slow one names a stalled worker fetch.
 		// The browser keeps 250 resource entries by default and the Studio fetches more, so a full list drops later fetches:
 		// on a healthy WebKit load it listed 12 chunks as "not fetched" and left out engine.js. A full list says so, and the
 		// "not fetched" field reads unknown rather than naming files that did load.
-		const islands = await wd('POST', `/session/${id}/execute/sync`, { script: `${SHOW_EDITOR}\nreturn latticeBootReport();`, args: [] }).catch((e) => `islands unreadable: ${String(e).slice(0, 80)}`);
+		const islands = await wd('POST', `/session/${id}/execute/sync`, { script: `${SHOW_EDITOR}\nreturn feybonBootReport();`, args: [] }).catch((e) => `islands unreadable: ${String(e).slice(0, 80)}`);
 		const timing = await wd('POST', `/session/${id}/execute/sync`, { script: `const all = performance.getEntriesByType('resource'); return (all.length >= 250 ? 'resource list FULL at ' + all.length + ' (later fetches, the engine included, are not listed; a missing file proves nothing) || ' : 'resource list ' + all.length + ' || ') + all.filter((e) => /\\/playground\\/v\\/|sw\\.js/.test(e.name)).slice(0, 40).map((e) => e.name.replace(/^.*\\/playground\\/v\\/[^/]+\\//, '…/') + ' ' + Math.round(e.duration) + 'ms ' + (e.responseStatus ?? '?') + ' ' + (e.transferSize ?? '?') + 'B').join(' | ') + ' || sw: ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'controlled' : 'none');`, args: [] }).catch((e) => `timing unreadable: ${String(e).slice(0, 80)}`);
 		console.log(`engine retry ${mode}, ${where}: ${what}. Page: ${page}. ${islands}. Proxy saw: ${proxy.state.seen.join(' | ') || 'nothing'}. Safari timing: ${timing}`);
 	};

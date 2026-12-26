@@ -272,7 +272,7 @@ imports what it checks proves only that the code agrees with itself.
 findings 1, 3 and 4 through `narrateChart` rather than through an emitted `.vtt`, and
 named that as the one thing it had not produced. Driving the real CLI export found
 something the in-process check could not: **the first run still showed the old
-behavior, because `dist/lattice-emulator.js` is a build artifact and had not been
+behavior, because `dist/feybon-emulator.js` is a build artifact and had not been
 rebuilt.** After `npm run build`, the emitted caption bytes carry "Organic 60%",
 "raised in Q3 3" and "Band 99.5% 99.7%" — all three authored lines restored, in the
 artifact a listener actually receives.

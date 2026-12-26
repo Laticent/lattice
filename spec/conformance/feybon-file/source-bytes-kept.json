@@ -1,0 +1,20 @@
+{
+  "title": "CRLF line endings and a missing final newline survive the round trip",
+  "spec": "FEYBON-FILE-1.0",
+  "section": "2",
+  "entries": {
+    "deck.md": "# One\r\n\r\nText.",
+    "manifest.json": {
+      "format": "feybon",
+      "version": 1,
+      "title": "Q3 board review",
+      "engine": "feybon",
+      "generatedAt": 0,
+      "comments": []
+    }
+  },
+  "expect": {
+    "ok": true,
+    "source": "# One\r\n\r\nText."
+  }
+}

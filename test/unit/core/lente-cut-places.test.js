@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { openDoc } from '@laticent/lente';
-import { cutDeck, latticeCutAdapter, lensPreviewDeck } from '../../../lib/core/lente-cut.mjs';
+import { cutDeck, feybonCutAdapter, lensPreviewDeck } from '../../../lib/core/lente-cut.mjs';
 
 const require = createRequire(import.meta.url);
 const SLIDES = ['# One', '# Two', '# Three', '# Four', '# Five'];
@@ -69,7 +69,7 @@ describe('the engine agrees: a lens picks the same slides its full deck picks', 
     // The fixture's headings are plain words, so a heading's text is the run of letters and spaces it opens with.
     for (const m of html.matchAll(/<section\b[^>]*>[\s\S]*?<h[12][^>]*>([A-Za-z ]+)/g)) {
       const cls = /\sclass="([^"]*)"/.exec(m[0].slice(0, m[0].indexOf('>') + 1))?.[1] ?? '';
-      if (/\blattice-pos-/.test(cls)) out.push(m[1].trim());
+      if (/\bfeybon-pos-/.test(cls)) out.push(m[1].trim());
     }
     return out;
   };
@@ -94,7 +94,7 @@ describe('a lens that pages a kept slide differently is left as written', () => 
     // The full deck splits slide 2 at its headings; the lens's `split: rule` keeps it one page: which page would a rule
     // on the full deck's third page mean? The cut does not guess; the #2053 check compares what the rule does.
     const text = `---\npalette: indaco\nstyle: |\n  section:nth-of-type(3) h2 { color: red }\n---\n\n# One\n\n---\n\n## Two A\n\nx\n\n## Two B\n\ny\n\n---\n\n# Three\n`;
-    const cut = cutDeck(openDoc(latticeCutAdapter, text), [1, 2], { layout: { split: 'rule' } });
+    const cut = cutDeck(openDoc(feybonCutAdapter, text), [1, 2], { layout: { split: 'rule' } });
     assert.match(cut, /style: \|\n {2}section:nth-of-type\(3\) h2 \{ color: red \}/);
   });
 });
@@ -104,7 +104,7 @@ describe('a pane split counts as its pages, in the full deck and in the lens', (
   const stamped = (text) => {
     const r = engine.render(text);
     const html = typeof r === 'string' ? r : r.html;
-    return [...html.matchAll(/<section\b[^>]*>/g)].map((m, i) => (/\blattice-pos-/.test(m[0]) ? i : -1)).filter((i) => i >= 0);
+    return [...html.matchAll(/<section\b[^>]*>/g)].map((m, i) => (/\bfeybon-pos-/.test(m[0]) ? i : -1)).filter((i) => i >= 0);
   };
   // In portrait, the panes slide splits into two pages (the page rule's deck in test/integration/export/lens-export.test.js).
   const panes = '## Q3 pipeline by region\n\n<!-- @meta{pane=list} -->\n\n- EMEA leads the quarter\n- APAC holds steady\n\n<!-- @meta{pane=table} -->\n\n| Region | Q2 | Q3 |\n|---|---|---|\n| EMEA | 4.1 | 4.8 |\n| APAC | 3.0 | 3.1 |';

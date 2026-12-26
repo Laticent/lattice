@@ -1,6 +1,6 @@
-// The SHIPPED motion library — the scenes Lattice ships as packages in lib/motion/<name>/
+// The SHIPPED motion library — the scenes Feybon ships as packages in lib/motion/<name>/
 // (engineering/decisions/2026-09-23-portable-packages.md §5, phase 5). The Library's Motion tab
-// lists them under "Shipped with Lattice", and Insert copies one into the deck exactly as it
+// lists them under "Shipped with Feybon", and Insert copies one into the deck exactly as it
 // copies a saved scene: a deck never names a motion package, so nothing else reads them.
 //
 // LOADED ON DEMAND. tools/build-packages-index.js writes lib/motion/scenes.generated.js, and the

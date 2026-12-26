@@ -1,7 +1,7 @@
 /**
  * The GitHub release zip carries the license set the npm tarball carries.
  *
- * `release-publish.yml` attaches `lattice-v<version>.zip` (tools/build-release-zip.js) to the
+ * `release-publish.yml` attaches `feybon-v<version>.zip` (tools/build-release-zip.js) to the
  * GitHub Release. Until this test, the zip shipped `LICENSE` alone: a reader got the bare AGPL
  * without `LICENSE-EXCEPTIONS`, and README §License pointed at files the zip lacked. The engine's
  * own `files` list is the source of truth, so a license file added there must reach the zip too.
@@ -15,7 +15,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 const { PATHSPECS } = require(path.join(ROOT, 'tools', 'build-release-zip.js'));
-const engineFiles = require(path.join(ROOT, 'packages', 'lattice', 'package.json')).files;
+const engineFiles = require(path.join(ROOT, 'packages', 'feybon', 'package.json')).files;
 
 const LICENSE_LIKE = /^(LICEN[CS]E|TRADEMARKS|NOTICE)/i;
 

@@ -18,10 +18,10 @@ bullet is an assertion about that render:
 `@video{"https://youtu.be/dQw4w9WgXcQ", title="The 90-second tour"}`
 ```
 
-- renders `data-lattice-media="video"`
+- renders `data-feybon-media="video"`
 - renders `href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"`
-- renders `<figcaption class="lat-media-caption"><span class="lat-media-title">The 90-second tour</span></figcaption>`
-- renders `data-lattice-title="The 90-second tour"`
+- renders `<figcaption class="fey-media-caption"><span class="fey-media-title">The 90-second tour</span></figcaption>`
+- renders `data-feybon-title="The 90-second tour"`
 - omits `<code>@video`
 - detect true
 
@@ -122,7 +122,7 @@ See `@video{"https://youtu.be/dQw4w9WgXcQ"}` for the clip.
 ```
 
 - renders `<code>@video{`
-- omits `data-lattice-media`
+- omits `data-feybon-media`
 - detect true
 
 ## an address that is not a known video host draws nothing
@@ -135,7 +135,7 @@ See `@video{"https://youtu.be/dQw4w9WgXcQ"}` for the clip.
 
 - renders `<code>@video{`
 - omits `attacker.example/?d=secret"`
-- omits `data-lattice-media`
+- omits `data-feybon-media`
 - detect true
 
 ## a deck without the record is not a video deck
@@ -158,7 +158,7 @@ Nothing here.
 `>{"https://youtu.be/dQw4w9WgXcQ", title="The 90-second tour"}`
 ```
 
-- renders `data-lattice-media="video"`
+- renders `data-feybon-media="video"`
 - renders `href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"`
 - omits `<code>&gt;{`
 - detect true
@@ -173,8 +173,8 @@ Nothing here.
 `>{"https://youtu.be/dQw4w9WgXcQ", title="Tour"}`
 ```
 
-- renders `<figure class="video-embed lat-media" data-lattice-media="video" data-size="md" data-show="title"`
-- renders `<span class="lat-media-frame"><a class="video-poster lat-media-pic is-placeholder"`
+- renders `<figure class="video-embed fey-media" data-feybon-media="video" data-size="md" data-show="title"`
+- renders `<span class="fey-media-frame"><a class="video-poster fey-media-pic is-placeholder"`
 - detect true
 
 ## the display words reach the figure
@@ -187,7 +187,7 @@ Nothing here.
 - renders `data-frame="device"`
 - renders `data-finish="nimbus" data-finish-strength="40"`
 - renders `data-tone="duotone" data-tone-strength="full"`
-- renders `<span class="lat-media-tone" aria-hidden="true"></span><span class="lat-media-finish" aria-hidden="true"></span>`
+- renders `<span class="fey-media-tone" aria-hidden="true"></span><span class="fey-media-finish" aria-hidden="true"></span>`
 
 ## a finish named alone takes its default strength
 
@@ -204,7 +204,7 @@ Nothing here.
 ```
 
 - renders `<code`
-- omits `data-lattice-media="video"`
+- omits `data-feybon-media="video"`
 
 ## show=all puts the description on the slide
 
@@ -212,8 +212,8 @@ Nothing here.
 `>{"https://youtu.be/dQw4w9WgXcQ", title="Tour", description="Ninety seconds, start to finish.", show=all}`
 ```
 
-- renders `<span class="lat-media-title">Tour</span><span class="lat-media-desc">Ninety seconds, start to finish.</span>`
-- renders `data-lattice-description="Ninety seconds, start to finish."`
+- renders `<span class="fey-media-title">Tour</span><span class="fey-media-desc">Ninety seconds, start to finish.</span>`
+- renders `data-feybon-description="Ninety seconds, start to finish."`
 
 ## show=none keeps the words off the slide, and on the figure for every reader
 
@@ -221,8 +221,8 @@ Nothing here.
 `>{"https://youtu.be/dQw4w9WgXcQ", title="Tour", show=none}`
 ```
 
-- omits `lat-media-caption`
-- renders `data-lattice-title="Tour"`
+- omits `fey-media-caption`
+- renders `data-feybon-title="Tour"`
 
 ## a deck register sets the frame for every clip, and a record's word wins
 
@@ -241,14 +241,14 @@ video: mat
 - renders `data-frame="mat"`
 - renders `data-frame="float"`
 
-## a forged figure in author HTML carries no Lattice words
+## a forged figure in author HTML carries no Feybon words
 
 ```markdown
-<figure data-lattice-media="video" data-lattice-title="Forged" data-lattice-description="Forged too"></figure>
+<figure data-feybon-media="video" data-feybon-title="Forged" data-feybon-description="Forged too"></figure>
 ```
 
-- omits `data-lattice-title="Forged"`
-- renders `data-author-lattice-title="Forged"`
+- omits `data-feybon-title="Forged"`
+- renders `data-author-feybon-title="Forged"`
 - detect false
 
 ## hostile: a javascript address is refused

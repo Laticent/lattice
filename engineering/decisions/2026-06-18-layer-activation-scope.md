@@ -1,9 +1,9 @@
 ---
 status: blocked
-summary: Stage 1 SHIPPED (#435) — the 12 cascade-workaround !important in base.variants.css removed via a path-agnostic doubled-class (0,2,2). Stage 1.5 spike DONE: resolved the content-mask unknown (it runs only on the engine path, never the emulator) but found Stage 2 VETOED by R-PATH — the export-to-Marp / marp-vscode consumer styles decks with marp-core's own unlayered scaffold that Lattice cannot wrap, so full @layer activation is not achievable. Recommendation: stop at Stage 1.
+summary: Stage 1 SHIPPED (#435) — the 12 cascade-workaround !important in base.variants.css removed via a path-agnostic doubled-class (0,2,2). Stage 1.5 spike DONE: resolved the content-mask unknown (it runs only on the engine path, never the emulator) but found Stage 2 VETOED by R-PATH — the export-to-Marp / marp-vscode consumer styles decks with marp-core's own unlayered scaffold that Feybon cannot wrap, so full @layer activation is not achievable. Recommendation: stop at Stage 1.
 ---
 
-# Scope — activating `@layer` across the Lattice cascade
+# Scope — activating `@layer` across the Feybon cascade
 
 > **Stage 1 shipped (#435); Stage 1.5 spike done; Stage 2 VETOED — see
 > Recommendation.** This scoped the work `cascade.md` defers as "full coordinated
@@ -48,7 +48,7 @@ This scoping pass adds three findings from `lib/engine/css.js`:
 1. **The engine scaffold and the bundle compose into ONE stylesheet.** *(⚠ Path 1
    only — the emulator/runtime do NOT share `composeCss`; corrected by Stage 1.5.)*
    `composeCss()` emits `scaffold(geometry)` + `resolvedTheme` (palette with
-   `@import 'lattice'` inlined) + `orientationCss`, in that order. So scaffold
+   `@import 'feybon'` inlined) + `orientationCss`, in that order. So scaffold
    and bundle share one cascade context — a coordinated layering **can** wrap the
    engine scaffold too (it is not a separate `<style>` we'd be powerless over).
    Rule 3 therefore demands the scaffold block also move into `@layer scaffold`
@@ -74,7 +74,7 @@ This scoping pass adds three findings from `lib/engine/css.js`:
    *(⚠ RESOLVED by Stage 1.5: the mask runs only on Path 1; the emulator never
    masks, which is why the stamp survives there.)*
    `packTheme()` runs `maskNonPaginationContent()`, commenting out every
-   `content:` in a `section…::after` that isn't `attr(data-lattice-pagination)`
+   `content:` in a `section…::after` that isn't `attr(data-feybon-pagination)`
    (mirroring Marpit's pagination plugin for baseline parity). Its regex
    `^section(?![\w-])[^\s>+~]*::?after$` *statically appears to match*
    `section.archived::after` — which would strip the stamp — yet **the stamp
@@ -134,33 +134,33 @@ assembly of all three paths and corrected this doc's framing:
 - **The content-mask runs on ONE path only.** `composeCss`/`packTheme`/
   `maskNonPaginationContent` is called *only* by `lib/engine.render()` (Path 1,
   used by marp.config + the docs playground). The **emulator** (Path 2,
-  `lattice-emulator.js` — which renders the galleries / golden-diff) does **not**
-  call `composeCss`; it hand-assembles its own `<style>` from raw `dist/lattice.css`
-  + an appended `marpSystemCss` (`lattice-emulator.js:1043-1057`, whose
-  `section[data-lattice-pagination]::after` is the emulator's pagination, 0,1,2).
-  The **runtime** (Path 3) injects *no* page stylesheet — only `#lattice-orientation`.
+  `feybon-emulator.js` — which renders the galleries / golden-diff) does **not**
+  call `composeCss`; it hand-assembles its own `<style>` from raw `dist/feybon.css`
+  + an appended `marpSystemCss` (`feybon-emulator.js:1043-1057`, whose
+  `section[data-feybon-pagination]::after` is the emulator's pagination, 0,1,2).
+  The **runtime** (Path 3) injects *no* page stylesheet — only `#feybon-orientation`.
   ⇒ Finding #1 ("scaffold + bundle compose into one sheet") is **Path-1-only**;
   finding #3's "#1 unknown" is **resolved** — the emulator never masks, which is
   why the ARCHIVED stamp survives there. (Stage 1's parity holds on Path 1 too:
   the doubled class matches the mask regex identically to the old single class, so
   mask behaviour is unchanged — confirmed by the maker-checker.)
 - **Stage-2 must-wrap-together list (every unlayered string reaching a browser):**
-  (1) `dist/lattice.css` (build-css); (2) `scaffold()` `css.js:86`; (3)
-  `orientationCss()` — emitted by THREE sites (`css.js:393`, `lattice-emulator.js:1272`,
+  (1) `dist/feybon.css` (build-css); (2) `scaffold()` `css.js:86`; (3)
+  `orientationCss()` — emitted by THREE sites (`css.js:393`, `feybon-emulator.js:1272`,
   `runtime:1074`); (4) the emulator `@page`/`body`/sizing literals
-  (`lattice-emulator.js:1268-1271`); (5) `marpSystemCss` `:1043-1057` (note its
-  `aside.lattice-notes{display:none !important}` — another `!important` outside
+  (`feybon-emulator.js:1268-1271`); (5) `marpSystemCss` `:1043-1057` (note its
+  `aside.feybon-notes{display:none !important}` — another `!important` outside
   base.variants); (6) palette `palettes/*.css` (injected raw); (7) author
   `style:` `globalStyle` (`:1274`, unlayered by nature).
 
 **Stage 2 — coordinated full layering. ⛔ BLOCKED by R-PATH (see risk register).**
 The export-to-Marp consumer (`marp-bundle.js` + the marp-vscode preview the
-runtime serves) styles decks with **marp-core's own scaffold CSS, which Lattice
-does not emit and cannot wrap.** Layering `lattice.css` while marp-core's scaffold
+runtime serves) styles decks with **marp-core's own scaffold CSS, which Feybon
+does not emit and cannot wrap.** Layering `feybon.css` while marp-core's scaffold
 stays unlayered re-creates the exact rule-3 trap with **marp-core winning** — a
 broken preview for every exported deck. Since export-to-Marp is a first-class,
 supported feature (not a retired render path), all-or-nothing layering is **not
-achievable across all consumers from Lattice's side.** Stage 2 cannot proceed
+achievable across all consumers from Feybon's side.** Stage 2 cannot proceed
 until this is resolved (exclude-by-design + prove safe, or abandon). *This is the
 honest end of the line: Stage 1 banked the practical win; Stage 2 is vetoed.*
 
@@ -194,15 +194,15 @@ cascade, and add a lint/test guard that fails if a source file is unlayered.
   Stage 1.5 spike).** Originally filed as a "cheap smoke test"; the spike upgraded
   it to a **veto**. Export-to-Marp (`marp-bundle.js`, CLI + Drawing Board) and the
   marp-vscode preview (which the runtime, Path 3, serves) style decks with
-  **marp-core's own unlayered scaffold CSS**. `lattice.css` ships as that consumer's
+  **marp-core's own unlayered scaffold CSS**. `feybon.css` ships as that consumer's
   themeSet; layering it while marp-core's scaffold stays unlayered makes the
-  unlayered marp-core win (rule 3) → broken exported/preview decks. Lattice cannot
+  unlayered marp-core win (rule 3) → broken exported/preview decks. Feybon cannot
   wrap marp-core's CSS. ⇒ all-or-nothing layering is **not achievable** for this
   first-class consumer. No mitigation from our side short of excluding the path by
   design and proving the exclusion safe.
 - **R3 — cross-layer `!important` inversion (rule 2), now wider.** Beyond
   `mermaid.css`, the spike found `marpSystemCss` carries
-  `aside.lattice-notes{display:none !important}` (`lattice-emulator.js:1056`) — an
+  `aside.feybon-notes{display:none !important}` (`feybon-emulator.js:1056`) — an
   `!important` outside `base.variants.css` the original inventory missed.
 - **R5 — marginal payoff.** The end state removes 12 `!important` and makes the
   cascade legible, but it is architectural hygiene, not a user-visible fix. Stage 1
@@ -213,7 +213,7 @@ cascade, and add a lint/test guard that fails if a source file is unlayered.
 **Stop at Stage 1.** Stage 1 shipped (PR #435) — the 12 fragile `!important` are
 gone with no rule-3 exposure, the practical win banked. **Stage 2 is vetoed by
 R-PATH:** full `@layer` activation cannot cover the export-to-Marp / marp-vscode
-consumer, whose marp-core scaffold Lattice does not emit and cannot wrap. Revisit
+consumer, whose marp-core scaffold Feybon does not emit and cannot wrap. Revisit
 only if (a) export-to-Marp is retired or (b) someone proves the marp consumer can
 be safely excluded from layering. Until then, the inert `@layer` declaration
 stays inert by design, and `cascade.md`'s "status quo" verdict stands —

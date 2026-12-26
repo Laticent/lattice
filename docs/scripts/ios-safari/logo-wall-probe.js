@@ -23,11 +23,11 @@
  * and the probe passes; without it, `unstamped/visible > packed/visible` and it fails, on all three self-test shapes.
  * Delaying the runtime SCRIPT does not do it: the runtime is loaded before the wall's slide. The e2e spec
  * (docs/e2e/logo-wall-first-visit.spec.ts) is the gate; this probe is the real-device
- * reading. The file defines one global, `latticeLogoWallProbe()`, which resolves to a plain JSON result. Plain browser JS on
+ * reading. The file defines one global, `feybonLogoWallProbe()`, which resolves to a plain JSON result. Plain browser JS on
  * purpose: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeLogoWallProbe() {
+async function feybonLogoWallProbe() {
 	const DECK = [
 		'<!-- @meta{class=title silent} -->',
 		'',
@@ -83,11 +83,11 @@ async function latticeLogoWallProbe() {
 		}
 	};
 	const narrow = innerWidth <= 699;
-	const title = () => (frameDoc()?.querySelector('.lattice section h1, .lattice section h2')?.textContent || '').trim();
+	const title = () => (frameDoc()?.querySelector('.feybon section h1, .feybon section h2')?.textContent || '').trim();
 
 	/** Replace the deck source the way a person pasting does (panes-probe.js `setDeck`). */
 	const setDeck = async (text) => {
-		const el = await latticeShowDeckEditor(Math.max(1000, Math.min(150000, left())));
+		const el = await feybonShowDeckEditor(Math.max(1000, Math.min(150000, left())));
 		el.focus();
 		if (el instanceof HTMLTextAreaElement) {
 			el.select();
@@ -123,7 +123,7 @@ async function latticeLogoWallProbe() {
 	let stop = false;
 	try {
 		// The Studio has painted a slide before the probe edits it (panes-probe.js, #2911).
-		await until(() => window.__latticeRenderMetrics?.latest?.() && frameDoc()?.querySelector('.lattice section'), 150000, "the Studio's first render");
+		await until(() => window.__feybonRenderMetrics?.latest?.() && frameDoc()?.querySelector('.feybon section'), 150000, "the Studio's first render");
 		for (let attempt = 1; ; attempt++) {
 			await setDeck(DECK);
 			try {

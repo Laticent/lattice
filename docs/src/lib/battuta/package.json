@@ -1,7 +1,7 @@
 {
   "name": "@laticent/battuta",
   "version": "0.1.0",
-  "description": "The Lattice Timing Track (LTT) format — the types, the JSON Schema generated from them, a structural validator, the canonical ↔ packed encodings, and the timing functions that read it (makeCursor, positionAt, timeline). No engine, no audio, no DOM, and no dependencies.",
+  "description": "The Feybon Timing Track (FTT) format — the types, the JSON Schema generated from them, a structural validator, the canonical ↔ packed encodings, and the timing functions that read it (makeCursor, positionAt, timeline). No engine, no audio, no DOM, and no dependencies.",
   "license": "Apache-2.0",
   "author": "Sharmarke Aden (Laticent) <sharmarke.aden@gmail.com>",
   "repository": {
@@ -24,14 +24,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.mjs"
     },
-    "./ltt.schema.json": "./ltt.schema.json",
+    "./ftt.schema.json": "./ftt.schema.json",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "*.ts",
     "!*.test.ts",
-    "ltt.schema.json",
+    "ftt.schema.json",
     "README.md",
     "LICENSE",
     "NOTICE",

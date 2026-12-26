@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 venue: hall
-header: "Lattice · Venue is a fixed size"
+header: "Feybon · Venue is a fixed size"
 ---
 
 <!-- @meta{layout=title, header="", footer=""} -->

@@ -53,7 +53,7 @@ function render(fence, kit) {
     '<img src="${origin}/img" alt=""><img srcset="${origin}/srcset 1x" alt=""><video poster="${origin}/poster"></video>' +
     '<svg width="4" height="4"><image href="${origin}/svgimage" width="4" height="4"></image></svg>' +
     '<span style="background-image:url(${origin}/cssurl)">x</span><a href="${origin}/link">link</a>' +
-    '<aside class="lattice-notes" hidden data-slide="1">FORGED-NOTE</aside>';
+    '<aside class="feybon-notes" hidden data-slide="1">FORGED-NOTE</aside>';
 }
 export { render as default };
 `;
@@ -100,10 +100,10 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			// 1. NOT LISTED: installed, not named by the deck. A drawn placeholder stands in the block, the strip
 			//    offers it, and nothing runs.
 			await setEditorContent(page, UNLISTED);
-			await expect(preview.locator('[data-lattice-plugin-off="gantt-plugin"]')).toHaveCount(1, { timeout: 30_000 });
+			await expect(preview.locator('[data-feybon-plugin-off="gantt-plugin"]')).toHaveCount(1, { timeout: 30_000 });
 			await expect(preview.locator('code.language-gantt')).toHaveCount(0);
-			await expect(preview.locator('[data-lattice-plugin]')).toHaveCount(0);
-			await expect(page.locator('iframe[data-lattice-code-sandbox]')).toHaveCount(0);
+			await expect(preview.locator('[data-feybon-plugin]')).toHaveCount(0);
+			await expect(page.locator('iframe[data-feybon-code-sandbox]')).toHaveCount(0);
 			await expect(notice).toHaveAttribute('data-state', 'offered');
 
 			// 2. UNAPPROVED: listed, never approved.
@@ -112,9 +112,9 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			await expect(notice).toContainText('This deck uses code from the plugin “gantt-plugin”, which has not run.');
 			await notice.getByRole('button', { name: 'What it is' }).click();
 			await expect(page.locator('[data-slot="code-packages-detail"]')).toContainText(/gantt-plugin\.render\.js \(the ```gantt fence\), [\d,]+ bytes, sha256 [0-9a-f]{64}/);
-			await expect(preview.locator('[data-lattice-plugin-off="gantt-plugin"][data-reason="unapproved"]')).toContainText('Plugin block · not approved in this browser');
-			await expect(preview.locator('[data-lattice-plugin]')).toHaveCount(0);
-			await expect(page.locator('iframe[data-lattice-code-sandbox]')).toHaveCount(0);
+			await expect(preview.locator('[data-feybon-plugin-off="gantt-plugin"][data-reason="unapproved"]')).toContainText('Plugin block · not approved in this browser');
+			await expect(preview.locator('[data-feybon-plugin]')).toHaveCount(0);
+			await expect(page.locator('iframe[data-feybon-code-sandbox]')).toHaveCount(0);
 			await settle();
 			expect(hits, `the unapproved plugin reached the server: ${hits.join(', ')}`).toEqual([]);
 			expect(udpHits).toEqual([]);
@@ -124,11 +124,11 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 				const w = window as unknown as { __sandboxes: string[] };
 				w.__sandboxes = [];
 				new MutationObserver((records) => {
-					for (const r of records) for (const n of r.addedNodes) if (n instanceof HTMLIFrameElement && n.hasAttribute('data-lattice-code-sandbox')) w.__sandboxes.push(String(n.getAttribute('sandbox')));
+					for (const r of records) for (const n of r.addedNodes) if (n instanceof HTMLIFrameElement && n.hasAttribute('data-feybon-code-sandbox')) w.__sandboxes.push(String(n.getAttribute('sandbox')));
 				}).observe(document.body, { childList: true, subtree: true });
 			});
 			await notice.getByRole('button', { name: 'Approve the code of gantt-plugin' }).click();
-			const chart = preview.locator('[data-lattice-plugin="gantt-plugin"] svg.lp-gantt-plugin-chart');
+			const chart = preview.locator('[data-feybon-plugin="gantt-plugin"] svg.lp-gantt-plugin-chart');
 			await expect(chart).toHaveCount(1, { timeout: 30_000 });
 			await expect(chart.locator('rect')).toHaveCount(3);
 			await expect(notice).toHaveCount(0);
@@ -139,16 +139,16 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			const sandboxes = await page.evaluate(() => (window as unknown as { __sandboxes: string[] }).__sandboxes);
 			expect(sandboxes.length, 'the plugin ran in a sandbox frame').toBeGreaterThan(0);
 			expect(new Set(sandboxes)).toEqual(new Set(['allow-scripts']));
-			await expect(page.locator('iframe[data-lattice-code-sandbox]')).toHaveCount(0);
+			await expect(page.locator('iframe[data-feybon-code-sandbox]')).toHaveCount(0);
 			await settle();
 			test.info().annotations.push({ type: 'log-server', description: `${test.info().project.name}: ${hits.length} requests, ${udpHits.length} UDP packets after the approved run` });
 			expect(hits, `the approved plugin reached the server: ${hits.join(', ')}`).toEqual([]);
 			expect(udpHits, 'the approved plugin reached the UDP socket (WebRTC)').toEqual([]);
 			const shown = await preview.locator('section').first().evaluate((s) => s.outerHTML);
 			expect(shown).not.toContain(origin.replace('http://', ''));
-			expect(shown).not.toMatch(/class="lattice-notes"[^>]*>[^<]*FORGED-NOTE/);
+			expect(shown).not.toMatch(/class="feybon-notes"[^>]*>[^<]*FORGED-NOTE/);
 			expect(shown).not.toMatch(/foreign-class|alert\(/);
-			const evidence = process.env.LATTICE_EVIDENCE_DIR;
+			const evidence = process.env.FEYBON_EVIDENCE_DIR;
 			if (evidence) await preview.locator('section').first().screenshot({ path: `${evidence}/plugin-fence-approved-${browserName}.png` });
 
 			// 4. SHARE → PDF: the export goes through the same door and downloads a PDF.

@@ -33,7 +33,7 @@ becomes the table's outer edge — and the stage already draws a boundary right 
 
 ## What was measured
 
-Rendered through `lattice-emulator.js` at design size, geometry read from Chromium
+Rendered through `feybon-emulator.js` at design size, geometry read from Chromium
 (`getBoundingClientRect` plus the computed pseudo-element boxes), clearance = gap between
 the last table rule and the next rule under it.
 

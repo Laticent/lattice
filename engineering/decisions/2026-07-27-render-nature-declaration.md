@@ -92,7 +92,7 @@ from `engine.render()` alone gets two layouts wrong on principle: `diagram`
 emits a ```mermaid fence that mmdc turns into SVG at build time (it would derive as
 `html`), and `state-chart` emits an `<ol>` that the browser pass measures and
 repaints into an SVG overlay (the repaint would be invisible). So the gate renders
-each layout's gallery through `lattice-emulator.js`, takes the HTML sidecar it
+each layout's gallery through `feybon-emulator.js`, takes the HTML sidecar it
 drops — mermaid already baked — loads it in headless Chromium so the runtime pass
 runs, and measures the live DOM. Same idiom as `tools/check-svg-scaling.js`, which
 measures the same sidecar.
@@ -116,7 +116,7 @@ boxes stay measurable for the next re-measure), and content inside SVG's
 non-rendering containers (`<defs>`, `<pattern>`, `<marker>`, `<clipPath>`, …),
 which lay out but never paint. That second exclusion is not hypothetical: an
 inert two-shape sprite in a `<defs>` is enough to flip a pure-HTML picture to
-`hybrid`, and Lattice already ships `<defs>` full of `<path>`s for the
+`hybrid`, and Feybon already ships `<defs>` full of `<path>`s for the
 categorical textures — at page level today, which is the only reason it has not
 bitten.
 

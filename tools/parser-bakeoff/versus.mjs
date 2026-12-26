@@ -1,5 +1,5 @@
 /**
- * parser-bakeoff versus — Segno head to head with Lattice's hand-written kernels and the six
+ * parser-bakeoff versus — Segno head to head with Feybon's hand-written kernels and the six
  * parser libraries of the bake-off, on IDENTICAL inputs, on one machine. It exists to be re-run:
  * when Segno, a library or the corpus changes, `npm run parser:bakeoff:versus` reproduces the
  * table the decision note and the /segno page quote
@@ -113,7 +113,7 @@ async function loadCandidate(name, reference) {
     });
     const S = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
     const { parse, isDirective } = S;
-    // The slots Lattice declares (lib/core/inline-code-directives.js's pill and state mark).
+    // The slots Feybon declares (lib/core/inline-code-directives.js's pill and state mark).
     const color = S.indexed ? S.indexed('c', { max: 12, label: 'a color' }) : S.color({ max: 12 });
     const pill = S.record({
       label: 'a pill',
@@ -154,7 +154,7 @@ async function loadCandidate(name, reference) {
 
 // ── the parent: spawn the cells, print the tables ───────────────────────────
 const CANDIDATES = ['kernel', 'segno', 'peggy', 'chevrotain', 'ohm', 'nearley', 'parsimmon', 'lezer'];
-const LABEL = { kernel: 'Lattice kernels (hand-written)', segno: '**Segno**', peggy: 'Peggy', chevrotain: 'Chevrotain', ohm: 'Ohm', nearley: 'Nearley', parsimmon: 'Parsimmon', lezer: 'Lezer' };
+const LABEL = { kernel: 'Feybon kernels (hand-written)', segno: '**Segno**', peggy: 'Peggy', chevrotain: 'Chevrotain', ohm: 'Ohm', nearley: 'Nearley', parsimmon: 'Parsimmon', lezer: 'Lezer' };
 const DEADLINE = { speed: 300_000, ladder: 150_000 };
 
 function cell(name, mode) {

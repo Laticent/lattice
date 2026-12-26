@@ -1,6 +1,6 @@
 // The thin imperative bridge to the irreducible engine pieces: the marp render
-// (window.LatticePlayground, loaded as a classic <script>) and the filmstrip
-// iframe controller (window.LatticeDeckPreview, the deck-preview.js module
+// (window.FeybonPlayground, loaded as a classic <script>) and the filmstrip
+// iframe controller (window.FeybonDeckPreview, the deck-preview.js module
 // exposed on window). Neither is reimplemented — this module only orchestrates
 // the SAME calls the old inline IIFE made (ensureThemes → PG.render →
 // DP.renderDeck), with theme fetch/caching, so the React layer can call one
@@ -23,7 +23,7 @@ import { LAZY_LOAD_MS, withinMs } from './within-ms';
 
 type PreviewState = { frameSig: string; lastSections: unknown };
 
-// `window.LatticePlayground` / `window.LatticeDeckPreview` (the engine + filmstrip
+// `window.FeybonPlayground` / `window.FeybonDeckPreview` (the engine + filmstrip
 // globals the bridge reads against) are declared once, canonically, in
 // playground-global.d.ts.
 
@@ -59,7 +59,7 @@ export function createEngineBridge(
 	assets: { dagreUrl?: string } = {},
 	// On-demand engine styles (style-loader.ts), OPT-IN: `?styles=modules` in the page URL (with a
 	// `stylesBase`, the folder the sync script stages the modules and their index in). Off by default, so
-	// the Playground registers the whole `lattice.css` as it always did. The reviews of 2026-10-19 found the
+	// the Playground registers the whole `feybon.css` as it always did. The reviews of 2026-10-19 found the
 	// default-on case unsupported: first visitors take the newcomer bake, which carries the whole sheet, and
 	// the runtime-token list that keeps the scan honest needs a live-frame gate and a device check first
 	// (engineering/decisions/2026-10-18-on-demand-styles.md §11).
@@ -85,7 +85,7 @@ export function createEngineBridge(
 		// What the frame document holds that the engine's HTML does not (the host's own `<html>`
 		// attributes, the texture <defs>, the classes and attributes its agents add later) is declared
 		// by the preview module, which loads after this bridge is built: so it is read per scan.
-styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex, shell: () => window.LatticeDeckPreview?.scanShell, fetchMode: stylesParam as FetchMode, predict });
+styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex, shell: () => window.FeybonDeckPreview?.scanShell, fetchMode: stylesParam as FetchMode, predict });
 	}
 	const themes = createThemeFetcher(themeBase, { styles });
 	// `sample:<name>` images resolve into the staged lib/samples/ copy (./samples-base.ts), and a
@@ -99,7 +99,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 	const BACKSTOP_MS = 4000;
 
 	function ready(): boolean {
-		return Boolean(window.LatticePlayground && window.LatticeDeckPreview);
+		return Boolean(window.FeybonPlayground && window.FeybonDeckPreview);
 	}
 
 	/**
@@ -116,7 +116,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 	 * Fire the theme CSS fetch WITHOUT waiting on the engine bundle — call this
 	 * alongside `ensure()` so the two independent network round-trips run in
 	 * parallel instead of serialized. `renderInto`'s `themes.ensure()` only
-	 * registers a theme once `window.LatticePlayground` exists (it needs
+	 * registers a theme once `window.FeybonPlayground` exists (it needs
 	 * `PG.addThemes`), so before this fix the render loop's 60ms `ready()` poll
 	 * meant the theme fetch never even STARTED until the engine had already
 	 * fully loaded — same bug already fixed in single-slide-render.ts's
@@ -143,7 +143,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 			// bundle, instead of after the first render finds them out. Cache only (style-loader.ts `warm`).
 			if (source) styles.warm(source);
 		}
-		else void themes.fetch('lattice').catch(() => {});
+		else void themes.fetch('feybon').catch(() => {});
 		void themes.fetch(palette).catch(() => {});
 		if (mode === 'dark') void themes.fetch(palette + '-dark').catch(() => {});
 	}
@@ -161,8 +161,8 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		state: PreviewState,
 		fresh: boolean,
 	): Promise<RenderResult> {
-		const PGref = window.LatticePlayground;
-		const DPref = window.LatticeDeckPreview;
+		const PGref = window.FeybonPlayground;
+		const DPref = window.FeybonDeckPreview;
 		if (!PGref || !DPref) return { status: 'pending' };
 		try {
 			// The deck's own `palette:` wins over the site palette; the site palette is
@@ -175,7 +175,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 			});
 			// User-timing marks, so a trace says where the time went when the loader is on: the floor, the
 			// first render, the scan and module fetch, the second render (`performance.getEntriesByName`).
-			const mark = (name: string) => styles && typeof performance !== 'undefined' && performance.mark?.(`lattice-styles:${name}`);
+			const mark = (name: string) => styles && typeof performance !== 'undefined' && performance.mark?.(`feybon-styles:${name}`);
 			mark('start');
 			styles?.warm(source);
 			await themes.ensure(deckPalette, deckMode);
@@ -265,7 +265,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 							memory: fitMemory,
 						})
 						.catch((e) => {
-							console.warn('lattice: the measured split failed, so this deck keeps the structural split', e);
+							console.warn('feybon: the measured split failed, so this deck keeps the structural split', e);
 							return null;
 						});
 					if (measured) {

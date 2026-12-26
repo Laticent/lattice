@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The title, closing and divider guides, the base reference and the authoring guide now show `@meta` records instead of the old `_class`, `_footer` and `_backgroundImage` comments, which the engine no longer reads.

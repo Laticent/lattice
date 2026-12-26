@@ -12,13 +12,13 @@ import { puppeteerCached } from './lib/chrome-path.mjs';
 describe('fileUnderLib: the bake harness finds lib/ files on every OS', () => {
 	it('matches a forward-slash Vite id against a Windows lib path', () => {
 		// Vite hands ids like this on Windows; `path.join` gives the backslash root.
-		expect(fileUnderLib('D:/a/lattice/lattice/lib/core/front-matter-key.js', 'D:\\a\\lattice\\lattice\\lib', '\\')).toBe('D:/a/lattice/lattice/lib/core/front-matter-key.js');
-		expect(fileUnderLib('D:/a/lattice/lattice/lib/core/x.js?v=3', 'D:\\a\\lattice\\lattice\\lib', '\\')).toBe('D:/a/lattice/lattice/lib/core/x.js');
+		expect(fileUnderLib('D:/a/feybon/feybon/lib/core/front-matter-key.js', 'D:\\a\\feybon\\feybon\\lib', '\\')).toBe('D:/a/feybon/feybon/lib/core/front-matter-key.js');
+		expect(fileUnderLib('D:/a/feybon/feybon/lib/core/x.js?v=3', 'D:\\a\\feybon\\feybon\\lib', '\\')).toBe('D:/a/feybon/feybon/lib/core/x.js');
 	});
 	it('matches on POSIX as before, and refuses what is outside lib/', () => {
 		expect(fileUnderLib('/repo/lib/core/a.js', '/repo/lib', '/')).toBe('/repo/lib/core/a.js');
 		expect(fileUnderLib('/repo/library/a.js', '/repo/lib', '/')).toBeNull();
-		expect(fileUnderLib('D:/a/lattice/lattice/docs/src/x.js', 'D:\\a\\lattice\\lattice\\lib', '\\')).toBeNull();
+		expect(fileUnderLib('D:/a/feybon/feybon/docs/src/x.js', 'D:\\a\\feybon\\feybon\\lib', '\\')).toBeNull();
 	});
 });
 

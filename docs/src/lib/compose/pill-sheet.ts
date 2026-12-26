@@ -5,7 +5,7 @@
 // the text instead of its grammar (owner, 2026-10-13), this module copies out of that frame, at
 // runtime, exactly two things, so there is no second copy of the pill's look to drift:
 //
-//   1. every rule whose selector names `.lat-pill`, `.lat-spark`, `.lat-avatar`, `.lat-icon`, `.lat-media` or a video part (`.video-embed`, `-poster`, `-play`, `-provider`, `-aside`)
+//   1. every rule whose selector names `.fey-pill`, `.fey-spark`, `.fey-avatar`, `.fey-icon`, `.fey-media` or a video part (`.video-embed`, `-poster`, `-play`, `-provider`, `-aside`)
 //      (shape geometry, sizes, the icon slot, a spark's frame, marks and dots, an avatar's tile, an icon's frame, a video's
 //      poster, frame, finish, tone and play badge), and
 //   2. the current value of every custom property those rules read (`--pill-*`, `--cat-N-pale`,
@@ -26,7 +26,7 @@ export const PILL_SCOPE = 'cs-pill-scope';
 const VAR = /var\(\s*(--[\w-]+)/g;
 
 /** The class names whose rules Compose copies: the inline objects it draws. */
-const OBJECT_CLASSES = ['lat-pill', 'lat-spark', 'lat-avatar', 'lat-icon', 'lat-media', 'video-embed', 'video-poster', 'video-play', 'video-provider', 'video-aside'];
+const OBJECT_CLASSES = ['fey-pill', 'fey-spark', 'fey-avatar', 'fey-icon', 'fey-media', 'video-embed', 'video-poster', 'video-play', 'video-provider', 'video-aside'];
 
 /** The rules of `sheets` that style a pill, spark, avatar or icon, as CSS text, with their `@media`-style wrappers kept. */
 export function collectPillRules(sheets: Iterable<CSSStyleSheet>): string[] {
@@ -60,11 +60,11 @@ function collectFrom(rules: CSSRuleList, out: string[]): void {
 }
 
 /** The pill properties a layout may set from a pill's context (pill-context.ts `CONTEXT_PROPS`). */
-const CONTEXT_PROP = /--lat-pill-(?:bg|edge|ink)\s*:/;
+const CONTEXT_PROP = /--fey-pill-(?:bg|edge|ink)\s*:/;
 
 /**
  * The classes of the layouts that color a pill from its CONTEXT: every `section.<class>` in a rule that sets a pill
- * color and does not name the pill (a kpi row's `section.kpi … > li { --lat-pill-bg: … }`). A Compose slide with
+ * color and does not name the pill (a kpi row's `section.kpi … > li { --fey-pill-bg: … }`). A Compose slide with
  * one of these classes shows its pills as a neutral filled chip until the preview has shown it (pill-context.ts).
  */
 export function collectContextClasses(sheets: Iterable<CSSStyleSheet>): Set<string> {
@@ -73,7 +73,7 @@ export function collectContextClasses(sheets: Iterable<CSSStyleSheet>): Set<stri
 		for (const rule of Array.from(rules)) {
 			if ('selectorText' in rule) {
 				const r = rule as CSSStyleRule;
-				if (!r.selectorText.includes('lat-pill') && CONTEXT_PROP.test(r.style.cssText)) {
+				if (!r.selectorText.includes('fey-pill') && CONTEXT_PROP.test(r.style.cssText)) {
 					for (const m of r.selectorText.matchAll(/section((?:\.[\w-]+)+)/g)) for (const c of m[1].split('.').filter(Boolean)) out.add(c);
 				}
 				continue;
@@ -94,7 +94,7 @@ export function collectContextClasses(sheets: Iterable<CSSStyleSheet>): Set<stri
 
 
 /** The neutral filled chip such a pill wears meanwhile: the deck's own tokens, so it reads as a chip in every theme. */
-export const PENDING_RULE = `.lat-pill[data-shape][${PENDING_ATTR}]{--lat-pill-bg:var(--bg-alt);--lat-pill-edge:var(--border);--lat-pill-ink:var(--text-body)}`;
+export const PENDING_RULE = `.fey-pill[data-shape][${PENDING_ATTR}]{--fey-pill-bg:var(--bg-alt);--fey-pill-edge:var(--border);--fey-pill-ink:var(--text-body)}`;
 
 let contextClassSet: ReadonlySet<string> = new Set();
 

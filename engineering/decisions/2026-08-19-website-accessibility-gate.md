@@ -38,7 +38,7 @@ summary: >
 
 ## 1. What was actually missing
 
-Lattice runs in two environments. The deck shells — the HTML export and the standalone player —
+Feybon runs in two environments. The deck shells — the HTML export and the standalone player —
 have been gated by `test/integration/invariants/axe-a11y.test.js` since G10 landed, and that file
 is careful to say what it does not cover. The other environment is the website, and it had
 nothing: no axe, no pa11y, no rendered-DOM check at all. `@axe-core/playwright` is not in the

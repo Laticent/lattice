@@ -1,4 +1,4 @@
-// `lattice css` (lib/cli/css.mjs): the exact CSS one deck uses, from the plain `.html` export's own prune
+// `feybon css` (lib/cli/css.mjs): the exact CSS one deck uses, from the plain `.html` export's own prune
 // (engineering/decisions/2026-12-12-lente-deck-facts.md §5; slice F5). That prune's computed-style gate, full sheet
 // against pruned, is test/integration/export/plain-html-prune.test.js; this file holds the download to what it keeps.
 
@@ -15,10 +15,10 @@ const DECK = path.join(ROOT, 'test/fixtures/facts/decks/settings-and-lenses.md')
 const CLI = path.join(ROOT, 'lib/cli/css.mjs');
 const ACCENT = /--accent:\s*light-dark\(var\(--brand-accent\),\s*(#[0-9A-Fa-f]{6})\)/.exec(fs.readFileSync(path.join(ROOT, 'palettes/cuoio/cuoio.css'), 'utf8'))[1];
 
-describe('lattice css: the exact sheet of a deck (§5)', () => {
+describe('feybon css: the exact sheet of a deck (§5)', () => {
   const pruned = deckCss(DECK);
   it('keeps a fraction of the sheet, and says how many rules it kept', () => {
-    const full = deckCss(DECK, { env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+    const full = deckCss(DECK, { env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
     assert.match(pruned.rules, /^\d+\/\d+ rules kept/);
     assert.ok(pruned.css.length * 5 < full.css.length, `${pruned.css.length} pruned against ${full.css.length} full`);
     assert.ok(/\.kpi\b/.test(pruned.css), 'the kpi slide keeps its layout rules');

@@ -88,7 +88,7 @@ describe('deck-class register — the export boundary', () => {
     assert.ok(!/class:/.test(out.split('---')[1]), 'no bare `class:` invites re-adding the refused token');
   });
 
-  test('a duplicate register collapses to one line carrying the LAST value — Lattice and js-yaml both read the last', () => {
+  test('a duplicate register collapses to one line carrying the LAST value — Feybon and js-yaml both read the last', () => {
     // It used to keep the FIRST, matching a reader that took the first match. The owner ruled
     // last-wins on #3050 (D1), which is also what js-yaml (Marp's parser) and the engine read.
     const out = withSanitizedDeckClass(deck(['marp: true', 'class: no-note', 'class: safe']));

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · label attribution"
+header: "Feybon · label attribution"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

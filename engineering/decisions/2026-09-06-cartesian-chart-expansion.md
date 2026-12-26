@@ -22,7 +22,7 @@ seven new chart layouts, `chart-family.css` § Cartesian chrome.
 
 ## 1. The finding
 
-Lattice ships fourteen chart layouts. Not one of them plots a value against
+Feybon ships fourteen chart layouts. Not one of them plots a value against
 an axis.
 
 | Existing member | What it actually is |

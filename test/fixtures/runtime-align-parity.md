@@ -451,7 +451,7 @@ function after() {
 
 ## wifi
 
-- Lattice-Demo `ssid`
+- Feybon-Demo `ssid`
 - specimen2026 `password`
 
 ---

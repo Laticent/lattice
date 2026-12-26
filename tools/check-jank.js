@@ -159,7 +159,7 @@ const SLACK = 1.0;
 // ── argv ──────────────────────────────────────────────────────────────────
 //
 // PARSED, NOT SCANNED. The first cut used `argv.indexOf('--max')` per flag, which
-// silently ignored BOTH the `--flag=value` form (the one `lattice.js` itself
+// silently ignored BOTH the `--flag=value` form (the one `feybon.js` itself
 // accepts, so the natural thing to type) and any misspelling. `--anchor='h2::after'`
 // therefore ran a full sweep with NO anchor: no DRIFT line, no COLLISION line, exit 0
 // — a rig reporting clean because it was never told what to look at. Unknown flags and
@@ -308,7 +308,7 @@ const STYLE = (() => {
  * MATTER could never be put on the page, and the rig had no way to say so. The case that
  * forced it is the page number: `section.form::after` is positioned by
  * lib/forms/cell/pagination-right/pagination-right.css, but its content is
- * `attr(data-lattice-pagination)` (lib/engine/css.js) and lib/engine/css.js suppresses the
+ * `attr(data-feybon-pagination)` (lib/engine/css.js) and lib/engine/css.js suppresses the
  * pseudo outright when the slide has no such attribute — which only `pagination: true`
  * supplies. So the most widely shipped running mark in the engine, present on every
  * paginated slide, had never been measured by the one tool built to measure exactly that
@@ -824,7 +824,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
       }
       return;
     }
-    if (el.hasAttribute('data-lattice-berth')) return;
+    if (el.hasAttribute('data-feybon-berth')) return;
     // A FINISH IS THE PAGE, NOT THE INK. A deck `finish:` injects `<div class="finish-layer"
     // aria-hidden="true">` (lib/core/finish-layer.js) as a full-bleed child of the section: the
     // slide's atmosphere, painted behind everything. It paints its own surface, so the walk
@@ -983,7 +983,7 @@ function measureInPage(anchorSel, anchorPseudo, slack) {
   }
 
   const rows = [];
-  for (const sec of document.querySelectorAll('section[data-lattice-slide]')) {
+  for (const sec of document.querySelectorAll('section[data-feybon-slide]')) {
     const sr = sec.getBoundingClientRect();
     const scs = getComputedStyle(sec);
     // The CONTENT box: inside the border AND the padding. Ink past this edge is still

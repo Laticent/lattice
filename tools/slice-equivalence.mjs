@@ -226,7 +226,7 @@ export function measure() {
 		const { chunks } = splitSlideChunks(src.slice(fm.length));
 		let full;
 		try {
-			full = sectionsOf(eng.render(src, 'lattice').html);
+			full = sectionsOf(eng.render(src, 'feybon').html);
 		} catch {
 			continue;
 		}
@@ -262,7 +262,7 @@ export function measure() {
 			else refusalsByDeck.set(path.basename(file), (refusalsByDeck.get(path.basename(file)) || 0) + 1);
 			let got;
 			try {
-				got = sectionsOf(eng.render(`${fm}${prelude ? `${prelude}\n\n` : ''}${chunk}`, 'lattice', { page }).html)[0] ?? '';
+				got = sectionsOf(eng.render(`${fm}${prelude ? `${prelude}\n\n` : ''}${chunk}`, 'feybon', { page }).html)[0] ?? '';
 			} catch {
 				got = '';
 			}

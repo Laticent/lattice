@@ -24,7 +24,7 @@
  * (8 ticks) where mono keeps every one (13). Counting ticks therefore reads the
  * advance the builder actually used, without reaching into private state.
  *
- * Exercises the ACTUAL bundled dist/lattice-runtime.js in jsdom with
+ * Exercises the ACTUAL bundled dist/feybon-runtime.js in jsdom with
  * runScripts:'dangerously' — the real browser-runtime path, which lib/unit tests
  * cannot reach because the bootstrap IIFE isn't requireable. Mirrors the harness in
  * runtime-frontmatter-refire.test.js. Record:
@@ -43,7 +43,7 @@ const engine = require('../../../lib/transformers/chart-frame');
 const ganttKernel = require('../../../lib/plugins/chart-family/kinds/gantt/gantt.transform');
 
 const RUNTIME_SRC = fs.readFileSync(
-  path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js'),
+  path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js'),
   'utf8',
 );
 

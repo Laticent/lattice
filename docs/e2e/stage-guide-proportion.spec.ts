@@ -43,7 +43,7 @@ test('Stage: every Guide mark keeps its gesture, place, stroke and hand at any S
 		await expect
 			.poll(() =>
 				stage.evaluate(() => {
-					const sec = Array.from(document.querySelectorAll<HTMLElement>('#latt-film .lattice > section')).find((s) => s.style.visibility !== 'hidden');
+					const sec = Array.from(document.querySelectorAll<HTMLElement>('#fey-film .feybon > section')).find((s) => s.style.visibility !== 'hidden');
 					return sec ? Math.round(sec.getBoundingClientRect().width) : 0;
 				}),
 			)

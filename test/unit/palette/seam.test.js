@@ -37,7 +37,7 @@ describe('seam gate: the ratchet over every stylesheet', () => {
 
   test('the latent legend is caught: label text inked in a 3:1 mark color, and the shipped legend is clean', () => {
     // The pre-fix shape (legend.styles.css before PR B of the golden-kernel line): a mark ink on words.
-    const before = classify(".legend-label > .legend-text[data-c='c1']:not(.lat-pill) { color: var(--cat-1-edge); }");
+    const before = classify(".legend-label > .legend-text[data-c='c1']:not(.fey-pill) { color: var(--cat-1-edge); }");
     assert.deepEqual(classes(before), ['cat-1-edge: graphic-as-text']);
     const legend = rows.filter((r) => (r.file.endsWith('legend/legend.styles.css') || /legend-text--bare/.test(r.selector)) && seam.VIOLATIONS.has(r.cls));
     assert.deepEqual(classes(legend), []);
@@ -295,7 +295,7 @@ describe('seam gate: how a rule is read', () => {
     const emitted = seam.svgTextClasses();
     for (const c of ['wc-word', 'risk-key-number', 'risk-axis', 'state-index-t', 'cart-series', 'funnel-conv', 'legend-text--bare']) assert.ok(emitted.has(c), c);
     assert.ok(!seam.fillIsText('rect.branchLabelBkg.label0'), 'a fill on a shape element is a graphic, whatever the class says');
-    assert.ok(seam.colorIsGraphic('section .lat-icon'));
+    assert.ok(seam.colorIsGraphic('section .fey-icon'));
     assert.ok(seam.colorIsGraphic('section .fc-key-swatch'));
     assert.ok(!seam.colorIsGraphic('section .icon-label'), 'a class that only starts with icon is text');
     assert.ok(!seam.colorIsGraphic('section :where(:is(.chart-status, .fc-key-swatch))'), 'one swatch in an :is() list leaves the text classes');

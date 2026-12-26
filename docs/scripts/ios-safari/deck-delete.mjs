@@ -71,7 +71,7 @@ async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
 		await page(WIPE);
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
 		await page(LOG_TAPS);
-		if (!early) await page('async () => { await until("the Studio first render", () => window.__latticeRenderMetrics && switcher(), 150000); return {}; }');
+		if (!early) await page('async () => { await until("the Studio first render", () => window.__feybonRenderMetrics && switcher(), 150000); return {}; }');
 		note(`first visit (${label}): tapping the switcher, then the trash at once`);
 		const refused = (why) => note(`${label}: the driver refused a ${finger} px touch (${why}); tapping a point`);
 		await touchAt(wd, id, await page('async () => center(switcher())'), finger, refused);
@@ -159,7 +159,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
 		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-		const first = await page('async () => { await until("the Studio first render", () => window.__latticeRenderMetrics && switcher(), 150000); return { ua: navigator.userAgent, width: innerWidth, coarse: matchMedia("(pointer: coarse)").matches }; }');
+		const first = await page('async () => { await until("the Studio first render", () => window.__feybonRenderMetrics && switcher(), 150000); return { ua: navigator.userAgent, width: innerWidth, coarse: matchMedia("(pointer: coarse)").matches }; }');
 		if (first?.error) throw new Error(first.error);
 		({ ua, width } = first);
 		note(`studio up at ${width}px, pointer coarse ${first.coarse}`);
@@ -211,7 +211,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		// 7. A background tab that holds the vault's lock. The first tab takes it shared, as a save does, and lets go only on
 		// a BroadcastChannel message: a suspended tab cannot hear one.
 		const front = await wd('GET', `/session/${id}/window`);
-		await page('async () => { const bc = new BroadcastChannel("deck-delete-probe"); await new Promise((held) => { navigator.locks.request("lattice-vault", { mode: "shared" }, () => { held(); return new Promise((go) => { bc.onmessage = () => go(); }); }); }); return {}; }');
+		await page('async () => { const bc = new BroadcastChannel("deck-delete-probe"); await new Promise((held) => { navigator.locks.request("feybon-vault", { mode: "shared" }, () => { held(); return new Promise((go) => { bc.onmessage = () => go(); }); }); }); return {}; }');
 		await openSwitcher();
 		await tap(await at('the trash of Q3 Board Review', 'trash("Q3 Board Review")'));
 		await closeMenu();
@@ -219,16 +219,16 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		const second = await wd('POST', `/session/${id}/window/new`, { type: 'tab' });
 		await wd('POST', `/session/${id}/window`, { handle: second.handle });
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-		await page('async () => { await until("the Studio first render", () => window.__latticeRenderMetrics && switcher(), 150000); return {}; }');
+		await page('async () => { await until("the Studio first render", () => window.__feybonRenderMetrics && switcher(), 150000); return {}; }');
 		note('second tab up; the first is in the background');
-		const held = await page('async () => { await sleep(15000); new BroadcastChannel("deck-delete-probe").postMessage("go"); await sleep(3000); const q = await navigator.locks.query(); return { held: q.held.filter((l) => /^lattice-(vault|deck-doc)/.test(l.name)).map((l) => l.name + ":" + l.mode) }; }');
+		const held = await page('async () => { await sleep(15000); new BroadcastChannel("deck-delete-probe").postMessage("go"); await sleep(3000); const q = await navigator.locks.query(); return { held: q.held.filter((l) => /^feybon-(vault|deck-doc)/.test(l.name)).map((l) => l.name + ":" + l.mode) }; }');
 		step('library locks held 15 s after the background tab was told to let go', true, JSON.stringify(held));
-		const stillHeld = held.held?.includes('lattice-vault:shared');
+		const stillHeld = held.held?.includes('feybon-vault:shared');
 		note(`the background tab ${stillHeld ? 'still holds' : 'let go of'} the vault lock`);
 		await openDeleted();
 		await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
 		if (stillHeld) {
-			const says = await wait('the waiting line', 'said("Waiting for another Lattice tab")', 15000);
+			const says = await wait('the waiting line', 'said("Waiting for another Feybon tab")', 15000);
 			await shot('waiting');
 			step('the row says it waits on another tab', says === true, says === true ? '' : says);
 			await wd('POST', `/session/${id}/window`, { handle: front });
@@ -243,7 +243,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		// the library locks from there for 20 s.
 		await page('async () => { const ed = await until("the Source editor", () => [...document.querySelectorAll(".cm-content")].find(live), 20000); ed.focus(); document.execCommand("insertText", false, " probe edit"); return {}; }');
 		await wd('POST', `/session/${id}/window`, { handle: front });
-		const seen = await page('async () => { const out = []; for (let i = 0; i < 20; i++) { const q = await navigator.locks.query(); out.push(q.held.filter((l) => /^lattice-(vault|deck-doc)/.test(l.name)).map((l) => l.name + ":" + l.mode).join(",") || "-"); await sleep(1000); } return out; }');
+		const seen = await page('async () => { const out = []; for (let i = 0; i < 20; i++) { const q = await navigator.locks.query(); out.push(q.held.filter((l) => /^feybon-(vault|deck-doc)/.test(l.name)).map((l) => l.name + ":" + l.mode).join(",") || "-"); await sleep(1000); } return out; }');
 		step('library locks seen held after a background edit, by second', true, JSON.stringify(seen));
 		return { ok: true, ua, width, steps, timeline };
 	} catch (e) {

@@ -33,7 +33,7 @@ function render(name, md, ...flags) {
   const src = path.join(TMP, `${name}.md`);
   const out = path.join(TMP, `${name}.html`);
   fs.writeFileSync(src, md);
-  const r = spawnSync('node', [path.join(ROOT, 'lattice.js'), src, '-o', out, ...flags], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync('node', [path.join(ROOT, 'feybon.js'), src, '-o', out, ...flags], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, `render ${name} failed (exit ${r.status}):\n${r.stderr}`);
   return fs.readFileSync(out, 'utf8');
 }
@@ -42,7 +42,7 @@ function render(name, md, ...flags) {
 // structural split is the one a deck asks for by name, `fit: heal`.
 const counted = (md) => md.replace('\nsize:', '\nfit: heal\nsize:');
 
-const sections = (html) => (html.match(/<section\b[^>]*data-lattice-slide="[^"]*"/g) || []);
+const sections = (html) => (html.match(/<section\b[^>]*data-feybon-slide="[^"]*"/g) || []);
 const bodies = (html) => sections(html).filter((s) => /data-split-role="body"/.test(s));
 const memberCount = (html, n) => Array.from({ length: n }, (_, i) => new RegExp(`Item ${i + 1} on the agenda`).test(html)).filter(Boolean).length;
 
@@ -86,7 +86,7 @@ describe('measured split, through the CLI', () => {
     fs.mkdirSync(TMP, { recursive: true });
     const src = path.join(TMP, 'bad.md');
     fs.writeFileSync(src, FITS);
-    const r = spawnSync('node', [path.join(ROOT, 'lattice.js'), src, '-o', path.join(TMP, 'bad.html'), '--fit-pack', 'nope'], { cwd: ROOT, encoding: 'utf8' });
+    const r = spawnSync('node', [path.join(ROOT, 'feybon.js'), src, '-o', path.join(TMP, 'bad.html'), '--fit-pack', 'nope'], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(r.status, 2);
   });
 });

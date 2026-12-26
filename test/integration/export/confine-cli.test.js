@@ -1,4 +1,4 @@
-// The CLI's request guard (lattice.js, "LOCAL FILES stay inside the deck") on the real surface: Chromium
+// The CLI's request guard (feybon.js, "LOCAL FILES stay inside the deck") on the real surface: Chromium
 // loads a deck, and a file whose REAL path is outside the deck is answered with the stand-in.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -8,10 +8,10 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '../../..');
-// The CLI's own render watchdog (lattice.js RENDER_WATCHDOG_MS) fires BEFORE this spawn's kill, so a hang names the step it
+// The CLI's own render watchdog (feybon.js RENDER_WATCHDOG_MS) fires BEFORE this spawn's kill, so a hang names the step it
 // stuck in instead of reading as `null !== 0` with an empty stderr (Windows platform suite, run 41877087984: two children
 // killed at 120 s, silent; the same commit passed in 5.4 s on the re-run).
-const run = (args) => spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), ...args], { encoding: 'utf8', timeout: 120000, env: { ...process.env, LATTICE_RENDER_WATCHDOG_MS: '60000' } });
+const run = (args) => spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), ...args], { encoding: 'utf8', timeout: 120000, env: { ...process.env, FEYBON_RENDER_WATCHDOG_MS: '60000' } });
 /** Why a child failed: its exit, the signal that killed it (the spawn timeout reads as SIGTERM with status null), and its output. */
 const why = (r) => `status ${r.status}, signal ${r.signal}${r.error ? `, ${r.error.code || r.error.message}` : ''}\nstderr: ${r.stderr}\nstdout: ${String(r.stdout).slice(-2000)}`;
 

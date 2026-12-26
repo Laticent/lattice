@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const progress = require('../../../lib/forms/tile/progress/progress.transform');
 
-const sec = (cls, inner = '') => `<section class="${cls}" data-lattice-slide="x">${inner}</section>`;
+const sec = (cls, inner = '') => `<section class="${cls}" data-feybon-slide="x">${inner}</section>`;
 const deckHtml = (sections) => sections.join('');
 // A closing SECOND section. The rail draws nothing below MIN_SECTIONS (a scale of one says
 // nothing), so a fixture about docking or suppression appends this to clear the floor without
@@ -229,11 +229,11 @@ describe('progress Tile — applyToHtml (HTML-string path)', () => {
   test('docks the rail INTO the footer Cell, just left of the page number', () => {
     const html = deckHtml([
       sec(`divider no-progress ${ON}`, '<h2>S</h2>'),
-      sec(`content form ${ON}`, '<div class="cell-stage"><p>B</p></div><div class="cell-footer"><footer>F</footer><span class="lat-pagination">2</span></div>'),
+      sec(`content form ${ON}`, '<div class="cell-stage"><p>B</p></div><div class="cell-footer"><footer>F</footer><span class="fey-pagination">2</span></div>'),
       ENDER,
     ]);
     const out = progress.applyToHtml(html);
-    assert.match(out, /<div class="cell-footer"><footer>F<\/footer><div class="tile-progress"[\s\S]*?<\/div><span class="lat-pagination">2<\/span><\/div>/);
+    assert.match(out, /<div class="cell-footer"><footer>F<\/footer><div class="tile-progress"[\s\S]*?<\/div><span class="fey-pagination">2<\/span><\/div>/);
   });
 
   test('docks into a footer Cell that has no page number', () => {
@@ -300,13 +300,13 @@ describe('progress Tile — applyToDom (live-DOM path)', () => {
   test('docks the rail into the footer Cell, left of the page number', () => {
     const d = doc(deckHtml([
       sec(`divider no-progress ${ON}`, '<h2>S</h2>'),
-      sec(`content form ${ON}`, '<div class="cell-stage"><p>B</p></div><div class="cell-footer"><footer>F</footer><span class="lat-pagination">2</span></div>'),
+      sec(`content form ${ON}`, '<div class="cell-stage"><p>B</p></div><div class="cell-footer"><footer>F</footer><span class="fey-pagination">2</span></div>'),
       ENDER,
     ]));
     progress.applyToDom(d);
     const fc = d.querySelector('.cell-footer');
     const kids = [...fc.children].map((n) => n.className || n.tagName.toLowerCase());
-    assert.deepEqual(kids, ['footer', 'tile-progress', 'lat-pagination'], 'rail sits between footer and page number');
+    assert.deepEqual(kids, ['footer', 'tile-progress', 'fey-pagination'], 'rail sits between footer and page number');
   });
 });
 
@@ -337,7 +337,7 @@ describe('progress Tile — checker findings, pinned', () => {
     // The Playground mounts a window of the deck; its section count is not the deck's.
     const full = progress.applyToHtml(deckHtml([sec('divider', '<h2>A</h2>'), ...filler(5), sec('divider', '<h2>B</h2>'), ...filler(5), sec('divider', '<h2>C</h2>'), ...filler(5)]));
     const windowHtml = full.split('</section>').slice(0, 8).join('</section>') + '</section>';
-    const d = doc(`<div class="lattice" data-lv>${windowHtml}</div>`);
+    const d = doc(`<div class="feybon" data-lv>${windowHtml}</div>`);
     const before = d.querySelectorAll('.tile-progress, .divider-marker').length;
     progress.applyToDom(d);
     assert.equal(d.querySelectorAll('.tile-progress, .divider-marker').length, before);
@@ -419,7 +419,7 @@ describe('progress Tile — checker findings, pinned', () => {
     for (const off of ['progress-track-off', 'no-progress', 'silent']) {
       const html = deckHtml([AG(['A', 'B', 'C'], `agenda form with-rail ${off}`), div(1), div(2), div(3)]);
       for (const root of bothArms(html)) assert.equal(root.querySelectorAll('.agenda-rail').length, 3, off);
-      const v = doc(`<div class="lattice" data-lv>${progress.applyToHtml(html)}</div>`);
+      const v = doc(`<div class="feybon" data-lv>${progress.applyToHtml(html)}</div>`);
       progress.applyToDom(v);
       assert.equal(v.querySelectorAll('.agenda-rail').length, 3, `${off}, virtual`);
       // The default dot does not survive the deck's off.
@@ -440,7 +440,7 @@ describe('progress Tile — checker findings, pinned', () => {
   });
 
   test('with-pages numbers an agenda only: a deck-wide class never reaches another slide\'s list', () => {
-    const at = (cls, n, body) => `<section class="${cls}" data-lattice-pagination="${n}">${body}</section>`;
+    const at = (cls, n, body) => `<section class="${cls}" data-feybon-pagination="${n}">${body}</section>`;
     const deckWith = (cls) => [at(cls, 1, '<h2>L</h2><ol><li>S1</li><li>S2</li></ol>'),
       at('divider', 2, '<h2>S1</h2>'), at('divider', 3, '<h2>S2</h2>')].join('');
     assert.match(progress.applyToHtml(deckWith('agenda form with-pages')), /data-agenda-page/, 'the failing arm: an agenda is numbered');

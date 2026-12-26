@@ -82,9 +82,9 @@
  *     safe value. The opaque value is written ONCE, in the preset rule.
  *   - ONE shared guarded block (the OPAQUE FLIP, below) re-points every slot to
  *     its `-opaque` mirror. It fires for BOTH export paths:
- *       @media print                — the CLI vector PDF (lattice.js
+ *       @media print                — the CLI vector PDF (feybon.js
  *                                      `page.pdf` prints with print media on).
- *       section.lattice-exporting   — the Studio raster export
+ *       section.feybon-exporting    — the Studio raster export
  *                                      (deck-export.js adds this class
  *                                      to the section before html-to-image
  *                                      `toPng`, which captures the SCREEN DOM
@@ -155,7 +155,7 @@ section.finish > .finish-layer {
 }
 /* --fin-frame paints an inset keyline FRAME (the `frame` edge type) as stacked
  * SOLID inset box-shadows on the SECTION itself — NOT the ::after pseudo, which the
- * engine reserves for the pagination marker (`article.lattice > section::after`), so a
+ * engine reserves for the pagination marker (`article.feybon > section::after`), so a
  * finish ::after edge is clobbered in the real render. A box-shadow on the real
  * section paints reliably in the vector PDF. The shadows are OPAQUE (a bg-colored
  * mat ring + an accent-into-bg keyline ring) and BLUR-FREE, so they carry no alpha —
@@ -175,8 +175,8 @@ section.finish > .finish-layer {
  * `reader` is the export default, so without these two arms every delivered
  * `finish:` deck lost its keyline on any slide that clipped. */
 section.finish:not(.overflow),
-section.finish.overflow[data-lattice-overflow-marker="reader"],
-section.finish.overflow[data-lattice-overflow-marker="off"] {
+section.finish.overflow[data-feybon-overflow-marker="reader"],
+section.finish.overflow[data-feybon-overflow-marker="off"] {
   /* Compose the TONE rail (base.variants.css `--tone-rail`) ahead of the finish frame
      on the SECTION box-shadow — a section shadow prints reliably in the vector PDF
      (an inset shadow on the absolutely-positioned `.finish-layer` does NOT). Both fall
@@ -343,10 +343,10 @@ section.finish > .finish-layer > .finish-layer-mask::after {
 section:is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]).finish > .finish-layer > .finish-layer-mask::after {
   left: calc(1.32 * var(--_sec-1cqi, 1cqi) - 8px);
 }
-section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]) > .finish-layer > .finish-layer-mask::after {
+section.finish.overflow:not([data-feybon-overflow-marker="reader"]):not([data-feybon-overflow-marker="off"]) > .finish-layer > .finish-layer-mask::after {
   inset: calc(1.32 * var(--_sec-1cqi, 1cqi) - 4px);
 }
-section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]):is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]) > .finish-layer > .finish-layer-mask::after {
+section.finish.overflow:not([data-feybon-overflow-marker="reader"]):not([data-feybon-overflow-marker="off"]):is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]) > .finish-layer > .finish-layer-mask::after {
   left: calc(1.32 * var(--_sec-1cqi, 1cqi) - 12px);
 }
 /* THE OVERFLOW TAG STANDS CLEAR OF THE KEYLINE. The marker rail (base.modifiers.css) fills the
@@ -551,7 +551,7 @@ section.divider:not(.light):not(.print) {
  * been immune before this file learned about topic at all. Measured in Chromium
  * 131 with a two-selector list whose second arm uses an unknown pseudo: the
  * FIRST arm's declaration does not apply, while the same selector alone does.
- * That is a real reach, because `dist/marp-kit/lattice.css` ships this rule to
+ * That is a real reach, because `dist/marp-kit/feybon.css` ships this rule to
  * third-party Marp renderers we do not control. Splitting the block costs one
  * duplicated declaration and bounds the loss to topic.
  *
@@ -594,7 +594,7 @@ section.topic:has(> ul.tile-track):not(.print) {
  * along, and the gate PINNED them by name -- load-bearing debt, since a pin
  * certifies what it names. They are closed here and the pin is gone.
  *
- * `lat-split-cover` JOINS THE LIST. It was absent from #2293 for a reason that
+ * `fey-split-cover` JOINS THE LIST. It was absent from #2293 for a reason that
  * does not transfer: it needs no entry in base.modifiers.css's dark exemption,
  * because it is declared ~2,200 lines AFTER that rule and already wins at equal
  * specificity. Nothing about source order makes `--fin-canvas` follow it, so it
@@ -605,16 +605,16 @@ section.topic:has(> ul.tile-track):not(.print) {
  * match a cover -- 17 of them, read with css-tree rather than by eye:
  *
  *   A1  the five splitter covers    section.<cover> (0,1,1), component sheets
- *   A2  section.lat-split-cover     (0,1,1) but declared after section.print
+ *   A2  section.fey-split-cover     (0,1,1) but declared after section.print
  *   B   the category tint           section.split-panel-cover:is([cat-N]) (0,2,1)
  *   D   print's de-flood            section.print[data-split-role="cover"] (0,2,1)
  *
  * A1 CARRIES `:not(.print)` AND A2 DOES NOT, and that asymmetry is the whole
  * reason they are two rules. `section.print` (0,1,1) sits later in the bundle
  * than the five component sheets, so it takes their accent field and a printed
- * cover is the deck ground; `section.lat-split-cover` sits later than
+ * cover is the deck ground; `section.fey-split-cover` sits later than
  * `section.print`, so it keeps its field. Measured, indaco, unstamped:
- * `decision-cover print` surface is rgb(255,255,255) and `lat-split-cover print`
+ * `decision-cover print` surface is rgb(255,255,255) and `fey-split-cover print`
  * is rgb(26,26,26) -- `--accent` remapped to the print band's ink.
  *
  * B NEEDS NO `:not(.print)` for the same reason read the other way: its painter
@@ -633,14 +633,14 @@ section.topic:has(> ul.tile-track):not(.print) {
  * THE STAMPED AND UNSTAMPED SHAPES BOTH SHIP AS CSS, and only the stamped one is
  * emitted by the engine (`split-envelope.js` `withRole`). They are both written
  * out because the cascade genuinely resolves them differently -- the same reason
- * topic's arms split by DOM shape above -- and because `dist/marp-kit/lattice.css`
+ * topic's arms split by DOM shape above -- and because `dist/marp-kit/feybon.css`
  * hands these class names to third-party renderers we do not control. */
 section:is(.decision-cover, .compare-code-cover, .compare-split-cover,
            .list-tabular-cover, .split-panel-cover):not(.print) {
   --fin-canvas: var(--accent);
   --field-accent: var(--on-accent);
 }
-section.lat-split-cover {
+section.fey-split-cover {
   --fin-canvas: var(--accent);
   --field-accent: var(--on-accent);
 }
@@ -703,7 +703,7 @@ section.print[data-split-role="cover"] {
  *   section.finish > *:not(.finish-layer) { z-index: 2 }
  *   section.finish > :is(header, footer) { z-index: 3 }
  *   section.finish > *:not(.finish-layer, :where(header, footer, img.deck-logo,
- *     .illegible-tab, .lat-split-rail, .lattice-bg)) { position: relative }
+ *     .illegible-tab, .fey-split-rail, .feybon-bg)) { position: relative }
  *
  * The middle one arrived last (#1646) and is the clearest argument for the plane model:
  * it existed ONLY to undo the first, which flattened chrome and content onto the same 2
@@ -730,7 +730,7 @@ section.print[data-split-role="cover"] {
  * finish layer and no rule reaches across a section's children to set `position`. The
  * alternative that note built, rendered and REJECTED — sinking the finish layer instead
  * of lifting everything else — is what the compositor above does now, in the token
- * form `z-index: var(--z-canvas)`. It failed then for one reason: a Lattice `section`
+ * form `z-index: var(--z-canvas)`. It failed then for one reason: a Feybon `section`
  * did not reliably form a stacking context, so on `math` and `title` the finish layer
  * escaped behind the section's own opaque background (87,430 differing pixels).
  * `section { isolation: isolate }` (base.elements.css) is exactly the precondition
@@ -747,7 +747,7 @@ section.print[data-split-role="cover"] {
  * lib/finishes/<name>/<name>.recipe.json through lib/finishes/builtin-finish-css.js. DO NOT EDIT:
  * change the recipe (or the generator) and rebuild; `--check` fails on a hand edit.
  * Each rule writes the RICH screen value into every `--fin-*` slot and an `--fin-*-opaque`
- * mirror that THE OPAQUE FLIP below swaps in for print and `.lattice-exporting`. Every slot
+ * mirror that THE OPAQUE FLIP below swaps in for print and `.feybon-exporting`. Every slot
  * family is declared (an unused one is `none`), so a built-in finish never inherits a sibling's layer.
  * ── */
 
@@ -903,7 +903,7 @@ section.finish-nimbus :is(.panel-left, .panel-right, .compare-left) {
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
-/* ── 7 · LOOM — A woven lattice cross-hatch + a movable corner glow. (lib/finishes/loom/) */
+/* ── 7 · LOOM — A woven diagonal cross-hatch + a movable corner glow. (lib/finishes/loom/) */
 section.finish-loom,
 section.finish-loom :is(.panel-left, .panel-right, .compare-left) {
   --fin-texture:
@@ -987,17 +987,17 @@ section.finish-gallery :is(.panel-left, .panel-right, .compare-left) {
  * lib/finishes/finish-generate.js `EXPORT_FACES`, shared with a saved finish's own flip
  * (finish-generate.js), so the two cannot drift (followup 2400-p2).
  *
- *   @media print               — CLI vector PDF (lattice.js page.pdf) and the
+ *   @media print               — CLI vector PDF (feybon.js page.pdf) and the
  *                                Studio's desktop Print. A baked spotlight mask flips to
  *                                its hard-edged mirror too.
- *   section.lattice-exporting  — Studio raster export (deck-export.js tags the section
+ *   section.feybon-exporting  — Studio raster export (deck-export.js tags the section
  *                                before html-to-image).
  *
  * A finish SURFACE (a split slide's panel, finish-generate.js `FINISH_SURFACES`) re-declares
  * the rich face on itself, so both flips reach it too, or its export face stays rich.
  * The export class rides the section ITSELF, and only there: `toPng(section)` clones only the
  * section + its descendants, NOT its ancestors, and no host stamps an ancestor. An
- * ancestor-led `:where(.lattice-exporting) section…` arm is not written: the packer treats
+ * ancestor-led `:where(.feybon-exporting) section…` arm is not written: the packer treats
  * only a literal leading `section` as the slide, so it packs to a section inside a section
  * and matches nothing in the preview (css-scope.test.js pins it).
  * The Studio raster keeps a baked MASK's screen face: it is a transparent-to-canvas radial
@@ -1016,8 +1016,8 @@ section.finish-gallery :is(.panel-left, .panel-right, .compare-left) {
     --fin-mask: var(--fin-mask-opaque, none);
   }
 }
-section.finish.lattice-exporting,
-section.finish.lattice-exporting :is(.panel-left, .panel-right, .compare-left) {
+section.finish.feybon-exporting,
+section.finish.feybon-exporting :is(.panel-left, .panel-right, .compare-left) {
   --fin-wash: var(--fin-wash-opaque, none);
   --fin-texture: var(--fin-texture-opaque, none);
   --fin-mark: var(--fin-mark-opaque, none);
@@ -1041,10 +1041,10 @@ section.finish > .finish-layer {
   --fin-bake-ink: var(--text-heading);
 }
 @media screen {
-  section.finish:not(.lattice-exporting, .print, .no-finish) > .finish-layer[data-glow-baked] {
+  section.finish:not(.feybon-exporting, .print, .no-finish) > .finish-layer[data-glow-baked] {
     --fin-wash: var(--fin-wash-baked);
   }
-  section.finish:not(.lattice-exporting, .print, .no-finish) > .finish-layer[data-glow-baked-edge] {
+  section.finish:not(.feybon-exporting, .print, .no-finish) > .finish-layer[data-glow-baked-edge] {
     --fin-edge: var(--fin-edge-baked);
     --fin-edge-size: 100% 100%;
     --fin-edge-position: 0 0;
@@ -1197,9 +1197,9 @@ section.finish[class].split-compare:is(.finish-clear-footer, .finish-clear-hero)
 }
 /* The Studio raster turns the blur off; the panel band's top edge fades through a one-axis mask over
  * the bleed instead (the split CSS's two-axis ramp would also fade the band's sides and bottom). */
-section.finish[class].lattice-exporting.split-panel:not(.metric):not(.pullquote):is(.finish-clear-footer, .finish-clear-hero) .panel-left::before,
-section.finish[class].lattice-exporting.split-panel.metric:is(.finish-clear-footer, .finish-clear-hero) .panel-right::before,
-section.finish[class].lattice-exporting.split-compare:is(.finish-clear-footer, .finish-clear-hero) .compare-left::before {
+section.finish[class].feybon-exporting.split-panel:not(.metric):not(.pullquote):is(.finish-clear-footer, .finish-clear-hero) .panel-left::before,
+section.finish[class].feybon-exporting.split-panel.metric:is(.finish-clear-footer, .finish-clear-hero) .panel-right::before,
+section.finish[class].feybon-exporting.split-compare:is(.finish-clear-footer, .finish-clear-hero) .compare-left::before {
   -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--finish-clear-bleed));
   mask-image: linear-gradient(to bottom, transparent, black var(--finish-clear-bleed));
   -webkit-mask-composite: source-over;
@@ -1247,7 +1247,7 @@ section.finish-spot-br { --finish-spot-position: 78% 74%; }
 @media print {
   section.finish { --finish-scrim: var(--finish-scrim-opaque); }
 }
-/* THE STUDIO RASTER (`.lattice-exporting`, html-to-image) is pixels, so it takes neither
+/* THE STUDIO RASTER (`.feybon-exporting`, html-to-image) is pixels, so it takes neither
  * vector-PDF compromise. It keeps a spotlight's FEATHERED screen scrim (a transparent-to-canvas
  * radial, which html-to-image draws cleanly; the hard mirror printed a solid arc, owner
  * 2026-09-27). And it draws the clear layer's soft edge with a MASK instead of the blur:
@@ -1255,7 +1255,7 @@ section.finish-spot-br { --finish-spot-position: 78% 74%; }
  * which Apple PDFKit can drop in a vector PDF, is flattened to pixels here before any PDF
  * viewer sees it. The mask is the same two-axis falloff the blur makes (bleed 5cqi, sigma
  * 2.5cqi), sampled at seven stops per side. */
-section.finish.lattice-exporting {
+section.finish.feybon-exporting {
   --finish-clear-filter: none;
   --finish-clear-fade: calc(var(--_sec-1cqi, 1cqi) * 10);
   --finish-clear-bleed: var(--finish-clear-fade);
@@ -1268,7 +1268,7 @@ section.finish.lattice-exporting {
     rgb(0 0 0 / 0.5) calc(100% - var(--finish-clear-fade) * 0.5), rgb(0 0 0 / 0.345) calc(100% - var(--finish-clear-fade) * 0.4),
     rgb(0 0 0 / 0.115) calc(100% - var(--finish-clear-fade) * 0.2), rgb(0 0 0 / 0) 100%;
 }
-section.finish.lattice-exporting > .finish-layer > .finish-layer-mask::before {
+section.finish.feybon-exporting > .finish-layer > .finish-layer-mask::before {
   -webkit-mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
   mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
   -webkit-mask-composite: source-in;
@@ -1286,7 +1286,7 @@ section.finish.lattice-exporting > .finish-layer > .finish-layer-mask::before {
 /* The overflow QA ring is an inset box-shadow on the SECTION, under `.finish-layer`. The finish
  * layers leave the edge alone, but the register's veil covers the whole slide and would fade
  * the ring to pink. Where the ring is drawn, the mask layer steps in by the ring's 4px. */
-section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]) > .finish-layer > .finish-layer-mask {
+section.finish.overflow:not([data-feybon-overflow-marker="reader"]):not([data-feybon-overflow-marker="off"]) > .finish-layer > .finish-layer-mask {
   inset: 4px;
 }
 

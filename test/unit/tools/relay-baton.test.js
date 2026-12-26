@@ -388,7 +388,7 @@ describe('readHead (real git, throwaway origin)', () => {
   test('rescue pushes commits the remote does not have to relay-rescue/<branch>/<session>, without force', () => {
     commit(`wip: rejected work\n\n${trailer(ME)}`);
     const lines = [];
-    const code = run(['rescue', 'claude/relay'], { env: { LATTICE_SESSION: ME }, api: () => [], out: (s) => lines.push(s), err: (s) => lines.push(s) });
+    const code = run(['rescue', 'claude/relay'], { env: { FEYBON_SESSION: ME }, api: () => [], out: (s) => lines.push(s), err: (s) => lines.push(s) });
     assert.equal(code, 0, lines.join('\n'));
     assert.match(lines.join('\n'), /pushed HEAD \(1 commit beyond origin\/claude\/relay\) to relay-rescue\/claude\/relay\/session_ME01/);
     const remote = execFileSync('git', ['ls-remote', 'origin', `refs/heads/relay-rescue/claude/relay/${ME}`], { cwd: work, encoding: 'utf8' });
@@ -408,7 +408,7 @@ describe('readHead (real git, throwaway origin)', () => {
     commit(`wip: different work\n\n${trailer(NF)}`);
     const before = execFileSync('git', ['ls-remote', 'origin', ref], { cwd: work, encoding: 'utf8' });
     const lines = [];
-    const code = run(['rescue', 'claude/relay'], { env: { LATTICE_SESSION: NF }, api: () => [], out: (s) => lines.push(s), err: (s) => lines.push(s) });
+    const code = run(['rescue', 'claude/relay'], { env: { FEYBON_SESSION: NF }, api: () => [], out: (s) => lines.push(s), err: (s) => lines.push(s) });
     assert.equal(code, 3);
     assert.match(lines.join('\n'), /already holds other commits.*git merge FETCH_HEAD/s);
     const after = execFileSync('git', ['ls-remote', 'origin', ref], { cwd: work, encoding: 'utf8' });
@@ -427,7 +427,7 @@ describe('npm run baton -- rescue', () => {
     };
     return { gitRun, calls };
   };
-  const go = (argv, { env = { LATTICE_SESSION: ME }, ...g } = {}) => {
+  const go = (argv, { env = { FEYBON_SESSION: ME }, ...g } = {}) => {
     const { gitRun, calls } = fakeGit(g);
     const lines = [];
     const code = run(argv, { env, gitRun, branchNow: () => 'claude/x', api: () => [], out: (s) => lines.push(s), err: (s) => lines.push(s) });
@@ -461,7 +461,7 @@ describe('npm run baton -- rescue', () => {
     };
     const gitRun = (args) => (args[0] === 'rev-list' ? { status: 0, stdout: '2\n', stderr: '' } : { status: 0, stdout: '', stderr: '' });
     const lines = [];
-    const code = run(['rescue'], { env: { LATTICE_SESSION: ME }, api, gitRun, now: T0, branchNow: () => 'claude/x', out: (x) => lines.push(x), err: (x) => lines.push(x) });
+    const code = run(['rescue'], { env: { FEYBON_SESSION: ME }, api, gitRun, now: T0, branchNow: () => 'claude/x', out: (x) => lines.push(x), err: (x) => lines.push(x) });
     assert.equal(code, 0);
     assert.equal(posts.length, 1);
     assert.equal(posts[0].p, 'repos/Laticent/lattice/issues/3427/comments');
@@ -490,7 +490,7 @@ describe('npm run baton -- rescue', () => {
         : args[0] === 'push'
           ? { status: 1, stdout: 'LINT: 3 errors in tools/x.js\n', stderr: 'error: failed to push some refs\n' }
           : { status: 0, stdout: '', stderr: '' };
-    const code = run(['rescue'], { env: { LATTICE_SESSION: ME }, gitRun, branchNow: () => 'claude/x', out: (x) => lines.push(x), err: (x) => lines.push(x) });
+    const code = run(['rescue'], { env: { FEYBON_SESSION: ME }, gitRun, branchNow: () => 'claude/x', out: (x) => lines.push(x), err: (x) => lines.push(x) });
     assert.equal(code, 3);
     assert.match(lines.join('\n'), /LINT: 3 errors in tools\/x\.js/);
     assert.match(lines.join('\n'), /never --no-verify/);
@@ -544,7 +544,7 @@ describe('npm run baton', () => {
     };
     return { gitRun, gits };
   };
-  const go = (argv, { session = THEM, comments, draft, prs, queue, timeline, files = {}, env = { LATTICE_SESSION: ME }, git, gitOpts } = {}) => {
+  const go = (argv, { session = THEM, comments, draft, prs, queue, timeline, files = {}, env = { FEYBON_SESSION: ME }, git, gitOpts } = {}) => {
     const lines = [];
     const { api, calls } = fakeApi({ comments, draft, prs, queue, timeline });
     const { gitRun, gits } = fakeGitRun(gitOpts);
@@ -583,7 +583,7 @@ describe('npm run baton', () => {
   const RELEASED = () => ({ ...COMMENT, body: relay.setLivingLine(relay.setLivingLine(COMMENT.body, 'baton', 'released'), 'holder', `James Tiberius Kirk · ${THEM}`) });
 
   test('take on a released baton pushes an empty claim commit on the tip, never forced', () => {
-    const r = go(['take', 'claude/x'], { comments: [RELEASED()], env: { LATTICE_SESSION: ME, LATTICE_ACTOR: 'picard' } });
+    const r = go(['take', 'claude/x'], { comments: [RELEASED()], env: { FEYBON_SESSION: ME, FEYBON_ACTOR: 'picard' } });
     assert.equal(r.code, 0, r.text);
     assert.match(r.text, /FREE .*baton: released/);
     assert.match(r.text, /TAKEN: c1a1a00 is the tip of claude\/x/);
@@ -646,15 +646,15 @@ describe('npm run baton', () => {
   });
 
   test('a branch that exists with no commit beyond main is claimed on its tip, not left to a later push', () => {
-    const r = go(['take', 'claude/x'], { git: () => ({ exists: true, head: null }), env: { LATTICE_SESSION: ME, LATTICE_ACTOR: 'picard' } });
+    const r = go(['take', 'claude/x'], { git: () => ({ exists: true, head: null }), env: { FEYBON_SESSION: ME, FEYBON_ACTOR: 'picard' } });
     assert.equal(r.code, 0, r.text);
     assert.deepEqual(r.gits.find((a) => a[0] === 'commit-tree').slice(0, 4), ['commit-tree', 'tree0001', '-p', TIP]);
     assert.deepEqual(r.gits.filter((a) => a[0] === 'push'), [['push', 'origin', `${CLAIM}:refs/heads/claude/x`]]);
     assert.doesNotMatch(r.text, /first push creates the branch/);
   });
 
-  test('a claim without LATTICE_ACTOR says it is unsigned (#35), and still claims', () => {
-    const r = go(['take', 'claude/x'], { comments: [RELEASED()], env: { LATTICE_SESSION: ME } });
+  test('a claim without FEYBON_ACTOR says it is unsigned (#35), and still claims', () => {
+    const r = go(['take', 'claude/x'], { comments: [RELEASED()], env: { FEYBON_SESSION: ME } });
     assert.equal(r.code, 0, r.text);
     assert.match(r.text, /Unsigned: the claim carries no Relay-Actor trailer/);
     const msg = r.gits.find((a) => a[0] === 'commit-tree').at(-1);
@@ -757,7 +757,7 @@ describe('npm run baton', () => {
     const QREF = `gh-readonly-queue/main/pr-3427-${'b'.repeat(40)}`;
     const run_ = (conclusion, createdAt = '2026-11-22T11:30:00Z', id = 7) => ({ id, head_branch: QREF, conclusion, created_at: createdAt });
     const parked = { ...COMMENT, body: relay.setLivingLine(relay.setLivingLine(COMMENT.body, 'baton', 'released'), 'gate', `parked at ${TIP.slice(0, 7)}`) };
-    const other = { session: ME, env: { LATTICE_SESSION: 'session_OT03' }, comments: [parked], draft: true };
+    const other = { session: ME, env: { FEYBON_SESSION: 'session_OT03' }, comments: [parked], draft: true };
 
     test('the queue failed the parked head: free, and take claims it for the session the command center sent', () => {
       const st = go(['status', 'claude/x'], { ...other, queue: [run_('failure')] });
@@ -790,7 +790,7 @@ describe('npm run baton', () => {
   test('a branch parked at the merge gate is not takeable, even with a free baton; a person can reopen it', () => {
     // the parker (ME) holds the tip and wrote the gate; another session (OT) looks
     const parked = { ...COMMENT, body: relay.setLivingLine(relay.setLivingLine(COMMENT.body, 'baton', 'released'), 'gate', `parked at ${TIP.slice(0, 7)}`) };
-    const other = { session: ME, env: { LATTICE_SESSION: 'session_OT03' } };
+    const other = { session: ME, env: { FEYBON_SESSION: 'session_OT03' } };
     const st = go(['status', 'claude/x'], { ...other, comments: [parked] });
     assert.equal(st.code, 1);
     assert.match(st.text, /parked at the merge gate at abc1234/);
@@ -812,11 +812,11 @@ describe('npm run baton', () => {
   test('a release or gate written under a holder line that is not the tip holder is ignored (shared login)', () => {
     // the tip is THEM's, but the comment's BATON block names ME: a forgery or a stale edit
     const forged = { ...COMMENT, body: relay.setLivingLine(relay.setLivingLine(COMMENT.body, 'baton', 'released'), 'head', TIP.slice(0, 7)) };
-    const r = go(['take', 'claude/x'], { env: { LATTICE_SESSION: 'session_OT03' }, comments: [forged] });
+    const r = go(['take', 'claude/x'], { env: { FEYBON_SESSION: 'session_OT03' }, comments: [forged] });
     assert.equal(r.code, 1);
     assert.match(r.text, /HELD .*session_TH02/);
     const gated = { ...forged, body: relay.setLivingLine(forged.body, 'gate', `parked at ${TIP.slice(0, 7)}`) };
-    assert.doesNotMatch(go(['status', 'claude/x'], { env: { LATTICE_SESSION: 'session_OT03' }, comments: [gated] }).text, /merge gate/);
+    assert.doesNotMatch(go(['status', 'claude/x'], { env: { FEYBON_SESSION: 'session_OT03' }, comments: [gated] }).text, /merge gate/);
   });
 
   test('the session that parked it is not locked out: it can release again and its status is not "held"', () => {
@@ -857,7 +857,7 @@ describe('npm run baton', () => {
   test('release by a holder the living comment does not name yet: it names this session, so others see the release', () => {
     // THEM wrote the comment; ME pushed since (ME holds the tip) but never ran card --living
     const stale = { ...COMMENT, body: relay.livingHeader({ baton: 'held', holder: `John Luke Picard · ${THEM}`, since: 's', checkpoint: 'c', head: 'fff0000', next: 'n' }) };
-    const r = go(['release', 'claude/x'], { session: ME, comments: [stale], env: { LATTICE_SESSION: ME, LATTICE_ACTOR: 'kirk' } });
+    const r = go(['release', 'claude/x'], { session: ME, comments: [stale], env: { FEYBON_SESSION: ME, FEYBON_ACTOR: 'kirk' } });
     assert.equal(r.code, 0, r.text);
     assert.match(r.text, /now names you/);
     const body = r.calls.find((c) => c.method === 'PATCH').body.body;
@@ -866,7 +866,7 @@ describe('npm run baton', () => {
     assert.equal(p.holder, 'James Tiberius Kirk');
     assert.equal(p.released, true);
     // the point: a third session now reads it free, not HELD by ME
-    const t = go(['take', 'claude/x'], { session: ME, comments: [{ ...COMMENT, body }], draft: true, env: { LATTICE_SESSION: 'session_OT03' } });
+    const t = go(['take', 'claude/x'], { session: ME, comments: [{ ...COMMENT, body }], draft: true, env: { FEYBON_SESSION: 'session_OT03' } });
     assert.equal(t.code, 0, t.text);
   });
 
@@ -882,7 +882,7 @@ describe('npm run baton', () => {
   test('status shows paused only for a release it trusts', () => {
     // the comment names ME but THEM holds the tip: its release and pause are not trusted
     const forged = { ...COMMENT, body: relay.setLivingLine(relay.setLivingLine(relay.setLivingLine(COMMENT.body, 'baton', 'released'), 'head', TIP.slice(0, 7)), 'pause', 'usage stop at x') };
-    assert.doesNotMatch(go(['status', 'claude/x'], { session: THEM, comments: [forged], env: { LATTICE_SESSION: 'session_OT03' } }).text, /paused/);
+    assert.doesNotMatch(go(['status', 'claude/x'], { session: THEM, comments: [forged], env: { FEYBON_SESSION: 'session_OT03' } }).text, /paused/);
   });
 
   // status reads the line from the compare API (one call, seconds); take keeps git, which it pushes from.
@@ -894,7 +894,7 @@ describe('npm run baton', () => {
         : api(method, p, o);
     const { gitRun, gits } = fakeGitRun();
     const lines = [];
-    const code = run(['status', 'claude/x'], { env: { LATTICE_SESSION: ME }, api: compare, gitRun, now: T0, out: (x) => lines.push(x), err: (x) => lines.push(x) });
+    const code = run(['status', 'claude/x'], { env: { FEYBON_SESSION: ME }, api: compare, gitRun, now: T0, out: (x) => lines.push(x), err: (x) => lines.push(x) });
     assert.equal(code, 1, lines.join('\n'));
     assert.match(lines.join('\n'), new RegExp(`HELD — held by ${THEM}`));
     assert.ok(!gits.some((g) => g[0] === 'fetch'), 'status fetched');
@@ -906,7 +906,7 @@ describe('npm run baton', () => {
     const { api } = fakeApi();
     const gitRun = (args) =>
       args[0] === 'ls-remote' ? { status: 0, stdout: `0315cfbe\trefs/heads/relay-rescue/claude/x/session_RACEcccc\n`, stderr: '' } : { status: 0, stdout: '', stderr: '' };
-    run(['status', 'claude/x'], { env: { LATTICE_SESSION: ME }, api, gitRun, now: T0, git: () => ({ exists: true, head: { sha: TIP, session: THEM, actor: null } }), out: (x) => lines.push(x), err: (x) => lines.push(x) });
+    run(['status', 'claude/x'], { env: { FEYBON_SESSION: ME }, api, gitRun, now: T0, git: () => ({ exists: true, head: { sha: TIP, session: THEM, actor: null } }), out: (x) => lines.push(x), err: (x) => lines.push(x) });
     assert.match(lines.join('\n'), /rescue waiting: relay-rescue\/claude\/x\/session_RACEcccc \(0315cfb\)/);
   });
 
@@ -935,7 +935,7 @@ describe('npm run baton', () => {
 
   test('GitHub could not be read: exit 3', () => {
     const code = run(['status', 'claude/x'], {
-      env: { LATTICE_SESSION: ME },
+      env: { FEYBON_SESSION: ME },
       now: T0,
       git: () => ({ exists: true, head: { sha: TIP, session: THEM, actor: null } }),
       branchNow: () => 'claude/x',
@@ -950,7 +950,7 @@ describe('npm run baton', () => {
 
   test('no branch given: the current branch is used; a detached HEAD is a bad argument', () => {
     assert.equal(go(['status']).code, 1);
-    const code = run(['status'], { env: { LATTICE_SESSION: ME }, now: T0, git: () => ({ exists: false, head: null }), api: () => [], branchNow: () => '', out: () => {}, err: () => {} });
+    const code = run(['status'], { env: { FEYBON_SESSION: ME }, now: T0, git: () => ({ exists: false, head: null }), api: () => [], branchNow: () => '', out: () => {}, err: () => {} });
     assert.equal(code, 64);
   });
 

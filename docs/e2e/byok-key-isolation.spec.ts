@@ -23,7 +23,7 @@ import { expect, gotoStudio, LIVE_PREVIEW, livePreview, test, typeDeck } from '.
 // (engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md §4, HARD RULE #22.)
 //
 // The vectors live in `hostile-deck.ts`, shared with `byok-key-isolation-surfaces.spec.ts`. Typing the deck is how the markup arrives here; a
-// deck opened from a share link or a `.lattice` file lands in the same renderer.
+// deck opened from a share link or a `.feybon` file lands in the same renderer.
 
 test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a hostile deck in the preview cannot read the stored OpenRouter key', async ({ page }) => {
 	test.slow();
@@ -34,7 +34,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a hostile deck in t
 	});
 	await page.addInitScript((key) => {
 		try {
-			localStorage.setItem('lattice-db-or-key', key);
+			localStorage.setItem('feybon-db-or-key', key);
 		} catch {
 			/* storage unavailable — the leak check below would pass vacuously, so the control catches it */
 		}

@@ -1,13 +1,13 @@
 /**
  * Integration: the palette wins the export cascade (#1527).
  *
- * `lattice.js` builds the deck's single `<style>` from two sheets: the engine
+ * `feybon.js` builds the deck's single `<style>` from two sheets: the engine
  * bundle and the deck's palette chain. For the whole life of the export path it wrote
  * them palette-FIRST, so `lib/base/base.tokens.css`'s plain `:root` block landed later
  * at equal specificity and won. 932 palette declarations across all 32 themes resolved
  * to the base's value and painted nothing their author wrote — and the same file's own
  * Mermaid token reader parsed the OTHER order two hundred lines below, citing the
- * `@import 'lattice';` every theme opens with. A `cuoio` deck looked one way in the
+ * `@import 'feybon';` every theme opens with. A `cuoio` deck looked one way in the
  * Playground and another in the PDF it exported.
  *
  * WHY THIS TEST IS NOT A TEXT MATCH ON THE CONCAT. That is the assertion that reads
@@ -39,7 +39,7 @@ const { cliThemeStore, cliDeckSheet } = require('../../../lib/export/cli-deck-sh
 const { sheetFor } = require('../../../tools/palette-sweep.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const TIMEOUT = 300000;
 
 /** Best-effort Chromium path — mirrors chrome-suppression.test.js. */
@@ -87,7 +87,7 @@ function disputedTokens(names) {
 }
 
 describe('the palette wins the cascade on the export path', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-cascade-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-cascade-'));
   const deckFile = path.join(dir, 'deck.md');
   fs.writeFileSync(deckFile, '---\nmarp: true\npalette: indaco\n---\n\n# Cascade probe\n\nOne slide is enough — this reads tokens, not layout.\n');
   after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -110,7 +110,7 @@ describe('the palette wins the cascade on the export path', () => {
 
   // The deck sheet between the two sentinels is the engine's flat sheet since the CLI moved
   // onto it (one-style-delivery spine §8 step 4). Its ORDER is no longer a concat in this
-  // file — `composeCss` inlines the base at the palette's own `@import 'lattice'` — so the
+  // file — `composeCss` inlines the base at the palette's own `@import 'feybon'` — so the
   // text test that used to live here (bundle banner before palette banner) has nothing to
   // read: the pack strips both banners. What the text CAN pin is that the region is closed
   // and that `tools/palette-sweep.js` would swap in exactly these bytes for this palette. A
@@ -178,17 +178,17 @@ describe('the palette wins the cascade on the export path', () => {
       // WHICH tokens discriminate, only that enough of them do.
       //
       // So the discriminators are found by inverting the real document: swap in a sheet
-      // composed with the base AFTER the palette (the palette's `@import 'lattice'` moved to
+      // composed with the base AFTER the palette (the palette's `@import 'feybon'` moved to
       // its end, where `composeCss` then inlines the base), re-read, and count what actually
       // moved. That is the property this test needs — the render must be order-SENSITIVE at
       // all — and it cannot be satisfied by a token that merely looks disputed.
       const read = (f) => fs.readFileSync(f, 'utf8');
       const indaco = read(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'));
-      // Comments first: indaco mentions `@import 'lattice';` in its header prose, and a
+      // Comments first: indaco mentions `@import 'feybon';` in its header prose, and a
       // non-global replace would strip that mention and leave the live import in place.
-      const invertedTheme = `${indaco.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import\s*(['"])lattice\1\s*;?/g, '')}\n@import 'lattice';\n`;
-      assert.equal((invertedTheme.match(/@import\s*(['"])lattice\1/g) || []).length, 1, 'the inverted theme must import the base exactly once, after the palette');
-      const store = cliThemeStore(read(path.join(ROOT, 'dist', 'lattice.css')), [{ name: 'inverted', css: invertedTheme }]);
+      const invertedTheme = `${indaco.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import\s*(['"])feybon\1\s*;?/g, '')}\n@import 'feybon';\n`;
+      assert.equal((invertedTheme.match(/@import\s*(['"])feybon\1/g) || []).length, 1, 'the inverted theme must import the base exactly once, after the palette');
+      const store = cliThemeStore(read(path.join(ROOT, 'dist', 'feybon.css')), [{ name: 'inverted', css: invertedTheme }]);
       const invertedSheet = cliDeckSheet(store, { theme: 'inverted', sizeName: 'hd' }).css;
       const inverted = await page.evaluate((marks, sheet, names) => {
         const el = [...document.querySelectorAll('style')].find((n) =>

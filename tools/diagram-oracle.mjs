@@ -65,7 +65,7 @@ function normalize(s) {
 
 function extractDiagrams(html) {
   const out = [];
-  const re = /<div [^>]*data-lattice-figure="[^"]*"[^>]*>/g; // the host's drawn-figure marker (bake and pass)
+  const re = /<div [^>]*data-feybon-figure="[^"]*"[^>]*>/g; // the host's drawn-figure marker (bake and pass)
   let m;
   while ((m = re.exec(html))) {
     // Walk to the matching </div> by depth, since the SVG payload contains divs.
@@ -95,7 +95,7 @@ if (MODE === 'capture') {
     const pdf = path.join(dir, 'd.pdf');
     const t0 = Date.now();
     try {
-      execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), pdf, '--quiet', '--keep-html', '--size', 'deck'],
+      execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(ROOT, deck), pdf, '--quiet', '--keep-html', '--size', 'deck'],
         { cwd: ROOT, timeout: 300000, stdio: ['ignore', 'ignore', 'pipe'] });
     } catch (e) {
       record.decks[deck] = { error: String(e.message || e).split('\n')[0] };

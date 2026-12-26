@@ -1,4 +1,4 @@
-// `lattice facts` (lib/cli/facts.mjs): the versioned output and its fixtures
+// `feybon facts` (lib/cli/facts.mjs): the versioned output and its fixtures
 // (engineering/decisions/2026-12-12-lente-deck-facts.md §3 rule 7; slice F6's proofs, §7).
 
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ function shared(kept, now) {
   return out;
 }
 
-describe('lattice facts: the versioned output (§3 rule 7)', () => {
+describe('feybon facts: the versioned output (§3 rule 7)', () => {
   it('names its catalog and the catalog hash', () => {
     const rec = deckFactsRecord('# A\n');
     assert.equal(rec.catalog, CATALOG_VERSION);
@@ -70,7 +70,7 @@ describe('lattice facts: the versioned output (§3 rule 7)', () => {
     assert.deepEqual(out, JSON.parse(JSON.stringify(deckFactsRecord(fs.readFileSync(file, 'utf8')))));
     const r = spawnSync(process.execPath, [CLI, file, '--version', String(CATALOG_VERSION + 1)], { encoding: 'utf8' });
     assert.equal(r.status, 2);
-    assert.match(r.stderr, /made for a newer Lattice/);
+    assert.match(r.stderr, /made for a newer Feybon/);
   });
   it('counts the pages the engine renders when the file opens with a byte-order mark (#4071, P3)', () => {
     // Node's utf8 read keeps the mark; the engine drops one and reads `split: rule`, so the two headings are one page.

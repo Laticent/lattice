@@ -43,7 +43,7 @@ CLI and Studio read the same words, merged class by class (`--fonts full` keeps 
 
 ## The emoji font
 
-Google serves Noto Color Emoji (v47) as 11 woff2 slices with a `unicode-range` each, about 2 MB together; the single file is 25 MB. They live in `assets/fonts/`, ship in `dist/fonts/` and are declared in `dist/lattice.css`, so a browser fetches only the slices a page needs.
+Google serves Noto Color Emoji (v47) as 11 woff2 slices with a `unicode-range` each, about 2 MB together; the single file is 25 MB. They live in `assets/fonts/`, ship in `dist/fonts/` and are declared in `dist/feybon.css`, so a browser fetches only the slices a page needs.
 An export inlines `slicesFor(text)` (`lib/fonts/emoji-faces.js`). Google puts some code points in two slices (a rocket is in slice 5 and 8), so `used-emoji` can carry both; `exact-emoji` cuts each to a few KB anyway.
 
 ## Where the emoji font does not load, and what happens
@@ -55,8 +55,8 @@ An export inlines `slicesFor(text)` (`lib/fonts/emoji-faces.js`). Google puts so
   emitted rules, not pixels.
 - **An Export-to-Marp bundle** has the emoji rules removed (`withoutEmojiFont`, lib/core/marp-bundle.js): marp-core draws emoji as twemoji images.
 - **The player's Read view** names `'Noto Color Emoji'` in its font stacks, so an emoji in the article draws from the embedded font like the slides.
-- **The published bundle.** `dist/lattice.js` is one file, where `__dirname` is `dist/`; the color wasm is found through the package's `lib/` (`lib/fonts/subset-color.js`) and `test/integration/export/emoji-font-cut.test.js` renders from the bundle as well as from source, because a missing wasm only makes the cut silently skip.
-- **`fonts: system`** drops only the engine's text faces and the emoji faces, inside the `lattice-embedded-fonts` block. KaTeX's faces and slide
+- **The published bundle.** `dist/feybon.js` is one file, where `__dirname` is `dist/`; the color wasm is found through the package's `lib/` (`lib/fonts/subset-color.js`) and `test/integration/export/emoji-font-cut.test.js` renders from the bundle as well as from source, because a missing wasm only makes the cut silently skip.
+- **`fonts: system`** drops only the engine's text faces and the emoji faces, inside the `feybon-embedded-fonts` block. KaTeX's faces and slide
   text that looks like a rule are not touched.
 
 ## Why a rebuilt wasm
@@ -80,7 +80,7 @@ Measured, one emoji out of its slice: 🚀 121 KB to 2.5 KB, ✅ 65 KB to 0.8 KB
 
 A first cut made `system-emoji` a no-op outside `.html`: PDFs and picture formats kept drawing Noto, and the Studio's PDF and PowerPoint panels
 lost the choice for a while. The owner rejected both (emoji are fonts; one shared spine). Now the tier applies in every export. The shared
-camera (`lib/core/slide-camera.mjs`) drops the emoji `@font-face` rules when the capture document carries `data-lattice-omit-fonts`, and the
+camera (`lib/core/slide-camera.mjs`) drops the emoji `@font-face` rules when the capture document carries `data-feybon-omit-fonts`, and the
 command line leaves the face out of the page. Measured on a rocket, a check mark, a flag and a heart: a PDF under `system-emoji` is 5 KB
 larger and draws the rocket in the machine's own glyph; `exact` and `full` write byte-identical PDFs.
 
@@ -90,7 +90,7 @@ purpose: its layout was measured in the engine's faces, so `system` text never c
 ## Addendum: policy lives in the kernels; Calco is handed finished inputs (2026-10-26)
 
 **The model, from the owner:** Calco is handed the fonts and the pictures it needs and does nothing but use them. Policy (what `exact` means, whether
-`original` is lossless, the JPEG thresholds) belongs in one shared place Lattice owns; Calco lists what a deck uses, crops, and writes the file.
+`original` is lossless, the JPEG thresholds) belongs in one shared place Feybon owns; Calco lists what a deck uses, crops, and writes the file.
 
 - **Fonts.** `lib/core/office-export-policy.js` `faceCut(tier, chars)` is the one decision: `undefined` embeds nothing, a string is the characters to keep,
   `null` keeps the whole face. Calco's `prepareFonts(deck, host, onSkip)` lists the faces and the characters drawn in each (capitals from

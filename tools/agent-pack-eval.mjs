@@ -4,10 +4,10 @@
  *
  * engineering/decisions/2026-11-17-agent-pack.md §4.5 and §4.10. A model gets ONE pack file as its
  * system prompt and a fixed brief, writes a deck, and the deck goes through the same machinery a
- * human's would: `lint:deck` and a real render through `dist/lattice.js`. Three arms:
+ * human's would: `lint:deck` and a real render through `dist/feybon.js`. Three arms:
  *
  *   start      dist/agent-kit/start.md                            one turn  (default anthropic/claude-sonnet-5.5)
- *   small      dist/agent-kit/paste/lattice-instructions-solo.md  one turn  (default anthropic/claude-haiku-5.5)
+ *   small      dist/agent-kit/paste/feybon-instructions-solo.md  one turn  (default anthropic/claude-haiku-5.5)
  *   retrieval  dist/agent-kit/start.md                            two turns: the model may name up to six kit
  *              files start.md links to (`READ: ./layouts.md`), the harness serves them from
  *              dist/agent-kit, and the model then writes the deck  (default anthropic/claude-sonnet-5.5)
@@ -82,7 +82,7 @@ export const MODELS = {
 
 export const ARMS = {
   start: { file: 'start.md', model: process.env.AGENT_PACK_MODEL || MODELS.sonnet, turns: 1 },
-  small: { file: 'paste/lattice-instructions-solo.md', model: process.env.AGENT_PACK_SMALL_MODEL || MODELS.haiku, turns: 1 },
+  small: { file: 'paste/feybon-instructions-solo.md', model: process.env.AGENT_PACK_SMALL_MODEL || MODELS.haiku, turns: 1 },
   retrieval: { file: 'start.md', model: process.env.AGENT_PACK_MODEL || MODELS.sonnet, turns: 2 },
 };
 
@@ -387,7 +387,7 @@ function judge(deckPath, pdfPath) {
   } catch {
     findings = [{ severity: 'error', rule: 'lint-crashed', slide: 0 }];
   }
-  const render = spawnSync(process.execPath, [path.join(ROOT, 'dist', 'lattice.js'), deckPath, pdfPath], { encoding: 'utf8' });
+  const render = spawnSync(process.execPath, [path.join(ROOT, 'dist', 'feybon.js'), deckPath, pdfPath], { encoding: 'utf8' });
   const renderOut = `${render.stdout}\n${render.stderr}`;
   // The first word of every spot class the deck sets, comment or record (`@meta{layout=…}`): the shared reader.
   const classes = classEntries(deck).filter((e) => e.spot).map((e) => e.value.trim().split(/\s+/)[0]).filter(Boolean);

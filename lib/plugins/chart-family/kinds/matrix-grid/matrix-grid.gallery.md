@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · matrix-grid"
+header: "Feybon · matrix-grid"
 ---
 
 <!-- @meta{title, class=silent} -->

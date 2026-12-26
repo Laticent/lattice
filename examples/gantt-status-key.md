@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · gantt status key"
+header: "Feybon · gantt status key"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

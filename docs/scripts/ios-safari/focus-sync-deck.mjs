@@ -1,5 +1,5 @@
 /** The deck and the loop the focus-sync probe uses, shared by run.mjs (Mobile Safari) and focus-sync.selftest.mjs (Playwright WebKit). */
-export const SOURCE_KEY = 'lattice-docs-pg-source';
+export const SOURCE_KEY = 'feybon-docs-pg-source';
 export const SLIDES = 8;
 /** Taps per device. Slide 1 and a second slide alternate: a tap on the slide already in focus centers nothing, so the tap on slide 1 resets it. The probe picks the second slide (`lsTarget`) from what the page can show and center. */
 export const TAPS = 40;

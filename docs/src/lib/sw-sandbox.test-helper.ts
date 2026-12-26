@@ -11,7 +11,7 @@ const SW_SRC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 
 export function runSw(caches: unknown, fetch: unknown, opts: { origin?: string; globals?: Record<string, unknown> } = {}): Record<string, (e: unknown) => void> {
 	const handlers: Record<string, (e: unknown) => void> = {};
 	const self = {
-		location: { origin: opts.origin ?? 'https://lattice.test' },
+		location: { origin: opts.origin ?? 'https://feybon.test' },
 		addEventListener: (type: string, fn: (e: unknown) => void) => {
 			handlers[type] = fn;
 		},

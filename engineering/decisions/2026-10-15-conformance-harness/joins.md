@@ -20,7 +20,7 @@ a derived subset; **hand** = a hand-written list or fixture; **none** = nothing 
 | A4 | Size / aspect | 8 distinct canvases (16 names with aliases) | `lib/engine/sizes.js:44` `SIZES` | `mobile-landscape` adds `wideFactor` scaling (`sizes.js` ~90) |
 | A5 | Size family | 4: wide, square, tall, strip | `lib/adaptive/families.js:64` `FAMILIES` | Layouts declare `adapt.families`: 63 reflow, 12 native (manifest census) |
 | A6 | Render path | 3: `lib/engine` (canonical), `lib/runtime` mirror (3,302 lines), Export-to-Marp `lib/core/marp-bundle.js` | `engineering/workflow.md:823` two-renderer rule | Mirror gap register: `lib/core/marp-fidelity.js:46` LEDGER, 31 constructs: 13 mirrored, 11 unmirrored, 5 baked, 1 moot |
-| A7 | Output format | 6: pdf, pptx, odp, png, zip(imageset), html | `lattice.js:852` `OUT_FORMATS`; `lib/cli/options.js:32` `OUTPUT_EXTS` | Sub-modes: pdf {plain, --present, --print, --raster, --chrome-pdf, --paper×3×orient}; pptx/odp {image, --editable}; zip {png,jpeg,webp × image-mode}; plus video, marp |
+| A7 | Output format | 6: pdf, pptx, odp, png, zip(imageset), html | `feybon.js:852` `OUT_FORMATS`; `lib/cli/options.js:32` `OUTPUT_EXTS` | Sub-modes: pdf {plain, --present, --print, --raster, --chrome-pdf, --paper×3×orient}; pptx/odp {image, --editable}; zip {png,jpeg,webp × image-mode}; plus video, marp |
 | A8 | HTML render target | 4: default, --player, --read, --fluid (+ --present for PDF) | `lib/cli/options.js:75-79` | `--player-mode` light/dark/system (`options.js:29`) |
 | A9 | Split | on (intrinsic at square/portrait/story/mobile) / `--no-split`; cover/body/closing/carousel page roles | `test/oracle/split-oracle.json` (recomputed from manifests by `tools/bless-split-oracle.js`); `lib/core/split-envelope.js` | 22 manifests declare `split` |
 | A10 | Surface (where rendered) | CLI export, docs Playground/Studio preview (DOMPurify `sanitizeSlideHtml`), VS Code Marp preview, exported player | `docs/src/lib/sanitize-slide-html.js`; `engineering/gotchas/vscode.md:27` | |
@@ -76,7 +76,7 @@ NIGHTLY = `test:integration:nightly` or `integration-nightly.yml`; DEMAND = on-d
 | layout x capacity at soft | none rendered in CI; static lint tables full | `venue-capacity.test.js` (unit, 75/75); `tools/calibrate-capacity.js` | DEMAND |
 | layout x venue | static full (manifest numbers vs lint vs docs); rendered DEMAND only | `test/unit/components/venue-capacity.test.js:1-25` | PR static |
 | layout x slide modifier | full-ish (72/75; collage, columns, rows missing) x 198 tokens x 7 surfaces | `tools/check-modifier-effects.js:55`, `lib/core/modifier-effects.generated.json` | **DEMAND only** |
-| layout x deck register (rendered) | **none** in CI; registers tested at resolve level only | `resolve-*.test.js`, `lfm-conformance.test.js` | PR unit |
+| layout x deck register (rendered) | **none** in CI; registers tested at resolve level only | `resolve-*.test.js`, `ffm-conformance.test.js` | PR unit |
 | chart x chart-finish | source only | `test/unit/components/chart-finish-css.test.js` | PR unit |
 | chart x palette (no black paint) | hand 3/33 x 2 schemes | `tools/check-viz-render.js:71-72` | PR |
 | chart-family kernel x members | hand 3 fixture cases / 24 members | `lib/plugins/chart-family/chart-family.fixtures.md` | PR |

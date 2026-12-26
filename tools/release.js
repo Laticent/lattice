@@ -6,7 +6,7 @@
  * the release PR's merge makes). ALL release logic lives here, so the workflows stay thin
  * triggers and every step is reproducible on a laptop.
  *
- * WHAT PUBLISHES. `tools/release-packages.js` PUBLISH_SET: `@laticent/lattice` and twelve
+ * WHAT PUBLISHES. `tools/release-packages.js` PUBLISH_SET: `@laticent/feybon` and twelve
  * libraries, each on its own version line. Six more libraries are held back by
  * `.changeset/config.json` `ignore`. Decision: engineering/decisions/2026-10-07-first-npm-release.md
  * §11, and issue #3449 for the owner's rulings.
@@ -41,7 +41,7 @@
  *        nothing half-published.
  *     4. `changeset publish` (`--tag next` when the engine ships a pre-release, so npm's `latest`
  *        is never moved to a candidate by us): npm publish in each package folder, in dependency order (it sorts
- *        the plan into rounds with @pnpm/deps.graph-sequencer, so ltt and the other leaf
+ *        the plan into rounds with @pnpm/deps.graph-sequencer, so ftt and the other leaf
  *        libraries go before cadenza, and the engine goes last). Provenance comes from
  *        NPM_CONFIG_PROVENANCE, which release-publish.yml sets.
  *     5. Tag each package npm now has, plus `v<version>` for the engine; with --push, push only
@@ -198,7 +198,7 @@ function releaseNotes(root, version, items) {
   if (isPrerelease(version)) {
     out.push(
       `> **Release candidate.** \`${version}\` is on npm under the \`${PRERELEASE_DIST_TAG}\` tag: ` +
-      `\`npm install @laticent/lattice@${PRERELEASE_DIST_TAG}\`. The notes below describe ${notesVersion(version)}, which follows it.`,
+      `\`npm install @laticent/feybon@${PRERELEASE_DIST_TAG}\`. The notes below describe ${notesVersion(version)}, which follows it.`,
       '',
     );
   }

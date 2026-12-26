@@ -245,7 +245,7 @@ Layered, so the headless core is shared and the UI is the first *surface*:
    3-breakpoint rule, the panel ships verified on desktop / tablet / mobile
    (icon-only badges on the small end).
 
-A CLI (`lattice fact-check <deck>` → sidecar report, mirroring
+A CLI (`feybon fact-check <deck>` → sidecar report, mirroring
 `tools/lint-deck.js`) and a baked-in **annotated-PDF overlay** are natural later
 surfaces on the same core, but the panel is the chosen first surface.
 

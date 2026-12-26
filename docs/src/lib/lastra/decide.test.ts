@@ -1,5 +1,5 @@
 // @vitest-environment node
-// decide.ts: the recode plan and its acceptance, with every threshold passed in. The numbers below are Lattice's
+// decide.ts: the recode plan and its acceptance, with every threshold passed in. The numbers below are Feybon's
 // defaults (lib/core/image-policy.js DEFAULTS), written out so this file tests lastra alone.
 import assert from 'node:assert/strict';
 import { test } from 'vitest';

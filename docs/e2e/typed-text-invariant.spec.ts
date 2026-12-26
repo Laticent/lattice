@@ -190,11 +190,11 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 	});
 
 	test("when something opened the vault's database by name first, two tabs still share their saves", async ({ profile }) => {
-		// A script or a test helper that opens `lattice-vault` with no version before the Studio first does makes an
+		// A script or a test helper that opens `feybon-vault` with no version before the Studio first does makes an
 		// empty database. The vault must still open (#4252): without it, every deck stays in one tab's localStorage and
 		// neither tab hears the other. The open here is queued before the Studio's own, so the database is made empty first.
 		await profile.addInitScript(() => {
-			const r = indexedDB.open('lattice-vault');
+			const r = indexedDB.open('feybon-vault');
 			r.onsuccess = () => r.result.close();
 		});
 		const a = await profile.newPage();
@@ -202,7 +202,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		const id = await newDeck(a, 'Opened by name first');
 		// In the vault, not in this tab's localStorage. Polled: a new deck is written to localStorage until the vault is
 		// ready and the move takes it in after, so read once it raced the move on a loaded Edge (harness run 49586300732).
-		await expect.poll(() => a.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
+		await expect.poll(() => a.evaluate((k) => localStorage.getItem(k), `feybon-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
 		const b = await profile.newPage();
 		await open(b);
 		expect(await activeId(b)).toBe(id);
@@ -325,7 +325,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		// quota cap nor the injected refusal touches, and the notice never comes. Fail here, by name (#4256: Edge's red).
 		// Polled, not read once: a new deck is written to localStorage until the vault is ready, and the move takes it in
 		// after, so on a loaded Edge it can still be there just after the save (the race #4252's test met there).
-		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
+		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `feybon-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
 		const before = await storedDecks(page);
 		if (browserName === 'chromium') {
 			// REAL: the origin's quota is set to exactly what it already uses, so the next vault write is refused.
@@ -336,7 +336,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 			await page.evaluate(() => {
 				const put = IDBObjectStore.prototype.put;
 				IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
-					if (this.transaction.db.name === 'lattice-vault') throw new DOMException('injected full disk', 'QuotaExceededError');
+					if (this.transaction.db.name === 'feybon-vault') throw new DOMException('injected full disk', 'QuotaExceededError');
 					return put.apply(this, args);
 				};
 			});

@@ -420,7 +420,7 @@ describe('failedLines — what turns the night red', () => {
 describe('content drift — re-recorded, never held', () => {
   const content = (over = {}) => ({ deck: 'examples/pricing.md', scope: 'deck', themes: { golden: {
     status: 'DRIFT', pages: 7, worstFraction: 0, drifted: [], golden: P,
-    contentDrift: ['Creator: "Lattice" → "Feybon"', 'Producer: "Lattice pdf-compose (pdf-lib)" → "Feybon pdf-compose (pdf-lib)"'], ...over,
+    contentDrift: ['Creator: "Before" → "Feybon"', 'Producer: "Before pdf-compose (pdf-lib)" → "Feybon pdf-compose (pdf-lib)"'], ...over,
   } } });
 
   test('goldenRows carries the content drift, with no page shape change', async () => {
@@ -465,7 +465,7 @@ describe('content drift — re-recorded, never held', () => {
     const pixel = Array.from({ length: 14 }, (_, i) => row(`examples/p${i}.pdf`, { drifted: [[1, 900]], contentDrift: [] }));
     const rows = [...m.goldenRows([content()]), ...pixel];
     const md = m.digestMarkdown(m.partition(rows, rows.map((r) => r.golden)), rows, {});
-    assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/pricing\.pdf`: Creator: "Lattice" → "Feybon"; Producer: /);
+    assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/pricing\.pdf`: Creator: "Before" → "Feybon"; Producer: /);
     assert.doesNotMatch(md, /\| `examples\/pricing\.pdf` \| 0\.00%/, 'not also a 0% row under "Moved most"');
   });
 });

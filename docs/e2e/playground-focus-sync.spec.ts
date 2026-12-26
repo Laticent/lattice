@@ -14,7 +14,7 @@ import { expect, type Page, test } from '@playwright/test';
  *   - both scrollers carry the thin, quiet scrollbar.
  */
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 const SLIDES = 8;
 
 const deck = (() => {
@@ -40,7 +40,7 @@ async function open(page: Page) {
 	await expect.poll(() => sectionCount(page)).toBeGreaterThanOrEqual(SLIDES);
 }
 
-const sectionCount = (page: Page) => page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').length ?? 0);
+const sectionCount = (page: Page) => page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').length ?? 0);
 
 /** The text of the lines the band covers, in order. */
 const band = (page: Page) =>
@@ -73,7 +73,7 @@ const scrollPreviewTo = (page: Page, n: number) =>
 	page.evaluate((i) => {
 		const f = document.getElementById('preview') as HTMLIFrameElement;
 		const win = f.contentWindow as Window;
-		const el = f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]')[i - 1] as HTMLElement | undefined;
+		const el = f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]')[i - 1] as HTMLElement | undefined;
 		if (!el) return;
 		const r = el.getBoundingClientRect();
 		win.scrollTo({ top: r.top + win.scrollY - (win.innerHeight - r.height) / 2, behavior: 'auto' });
@@ -86,7 +86,7 @@ const previewSlide = (page: Page) =>
 		const win = f.contentWindow as Window;
 		let best = 0;
 		let bestSeen = -1;
-		f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').forEach((el, i) => {
+		f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').forEach((el, i) => {
 			const r = el.getBoundingClientRect();
 			const seen = Math.max(0, Math.min(win.innerHeight, r.bottom) - Math.max(0, r.top));
 			if (seen > bestSeen) {
@@ -102,7 +102,7 @@ const offCenter = (page: Page, n: number) =>
 	page.evaluate((i) => {
 		const f = document.getElementById('preview') as HTMLIFrameElement;
 		const win = f.contentWindow as Window;
-		const el = f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]')[i - 1] as HTMLElement;
+		const el = f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]')[i - 1] as HTMLElement;
 		const r = el.getBoundingClientRect();
 		return Math.abs((r.top + r.bottom) / 2 - win.innerHeight / 2);
 	}, n);
@@ -168,7 +168,7 @@ test(`a click on a slide in the preview puts the caret at the end of its title a
 	await open(page);
 	const frame = page.frameLocator('#preview');
 	await scrollPreviewTo(page, 6);
-	await frame.locator('section[data-lattice-slide="6"]').click();
+	await frame.locator('section[data-feybon-slide="6"]').click();
 	await expect.poll(() => caret(page)).toEqual({ line: '# Slide 6 title', col: '# Slide 6 title'.length });
 	await expect.poll(async () => (await band(page)).some((l) => l.includes('Slide 6 title'))).toBe(true);
 	await expect.poll(() => bandOnScreen(page)).toBe(true);
@@ -181,7 +181,7 @@ test(`a click inside the band lands where it was made ${TAGS}`, async ({ page })
 	await open(page);
 	const frame = page.frameLocator('#preview');
 	await scrollPreviewTo(page, 3);
-	await frame.locator('section[data-lattice-slide="3"]').click();
+	await frame.locator('section[data-feybon-slide="3"]').click();
 	await expect.poll(async () => (await band(page)).some((l) => l.includes('Slide 3 title'))).toBe(true);
 	const point = page.locator('.cm-line', { hasText: 'point 3.4' });
 	const box = await point.boundingBox();
@@ -198,7 +198,7 @@ test(`a click on a slide in the preview centers that slide in the preview ${TAGS
 	const frame = page.frameLocator('#preview');
 	await scrollPreviewTo(page, 3);
 	// Slide 4 is only partly on screen below slide 3: the click brings it to the middle.
-	await frame.locator('section[data-lattice-slide="4"]').click({ position: { x: 40, y: 20 } });
+	await frame.locator('section[data-feybon-slide="4"]').click({ position: { x: 40, y: 20 } });
 	await expect.poll(() => offCenter(page, 4)).toBeLessThan(4);
 	await expect.poll(async () => (await band(page)).some((l) => l.includes('Slide 4 title'))).toBe(true);
 });
@@ -214,11 +214,11 @@ test(`a click on a line in the editor centers its slide in the preview and leave
 	expect(Math.abs(after - before)).toBeLessThan(2);
 });
 
-/** The preview slide carrying the focus mark, as its stamp (`data-lattice-slide`), or ''. */
+/** The preview slide carrying the focus mark, as its stamp (`data-feybon-slide`), or ''. */
 const markedSlide = (page: Page) =>
 	page.evaluate(() => {
 		const f = document.getElementById('preview') as HTMLIFrameElement;
-		return Array.from(f.contentDocument?.querySelectorAll('.lattice > section.db-active') ?? []).map((el) => el.getAttribute('data-lattice-slide')).join(',');
+		return Array.from(f.contentDocument?.querySelectorAll('.feybon > section.db-active') ?? []).map((el) => el.getAttribute('data-feybon-slide')).join(',');
 	});
 
 test(`scrolling the editor marks and shows the same slide in the preview ${TAGS}`, async ({ page }) => {
@@ -252,7 +252,7 @@ test(`a middle slide is centered in both panes, the first at the top, the last a
 		.poll(() =>
 			page.evaluate(() => {
 				const f = document.getElementById('preview') as HTMLIFrameElement;
-				const sec = f.contentDocument?.querySelector('section[data-lattice-slide="4"]')?.getBoundingClientRect();
+				const sec = f.contentDocument?.querySelector('section[data-feybon-slide="4"]')?.getBoundingClientRect();
 				const wash = document.querySelector('.cm-slide-band')?.getBoundingClientRect();
 				const ed = document.querySelector('.cm-scroller')?.getBoundingClientRect();
 				if (!sec || !wash || !ed) return 999;
@@ -290,7 +290,7 @@ test(`the slide in focus carries a bar down its left edge, not an outline ${TAGS
 	const look = await page.evaluate(() => {
 		const f = document.getElementById('preview') as HTMLIFrameElement;
 		const doc = f.contentDocument as Document;
-		const sec = doc.querySelector('.lattice > section.db-active') as HTMLElement;
+		const sec = doc.querySelector('.feybon > section.db-active') as HTMLElement;
 		const bar = doc.querySelector('.db-bar') as HTMLElement;
 		const s = sec.getBoundingClientRect();
 		const b = bar.getBoundingClientRect();

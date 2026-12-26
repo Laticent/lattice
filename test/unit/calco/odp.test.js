@@ -64,12 +64,12 @@ describe('calco odp — package', () => {
   });
 
   test('meta carries title and provenance, escaped; forbidden XML characters are dropped', async () => {
-    const deck = picture(1, { title: ' Q3 & <plan> ', company: 'Lattice · indaco' });
+    const deck = picture(1, { title: ' Q3 & <plan> ', company: 'Feybon · indaco' });
     deck.slides[0].notes = 'bell\u0007here';
     const { zip } = await open(deck);
     const meta = await read(zip, 'meta.xml');
     assert.match(meta, /<dc:title>Q3 &amp; &lt;plan&gt;<\/dc:title>/);
-    assert.match(meta, /meta:name="Company">Lattice · indaco</);
+    assert.match(meta, /meta:name="Company">Feybon · indaco</);
     assert.match(await read(zip, 'content.xml'), /<text:p>bellhere<\/text:p>/);
   });
 

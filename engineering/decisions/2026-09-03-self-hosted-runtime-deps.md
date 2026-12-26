@@ -184,7 +184,7 @@ arms, and a later reader diffing against today's total would conclude the record
 Auditing `docs/dist/` rather than only the source, three classes of hit remain and none is a
 runtime dependency of ours:
 
-- **`us-atlas` `sourceUrl`** (in `editor.js`, `lattice-playground.js`, `lattice-runtime.js`) —
+- **`us-atlas` `sourceUrl`** (in `editor.js`, `feybon-playground.js`, `feybon-runtime.js`) —
   the provenance string inside the vendored basemap JSON, bundled as data. Never fetched.
 - **`pdfobject.min.js` from cdnjs** (in `jspdf.es.min.*.js`, `pdf-export-worker-*.js`) —
   inside **jsPDF's own minified bundle**, not our code. A third-party library carrying a CDN

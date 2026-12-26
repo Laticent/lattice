@@ -13,7 +13,7 @@ deferred: off-path — older than #3813, which swaps a stale Studio tab instead;
 
 ```text
   P3 · [no ticket] give a chart-kernel load failure the button that can recover it
-       why now   — the card reads "This preview couldn't render — Lattice couldn't load part of
+       why now   — the card reads "This preview couldn't render — Feybon couldn't load part of
                    the app. Reload to continue." but its button is Retry. A failed chart-kernel
                    import is cached for the page's lifetime (the module map, and ensure-charts.ts
                    keeps the rejected promise), so Retry renders the same failure again. On the

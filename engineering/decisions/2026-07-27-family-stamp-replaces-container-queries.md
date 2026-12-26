@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Retire `@container lattice (aspect-ratio …)` as the family-reflow mechanism. A container query measures the section's CONTENT box, which the section's asymmetric padding makes proportionally wider than the deck — so a 1080×1080 deck classified `square` in JS while every `<= 1.05` rule in the library measured 1.051 and did not match, leaving the whole square tier inert across 34 blocks in 30 files. Layouts now select the `data-family` stamp the engine derives from the deck geometry: one classifier, one measurement, no numeric boundary in any stylesheet.
+summary: Retire `@container feybon (aspect-ratio …)` as the family-reflow mechanism. A container query measures the section's CONTENT box, which the section's asymmetric padding makes proportionally wider than the deck — so a 1080×1080 deck classified `square` in JS while every `<= 1.05` rule in the library measured 1.051 and did not match, leaving the whole square tier inert across 34 blocks in 30 files. Layouts now select the `data-family` stamp the engine derives from the deck geometry: one classifier, one measurement, no numeric boundary in any stylesheet.
 version: 1
 supersedes: none
 builds-on: 2026-06-18-component-adaptive-sizing.md, 2026-06-19-chart-adaptive-sizing.md, 2026-06-21-reflow-as-form-capability.md
@@ -52,7 +52,7 @@ export rings the slide — the honest terminal.
 ## The bug, in one line
 
 A deck declared `size: square` (1080×1080) is `square` to `familyFor()` in JS and
-`1.051` to a container query — so every `@container lattice (aspect-ratio <= 1.05)`
+`1.051` to a container query — so every `@container feybon (aspect-ratio <= 1.05)`
 rule in the library silently failed to match on square decks.
 
 ## Why the two disagreed
@@ -107,7 +107,7 @@ already did). Layout CSS selects that stamp:
 
 ```css
 /* before */
-@container lattice (aspect-ratio <= 1.25) {
+@container feybon (aspect-ratio <= 1.25) {
   section.decision.decision > .cell-stage > :is(ul, ol) { flex-direction: column; }
 }
 
@@ -146,8 +146,8 @@ so those split into two selectors — `section.x:where(FAM) …` and
 ## What it cost
 
 The container form was *documented* as box-local: a split/grid Cell could name
-itself `lattice` so a nested layout resolved against its cell rather than the
-deck. **Nothing ever did.** `container-name: lattice` appeared exactly once in the
+itself `feybon` so a nested layout resolved against its cell rather than the
+deck. **Nothing ever did.** `container-name: feybon` appeared exactly once in the
 whole library, on `section` — and `split-compare` explicitly declines to make its
 option cells size containers. So the box-local reach was an aspiration in the
 comments, never shipping behavior, and the stamp gives up nothing real. If a
@@ -165,7 +165,7 @@ comments now say the constraint no longer binds.
 
 - `CSS_BOUNDARIES` and `DECK_TO_CSS_BOUNDARY` (`lib/adaptive/families.js`) — there
   is one boundary list again. `familyQuery()` became `familySelector()`.
-- The `--lat-family` stamp in `lib/base/base.elements.css`, which existed only so
+- The `--fey-family` stamp in `lib/base/base.elements.css`, which existed only so
   a gate could read the CSS's own verdict.
 - `tools/check-adaptive-families.js` and its `check:families` script — the gate
   that rendered 14 deck sizes to catch the two classifiers disagreeing. With one
@@ -173,7 +173,7 @@ comments now say the constraint no longer binds.
 - `CATEGORY_QUERY` in `lib/typography/scale.js` — a reserved `@container` twin of
   the type-category boundaries, never emitted, held for the same nested-box plan.
 
-`container-name: lattice` stays on `section`. No engine rule queries it now, but
+`container-name: feybon` stays on `section`. No engine rule queries it now, but
 it is a stable handle for palette and deck CSS and removing it would break such a
 rule silently.
 
@@ -213,7 +213,7 @@ feature:
 - **`checkCssSyntax`** (`tools/check-ownership.js`) — every stylesheet under
   `lib/` and `palettes/` must parse without an esbuild warning. Not strictly a
   family gate, but found the same way: driving the real Marp export surfaced
-  `Cannot register palette CSS: lattice.css`, traced to a mangled comment in
+  `Cannot register palette CSS: feybon.css`, traced to a mangled comment in
   `radar.styles.css` that had swallowed a rule. esbuild warned about it, and the
   minifier destructured `{ code }` and threw the warning away, so `npm run build`
   had been green over a bundle Marp's stricter parser rejected outright.
@@ -348,7 +348,7 @@ human, all pre-existing, all off this change's path and logged here rather than 
   `timeline-list`'s `.timeline-spine::before`. These are gaps in the galleries, not defects in
   the layouts.
 - **Out of the instrument's reach, and labeled as such.** Four of `kanban`'s seven tall rules
-  are scoped `.lat-split-native`, a marker `lib/core/auto-split.js` adds — and these sweeps
+  are scoped `.fey-split-native`, a marker `lib/core/auto-split.js` adds — and these sweeps
   render `--no-split` deliberately, to measure the un-split terminal of the Fit Ladder. No slide
   can be added to fix that. The report flags those selectors explicitly rather than reporting
   them with the same words as a gallery gap, because pointing a reader at a missing slide that
@@ -678,7 +678,7 @@ from it; naming the command instead of the constant is the actual fix.
 ## The export change this note did not originally mention
 
 `data-family` was stamped only by the RUNTIME before this change, and
-`lattice-emulator.js` strips the runtime from the export document. So the Frame's
+`feybon-emulator.js` strips the runtime from the export document. So the Frame's
 own generated rules —
 
 ```css
@@ -703,14 +703,14 @@ through the export sign-off gate rather than riding along with the reflow work.
 ### Known limitation: the Export-to-Marp CSS-only route
 
 Family reflow moved from renderer-agnostic CSS to a JS-stamped attribute, so it
-now needs something to do the stamping. Both Lattice render paths do (the engine
+now needs something to do the stamping. Both Feybon render paths do (the engine
 server-side, the runtime in the browser). An **Export-to-Marp bundle rendered by
 marp-cli** does not: the bundle ships the deck as plain markdown, marp-cli renders
 it with marp-core, and marp-core knows nothing about `data-family`.
 
 Verified on the real surface rather than reasoned about — exported
 `examples/adaptive-sweep.md` (`size: story`) to a bundle and rendered it with
-marp-cli 4.3.1: the bundled `lattice.css` carries **hundreds** of `data-family`
+marp-cli 4.3.1: the bundled `feybon.css` carries **hundreds** of `data-family`
 selectors and the deck markdown carries **0** stamps. (The load-bearing half is
 the zero. An earlier draft quoted "414" — that was a point-in-time count of a
 bundle that keeps growing, and it did not reproduce on re-export; a number that
@@ -718,16 +718,16 @@ drifts every time the CSS changes should not have been written as a constant.) U
 these rules were pure CSS and did fire there, so this is a real narrowing of that
 route.
 
-Its practical reach is small. The same route already renders none of Lattice's
+Its practical reach is small. The same route already renders none of Feybon's
 transformer-built structure (no `.cell-stage`, no chart figures), which most
 family rules select through — so most of them had nothing to match on anyway.
-The bundle's browser route is unaffected: `lattice-runtime.min.js` survives into
+The bundle's browser route is unaffected: `feybon-runtime.min.js` survives into
 marp-cli's HTML output and stamps on load. And Marp is a retired render path
 (HARD RULE #1); export-to-Marp is the one surface left.
 
 Recorded rather than fixed, because every fix is worse than the limitation: a
 class carrier would reintroduce the second mechanism this note exists to delete,
-and rewriting the bundled CSS per deck would break `lattice.min.css`'s
+and rewriting the bundled CSS per deck would break `feybon.min.css`'s
 byte-identical static-asset contract across both bundle producers.
 
 ## Corrections this note carries
@@ -740,7 +740,7 @@ buried:
 1. `decision` reflows to one column at square — **false**, it keeps 2-up.
 2. `stats` square ceiling "3 → 6" — **basis-dependent**; 4 at the tool's default.
 3. The `**Breaking:**` list named four removals (`CSS_BOUNDARIES`,
-   `DECK_TO_CSS_BOUNDARY`, `--lat-family`, `check:families`) that this branch both
+   `DECK_TO_CSS_BOUNDARY`, `--fey-family`, `check:families`) that this branch both
    created and removed, so no consumer could observe them.
 4. `split-envelope` "had stopped demonstrating the split" — **false**; the split
    fires at six cards too. The deck edit that rested on it is **reverted**: the

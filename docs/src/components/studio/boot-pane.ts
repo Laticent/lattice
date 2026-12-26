@@ -32,7 +32,7 @@ export const BLANK_DECK_RE = '^\\uFEFF?(?:---\\r?\\n(?:(?!\\r?\\n---)[\\s\\S])*\
  * Until then the shell places the grid where it sat at the same width, and the pre-paint seed draws it there too, so the
  * grid neither jumps when the line arrives nor sits over it. Any other width starts from `START_TOP_FALLBACK`.
  */
-export const START_TOP_KEY = 'lattice-studio-start-top';
+export const START_TOP_KEY = 'feybon-studio-start-top';
 
 /**
  * Where the grid starts within the editor pane when this device has never placed one (a first visit): measured on the
@@ -65,7 +65,7 @@ export function writeStartTop(width: number, top: number, y: number): void {
  * phone pane the author left; opening or switching to a deck applies the rule (`bootPhonePane`) afresh. One record,
  * `{ deck, pane }`, for the deck on screen; the pre-paint seed in `studio.astro` reads the same key.
  */
-export const PHONE_PANE_KEY = 'lattice-studio-phone-pane';
+export const PHONE_PANE_KEY = 'feybon-studio-phone-pane';
 
 /** The pane the author left `deckId` on, if this device remembers one for it. */
 export function readPhonePane(deckId: string): PhonePane | null {

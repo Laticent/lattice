@@ -20,7 +20,7 @@ const puppeteer = require('puppeteer');
 const { readSlide, restoreSlide, captureOfficeSlides } = require('@laticent/calco');
 const { captureSlides } = require('../../../lib/export/office-export');
 
-const page = (css, body, n = 1) => `<!doctype html><html><head><style>body{margin:0;font-family:sans-serif} section{width:1280px;height:720px;position:relative;background:#fff;color:#123;isolation:isolate} ${css}</style></head><body>${Array.from({ length: n }, (_, i) => `<section data-lattice-slide="${i + 1}" id="s${i + 1}">${typeof body === 'function' ? body(i) : body}</section>`).join('')}</body></html>`;
+const page = (css, body, n = 1) => `<!doctype html><html><head><style>body{margin:0;font-family:sans-serif} section{width:1280px;height:720px;position:relative;background:#fff;color:#123;isolation:isolate} ${css}</style></head><body>${Array.from({ length: n }, (_, i) => `<section data-feybon-slide="${i + 1}" id="s${i + 1}">${typeof body === 'function' ? body(i) : body}</section>`).join('')}</body></html>`;
 
 describe('calco red-team fixtures', () => {
   let browser;
@@ -47,7 +47,7 @@ describe('calco red-team fixtures', () => {
     await load(
       page('', (i) => (i === 0 ? '<p style="visibility:visible !important;position:absolute;left:100px;top:100px;font-size:40px">LEAK_FROM_SLIDE_ONE</p>' : '<p>plain</p>'), 3),
     );
-    const { backgrounds } = await captureSlides(await tab.$$('section[data-lattice-slide]'), { type: 'png' }, true);
+    const { backgrounds } = await captureSlides(await tab.$$('section[data-feybon-slide]'), { type: 'png' }, true);
     assert.equal(backgrounds.length, 1, 'three slides, one background');
     assert.ok(backgrounds[0].color && !backgrounds[0].image, 'a flat color: no slide content is in it');
   });
@@ -133,7 +133,7 @@ describe('calco red-team fixtures', () => {
     // Count the work instead of timing it (HARD RULE #32): every browser round trip the capture makes, and every
     // picture it emits. Today the 3000 touching items are one cluster: 11 reads, 2 screenshots, 1 picture. A capture
     // that shot or emitted per item would cost thousands of each.
-    const handles = await tab.$$('section[data-lattice-slide]');
+    const handles = await tab.$$('section[data-feybon-slide]');
     const calls = { evaluate: 0, screenshot: 0 };
     for (const h of handles) {
       for (const verb of Object.keys(calls)) {
@@ -188,7 +188,7 @@ describe('calco red-team fixtures', () => {
         2,
       ),
     );
-    const handles = await tab.$$('section[data-lattice-slide]');
+    const handles = await tab.$$('section[data-feybon-slide]');
     const run = async (mode) => {
       const shots = [];
       const host = {
@@ -217,7 +217,7 @@ describe('calco red-team fixtures', () => {
         '<p>One word <code>tag:</code> and more.</p>',
       ),
     );
-    const handles = await tab.$$('section[data-lattice-slide]');
+    const handles = await tab.$$('section[data-feybon-slide]');
     const host = {
       run: (i, fn, arg) => handles[i].evaluate(fn, arg),
       shoot: async (i, kind) => new Uint8Array(await handles[i].screenshot({ type: 'png', omitBackground: kind === 'foreground' })),

@@ -36,7 +36,7 @@ The intent behind it, stated by the owner during review:
 > paragraphs, eyebrow, header, footer, title, subtitle, pagination, rail,
 > minimalistic styled table and lists and other markdown structures like block
 > quote that isn't a key point, key point and below note and other universal
-> lattice semantics.
+> feybon semantics.
 
 Implemented literally — append `content` to any section whose resolved class list
 names no layout — this regressed the shipped corpus. Verified with the repo's
@@ -350,7 +350,7 @@ section explicitly calls safe, and `base.modifiers.css` already ships six rules 
 it. Verified on the owned engine by running the real `packTheme`
 (`lib/engine/css.js`) over all three shapes — the `:where()` guard, the
 `:where(.cell-stage)` arm, and the `:is()` bookend support rule — each scopes to
-`article.lattice > section…` intact. Export through **real marp-cli is
+`article.feybon > section…` intact. Export through **real marp-cli is
 UNVERIFIED**: `@marp-team/marp-core` is not installed in this sandbox.
 
 #### The corpus ratchet is RED on this branch, and it is `main`'s red
@@ -361,8 +361,8 @@ a heading and a lede, **no table on it**. Bisected against the same deck, same
 content, CSS only:
 
 ```
-dist/lattice.css @ 7648100^ (before #1309)   →  no overflow
-dist/lattice.css @ 7648100  (#1309, on main) →  p1 CLIPPED
+dist/feybon.css @ 7648100^ (before #1309)   →  no overflow
+dist/feybon.css @ 7648100  (#1309, on main) →  p1 CLIPPED
 ```
 
 So it is `#1309` — *anchor(bookends): measure in em, not cqi* — regressing a

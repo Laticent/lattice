@@ -67,7 +67,7 @@ export const editorMounted = (): boolean => !!document.querySelector(`${SEL.edit
 /** True once the live preview (a SAME-ORIGIN srcdoc frame) has PAINTED a slide. */
 export const previewPainted = (): boolean => {
 	const doc = document.querySelector<HTMLIFrameElement>('[aria-label="Live deck preview"] iframe')?.contentDocument;
-	const slide = doc?.querySelector('.lattice');
+	const slide = doc?.querySelector('.feybon');
 	return !!slide && (slide.textContent ?? '').trim().length > 0;
 };
 /** True once the phone preview is DISPLAYING slide `k` (its "Slide N / M" header) AND has painted. */

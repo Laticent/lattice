@@ -82,10 +82,10 @@ dirs present under public/playground/v/ after the deploy:  3aa59a241df8
 | asset (under `playground/v/<hash>/`) | hash A after deploy | hash B after deploy |
 |---|---|---|
 | `palettes/crepuscolo.css` | **404** | 200 |
-| `palettes/lattice.css` | **404** | 200 |
-| `lattice-runtime.js` | **404** | 200 |
-| `lattice-playground.js` | **404** | 200 |
-| `lattice-katex.js` | **404** | 200 |
+| `palettes/feybon.css` | **404** | 200 |
+| `feybon-runtime.js` | **404** | 200 |
+| `feybon-playground.js` | **404** | 200 |
+| `feybon-katex.js` | **404** | 200 |
 | `palettes/fonts/caveat-400.woff2` | **404** | 200 |
 
 Every asset under the previous hash is gone. Before the deploy, the same six probes
@@ -219,7 +219,7 @@ invisible until a deploy has already happened.
 ## 2026-12-05 — a stale tab swaps onto the live page (the Studio preview)
 
 Not one of the options above, and not a decision between them: it changes nothing a deploy
-publishes. The owner saw "This preview couldn't render — Lattice couldn't load part of the
+publishes. The owner saw "This preview couldn't render — Feybon couldn't load part of the
 app. Reload to continue." more and more often on an iPhone, on a deck of heatmaps, on a day of
 eight deploys. **Measured on lattice.style:** the engine directory served at 15:08 UTC on
 2026-12-04 (`b1b5f3e085ff`) answered 404 for `esm/engine.js` and `esm/chart-heatmap.js` six

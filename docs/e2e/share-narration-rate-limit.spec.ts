@@ -97,9 +97,9 @@ test(`@crosswidth @webkit-phone @gecko a cloud-voiced export rides out a rate li
 	});
 	await context.addInitScript((cap) => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-studio-voice-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model: '', voice: '', last: {} }));
-			localStorage.setItem('lattice-voice-parallel', String(cap));
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-studio-voice-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model: '', voice: '', last: {} }));
+			localStorage.setItem('feybon-voice-parallel', String(cap));
 		} catch {
 			/* storage unavailable: the test then fails on the enabled check below */
 		}

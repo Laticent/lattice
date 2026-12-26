@@ -11,16 +11,16 @@
 //   1. ALARMS. Only the frame the page declares a demonstration (`data-alarm-demo`, the venue scene) may
 //      paint an authoring alarm, and it must. Then the positive control: a 4px figure goes into every
 //      frame and the watcher must mark each one, so "no alarm" never passes because nothing watched. The
-//      kept documents carry `data-lattice-watched` (e2e/reader-alarms.spec.ts reads it).
+//      kept documents carry `data-feybon-watched` (e2e/reader-alarms.spec.ts reads it).
 //   2. TOKENS. Mermaid writes the palette into its drawing as literal colors, so a kept diagram would
 //      keep the capture's palette. Every color that differs between the captures is written back as the
 //      token that matches it in all of them (`var(--t)`, or a `color-mix` for a see-through one). A color
 //      no token explains fails the build; a tie that matters is broken by one more capture.
-//   3. PRUNE. The base sheet (`palettes/lattice.css`, palette-free: it sets no color token) is cut to the
+//   3. PRUNE. The base sheet (`palettes/feybon.css`, palette-free: it sets no color token) is cut to the
 //      rules the documents use, by the export's own kernel (lib/export/player-prune.js:
 //      `probeUsedSelectors` in the real DOM, then `prunePlayerCss`).
 //   4. PALETTES. Each palette's `palettes/<name>.css` is its tokens on `:root` plus an `@import` of the
-//      palette it extends; the bake writes each with the chain inlined and `lattice` dropped, so the
+//      palette it extends; the bake writes each with the chain inlined and `feybon` dropped, so the
 //      page loads only the reader's palette, about 8 KB.
 //   5. GATE. The computed style of every element must match the full sheet's exactly (`probeGate`, the
 //      export's gate), and every kept slide, drawn as the page draws it, must match the live capture in every
@@ -77,19 +77,19 @@ function fail(msg) {
 function playgroundDir() {
 	const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 	// The URL sits in attribute values and in HTML-escaped island props, so it ends at a quote of either kind.
-	const m = /(?:["']|&quot;)([^"'&\s]*\/playground\/v\/([0-9a-f]+)\/)lattice-runtime\.js/.exec(html);
+	const m = /(?:["']|&quot;)([^"'&\s]*\/playground\/v\/([0-9a-f]+)\/)feybon-runtime\.js/.exec(html);
 	if (!m) fail('the home page names no playground runtime');
 	return { urlBase: m[1], dir: path.join(DIST, 'playground', 'v', m[2]) };
 }
 
-/** A palette's own CSS with its `@import` chain inlined and the base sheet (`lattice`) left out. */
+/** A palette's own CSS with its `@import` chain inlined and the base sheet (`feybon`) left out. */
 function paletteBlock(themes, name, seen = new Set()) {
 	if (seen.has(name)) fail(`palette import cycle at ${name}`);
 	seen.add(name);
 	let text = fs.readFileSync(path.join(themes, `${name}.css`), 'utf8');
 	text = text.replace(/\/\*[\s\S]*?\*\//g, '');
 	return text
-		.replace(/@import\s*(?:url\()?["']?([\w-]+)(?:\.css)?["']?\)?\s*;/g, (_, dep) => (dep === 'lattice' ? '' : paletteBlock(themes, dep, seen)))
+		.replace(/@import\s*(?:url\()?["']?([\w-]+)(?:\.css)?["']?\)?\s*;/g, (_, dep) => (dep === 'feybon' ? '' : paletteBlock(themes, dep, seen)))
 		.trim();
 }
 
@@ -97,7 +97,7 @@ function paletteBlock(themes, name, seen = new Set()) {
 function palettes(themes) {
 	return fs
 		.readdirSync(themes)
-		.filter((f) => f.endsWith('.css') && !f.endsWith('-dark.css') && !/^lattice|\.preview-|font-paths/.test(f))
+		.filter((f) => f.endsWith('.css') && !f.endsWith('-dark.css') && !/^feybon|\.preview-|font-paths/.test(f))
 		.map((f) => f.slice(0, -4));
 }
 
@@ -198,8 +198,8 @@ async function captureLive(browser, base, palette, mode) {
 				return url;
 			};
 			try {
-				localStorage.setItem('lattice-docs-palette', palette);
-				localStorage.setItem('lattice-docs-mode', mode);
+				localStorage.setItem('feybon-docs-palette', palette);
+				localStorage.setItem('feybon-docs-mode', mode);
 			} catch {}
 		},
 		palette,
@@ -249,10 +249,10 @@ async function captureLive(browser, base, palette, mode) {
 			// its turn (CloseScreens draws one at a time on the live path), not drawing.
 			const card = host.querySelector('.nacre-failed__text')?.textContent?.trim();
 			if (!d?.documentElement) return [`${id}: no live frame yet${card ? ` (the preview shows "${card}")` : host.querySelector('[data-slide-frame]') ? '' : ' (its preview has not started)'}`];
-			if (d.documentElement.getAttribute('data-lattice-runtime') !== 'loaded') return [`${id}: runtime ${d.documentElement.getAttribute('data-lattice-runtime') ?? 'not started'}`];
-			if (!d.querySelector('section[data-lattice-overflow-marker]')) return [`${id}: the overflow watcher has not marked the slide`];
-			const open = [...d.querySelectorAll('[data-lattice-hydrate]')].filter((h) => h.getAttribute('data-lattice-settle') !== 'rendered');
-			return open.length ? [`${id}: ${open.map((h) => `${h.getAttribute('data-lattice-hydrate')} ${h.getAttribute('data-lattice-settle') ?? 'unsettled'}`).join(', ')}`] : [];
+			if (d.documentElement.getAttribute('data-feybon-runtime') !== 'loaded') return [`${id}: runtime ${d.documentElement.getAttribute('data-feybon-runtime') ?? 'not started'}`];
+			if (!d.querySelector('section[data-feybon-overflow-marker]')) return [`${id}: the overflow watcher has not marked the slide`];
+			const open = [...d.querySelectorAll('[data-feybon-hydrate]')].filter((h) => h.getAttribute('data-feybon-settle') !== 'rendered');
+			return open.length ? [`${id}: ${open.map((h) => `${h.getAttribute('data-feybon-hydrate')} ${h.getAttribute('data-feybon-settle') ?? 'unsettled'}`).join(', ')}`] : [];
 		});
 	const deadline = Date.now() + 120000;
 	for (let left = await page.evaluate(pending, BAKE_IDS); left.length; left = await page.evaluate(pending, BAKE_IDS)) {
@@ -292,28 +292,28 @@ async function captureLive(browser, base, palette, mode) {
 		const out = [];
 		for (const id of ids) {
 			const d = document.querySelector(`[data-bake-id="${id}"] iframe.live`).contentDocument;
-			const link = d.getElementById('lattice-sheet');
+			const link = d.getElementById('feybon-sheet');
 			const linked = link?.href ? await window.__bakeCss.get(link.href) : '';
 			if (!linked) throw new Error(`${id} has no recorded sheet`);
 			// A dark palette's mode rule rides beside the shared sheet, right after it (single-slide-render.ts
 			// `splitModeRule`). Appended here it keeps that place in the cascade, and the kept document drops the element.
-			const sheet = linked + (d.getElementById('lattice-sheet-mode')?.textContent ?? '');
+			const sheet = linked + (d.getElementById('feybon-sheet-mode')?.textContent ?? '');
 			const root = d.documentElement.cloneNode(true);
 			// The kept document runs nothing, so it keeps no script and no fetch hint for one. The frame
 			// builder preloads a diagram library unless the page's draw host already offers its kind, and that
 			// host boots on its own clock: one capture carried the hint and another did not (#3817).
 			for (const s of root.querySelectorAll('script, link[rel="preload"], link[rel="modulepreload"]')) s.remove();
-			root.querySelector('#lattice-sheet')?.remove();
-			root.querySelector('#lattice-sheet-mode')?.remove();
+			root.querySelector('#feybon-sheet')?.remove();
+			root.querySelector('#feybon-sheet-mode')?.remove();
 			out.push({ id, root, sheet });
 		}
 		// The positive control, AFTER the documents are kept: a figure far below the type floor in every
 		// frame, which a running watcher marks `illegible`.
 		for (const id of ids) {
 			const d = document.querySelector(`[data-bake-id="${id}"] iframe.live`).contentDocument;
-			d.querySelector('section[data-lattice-slide]').insertAdjacentHTML('beforeend', '<svg viewBox="0 0 900 60" width="900" height="60"><text x="0" y="40" font-size="4">tiny</text></svg>');
+			d.querySelector('section[data-feybon-slide]').insertAdjacentHTML('beforeend', '<svg viewBox="0 0 900 60" width="900" height="60"><text x="0" y="40" font-size="4">tiny</text></svg>');
 		}
-		for (const f of out) f.root.setAttribute('data-lattice-watched', '');
+		for (const f of out) f.root.setAttribute('data-feybon-watched', '');
 		return out.map((f) => ({ id: f.id, sheet: f.sheet, html: f.root.outerHTML }));
 	}, BAKE_IDS);
 	await page
@@ -371,7 +371,7 @@ function readTokens(names, theme) {
 		document.getElementById('bk-pal').textContent = theme.palette;
 		document.getElementById('bk-mode').textContent = `:root{color-scheme:${theme.mode}}`;
 	}
-	const sec = document.querySelector('section[data-lattice-slide]');
+	const sec = document.querySelector('section[data-feybon-slide]');
 	// A token that is not a color is invalid at computed-value time, so the probe inherits; its wrapper
 	// carries a color no token has.
 	const wrap = document.createElement('span');
@@ -405,8 +405,8 @@ function normalize(doc) {
 		.replace(/ data-(?:theme|palette|mode)="[^"]*"/g, '')
 		.replace(/:root\{color-scheme:(?:light|dark)\}/g, '')
 		.replace(/--theme: &quot;[\w-]+&quot;/g, '--theme:')
-		.replace(/lattice-mmd-\d+/g, (id) => {
-			if (!ids.has(id)) ids.set(id, `lattice-mmd-n${n++}`);
+		.replace(/feybon-mmd-\d+/g, (id) => {
+			if (!ids.has(id)) ids.set(id, `feybon-mmd-n${n++}`);
 			return ids.get(id);
 		});
 }
@@ -530,7 +530,7 @@ async function main() {
 		// The fonts are staged beside the themes (`palettes/fonts/`) and the base sheet names them relative to
 		// itself; the live host makes them absolute, and so does the bake (from the site root on the site;
 		// from this server while the gates run, so they measure with the real faces loaded).
-		const composed = composeCss({ themeCss: '@import "lattice";', baseLatticeCss: fs.readFileSync(path.join(themes, 'lattice.css'), 'utf8') });
+		const composed = composeCss({ themeCss: '@import "feybon";', baseFeybonCss: fs.readFileSync(path.join(themes, 'feybon.css'), 'utf8') });
 		const fontsAt = (prefix) => (css) => css.replace(/url\((["']?)fonts\//g, `url($1${prefix}${urlBase}palettes/fonts/`);
 		const baseCss = fontsAt(origin)(composed);
 		const blocks = new Map(palettes(themes).map((p) => [p, packTheme(paletteBlock(themes, p))]));
@@ -544,7 +544,7 @@ async function main() {
 		const esc = (c) => c.replace(/<\/style/gi, '<\\/style');
 		// A document with one sheet in it, as the gates load it: the faces in their own block (see the
 		// gate), then the sheet, then the mode, as the page's `bk-mode` sets it.
-		const withSheet = (doc, sheet, mode) => doc.replace('</head>', () => `<style id="bk-fonts">${esc(faces(sheet))}</style><style id="lattice-sheet">${esc(noFaces(sheet))}</style><style id="bk-mode">:root{color-scheme:${mode}}</style></head>`);
+		const withSheet = (doc, sheet, mode) => doc.replace('</head>', () => `<style id="bk-fonts">${esc(faces(sheet))}</style><style id="feybon-sheet">${esc(noFaces(sheet))}</style><style id="bk-mode">:root{color-scheme:${mode}}</style></head>`);
 		const load = async (html) => {
 			await page.setContent(html, { waitUntil: 'load' });
 			await page.evaluate(() => document.fonts.ready);
@@ -588,7 +588,7 @@ async function main() {
 		const selectors = collectBaseSelectors(baseCss, { legacyPseudoElements: true });
 		const used = new Set();
 		for (const f of frames) {
-			await page.setContent(f.doc.replace('</head>', () => `<style id="lattice-sheet">${esc(f.sheet)}</style></head>`), { waitUntil: 'load' });
+			await page.setContent(f.doc.replace('</head>', () => `<style id="feybon-sheet">${esc(f.sheet)}</style></head>`), { waitUntil: 'load' });
 			const r = await page.evaluate(probeUsedSelectors, { selectors, states: [], reset: [] });
 			for (const s of r.used) used.add(s);
 		}
@@ -605,7 +605,7 @@ async function main() {
 		// snapshot after the swap would catch the text in a fallback font while the real one reloads.
 		const gate = async (doc, full, candidate, mode) => {
 			await load(withSheet(doc, full, mode));
-			return page.evaluate(probeGate, { prunedCss: noFaces(candidate), props: GATE_PROPS, skip: ['bk-mode', 'lattice-frame'], root: 'html', states: [[]], reset: [], fontBlockId: 'bk-fonts', freezeMotion: true });
+			return page.evaluate(probeGate, { prunedCss: noFaces(candidate), props: GATE_PROPS, skip: ['bk-mode', 'feybon-frame'], root: 'html', states: [[]], reset: [], fontBlockId: 'bk-fonts', freezeMotion: true });
 		};
 		// On a failure, name the first differences, so the cause is a read, not a hunt.
 		const explain = async (doc, full, candidate, mode) => {
@@ -614,7 +614,7 @@ async function main() {
 				(candidate, props) => {
 					const snap = () => [...document.querySelectorAll('html *')].flatMap((el) => [null, '::before', '::after'].map((ps) => ({ el, ps, v: props.map((p) => getComputedStyle(el, ps).getPropertyValue(p)) })));
 					const a = snap();
-					document.getElementById('lattice-sheet').textContent = candidate.replace(/@font-face\s*\{[^}]*\}/g, '');
+					document.getElementById('feybon-sheet').textContent = candidate.replace(/@font-face\s*\{[^}]*\}/g, '');
 					const b = snap();
 					const out = [];
 					for (let i = 0; i < a.length && out.length < 12; i++) for (let j = 0; j < props.length && out.length < 12; j++) if (a[i].v[j] !== b[i].v[j]) out.push(`${a[i].el.tagName.toLowerCase()}.${String(a[i].el.className?.baseVal ?? a[i].el.className).slice(0, 40)}${a[i].ps || ''} ${props[j]}: ${a[i].v[j].slice(0, 80)} → ${b[i].v[j].slice(0, 80)}`);
@@ -644,7 +644,7 @@ async function main() {
 		await page.setViewport({ width: 1280, height: 720 });
 		const shot = async (html) => {
 			await load(html);
-			return (await page.$('section[data-lattice-slide]')).screenshot({ type: 'png' });
+			return (await page.$('section[data-feybon-slide]')).screenshot({ type: 'png' });
 		};
 		// As the page writes a baked frame (baked-slides.tsx `themeStyles`), with the faces from this server.
 		const asPage = (doc, palette, mode) => doc.replace('</head>', () => `<style id="bk-fonts">${esc(faces(css))}</style><style id="bk-base">${esc(sanitizeStyleText(noFaces(css)))}</style><style id="bk-pal">${esc(sanitizeStyleText(blocks.get(palette)))}</style><style id="bk-mode">:root{color-scheme:${mode}}</style></head>`);

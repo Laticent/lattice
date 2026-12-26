@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · policy-recommendation"
+header: "Feybon · policy-recommendation"
 ---
 
 <!-- @meta{title, class=silent} -->

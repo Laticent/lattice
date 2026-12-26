@@ -53,7 +53,7 @@ test('switching the palette re-themes every slide with no overflow', async ({ pa
 	// from the DEFAULT (cuoio since #1285) — the assertion below is that the resolved accent CHANGES, which a re-pick
 	// of the palette already in effect cannot satisfy.
 	await pickTheme(page, 'Burgundy');
-	await expect.poll(() => readStorage(page, 'lattice-studio-palette')).toBe('burgundy');
+	await expect.poll(() => readStorage(page, 'feybon-studio-palette')).toBe('burgundy');
 
 	// The cause propagated INTO the render: the resolved accent actually changed.
 	let accentAfter = '';

@@ -42,7 +42,7 @@ voice: { v:1, source:'cloud'|'device', provider, model, voice, last:{ [provider]
 ```
 
 `model: ''` means the provider's curated default. `last` remembers the author's last pick per
-provider, so switching back restores it; it replaces the per-provider `lattice-db-${p}-model` keys.
+provider, so switching back restores it; it replaces the per-provider `feybon-db-${p}-model` keys.
 
 **Rules.**
 
@@ -66,10 +66,10 @@ provider, so switching back restores it; it replaces the per-provider `lattice-d
    refreshes, so an older answer never paints over a newer one.
 5. **First frame is final.** Surfaces seed from the stored record synchronously. Readiness
    changes in place, as a badge, never as a reflow.
-6. **Migration, once.** The first read of each record folds in `lattice-db-provider`,
-   `lattice-db-or-model`, `lattice-db-${p}-model`, `lattice-studio-voice-or-model`,
-   `lattice-studio-voice-or`, `lattice-studio-voice-kokoro` and the never-written
-   `lattice-studio-voice-rung`, then deletes them. A record that exists is never re-migrated.
+6. **Migration, once.** The first read of each record folds in `feybon-db-provider`,
+   `feybon-db-or-model`, `feybon-db-${p}-model`, `feybon-studio-voice-or-model`,
+   `feybon-studio-voice-or`, `feybon-studio-voice-kokoro` and the never-written
+   `feybon-studio-voice-rung`, then deletes them. A record that exists is never re-migrated.
 7. **Voice ids are normalized against the live roster.** A stored voice id the provider renamed
    or dropped is corrected in storage (`normalizeStoredVoice`, called from
    `normalizeVoiceSelection` in `read-aloud.ts` before a read and when the Workspace loads the
@@ -267,7 +267,7 @@ once a second by a read.
 - **Route budget:** +3799 bytes of Studio eager JS against `main` 644f177, declared as +4000 in
   `docs/route-budget.d/3079-model-spine.md`: the synchronous selection store and key-state read the
   first frame needs, plus the boot-path guard rails added after review. The retired-voice notice
-  reaches the shell as an event (`lattice:voice-model-gone`), because importing the notice kernel
+  reaches the shell as an event (`feybon:voice-model-gone`), because importing the notice kernel
   from `read-aloud.ts` split it into its own chunk on two routes (+~430 B each). The chooser,
   provider rows and chip switch ship in the lazy Workspace and chat chunks.
 - **Live, on the owner's keys (2026-11-08), in throwaway specs never committed:** Gemini's live
@@ -289,7 +289,7 @@ once a second by a read.
 
 WebKit once read "needs a key" for a stored OpenRouter key after a source switch (2 failures in about
 270 runs on PR #3079, none in the 220 that carried a probe). The selection reads `needs-key` only when
-`lattice-db-or-key` is gone, and the key store removed it on exactly one read result it could not
+`feybon-db-or-key` is gone, and the key store removed it on exactly one read result it could not
 tell apart from a real loss: `unseal` asked IndexedDB for the sealing key, got nothing, and called the
 envelope unopenable (`{ gone: true }`), so `load()` deleted it. WebKit answering a `get` of a stored
 `CryptoKey` with nothing was the one mechanism the PR #3079 checker left standing.
@@ -298,7 +298,7 @@ envelope unopenable (`{ gone: true }`), so `load()` deleted it. WebKit answering
 answers nothing, it `count`s the entry, which reads it without deserializing it. An entry that is there
 is a failed read, so it throws, and `load()` treats that as transient (the envelope stays, the slot
 retries with backoff). Only a store that has no entry is "gone". Every path that removes a stored key,
-or refuses to, logs one `[lattice-key] …` line saying why (never the key), and
+or refuses to, logs one `[feybon-key] …` line saying why (never the key), and
 `model-spine.spec.ts` "the chip reaches every source" attaches those lines to a failing run and fails
 on any "removed" line, so a rare WebKit failure in the nightly carries its trace. The unit test fakes
 the WebKit read and fails without the guard.
@@ -318,7 +318,7 @@ encryption, and the mint record held the key's last four characters in clear. Th
 mechanism without a captured failure.
 
 Evidence: "the chip reaches every source" (now also tagged `@webkit-phone`) ran 300 times on
-webkit-phone with the guard and the probe, 3 workers, 2026-11-09: 300 passed, 0 failed, no `[lattice-key]`
+webkit-phone with the guard and the probe, 3 workers, 2026-11-09: 300 passed, 0 failed, no `[feybon-key]`
 "removed" line (23.5 min). That is a pass, not a reproduction: no failure was captured in this
 session, so the fix rests on the mechanism, and the nightly WebKit run keeps the trace armed.
 

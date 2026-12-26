@@ -80,7 +80,7 @@ describe('hoistRepeatedAssets', () => {
 
 	test('a real style next to a look-alike in text: only the real one changes', async () => {
 		const { hoistRepeatedAssets } = await load();
-		const real = `<div class="lattice-bg" style="background-image:url('${JPEG}')"></div>`;
+		const real = `<div class="feybon-bg" style="background-image:url('${JPEG}')"></div>`;
 		const text = `<code>url(${JPEG})</code>`;
 		const { html, hoisted } = hoistRepeatedAssets(doc('', real + real + text));
 		assert.equal(hoisted, 1);

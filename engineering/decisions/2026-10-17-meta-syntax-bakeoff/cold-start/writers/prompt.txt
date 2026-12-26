@@ -1,8 +1,8 @@
-Make a Lattice deck.
+Make a Feybon deck.
 
-Lattice is a Markdown slide-deck engine. Below are twelve slides. Each has a body in Markdown and a
-list of settings that slide needs. Write the twelve slides as one Lattice deck, in Markdown, with each
-slide's settings applied the way Lattice expects them. Keep every body exactly as given. Separate slides
+Feybon is a Markdown slide-deck engine. Below are twelve slides. Each has a body in Markdown and a
+list of settings that slide needs. Write the twelve slides as one Feybon deck, in Markdown, with each
+slide's settings applied the way Feybon expects them. Keep every body exactly as given. Separate slides
 with a line that holds only `---`. Do not number the slides in the output.
 
 Output only the deck: no explanation, no code fence around it.

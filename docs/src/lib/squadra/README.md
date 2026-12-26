@@ -10,7 +10,7 @@ and keep the document's shape. A rule that fails any of those does not load. Fra
 dependencies, no DOM and no `fs`: the core reads text a host hands it and returns findings and new
 text, so the same rules run in Node, a browser and a worker.
 
-Lattice is the first user. The design is
+Feybon is the first user. The design is
 [`2026-10-26-squadra-lint-library.md`](../../../../engineering/decisions/2026-10-26-squadra-lint-library.md)
 and its [design.md](../../../../engineering/decisions/2026-10-26-squadra-lint-library/design.md).
 This package carries milestone **M1a** (findings with spans, the edit kernel, the fix driver with its
@@ -283,7 +283,7 @@ input, and why the bench keeps the case.
 ## Not yet
 
 The rest of M1b: lists, items, quotes and tables as nodes, and the reference YAML language, whose
-first reader is `lattice-deck`'s front-matter island (Segno pipeline P3, not landed yet). M2 adds the reference JSON language and moves Lattice's allowlists onto waivers. M3 adds
+first reader is `feybon-deck`'s front-matter island (Segno pipeline P3, not landed yet). M2 adds the reference JSON language and moves Feybon's allowlists onto waivers. M3 adds
 CSS, the JS/TS adapter, project rules (`collect` and `decide`), the cache and workers. M4 adds the
 declarative selector language and rule manifests, inline suppressions, and the SARIF, GitHub and LSP
 reporters. The Learn and demo pages, first planned for M4, are built: `/libraries/squadra/`.
@@ -291,4 +291,4 @@ reporters. The Learn and demo pages, first planned for M4, are built: `/librarie
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

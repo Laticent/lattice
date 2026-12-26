@@ -42,7 +42,7 @@ const { tolerateRawtextClose } = require('../../../lib/core/rawtext-close.mjs');
  *
  * The pieces omitted are the ones that do not install a block rule: the
  * `highlight` callback (renderer), the plugin host's highlight grammar (renderer), and the 19
- * `LATTICE_PLUGINS` (core rulers, which run after block parsing).
+ * `FEYBON_PLUGINS` (core rulers, which run after block parsing).
  */
 function engineLikeParser() {
   const md = new MarkdownIt('commonmark', { html: true, breaks: true });

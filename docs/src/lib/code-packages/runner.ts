@@ -66,7 +66,7 @@ export async function openPackageFrame(code: string, { loadMs = 5000, fence = fa
 	frame.setAttribute('aria-hidden', 'true');
 	frame.setAttribute('tabindex', '-1');
 	frame.title = 'code package sandbox';
-	frame.dataset.latticeCodeSandbox = '';
+	frame.dataset.feybonCodeSandbox = '';
 	frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0;visibility:hidden';
 	const fenceFrame = fence;
 	let closed = false;

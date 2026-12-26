@@ -6,7 +6,7 @@
  * orientation reflow, and mirror all mirror image.
  *
  * ONE divergence from image: the asset carrier. image's asset rides as a
- * `.lattice-bg` COVER background; a scene's poster is an INLINE `<svg>` (wrapped in
+ * `.feybon-bg` COVER background; a scene's poster is an INLINE `<svg>` (wrapped in
  * `.scene-figure`) whose `var(--token)` fills recolor with the theme and bake crisp
  * into the PDF — so it is CONTAINED (line-art letterboxes in its box), never cover.
  * Heading + caption live in `.scene-text` (mirrors `.image-text`).

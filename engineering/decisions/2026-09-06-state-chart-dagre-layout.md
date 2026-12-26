@@ -85,7 +85,7 @@ three render paths. That is an architectural change, not a tuning knob.
 **Size, at two different scales.** dagre tree-shakes to 64,009 B raw / 22,423 B
 gzipped — `lodash-es` reduces to the ~34 functions it calls. ELK cannot tree-shake
 at all (transpiled Java in one blob): 1,460,238 B raw / 440,069 B gzipped. Against
-`lattice-runtime.min.js`'s current 183,056 B gzipped that is **+12% for dagre and
+`feybon-runtime.min.js`'s current 183,056 B gzipped that is **+12% for dagre and
 +240% for ELK**.
 
 The per-export number is worse than the bundle number and matters more. The
@@ -302,7 +302,7 @@ neither, so the exception does not apply.
 
 ### 6.2 The license obligation — the part that is easy to miss
 
-Once dagre is inlined into `dist/lattice-runtime.min.js`, the **marp kit redistributes
+Once dagre is inlined into `dist/feybon-runtime.min.js`, the **marp kit redistributes
 it**, and MIT requires the permission notice to travel with the copy.
 `tools/build-marp-kit.js` `thirdPartyLicenses()` assembles
 `dist/marp-kit/THIRD-PARTY-LICENSES.txt` by reading a **hand-maintained** set —
@@ -313,7 +313,7 @@ So this work owes `assets/licenses/MIT-dagre-d3-es.txt` and
 `assets/licenses/MIT-lodash-es.txt` plus their `thirdPartyLicenses()` entries.
 **Neither package carries an inline `@license` header**, so esbuild's
 `legalComments: 'inline'` will not carry the notice for us — measured: the only
-copyright string in `dist/lattice-runtime.js` is SlideWright's own.
+copyright string in `dist/feybon-runtime.js` is SlideWright's own.
 
 Also to update: the prose dependency list at `engineering/architecture.md:453`, a
 `changelog.d/` fragment (HARD RULE #10), and `npm run build:check` after the lockfile
@@ -326,19 +326,19 @@ regenerates, so `checkLockfileOptionalPeers` sees the new subtree.
 `2026-09-03-self-hosted-runtime-deps.md:153` warns that Mermaid "must never drift onto
 an eager path", and names the compliant shape: "it is injected per-slide, only for a
 slide that has a diagram." The first cut inlined dagre into
-`dist/lattice-runtime.min.js`, which `sync-playground-assets.mjs` stages and the landing
+`dist/feybon-runtime.min.js`, which `sync-playground-assets.mjs` stages and the landing
 page loads — so every reader of every deck paid for it, including on decks with no state
 chart, and this section argued that was fine at the size. It was the exact drift the
 rule names, and "not Mermaid-sized" is not the test the rule states.
 
-It is measured, not estimated: `lattice-runtime.min.js` went **243,431 → 216,937 B
+It is measured, not estimated: `feybon-runtime.min.js` went **243,431 → 216,937 B
 gzipped**, so the eager cost was **25.9 KiB, 10.9% of the bundle**, for an engine that
 **none of the 9 drawn machines in the shipped galleries uses** — every one of them is a chain.
 
 **dagre now travels the way every other heavy dep here does.** Mermaid (3.16 MB) is a
 separate file the preview builder tags conditionally; the KaTeX provider (268 KB) and the
 156 hljs grammars are separate files loaded on demand off a sibling URL. dagre was the
-only one inside a bundle. It is now `dist/lattice-dagre.min.js`, and it reaches a
+only one inside a bundle. It is now `dist/feybon-dagre.min.js`, and it reaches a
 document two ways, both conditional:
 
 - **Browser hosts** tag it with a `<script src>` emitted BEFORE the runtime tag, and only
@@ -350,7 +350,7 @@ document two ways, both conditional:
   (`state-chart.adoption.js`), because rank assignment is topology-only. A chain-only
   export sheds 62.2 KiB raw / 21.8 KiB gzipped.
 
-**What it costs, stated plainly.** `lattice-runtime.min.js` is no longer self-sufficient:
+**What it costs, stated plainly.** `feybon-runtime.min.js` is no longer self-sufficient:
 a consumer who embeds it bare gets the numbered column for a branching machine. That is
 the same property Mermaid has always had, and our own distribution closes it — the file
 is in `STATIC_ASSETS`, so the marp kit, the CLI export bundle and the playground staging
@@ -768,7 +768,7 @@ disagreements where there were 102.
   edge. Verified pre-existing — zero differing pixels in that region across this
   change.
 - **Found, not caused (HARD RULE #18, off-path — logged, not fixed here):** roughjs is
-  inlined into `dist/lattice-runtime.js` and appears nowhere in
+  inlined into `dist/feybon-runtime.js` and appears nowhere in
   `dist/marp-kit/THIRD-PARTY-LICENSES.txt`, and its notice does not survive in the
   bundle either — the only copyright string in the built runtime is SlideWright's own.
   The same hand-maintained register that this work must add two entries to is already

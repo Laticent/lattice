@@ -64,7 +64,7 @@ The engine only tags, and the CSS draws:
   - **build:** units with a step greater than `data-step-at` are hidden. They keep their box, so nothing moves.
   - **focus:** the unit whose step equals `data-step-at` gets the focus treatment, and its siblings recede. The
     treatment (`lib/base/base.focus.css`, `_focusStyle`) is unchanged; only its trigger moves from a per-copy
-    `.lat-focus` to the step attribute.
+    `.fey-focus` to the step attribute.
 
 `lib/transformers/build.js` already does the build half. Its `data-build-step` / `data-build-steps` / `data-build-at`
 become the shared names, or stay as aliases. `lib/transformers/focus.js` gains a steps mode that tags units the same
@@ -138,7 +138,7 @@ The owner took every recommendation on 2026-11-09 ("i'm aligned").
 
 ## Not decided here
 
-- **Narration per step** (`lattice video` speaking one line per step). Narration stays per slide.
+- **Narration per step** (`feybon video` speaking one line per step). Narration stays per slide.
 - **A Studio control for steps.** Issue #1765 covers `_focus`, `_focusStyle`, `_focusSteps` and `_build` together, and
   this design is the model it would control.
 - **Motion between steps** (increment 4 of the 2026-06-16 model).
@@ -153,7 +153,7 @@ The owner took every recommendation on 2026-11-09 ("i'm aligned").
    **As built**, where it settles something this note left open:
    - The painter is one self-contained function, `applyStepAt` in `lib/core/step-state.mjs`. It sets `data-step-at`
      (and `data-build-at` for a build) and turns each unit's step tag into the class the CSS already keys on:
-     `.lat-built`, `.lat-focus`, `.lat-recede`. So `base.focus.css` is unchanged and a step looks exactly like the
+     `.fey-built`, `.fey-focus`, `.fey-recede`. So `base.focus.css` is unchanged and a step looks exactly like the
      same `_focus` written by hand. The Studio's `DeckPreview`, the Stage window and the exported player all call it;
      the last two inline its source.
    - A focus step is a whole `_focus` spec, so one unit can be lit at one step and recede at another, and steps can

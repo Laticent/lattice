@@ -39,10 +39,10 @@ the Studio route (via `ResourceHints.astro`). It showed two groups:
 Its on/off state lives in `perf-overlay-prefs.js` — a global, cross-surface
 localStorage flag with a `?perf` URL param, already wired to a Drawing Board
 toggle. **The Studio simply had no switch for it**, and the overlay knew nothing
-about Lattice's own render pipeline.
+about Feybon's own render pipeline.
 
 So two gaps, not a greenfield build: (a) surface the existing toggle in the
-Studio; (b) add the Lattice-specific render metrics that did not exist anywhere.
+Studio; (b) add the Feybon-specific render metrics that did not exist anywhere.
 
 ## 3. The metric taxonomy
 

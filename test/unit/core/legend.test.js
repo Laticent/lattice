@@ -182,7 +182,7 @@ describe('legendHtml: the key layout', () => {
   });
   test('a plate is the pill\'s own markup', () => {
     const html = legendHtml(readLegend('@legend{[{LIVE, tag, c4, lg}], key}').legend);
-    assert.match(html, /<span class="legend-text lat-pill" data-shape="tag" data-c="c4" data-size="lg">LIVE<\/span>/);
+    assert.match(html, /<span class="legend-text fey-pill" data-shape="tag" data-c="c4" data-size="lg">LIVE<\/span>/);
   });
   test('author text and detail are escaped', () => {
     const html = legendHtml({ entries: [{ text: '<img src=x onerror=alert(1)>', detail: '"x" & <y>' }] });
@@ -207,7 +207,7 @@ describe('legendHtml: the key layout', () => {
       assert.match(markup, new RegExp(`<span class="legend-text" data-c="c${n}">Label</span>`));
       const ink = (css, sel) => new RegExp(`${sel}\\s*\\{\\s*(?:color|fill): var\\(--([\\w-]+)(?:, var\\(--[\\w-]+\\))?\\);`).exec(css)?.[1];
       for (const got of [
-        ink(html, `\\.legend-label > \\.legend-text\\[data-c='c${n}'\\]:not\\(\\.lat-pill\\)`),
+        ink(html, `\\.legend-label > \\.legend-text\\[data-c='c${n}'\\]:not\\(\\.fey-pill\\)`),
         ink(svg, `text\\.legend-text--bare\\[data-c='c${n}'\\]`),
       ]) {
         assert.equal(got, `cat-${n}-text`, `slot c${n} inks with --${got}`);

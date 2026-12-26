@@ -16,7 +16,7 @@ deck-wide `form: minimal` toggle. **Leaves untouched:** the `image` layout's
 
 ## 1. The problem, in plain language
 
-Every Lattice slide is two things:
+Every Feybon slide is two things:
 
 - **The edges** — the title strip along the top and the footer strip along the
   bottom (page number, the row of section dots, a running label, sometimes a
@@ -211,7 +211,7 @@ one word. **No new field, no new mechanism, no 50-file edit.**
 ## 8. Guard rails — chrome-stripping stays coupled to purpose
 
 The sharpest objection in the review was an **inversion**: making it *easy* to
-strip chrome could degrade the median deck. Lattice doctrine treats chrome as
+strip chrome could degrade the median deck. Feybon doctrine treats chrome as
 **navigation, not clutter** — "a long deck needs dividers and sub-topics for
 orientation" (`design-principles.md:249`), and chrome consistency is "a designed
 feature" (`:169`). A free-floating "strip intensity" any slide can crank is a
@@ -447,7 +447,7 @@ rest of the matrix. Reshaped to be genuinely universal and board-safe:
   word-cloud, progress, state-chart) previously rendered blank/tiny at `hero`
   because the sizing-disable guards fired with no replacement; now they render
   their normal layout with the chrome receded (labeled, not broken).
-- **`no-paginate` now hides the real `.lat-pagination`** element (migrated
+- **`no-paginate` now hides the real `.fey-pagination`** element (migrated
   frames), not just the legacy `::after` pseudo — so `hero no-paginate` actually
   drops the page number everywhere (was a pre-existing Form defect on the path).
 - **`border-top: 0` at bleed is scoped to edge-media** (was unscoped, stripping

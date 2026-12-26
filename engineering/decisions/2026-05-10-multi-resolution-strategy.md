@@ -12,7 +12,7 @@ summary: Multi-resolution support via native Marp @size, px-to-cqi refactor, and
 
 ## Decision
 
-Lattice will support multiple output resolutions via Marp's native `@size`
+Feybon will support multiple output resolutions via Marp's native `@size`
 directive. Authors opt in with the front-matter `size:` key. No separate
 CSS files, no palette changes, no new CLI flags.
 
@@ -31,14 +31,14 @@ omitted; authors who need it can export 4K at a lower image-scale.
 
 ## Why not a separate CSS file per resolution?
 
-An earlier sketch proposed `lattice-4k.css` alongside `lattice.css`. This
+An earlier sketch proposed `feybon-4k.css` alongside `feybon.css`. This
 was rejected because:
 
 - Marp's `@size` directive already solves multi-resolution within one file.
 - A separate file would need to shadow every palette's `@theme` import,
   creating 25+ `-4K` palette variants for no functional gain.
 - All 25 palettes are palette-only; none touch sizing. Keeping sizing
-  centralised in `lattice.css` means zero palette changes for any new size.
+  centralised in `feybon.css` means zero palette changes for any new size.
 
 ## Scaling mechanism
 
@@ -46,7 +46,7 @@ was rejected because:
 (fonts, spacing, radii), which are currently absolute px. Two changes give
 us automatic proportional scaling at any registered size:
 
-### 1 — px → cqi refactor in lattice.css
+### 1 — px → cqi refactor in feybon.css
 
 Convert every `--fs-*`, `--sp-*`, and `--radius-*` token from absolute `px`
 to **container query inline units** (`cqi`), using the HD slide width
@@ -116,22 +116,22 @@ the container query.
 | Area | Impact |
 | --- | --- |
 | Palettes (all 25) | None — palette-only files, no sizing |
-| lattice.css tokens | Mechanical px to cqi rewrite (one-time) |
-| lattice.css layout | `calc(1280px - ...)` to `calc(100cqi - ...)` (x4 occurrences) |
+| feybon.css tokens | Mechanical px to cqi rewrite (one-time) |
+| feybon.css layout | `calc(1280px - ...)` to `calc(100cqi - ...)` (x4 occurrences) |
 | Layout details | ~30-50 hardcoded px sites individually audited |
-| lattice-emulator.js | No change (emitter output is HTML/CSS, not px-aware) |
+| feybon-emulator.js | No change (emitter output is HTML/CSS, not px-aware) |
 | marp.config.js / lib | No change |
-| lattice-runtime.js | No change |
+| feybon-runtime.js | No change |
 | Integration tests | Add 4K size to `expected-page-counts.json` fixture |
 | Gallery | Add a 4K sample slide or deck to smoke-test scaling |
 
 ## Implementation order
 
-1. px → cqi refactor in `lattice.css` — add `container-type: size` to
+1. px → cqi refactor in `feybon.css` — add `container-type: size` to
    `section`; convert `:root` tokens, compact/loose overrides, chrome
    positions, and `calc(1280px - …)` patterns. No visual change at HD,
    verifiable by diffing rendered output against the committed baseline PDF.
-2. Add `@size 4K` and `@size standard` declarations to `lattice.css`.
+2. Add `@size 4K` and `@size standard` declarations to `feybon.css`.
 3. Audit and convert layout-level hardcoded px sites (pill padding,
    card gaps, chart grid dimensions, etc.).
 4. Wire up a one-slide 4K smoke-test in the gallery or fixtures.

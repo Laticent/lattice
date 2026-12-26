@@ -47,7 +47,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
  *            an unguarded sink is a stated decision rather than an oversight.
  */
 const CENSUS = {
-	'lattice.js': {
+	'feybon.js': {
 		guards: 5,
 		why:
 			'page scaffold, look-diagram scratch page, and the --read reading-article sheet are guarded ' +
@@ -60,7 +60,7 @@ const CENSUS = {
 			'The sheet that stays UNGUARDED is embeddedFontsStyle() — a fixed face manifest from ' +
 			'lib/fonts/text-faces.js plus base64, neither of which can contain `<`. The fourth and ' +
 			'fifth are KaTeX\'s stylesheet, inlined on a math deck (followups.d/2439): its rules ' +
-			'(`#lattice-katex`) and its faces (appended to the font block as data: URIs). Package ' +
+			'(`#feybon-katex`) and its faces (appended to the font block as data: URIs). Package ' +
 			'bytes read off disk rather than author text, but a file the page did not write, so each ' +
 			'half is guarded where it is embedded.',
 	},
@@ -94,7 +94,7 @@ const CENSUS = {
 	},
 	'docs/src/components/studio/share-export.ts': {
 		guards: 5,
-		why: 'the self-contained doc (fonts, the composed deck sheet, and KaTeX made self-contained as the CLI makes it: its rules in #lattice-katex and its faces in the font block) and the finish block spliced into shared markdown.',
+		why: 'the self-contained doc (fonts, the composed deck sheet, and KaTeX made self-contained as the CLI makes it: its rules in #feybon-katex and its faces in the font block) and the finish block spliced into shared markdown.',
 	},
 	'docs/src/components/studio/export/deck-export.js': {
 		guards: 1,
@@ -241,7 +241,7 @@ test('the census covers every file that calls the guard outside docs/src preview
 	// snapshot's css crosses localStorage and is replayed into the TOP docs document, and the
 	// file is invisible to all three text-matching gates (it is not a preview builder and it
 	// assembles no document), so the census is its only durable pin.
-	const roots = ['lattice.js', 'lib/export', 'lib/layout', 'docs/src/components/studio', 'docs/src/playground'];
+	const roots = ['feybon.js', 'lib/export', 'lib/layout', 'docs/src/components/studio', 'docs/src/playground'];
 	const found = [];
 	const walk = (abs) => {
 		// Every step is vanish-tolerant, not just the read: an optional chain on the stat
@@ -306,7 +306,7 @@ test('DOMPurify still drops a `style=` attribute carrying the element terminator
 
 	// Control: a benign light-dark() attribute must SURVIVE, or the arm below proves nothing —
 	// a sanitizer that dropped every style attribute would pass it vacuously.
-	const benign = sanitize('<section data-lattice-slide="1" style="color:light-dark(#fff,#000)"><h1>x</h1></section>');
+	const benign = sanitize('<section data-feybon-slide="1" style="color:light-dark(#fff,#000)"><h1>x</h1></section>');
 	assert.match(benign, /style="color:light-dark\(#fff,#000\)"/, 'a benign inline style must survive — else the payload arm is vacuous');
 
 	// Every shape that would reach hoistInlineLightDark carrying a live terminator.
@@ -318,7 +318,7 @@ test('DOMPurify still drops a `style=` attribute carrying the element terminator
 		`--a:light-dark(#fff,#000);background:url("</style><img src=x>")`,
 	];
 	for (const p of payloads) {
-		const out = sanitize(`<section data-lattice-slide="1" style="${p.replace(/"/g, '&quot;')}"><h1>x</h1></section>`);
+		const out = sanitize(`<section data-feybon-slide="1" style="${p.replace(/"/g, '&quot;')}"><h1>x</h1></section>`);
 		assert.doesNotMatch(out, /<\/style/i, `DOMPurify let a live terminator through an inline style attribute: ${p}`);
 		assert.doesNotMatch(out, /style=/, `the style attribute survived carrying a payload — the hoist path is live again: ${p}`);
 	}

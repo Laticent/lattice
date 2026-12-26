@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 ---
 
-<!-- @meta{layout=checklist, class=lat-split-closing} -->
+<!-- @meta{layout=checklist, class=fey-split-closing} -->
 
 ## Launch readiness
 
@@ -11,7 +11,7 @@ palette: indaco
 
 ---
 
-<!-- @meta{layout=stats, class=lat-split-closing} -->
+<!-- @meta{layout=stats, class=fey-split-closing} -->
 
 ## A row of stats, equal weight
 
@@ -19,7 +19,7 @@ palette: indaco
 
 ---
 
-<!-- @meta{layout=stats, class=lat-split-native} -->
+<!-- @meta{layout=stats, class=fey-split-native} -->
 
 ## A row of stats, equal weight
 
@@ -28,22 +28,22 @@ palette: indaco
 2. 4.2×
    - signal recall
 
-<p class="lat-split-note">Measured against pre-framework baseline, same teams.</p>
+<p class="fey-split-note">Measured against pre-framework baseline, same teams.</p>
 
 ---
 
-<!-- @meta{layout=checklist, class=lat-split-native} -->
+<!-- @meta{layout=checklist, class=fey-split-native} -->
 
 ## Launch readiness
 
 - [x] Signal intake wired
 - [x] Scoring model calibrated
 
-<div class="below-note is-annotation lat-split-note"><p><em>Reviewed every Thursday.</em></p></div>
+<div class="below-note is-annotation fey-split-note"><p><em>Reviewed every Thursday.</em></p></div>
 
 ---
 
-<!-- @meta{layout=cards-grid, class=lat-split-native} -->
+<!-- @meta{layout=cards-grid, class=fey-split-native} -->
 
 ## Where the quarter went
 
@@ -52,33 +52,33 @@ palette: indaco
 - Scoring model
   - Recalibrated on eighteen months.
 
-<div class="below-note is-annotation lat-split-note"><p><em>Reviewed every Thursday.</em></p></div>
+<div class="below-note is-annotation fey-split-note"><p><em>Reviewed every Thursday.</em></p></div>
 
 ---
 
-<!-- @meta{layout=checklist, class=lat-split-native} -->
+<!-- @meta{layout=checklist, class=fey-split-native} -->
 
 ## Launch readiness
 
 - [x] Signal intake wired
 - [x] Scoring model calibrated
 
-<div class="below-note lat-split-note"><p>Reviewed every Thursday, always current.</p></div>
+<div class="below-note fey-split-note"><p>Reviewed every Thursday, always current.</p></div>
 
 ---
 
-<!-- @meta{layout=checklist, class=lat-split-native} -->
+<!-- @meta{layout=checklist, class=fey-split-native} -->
 
 ## Readiness, as the SPLITTER actually emits it
 
 - [x] Signal intake wired
 - [x] Scoring model calibrated
 
-<div class="cell-coda lat-split-note" data-dock="column"><div class="below-note"><p>Reviewed every Thursday, always current.</p></div></div>
+<div class="cell-coda fey-split-note" data-dock="column"><div class="below-note"><p>Reviewed every Thursday, always current.</p></div></div>
 
 ---
 
-<!-- @meta{layout=pricing, class=lat-split-native} -->
+<!-- @meta{layout=pricing, class=fey-split-native} -->
 
 ## One tier, alone on its page
 
@@ -89,7 +89,7 @@ palette: indaco
 
 ---
 
-<!-- @meta{layout=pricing, class=lat-split-native} -->
+<!-- @meta{layout=pricing, class=fey-split-native} -->
 
 ## Three tiers, as authored
 

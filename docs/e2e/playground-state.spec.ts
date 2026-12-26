@@ -5,11 +5,11 @@ import { controlReady, expect, pressNotice, test } from './studio-fixture';
 // remembers where you were, syncs honestly, and never destroys a draft. These
 // run against the BUILT site (astro preview) — the real surface, not a harness.
 
-const HANDOFF_KEY = 'lattice-docs-pg-handoff';
-const SOURCE_KEY = 'lattice-docs-pg-source';
-const BACKUP_KEY = 'lattice-docs-pg-source-backup';
-const SEARCH_KEY = 'lattice-docs-pg-search';
-const LAYOUT_KEY = 'lattice-docs-pg-component';
+const HANDOFF_KEY = 'feybon-docs-pg-handoff';
+const SOURCE_KEY = 'feybon-docs-pg-source';
+const BACKUP_KEY = 'feybon-docs-pg-source-backup';
+const SEARCH_KEY = 'feybon-docs-pg-search';
+const LAYOUT_KEY = 'feybon-docs-pg-component';
 
 // The engine paint is irrelevant here; stub the heavy externals like
 // playground-paint.spec.ts does so state assertions aren't network-gated.

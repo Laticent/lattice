@@ -1,7 +1,7 @@
 /**
  * Unit: a CLI module runs as a script from any install path (lib/cli/run-as-script.mjs). The check it replaced compared
  * `import.meta.url` with `file://${process.argv[1]}`, which is false for a path with a space (the URL says `%20`) or on
- * Windows (`C:\`), so `lattice facts` and `lattice css` printed nothing and exited 0 there (the #4141 checker).
+ * Windows (`C:\`), so `feybon facts` and `feybon css` printed nothing and exited 0 there (the #4141 checker).
  */
 
 import assert from 'node:assert/strict';
@@ -16,10 +16,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const DECK = path.join(ROOT, 'test/fixtures/facts/decks/plain.md');
 
 describe('runAsScript', () => {
-  it('`lattice facts` prints its facts when run through a path with a space in it', () => {
+  it('`feybon facts` prints its facts when run through a path with a space in it', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'run as script '));
     try {
-      const spaced = path.join(dir, 'lat tice');
+      const spaced = path.join(dir, 'fey bon');
       fs.symlinkSync(ROOT, spaced, 'dir');
       const r = spawnSync(process.execPath, [path.join(spaced, 'lib/cli/facts.mjs'), DECK], { encoding: 'utf8' });
       assert.equal(r.status, 0, r.stderr);

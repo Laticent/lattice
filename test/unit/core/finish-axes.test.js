@@ -21,7 +21,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const {
   FINISH_AXIS_NAMES, FINISH_AXIS_TOKENS, parseFinish, finishClasses, finishClassesFromFrontMatter, isFinishVariantClass,
   isFinishStrengthToken, isFinishMaskToken,
@@ -32,7 +32,7 @@ const { FINISH_STRENGTH_NAMES, FINISH_MASK_NAMES } = require(path.join(ROOT, 'li
 const deck = (fm, body) =>
   ['---', 'palette: indaco', ...fm, '---', '', body || '# Deck\n\nSome prose.\n\n---\n\n## Two\n\nMore prose.'].join('\n');
 const classesOf = (fm, body) => {
-  const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;
+  const doc = new JSDOM(feybonEngine.createEngine().render(deck(fm, body)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
 };
 /** The strength and mask classes a value stamps (the name's left out). */
@@ -160,7 +160,7 @@ test('lint: the old `backdrop:` key merges into `finish:` (key-renamed)', () => 
 });
 /* ── The runtime's own mirror, from a baked block (the export path) ──────────────────── */
 
-const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
 
 function renderRuntimeBaked(deckSource, markup) {
@@ -168,7 +168,7 @@ function renderRuntimeBaked(deckSource, markup) {
   // CONTENT, not mtime (guards-register-paths.test.js explains why). The spot tokens are
   // built from this list at runtime, so the list itself is the fingerprint.
   assert.ok(/"tl", *"t", *"tr", *"l", *"c", *"r", *"bl", *"b", *"br"/.test(bundle),
-    'dist/lattice-runtime.js predates the finish axes — run `npm run runtime:build` and re-run.');
+    'dist/feybon-runtime.js predates the finish axes — run `npm run runtime:build` and re-run.');
   const dom = new JSDOM(
     `<!DOCTYPE html><html><head></head><body>${markup}${frontMatterBlock(deckSource)}</body></html>`,
     { url: 'https://example.test/deck.html', runScripts: 'dangerously', pretendToBeVisual: true },
@@ -209,7 +209,7 @@ test('css: `no-finish` clears the strength and mask layers a deck line still sta
 
 test('css: the veil steps clear of the overflow QA ring', () => {
   const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.finish.css'), 'utf8');
-  assert.match(css, /section\.finish\.overflow:not\(\[data-lattice-overflow-marker="reader"\]\):not\(\[data-lattice-overflow-marker="off"\]\) > \.finish-layer > \.finish-layer-mask \{\s*inset: 4px;/);
+  assert.match(css, /section\.finish\.overflow:not\(\[data-feybon-overflow-marker="reader"\]\):not\(\[data-feybon-overflow-marker="off"\]\) > \.finish-layer > \.finish-layer-mask \{\s*inset: 4px;/);
 });
 
 test('lint: the axis classes are known and never a second finish; `no-backdrop` is renamed to `no-finish`', () => { // rename-vocabulary: keep
@@ -263,11 +263,11 @@ test('css: the clear edge is soft in both exports; the Studio raster masks inste
   // The Studio raster (html-to-image) draws the soft edge with a MASK: its blur came out as
   // vertical stripes over a dot texture. It also keeps a spotlight's feathered scrim: the
   // hard-edged mirror printed a solid arc.
-  const studio = css.match(/section\.finish\.lattice-exporting \{\s*--finish-clear-filter: none;[^}]*\}/);
+  const studio = css.match(/section\.finish\.feybon-exporting \{\s*--finish-clear-filter: none;[^}]*\}/);
   assert.ok(studio, 'Studio raster clear rule missing');
   assert.doesNotMatch(studio[0], /--finish-scrim:/, 'the Studio raster must keep the feathered spotlight');
-  assert.match(css, /section\.finish\.lattice-exporting > \.finish-layer > \.finish-layer-mask::before \{[^}]*mask-image: linear-gradient\(to right, var\(--finish-clear-ramp\)\)/);
-  assert.doesNotMatch(css, /section\.finish\.lattice-exporting \{[^}]*--fin-mask:/, 'the Studio raster keeps a baked mask soft');
+  assert.match(css, /section\.finish\.feybon-exporting > \.finish-layer > \.finish-layer-mask::before \{[^}]*mask-image: linear-gradient\(to right, var\(--finish-clear-ramp\)\)/);
+  assert.doesNotMatch(css, /section\.finish\.feybon-exporting \{[^}]*--fin-mask:/, 'the Studio raster keeps a baked mask soft');
   // Never a 0px blur: Chromium still rasterizes the page for it and poppler outlines the box.
   assert.doesNotMatch(css, /--finish-clear-blur: 0px/);
 });
@@ -321,7 +321,7 @@ test('css: the frame keyline is drawn on top of the finish, clear of the header 
   assert.doesNotMatch(top[0], /^\s*outline(-offset)?:/m);
   // It steps back by the mask's own inset on a tone slide (8px) and under the overflow ring (4px).
   assert.match(css, /tone-skip[^)]*\)\.finish > \.finish-layer > \.finish-layer-mask::after \{\s*left: calc\(1\.32 \* var\(--_sec-1cqi, 1cqi\) - 8px\);/);
-  assert.match(css, /\[data-lattice-overflow-marker="off"\]\) > \.finish-layer > \.finish-layer-mask::after \{\s*inset: calc\(1\.32 \* var\(--_sec-1cqi, 1cqi\) - 4px\);/);
+  assert.match(css, /\[data-feybon-overflow-marker="off"\]\) > \.finish-layer > \.finish-layer-mask::after \{\s*inset: calc\(1\.32 \* var\(--_sec-1cqi, 1cqi\) - 4px\);/);
   // Every opt-out that clears the shadow frame clears the keyline too.
   const clears = css.match(/--fin-frame: 0 0 transparent;[^\n]*\n\s*--fin-frame-mark: transparent;/g) || [];
   assert.equal(clears.length, 2, 'no-finish and print mode both clear --fin-frame-mark');

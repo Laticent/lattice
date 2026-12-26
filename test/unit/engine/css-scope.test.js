@@ -4,11 +4,11 @@
  * leftmost combinator.
  *
  * WHY THIS EXISTS — the map/quadrant/radar iOS-black bug (2026-07-13). The docs-
- * site playground wraps each engine selector under `article.lattice > section`. Its
+ * site playground wraps each engine selector under `article.feybon > section`. Its
  * "targets the slide section" test used to be a LITERAL leading `section` only, so
  * a chart rule led by `:is(section.map, figure.chart-frame)` (the Read·Article
  * re-host broadening) was scoped as a slide DESCENDANT —
- * `article.lattice > section :is(section.map, …)` — which can never match the map
+ * `article.feybon > section :is(section.map, …)` — which can never match the map
  * slide (`section.map` IS the slide, not inside it). The rule never applied,
  * `--map-base` was never defined, and every map fill reading it fell to SVG's black
  * initial value. This locks the distribution so that regression can't return.
@@ -28,13 +28,13 @@ describe('packTheme selector scoping', () => {
     const out = scope(':is(section.map, figure.chart-frame) .map-region--on');
     // The section arm must land on the slide section itself (direct child of the
     // wrapper), NOT as a descendant — else it never matches and the map goes black.
-    assert.match(out, /article\.lattice > section\.map \.map-region--on/,
+    assert.match(out, /article\.feybon > section\.map \.map-region--on/,
       'the section.map arm must scope to the slide section directly');
     // The figure arm packs as a slide descendant. That is harmless in the PREVIEW (no
     // re-hosted figure exists there) but it is NOT where the re-host lives: Read·Article
     // lifts the figure OUT of the slide. The exported player packs with `flat: true`, which
     // adds the unscoped arm — see the FLAT describe block below.
-    assert.match(out, /article\.lattice > section figure\.chart-frame \.map-region--on/,
+    assert.match(out, /article\.feybon > section figure\.chart-frame \.map-region--on/,
       'the figure.chart-frame arm packs as a slide descendant');
     // The bug signature — a slide-descendant `:is(section…)` — must be gone.
     assert.doesNotMatch(out, /section :is\(/, 'must not leave `:is(section…)` as a slide descendant');
@@ -43,23 +43,23 @@ describe('packTheme selector scoping', () => {
   test('every chart :is(section.<comp>, figure.chart-frame) pattern distributes', () => {
     for (const comp of ['map', 'gantt', 'radar', 'quadrant', 'funnel', 'piechart']) {
       const out = scope(`:is(section.${comp}, figure.chart-frame) .x`);
-      assert.match(out, new RegExp(`article\\.lattice > section\\.${comp} \\.x`),
+      assert.match(out, new RegExp(`article\\.feybon > section\\.${comp} \\.x`),
         `${comp}: the section arm must target the slide`);
     }
   });
 
   test('non-:is selectors are UNCHANGED (no regression)', () => {
-    assert.equal(scope('section.title'), 'article.lattice > section.title');
-    assert.equal(scope('section.map .map-region'), 'article.lattice > section.map .map-region');
-    assert.equal(scope('.chart-frame .chart-body'), 'article.lattice > section .chart-frame .chart-body');
-    assert.equal(scope('h2'), 'article.lattice > section h2');
-    assert.equal(scope('section:has(.x)'), 'article.lattice > section:has(.x)');
+    assert.equal(scope('section.title'), 'article.feybon > section.title');
+    assert.equal(scope('section.map .map-region'), 'article.feybon > section.map .map-region');
+    assert.equal(scope('.chart-frame .chart-body'), 'article.feybon > section .chart-frame .chart-body');
+    assert.equal(scope('h2'), 'article.feybon > section h2');
+    assert.equal(scope('section:has(.x)'), 'article.feybon > section:has(.x)');
     assert.equal(scope('section.map, section.radar'),
-      'article.lattice > section.map, article.lattice > section.radar');
+      'article.feybon > section.map, article.feybon > section.radar');
   });
 
   test(':root still becomes the (0,1,0)-preserving slide-root marker', () => {
-    assert.match(scope(':root'), /article\.lattice > :where\(section\):not\(\[\\20 root\]\)/);
+    assert.match(scope(':root'), /article\.feybon > :where\(section\):not\(\[\\20 root\]\)/);
   });
 });
 
@@ -82,8 +82,8 @@ describe('packTheme flat (the exported player)', () => {
   test('the chart re-host arm gains its written, unscoped form', () => {
     const arms = armsOf(flatScope(':is(section.radar, figure.chart-frame) .radar-ring'));
     assert.deepEqual(arms, [
-      'article.lattice > section.radar .radar-ring',
-      'article.lattice > section figure.chart-frame .radar-ring',
+      'article.feybon > section.radar .radar-ring',
+      'article.feybon > section figure.chart-frame .radar-ring',
       'figure.chart-frame .radar-ring',
     ]);
   });
@@ -91,11 +91,11 @@ describe('packTheme flat (the exported player)', () => {
   test('a bare-class chart token block (`.chart-frame`) gains its written form', () => {
     // The chart palette (`--chart-cat-1-hue` …) is declared on `.chart-frame`; the
     // re-hosted figure carries that class outside any slide.
-    assert.deepEqual(armsOf(flatScope('.chart-frame')), ['article.lattice > section .chart-frame', '.chart-frame']);
+    assert.deepEqual(armsOf(flatScope('.chart-frame')), ['article.feybon > section .chart-frame', '.chart-frame']);
   });
 
   test('a :root token block also lands on :root', () => {
-    assert.deepEqual(armsOf(flatScope(':root')), ['article.lattice > :where(section):not([\\20 root])', ':root']);
+    assert.deepEqual(armsOf(flatScope(':root')), ['article.feybon > :where(section):not([\\20 root])', ':root']);
   });
 
   test('a slide-leading arm is NOT duplicated — it strips back to exactly what was written', () => {
@@ -118,13 +118,13 @@ describe('packTheme flat (the exported player)', () => {
 });
 
 // A packed selector must never need a slide INSIDE a slide. The packer scopes every selector
-// under `article.lattice > section` and treats only a literal leading `section`, a distributed
+// under `article.feybon > section` and treats only a literal leading `section`, a distributed
 // leading `:is(…)`, a bare `:root` and (since the 2026-10-17 packer fix) a leading `:where(section…)` whose every arm
 // starts with `section` as the slide itself. Any other way of NAMING the slide packs to a
-// descendant: `.x section.x`; `:where(.lattice-exporting) section.x`; `:where(section.a, .b) .y`;
+// descendant: `.x section.x`; `:where(.feybon-exporting) section.x`; `:where(section.a, .b) .y`;
 // `:where(:root)`. Each needs a `<section>` below a `<section>`, which no deck contains, so the rule
 // matches nothing in the Studio and Playground preview while the flat CLI sheet still applies it
-// (#2705, #2715, #2720, #2735). Write `section.x :where(…)`, `section.x.lattice-exporting`, or `:root`.
+// (#2705, #2715, #2720, #2735). Write `section.x :where(…)`, `section.x.feybon-exporting`, or `:root`.
 //
 // STRUCTURAL, not a regex: `nestsSlide` splits the packed selector into compounds at its
 // combinators and asks whether a `section` type selector sits below the slide compound. The first
@@ -223,7 +223,7 @@ function armNests(arm, hostIsSlide) {
 /** Does this PACKED selector (one arm) need a slide inside a slide? */
 function nestsSlide(packedArm) {
   const arm = packedArm.trim();
-  const prefix = 'article.lattice > ';
+  const prefix = 'article.feybon > ';
   if (!arm.startsWith(prefix)) return false;
   return nestsIn(arm.slice(prefix.length), true);
 }
@@ -232,12 +232,12 @@ function nestsSlide(packedArm) {
 // pattern); the sheet scan below fails on a stale entry, so the list cannot rot.
 const SANCTIONED_NESTED_SLIDE = [
   {
-    // `:root[data-lattice-view="fluid"] section[data-lattice-slide]`: the fluid viewer sets the
+    // `:root[data-feybon-view="fluid"] section[data-feybon-slide]`: the fluid viewer sets the
     // attribute on the REAL document root, which a packed (preview) sheet has no equivalent of.
     // The viewer exists only in an exported page, which ships the FLAT sheet, and flat packing
     // adds the written arm, so the rule still applies there. The packed arm is dead by design.
     file: /^lib\/base\/base\.fluid-view\.css$/,
-    match: /\[data-lattice-view="fluid"\] section\b/,
+    match: /\[data-feybon-view="fluid"\] section\b/,
   },
   {
     // Each light theme's `:where(:root) { color-scheme: light; }`. It is a DOCUMENT-ROOT default:
@@ -248,14 +248,14 @@ const SANCTIONED_NESTED_SLIDE = [
     // render a white slide under a forced-dark frame, and made every CLI export of a deck with
     // `style: ":root{color-scheme:dark}"` come out white. The dead packed arm is the correct one.
     file: /^palettes\/[^/]+\/[^/]+\.css$/,
-    match: /^article\.lattice > section :where\(:where\(section\):not\(\[\\20 root\]\)\)$/,
+    match: /^article\.feybon > section :where\(:where\(section\):not\(\[\\20 root\]\)\)$/,
   },
 ];
 
 // The pack writes a leading `:where(section…)` as TWO arms: the slide arm and the descendant arm it always
 // packed to, so a raw `<section>` an author nests in a slide keeps matching. The second arm needs a section
 // inside a section ON PURPOSE; it is dropped here only when its slide arm sits beside it in the same rule.
-const COMPANION = 'article.lattice > ';
+const COMPANION = 'article.feybon > ';
 const withoutCompanions = (arms) =>
   arms.filter(
     (a) => !arms.some((s) => s.startsWith(`${COMPANION}:where(section`) && a === s.replace(COMPANION, `${COMPANION}section `)),
@@ -286,7 +286,7 @@ describe('no packed selector needs a slide inside a slide', () => {
   test('the guard fails on every shape the packer makes into a slide inside a slide', () => {
     for (const sel of [
       ':where(section.a, .b) .y', // a MIXED leading :where(): ambiguous, stays dead on purpose
-      ':where(.lattice-exporting) section.finish', // an ancestor-led arm, slide after the :where() (#2720)
+      ':where(.feybon-exporting) section.finish', // an ancestor-led arm, slide after the :where() (#2720)
       ':where(.a:not(.b)) section > .tab', // nested parens in the :where()
       ':where(.a) > section.x', // a child combinator before the slide
       '.x section.x', // a plain ancestor class before the slide
@@ -307,7 +307,7 @@ describe('no packed selector needs a slide inside a slide', () => {
       ':where(section.a, section.b) .x',
       ':where(section:not(.x)) h2',
       ':where(section .wrap) .d', // a descendant filter: packs as a descendant, which matches
-      'section.finish.lattice-exporting',
+      'section.finish.feybon-exporting',
       'section.finish :where(.panel-left)',
       'section :where(.x) h2',
       'section.kpi:where(section:not([data-family]), [data-family="square"]) > .a', // attached to the slide
@@ -334,7 +334,7 @@ describe('no packed selector needs a slide inside a slide', () => {
   });
 
   test('a leading :where(section…) names the slide: the slide arm plus the old descendant arm', () => {
-    const both = (head, rest) => `article.lattice > ${head}${rest}, article.lattice > section ${head}${rest}`;
+    const both = (head, rest) => `article.feybon > ${head}${rest}, article.feybon > section ${head}${rest}`;
     assert.equal(scope(':where(section.finish) .panel-left'), both(':where(section.finish)', ' .panel-left'));
     assert.equal(scope(':where(section.a, section.b) .x'), both(':where(section.a, section.b)', ' .x'));
     assert.equal(scope(':where(section:not(.x)) h2'), both(':where(section:not(.x))', ' h2'));
@@ -345,15 +345,15 @@ describe('no packed selector needs a slide inside a slide', () => {
   });
 
   test('the new output is a SUPERSET of the old: every arm the pack wrote before is still written', () => {
-    // A raw `<section>` an author nests in a slide matched `article.lattice > section :where(section.a) .x`;
+    // A raw `<section>` an author nests in a slide matched `article.feybon > section :where(section.a) .x`;
     // dropping that arm would have turned a rule that worked into a dead one (HARD RULE #18).
     for (const sel of [':where(section.finish) .panel-left', ':where(section) > .x', ':where(section.a, section.b) .x']) {
-      assert.ok(splitSelectorList(scope(sel)).map((a) => a.trim()).includes(`article.lattice > section ${sel}`), sel);
+      assert.ok(splitSelectorList(scope(sel)).map((a) => a.trim()).includes(`article.feybon > section ${sel}`), sel);
     }
     // FLAT keeps the as-written arm too, so the unwrapped export sheet still reaches a nested section.
     assert.deepEqual(armsOf(flatScope(':where(section) > .x')), [
-      'article.lattice > :where(section) > .x',
-      'article.lattice > section :where(section) > .x',
+      'article.feybon > :where(section) > .x',
+      'article.feybon > section :where(section) > .x',
       ':where(section) > .x',
     ]);
   });
@@ -361,28 +361,28 @@ describe('no packed selector needs a slide inside a slide', () => {
   test('the companion arm is exempt from the guard only beside its slide arm', () => {
     assert.ok(!dead(':where(section.finish) .panel-left'), 'both arms together pass');
     // The same dead arm on its own is still a slide inside a slide.
-    assert.ok(packedArms('article.lattice > section :where(section.a) .x{a:1}').some(nestsSlide));
+    assert.ok(packedArms('article.feybon > section :where(section.a) .x{a:1}').some(nestsSlide));
   });
 
   test('what stays dead stays dead: a mixed arm list, :where(:root), and the trailing form', () => {
     // A mixed list is ambiguous (`.b` is not the slide). :where(:root) and :where(section:root) are a
     // document default and must NEVER land on the slide, or a forced dark mode stops reaching it
-    // (the :where(:root) entry in engineering/gotchas/lattice-internals.md).
-    assert.equal(scope(':where(section.a, .b) .y'), 'article.lattice > section :where(section.a, .b) .y');
+    // (the :where(:root) entry in engineering/gotchas/feybon-internals.md).
+    assert.equal(scope(':where(section.a, .b) .y'), 'article.feybon > section :where(section.a, .b) .y');
     // An arm with a combinator inside it filters on a descendant of a section, not on the slide, so it
     // keeps scoping as a descendant (which matches). Rescuing it would need a section ABOVE the slide.
     for (const arm of ['section .wrap', 'section > .a', 'section *', 'section ~ section']) {
-      assert.equal(scope(`:where(${arm}) .x`), `article.lattice > section :where(${arm}) .x`, arm);
+      assert.equal(scope(`:where(${arm}) .x`), `article.feybon > section :where(${arm}) .x`, arm);
     }
-    assert.equal(scope(':where(section.a, section .b) .z'), 'article.lattice > section :where(section.a, section .b) .z');
+    assert.equal(scope(':where(section.a, section .b) .z'), 'article.feybon > section :where(section.a, section .b) .z');
     // `section\.a` is an element NAMED `section.a`, and `section|a` is `a` in a namespace: neither is a `section`.
-    assert.equal(scope(':where(section|a) .x'), 'article.lattice > section :where(section|a) .x');
-    assert.equal(scope(':where(section\\.a) .x'), 'article.lattice > section :where(section\\.a) .x');
+    assert.equal(scope(':where(section|a) .x'), 'article.feybon > section :where(section|a) .x');
+    assert.equal(scope(':where(section\\.a) .x'), 'article.feybon > section :where(section\\.a) .x');
     // An escaped `)` does not close the `:where()`, so `.b` is seen and the mixed list stays dead.
-    assert.doesNotMatch(scope(':where(section.a\\), .b) .x'), /^article\.lattice > :where\(/);
-    assert.equal(scope(':where(:root)'), 'article.lattice > section :where(:where(section):not([\\20 root]))');
-    assert.equal(scope(':where(section:root)'), 'article.lattice > section :where(:where(section):not([\\20 root]))');
-    assert.equal(scope(':where(.lattice-exporting) section.f'), 'article.lattice > section :where(.lattice-exporting) section.f');
+    assert.doesNotMatch(scope(':where(section.a\\), .b) .x'), /^article\.feybon > :where\(/);
+    assert.equal(scope(':where(:root)'), 'article.feybon > section :where(:where(section):not([\\20 root]))');
+    assert.equal(scope(':where(section:root)'), 'article.feybon > section :where(:where(section):not([\\20 root]))');
+    assert.equal(scope(':where(.feybon-exporting) section.f'), 'article.feybon > section :where(.feybon-exporting) section.f');
   });
 
   test('every lib/ and palettes/ stylesheet packs without one', () => {

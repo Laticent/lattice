@@ -303,12 +303,15 @@
 /segno-languages/
 /segno/
 /spec/diagnostics/
+/spec/ffm/
 /spec/form-model/
+/spec/ftt/
 /spec/lfm/
 /spec/ltt/
 /spec/palette/
 /spec/plugins/
 /spec/theme/
+/spec/understanding-ffm/
 /spec/understanding-lfm/
 /squadra/
 /story/

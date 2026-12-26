@@ -29,7 +29,7 @@
  * fills. `!important` alone beats every member rule (no chart member marks paint
  * `!important`). What must beat a FINISH is a texture: the a11y themes paint their
  * categorical pattern fills with `!important` rules of (0,3,1) and up, and themes load after
- * lattice.css. Were this rule any more specific, picking a finish would strip the texture
+ * feybon.css. Were this rule any more specific, picking a finish would strip the texture
  * channel from a colorblind reader. So a theme's texture wins, and that is the design.
  *
  * TWO ARMS, NOT A LEADING `:is()`, for every mark rule. `section.…` is the slide; `figure.…` is Read·Article's
@@ -448,7 +448,7 @@ function rule(finishes, mark, decls, important = true) {
  * A rule for a kanban BOARD that is neither `keyline` nor `tinted`. The board is the slide itself
  * (`section.kanban`) or a figure, and each carries those classes itself, so the guard sits on the
  * element that IS the board. A pane's twin of the sheet re-hosts `section` on the pane host, so the
- * shipped sheet names no `lat-pane`.
+ * shipped sheet names no `fey-pane`.
  */
 function ruleBoard(finishes, mark, decls) {
   const board = '.kanban:not(.keyline):not(.tinted)';
@@ -547,7 +547,7 @@ function finishTokens(name) {
   d.push(`${T.statusText}: ${tone ? TONE_STATUS[0] : f.text[0]}%`, `${T.statusTextD}: ${tone ? TONE_STATUS[1] : f.text[1]}%`);
   // The values name the chart family's own variables (`--chart-cat-N-hue`, `--chart-on-mark`), and a custom property
   // resolves where it is DECLARED. Those variables live on the chart's own frame (`section.chart-frame`, `.chart-frame`),
-  // which is the slide in a plain chart slide and a nested element in a pane, where the slide is a `lat-pane-host` that
+  // which is the slide in a plain chart slide and a nested element in a pane, where the slide is a `fey-pane-host` that
   // carries none of them. A block on the slide alone gave every pane chart a black fill; a second target on the frame
   // resolves the values where the variables are.
   const heads = [`section.chart-finish-${name}`, `figure.chart-finish-${name}`, `:is(section, figure).chart-finish-${name} .chart-frame`];
@@ -944,7 +944,7 @@ function build({ mergeGuards = true } = {}) {
       // one hue: on it the a11y themes' dark faces read 1.54:1 and burgundy dark 4.44:1. So the
       // pill picks black or white from its own ground, as every other text-bearing mark does,
       // and the whole re-point waits on the engine that can pick it (TEXT WAITS, below).
-      const pill = ':is(.roadmap .horizon-head > .lat-pill, .roadmap thead th:not(:first-child) > .lat-pill)';
+      const pill = ':is(.roadmap .horizon-head > .fey-pill, .roadmap thead th:not(:first-child) > .fey-pill)';
       w(supports([
         rule(name, ':is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)', [
           `--phase-accent: ${ONE}`,
@@ -956,7 +956,7 @@ function build({ mergeGuards = true } = {}) {
         rule(name, ':is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)', [
           `--finish-phase-fill: ${ONE}`,
         ], false),
-        rule(name, pill, [`--lat-pill-ink: ${inkOn(ONE)}`]),
+        rule(name, pill, [`--fey-pill-ink: ${inkOn(ONE)}`]),
       ].join('\n')));
       // A group disc takes tone's body, and on dark it reaches the dimmed hub's own lightness (tone's top step sat
       // OKLab 0.08 from the hub on mustard-dark, under the 0.15 floor the dimmed hub holds with no finish), so the hub

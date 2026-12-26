@@ -36,9 +36,9 @@ through Node's `require(esm)` on our floor (`engines.node`, `>=22.13.0` when mea
    build, and rewrite the lazy requires (§2.1, §2.2).
 2. A committed codemod, tested and dry-run first, then **one PR that flips all of lib/** in an announced
    window, so the mixed state lasts hours, not weeks (§5, option C).
-3. The package then declares `"type": "module"`. The CLI bundle becomes `dist/lattice.cjs`, so the flag
+3. The package then declares `"type": "module"`. The CLI bundle becomes `dist/feybon.cjs`, so the flag
    cannot reinterpret it (§2.7, §4).
-4. `require('@laticent/lattice')` keeps returning the same object, through `export { api as 'module.exports' }`.
+4. `require('@laticent/feybon')` keeps returning the same object, through `export { api as 'module.exports' }`.
    The installed-package test holds it on 22.13 and 24, along with the named imports #2620 asked for (§4).
 5. Tools and then tests convert last, each in its own PR. Both keep working meanwhile through `require(esm)`.
 6. The flip and the package contract each get the tier 2 adversarial trio, `identity:check` and the bench (§7).
@@ -86,13 +86,13 @@ flip converts them too.
 
 **Outside lib/:** `tools/` has 279 `.js`, 166 `.mjs` and 5 `.cjs` files. `test/` has 1,337 `.js`, 6 `.mjs` and
 2 `.cjs` files; 833 of them require something under lib/, and 213 already use `import()`. The root
-`lattice.js` makes 218 requires (one computed). Neither the root `package.json` nor `packages/lattice/package.json` sets `type`.
+`feybon.js` makes 218 requires (one computed). Neither the root `package.json` nor `packages/feybon/package.json` sets `type`.
 
 **Since the follow-up (2026-11-23):** `.js` 642 → 657, `.mjs` 270 → 299, require calls 2,130 → 2,173 parsed
 (2,205 by regex). The follow-up's "61 lazy requires" matches this count of **files** (64), not calls (204).
 
 **Bundles that read lib/.** 28 `tools/build-*` scripts set an esbuild `format`. Two emit CommonJS:
-`tools/build-cli.js` (`dist/lattice.js`, 29 MB, and `dist/lattice-min.js`, 4.1 MB) and
+`tools/build-cli.js` (`dist/feybon.js`, 29 MB, and `dist/feybon-min.js`, 4.1 MB) and
 `tools/build-segno-grammar.js` (the generated parsers). 26 emit IIFE or ESM for the browser.
 
 ## 2. The hard cases, and how each is handled
@@ -150,7 +150,7 @@ The browser bundlers already inline JSON. A JSON file that a hot path reads only
 ### 2.5 The browser bundles and the docs dev server's shim
 
 The 26 browser bundles take ES input natively. The risk is bytes again: scope hoisting can rename names in
-`dist/lattice-runtime.js` and its siblings, which are **exported bytes**. The flip PR runs `identity:check`
+`dist/feybon-runtime.js` and its siblings, which are **exported bytes**. The flip PR runs `identity:check`
 on them. If any byte moves, the PR carries dark and light renders of a demo deck to the owner for sign-off
 (CLAUDE.md, "Export changes STOP"). Its code paths are otherwise unchanged.
 
@@ -167,8 +167,8 @@ files). Reproduced here with a two-file probe: `import('./a.mjs')` followed by `
 - **Inside lib/, the flip removes the race:** every internal edge becomes an `import`, so nothing in lib/
   requires an ES module any more. This is why the mixed state should be short (§5).
 - **At the package root, the flip creates a new, narrower case.** Today the root is CommonJS, so it cannot
-  race. After the flip, a consumer on Node 24 that starts `import('@laticent/lattice')` and then calls
-  `require('@laticent/lattice')` before the import settles will throw. The choice is in §4.
+  race. After the flip, a consumer on Node 24 that starts `import('@laticent/feybon')` and then calls
+  `require('@laticent/feybon')` before the import settles will throw. The choice is in §4.
 - **During the migration:** CommonJS tests and tools that both import and require lib/ can hit it. The test
   PRs convert those files first. `test/unit/core/css-tokens-load-race.test.js` is the pattern for a guard test.
 
@@ -181,10 +181,10 @@ lost.
 
 ### 2.7 `"type": "module"` and the CommonJS bundles
 
-Setting `"type": "module"` in `packages/lattice/package.json` makes Node parse **every** `.js` file in the
-package as an ES module, `dist/` included. `dist/lattice.js` (the `bin`) and `dist/lattice-min.js` are
-CommonJS. The CLI bundle is renamed `dist/lattice.cjs` (and `lattice-min.cjs`), and both bins (`lattice`, `lat`) point there; users
-type `lattice` either way. Each other `dist/*.js` named in `exports` (`./runtime`, `./runtime/min`) is a
+Setting `"type": "module"` in `packages/feybon/package.json` makes Node parse **every** `.js` file in the
+package as an ES module, `dist/` included. `dist/feybon.js` (the `bin`) and `dist/feybon-min.js` are
+CommonJS. The CLI bundle is renamed `dist/feybon.cjs` (and `feybon-min.cjs`), and both bins (`feybon`, `fey`) point there; users
+type `feybon` either way. Each other `dist/*.js` named in `exports` (`./runtime`, `./runtime/min`) is a
 browser bundle; the contract PR checks that none of them is CommonJS before the flag goes on.
 
 In the repo, lib/ gets the flag from a `lib/package.json` holding `{ "type": "module" }`, added by the flip
@@ -219,15 +219,15 @@ by assigning `module.exports = api` and then two more properties on it (`createE
   `export { api as 'module.exports' }`. Node returns that last export from `require()`. Measured on 22.13.0,
   22.23.5 and 24.22.3: `require()` of such a module returns the `api` object itself, with no warning, and
   `import api, { render } from …` also works. This settles `followups.d/2620-p3` (named exports) at no extra cost.
-- `packages/lattice/package.json` gains `"type": "module"`. Both bins (`lattice`, `lat`) move to `dist/lattice.cjs`.
+- `packages/feybon/package.json` gains `"type": "module"`. Both bins (`feybon`, `fey`) move to `dist/feybon.cjs`.
 - **The installed-package test** (`test/integration/export/installed-package.test.js`) runs every arm on
   **both 22.13.0 and 24.x** (today it runs only on the Node that runs the test). Its arms after the change
-  (the first two and the `lattice` bin exist today; the named imports and the `lat` bin are new):
-  - `require('@laticent/lattice')` returns the engine object, `=== require('@laticent/lattice/engine')`, and
+  (the first two and the `feybon` bin exist today; the named imports and the `fey` bin are new):
+  - `require('@laticent/feybon')` returns the engine object, `=== require('@laticent/feybon/engine')`, and
     prints nothing (today's arm, kept);
-  - `import('@laticent/lattice')` returns the same object as its default;
-  - `import { render, geometry, addThemes, hasTheme, languages, createEngine } from '@laticent/lattice'` works;
-  - the `lattice` and `lat` bins render a deck.
+  - `import('@laticent/feybon')` returns the same object as its default;
+  - `import { render, geometry, addThemes, hasTheme, languages, createEngine } from '@laticent/feybon'` works;
+  - the `feybon` and `fey` bins render a deck.
 
 **A choice: the root race on Node 24 (§2.6).**
 
@@ -259,7 +259,7 @@ codemod is a committed tool with unit tests, idempotent, and it refuses every sh
 | 2 | Rewrite the 204 lazy requires per §2.2, still CommonJS | B | M, 64 files | `npm run bench` incl. CLI cold start within the band; unit + integration |
 | 3 | The codemod: tool, unit tests, a dry-run report on main (no lib/ change) | A | M, the tool and tests | its tests have failing arms; the dry run lists every refused shape |
 | 4 | **The flip**: run the codemod on lib/; `lib/package.json` type; generators to ESM; drop the dev shim and the D3 copy | A | L, about 660 files, mechanical | full unit + integration on 22 and 24; `identity:check` on every render and bundle; bench; e2e smoke; trio |
-| 5 | The package contract: `"type": "module"`, `dist/lattice.cjs`, named exports, installed-package arms on 22.13 and 24, README and release notes, changeset | B | M | installed-package test both ways on both Node lines; trio |
+| 5 | The package contract: `"type": "module"`, `dist/feybon.cjs`, named exports, installed-package arms on 22.13 and 24, README and release notes, changeset | B | M | installed-package test both ways on both Node lines; trio |
 | 6 | Tools to ESM (codemod) | A | M–L, about 280 files | `build:check`; every `npm run` script that reads lib/ |
 | 7 | Tests to ESM (codemod; the files that both import and require lib/ first) | A | L, about 1,340 files, possibly split by tier | the same tests pass with the same counts; no retries (#33, #34) |
 
@@ -286,7 +286,7 @@ that collides with everything, so:
 - **No speed lost:** `npm run bench` before and after, blessed (#19).
 - **Both Node lines:** unit and integration on 22.13 and 24, and a guard test like
   `css-tokens-load-race.test.js` for the root case (§4, option A).
-- **Done when** (from the follow-up): `"type": "module"` in `packages/lattice/package.json`, no CommonJS in lib/
+- **Done when** (from the follow-up): `"type": "module"` in `packages/feybon/package.json`, no CommonJS in lib/
   (`git ls-files lib | grep '\.js$' | xargs grep -l 'require('` lists only `createRequire` users), the
   installed-package test passes both ways, and the full unit and integration tiers pass. Evidence: the
   before/after counts in §1, rerun.

@@ -231,17 +231,17 @@ test('the fold pass keeps a lede page the loop set, and undoes a fold that overf
 test('the measure and the verify release every hold first, so every surface measures the narrow form (§17)', () => {
   const { JSDOM } = require('jsdom');
   const { measureFit, overflowBySlide } = require('../../../lib/core/fit-measure');
-  const dom = new JSDOM('<section data-lattice-slide="1"><div class="cell-stage"><ul class="lat-reflow-held"><li>a</li></ul></div></section>');
+  const dom = new JSDOM('<section data-feybon-slide="1"><div class="cell-stage"><ul class="fey-reflow-held"><li>a</li></ul></div></section>');
   const prior = global.document;
   global.document = dom.window.document;
   try {
     const verdict = () => ({ fits: () => ({ ok: true, px: 0 }) });
     const slides = (d) => [...d.querySelectorAll('section')];
     overflowBySlide(verdict, {}, slides);
-    assert.equal(dom.window.document.querySelectorAll('.lat-reflow-held').length, 0, 'verify released the hold');
-    dom.window.document.querySelector('ul').classList.add('lat-reflow-held');
+    assert.equal(dom.window.document.querySelectorAll('.fey-reflow-held').length, 0, 'verify released the hold');
+    dom.window.document.querySelector('ul').classList.add('fey-reflow-held');
     try { measureFit(verdict, {}, slides, []); } catch { /* jsdom has no layout; the release runs first */ }
-    assert.equal(dom.window.document.querySelectorAll('.lat-reflow-held').length, 0, 'measure released the hold');
+    assert.equal(dom.window.document.querySelectorAll('.fey-reflow-held').length, 0, 'measure released the hold');
   } finally {
     global.document = prior;
   }
@@ -298,13 +298,13 @@ test('a slide that gets its first measured plan back keeps its lede page too', a
 test('a lede page that overflows is its own key, never the slide\'s body', () => {
   const { JSDOM } = require('jsdom');
   const { overflowBySlide } = require('../../../lib/core/fit-measure');
-  const dom = new JSDOM('<section data-lattice-slide="3" data-split-role="cover"></section>'
-    + '<section data-lattice-slide="3.2" data-split-role="body" class="content lat-split-lede form"></section>'
-    + '<section data-lattice-slide="3.3" data-split-role="body" class="table"></section>');
+  const dom = new JSDOM('<section data-feybon-slide="3" data-split-role="cover"></section>'
+    + '<section data-feybon-slide="3.2" data-split-role="body" class="content fey-split-lede form"></section>'
+    + '<section data-feybon-slide="3.3" data-split-role="body" class="table"></section>');
   const prior = global.document;
   global.document = dom.window.document;
   try {
-    const verdict = () => ({ fits: (s) => (s.getAttribute('data-lattice-slide') === '3.2' ? { ok: false, px: 50 } : { ok: true, px: 0 }) });
+    const verdict = () => ({ fits: (s) => (s.getAttribute('data-feybon-slide') === '3.2' ? { ok: false, px: 50 } : { ok: true, px: 0 }) });
     assert.deepEqual(overflowBySlide(verdict, {}, (d) => [...d.querySelectorAll('section')]), { '3:lede': 50 });
   } finally {
     global.document = prior;

@@ -168,7 +168,7 @@ const clickAway = async (page: Page, at: { x: number; y: number }) => {
 };
 const caption = (page: Page) => lightbox(page).locator('p').first();
 const counter = (page: Page) => lightbox(page).locator('p').nth(1);
-const slideTitle = (page: Page) => livePreview(page).locator('.lattice h2').first();
+const slideTitle = (page: Page) => livePreview(page).locator('.feybon h2').first();
 
 test('@smoke @crosswidth a click on a photo in the Studio preview opens it; Escape and a click-away close it', async ({ page }, info) => {
 	await openStudioDeck(page);

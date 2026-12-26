@@ -1,14 +1,14 @@
-// Shared on-demand loader for the irreducible Lattice render engine
-// (window.LatticePlayground). WRAP, DON'T REINVENT — this never reimplements the
+// Shared on-demand loader for the irreducible Feybon render engine
+// (window.FeybonPlayground). WRAP, DON'T REINVENT — this never reimplements the
 // engine; it only controls *when* it loads.
 //
 // TWO SHAPES (2026-10-14, engineering/decisions/2026-10-14-engine-spine.md). The docs
 // site loads the ESM engine, `…/esm/engine.js`, with `import()`: its chart kernels are
 // separate modules (ensure-charts.ts), and it preloads its own static chunks from
 // `esm/chunks.json` so the module graph is not discovered one round trip per level.
-// The single-file `lattice-playground.js` still loads as a classic <script>, for the
+// The single-file `feybon-playground.js` still loads as a classic <script>, for the
 // tools and fixtures that hand it one. Either way the engine sets
-// `window.LatticePlayground`, and `engine-base.ts` records where it came from so its
+// `window.FeybonPlayground`, and `engine-base.ts` records where it came from so its
 // sibling assets (KaTeX, grammars, plugin data, chart kernels) resolve beside it.
 //
 // The shadcn migration loaded this bundle EAGERLY via `<script defer src>` in
@@ -16,7 +16,7 @@
 // mobile LCP even though the live preview is below the fold (landing) or after
 // first paint (playground/studio). This module injects the same script
 // ON DEMAND — the first time a surface actually needs the engine (island in
-// view, app mounted, idle) — and resolves once `window.LatticePlayground` is
+// view, app mounted, idle) — and resolves once `window.FeybonPlayground` is
 // set. The existing bridges/studios already poll for that global and tolerate
 // it arriving late, so deferring the injection is safe.
 //
@@ -24,7 +24,7 @@
 // callers share one <script> and one Promise; if the engine is already present
 // (e.g. another surface, or a re-mount) it resolves immediately.
 
-// `window.LatticePlayground` is declared once, canonically, in playground-global.d.ts.
+// `window.FeybonPlayground` is declared once, canonically, in playground-global.d.ts.
 
 import { ENGINE_ENTRY, engineBaseFor, recordEngineUrl, scriptTagFor } from './engine-base';
 import { preloadEntry } from './ensure-charts';
@@ -50,7 +50,7 @@ const POLL_MS = 50;
 
 /**
  * Ensure the engine bundle at `url` is loaded; resolve once
- * `window.LatticePlayground` is available.
+ * `window.FeybonPlayground` is available.
  *
  * - First call injects `<script src=url defer>` into <head> and polls for the
  *   global (the bundle sets it synchronously on execute, but a `defer` script
@@ -72,14 +72,14 @@ export function ensureEngine(url: string): Promise<void> {
 	} catch {
 		// an unparseable URL is refused just below
 	}
-	if (resolved === null || resolved.origin !== window.location.origin || resolved.protocol !== window.location.protocol) return Promise.reject(new Error(`lattice engine URL refused: ${url}`));
+	if (resolved === null || resolved.origin !== window.location.origin || resolved.protocol !== window.location.protocol) return Promise.reject(new Error(`feybon engine URL refused: ${url}`));
 	const safeSrc = resolved.href;
 	// Record only a URL that passed the barrier: the asset directory it names feeds other loaders (the code
 	// formatter's import() among them), so a refused URL recorded first would overwrite a good base.
 	recordEngineUrl(safeSrc);
 	// Every surface that shows a preview loads the engine here, so this is where the page offers its frames a draw host.
 	installPreviewDrawHost();
-	if (window.LatticePlayground) return Promise.resolve();
+	if (window.FeybonPlayground) return Promise.resolve();
 
 	const existing = loaders.get(url);
 	if (existing) return existing;
@@ -97,7 +97,7 @@ export function ensureEngine(url: string): Promise<void> {
 		const failures = failedImports.get(url) ?? 0;
 		const src = failures ? `${safeSrc}${safeSrc.includes('?') ? '&' : '?'}retry=${failures}` : safeSrc;
 		const m = importModule(src).then(() => {
-			if (!window.LatticePlayground) throw new Error(`lattice engine loaded but did not register: ${url}`);
+			if (!window.FeybonPlayground) throw new Error(`feybon engine loaded but did not register: ${url}`);
 		});
 		// Un-cache our own promise too, so a later call does not wait on a settled failure.
 		m.catch(() => {
@@ -121,7 +121,7 @@ export function ensureEngine(url: string): Promise<void> {
 			reject(new Error(msg));
 		};
 		const finish = () => {
-			if (window.LatticePlayground) {
+			if (window.FeybonPlayground) {
 				// Stop polling here too: a poll left running after the load event resolved read `window` on its next
 				// tick, after a test environment had gone (an unhandled "window is not defined" that failed docs-build).
 				clearInterval(t);
@@ -134,25 +134,25 @@ export function ensureEngine(url: string): Promise<void> {
 		// If a matching <script> was already injected (e.g. a legacy eager tag,
 		// or a prior call on a different URL string), don't add a second one —
 		// just poll for the global.
-		const already = scriptTagFor('data-lattice-engine', safeSrc);
+		const already = scriptTagFor('data-feybon-engine', safeSrc);
 		if (!already) {
 			const s = document.createElement('script');
 			s.src = safeSrc;
 			s.defer = true;
-			s.setAttribute('data-lattice-engine', '');
+			s.setAttribute('data-feybon-engine', '');
 			// onload covers the not-yet-cached case; the poll below covers the
 			// cached/already-parsed case and the defer-execution timing.
 			s.addEventListener('load', () => finish());
 			// onerror: surface the failure (reject + un-cache) instead of letting
 			// the poll spin forever, so callers' .catch can show an error state.
-			s.addEventListener('error', () => fail(`lattice engine failed to load: ${url}`));
+			s.addEventListener('error', () => fail(`feybon engine failed to load: ${url}`));
 			document.head.appendChild(s);
 		}
 
 		if (finish()) return;
 		t = setInterval(() => {
 			if (finish()) return;
-			if (++attempts >= MAX_ATTEMPTS) fail('lattice engine load timed out');
+			if (++attempts >= MAX_ATTEMPTS) fail('feybon engine load timed out');
 		}, POLL_MS);
 	});
 

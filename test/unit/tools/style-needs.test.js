@@ -252,8 +252,8 @@ describe('style-needs', () => {
   });
 });
 
-describe('runtimeReadProps (the Lattice adapter)', () => {
-  const { runtimeReadProps } = require('../../../tools/style-needs-lattice');
+describe('runtimeReadProps (the Feybon adapter)', () => {
+  const { runtimeReadProps } = require('../../../tools/style-needs-feybon');
   const props = runtimeReadProps();
   test('reads getPropertyValue, runtime var() writes and the Mermaid token map from source', () => {
     for (const name of ['--chart-text-min', '--rough-ink-stroke', '--bg']) assert.ok(props.includes(name), name);
@@ -265,8 +265,8 @@ describe('runtimeReadProps (the Lattice adapter)', () => {
 });
 
 
-describe('derivedRuntimeTokens (the Lattice adapter)', () => {
-  const { derivedRuntimeTokens } = require('../../../tools/style-needs-lattice');
+describe('derivedRuntimeTokens (the Feybon adapter)', () => {
+  const { derivedRuntimeTokens } = require('../../../tools/style-needs-feybon');
   test('lists the color-mode classes bleed ink computes from a photo, which no call pattern shows', () => {
     // bleed-auto-ink.md: the runtime put `color-light` on a bleed slide after the scan, and `section.color-light` never loaded.
     const index = [{ alts: [[['color-light'], [], ['section'], []], [['dark'], [], ['section'], []]] }];

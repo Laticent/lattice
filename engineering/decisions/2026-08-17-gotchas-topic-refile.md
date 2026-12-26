@@ -47,11 +47,11 @@ not what the fix touched. Ten topics became fourteen.
 
 | Topic | Entries (was → now) | Note |
 |---|---|---|
-| `studio-playground.md` | new → 25 | The docs-site app surfaces. Absorbs six hydration entries from `ci.md`, eleven from `docs-site.md`, three Studio entries from `marp.md`, two from `lattice-internals.md`, and three from `mermaid.md` — including the preview-`<iframe>` trap catalog. |
-| `lattice-internals.md` | 32 → 21 | Sheds the exported-player and iOS-surface clusters. Gains the emulator, render-golden and manifest-slot entries from `marp.md`; the two input-kernel entries from `docs-site.md` (they address someone *building* a slide surface, and both point at `lib/core/present-transport.mjs`); and the mobile-WebKit token-relocation entry from `mermaid.md`. |
+| `studio-playground.md` | new → 25 | The docs-site app surfaces. Absorbs six hydration entries from `ci.md`, eleven from `docs-site.md`, three Studio entries from `marp.md`, two from `feybon-internals.md`, and three from `mermaid.md` — including the preview-`<iframe>` trap catalog. |
+| `feybon-internals.md` | 32 → 21 | Sheds the exported-player and iOS-surface clusters. Gains the emulator, render-golden and manifest-slot entries from `marp.md`; the two input-kernel entries from `docs-site.md` (they address someone *building* a slide surface, and both point at `lib/core/present-transport.mjs`); and the mobile-WebKit token-relocation entry from `mermaid.md`. |
 | `css.md` | 16 → 16 | Gains the two "a declaration silently does nothing" entries from `marp.md`; sheds the blurred-`box-shadow` PDF entry to `export.md` and the KaTeX/Mermaid extractor entry to `mermaid.md`. |
-| `export.md` | new → 12 | PDF / PPTX / the HTML player. Two entries from `marp.md`, nine from `lattice-internals.md`, one from `css.md` — which puts both blurred-`box-shadow`-in-a-PDF-viewer entries, previously in two different files, side by side. |
-| `browser-engine.md` | 4 → 10 | **Scope expanded**, not merely renamed: on `main` this file was four Chromium entries and contained the word "WebKit" nowhere. The five iOS/WebKit entries arriving from `lattice-internals.md` are what earn the new title; `Chromium blocks file:// URLs as mask-image sources` arrives from `marp.md`. |
+| `export.md` | new → 12 | PDF / PPTX / the HTML player. Two entries from `marp.md`, nine from `feybon-internals.md`, one from `css.md` — which puts both blurred-`box-shadow`-in-a-PDF-viewer entries, previously in two different files, side by side. |
+| `browser-engine.md` | 4 → 10 | **Scope expanded**, not merely renamed: on `main` this file was four Chromium entries and contained the word "WebKit" nowhere. The five iOS/WebKit entries arriving from `feybon-internals.md` are what earn the new title; `Chromium blocks file:// URLs as mask-image sources` arrives from `marp.md`. |
 | `vscode.md` | 8 → 9 | Gains the `logo:` directive entry. |
 | `marp.md` | 34 → 8 | Now Marp and Marpit only. Nothing moved *in*. |
 | `overflow.md` | new → 8 | The overflow-marker system and the Fit Spine — seven entries previously under "Marp", plus the fixed-slide-frame truncation entry. |
@@ -111,7 +111,7 @@ neighbor changed:
 - The preview-`<iframe>` trap catalog said "each row points to its detailed entry
   below," true while its rows and their entries shared a file. It now names the
   files they spread across and tells the reader to grep the title.
-- `fonts.md` and `lattice-internals.md` each pointed at an "entry above" that this
+- `fonts.md` and `feybon-internals.md` each pointed at an "entry above" that this
   change moved to another file. Both now name the entry and the file.
 - **Two were already broken, by the split that preceded this change.**
   `vscode.md` pointed at "the offline-font entry above" and at "the `:where(:root)`
@@ -126,7 +126,7 @@ reads "the token mismatch is OPEN" — back above it.
 
 **That sweep was not sufficient, and the way it failed is worth recording.** It
 matched the literal string `"the entry above"`, which finds the *entry* but not
-necessarily every reference inside it. `lattice-internals.md`'s mobile-WebKit entry
+necessarily every reference inside it. `feybon-internals.md`'s mobile-WebKit entry
 contains two references to the same moved neighbor: one reads "the entry above" and
 was repaired; the other reads "the foreignObject WebKit class above" and was left
 pointing at nothing, in a file where the word `foreignObject` now appears exactly
@@ -178,7 +178,7 @@ the next row added keeps it.
   re-filed" should not be read as "every survey result was acted on":
   `Mermaid diagrams render at HD size inside 4K slides in VS Code preview` and
   `Docs-site preview/export rendered 4K decks oversized + cropped` both stay in
-  `lattice-internals.md`. By the rule they belong in `vscode.md` and
+  `feybon-internals.md`. By the rule they belong in `vscode.md` and
   `studio-playground.md` respectively — but they are one finding with one cause
   (`GEOM` globals + fixed-box FIT scale), the trap catalog cites them as a pair, and
   splitting them across two files costs more than the mis-filing does. The third,

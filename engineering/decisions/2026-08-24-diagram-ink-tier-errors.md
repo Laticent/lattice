@@ -31,7 +31,7 @@ summary: >
 ## The shape, stated once
 
 A Mermaid SVG bakes its colors to literal hex, so `themeVariables` decide legibility
-outright — no CSS can rescue them afterwards. Lattice's categorical system has three ink
+outright — no CSS can rescue them afterwards. Feybon's categorical system has three ink
 tiers, each curated against one surface band:
 
 | ink | curated for |
@@ -135,7 +135,7 @@ Each fix mutation-checked against the gate on the real tree, control re-run betw
 | carbone `--fail` back to a `light-dark()` pair | **1** red |
 | unmutated | 67 / 67 green |
 
-Real surface (HARD RULE #23): a four-slide probe deck rendered through `lattice-emulator.js`
+Real surface (HARD RULE #23): a four-slide probe deck rendered through `feybon-emulator.js`
 at indaco, cuoio, onyx-dark and a11y-deuteranopia, light and dark, before and after, as
 before│after montages. The badge and note montages are in the PR.
 

@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A `@legend{…}` span is a key. One whose labels name a mark (`for=`, `row=`/`col=`) or carry the `anchored` word, the

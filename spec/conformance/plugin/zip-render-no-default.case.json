@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A sandboxed renderer ends in one default export",
   "section": "7.1",
   "manifest": {

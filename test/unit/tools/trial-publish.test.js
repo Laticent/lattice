@@ -23,11 +23,11 @@ function fixture(t, packages) {
   return root;
 }
 
-const engine = (deps) => ({ name: '@laticent/lattice', dependencies: { jszip: '^3', ...deps } });
+const engine = (deps) => ({ name: '@laticent/feybon', dependencies: { jszip: '^3', ...deps } });
 
 test('publishSet is every non-private library under docs/src/lib/, and nothing else', (t) => {
   const root = fixture(t, {
-    'packages/lattice': engine({}),
+    'packages/feybon': engine({}),
     'docs/src/lib/segno': { name: '@laticent/segno' },
     'docs/src/lib/cenno': { name: '@laticent/cenno', private: true },
     'docs/src/lib/battuta': { name: '@laticent/battuta' },
@@ -38,7 +38,7 @@ test('publishSet is every non-private library under docs/src/lib/, and nothing e
 
 test('blockers is empty when every @laticent package the engine needs can be published', (t) => {
   const root = fixture(t, {
-    'packages/lattice': engine({ '@laticent/segno': '^0.1.0' }),
+    'packages/feybon': engine({ '@laticent/segno': '^0.1.0' }),
     'docs/src/lib/segno': { name: '@laticent/segno', dependencies: { '@laticent/battuta': '^0.1.0' } },
     'docs/src/lib/battuta': { name: '@laticent/battuta' },
     'docs/src/lib/cenno': { name: '@laticent/cenno', private: true }, // private, but nothing needs it
@@ -48,20 +48,20 @@ test('blockers is empty when every @laticent package the engine needs can be pub
 
 test('blockers names a private dependency, a private one reached through another, and a missing one', (t) => {
   const root = fixture(t, {
-    'packages/lattice': engine({ '@laticent/ordito': '^0.1.0', '@laticent/segno': '^0.1.0', '@laticent/gone': '^1.0.0' }),
+    'packages/feybon': engine({ '@laticent/ordito': '^0.1.0', '@laticent/segno': '^0.1.0', '@laticent/gone': '^1.0.0' }),
     'docs/src/lib/ordito': { name: '@laticent/ordito', private: true },
     'docs/src/lib/segno': { name: '@laticent/segno', optionalDependencies: { '@laticent/lastra': '^0.1.0' } },
     'docs/src/lib/lastra': { name: '@laticent/lastra', private: true },
   });
   const found = blockers(root);
   assert.equal(found.length, 3, found.join('\n'));
-  assert.match(found.join('\n'), /@laticent\/ordito \(needed by @laticent\/lattice\) is "private": true in docs\/src\/lib\/ordito\/package\.json/);
+  assert.match(found.join('\n'), /@laticent\/ordito \(needed by @laticent\/feybon\) is "private": true in docs\/src\/lib\/ordito\/package\.json/);
   assert.match(found.join('\n'), /@laticent\/lastra \(needed by @laticent\/segno\) is "private": true/);
-  assert.match(found.join('\n'), /@laticent\/gone \(needed by @laticent\/lattice\) is not a workspace/);
+  assert.match(found.join('\n'), /@laticent\/gone \(needed by @laticent\/feybon\) is not a workspace/);
 });
 
 test("the engine's own private flag is not a blocker: the root is never what installs", (t) => {
-  const root = fixture(t, { 'packages/lattice': { ...engine({}), private: true } });
+  const root = fixture(t, { 'packages/feybon': { ...engine({}), private: true } });
   assert.deepEqual(blockers(root), []);
 });
 
@@ -77,7 +77,7 @@ test('upstreamMiss names a third-party package npmjs could not serve, and nothin
   assert.equal(miss('npm error code E404\nnpm error 404 Not Found - GET http://127.0.0.1:4873/@laticent%2flastra - no such package available'), null);
   assert.equal(miss('npm error code ETARGET\nnpm error notarget No matching version found for @laticent/segno@^0.1.0.'), null);
   assert.equal(miss('npm error code ECONNRESET\nnpm error network aborted'), null);
-  assert.equal(miss('`lattice --version` printed "lattice 0.9.0"'), null);
+  assert.equal(miss('`feybon --version` printed "feybon 0.9.0"'), null);
 });
 
 // The clean install pins its third-party packages to the repository lockfile's versions, so a
@@ -126,7 +126,7 @@ test('registryEnv drops every inherited registry, userconfig and auth setting, a
 
 test('pinnedRegistries names a package whose publishConfig.registry would send its publish elsewhere', (t) => {
   const root = fixture(t, {
-    'packages/lattice': engine({}),
+    'packages/feybon': engine({}),
     'docs/src/lib/segno': { name: '@laticent/segno', publishConfig: { access: 'public' } },
     'docs/src/lib/battuta': { name: '@laticent/battuta', publishConfig: { access: 'public', registry: 'https://npm.example/' } },
   });

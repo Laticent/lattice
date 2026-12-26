@@ -1,8 +1,8 @@
 {
   "name": "a newer minor with fields outside the core reads",
-  "why": "spec/LTT-1.0.md §Versions: a 1.x reader reads every 1.y file and ignores the fields it does not know outside the core (spec/EXTENDING-1.0.md §5).",
-  "ltt": {
-    "format": "ltt",
+  "why": "spec/FTT-1.0.md §Versions: a 1.x reader reads every 1.y file and ignores the fields it does not know outside the core (spec/EXTENDING-1.0.md §5).",
+  "ftt": {
+    "format": "ftt",
     "version": "1.3",
     "source": {
       "kind": "deck",

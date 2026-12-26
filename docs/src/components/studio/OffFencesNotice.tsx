@@ -22,8 +22,8 @@ export function OffFencesNotice({ source, onWrite }: { source: string; onWrite?:
 	const [defaultsTick, setDefaultsTick] = React.useState(0);
 	React.useEffect(() => {
 		const bump = () => setDefaultsTick((n) => n + 1);
-		window.addEventListener('lattice:plugin-defaults', bump);
-		return () => window.removeEventListener('lattice:plugin-defaults', bump);
+		window.addEventListener('feybon:plugin-defaults', bump);
+		return () => window.removeEventListener('feybon:plugin-defaults', bump);
 	}, []);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: defaultsTick is the re-read signal, not an input.
 	const off = React.useMemo(() => offFences(source), [source, defaultsTick]);

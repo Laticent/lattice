@@ -3,7 +3,7 @@
  * Generates lib/runtime/axis-dom-catalog.generated.js — a plain CJS lookup
  * (layout name → { axis, domSelector, soft, hard }) for every layout
  * that declares a `density.axis` in its manifest, bundled into
- * dist/lattice-runtime.js so the live preview can find a layout's
+ * dist/feybon-runtime.js so the live preview can find a layout's
  * repeated-element collection — and its word budget — without shipping the
  * whole manifest catalog to the browser.
  *

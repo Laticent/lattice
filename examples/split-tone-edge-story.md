@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: story
 pagination: true
-header: "Lattice · tone-edge on story split pages"
+header: "Feybon · tone-edge on story split pages"
 ---
 
 <!-- @note{A `size: story` deck auto-splits `split-panel` into a cover page and body pages. A semantic

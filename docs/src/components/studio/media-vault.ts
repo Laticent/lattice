@@ -47,7 +47,7 @@ const EXT: Record<string, string> = {
 
 export const MEDIA_DIRS = { image: 'Library/Images', video: 'Library/Videos' } as const;
 /** Each photo or video's record, for Drive sync to carry to other devices (media-sync.ts): `<dir>/<id>.json`. */
-export const MEDIA_RECORD_DIR = '.lattice/media';
+export const MEDIA_RECORD_DIR = '.feybon/media';
 
 /** Where a media record's bytes live in the vault. */
 export function mediaPath(id: string, kind: 'image' | 'video', mime: string): string {
@@ -90,7 +90,7 @@ export async function removeVaultFile(path: string, options: { trash?: boolean }
 }
 
 /** The lock that keeps two tabs' moves (media-vault-move.ts) apart. */
-export const MEDIA_LOCK = 'lattice-media-move';
+export const MEDIA_LOCK = 'feybon-media-move';
 
 /** Run `fn` under `MEDIA_LOCK`: across every tab where the browser has Web Locks, and within this tab otherwise
  *  (the vault's own fallback, `defaultLocks`), so a delete still waits for a move in the same tab. */
@@ -103,7 +103,7 @@ export function withMediaLock<T>(mode: 'shared' | 'exclusive', fn: () => Promise
  *  delete that removes one (`deleteAsset`) apart, so a delete never takes a file a new record is about to name. */
 const mediaFileLocks = defaultLocks();
 export function withMediaFiles<T>(fn: () => Promise<T>): Promise<T> {
-	return mediaFileLocks.request('lattice-media-files', 'exclusive', fn);
+	return mediaFileLocks.request('feybon-media-files', 'exclusive', fn);
 }
 
 /**
@@ -151,11 +151,11 @@ export async function clearMediaFolders(): Promise<void> {
  * the pre-slice-2 code one such row breaks every deck's `asset:` photos (`refreshAssetUrls` throws on a row with no
  * blob). The checker's finding, 2026-11-27.
  *
- * `lattice-media-storage: rows` in localStorage turns the way back on for one browser: for support, and for the
+ * `feybon-media-storage: rows` in localStorage turns the way back on for one browser: for support, and for the
  * e2e that proves the move-back on real engines.
  */
 export const MEDIA_DIRECTION: 'vault' | 'rows' = 'vault';
-export const MEDIA_DIRECTION_KEY = 'lattice-media-storage';
+export const MEDIA_DIRECTION_KEY = 'feybon-media-storage';
 
 export function mediaDirection(): 'vault' | 'rows' {
 	try {

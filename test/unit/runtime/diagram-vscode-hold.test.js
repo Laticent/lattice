@@ -52,7 +52,7 @@ function lift() {
   return { hold: make(diagramScopeKey, shippedFenceSelector()) };
 }
 
-const FENCE = (source) => `<pre data-lattice-hydrate="mermaid" data-lattice-settle="rendered"><code class="language-mermaid">${source}</code></pre>`;
+const FENCE = (source) => `<pre data-feybon-hydrate="mermaid" data-feybon-settle="rendered"><code class="language-mermaid">${source}</code></pre>`;
 
 /** A laid-out diagram slide: the layout cell holding the fence and the `.mermaid` drawing the runtime put beside it. */
 function slide(cls = 'diagram', fences = 1) {
@@ -63,7 +63,7 @@ function slide(cls = 'diagram', fences = 1) {
 
 /** Mark every drawing on the slide as drawn under the slide's current scope, as the shipped write sites do (`rememberDrawnScope`). */
 function drawn(w) {
-  for (const box of w.document.querySelectorAll('.mermaid')) box.setAttribute('data-lattice-drawn-scope', diagramScopeKey(box.closest('section')));
+  for (const box of w.document.querySelectorAll('.mermaid')) box.setAttribute('data-feybon-drawn-scope', diagramScopeKey(box.closest('section')));
 }
 
 /**
@@ -90,8 +90,8 @@ async function vscodeEdit(w, { slideClass, fences, liftKeyed = true } = {}) {
   if (slideClass) section.className = slideClass;
   await seen;
   for (const pre of section.querySelectorAll('pre')) {
-    pre.dataset.latticeHydrate = 'mermaid';
-    pre.dataset.latticeSettle = 'pending';
+    pre.dataset.feybonHydrate = 'mermaid';
+    pre.dataset.feybonSettle = 'pending';
     const target = w.document.createElement('div');
     target.className = 'mermaid';
     pre.insertAdjacentElement('afterend', target);
@@ -107,7 +107,7 @@ test('each drawing goes back beside the fence in its place, and the fence stays 
   assert.equal(w.document.querySelector('.mermaid svg'), null, 'the control: the edit left the slots empty');
   hold(records);
   assert.deepEqual([...w.document.querySelectorAll('.mermaid svg')].map((svg) => svg.id), ['drawn-0', 'drawn-1'], 'in order, one each');
-  for (const pre of w.document.querySelectorAll('pre')) assert.equal(pre.dataset.latticeSettle, 'pending', 'the new render is still owed');
+  for (const pre of w.document.querySelectorAll('pre')) assert.equal(pre.dataset.feybonSettle, 'pending', 'the new render is still owed');
 });
 
 test('a drawing removed with its cell, not lifted out first, is held the same way', async () => {
@@ -143,7 +143,7 @@ test('a drawing with no recorded scope, or a fence the cache already settled, is
   const b = lift();
   drawn(settled);
   const records = await vscodeEdit(settled);
-  settled.document.querySelector('pre').dataset.latticeSettle = 'rendered';
+  settled.document.querySelector('pre').dataset.feybonSettle = 'rendered';
   b.hold(records);
   assert.equal(settled.document.querySelector('.mermaid svg'), null, 'a settled fence already has its own drawing');
 });
@@ -169,7 +169,7 @@ test('a held drawing that VS Code\'s own Mermaid script strips goes back, and a 
   assert.equal(w.document.querySelector('.mermaid svg')?.id, 'drawn-0', 'the placeholder is back until its render lands');
 
   // `resetFenceAfterFailure` ends a hold by clearing the box and dropping its marker: nothing is put back.
-  w.document.querySelector('.mermaid').removeAttribute('data-lattice-drawn-scope');
+  w.document.querySelector('.mermaid').removeAttribute('data-feybon-drawn-scope');
   restore(await strip());
   assert.equal(w.document.querySelector('.mermaid svg'), null);
 });

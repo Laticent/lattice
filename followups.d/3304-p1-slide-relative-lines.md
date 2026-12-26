@@ -22,7 +22,7 @@ at 3x matched native 4K at 3840 px, 2026-11-20). What still differs is LINE WEIG
 - `clamp(px, cqi, cap)` weights hit their cap at 4K (`--chart-hairline`, `--chart-fill-accent`; gantt's accent in
   `gantt.transform.js`).
 - The overflow tolerance is 12 absolute px (`lib/core/overflow-probe.js` `FRAME_TOLERANCE`), so HD and 4K can disagree
-  on what fits, which toggles `.lat-reflow-held`.
+  on what fits, which toggles `.fey-reflow-held`.
 - Measured: of 120 gallery pages rendered both ways, the median differs on 1.3% of pixels and the worst on 5.1%; card
   texts rewrap on gallery slides 53 and 107 (red team, PR #3304).
 

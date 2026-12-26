@@ -20,7 +20,7 @@ beforeEach(async () => {
 
 describe('putUnreadableScene — keyed by name', () => {
 	it("a row carrying a saved palette's id cannot replace that palette", async () => {
-		const house = await saveStudioTheme({ name: 'house', label: 'House', essentials: {}, css: '/* @theme house */\n@import "lattice";' });
+		const house = await saveStudioTheme({ name: 'house', label: 'House', essentials: {}, css: '/* @theme house */\n@import "feybon";' });
 		expect(await putUnreadableScene({ id: house.id, kind: 'scene', name: 'old-one', spec: badSpec })).toBe(true);
 
 		expect((await listStudioThemes()).map((t) => t.name)).toEqual(['house']);

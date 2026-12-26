@@ -25,9 +25,9 @@ test('read_guide serves a skill from the index, without its front matter, in the
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}
@@ -73,11 +73,11 @@ test('read_guide serves a skill from the index, without its front matter, in the
 	expect(result).not.toMatch(/^---/);
 	expect(result).not.toContain('studio: true');
 	// The Studio view of the skill (lib/authoring/skill-surface.js forSurface 'studio'): the contributor blocks are
-	// gone, and the skill ends with the table that maps each `lattice` command it names to a Studio tool.
+	// gone, and the skill ends with the table that maps each `feybon` command it names to a Studio tool.
 	expect(result).not.toContain('repo-only');
 	expect(result).not.toContain('lib/authoring/deck-profiles.js');
 	expect(result).toContain('## How to act here');
-	expect(result).toMatch(/\| check the deck \| `lattice lint deck\.md` \| the `check_deck` tool \|/);
+	expect(result).toMatch(/\| check the deck \| `feybon lint deck\.md` \| the `check_deck` tool \|/);
 	await page.screenshot({ path: test.info().outputPath('chat-skill-index-1440.png') });
 });
 
@@ -93,9 +93,9 @@ test('read_guide serves a design-kit skill, and offers no web-adapter skill, in 
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}

@@ -114,8 +114,8 @@ describe('chart lead — every paragraph before the figure renders', () => {
 
   test('in a chart pane: the same, with no heading of its own', () => {
     const doc = docOf(`## Mix\n\n<!-- @meta{pane=bar} -->\n\nFirst line.\n\nSecond line.\n\n${bars}\n<!-- @meta{pane=list} -->\n\n- x\n`);
-    assert.equal(doc.querySelector('lat-pane .chart-subtitle').textContent, 'First line.');
-    assert.deepEqual([...doc.querySelectorAll('lat-pane .chart-lead')].map((p) => p.textContent), ['Second line.']);
+    assert.equal(doc.querySelector('fey-pane .chart-subtitle').textContent, 'First line.');
+    assert.deepEqual([...doc.querySelectorAll('fey-pane .chart-lead')].map((p) => p.textContent), ['Second line.']);
   });
 
   test('one paragraph is still a subtitle alone, and no leads', () => {
@@ -179,7 +179,7 @@ describe('chart lead blocks — every block before the figure renders', () => {
 
   test('in a chart pane: the same', () => {
     const doc = docOf(`## Mix\n\n<!-- @meta{pane=bar} -->\n\nFirst.\n\n\`\`\`js\nx = 1\n\`\`\`\n\n${bars}\n<!-- @meta{pane=list} -->\n\n- x\n`);
-    assert.deepEqual(kinds(doc, 'lat-pane'), ['pre']);
+    assert.deepEqual(kinds(doc, 'fey-pane'), ['pre']);
   });
 
   test('a self-closed non-void tag (`<div/>`, `<p/>`) is skipped, never a wrapper the chart falls into', () => {

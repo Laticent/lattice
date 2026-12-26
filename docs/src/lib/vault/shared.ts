@@ -5,7 +5,7 @@
 // docs/src/components/studio/media-vault.ts by vault slice 2b; media-vault.ts re-exports it as `studioVault`.
 //
 // The vault itself is imported on first use, so no eager bundle carries it (check:route-budget). In the desktop app
-// it is the `Lattice/` folder on disk (`openHostVault`, `host-vault.ts`), chosen inside that lazy chunk, so the
+// it is the `Feybon/` folder on disk (`openHostVault`, `host-vault.ts`), chosen inside that lazy chunk, so the
 // website's eager bundle carries no desktop code.
 import type { VaultHandle } from './types';
 
@@ -44,7 +44,7 @@ export function sharedVault(): Promise<VaultHandle | null> {
 			// Anything else (a chunk that failed to load included) is a real failure, and the next call tries again.
 			// A real failure is said: a tab without its vault keeps its decks apart from the other tabs' (#4252).
 			if (codeOf(err) !== 'unavailable') {
-				console.warn('lattice: the storage vault did not open', (err as Error)?.name, (err as Error)?.message ?? err);
+				console.warn('feybon: the storage vault did not open', (err as Error)?.name, (err as Error)?.message ?? err);
 				vaultP = null;
 			}
 			return null;

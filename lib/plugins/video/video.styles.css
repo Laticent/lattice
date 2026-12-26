@@ -6,21 +6,21 @@
  * reaches into it for its text (§4.11).
  *
  * The figure, as lib/plugins/video/video.inline.js draws it:
- *   <figure class="video-embed lat-media" data-lattice-media="video" …>
- *     <span class="lat-media-frame"><a class="video-poster lat-media-pic">…badge, label…</a></span>
- *     <div class="video-aside"><figcaption class="lat-media-caption">…</figcaption></div>
+ *   <figure class="video-embed fey-media" data-feybon-media="video" …>
+ *     <span class="fey-media-frame"><a class="video-poster fey-media-pic">…badge, label…</a></span>
+ *     <div class="video-aside"><figcaption class="fey-media-caption">…</figcaption></div>
  *   </figure>
  *
  * The two FIXED-contrast surfaces, the play badge and the label chip, read the QR's paper and ink tokens with fallbacks, so the
  * badge reads on any poster (#3-exempt). No typed glyph: the play triangle is drawn with borders (HARD RULE #29). */
 
-section :where(.video-embed[data-lattice-media="video"]) {
+section :where(.video-embed[data-feybon-media="video"]) {
   gap: var(--sp-sm);
 }
 
 /* The poster: a 16:9 tile carrying the author's still as a cover background (resolved at parse time from the record). It is
  * an <a>, so it is a live link in HTML and a link annotation in the PDF. Its width is the frame's (the shared layer). */
-section :where(.video-embed[data-lattice-media="video"]) .video-poster {
+section :where(.video-embed[data-feybon-media="video"]) .video-poster {
   position: relative;
   display: block;
   inline-size: 100%;
@@ -31,11 +31,11 @@ section :where(.video-embed[data-lattice-media="video"]) .video-poster {
   text-decoration: none;
 }
 /* Unframed, the poster lifts on its own shadow, as it always has; a frame brings its own. */
-section :where(.video-embed[data-lattice-media="video"]):not([data-frame]) .video-poster {
+section :where(.video-embed[data-feybon-media="video"]):not([data-frame]) .video-poster {
   box-shadow: 0 12px 40px rgb(10 22 40 / 0.28);
 }
 /* No still → a dark, video-like stand-in on any theme (a fixed ink blend), never a blank box. */
-section :where(.video-embed[data-lattice-media="video"]) .video-poster.is-placeholder {
+section :where(.video-embed[data-feybon-media="video"]) .video-poster.is-placeholder {
   background:
     linear-gradient(135deg,
       color-mix(in srgb, var(--qr-ink, #14140f) 78%, var(--accent)),
@@ -43,7 +43,7 @@ section :where(.video-embed[data-lattice-media="video"]) .video-poster.is-placeh
 }
 
 /* The play badge: a fixed-contrast disc and a drawn triangle, centered on the poster, above the tone and finish layers. */
-section :where(.video-embed[data-lattice-media="video"]) .video-play {
+section :where(.video-embed[data-feybon-media="video"]) .video-play {
   position: absolute;
   z-index: 2;
   top: 50%;
@@ -55,7 +55,7 @@ section :where(.video-embed[data-lattice-media="video"]) .video-play {
   background: var(--qr-paper, #ffffff);
   box-shadow: 0 6px 20px rgb(10 22 40 / 0.35);
 }
-section :where(.video-embed[data-lattice-media="video"]) .video-play::before {
+section :where(.video-embed[data-feybon-media="video"]) .video-play::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -70,7 +70,7 @@ section :where(.video-embed[data-lattice-media="video"]) .video-play::before {
 }
 
 /* The provider label: a chip on the poster's lower left. */
-section :where(.video-embed[data-lattice-media="video"]) .video-provider {
+section :where(.video-embed[data-feybon-media="video"]) .video-provider {
   position: absolute;
   z-index: 2;
   inset-inline-start: var(--sp-sm);
@@ -85,11 +85,11 @@ section :where(.video-embed[data-lattice-media="video"]) .video-provider {
 }
 
 /* The aside: the words under the poster (and, on a `video qr` slide, the code). */
-section :where(.video-embed[data-lattice-media="video"]) .video-aside {
+section :where(.video-embed[data-feybon-media="video"]) .video-aside {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--sp-sm);
   max-inline-size: 100%;
 }
-section :where(.video-embed[data-lattice-media="video"]) .video-aside:empty { display: none; }
+section :where(.video-embed[data-feybon-media="video"]) .video-aside:empty { display: none; }

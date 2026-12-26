@@ -59,20 +59,20 @@ test('code is escaped, so a fence that mentions the names is untouched text', ()
 
 // Raw HTML could forge the slide index the engine stamps on each top-level <section>
 // (followups.d/2923-p8). The split, the rail and the Studio's page pick find slides by it.
-test('a quote carried across tokens cannot forge a data-lattice-slide on a top-level section', () => {
-  const body = `</section><section title="\n\n<span title='"data-lattice-slide=9 x'>y</span>`;
-  assert.doesNotMatch(neutralizeReservedAttrs(body), /data-lattice-slide/i);
+test('a quote carried across tokens cannot forge a data-feybon-slide on a top-level section', () => {
+  const body = `</section><section title="\n\n<span title='"data-feybon-slide=9 x'>y</span>`;
+  assert.doesNotMatch(neutralizeReservedAttrs(body), /data-feybon-slide/i);
   const html = render(body);
-  assert.doesNotMatch(html, /data-lattice-slide=["']?9/, 'no author-chosen slide index survives');
-  for (const [, n] of html.matchAll(/<section\b[^>]*\bdata-lattice-slide="([^"]*)"/g)) {
+  assert.doesNotMatch(html, /data-feybon-slide=["']?9/, 'no author-chosen slide index survives');
+  for (const [, n] of html.matchAll(/<section\b[^>]*\bdata-feybon-slide="([^"]*)"/g)) {
     assert.match(n, /^\d+$/, 'every stamped index is the engine\'s own');
     assert.notEqual(n, '9');
   }
 });
 
-test('data-lattice-slide is renamed in any case; other data-lattice- names authors write survive', () => {
-  assert.equal(neutralizeReservedAttrs('<i DATA-Lattice-Slide="2" data-lattice-motion="m1">'), '<i data-x-lattice-slide="2" data-lattice-motion="m1">');
-  assert.match(render('<svg data-lattice-motion="m1"></svg>'), /data-lattice-motion="m1"/);
+test('data-feybon-slide is renamed in any case; other data-feybon- names authors write survive', () => {
+  assert.equal(neutralizeReservedAttrs('<i DATA-Feybon-Slide="2" data-feybon-motion="m1">'), '<i data-x-feybon-slide="2" data-feybon-motion="m1">');
+  assert.match(render('<svg data-feybon-motion="m1"></svg>'), /data-feybon-motion="m1"/);
 });
 
 // The rename runs inside comments too, so a speaker note that SAYS a reserved name renders renamed. The reader
@@ -80,18 +80,18 @@ test('data-lattice-slide is renamed in any case; other data-lattice- names autho
 // comes off a `--strip-notes` export whatever its words (engineering/decisions/2026-11-20-four-notes.md).
 test('a speaker note that names a reserved attribute is still stripped from the source', () => {
   const notes = require('../../../lib/authoring/notes-core.js');
-  const src = '---\npalette: indaco\n---\n\n# One\n\nBody\n\n<!-- @note{Secret: check the data-lattice-slide index and data-split-role} -->\n';
+  const src = '---\npalette: indaco\n---\n\n# One\n\nBody\n\n<!-- @note{Secret: check the data-feybon-slide index and data-split-role} -->\n';
   const html = engine.render(src, 'indaco', { preview: true }).html;
   assert.match(notes.extractSlideNotes([html])[0], /^Secret: /, 'the note renders as a note');
   assert.doesNotMatch(notes.stripNotesFromSource(src), /Secret/);
   assert.doesNotMatch(notes.stripChannelsFromSource(src, { notes: true }), /Secret/);
 });
 
-test('only the exact data-lattice-slide name is reserved, not a longer name that starts with it', () => {
-  for (const s of ['<i data-lattice-slides="3">', '<i data-lattice-slide-bake="1">', '<i data-lattice-slide.x="1">']) {
+test('only the exact data-feybon-slide name is reserved, not a longer name that starts with it', () => {
+  for (const s of ['<i data-feybon-slides="3">', '<i data-feybon-slide-bake="1">', '<i data-feybon-slide.x="1">']) {
     assert.equal(neutralizeReservedAttrs(s), s, s);
   }
-  assert.equal(neutralizeReservedAttrs('<i data-lattice-slide="2">'), '<i data-x-lattice-slide="2">');
+  assert.equal(neutralizeReservedAttrs('<i data-feybon-slide="2">'), '<i data-x-feybon-slide="2">');
 });
 
 // Raw `</section><section>` closed the engine's slide and opened a new top-level one, which the engine
@@ -118,7 +118,7 @@ const SLIDE_FORGES = {
 for (const [name, body] of Object.entries(SLIDE_FORGES)) {
   test(`author HTML cannot add or remove a slide: ${name}`, () => {
     assert.equal(slideCount(body), 2, 'the deck has two slides and renders two top-level sections');
-    const stamps = [...render(`# One\n\n${body}\n\n---\n\n# Two\n`).matchAll(/<section\b[^>]*\bdata-lattice-slide="(\d+)"/g)].map((m) => m[1]);
+    const stamps = [...render(`# One\n\n${body}\n\n---\n\n# Two\n`).matchAll(/<section\b[^>]*\bdata-feybon-slide="(\d+)"/g)].map((m) => m[1]);
     if (stamps.length) assert.deepEqual(stamps, ['1', '2'], 'the second slide keeps its number');
   });
 }

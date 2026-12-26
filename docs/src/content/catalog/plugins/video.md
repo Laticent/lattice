@@ -3,7 +3,7 @@ kind: plugin
 name: Video
 order: 10
 promise: A clip on a slide that still works in print.
-intro: 'Write `>{"https://youtu.be/…", title="…"}` (or `@video{…}`) on a line of its own, on any slide, and Lattice draws a poster with a play badge and the provider''s name. The poster is a link, so it opens the clip in a browser and in a PDF. Give it a frame, a finish or a tone, the same ones a picture takes; add a scannable code for the room, or a matte for an exhibit.'
+intro: 'Write `>{"https://youtu.be/…", title="…"}` (or `@video{…}`) on a line of its own, on any slide, and Feybon draws a poster with a play badge and the provider''s name. The poster is a link, so it opens the clip in a browser and in a PDF. Give it a frame, a finish or a tone, the same ones a picture takes; add a scannable code for the room, or a matte for an exhibit.'
 useWhen: A slide is about a recording, such as a demo, a customer story or a launch film, and the deck has to read the same on a screen, in a PDF and on paper.
 syntax: '`@video{"https://youtu.be/…"}`'
 facts:
@@ -73,7 +73,7 @@ What you want is a picture that says "this is a video", names where it plays, an
 ## The idea
 
 - **A record on a line of its own.** `>{"https://youtu.be/…", title="…", poster=…}` (the long form is `@video{…}`) draws on any slide. The address comes first and is the only required word.
-- **A poster that is a link.** Lattice draws the still with a play badge and "Watch on" and the provider's name. In a PDF the poster is a clickable link, and in a browser a tap opens the clip.
+- **A poster that is a link.** Feybon draws the still with a play badge and "Watch on" and the provider's name. In a PDF the poster is a clickable link, and in a browser a tap opens the clip.
 - **Four providers.** YouTube, Vimeo, TikTok and Instagram, in every spelling people copy from a browser bar, including short links and the address with no `https://`.
 - **A code for the room.** Add `qr` to the slide and a scannable code carries the same address, so a printed page or a projected slide works for someone with a phone.
 - **The address is yours alone.** Nothing here reads a slide's text. The engine takes the address from the record you wrote, so a plugin's drawing can never turn into a poster, a link or a code.
@@ -110,9 +110,9 @@ In the Studio, type `` `@ `` and choose `video` from the menu. The linter tells 
 
 A customer story with the interview behind it, a product tour in a launch deck, a recorded talk on a conference handout, a reel in a field report. Anywhere the page has to carry a clip the reader can open later.
 
-## How Lattice uses it
+## How Feybon uses it
 
-The `video` slide class lays the record out and paints its poster. The plugin reads the record while Lattice parses your Markdown, and the same address feeds the link, the badge, the code and the player the Studio opens when you tap a poster. Export to Marp turns a lone record into an ordinary Markdown link.
+The `video` slide class lays the record out and paints its poster. The plugin reads the record while Feybon parses your Markdown, and the same address feeds the link, the badge, the code and the player the Studio opens when you tap a poster. Export to Marp turns a lone record into an ordinary Markdown link.
 
 ## What it doesn't do
 

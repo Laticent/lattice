@@ -82,7 +82,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 		await expect.poll(() => persistedSource(page)).not.toContain('image-card-clear');
 	});
 
-	// The photo is read in the real preview frame: the slide's `.lattice-bg` url, the card's real box, a
+	// The photo is read in the real preview frame: the slide's `.feybon-bg` url, the card's real box, a
 	// canvas. `photo-wide.svg` is dark where the default bottom-left card sits, so it wants white words.
 	test(`slide settings: thinning a full-bleed card picks an ink from the photo${tag}`, async ({ page }) => {
 		await openSlideImageTab(page);
@@ -198,7 +198,7 @@ test('the editor completes image-card: words after the first, skipping a filled 
 
 // Dark mode: the Studio's own mode switch (the key its pre-paint script reads), then a reload.
 test('@crosswidth the deck and slide Image tabs in dark mode', async ({ page }, info) => {
-	await page.evaluate(() => localStorage.setItem('lattice-docs-mode', 'dark'));
+	await page.evaluate(() => localStorage.setItem('feybon-docs-mode', 'dark'));
 	await page.reload();
 	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
 	await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');

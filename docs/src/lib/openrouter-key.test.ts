@@ -9,11 +9,11 @@ import { __resetOpenRouterKeyForTests, isOpenRouterKeyEvent, loadOpenRouterKey, 
 // the shared-deck isolation proof (2026-11-06-studio-byok-key-lifecycle.md) stands on it.
 // Tests may seed the key by name; app code may not name it at all.
 describe('openrouter-key — the only module that names the stored key', () => {
-	it('no other non-test file under docs/src names lattice-db-or-key', () => {
+	it('no other non-test file under docs/src names feybon-db-or-key', () => {
 		const src = path.resolve(__dirname, '..');
 		let out = '';
 		try {
-			out = execFileSync('git', ['grep', '--untracked', '-l', '-F', 'lattice-db-or-key', '--', '.'], { cwd: src, encoding: 'utf8' });
+			out = execFileSync('git', ['grep', '--untracked', '-l', '-F', 'feybon-db-or-key', '--', '.'], { cwd: src, encoding: 'utf8' });
 		} catch (e) {
 			// git grep exits 1 for "no match", which is the passing case. Anything else (git
 			// missing, not a repository) must fail loudly, or this test passes without running.
@@ -34,7 +34,7 @@ async function freshPage() {
 	localStorage.clear();
 	__resetOpenRouterKeyForTests();
 	await new Promise<void>((r) => {
-		const del = indexedDB.deleteDatabase('lattice-secrets');
+		const del = indexedDB.deleteDatabase('feybon-secrets');
 		del.onsuccess = del.onerror = del.onblocked = () => r();
 	});
 }
@@ -67,9 +67,9 @@ describe('openrouter-key — read, write, reject', () => {
 		expect(openRouterKeyRejected()).toBe(false);
 	});
 	it('recognizes a storage event for the key, or a cleared store', () => {
-		expect(isOpenRouterKeyEvent({ key: 'lattice-db-or-key' })).toBe(true);
+		expect(isOpenRouterKeyEvent({ key: 'feybon-db-or-key' })).toBe(true);
 		expect(isOpenRouterKeyEvent({ key: null })).toBe(true);
-		expect(isOpenRouterKeyEvent({ key: 'lattice-db-or-model' })).toBe(false);
+		expect(isOpenRouterKeyEvent({ key: 'feybon-db-or-model' })).toBe(false);
 	});
 });
 
@@ -95,7 +95,7 @@ describe('openrouter-key — no storage sweep returns the key value', () => {
 // AES-GCM envelope, and the sealing key is a non-extractable WebCrypto key in IndexedDB. These run
 // on Node's WebCrypto and fake-indexeddb; the browser half is docs/e2e/workspace-api-key.spec.ts.
 describe('openrouter-key — encrypted at rest', () => {
-	const KEY = 'lattice-db-or-key';
+	const KEY = 'feybon-db-or-key';
 	const SECRET = 'sk-or-v1-at-rest-canary-77aa';
 	afterEach(freshPage);
 	it('what reaches localStorage is an envelope that does not contain the key', async () => {
@@ -130,7 +130,7 @@ describe('openrouter-key — encrypted at rest', () => {
 		writeOpenRouterKey(SECRET);
 		await openRouterKeySettled();
 		await new Promise<void>((r) => {
-			const del = indexedDB.deleteDatabase('lattice-secrets');
+			const del = indexedDB.deleteDatabase('feybon-secrets');
 			del.onsuccess = del.onerror = del.onblocked = () => r();
 		});
 		__resetOpenRouterKeyForTests();
@@ -153,7 +153,7 @@ describe('openrouter-key — encrypted at rest', () => {
 		try {
 			expect(await loadOpenRouterKey()).toBeNull(); // not open yet
 			expect(localStorage.getItem(KEY)).toBe(envelope); // and NOT removed
-			expect(warn.mock.calls.flat().join(' ')).toMatch(/\[lattice-key\] the sealing key is stored but its read answered nothing/);
+			expect(warn.mock.calls.flat().join(' ')).toMatch(/\[feybon-key\] the sealing key is stored but its read answered nothing/);
 		} finally {
 			spy.mockRestore();
 			warn.mockRestore();
@@ -194,14 +194,14 @@ describe('openrouter-key — encrypted at rest', () => {
 		writeOpenRouterKey(SECRET);
 		await openRouterKeySettled();
 		await new Promise<void>((r) => {
-			const del = indexedDB.deleteDatabase('lattice-secrets');
+			const del = indexedDB.deleteDatabase('feybon-secrets');
 			del.onsuccess = del.onerror = del.onblocked = () => r();
 		});
 		__resetOpenRouterKeyForTests();
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			expect(await loadOpenRouterKey()).toBeNull();
-			expect(warn.mock.calls.flat().join(' ')).toMatch(/\[lattice-key\] removed the stored openrouter entry: no sealing key is stored/);
+			expect(warn.mock.calls.flat().join(' ')).toMatch(/\[feybon-key\] removed the stored openrouter entry: no sealing key is stored/);
 		} finally {
 			warn.mockRestore();
 		}
@@ -210,7 +210,7 @@ describe('openrouter-key — encrypted at rest', () => {
 		writeOpenRouterKey(SECRET);
 		await openRouterKeySettled();
 		const wrap = await new Promise<CryptoKey>((resolve, reject) => {
-			const open = indexedDB.open('lattice-secrets', 1);
+			const open = indexedDB.open('feybon-secrets', 1);
 			open.onsuccess = () => {
 				const req = open.result.transaction('keys').objectStore('keys').get('openrouter-at-rest');
 				// Close the connection, or the next test's database delete waits on it forever.
@@ -242,7 +242,7 @@ describe('openrouter-key — encrypted at rest', () => {
 // From the checker's reproductions of the first version of this module (all three lost or
 // staled the author's key). Each runs on the same stack as the module's other tests.
 describe('openrouter-key — encrypted at rest, under races and faults', () => {
-	const KEY = 'lattice-db-or-key';
+	const KEY = 'feybon-db-or-key';
 	afterEach(async () => {
 		vi.restoreAllMocks();
 		await freshPage();

@@ -20,7 +20,7 @@ source: https://github.com/Laticent/lattice/pull/4509
                    in its own subtree, so the same rule draws #1 on every page: the formats already disagree, as
                    positional rules did before #4468.
        repro     — a five-slide deck, lens `brief` dropping slides 2 and 3, the rule above:
-                   `lattice deck.md out.html --lens brief` exports; open the full export, slide 4 reads #4
+                   `feybon deck.md out.html --lens brief` exports; open the full export, slide 4 reads #4
        where     — lib/export/lens-guard.js `readSections`; the positional rewrite's shapes, lib/core/positional-css.mjs
        done when — a cross-slide counter either lands alike in every format and lens (stamped as #4468 stamps
                    positional rules) or the check refuses it and the linter names it, with a test on the repro

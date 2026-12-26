@@ -5,7 +5,7 @@ import { resultLine } from '../src/lib/docs-search.mjs';
 import { loadDocsSearch } from '../src/lib/docs-search-client';
 import { buildSearchIndex, pageSearchDoc } from './build-search-index.mjs';
 
-const page = (main, { title = 'Front matter reference | Lattice', description = 'Every key a deck can set.' } = {}) =>
+const page = (main, { title = 'Front matter reference | Feybon', description = 'Every key a deck can set.' } = {}) =>
 	`<!doctype html><html><head><title>${title}</title><meta name="description" content="${description}"></head><body><nav>Site nav words</nav>${main}</body></html>`;
 
 const FRONT = page(`<main data-pagefind-body>

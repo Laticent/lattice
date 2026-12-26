@@ -104,7 +104,7 @@ const DRAWN_CODE_CLASSES = RUNTIME_DRAWN_FENCES.map((f) => `language-${f}`);
 
 /**
  * Does the render carry runtime-drawn content? A plugin figure is found by the plugin host's own
- * marker (`data-lattice-hydrate`, lib/plugins/host.js); a fence the runtime draws from its code
+ * marker (`data-feybon-hydrate`, lib/plugins/host.js); a fence the runtime draws from its code
  * block (Mermaid's) by a `<code>` tag whose resolved class list names `language-<fence>` — the
  * fence names read from the registry (`drawn.generated.mjs`), so no plugin is named here.
  *
@@ -115,9 +115,9 @@ const DRAWN_CODE_CLASSES = RUNTIME_DRAWN_FENCES.map((f) => `language-${f}`);
  * The repo's one tag tokenizer (`scanTags`) walks it in a single pass.
  */
 export function hasRuntimeDrawn(html: string): boolean {
-	if (html.includes('data-lattice-hydrate=')) return true;
+	if (html.includes('data-feybon-hydrate=')) return true;
 	if (!DRAWN_CODE_CLASSES.some((c) => html.includes(c))) return false;
-	// Every such fence marked `data-lattice-off` (the deck did not load its plugin): nothing draws.
+	// Every such fence marked `data-feybon-off` (the deck did not load its plugin): nothing draws.
 	if (drawnFenceCount(html) === 0) return false;
 	for (const t of scanTags(html)) {
 		if (t.kind !== 'tag' || t.isClose || t.name !== 'code') continue;
@@ -166,16 +166,16 @@ async function bakeArticleSections(render: DeckRender, staticSections: string[],
 		const result = await bakeDeckSections(render, { freezeTokens: true });
 		if (!result || result.sections.length !== staticSections.length) {
 			console.warn(
-				`lattice: the article's diagram bake produced ${result ? result.sections.length : 0} slides for a ${staticSections.length}-slide deck; showing the un-baked article.`,
+				`feybon: the article's diagram bake produced ${result ? result.sections.length : 0} slides for a ${staticSections.length}-slide deck; showing the un-baked article.`,
 			);
 			return null;
 		}
 		if (result.failed) {
-			console.warn(`lattice: ${result.failed} diagram(s) could not be drawn; the article shows their source.`);
+			console.warn(`feybon: ${result.failed} diagram(s) could not be drawn; the article shows their source.`);
 		}
 		return result.sections;
 	} catch (err) {
-		console.warn('lattice: the article\'s diagram bake failed; showing the un-baked article.', err);
+		console.warn('feybon: the article\'s diagram bake failed; showing the un-baked article.', err);
 		return null;
 	}
 }
@@ -311,8 +311,8 @@ export async function scopedArticleCss(articleHtml: string, flatCss: string | un
 }
 
 /**
- * Each slide's handout as the hidden `aside.lattice-handout` the projection reads (lib/transformers/prose-projection.mjs
- * `handoutOf`), placed first inside the slide's `<section>`, the way the CLI injects it (lattice.js `slidesWithNotes`)
+ * Each slide's handout as the hidden `aside.feybon-handout` the projection reads (lib/transformers/prose-projection.mjs
+ * `handoutOf`), placed first inside the slide's `<section>`, the way the CLI injects it (feybon.js `slidesWithNotes`)
  * and the player export does (`share-export.ts` `materializeNotes`). The text is escaped; the sanitizer keeps an
  * `aside` with `class` and `hidden`.
  */
@@ -321,8 +321,8 @@ export function withHandouts(sections: string[], handouts: readonly (string | nu
 		const handout = handouts[i];
 		if (!handout) return sec;
 		// A REPLACER, not a replacement string: the handout is author prose, and `$&` in a replacement string is a
-		// backreference (lattice.js `slidesWithNotes` fixed the same bug).
-		return sec.replace(/^(\s*<section\b[^>]*>)/i, (open: string) => `${open}<aside class="lattice-handout" hidden>${escapeHtml(handout)}</aside>`);
+		// backreference (feybon.js `slidesWithNotes` fixed the same bug).
+		return sec.replace(/^(\s*<section\b[^>]*>)/i, (open: string) => `${open}<aside class="feybon-handout" hidden>${escapeHtml(handout)}</aside>`);
 	});
 }
 

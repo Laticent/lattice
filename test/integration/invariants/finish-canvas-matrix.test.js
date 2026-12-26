@@ -51,7 +51,7 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
   before(async () => {
     browser = await puppeteer.launch({ executablePath: resolveChrome(), args: ['--no-sandbox'] });
     page = await browser.newPage();
-    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
     const theme = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
     const cases = [];
     for (const c of LAYOUTS) for (const m of MODIFIERS) cases.push(m ? `${c} ${m}` : c);
@@ -59,7 +59,7 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
     // computed color to the section's own background is the whole assertion — it needs
     // no knowledge of which token either side resolved through.
     const html =
-      `<style>${theme}\n${bundle}</style><article class="lattice">` +
+      `<style>${theme}\n${bundle}</style><article class="feybon">` +
       cases
         .map(
           (cls, i) =>
@@ -137,7 +137,7 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
  *
  * So this arm crosses the canvas-owning frames against EVERY modifier class the bundle
  * uses in a section-subject painting rule, WITH and WITHOUT `dark`. The list is read out
- * of `dist/lattice.css` at run time (see `deriveModifiers`), which is the part that
+ * of `dist/feybon.css` at run time (see `deriveModifiers`), which is the part that
  * matters: a register added later — a new `spectrum-*`, a new `stamp-shape-*`, a `corners-*` —
  * enters this cross on its own. A hand-written list is exactly how (2) and (3) shipped,
  * and a mutant adding `.slide-corners-rounded` to the exclusions passed a hand-listed version
@@ -154,7 +154,7 @@ const EXEMPTED_FRAMES = [
   'list-tabular-cover', 'split-panel-cover',
 ];
 // Painters that need no exemption (declared after the dark rule) plus a plain control.
-const OTHER_FRAMES = ['lat-split-cover', 'content', 'image', 'scene', 'chart-frame', 'premise', 'compare-code', 'split-compare', 'split-panel'];
+const OTHER_FRAMES = ['fey-split-cover', 'content', 'image', 'scene', 'chart-frame', 'premise', 'compare-code', 'split-compare', 'split-panel'];
 const ALL_FRAMES = [...EXEMPTED_FRAMES, ...OTHER_FRAMES];
 // The deck registers that can REPAINT a frame's canvas out from under it. These are
 // the classes the `--fin-canvas` selectors reason about, and the only ones whose
@@ -676,7 +676,7 @@ function assertClassGuardsCovered(guards, mods) {
  * A short, stable name for a probe shape, so a failure says WHICH shape broke.
  * Computed in Node and passed in: doing it in the page as
  * `child.match(/class="([a-z-]+)"/)[1]` threw on the first shape with no class at all
- * (`<svg data-lattice-rough-ink>`), taking the whole assertion down with a TypeError
+ * (`<svg data-feybon-rough-ink>`), taking the whole assertion down with a TypeError
  * instead of a diff.
  */
 function shapeLabel(child) {
@@ -693,7 +693,7 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
   const measuredRows = [];
 
   before(async () => {
-    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
     const theme = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
     const mods = deriveModifiers(bundle);
     assert.ok(mods.length > 20, `expected the bundle to yield a real modifier list, got ${mods.length}`);
@@ -882,7 +882,7 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
         + 'can be measured without ever being proved to match the selector it came from',
     );
 
-    await xPage.setContent('<article class="lattice"></article>');
+    await xPage.setContent('<article class="feybon"></article>');
     // The attribute probes get the identical proof, and they need it MORE than the shapes
     // do: `build` turns `~=`, `^=`, `$=`, `*=` and `|=` into the same bare `name="value"`
     // on the reasoning that the bare value satisfies all of them. That reasoning is not
@@ -931,7 +931,7 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
     for (let start = 0; start < cases.length; start += CHUNK) {
       const slice = cases.slice(start, start + CHUNK);
       await xPage.setContent(
-        `<style>${theme}\n${bundle}</style><article class="lattice">` +
+        `<style>${theme}\n${bundle}</style><article class="feybon">` +
           slice
             .map(
               ({ cls, child, attr }, j) =>
@@ -955,7 +955,7 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
     }
     // The two probe tests below append their own sections; give them the same stylesheet
     // and an empty article to append to.
-    await xPage.setContent(`<style>${theme}\n${bundle}</style><article class="lattice"></article>`);
+    await xPage.setContent(`<style>${theme}\n${bundle}</style><article class="feybon"></article>`);
   });
 
   after(async () => {
@@ -974,7 +974,7 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
     assert.equal(rows.length, cases.length, 'every case rendered');
     // NOTHING IS PINNED ANY MORE (#2294 closed the two families #2293 left). The predicate
     // that used to stand here exempted the five accent covers outside `dark` and
-    // `lat-split-cover` in every mode; both are fixed in `base.finish.css`, so RESIDUE is
+    // `fey-split-cover` in every mode; both are fixed in `base.finish.css`, so RESIDUE is
     // empty and every row must match. A pin is a certificate, and the only honest number
     // of them is zero — measured, indaco: this cross leaves 0 mismatches out of 60,263.
     const RESIDUE = [];

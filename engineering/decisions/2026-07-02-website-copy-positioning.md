@@ -40,7 +40,7 @@ review could contradict; `2026-06-09-shadcn-migration.md` and
 The writing is far better than the median dev-tool site — concrete, specific,
 willing to concede weaknesses. The problem is aim, not craft. The
 hero promises the same thing Gamma and Tome promise ("the deck builds
-itself"), so the one visitor segment that would love Lattice — people burned
+itself"), so the one visitor segment that would love Feybon — people burned
 by AI deck roulette — reads the headline and files it with the tools that
 burned them. Meanwhile the site's strongest material (the comparison page's
 receipts, the determinism argument, the agent-era split of "the AI writes, the
@@ -58,14 +58,14 @@ non-terminal majority something to do besides leave.
 > `2026-10-28-home-positioning-audit.md` §3 and §6.
 
 - **P1 — The plain-text native.** Engineers, quants, technical PMs already in
-  Marp / Slidev / Beamer / Quarto or fleeing them. Can use Lattice *today*.
+  Marp / Slidev / Beamer / Quarto or fleeing them. Can use Feybon *today*.
   They convert on: determinism, git-diffable decks, no design work, MIT.
   Current copy serves them well. Keep them first until GA — they are the only
   persona who can install the product this quarter.
 - **P2 — The agent-workflow builder.** People who draft decks with Claude,
   Cursor, or a pipeline, and need a render target that cannot hallucinate a
   layout. Judgment call, not a sourced claim: this looks like the wedge with
-  the most momentum in 2026, and Lattice has real substance here (machine
+  the most momentum in 2026, and Feybon has real substance here (machine
   catalog, published spec, deterministic render) — but the landing page never
   says it. Biggest upside per word changed. One tension to manage: an
   agent-authoring section on a page whose hero positions *against* AI deck
@@ -96,17 +96,17 @@ generator on the comparison page. Two failure modes follow:
 
 1. A visitor who wants that promise expects a prompt box, meets Markdown plus
    layout names, and bounces.
-2. A visitor who *distrusts* that promise — Lattice's best prospect — bounces
+2. A visitor who *distrusts* that promise — Feybon's best prospect — bounces
    at the headline without scrolling.
 
-Lattice's ownable claim is the one the comparison page already makes
+Feybon's ownable claim is the one the comparison page already makes
 brilliantly: **deterministic design**. The words are yours; the design is
 finished before you arrive, and it renders the same way every time. The hero
 should carry that claim, not the auto-magic one.
 
 ## 4. Munger inversion — how to guarantee no traction
 
-Invert the goal: what would a site do to make sure Lattice never catches on?
+Invert the goal: what would a site do to make sure Feybon never catches on?
 Each item below is followed by where the current site stands.
 
 1. **Sound exactly like the incumbents you beat.** ← Current hero does this
@@ -128,7 +128,7 @@ Each item below is followed by where the current site stands.
    vocabulary leaking into first-touch surfaces. ← Present (landing card 5,
    next-steps card, getting-started).
 5. **Make the very first documented command fail.** Getting-started's two
-   flagship commands — `node lattice-emulator.js examples/gallery.md …` and
+   flagship commands — `node feybon-emulator.js examples/gallery.md …` and
    `… examples/gallery-mermaid.md …` — both exit with
    `error: source markdown not found`. Neither file exists: the gallery lives
    at `test/integration/baseline-decks/gallery.md`, and no
@@ -140,7 +140,7 @@ Each item below is followed by where the current site stands.
    review** — everything else is optimization; this is a newcomer's session
    ending in an error message.
 6. **Make the first command feel like a prototype.** Even once the paths are
-   fixed, the first thing a newcomer types is `node lattice-emulator.js` —
+   fixed, the first thing a newcomer types is `node feybon-emulator.js` —
    "emulator" reads as stand-in, not product — after a front-matter block
    whose first line is a competitor's name (`marp: true`). ← Present: the
    emulator filename in both getting-started and README; the `marp: true`
@@ -159,14 +159,15 @@ Each item below is followed by where the current site stands.
    install Node gets no waitlist, no "star to follow," no email capture —
    and the landing never mentions the desktop app that will eventually serve
    them at all (Laticent appears only on README/intro/story). ← Present.
-10. **Ship three brand names before shipping one product.** Lattice, Lattice
-    Style, Laticent — tripled surface area for a first-timer's confusion.
-    *(Named on the date: Lattice, Lattice Style, SlideWright. 2026-09: down to
-    two — "Lattice Style" was retired and SlideWright renamed to Laticent, which
+10. **Ship three brand names before shipping one product.** Feybon, a
+    "Style" brand built on the former name, and Laticent — tripled surface
+    area for a first-timer's confusion.
+    *(Named on the date: the former name, the Style brand, SlideWright. 2026-09: down
+    to two — the Style brand was retired and SlideWright renamed to Laticent, which
     now covers project, org and app. Dated observations elsewhere in this file
     carry the swept name.)*
     ← Present (README hero, story; the intro carries two of the three).
-11. **Have an anonymous founder voice.** "I built Lattice because…" with no
+11. **Have an anonymous founder voice.** "I built Feybon because…" with no
     name attached anywhere. First-person conviction with no person. ← Present
     (story.md, README).
 
@@ -195,10 +196,10 @@ superlatives. Counts follow the policy in §7.3.
 
 **Hero paragraph**
 - From: `You write the deck as a Markdown file and pick a named layout for
-  each slide. Lattice assembles every page against one shared palette — no
+  each slide. Feybon assembles every page against one shared palette — no
   dragging, no nudging, no formatting drift.`
 - To: `Your deck is one plain text file — a few lines of Markdown for each
-  slide, plus that slide's layout name. Lattice sets every page in the same
+  slide, plus that slide's layout name. Feybon sets every page in the same
   palette and type scale: no dragging, no nudging, no drift.`
 - Why: "one plain text file" is the concrete image; "named layout" was doing
   quiet work that "the name of a layout" does plainly; "palette and type
@@ -230,7 +231,7 @@ text link under the trust line:
 
 **Section title**
 - From: `Plain Markdown — in the native language of your work.`
-- To: `Your field already has a notation. Lattice speaks it.`
+- To: `Your field already has a notation. Feybon speaks it.`
 - Why: the current line reads as if Markdown *is* the native language; the
   point is the output notation. Two earlier drafts were cut by the prose
   checks: "Markdown in / notation out" echoed the garbage-in-garbage-out
@@ -286,7 +287,7 @@ on-ramp; math still gets its card.
 - From: `…No per-diagram styling, no recolouring by hand.`
 - To: `…No per-diagram styling, no recoloring by hand.`
 - Why (both): HARD RULE #21, and the title/body dialect clash inside card 1
-  is exactly the drift the section says Lattice prevents.
+  is exactly the drift the section says Feybon prevents.
 
 **Card 5**
 - From: title `Fifty-two layouts, one vocabulary.`, body `Function · Form · <!-- rename-vocabulary: keep (quotes the old site copy) -->
@@ -331,11 +332,11 @@ code-styled because this line shows what you *type*; see §7.2.)
   demo. The deterministic deck wins the boardroom.`
 - Body: `When one team fact-checked six AI deck generators, the best got 20%
   of its claims right. Models predict plausible text instead of looking
-  facts up. Lattice never invents a number or reshuffles a layout — it
+  facts up. Feybon never invents a number or reshuffles a layout — it
   renders what you wrote, the same way every time.`
-- Link: `Read the comparison — including where Lattice loses. →`
+- Link: `Read the comparison — including where Feybon loses. →`
 - Why: the receipts are the site's highest-converting material (inversion
-  #7), and "including where Lattice loses" is the credibility hook. The two
+  #7), and "including where Feybon loses" is the credibility hook. The two
   rounds pulled this copy in opposite directions and the red team settled
   it: round 1 added the source's "one-shot test" hedge inline; round 2 cut
   it — the attribution ("when one team fact-checked…") already *is* the
@@ -347,8 +348,8 @@ code-styled because this line shows what you *type*; see §7.2.)
 
 **Agent-era section** (after the proof strip; serves P2):
 - Eyebrow: `Bring your own model`
-- Title: `Point your copilot at Lattice.`
-- Body: `Lattice ships a machine-readable layout catalog and a published
+- Title: `Point your copilot at Feybon.`
+- Body: `Feybon ships a machine-readable layout catalog and a published
   authoring spec, so Claude, Cursor, or any agent can draft a valid deck.
   The engine renders that draft deterministically — the design was finished
   long before the model arrived.`
@@ -384,12 +385,12 @@ for GA" from the one audience that can adopt today. Instead:
 
 ### 5.6 Page metadata (`index.astro`)
 
-- From (title): `Lattice — boardroom-quality slide decks from Markdown`
-- To: `Lattice — Markdown to boardroom-ready slide decks (PDF, PPTX)`
-- From (description): `Lattice turns a plain Markdown file into a
+- From (title): `Feybon — boardroom-quality slide decks from Markdown`
+- To: `Feybon — Markdown to boardroom-ready slide decks (PDF, PPTX)`
+- From (description): `Feybon turns a plain Markdown file into a
   boardroom-quality slide deck. Pick a named layout per slide; the engine
   assembles every deck against one palette.`
-- To: `Write plain Markdown, pick a layout per slide, and Lattice renders a
+- To: `Write plain Markdown, pick a layout per slide, and Feybon renders a
   polished PDF, PPTX, or HTML deck with one palette and zero design work.
   Free, offline, MIT-licensed.`
   (Round-2 prose fix: the earlier draft stacked two rule-of-three lists in
@@ -409,10 +410,10 @@ for GA" from the one audience that can adopt today. Instead:
 
 **P0 — fix the broken first-run commands (inversion #5).**
 - From:
-  `node lattice-emulator.js examples/gallery.md examples/gallery.pdf`
-  `node lattice-emulator.js examples/gallery-mermaid.md examples/gallery-mermaid.pdf`
+  `node feybon-emulator.js examples/gallery.md examples/gallery.pdf`
+  `node feybon-emulator.js examples/gallery-mermaid.md examples/gallery-mermaid.pdf`
 - To (until the galleries are restored under `examples/`):
-  `node lattice-emulator.js test/integration/baseline-decks/gallery.md gallery.pdf`
+  `node feybon-emulator.js test/integration/baseline-decks/gallery.md gallery.pdf`
   — and drop the `gallery-mermaid` line entirely (no such deck exists; the
   Mermaid story is told by the diagram layouts in the main gallery).
 - Also fix the follow-up sentence `Open examples/gallery.pdf — that is the
@@ -423,7 +424,7 @@ for GA" from the one audience that can adopt today. Instead:
   makes a newcomer's first artifact live under `test/integration/`.
 
 **Opening**
-- From: `Lattice runs on Node.js. npm install pulls in the Mermaid CLI and
+- From: `Feybon runs on Node.js. npm install pulls in the Mermaid CLI and
   Puppeteer (which downloads a matching Chromium); it does **not** pull Marp —
   the owned engine renders every first-party path. Requires **Node 22+**.`
 - To: `The quickest first look is the [playground](/playground/) — the full
@@ -437,12 +438,12 @@ for GA" from the one audience that can adopt today. Instead:
   zero-install path.
 
 **CLI sentence**
-- From: `Build it with the bundled lattice CLI (the owned engine) — the
+- From: `Build it with the bundled feybon CLI (the owned engine) — the
   output extension picks the format:`
 - To: `Build it with the bundled CLI — the output extension picks the
   format:`
-- Why: same jargon removal; also the sentence currently promises a `lattice`
-  CLI and then shows `node lattice-emulator.js` (see §8.1).
+- Why: same jargon removal; also the sentence currently promises a `feybon`
+  CLI and then shows `node feybon-emulator.js` (see §8.1).
 
 ### 5.9 README
 
@@ -477,16 +478,16 @@ for GA" from the one audience that can adopt today. Instead:
   with rules.` (the "authoring contract" phrase is fine *here* — this card is
   deliberately listing the learning curve.)
 - **Introduction meta description contradicts the site's flagship claim
-  (checker catch).** From: `description: Lattice is a Marp-based slide-deck
+  (checker catch).** From: `description: Feybon is a Marp-based slide-deck
   engine that turns plain Markdown into polished, repeatable,
-  version-controlled PDFs.` To: `description: Lattice turns plain Markdown
+  version-controlled PDFs.` To: `description: Feybon turns plain Markdown
   into polished, repeatable, version-controlled slide decks.` Why: the
-  "What is Lattice?" page's search-visible description calls it "Marp-based"
+  "What is Feybon?" page's search-visible description calls it "Marp-based"
   while getting-started and /comparison stress that Marp was dropped at
   v1.0.0 — a first-touch contradiction on the exact point the brand leans
   on. `engineering/marp-independence.md` is unambiguous ("We never use Marp
   for anything"; the render path is retired). The same stale phrase also
-  opens CLAUDE.md ("Lattice is a Marp-based slide-deck engine…") — internal,
+  opens CLAUDE.md ("Feybon is a Marp-based slide-deck engine…") — internal,
   off this review's path, logged here for the docs-auditor per HARD RULE #18.
 - Everything else on /comparison: **keep the substance.** It is the best
   page on the site. The #21 spelling fixes still apply there too
@@ -519,22 +520,22 @@ for GA" from the one audience that can adopt today. Instead:
 
 ### 5.12 Story (`story.md`) and branding
 
-- Add a byline. `I built Lattice because…` with no name reads as copy
+- Add a byline. `I built Feybon because…` with no name reads as copy
   pretending to be conviction. One line fixes it: a name, optionally a link.
-- **Dedupe the brand story, don't just demote it.** README §"Why Lattice
-  Style exists" *(2026-09: now §"Why Laticent exists")* + §"The name"
-  reproduce story.md nearly verbatim — the same
+- **Dedupe the brand story, don't just demote it.** README's §"The name"
+  and its section on why the Style brand exists *(2026-09: now §"Why
+  Laticent exists")* reproduce story.md nearly verbatim — the same
   drift-on-a-no-drift-product problem as overview/introduction, on a
   higher-traffic surface. The README keeps two sentences and links the
   story page; story.md stays the canonical telling.
-- On demoting **Lattice Style**: the checker pushed back that the site lives
+- On demoting **the Style brand**: the checker pushed back that the site lives
   at lattice.style, so the name sits in the visitor's address bar and every
   footer — explaining it is load-bearing, not clutter. Refined position:
   first-touch surfaces (landing, intro, README hero) lead with **one** brand
-  (Lattice) plus at most one forward pointer (Laticent, "the desktop app,
-  on the way"); the *explanation* of Lattice Style lives on the story page,
+  (Feybon) plus at most one forward pointer (Laticent, "the desktop app,
+  on the way"); the *explanation* of the Style brand lives on the story page,
   one link away, rather than being repeated inline. *(2026-09: the brand was
-  retired; story.md §The name now explains Lattice and the `lattice.style`
+  retired; story.md §The name now explains Feybon and the `lattice.style`
   address instead.)* The README hero
   currently makes a newcomer parse three names in two paragraphs
   (inversion #10).
@@ -560,7 +561,7 @@ moves:
 4. Why decks drift — revised cards (§5.3); keep the section head verbatim,
    it's the best line on the site
 5. **Proof strip** — new, a slim band (§5.5)
-6. **Point your copilot at Lattice** — new (§5.5)
+6. **Point your copilot at Feybon** — new (§5.5)
 7. Change one line, restyle the deck (§5.4)
 8. Pick a starting point — with the early-access preface line and the
    fourth "Can't install anything?" card folded in (§5.5, §5.7)
@@ -623,20 +624,20 @@ while the features-page footer includes both — one footer nav, shared.
 
 ## 8. Blocking traction but not copy-fixable (product-level flags)
 
-1. **`lattice-emulator.js` is the newcomer's first command.** The name says
+1. **`feybon-emulator.js` is the newcomer's first command.** The name says
    "stand-in." The `bin` alias already exists — `package.json` maps
-   `lattice` → `dist/lattice-emulator.js`, and the README's "Use as a
-   package" section documents `npx lattice …` (checker correction to an
-   earlier draft of this flag). The actual gaps are that getting-started
+   `feybon` → `dist/feybon-emulator.js`, and the README's "Use as a
+   package" section documents running the bare `feybon` bin through npx
+   (checker correction to an earlier draft of this flag). The actual gaps are that getting-started
    teaches the raw filename instead of the alias, and the package isn't on
-   npm yet (verified: the registry returns 404 for `@slidewright/lattice`,
-   the name at the time),
-   so `npx lattice` only works inside a clone. Fix the docs today; publish
+   npm yet (verified: the registry returned 404 for the package's
+   then-name under the `@slidewright` scope),
+   so that npx call only works inside a clone. Fix the docs today; publish
    when ready.
 2. **`marp: true` is the first line of front-matter a newcomer writes.**
    Whatever the engine needs for compatibility, the *authored* example
    should not open with a competitor's brand. If the engine can accept
-   `lattice: true` (or nothing), the examples and docs should switch.
+   `feybon: true` (or nothing), the examples and docs should switch.
 3. **No email capture for Laticent — and this is load-bearing, not a
    nice-to-have.** The "Can't install anything?" card (§5.5) is the doc's
    answer to inversion #9, and it cannot ship star-only: GitHub never
@@ -685,7 +686,7 @@ Accepted: the agent-era section had re-created the doc's own protected
 "owns the pixels" couplet twice more (eyebrow + closing sentence) — with
 the two protected lines, four "X verbs. Y verbs." constructions on one
 page; both recreations rewritten (§5.5). "Point your copilot at it" had no
-antecedent for "it" → "at Lattice." The field-section title echoed the
+antecedent for "it" → "at Feybon." The field-section title echoed the
 garbage-in-garbage-out template → rewritten (§5.2; round 2 revised it
 again). Card 5's "not a template to redecorate" X-not-Y clause → cut
 (§5.3; the pre-existing "an answer that isn't *scroll the gallery*" stays —
@@ -734,7 +735,7 @@ quotes. One claim **refuted**: "the features page says both
 layout/component" — it says only "component"; corrected in §7.2. Four
 imprecisions corrected: "four different counts" → three published counts
 none matching the engine's 55 (§1, §4.2); `marp: true` attributed to
-README, which doesn't contain it (§4.6); "Lattice Style" attributed to the
+README, which doesn't contain it (§4.6); the Style brand attributed to the
 intro, which never names it (§4.10); README line 236 misattributed to the
 Testing section (§5.9). Upgraded: the npm-unpublished claim is now
 registry-verified (§8.1); the §8.5 1529 figure marked as a historical
@@ -831,7 +832,7 @@ deviates from the doc, the deviation and its reason:
 1. **The "Can't install anything?" card email field — now shipped.**
    §5.5/§8.3 made a one-field email capture the card's prerequisite.
    Closed by the follow-up `feat/buttondown-capture` PR: the maintainer
-   created a Buttondown list (`latticestyle`), and the card now carries a
+   created a Buttondown list (named for the Style brand), and the card now carries a
    zero-JS form that POSTs to it. Buttondown is the vendor decision (static
    site, no backend, exportable list). The live subscription round-trip is
    verifiable only by subscribing on the deployed preview — not exercised
@@ -850,11 +851,11 @@ deviates from the doc, the deviation and its reason:
    notes the one real use — the VS Code Marp extension activates on it.
    Fixture decks and the playground's Marp-export interop keep the key.
 4. **The story page keeps its structure; the byline is one line** (*—
-   Sharmarke Aden, who builds Lattice*, the name on the repo's commits).
+   Sharmarke Aden, who builds Feybon*, the name on the repo's commits).
    README's duplicated brand-story sections collapsed to one short
    paragraph linking lattice.style/story per §5.12.
-5. **Getting-started teaches `npx lattice …`** (the existing bin alias)
-   instead of `node lattice-emulator.js …` — verified by running it against
+5. **Getting-started teaches the bare `feybon` bin through npx** (the existing bin alias)
+   instead of `node feybon-emulator.js …` — verified by running it against
    the real gallery fixture (87 slides rendered). The emulator filename
    itself (§8.1) is unchanged; npm publish stays pending.
 6. **Comparison's "53 layouts across 12 buckets" summary** became "more
@@ -866,7 +867,7 @@ deviates from the doc, the deviation and its reason:
 ### §12b — inversion round on the implementation (third check round)
 
 A final red-team pass ran against the *shipped* implementation (real dev
-server, the real `npx lattice` render, the committed PDF rasterized and
+server, the real bare-bin npx render, the committed PDF rasterized and
 inspected). Its two HIGH findings were fixed before the PR opened:
 
 1. **The promoted gallery PDF clipped text on two slides** (pages 48 and

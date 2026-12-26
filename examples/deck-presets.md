@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Deck themes"
+header: "Feybon · Deck themes"
 meta: "Deck themes · four looks"
 ---
 

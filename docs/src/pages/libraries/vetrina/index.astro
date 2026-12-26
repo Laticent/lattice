@@ -238,11 +238,11 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 				<summary>Record a run and replay it with the same timing</summary>
 				<div class="pane-body">
 					<p class="pane-note">
-						Recording saves the “Point at a thing” step as a timing file (<code>.ltt.json</code>). Replaying
+						Recording saves the “Point at a thing” step as a timing file (<code>.ftt.json</code>). Replaying
 						plays it back with exactly the same timing, which is how a narrated export stays in step.
 					</p>
 					<div class="transport">
-						<button class="btn" id="recordBtn" type="button" title="Record “Point at a thing” as a timing track (.ltt.json)">Record</button>
+						<button class="btn" id="recordBtn" type="button" title="Record “Point at a thing” as a timing track (.ftt.json)">Record</button>
 						<button class="btn" id="replayBtn" type="button" title="Replay the committed recording of “Point at a thing”">Replay recording</button>
 						<a class="btn" id="recordingLink" hidden>Download recording</a>
 					</div>
@@ -286,7 +286,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			import { armDownloadLink } from '@/components/studio/download';
 			import { ENGINE_HASH } from '@/lib/cadenza';
 			import { run, storyboard, wait } from '@/lib/vetrina';
-			import deicticRecording from '@/lib/vetrina-exemplars/deictic.ltt.json';
+			import deicticRecording from '@/lib/vetrina-exemplars/deictic.ftt.json';
 			import { DEICTIC_RECORDING_ID, deicticScene, RECORDING_PACE, teachScene } from '@/lib/vetrina-exemplars/page-scenes';
 			import { cadenzaNarrator } from '@/lib/vetrina-narration/cadenza-narrator';
 
@@ -297,9 +297,9 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			const setDiag = (m) => { $('#diag').textContent = m || ''; };
 
 			// Theme toggle (shared docs key).
-			const THEME_LS = 'lattice-docs-mode';
+			const THEME_LS = 'feybon-docs-mode';
 			const applyTheme = (t) => { if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); };
-			// `lattice-docs-mode` holds the user's PREFERENCE, which since #1285 has a third
+			// `feybon-docs-mode` holds the user's PREFERENCE, which since #1285 has a third
 			// value: `system` follows the OS. Resolve it here rather than testing for
 			// light/dark only — that test treats a stored `system` as "nothing stored" and
 			// drops the page to its CSS default, so a visitor following the OS in dark lands
@@ -603,7 +603,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 				beatsEl.appendChild(el);
 			});
 
-			// ── RECORD AND REPLAY (LTT step 4) ──────────────────────────────────────────
+			// ── RECORD AND REPLAY (FTT step 4) ──────────────────────────────────────────
 			// Record runs "Point at a thing" with the Cadenza narrator and writes the run down as a
 			// seekable timing track (createTourRecorder); Replay plays the committed recording back
 			// through replayNarrator, so each word lands where it was recorded. `/vetrina?replay`
@@ -644,12 +644,12 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 				const { reason, steps } = await playSteps(() => ({ narrate: cadenzaNarrator({ pace: RECORDING_PACE }), record }));
 				// A run that did not finish writes nothing, and leaves the last good recording's link alone.
 				if (reason !== 'complete') { setDiag(`${stopped(reason)}, so nothing was recorded.`); return; }
-				const ltt = await record.ltt(steps);
+				const ftt = await record.ftt(steps);
 				if (recordingLink.href) URL.revokeObjectURL(recordingLink.href);
-				armDownloadLink(recordingLink, `${DEICTIC_RECORDING_ID}.ltt.json`, new Blob([`${JSON.stringify(ltt, null, 2)}\n`], { type: 'application/json' }));
+				armDownloadLink(recordingLink, `${DEICTIC_RECORDING_ID}.ftt.json`, new Blob([`${JSON.stringify(ftt, null, 2)}\n`], { type: 'application/json' }));
 				recordingLink.hidden = false;
-				const n = ltt.segments.length;
-				setDiag(`Recorded ${n} ${n === 1 ? 'stretch' : 'stretches'}, ${Math.round(ltt.segments.reduce((t, s) => t + (s.track?.duration ?? 0), 0) / 100) / 10} s of narration.`);
+				const n = ftt.segments.length;
+				setDiag(`Recorded ${n} ${n === 1 ? 'stretch' : 'stretches'}, ${Math.round(ftt.segments.reduce((t, s) => t + (s.track?.duration ?? 0), 0) / 100) / 10} s of narration.`);
 			});
 			const replay = async () => {
 				const { replayNarrator } = await recorder();

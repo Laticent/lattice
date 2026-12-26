@@ -31,13 +31,13 @@ describe('build-css', () => {
 
   test('output starts with the "Do not edit by hand" banner', () => {
     const out = bundle();
-    assert.match(out, /^\/\* dist\/lattice\.css — GENERATED/);
+    assert.match(out, /^\/\* dist\/feybon\.css — GENERATED/);
     assert.match(out, /Do not edit by hand/);
   });
 
   test('Marp @theme directive appears before the @layer declaration', () => {
     const out = bundle();
-    const themeIdx = out.indexOf('@theme lattice');
+    const themeIdx = out.indexOf('@theme feybon');
     const layerIdx = out.indexOf('@layer base, root');
     assert.ok(themeIdx > 0, '@theme directive missing');
     assert.ok(layerIdx > 0, '@layer declaration missing');
@@ -86,8 +86,8 @@ describe('build-css', () => {
 
   // WHAT USED TO BE HERE, and why it is gone (#1783).
   //
-  // A sixth test read `dist/lattice.css` off disk and asserted it equalled
-  // `bundle()`, under the name "committed lattice.css matches bundle() output
+  // A sixth test read `dist/feybon.css` off disk and asserted it equalled
+  // `bundle()`, under the name "committed feybon.css matches bundle() output
   // (freshness gate)". Both halves of that name stopped being true at #1742,
   // which gitignored `dist/`. The file is no longer committed, so there is no
   // "did you regenerate it?" question to gate — and it is not a CI gate either,
@@ -95,7 +95,7 @@ describe('build-css', () => {
   // there in exactly the state where it can never fail.
   //
   // Where it COULD fail was a developer's machine, and it failed for a reason
-  // that has nothing to do with the code under test: `dist/lattice.css` is
+  // that has nothing to do with the code under test: `dist/feybon.css` is
   // whatever the last local build wrote, so any source change since then makes
   // the two differ. HARD RULE #16 then required a rebase before every push,
   // and the pre-push hook ran this suite — so the repo mandated the exact
@@ -117,11 +117,11 @@ describe('build-css', () => {
   // is no longer about the source tree.
   //
   // There is no second producer to reconcile: `main()` writes `bundle()` VERBATIM
-  // to dist/lattice.css, in both a full build and `--only-uncommitted`, so those
+  // to dist/feybon.css, in both a full build and `--only-uncommitted`, so those
   // two modes are byte-identical from the same sources. (It writes other things
   // too — the min file, the emoji sheet, dist/fonts/, 32 dist/palettes-min/*-min.css —
   // and the loose phrasing matters, because dist/palettes-min/ genuinely IS a two-pass
-  // fixpoint with derive-cat-ink. dist/lattice.css is not.) `bundle()` is
+  // fixpoint with derive-cat-ink. dist/feybon.css is not.) `bundle()` is
   // authoritative.
   //
   // The question this test used to ask still has an answer, and it did NOT go

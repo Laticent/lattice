@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · This slide"
+header: "Feybon · This slide"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

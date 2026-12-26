@@ -18,7 +18,7 @@ const path = require('node:path');
 // way, it just paints the wrong color.
 
 const FINISH_CSS = path.join(__dirname, '..', '..', '..', 'lib', 'base', 'base.finish.css');
-const BUNDLE = path.join(__dirname, '..', '..', '..', 'dist', 'lattice.css');
+const BUNDLE = path.join(__dirname, '..', '..', '..', 'dist', 'feybon.css');
 const GENERATOR = path.join(__dirname, '..', '..', '..', 'lib', 'finishes', 'finish-generate.js');
 
 /** Strip /* … *​/ comments so prose mentioning a token is not mistaken for code. */
@@ -155,7 +155,7 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
   // sharing a list with the bookends takes them down on any renderer that does not know
   // `:has()`. Measured in Chromium 131 with `:has` made unparsable: split, the three
   // bookends hold rgb(0,61,102) and only topic falls; merged, all three drop to
-  // rgb(0,29,51). `dist/marp-kit/lattice.css` ships this rule to third-party Marp
+  // rgb(0,29,51). `dist/marp-kit/feybon.css` ships this rule to third-party Marp
   // renderers, so the reach is real.
   //
   // Stated as the invariant rather than `rules.length === 2` deliberately: the count
@@ -260,9 +260,9 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
   //
   // TWO ARMS, AND THE SPLIT IS THE PRINT ANSWER. `section.print` (0,1,1) is bundled after
   // the five layout sheets and takes their accent field, so a printed cover is the deck
-  // ground; `section.lat-split-cover` is bundled after `section.print` and keeps its field
+  // ground; `section.fey-split-cover` is bundled after `section.print` and keeps its field
   // at the same specificity. Measured, indaco, unstamped: `decision-cover print` is
-  // rgb(255,255,255) and `lat-split-cover print` is rgb(26,26,26).
+  // rgb(255,255,255) and `fey-split-cover print` is rgb(26,26,26).
   const accentRules = [...css.matchAll(/([^{}]*)\{\s*--fin-canvas:\s*var\(--accent\)/g)].map((m) => m[1]);
   assert.ok(accentRules.length, 'expected a rule setting `--fin-canvas: var(--accent)` for the accent covers');
   const accentArms = accentRules.flatMap(topLevel);
@@ -273,7 +273,7 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
     '.compare-split-cover',
     '.list-tabular-cover',
     '.split-panel-cover',
-    '.lat-split-cover',
+    '.fey-split-cover',
   ]) {
     assert.ok(coverSelector.includes(cover), `${cover} paints var(--accent), so its finish canvas must follow it`);
   }
@@ -302,7 +302,7 @@ test('every frame that paints an inverse panel re-points --fin-canvas at it', ()
       );
     }
     // `print` per arm, and the two arms genuinely differ — see the paragraph above.
-    if (one.includes('.lat-split-cover')) {
+    if (one.includes('.fey-split-cover')) {
       assert.ok(
         !excludes(one, 'print'),
         `\`${one}\` is declared after section.print in the bundle, so it KEEPS its accent field `
@@ -381,7 +381,7 @@ test('the cover arms stay in the order their specificities require', () => {
   // in a way no source-level check can see. All four arms live in one file today, so the
   // two orders agree — asserting only one of them would stop being true the moment they
   // did not.
-  for (const [where, file] of [['base.finish.css', FINISH_CSS], ['dist/lattice.css', BUNDLE]]) {
+  for (const [where, file] of [['base.finish.css', FINISH_CSS], ['dist/feybon.css', BUNDLE]]) {
     assertCoverArmOrder(fs.readFileSync(file, 'utf8'), where);
   }
 });
@@ -414,7 +414,7 @@ function assertCoverArmOrder(css, where) {
     return hit.at;
   };
   const accentField = find((x) => x.includes('.list-tabular-cover') && x.includes(':not(.print)'), 'the accent-field arm (A1)');
-  const latSplit = find((x) => x === 'section.lat-split-cover', 'the lat-split-cover arm (A2)');
+  const latSplit = find((x) => x === 'section.fey-split-cover', 'the fey-split-cover arm (A2)');
   const categoryTint = find((x) => x.includes('data-split-mods~="cat-1"'), 'the category-tint arm (B)');
   const printFace = find((x) => x.startsWith('section.print[data-split-role="cover"]'), "print's de-flood arm (D)");
   assert.ok(
@@ -426,7 +426,7 @@ function assertCoverArmOrder(css, where) {
   assert.ok(
     printFace > categoryTint && printFace > latSplit,
     `${where}: print's de-flood must be declared LAST — it is (0,2,1) like the tint and higher `
-      + "than lat-split-cover's (0,1,1), and it has to beat both on a stamped cover under print",
+      + "than fey-split-cover's (0,1,1), and it has to beat both on a stamped cover under print",
   );
 }
 

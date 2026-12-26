@@ -50,7 +50,7 @@ What's
 missing is the **safe-intake/dispatch** half: how work is queued and claimed. This
 proposal is that half.
 
-## The model — mapped to Lattice
+## The model — mapped to Feybon
 
 This is **kanban-light**, in kanban's own vocabulary — *flow*, not Scrum
 work-breakdown. There is no epic/story/task hierarchy: the board is flat **cards**,

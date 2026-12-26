@@ -1,7 +1,7 @@
 /**
  * The splitter census (#3528 acceptance item 2; engineering/decisions/2026-12-21-lente-code-complete-plan.md §1.3).
  *
- * Every declaration in product code (lib/, docs/src/, and the CLI's root files such as lattice.js) under a census name (NAMES below: the names the splitters and
+ * Every declaration in product code (lib/, docs/src/, and the CLI's root files such as feybon.js) under a census name (NAMES below: the names the splitters and
  * counters go by) is listed with what it does today. It finds by name, not by behavior: a cutter under a new name
  * passes, so a reviewer of a new splitter names it from this list, and the list grows when a new name turns up.
  *
@@ -70,7 +70,7 @@ const CENSUS = {
   'docs/src/components/studio/narration-projection.ts#splitSections': { is: 'other', why: 'the type of the lazily loaded HTML section splitter' },
   'docs/src/playground/single-slide-render.ts#slideCount': { is: 'other', why: 'an option the caller passes in' },
   'docs/src/components/studio/share-export.ts#slideTexts': { is: 'other', why: 'narration lines per page, from mergeNarration' },
-  'lattice.js#slideTexts': { is: 'other', why: 'narration lines per page, destructured from resolveReadAlong' },
+  'feybon.js#slideTexts': { is: 'other', why: 'narration lines per page, destructured from resolveReadAlong' },
 };
 
 /** Every declaration of a census name in tracked product code: `file#name` → the text from each declaration on. */

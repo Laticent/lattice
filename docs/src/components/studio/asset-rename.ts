@@ -122,7 +122,7 @@ export function renameAssetAcrossDecks(
 }
 
 /** A package saved under a name other than the one it carried — a shipped name, or (when
- *  opening a `.lattice`) a name you already use for something different. */
+ *  opening a `.feybon`) a name you already use for something different. */
 export type ImportRename = { kind: RenamableKind; from: string; to: string; why: 'shipped' | 'yours' };
 
 /** A deck, pointed at the names its packages were actually saved under. */

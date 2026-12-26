@@ -60,7 +60,7 @@ model effort for a better result.
   highest-rated, budget-guarded, `onStatus: 'improving'`); `EFFORT_ROUNDS` map;
   `generateLayout` gains `opts.effort` and an `improved` count on the outcome.
 - `drawing-board-settings.js` — `readComponentEffort`/`writeComponentEffort`
-  (`lattice-db-component-effort`, default `medium`).
+  (`feybon-db-component-effort`, default `medium`).
 - `Fabricate.tsx` — the effort segmented control (persisted), the "Improving the
   design — round X/N…" cue, and a toast that leads with what the pass did.
 

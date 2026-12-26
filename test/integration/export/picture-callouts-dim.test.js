@@ -15,7 +15,7 @@ const puppeteer = require('puppeteer');
 const { PNG } = require('pngjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-spot-dim-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-spot-dim-'));
 const deck = (callout) =>
   `---\npalette: indaco\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## Two frames level with each other\n\n![A shore](sample:photo-square.jpg)\n\n\`${callout}\`\n`;
 const DECKS = {
@@ -32,7 +32,7 @@ let page;
 before(async () => {
   for (const [name, callout] of Object.entries(DECKS)) {
     fs.writeFileSync(path.join(tmp, `${name}.md`), deck(callout));
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(tmp, `${name}.md`), path.join(tmp, `${name}.html`), '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(tmp, `${name}.md`), path.join(tmp, `${name}.html`), '--quiet'], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
   }
   browser = await puppeteer.launch({ headless: 'new', executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -52,7 +52,7 @@ async function read(name) {
   await page.waitForFunction(() => document.querySelector('ol.picture-callouts[data-placed]') && !document.querySelector('ol.picture-callouts[data-routing]'));
   const geo = await page.evaluate(() => {
     const sec = document.querySelector('section');
-    const bg = sec.querySelector(':scope > .lattice-bg');
+    const bg = sec.querySelector(':scope > .feybon-bg');
     const cs = getComputedStyle(bg);
     const o = bg.getBoundingClientRect();
     const n = (k) => parseFloat(cs[k]) || 0;
@@ -111,7 +111,7 @@ test('a spotlight dims the picture alone by default, and the whole slide with di
 test('the PDF dims the picture for both values, and the ground only for dim=slide', async () => {
   const geo = await read('picture');
   for (const name of ['unlit', 'picture', 'slide']) {
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(tmp, `${name}.md`), path.join(tmp, `${name}.pdf`), '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(tmp, `${name}.md`), path.join(tmp, `${name}.pdf`), '--quiet'], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
   }
   const s = geo.slide;
@@ -150,7 +150,7 @@ test('an opening that runs past the picture paints nothing outside it, on the pa
   const b = await pageMean('edgeUnlit');
   assert.ok(Math.abs(a - b) < 3, `the page's mat beside a corner spotlight dimmed: ${a.toFixed(1)} against ${b.toFixed(1)} unlit`);
   for (const name of ['edge', 'edgeUnlit']) {
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(tmp, `${name}.md`), path.join(tmp, `${name}.pdf`), '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(tmp, `${name}.md`), path.join(tmp, `${name}.pdf`), '--quiet'], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
   }
   const rel = { x: spot.x - lit.slide.x, y: spot.y - lit.slide.y, w: spot.w, h: spot.h };
@@ -172,7 +172,7 @@ test('a spotlit slide keeps back only the callouts\' picture; another image keep
     '---\npalette: indaco\nhtml: true\npagination: false\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## Two frames level with each other\n\n<img src="blue.png" style="width:40px;height:40px">\n\n![A shore](sample:photo-square.jpg)\n\n`@callout{[{The figure, x=24-34, y=30-62, spotlight}]}`\n',
   );
   const report = path.join(tmp, 'mixed-report.json');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), src, path.join(tmp, 'mixed.pdf'), '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, LATTICE_PDF_REPORT: report } });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), src, path.join(tmp, 'mixed.pdf'), '--quiet'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, FEYBON_PDF_REPORT: report } });
   assert.equal(r.status, 0, r.stderr);
   const rep = JSON.parse(fs.readFileSync(report, 'utf8'));
   assert.equal(rep.refusedImages.covered, 1, `only the callouts' picture stays in the photo: ${JSON.stringify(rep.refusedImages)}`);

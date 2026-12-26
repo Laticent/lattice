@@ -1,4 +1,4 @@
-// Export to Marp: a slide picked by its place in the deck lands where it lands in Lattice (lib/core/bake-splits.js
+// Export to Marp: a slide picked by its place in the deck lands where it lands in Feybon (lib/core/bake-splits.js
 // `bakePositional`, the plan on #4461, S1). marp-core renders each slide inside its own <svg>, so as written every slide
 // is the first of its type there, and the bundle leaves hidden slides out. The oracle is marp-core's own HTML and CSS.
 const test = require('node:test');
@@ -22,13 +22,13 @@ function marked(markdown) {
 
 const DECK = (style, fm = '') => `---\nmarp: true\n${fm}---\n\n${style}\n\n# A\n\n---\n\n<!-- _hide: true -->\n\n# B\n\n---\n\n# C\n\n---\n\n# D\n`;
 
-test('an in-slide <style> rule picks the slide Lattice picks, with a slide hidden before it', () => {
+test('an in-slide <style> rule picks the slide Feybon picks, with a slide hidden before it', () => {
   const deck = DECK('<style>\nsection:nth-of-type(3) h1 { color: rgb(1, 2, 3) }\n</style>');
   assert.equal(marked(deck), '', 'as written, no slide is the third in its own <svg> (the bug)');
   assert.equal(marked(bakePositional(deck)), 'C');
 });
 
-test('first, last, odd and a front-matter `style:` all land as in Lattice', () => {
+test('first, last, odd and a front-matter `style:` all land as in Feybon', () => {
   const cases = [
     ['section:first-child h1', 'A'],
     ['section:last-of-type h1', 'D'],

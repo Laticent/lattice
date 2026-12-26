@@ -17,7 +17,7 @@ import { expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, SHARE_EXPO
 //   2. STYLED     the plugin's own `styles.css` reached the preview, scoped to its root: the badge has a fill, and a
 //                 heading outside the plugin's root is untouched
 //   3. SHARE → PDF the export draws the same deck through the same door and downloads a PDF; the print preview draws it too
-//   4. THREE WIDTHS the card fits 1440, 820 and 390 px (screenshots when LATTICE_EVIDENCE_DIR is set)
+//   4. THREE WIDTHS the card fits 1440, 820 and 390 px (screenshots when FEYBON_EVIDENCE_DIR is set)
 //   5. RELOAD     with the plugin approved, no frame of the new page paints the badge's words without its fill (#3292),
 //                 or the fence as its source; a block that waits shows its afterimage, at the drawing's size (D1)
 
@@ -90,14 +90,14 @@ function installBadgeWatch({ sel, name }: { sel: string; name: string }) {
 				const r = el?.getBoundingClientRect();
 				return r?.height ? { top: Math.round(r.top), height: Math.round(r.height) } : null;
 			};
-			const wait = doc?.querySelector(`[data-lattice-plugin-wait="${name}"]`);
+			const wait = doc?.querySelector(`[data-feybon-plugin-wait="${name}"]`);
 			if (wait) {
 				w.waits.push(wait.getAttribute('data-wait-shape') ?? '?');
 				w.waitBox = box(wait) ?? w.waitBox;
 			}
-			const root = doc?.querySelector(`[data-lattice-plugin="${name}"]`);
+			const root = doc?.querySelector(`[data-feybon-plugin="${name}"]`);
 			if (root) w.drawnBox = box(root) ?? w.drawnBox;
-			const badge = f.contentDocument?.querySelector(`[data-lattice-plugin="${name}"] .lp-status-card-badge`);
+			const badge = f.contentDocument?.querySelector(`[data-feybon-plugin="${name}"] .lp-status-card-badge`);
 			if (!badge || badge.textContent?.trim() !== 'at-risk' || !badge.getClientRects().length) continue;
 			const fill = f.contentWindow?.getComputedStyle(badge).backgroundColor ?? '';
 			if (/^rgba\(0, 0, 0, 0\)$|^transparent$/.test(fill)) {
@@ -134,9 +134,9 @@ async function printPreview(sheet: import('@playwright/test').Locator): Promise<
 	for (const el of await sheet.locator('iframe').filter({ visible: true }).elementHandles()) {
 		const s = await (await el.contentFrame())
 			?.evaluate((name) => {
-				const badge = document.querySelector(`[data-lattice-plugin="${name}"] .lp-status-card-badge`);
+				const badge = document.querySelector(`[data-feybon-plugin="${name}"] .lp-status-card-badge`);
 				if (badge) return `drawn ${getComputedStyle(badge).backgroundColor}`;
-				if (document.querySelector(`[data-lattice-plugin-off="${name}"]`)) return 'placeholder';
+				if (document.querySelector(`[data-feybon-plugin-off="${name}"]`)) return 'placeholder';
 				return [...document.querySelectorAll('pre code')].some((c) => /status: at-risk/.test(c.textContent ?? '')) ? 'source' : '';
 			}, NAME)
 			.catch(() => '');
@@ -149,7 +149,7 @@ async function printPreview(sheet: import('@playwright/test').Locator): Promise<
 // the `@webkit-tablet` twin runs on WebKit (the desktop project skips a title naming @webkit).
 for (const tag of [' @gecko', ' @webkit-tablet']) {
 	test(`a plugin's \${slots} fill from its returned values and its stylesheet reaches the preview and the PDF, scoped @smoke${tag}`, async ({ page, browserName }) => {
-		const evidence = process.env.LATTICE_EVIDENCE_DIR;
+		const evidence = process.env.FEYBON_EVIDENCE_DIR;
 		const shot = async (name: string) => {
 			if (evidence) await page.screenshot({ path: `${evidence}/plugin-slots-${name}-${browserName}.png` });
 		};
@@ -170,7 +170,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		await page.evaluate(installBadgeWatch, { sel: LIVE_PREVIEW, name: NAME });
 		await notice.getByRole('button', { name: `Approve the code of ${NAME}` }).click();
 
-		const root = preview.locator(`[data-lattice-plugin="${NAME}"]`);
+		const root = preview.locator(`[data-feybon-plugin="${NAME}"]`);
 		// 1. FILLED
 		await expect(root.locator('.lp-status-card-badge')).toHaveText('at-risk', { timeout: 30_000 });
 		await expect(root.locator('.lp-status-card-title')).toHaveText('Q3 launch readiness');
@@ -245,7 +245,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		// D1: the drawing's afterimage is kept before the reload, so a block that waits shows it, at the size it drew
 		// (code-packages/wait-capture.ts records it after the paint; wait.ts draws it before the door loads).
 		await expect
-			.poll(() => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('lattice-plugin-afterimages') || '{}')).length), {
+			.poll(() => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('feybon-plugin-afterimages') || '{}')).length), {
 				message: 'the drawn block is recorded for the next reload',
 			})
 			.toBeGreaterThan(0);

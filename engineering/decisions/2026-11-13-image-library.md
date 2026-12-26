@@ -27,11 +27,11 @@ size regression lived in one of them:
 |---|---|---:|---|
 | Type, size, alpha, rotation from the header | `lib/core/image-policy.js` `readImageInfo`, `pdf-compose/compose.mjs` `sniffImage`, Studio `media-store.ts` `sniffImageMime`, `lib/core/image-dimensions.js` | 13, 1, 30, 6 | four readers of one fact; they can disagree |
 | EXIF orientation | `lib/core/exif-orientation.mjs` and a copy inside `image-policy.js` | 3 | the copy exists because `image-policy.js` must be a require-free leaf for the docs dev server |
-| Metadata scrub (JPEG, PNG, WebP, GIF) | Studio only, `media-scrub.ts` | 3 | the CLI cannot scrub, so it cannot pack a camera photo into a `.lattice` without its GPS |
+| Metadata scrub (JPEG, PNG, WebP, GIF) | Studio only, `media-scrub.ts` | 3 | the CLI cannot scrub, so it cannot pack a camera photo into a `.feybon` without its GPS |
 | JPEG encode | `lib/core/jpeg-encode.mjs` (ours: Safari wrote 1.5 to 2.2x its bytes) | 5 | none; it moves |
 | PNG write, PNG IDAT read | `lib/core/canvas-encode.mjs`, `png-idat.mjs` | 3, 2 | tied to the slide camera's module |
 | Resize | `lib/core/lanczos.mjs` | 2 | none; it moves |
-| Recode plan | `image-policy.js` `planRecode`, `acceptRecode`; `image-recode.mjs` | 13, 4 | general thresholds mixed with Lattice's `images:` words |
+| Recode plan | `image-policy.js` `planRecode`, `acceptRecode`; `image-recode.mjs` | 13, 4 | general thresholds mixed with Feybon's `images:` words |
 | Decode | the host: canvas in the Studio, a Chrome page from the CLI (`lib/export/chrome-recode.js`) | | the CLI needs a browser to resize a photo; engines decode differently |
 
 ## 3. Scope
@@ -50,7 +50,7 @@ size regression lived in one of them:
 - **encode**: our JPEG encoder and PNG writer, as today.
 - **decide**: `planRecode` and `acceptRecode` with every threshold passed in.
 - **measure**: the mean color of a region, averaged in linear light (`card-ink.mjs` `meanLinear` moves). The
-  WCAG choice of ink stays in Lattice; lastra gives it the number.
+  WCAG choice of ink stays in Feybon; lastra gives it the number.
 - **crop**: the `cover` and `contain` source rectangle for a box and a focus point (`top`, `bottom`, `left`,
   `right`, `center`, or a fraction), the math CSS `object-fit` and `object-position` do.
 - **tone**: grayscale and duotone on pixels, built from the separable and non-separable blend modes of the
@@ -72,7 +72,7 @@ The image layout's shape (`image-dimensions.js`, `image-aspect.js`) uses `read`;
 
 **Not in lastra.** Anything about a slide: frames, finishes, sizes, `show=`, the image layout's aspect
 thresholds, the slide camera, the placed-picture rule, Calco's "is this slide a photograph", the `images:` front-matter words, the panels. Those
-stay in Lattice and call lastra.
+stay in Feybon and call lastra.
 
 **Out of scope for decode.** WebP, AVIF, GIF and HEIC decoding. They are read and cleaned, never decoded; a
 recode of one stays with the host, as today. Revisit only with a measured need. So the host's decode path is
@@ -340,11 +340,11 @@ corpus, never the owner's).
 
 1. **The fenced package.** `docs/src/lib/lastra` with `package.json`, a builder, a boundary gate
    (`checkLastraBoundary`) and zero dependencies. Move `read` (one reader, all four callers moved, the
-   duplicate EXIF parser deleted), `resize`, `encode` and `decide` in. `image-policy.js` keeps the Lattice
+   duplicate EXIF parser deleted), `resize`, `encode` and `decide` in. `image-policy.js` keeps the Feybon
    words and calls lastra.
 2. **Clean moves out of the Studio.** `media-scrub.ts` becomes lastra `clean`; the Studio calls it. The CLI
-   gains it, which unblocks packing `assets/` photos into a CLI-written `.lattice` and `--reopenable`
-   (held back in the CLI `.lattice` PR for exactly this).
+   gains it, which unblocks packing `assets/` photos into a CLI-written `.feybon` and `--reopenable`
+   (held back in the CLI `.feybon` PR for exactly this).
 3. **PNG decode, measure and crop.** The three `bleed` ink hosts and the card-ink samplers move onto one read; the
    inks they pick must not change on the galleries, the image plugin's demo deck and both photo decks.
    *Status (PR #3183): PNG decode shipped. Measure, crop and the ink hosts' move are
@@ -397,7 +397,7 @@ typecheck with no DOM and no Node types (`cd docs && npm run check:lastra`), and
 
 **The dev-server constraint, solved by the split rather than a shim.** `image-policy.js` had to stay a require-free
 CommonJS leaf because the docs dev server serves such a file to the browser only when it requires nothing
-(`docs/src/plugins/vite-cjs-lib-dev.mjs`), and that is why it carried its own EXIF parser. It now holds only Lattice's
+(`docs/src/plugins/vite-cjs-lib-dev.mjs`), and that is why it carried its own EXIF parser. It now holds only Feybon's
 `images:` words and their numbers: those numbers ARE lastra's thresholds, and the one place that applies them,
 `lib/core/image-recode.mjs`, is an ES module that imports lastra directly. The policy file no longer reads bytes, so
 it needs nothing, and the constraint costs nothing. `image-dimensions.js` (Node-only, it reads files) `require`s the
@@ -456,7 +456,7 @@ block; an independent check found the cleaner case, the engines' probe settled t
 first block, which `read.fuzz.test.ts` holds by reading every cleaned file against its original.
 A privacy check then found `cleanJpeg` was a drop-list in disguise: it removed APP1, non-ICC APP2, APP3 to APP15 and
 COM and kept every other marker, so a non-JFIF APP0 (a `JFXX` thumbnail with any payload, which Chrome still renders)
-and the reserved JPGn segments (F0 to FD) reached the Studio's "Keep original" and the CLI's `.lattice`. It is a true
+and the reserved JPGn segments (F0 to FD) reached the Studio's "Keep original" and the CLI's `.feybon`. It is a true
 keep-list now: SOI; JFIF APP0 rebuilt minimal (version and density, no thumbnail); the orientation-only Exif; ICC APP2;
 Adobe APP14 rebuilt to its 12 defined bytes (the color transform); DQT, DHT, DAC, DRI, DNL, the frame header; scans
 with their data and restart markers; EOI. An ICC profile is kept whole, description text and all: it is what the colors
@@ -470,7 +470,7 @@ the slice that needs an SVG size from bytes.
 
 **Measured.**
 
-- Byte-identical exports, before (`f0e4c6d9`) and after, `SOURCE_DATE_EPOCH=1700000000`, with the CLI (`dist/lattice.js`):
+- Byte-identical exports, before (`f0e4c6d9`) and after, `SOURCE_DATE_EPOCH=1700000000`, with the CLI (`dist/feybon.js`):
   `test/integration/baseline-decks/gallery.md`, `examples/gallery-jargon.md`, `examples/data-viz-gallery.md`, and the
   imagery, image and collage galleries, plus a self-generated photo deck (a 4032 px JPEG, a progressive JPEG, JPEGs
   turned 3, 6 and 8, a small JPEG, an opaque PNG, an RGBA PNG, an opaque RGBA PNG, a palette PNG with tRNS, a GIF and a
@@ -484,7 +484,7 @@ the slice that needs an SVG size from bytes.
   stays inside its own closure, so its names cannot reach the rest of the bundle (structural). A CommonJS build is not
   tree-shaken, so the player core carries the parts of lastra it does not call; the decoders' own subpath,
   `@laticent/lastra/decode`, keeps them out of it: with the decoders in the root the player core was 276,309 bytes
-  gzipped and `dist/lattice.js` 8,328,720; with the split, 256,177 and 8,261,447, and neither holds a decoder.
+  gzipped and `dist/feybon.js` 8,328,720; with the split, 256,177 and 8,261,447, and neither holds a decoder.
   Lastra's private helpers also carry distinctive
   names (index.ts says why). Checked by counting renamed identifiers in the
   CLI and player-core bundles before and after: none outside lastra's own code.
@@ -506,7 +506,7 @@ PowerPoint export writes the wall-clock time into `docProps/core.xml` whatever `
 - Slices 1 to 3 and 6: maker-checker (one `checker`), because they move code every export runs.
 - Slice 4: the adversarial trio (red team, inversion, checker) on the decoders as they will ship. Novel
   code that parses untrusted bytes.
-- Session count so far: two agents (the CLI `.lattice` builder and its checker). This note adds one checker
+- Session count so far: two agents (the CLI `.feybon` builder and its checker). This note adds one checker
   per slice for 1 to 3 and 6, and three for slice 4: seven, nine in the session. Under the ~10 that needs an OK.
 
 ## 7. Owner rulings (2026-11-13)

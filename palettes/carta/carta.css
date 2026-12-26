@@ -1,6 +1,6 @@
 /* @theme carta
  *
-/* Lattice · Carta palette
+/* Feybon · Carta palette
  * ────────────────────────────────────────────────────────────────────────
  * Warm paper + ink. The blessed pairing for the `sketch` finish
  * (`palette: carta` + `class: sketch`): a warm off-white sheet, near-black
@@ -21,7 +21,7 @@
  * design/theming.md for the token contract.
  */
 
-@import 'lattice';
+@import 'feybon';
 
 :where(:root) { color-scheme: light; }
 

@@ -11,10 +11,10 @@ summary: >
   into the existing section-class → `color-scheme` → `light-dark()` machinery, so most surfaces
   inherit it for free; the handful outside that kernel (emulator player scheme, resolveDeckTheme,
   the two settings drawers, the linter) get explicit edits. Builds on the player color-mode
-  fidelity of #897 (2026-07-07-html-lattice-player.md addendum).
+  fidelity of #897 (2026-07-07-html-feybon-player.md addendum).
 version: 1
 supersedes: none
-extends: 2026-07-07-html-lattice-player.md
+extends: 2026-07-07-html-feybon-player.md
 last-status-update: 2026-08-09
 ---
 
@@ -30,7 +30,7 @@ last-status-update: 2026-08-09
 
 **Date:** 2026-07-11 · **Status:** design-decision (proposed) · **Owner:** Sharmarke
 
-> Builds directly on **#897** (the [`2026-07-07-html-lattice-player.md`](2026-07-07-html-lattice-player.md)
+> Builds directly on **#897** (the [`2026-07-07-html-feybon-player.md`](2026-07-07-html-feybon-player.md)
 > color-mode-fidelity addendum), which made the *exported player* open in the mode it was authored
 > for. This note generalizes that from "the player" to "the whole engine": one deck-wide key that
 > every rendering + authoring surface honors, plus the `system`/`inherited` values the player work

@@ -20,14 +20,14 @@ const { spawnSync, execFileSync } = require('child_process');
 const puppeteer = require('puppeteer');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CLI = path.join(ROOT, 'lattice.js');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-leader-mat-'));
+const CLI = path.join(ROOT, 'feybon.js');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-leader-mat-'));
 fs.copyFileSync(path.join(ROOT, 'examples', 'media', 'studio-craft.png'), path.join(dir, 'studio.png'));
 
 const slide = (callout) =>
-  ['<!-- @meta{image, class=gallery} -->', '', '## The Studio', '', '![The Lattice Studio](studio.png)', '', callout ? `\`${callout}\`` : '', ''].join('\n');
+  ['<!-- @meta{image, class=gallery} -->', '', '## The Studio', '', '![The Feybon Studio](studio.png)', '', callout ? `\`${callout}\`` : '', ''].join('\n');
 // A control on the picture's top edge: its leader leaves up through the mat and runs round to the lane.
-const WITH = ['---', 'palette: indaco', '---', '', slide('@callout{[{Present, x=79-87, y=0.3-5.7}], mark=box}')].join('\n');
+const WITH = ['---', 'palette: indaco', '---', '', slide('@callout{[{Present, x=82-90, y=0.3-5.7}], mark=box}')].join('\n');
 const WITHOUT = ['---', 'palette: indaco', '---', '', slide(null)].join('\n');
 const PROBE = ['---', 'palette: indaco', '---', '', '## Probe', '',
   '<div style="position:relative;height:130px">',
@@ -40,7 +40,7 @@ function render(name, md, out) {
   fs.writeFileSync(file, md);
   const report = path.join(dir, `${name}.json`);
   const r = spawnSync(process.execPath, [CLI, file, '-o', path.join(dir, `${name}.${out}`), '--quiet'], {
-    cwd: ROOT, encoding: 'utf8', timeout: 180000, env: { ...process.env, LATTICE_PDF_REPORT: report },
+    cwd: ROOT, encoding: 'utf8', timeout: 180000, env: { ...process.env, FEYBON_PDF_REPORT: report },
   });
   assert.equal(r.status, 0, r.stderr);
   return out === 'pdf' ? JSON.parse(fs.readFileSync(report, 'utf8')).refusedShapes || {} : null;
@@ -66,8 +66,8 @@ before(async () => {
       const section = document.querySelector('ol.picture-callouts').closest('section');
       const s = section.getBoundingClientRect();
       const k = s.width / section.offsetWidth;
-      const panel = section.querySelector(':scope > .lattice-bg').getBoundingClientRect();
-      const top = parseFloat(getComputedStyle(section.querySelector(':scope > .lattice-bg')).borderTopWidth) * k;
+      const panel = section.querySelector(':scope > .feybon-bg').getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(section.querySelector(':scope > .feybon-bg')).borderTopWidth) * k;
       const d = section.querySelector('.picture-callouts-art .cartiglio-leader').getAttribute('d');
       const pts = d.slice(1).split('L').map((p) => p.split(' ').map(Number));
       // The level segment above the picture, inside the mat's top band.

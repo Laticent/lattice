@@ -43,11 +43,11 @@ export function narrationDeckSource(n = NARRATION_SLIDES) {
 	return slides.join('\n\n---\n\n');
 }
 
-/** The `.lattice` bytes, as the Studio's own export writes them. */
+/** The `.feybon` bytes, as the Studio's own export writes them. */
 export async function buildNarrationDeck(n = NARRATION_SLIDES) {
 	const JSZip = require('jszip');
-	const { buildLatticeZip } = require('./lib/core/reopenable.js');
-	const bytes = await buildLatticeZip(JSZip, { source: narrationDeckSource(n), title: NARRATION_TITLE, date: new Date(Date.UTC(2026, 0, 1)) });
+	const { buildFeybonZip } = require('./lib/core/reopenable.js');
+	const bytes = await buildFeybonZip(JSZip, { source: narrationDeckSource(n), title: NARRATION_TITLE, date: new Date(Date.UTC(2026, 0, 1)) });
 	return { bytes, slides: n };
 }
 

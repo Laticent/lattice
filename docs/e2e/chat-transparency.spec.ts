@@ -15,9 +15,9 @@ const USAGE_2 = { prompt_tokens: 18400, completion_tokens: 60, total_tokens: 184
 async function mockModel(page: import('@playwright/test').Page, onSummary?: () => void, summaryHolds?: ReturnType<typeof routeHolds>) {
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}
@@ -110,7 +110,7 @@ for (const [w, h] of [
 		// Show work: what was sent, and each call with its commands behind a link.
 		await page.getByRole('button', { name: 'Show work' }).click();
 		const dialog = page.getByTestId('chat-trace');
-		await expect(dialog.getByText('Lattice primer')).toBeVisible();
+		await expect(dialog.getByText('Feybon primer')).toBeVisible();
 		await expect(dialog.getByText('2 model calls')).toBeVisible();
 		await dialog.getByText('Thinking', { exact: true }).click();
 		// The thinking is markdown: a bold heading and a real list, not asterisks and dashes.
@@ -196,27 +196,27 @@ test('sending is held while a compaction runs, so the new message is never dropp
 
 type Turn = { role: string; content: string };
 
-/** Plant a thread the way an older build saved it (its localStorage key, `lattice-studio-chat-<deck>`) and reload: the
+/** Plant a thread the way an older build saved it (its localStorage key, `feybon-studio-chat-<deck>`) and reload: the
  *  Studio moves it into its chat store (chat-store.ts), and the panel shows it ahead of anything said after. */
 async function seedOlderThread(page: import('@playwright/test').Page, messages: Turn[]): Promise<void> {
 	await page.evaluate((list) => {
-		const deckId = (JSON.parse(localStorage.getItem('lattice-studio-active') || 'null') as { deckId?: string } | null)?.deckId;
-		localStorage.setItem(`lattice-studio-chat-${deckId}`, JSON.stringify(list));
+		const deckId = (JSON.parse(localStorage.getItem('feybon-studio-active') || 'null') as { deckId?: string } | null)?.deckId;
+		localStorage.setItem(`feybon-studio-chat-${deckId}`, JSON.stringify(list));
 	}, messages);
 	await page.reload();
 }
 
 /**
  * The words of the active deck's stored chat. The store keeps one Yjs document per deck (chat-store.ts,
- * `lattice-studio-chats-v2`); a document's state carries each message's words as UTF-8 strings, and a deleted
+ * `feybon-studio-chats-v2`); a document's state carries each message's words as UTF-8 strings, and a deleted
  * message's words are collected out of it, so decoding the bytes as text shows what the thread holds now.
  */
 async function storedWords(page: import('@playwright/test').Page): Promise<string> {
 	return page.evaluate(
 		() =>
 			new Promise<string>((resolve, reject) => {
-				const deckId = (JSON.parse(localStorage.getItem('lattice-studio-active') || 'null') as { deckId?: string } | null)?.deckId ?? '';
-				const open = indexedDB.open('lattice-studio-chats-v2');
+				const deckId = (JSON.parse(localStorage.getItem('feybon-studio-active') || 'null') as { deckId?: string } | null)?.deckId ?? '';
+				const open = indexedDB.open('feybon-studio-chats-v2');
 				open.onerror = () => reject(open.error);
 				open.onsuccess = () => {
 					const db = open.result;

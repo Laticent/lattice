@@ -4,7 +4,7 @@
  * bytes and per-request latency behind each number.
  *
  * Arms (each a fresh browser context per run, so nothing is cached between runs):
- *   full     the default: one `lattice.css` request
+ *   full     the default: one `feybon.css` request
  *   modules  `?styles=modules`: the index, then one request per style module (about 60 for a typical deck)
  *   floor    `?styles=floor`: the index, the start-up set as ONE prebuilt file, later modules one request each
  *   bundle   `?styles=bundle`: the same, and every later batch of modules as ONE request to a composing endpoint
@@ -70,8 +70,8 @@ if (cpu !== 1 && engineName !== 'chromium') {
   process.exit(2);
 }
 const base = opt('--base', 'http://localhost:4321').replace(/\/$/, '');
-const SOURCE_KEY = 'lattice-docs-pg-source';
-const STYLE_ASSET = /\/playground\/v\/[^/]+\/(?:styles\/|palettes\/lattice\.css)/;
+const SOURCE_KEY = 'feybon-docs-pg-source';
+const STYLE_ASSET = /\/playground\/v\/[^/]+\/(?:styles\/|palettes\/feybon\.css)/;
 
 const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
@@ -90,10 +90,10 @@ async function oracleIds(md) {
   const { JSDOM } = require(path.join(ROOT, 'node_modules/jsdom'));
   const engine = require(path.join(ROOT, 'lib/engine')).createEngine({});
   const { neededModules, scanDocument } = await import(pathToFileURL(path.join(ROOT, 'lib/core/style-needs-scan.mjs')).href);
-  const { buildLatticeIndex, runtimeTokensFor } = require(path.join(ROOT, 'tools/style-needs-lattice.js'));
-  const built = buildLatticeIndex({ verified: false });
+  const { buildFeybonIndex, runtimeTokensFor } = require(path.join(ROOT, 'tools/style-needs-feybon.js'));
+  const built = buildFeybonIndex({ verified: false });
   engine.addThemes([
-    { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice-min.css'), 'utf8') },
+    { name: 'feybon', css: fs.readFileSync(path.join(ROOT, 'dist/feybon-min.css'), 'utf8') },
     { name: 'indaco', css: fs.readFileSync(path.join(ROOT, 'dist/palettes-min/indaco-min.css'), 'utf8') },
   ]);
   const html = engine.render(md, 'indaco').html;
@@ -111,7 +111,7 @@ async function visit(page, mode, oracle) {
   const at = await page.waitForFunction(
     () => {
       for (const f of document.querySelectorAll('iframe')) {
-        const s = f.contentDocument?.querySelector('.lattice > section');
+        const s = f.contentDocument?.querySelector('.feybon > section');
         if (s && f.contentWindow.getComputedStyle(s).containerType === 'size') return performance.now();
       }
       return false;

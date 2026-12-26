@@ -61,6 +61,6 @@ test.describe('slide boundary forms — the rail agrees with the render', () => 
 		await setEditorContent(page, deckWith('***'));
 		await expect.poll(() => slideCount(page), { timeout: 15_000 }).toBe(2);
 		await railButtons(page).nth(1).click();
-		await expect(currentSlide(page).locator('.lat-pagination')).toHaveText('2');
+		await expect(currentSlide(page).locator('.fey-pagination')).toHaveText('2');
 	});
 });

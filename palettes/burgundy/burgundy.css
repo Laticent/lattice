@@ -1,6 +1,6 @@
 /* @theme burgundy
  *
- * Lattice · Burgundy palette — wine cellar elegance
+ * Feybon · Burgundy palette — wine cellar elegance
  * ────────────────────────────────────────────────────────────────────────
  * Hospitality, fine dining, heritage brand. Deep wine red on warm cream
  * with champagne tag — the only red-family theme in the set. Distinct
@@ -46,7 +46,7 @@
  *     -bg tints derive from them.
  */
 
-@import 'lattice';
+@import 'feybon';
 
 :where(:root) { color-scheme: light; }
 
@@ -82,7 +82,7 @@
 
   /* ── Semantic signals — derived backgrounds only ───────────────────
    * --pass/--warn/--fail are defined as light-dark() pairs in
-   * lattice.css :root (universal status palette). Each theme self-curates its own trio (above), per the
+   * feybon.css :root (universal status palette). Each theme self-curates its own trio (above), per the
    * variable contract — AA on both canvases. The -bg soft tints stay theme-local so
    * each palette can pick its own alpha. */
   /* Self-curated semantic trio — warm green/amber/red, AA>=4.5 on
@@ -146,7 +146,7 @@
   --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
 
   /* Tag uses --chart-2 (champagne) by default — the wine cellar duotone.
-   * lattice.css :root sets --tag-bg: var(--chart-2); no override needed. */
+   * feybon.css :root sets --tag-bg: var(--chart-2); no override needed. */
 
   /* ── Dark-panel ramp ───────────────────────────────────────────────── */
   --code-text:     #DBB8B8;

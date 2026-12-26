@@ -344,7 +344,7 @@ throughout. Ordered by the inversion: **unmask first, unify second, build third.
   + wrapper + `<thead>`, renumbers `<ol>`; returns `null` for the non-splittable axes
   (`col`/`cell`/`line`) so the caller escalates. *Slice 2 (the build-time wiring):*
   `lib/core/auto-split.js` drives the kernel from the MEASURED overflow verdict at
-  export (in `lattice-emulator.js`, after the render that produces it, so copies
+  export (in `feybon-emulator.js`, after the render that produces it, so copies
   renumber for free). **[REVERSED 2026-09-01](2026-09-01-autosplit-splits-on-structure.md) — copies
   do NOT renumber.** A split run addresses itself (2 · 2.2 · 2.3) and every slide after it keeps the
   number it already had; totals are never rewritten. The owner's requirement, for determinism and

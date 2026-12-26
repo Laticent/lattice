@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Decides what "social login" means for Lattice. The user-visible ask ("Sign in with Google / GitHub / Apple") is reframed as bring-your-own-storage — the user authorizes their OWN cloud and decks save there; Lattice stores nothing and pays for nothing. Two routes are compared: Route A (Auth.js / hosted accounts — the library "everyone uses", but it needs a server, a DB, and only solves identity) and Route B (per-provider client-side OAuth with PKCE — no backend, the docs site stays static on free GitHub Pages, and it solves the actual goal of saving to the user's Drive). Route B is chosen. Google Drive ships first as a "Connect / Save / Open" feature wired into the existing drawing-board store; Dropbox + OneDrive are easy follow-ons; GitHub costs one tiny token-exchange proxy; Apple is dropped because it cannot satisfy the storage goal. No code in this doc.
+summary: Decides what "social login" means for Feybon. The user-visible ask ("Sign in with Google / GitHub / Apple") is reframed as bring-your-own-storage — the user authorizes their OWN cloud and decks save there; Feybon stores nothing and pays for nothing. Two routes are compared: Route A (Auth.js / hosted accounts — the library "everyone uses", but it needs a server, a DB, and only solves identity) and Route B (per-provider client-side OAuth with PKCE — no backend, the docs site stays static on free GitHub Pages, and it solves the actual goal of saving to the user's Drive). Route B is chosen. Google Drive ships first as a "Connect / Save / Open" feature wired into the existing drawing-board store; Dropbox + OneDrive are easy follow-ons; GitHub costs one tiny token-exchange proxy; Apple is dropped because it cannot satisfy the storage goal. No code in this doc.
 ---
 
 # Social auth = bring-your-own-storage, not hosted accounts
@@ -9,7 +9,7 @@ summary: Decides what "social login" means for Lattice. The user-visible ask ("S
 **Route B / Google Drive first; Auth.js explicitly rejected**; not yet built ·
 **Decision owner:** maintainer
 
-This doc decides *what "add a login button" means for Lattice* before any code
+This doc decides *what "add a login button" means for Feybon* before any code
 is written, because the obvious reading of the request and the right
 implementation point in different directions. It does **not** ship code.
 
@@ -26,11 +26,11 @@ people reach for first.
 
 ## 0. The decision in one paragraph
 
-Lattice adds **no user accounts and no backend.** "Sign in" means the user
+Feybon adds **no user accounts and no backend.** "Sign in" means the user
 **authorizes their own storage provider** from the browser using **OAuth 2.0
 Authorization Code + PKCE** (a secretless flow built for public clients); the
 access token lives in the user's browser and their decks save into *their* cloud
-via that provider's API. Lattice stores nothing, runs no server, and the docs
+via that provider's API. Feybon stores nothing, runs no server, and the docs
 site **stays static on free GitHub Pages**. We **reject Route A** (Auth.js /
 hosted accounts) for now — it is the popular tool but it solves *identity*, not
 *storage*, and forces a server + database we explicitly don't want. We adopt
@@ -51,7 +51,7 @@ together but don't have to be:
   user already owns* (Drive, Dropbox, OneDrive, a GitHub repo).
 
 Most sites buy identity because they run a backend that stores the user's data,
-and identity is how they keep each user's rows apart. **Lattice has no such
+and identity is how they keep each user's rows apart. **Feybon has no such
 backend and wants none.** The stated goal is not "let me know who you are" — it
 is "let you keep your own decks in your own cloud, at no cost or liability to
 me." That is **storage authorization with no identity layer at all.**
@@ -61,7 +61,7 @@ pay to run) an accounts system to deliver a feature that needs no account.
 
 ---
 
-## 2. What Lattice is today (the constraint that shapes everything)
+## 2. What Feybon is today (the constraint that shapes everything)
 
 Established from the codebase (see `../architecture.md`):
 
@@ -99,7 +99,7 @@ tool here**, for reasons that are about *fit*, not quality:
   It does **not** save a deck to the user's Drive — you'd still write all of
   Route B's storage code *on top of* the accounts system you just stood up.
 
-Auth.js is the right answer to a different question: *"I want hosted Lattice
+Auth.js is the right answer to a different question: *"I want hosted Feybon
 accounts."* If that ever becomes the goal (a paid tier, server-side deck
 library, team sharing), revisit this doc — Route A becomes correct the moment we
 *want* to hold user data. Today we explicitly don't.
@@ -107,7 +107,7 @@ library, team sharing), revisit this doc — Route A becomes correct the moment 
 ### Route B — per-provider client-side OAuth (chosen)
 
 Each provider exposes a browser SDK that performs **Authorization Code + PKCE**
-with **no client secret** and keeps the token in the page. Lattice calls the
+with **no client secret** and keeps the token in the page. Feybon calls the
 provider's storage API directly from the browser. No server, no secret, no DB.
 
 - Google → **Google Identity Services** (`google.accounts.oauth2`) + Drive REST
@@ -167,9 +167,9 @@ stays free and static.
    `docs/src/playground/drawing-board-store.js` /
    `drawing-board-export.js`. A deck is just its `.md` source (+ existing export
    for PDF) written through the Drive API.
-4. **Scope discipline:** `drive.file` only — Lattice can touch *only* decks it
+4. **Scope discipline:** `drive.file` only — Feybon can touch *only* decks it
    created. It cannot see the rest of the user's Drive, which is exactly why
-   there's nothing for Lattice to be liable for.
+   there's nothing for Feybon to be liable for.
 
 No host migration, no DB, no recurring cost. Dropbox and OneDrive then slot in as
 additional storage backends behind the same editor UI.
@@ -181,7 +181,7 @@ additional storage backends behind the same editor UI.
 - **No refresh tokens in-browser.** Pure-SPA flows don't get long-lived offline
   tokens; sessions are short and the user re-consents (usually silently) on
   return. Acceptable for a "save my deck" tool — and it is *precisely why*
-  Lattice carries no standing credential to safeguard.
+  Feybon carries no standing credential to safeguard.
 - **GitHub needs the one proxy or Device Flow.** Optional; add it when the dev
   audience asks. It's the only thing that would put any server in the picture,
   and it's a single stateless function, not a backend.

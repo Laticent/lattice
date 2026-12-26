@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHECKS, DECK, DECK_UNLISTED, PLUGIN } from '../../../../test/fixtures/fence-door-parity.mjs';
 import { approvalsInStamp, approvePlugin, codePackagesStamp, isPluginApproved, offeredIn, onCodePackagesStatus, pluginDigest, pluginDigests, renderWithCodePackages, revokePlugin, setCodePackages, setPlugins, studioPlugins, unapprovedIn } from './door';
 
-/** The shared deck's plugin blocks, every one of them drawn: no slide is shadowed (spec/LPM.md §10). */
+/** The shared deck's plugin blocks, every one of them drawn: no slide is shadowed (spec/FPM.md §10). */
 const DRAWN = 3;
 
 const require = createRequire(import.meta.url);
@@ -97,7 +97,7 @@ describe('consent', () => {
 	it('an unapproved plugin never runs: the same card an unlisted one gets stands there, with its own words, and the preview’s status offers the approval', async () => {
 		const html = await draw(DECK, true);
 		expect(opened).toEqual([]);
-		expect(html).toContain('data-lattice-plugin-off="gantt-plugin"');
+		expect(html).toContain('data-feybon-plugin-off="gantt-plugin"');
 		expect(html).toContain('data-reason="unapproved"');
 		expect(html).toContain('Plugin block · not approved in this browser');
 		expect(html).not.toContain('data-package-error');
@@ -106,7 +106,7 @@ describe('consent', () => {
 
 	it('an approval is for this code and this fence, under plugin/<name>, and can be withdrawn', async () => {
 		await approve();
-		expect(JSON.parse(localStorage.getItem('lattice-code-package-approvals') as string).approved['plugin/gantt-plugin'].sha256).toBe(trust.pluginDigest(code, PLUGIN.fence));
+		expect(JSON.parse(localStorage.getItem('feybon-code-package-approvals') as string).approved['plugin/gantt-plugin'].sha256).toBe(trust.pluginDigest(code, PLUGIN.fence));
 		expect(unapprovedIn(DECK)).toEqual([]);
 		await setPlugins([{ name: PLUGIN.name, fence: PLUGIN.fence, code: `${code}\n/* edited */` }]);
 		expect(unapprovedIn(DECK).map((p) => p.name)).toEqual(['gantt-plugin']);
@@ -123,12 +123,12 @@ describe('activation: the deck’s plugins: line', () => {
 		await approve();
 		const html = await draw(DECK_UNLISTED, true);
 		expect(opened).toEqual([]);
-		expect(html).not.toContain('data-lattice-plugin=');
+		expect(html).not.toContain('data-feybon-plugin=');
 		// The placeholder names the plugin and carries none of the author's text.
-		expect(html).toMatch(/<div data-lattice-plugin-off="gantt-plugin" data-placement="figure" role="note"><span class="lattice-plugin-mark" aria-hidden="true"><\/span><span class="lattice-plugin-words"><strong>gantt-plugin<\/strong>/);
+		expect(html).toMatch(/<div data-feybon-plugin-off="gantt-plugin" data-placement="figure" role="note"><span class="feybon-plugin-mark" aria-hidden="true"><\/span><span class="feybon-plugin-words"><strong>gantt-plugin<\/strong>/);
 		expect(html).not.toMatch(/Design 1|Build 3/);
 		// Every block gets the placeholder, the one on a slide a shipped pass rebuilds included, and none carries its text.
-		expect((html.match(/data-lattice-plugin-off="gantt-plugin"/g) || []).length).toBe(DRAWN);
+		expect((html.match(/data-feybon-plugin-off="gantt-plugin"/g) || []).length).toBe(DRAWN);
 		expect(html).not.toContain('attacker.test');
 	});
 
@@ -176,18 +176,18 @@ describe('rules the inversion lens found untested', () => {
 		approvePlugin({ name: 'py-plugin', sha256: await pluginDigest(code, 'python') });
 		const html = await draw('---\nplugins: [py-plugin]\n---\n\n## P\n\n```python\nprint(1)\n```\n');
 		expect(opened).toEqual([]);
-		expect(html).not.toContain('data-lattice-plugin=');
+		expect(html).not.toContain('data-feybon-plugin=');
 	});
 
 	it('consent and activation are read BEFORE the memo: a drawn fence is not shown after approval is withdrawn or the deck stops listing it', async () => {
 		await approve();
-		expect(await draw(DECK)).toContain('data-lattice-plugin="gantt-plugin"');
+		expect(await draw(DECK)).toContain('data-feybon-plugin="gantt-plugin"');
 		revokePlugin('gantt-plugin');
 		const revoked = await draw(DECK);
-		expect(revoked).not.toContain('data-lattice-plugin=');
+		expect(revoked).not.toContain('data-feybon-plugin=');
 		expect(revoked).toContain('Plugin block · not approved in this browser');
 		await approve();
-		expect(await draw(DECK_UNLISTED)).not.toContain('data-lattice-plugin=');
+		expect(await draw(DECK_UNLISTED)).not.toContain('data-feybon-plugin=');
 	});
 
 	it('remembered output counts against the render’s cap as fresh output does', async () => {
@@ -196,7 +196,7 @@ describe('rules the inversion lens found untested', () => {
 		const many = (n: number) => `---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: n }, (_, i) => `\`\`\`gantt\nrow ${i}\n\`\`\`\n`).join('\n')}`;
 		await draw(many(2));
 		const again = await draw(many(4));
-		expect((again.match(/data-lattice-plugin="gantt-plugin"/g) || []).length).toBe(2);
+		expect((again.match(/data-feybon-plugin="gantt-plugin"/g) || []).length).toBe(2);
 		expect((again.match(/returned more than 4,000,000 characters in all/g) || []).length).toBe(2);
 	});
 
@@ -220,7 +220,7 @@ describe('rules the inversion lens found untested', () => {
 
 	it('a name= attribute is dropped (it would shadow a window global), and serialization growth counts against the cap', async () => {
 		await approve();
-		renderer = () => '<img name="__latticeDagreNotNeeded" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><form name="x"></form><p>ok</p>';
+		renderer = () => '<img name="__feybonDagreNotNeeded" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><form name="x"></form><p>ok</p>';
 		const html = await draw(DECK);
 		expect(html).not.toMatch(/name="/);
 		expect(html).toContain('<p>ok</p>');
@@ -230,7 +230,7 @@ describe('rules the inversion lens found untested', () => {
 		const many = `---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Many\n\n${Array.from({ length: 4 }, (_, i) => `\`\`\`gantt\nnb ${i}\n\`\`\`\n`).join('\n')}`;
 		const out = await draw(many);
 		// Each result is 300k raw but ~1.8M once `&nbsp;` is written: the cap sees 1.8M, so only two fit in 4M.
-		expect((out.match(/data-lattice-plugin="gantt-plugin"/g) || []).length).toBe(2);
+		expect((out.match(/data-feybon-plugin="gantt-plugin"/g) || []).length).toBe(2);
 	});
 
 	it('an <img> or <image> whose address is empty or a bare # is dead too', async () => {
@@ -251,7 +251,7 @@ describe('rules whose removal no test used to notice', () => {
 		renderer = () => `<script>${'x'.repeat(1_500_000)}</script><p>k</p>`;
 		const first = await draw(many(4));
 		const second = await draw(many(4));
-		const drawn = (h: string) => (h.match(/data-lattice-plugin="gantt-plugin"/g) || []).length;
+		const drawn = (h: string) => (h.match(/data-feybon-plugin="gantt-plugin"/g) || []).length;
 		expect(drawn(first)).toBe(2);
 		expect(drawn(second)).toBe(drawn(first));
 	});
@@ -271,7 +271,7 @@ describe('rules whose removal no test used to notice', () => {
 
 describe('the placeholder takes space the way the plugin says (plugin.schema.json placeholder)', () => {
 	const attrs = (html: string) => {
-		const m = /<div data-lattice-plugin-off="gantt-plugin" data-placement="(\w+)"( data-size="(\w+)")?( style="--lp-w:(\d+);--lp-h:(\d+)")?/.exec(html);
+		const m = /<div data-feybon-plugin-off="gantt-plugin" data-placement="(\w+)"( data-size="(\w+)")?( style="--lp-w:(\d+);--lp-h:(\d+)")?/.exec(html);
 		return m ? { placement: m[1], size: m[3] ?? null, ratio: m[5] ? `${m[5]}/${m[6]}` : null } : null;
 	};
 	const install = (placeholder?: { placement?: string; aspect?: string; size?: string }, c = code) => setPlugins([{ name: 'gantt-plugin', fence: 'gantt', code: c, ...(placeholder ? { placeholder } : {}) }]);
@@ -299,7 +299,7 @@ describe('the placeholder takes space the way the plugin says (plugin.schema.jso
 		const html = await draw(DECK_UNLISTED);
 		expect(attrs(html)).toEqual({ placement: 'chip', size: 'lg', ratio: null });
 		expect(html).toMatch(/data-placement="chip"[^>]*title="gantt-plugin: not in this deck's plugins:(?:\u00a0|&nbsp;)list"/);
-		expect(html).not.toMatch(/<div data-lattice-plugin-off[^>]*data-placement="chip"[^>]*>(?:(?!<\/div>).)*lattice-plugin-words/);
+		expect(html).not.toMatch(/<div data-feybon-plugin-off[^>]*data-placement="chip"[^>]*>(?:(?!<\/div>).)*feybon-plugin-words/);
 	});
 
 	it('for a figure, the proportions of the last drawn output win over the declared ones, by the code’s digest', async () => {
@@ -360,14 +360,14 @@ describe('the rules the CLI door learned', () => {
 	it('at most 400 fences are drawn in a render; the rest stay code, and the status says so', async () => {
 		await approve();
 		const html = await draw(many(405));
-		expect((html.match(/data-lattice-plugin="gantt-plugin"/g) || []).length).toBe(400);
+		expect((html.match(/data-feybon-plugin="gantt-plugin"/g) || []).length).toBe(400);
 		expect((html.match(/language-gantt/g) || []).length).toBe(5);
 	});
 
 	it('a fence past 200,000 characters stays code', async () => {
 		await approve();
 		const html = await draw(`---\npalette: indaco\nplugins: [gantt-plugin]\n---\n\n## Long\n\n\`\`\`gantt\n${'x'.repeat(200_001)}\n\`\`\`\n`);
-		expect(html).not.toContain('data-lattice-plugin');
+		expect(html).not.toContain('data-feybon-plugin');
 		expect(opened).toEqual([]);
 	});
 
@@ -375,7 +375,7 @@ describe('the rules the CLI door learned', () => {
 		await approve();
 		renderer = () => `<p>${'y'.repeat(1_500_000)}</p>`;
 		const html = await draw(many(4));
-		expect((html.match(/data-lattice-plugin="gantt-plugin"/g) || []).length).toBe(2);
+		expect((html.match(/data-feybon-plugin="gantt-plugin"/g) || []).length).toBe(2);
 		expect((html.match(/returned more than 4,000,000 characters in all/g) || []).length).toBe(2);
 	});
 
@@ -384,7 +384,7 @@ describe('the rules the CLI door learned', () => {
 		const html = await draw(DECK);
 		expect(html).toMatch(/id="lp-gantt-plugin-[0-9a-f]{8}-0"/);
 		expect(html).not.toMatch(/foreign-class/);
-		expect(/<div data-lattice-plugin="gantt-plugin">[\s\S]*?<\/ul>/.exec(html)?.[0]).not.toMatch(/cell-stage/);
+		expect(/<div data-feybon-plugin="gantt-plugin">[\s\S]*?<\/ul>/.exec(html)?.[0]).not.toMatch(/cell-stage/);
 	});
 
 	it('two plugins that claim one fence name run for neither', async () => {
@@ -410,7 +410,7 @@ describe('the rules the CLI door learned', () => {
 		approvePlugin({ name: 'gantt-plugin', sha256: await pluginDigest(code, 'gantt2') });
 		await draw(DECK.replace('gantt-plugin', 'gantt'));
 		expect(opened).toEqual([]);
-		expect(await draw(DECK.replace('gantt-plugin', 'gantt'))).not.toContain('data-lattice-plugin');
+		expect(await draw(DECK.replace('gantt-plugin', 'gantt'))).not.toContain('data-feybon-plugin');
 	});
 
 	it('a renderer that throws leaves the block, with its note, and the deck still draws', async () => {
@@ -455,11 +455,11 @@ describe('a plugin’s stylesheet reaches the previews, rebuilt behind its root'
 	it('an approved plugin’s sheet rides the stamp, every selector behind the plugin’s root; an unapproved one adds nothing; a hostile sheet adds nothing', async () => {
 		const css = '.lp-x{color:red}\n}\nsection{visibility:hidden}\n.y{';
 		await setPlugins([{ name: PLUGIN.name, fence: PLUGIN.fence, code, css: '.lp-x { color: var(--accent) }\nsection { display: block }' }]);
-		expect(codePackagesStamp()).not.toContain('[data-lattice-plugin');
+		expect(codePackagesStamp()).not.toContain('[data-feybon-plugin');
 		approvePlugin({ name: PLUGIN.name, sha256: await pluginDigest(code, PLUGIN.fence) });
 		const stamp = codePackagesStamp();
-		expect(stamp).toContain(`[data-lattice-plugin="${PLUGIN.name}"] .lp-x {`);
-		expect(stamp).toContain(`[data-lattice-plugin="${PLUGIN.name}"] section {`);
+		expect(stamp).toContain(`[data-feybon-plugin="${PLUGIN.name}"] .lp-x {`);
+		expect(stamp).toContain(`[data-feybon-plugin="${PLUGIN.name}"] section {`);
 		await setPlugins([{ name: PLUGIN.name, fence: PLUGIN.fence, code, css }]);
 		approvePlugin({ name: PLUGIN.name, sha256: await pluginDigest(code, PLUGIN.fence) });
 		expect(codePackagesStamp()).not.toContain('visibility');
@@ -614,7 +614,7 @@ describe('a render draws by the stamp in the CSS it paints with (#3292)', () => 
 
 	it('a look-alike stamp in other CSS (a Library layout, a finish) is not the stamp: it cannot narrow what draws', async () => {
 		await approve();
-		const forged = `/* lattice code packages: plugin/${PLUGIN.name}@0000000000000000- */\n/* lattice code packages zzzz: plugin/${PLUGIN.name}@0000000000000000- */\n.card{}`;
+		const forged = `/* feybon code packages: plugin/${PLUGIN.name}@0000000000000000- */\n/* feybon code packages zzzz: plugin/${PLUGIN.name}@0000000000000000- */\n.card{}`;
 		expect(approvalsInStamp(forged)).toBeNull();
 		const html = await drawWith(`${forged}\n${codePackagesStamp()}`);
 		expect(html).not.toContain('data-reason="unapproved"');
@@ -669,7 +669,7 @@ describe('a render draws by the stamp in the CSS it paints with (#3292)', () => 
 		const ran = opened.reduce((n, o) => n + o.ran, 0);
 		expect(ran).toBeGreaterThan(0);
 		const stamped = await drawWith(codePackagesStamp());
-		expect(stamped).toContain('data-lattice-plugin="gantt-plugin"');
+		expect(stamped).toContain('data-feybon-plugin="gantt-plugin"');
 		expect(opened.reduce((n, o) => n + o.ran, 0)).toBe(ran);
 		revokePlugin(PLUGIN.name);
 	});
@@ -677,10 +677,10 @@ describe('a render draws by the stamp in the CSS it paints with (#3292)', () => 
 	it('CSS that carries the plugin\'s sheet without this page\'s stamp (print options\' export CSS) draws by the live approval', async () => {
 		await approve();
 		// Export CSS as a file holds it: the stamp with its nonce taken out (share-export.ts `withoutStampNonce`), then the sheets.
-		const exported = codePackagesStamp().replace(/^\/\* lattice code packages [0-9a-z]+: /, '/* lattice code packages: ');
+		const exported = codePackagesStamp().replace(/^\/\* feybon code packages [0-9a-z]+: /, '/* feybon code packages: ');
 		expect(approvalsInStamp(exported)).toBeNull();
 		const html = await drawWith(`.card { color: red }\n${exported}`);
-		expect(html).toContain('data-lattice-plugin="gantt-plugin"');
+		expect(html).toContain('data-feybon-plugin="gantt-plugin"');
 		expect(html).not.toContain('data-reason="unapproved"');
 		expect(opened.length).toBeGreaterThan(0);
 		revokePlugin(PLUGIN.name);
@@ -690,7 +690,7 @@ describe('a render draws by the stamp in the CSS it paints with (#3292)', () => 
 		await setPlugins([{ name: PLUGIN.name, fence: PLUGIN.fence, code }]);
 		await approve();
 		const html = await drawWith('.card { color: red }');
-		expect(html).toContain('data-lattice-plugin="gantt-plugin"');
+		expect(html).toContain('data-feybon-plugin="gantt-plugin"');
 		expect(html).not.toContain('data-reason="unapproved"');
 		expect(opened.length).toBeGreaterThan(0);
 		revokePlugin(PLUGIN.name);
@@ -698,7 +698,7 @@ describe('a render draws by the stamp in the CSS it paints with (#3292)', () => 
 
 	it('an unapproved or unlisted styled plugin keeps its placeholder under stamp-less CSS, as the export draws it', async () => {
 		// Unapproved: its sheet never rides in the stamp, so stamp-less CSS never carries it; the placeholder still stands.
-		const exported = codePackagesStamp().replace(/^\/\* lattice code packages [0-9a-z]+: /, '/* lattice code packages: ');
+		const exported = codePackagesStamp().replace(/^\/\* feybon code packages [0-9a-z]+: /, '/* feybon code packages: ');
 		const asExported = (await renderWithCodePackages<{ html: string }>(PG, DECK, 'indaco', {})).html;
 		expect(asExported).toContain('data-reason="unapproved"');
 		for (const css of [`.card { color: red }\n${exported}`, '']) expect(await drawWith(css)).toBe(asExported);
@@ -712,11 +712,11 @@ describe('a render draws by the stamp in the CSS it paints with (#3292)', () => 
 
 	it('a stylesheet changed on re-import, code unchanged: CSS that carries the new sheet draws the plugin', async () => {
 		await approve();
-		const nonceFree = () => codePackagesStamp().replace(/^\/\* lattice code packages [0-9a-z]+: /, '/* lattice code packages: ');
-		expect(await drawWith(nonceFree())).toContain('data-lattice-plugin="gantt-plugin"');
+		const nonceFree = () => codePackagesStamp().replace(/^\/\* feybon code packages [0-9a-z]+: /, '/* feybon code packages: ');
+		expect(await drawWith(nonceFree())).toContain('data-feybon-plugin="gantt-plugin"');
 		await setPlugins([{ name: PLUGIN.name, fence: PLUGIN.fence, code, css: '.bar { color: blue }' }]);
 		expect(nonceFree()).toContain('blue');
-		expect(await drawWith(nonceFree())).toContain('data-lattice-plugin="gantt-plugin"');
+		expect(await drawWith(nonceFree())).toContain('data-feybon-plugin="gantt-plugin"');
 		revokePlugin(PLUGIN.name);
 	});
 

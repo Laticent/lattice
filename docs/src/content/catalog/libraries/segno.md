@@ -5,12 +5,12 @@ order: 6
 promise: Turn a short typed instruction into structured data, safely.
 intro: Segno reads a snippet like {new-checkout, beta, 25%, [eu, us]} into a typed object, in any word order, and when a word doesn't fit it says exactly which word and what was expected. Every parser it builds reads in one pass, so no pasted string can make your app hang.
 group: Drawing and parsing
-inLattice: Reads every inline directive, number and date in a deck.
+inFeybon: Reads every inline directive, number and date in a deck.
 useWhen: People type small structured instructions — a command, a filter, a rule, a cell — and you need each word read correctly, in any order, with errors that point at the problem.
 mark: /segno-mark.svg
 facts:
   - { k: Package, v: '@laticent/segno' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: Anywhere JavaScript runs }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -35,7 +35,7 @@ Lots of products let people type small structured instructions inside ordinary t
 
 Picture a feature-flag tool where an engineer types `new-checkout, beta, 25%, eu and us, sticky` and expects the app to know which word is the stage, which is the percentage and which are the regions. The usual ways to read that go wrong:
 
-- **A regular expression or `split(',')`** breaks on the first quoted comma ("Cost, excluding tax"), and every feature grows its own slightly different rules. Lattice itself had grown 27 hand-written mini-languages before Segno.
+- **A regular expression or `split(',')`** breaks on the first quoted comma ("Cost, excluding tax"), and every feature grows its own slightly different rules. Feybon itself had grown 27 hand-written mini-languages before Segno.
 - **General parser libraries can hang on hostile input.** In Segno's published measurement, crafted 32,000-character inputs took one popular parser library 7.3 seconds, and three others never finished. Segno took 7 milliseconds. One pasted string can freeze a page.
 - **Fixed word order makes people memorize.** "Stage first, then percent" fails the moment someone writes them the other way around.
 - **Loose parsers guess silently.** A parser that binds `25` to the wrong field fails quietly, and nobody finds out until it ships.
@@ -56,7 +56,7 @@ Install the package:
 npm install @laticent/segno
 ```
 
-> Segno publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/segno`.
+> Segno publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/segno`.
 
 Declare what a rollout rule holds, then read what people type:
 
@@ -106,9 +106,9 @@ The notation and slots are stable. The grammar engine is marked experimental whi
 - **Config values and spreadsheet-style cells** that need human number and date formats — the `values` entry alone is a few KB.
 - **Safe tokenizers for untrusted input** in a browser, a worker, a server or an edge function. `generate()` even writes a parser out as standalone TypeScript.
 
-## How Lattice uses it
+## How Feybon uses it
 
-Lattice lets authors write small directives inside Markdown: `` `{BETA, tag, c4}` `` is a pill, `` `[x]` `` a checkbox, `` `[{Effort, 0..10}, Reach]` `` a chart's axes. Segno reads all of them, in the renderer and in the deck linter, which also uses it to keep one spelling per deck. Every number and date on a chart goes through its value readers, and every flowchart and state-chart row is read by a grammar written in Segno.
+Feybon lets authors write small directives inside Markdown: `` `{BETA, tag, c4}` `` is a pill, `` `[x]` `` a checkbox, `` `[{Effort, 0..10}, Reach]` `` a chart's axes. Segno reads all of them, in the renderer and in the deck linter, which also uses it to keep one spelling per deck. Every number and date on a chart goes through its value readers, and every flowchart and state-chart row is read by a grammar written in Segno.
 
 ## What it doesn't do
 

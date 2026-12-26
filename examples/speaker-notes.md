@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · speaker notes"
+header: "Feybon · speaker notes"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -43,7 +43,7 @@ stays off the slide — exactly the way Marp has always treated it.
 - PDF
   - A per-page annotation — hidden by default, `--notes-icon` to show it.
 - HTML
-  - A hidden `aside.lattice-notes`, ready for a presenter view.
+  - A hidden `aside.feybon-notes`, ready for a presenter view.
 - Sidecar
   - `--notes` writes a plaintext `.notes.txt`, one block per slide.
 
@@ -69,14 +69,14 @@ plain slides sit side by side with no change to either.
   - A comment is invisible — the deck reads as clean Markdown.
 - In Marp
   - A comment is the speaker note — identical semantics.
-- In Lattice
+- In Feybon
   - The same comment, now embedded for the room. No new syntax to learn.
 
 ---
 
-<!-- @meta{layout=quote, title=The Lattice speaker-notes model} -->
+<!-- @meta{layout=quote, title=The Feybon speaker-notes model} -->
 <!-- @note{Thank the room. This is the last note — let the silence do the work.} -->
 
 > The slide is for them. The note is for you.
 
-— The Lattice speaker-notes model
+— The Feybon speaker-notes model

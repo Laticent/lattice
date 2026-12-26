@@ -3,14 +3,14 @@ marp: true
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · State chart polish"
+header: "Feybon · State chart polish"
 terms:
   "4.5:1": 4.5 to 1
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 # State charts that use the whole stage.
 

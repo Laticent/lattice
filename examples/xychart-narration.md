@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · xychart narration"
+header: "Feybon · xychart narration"
 footer: "read-aloud narrates the bar/line chart"
 ---
 

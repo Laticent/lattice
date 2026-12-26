@@ -267,9 +267,9 @@ describe('a dead armed entry is reported, not waited on', () => {
     const why = core.landBlock({ mergeable: true, mergeable_state: 'blocked' }, STALE);
     const open = [
       pr(3767, lock, { armed: true, blocked: why }),
-      pr(3791, [...lock, 'packages/lattice/package.json']),
-      pr(3787, [...lock, 'packages/lattice/package.json', 'package.json'], { changes: 5 }),
-      pr(3806, [...lock, 'packages/lattice/package.json', 'RELEASE.md'], { changes: 9 }),
+      pr(3791, [...lock, 'packages/feybon/package.json']),
+      pr(3787, [...lock, 'packages/feybon/package.json', 'package.json'], { changes: 5 }),
+      pr(3806, [...lock, 'packages/feybon/package.json', 'RELEASE.md'], { changes: 9 }),
     ];
     const plan = core.planArming({ batch: [3806, 3787, 3791], open });
     assert.deepEqual(numbers(plan), [3791]);

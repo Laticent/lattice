@@ -58,7 +58,7 @@
     }
   },
   "skeleton": "<!-- @meta{wifi} -->\n\n`Room Wi-Fi`\n\n## Join the room.\n\n- Network-Name `ssid`\n- network-password `password`\n- WPA2 `security`\n- Scan to connect `caption`\n",
-  "sample": "<!-- @meta{wifi} -->\n\n`connect · wifi`\n\n## The credentials you can read, the QR joins for you.\n\n- Lattice-Demo `ssid`\n- specimen2026 `password`\n- WPA2 `security`\n- One scan connects the room `caption`\n",
+  "sample": "<!-- @meta{wifi} -->\n\n`connect · wifi`\n\n## The credentials you can read, the QR joins for you.\n\n- Feybon-Demo `ssid`\n- specimen2026 `password`\n- WPA2 `security`\n- One scan connects the room `caption`\n",
   "whenToUse": [
     {
       "body": "Use to get a room onto the Wi-Fi without reading a password aloud. The QR encodes the standard WIFI: payload; the same details render legibly for anyone typing them by hand. Author the fields as a postfix-key list."

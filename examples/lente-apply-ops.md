@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · page count"
+header: "Feybon · page count"
 ---
 
 <!-- @meta{layout=title} -->

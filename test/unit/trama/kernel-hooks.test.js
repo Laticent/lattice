@@ -7,7 +7,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 require('../../../lib/core/dagre-layout.js');
-const dagre = globalThis.__latticeDagre;
+const dagre = globalThis.__feybonDagre;
 const { graphLayoutKernel } = require('@laticent/trama');
 
 const STAGE = { w: 1072, h: 440 };

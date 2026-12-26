@@ -11,7 +11,7 @@
  *
  * WHY THIS TIER. The mechanism is three things agreeing, and no cheaper tier holds all
  * three: the shipped runtime's give-up (`lib/runtime/index.js`), the shipped stylesheet's
- * visibility rules (`dist/lattice.css`), and a real browser's script loading — because the
+ * visibility rules (`dist/feybon.css`), and a real browser's script loading — because the
  * fast arm's whole argument is that a PLAIN `<script src>` placed before ours has already
  * had its turn by the time we run. A jsdom stand-in has no script loading to be wrong
  * about, so it could only assert the code I wrote against a copy of my own reasoning.
@@ -25,7 +25,7 @@
  * document with ONE variable, whether the Mermaid URL resolves:
  *   1. Mermaid 404s      → the fence is visible, has a real box, and holds the source.
  *   2. Mermaid loads     → unchanged: the diagram draws and the <pre> stays hidden.
- *   3. Mermaid 404s in a document that STAMPS `data-lattice-diagrams` (the watched preview
+ *   3. Mermaid 404s in a document that STAMPS `data-feybon-diagrams` (the watched preview
  *      shape) → still visible, because the give-up drops the falsified promise.
  *   4. A diagram Mermaid REJECTS (the `error` state) collapses its empty slot too.
  *   5. A slow defer/async tag, and a folder named "mermaid", do NOT trip the fast arm.
@@ -70,7 +70,7 @@ const BROKEN_DECK = deckWith([`flowchart LR ${SENTINEL}`, '  A -->']);
  * appends after load, which is the one shape the arm deliberately does not claim.
  *
  * `holdMermaid` makes the Mermaid script a SLOW but successful load, the case the fast arm must not mistake for a
- * failure. The server holds the reply until the runtime has decided: a fence carries `data-lattice-settle` (the runtime
+ * failure. The server holds the reply until the runtime has decided: a fence carries `data-feybon-settle` (the runtime
  * booted and ran its pass) and two frames have passed (its first `tick`, where the fast arm gives up, has run). Then
  * `beforeRelease(page)` runs, if given, and the reply goes out. `releaseWhen: 'parsed'` releases once the parser is done
  * instead: a DEFER Mermaid tag ahead of a plain runtime tag holds `DOMContentLoaded`, where the runtime boots
@@ -90,17 +90,17 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
   const later = laterDeck ? engine.render(laterDeck, 'indaco', { preview: true }).html : '';
   const css = composeCss({
     themeCss: fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8'),
-    baseLatticeCss: fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'),
+    baseFeybonCss: fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8'),
     sizeName: out.sizeName,
   });
   // The tag ORDER mirrors `buildSrcdoc` (docs/src/playground/deck-preview.js): mermaid
   // first, then the runtime, both plain. Reversing it would silently retire cell 4.
-  const doc = '<!doctype html><html' + (stampDiagrams ? ' data-lattice-diagrams' : '') + '><head><style>'
-    + fontFaceCss(ROOT) + css + '\n.lattice>section{width:1280px;height:720px}'
+  const doc = '<!doctype html><html' + (stampDiagrams ? ' data-feybon-diagrams' : '') + '><head><style>'
+    + fontFaceCss(ROOT) + css + '\n.feybon>section{width:1280px;height:720px}'
     + '</style>'
     // What the fence's state was AT `load` — the moment the Studio's desktop print starts its
     // 450ms beat toward `print()`, with no diagram wait of its own.
-    + '<scr' + 'ipt>addEventListener("load",function(){var p=document.querySelector("pre[data-lattice-settle]");window.__stateAtLoad=p?p.getAttribute("data-lattice-settle"):null;});</scr' + 'ipt>'
+    + '<scr' + 'ipt>addEventListener("load",function(){var p=document.querySelector("pre[data-feybon-settle]");window.__stateAtLoad=p?p.getAttribute("data-feybon-settle"):null;});</scr' + 'ipt>'
     // Did Mermaid's OWN startOnLoad pass ever paint its error graphic into one of our (empty)
     // render targets? Watched from the first byte of <body>, for the life of the page.
     + '<scr' + 'ipt>window.__bomb=0;new MutationObserver(function(){if(document.querySelector(".mermaid [aria-roledescription=\\"error\\"], .mermaid .error-icon"))window.__bomb++;}).observe(document.documentElement,{subtree:true,childList:true});</scr' + 'ipt>'
@@ -112,27 +112,27 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
         + 's.src="mermaid.js";document.head.appendChild(s);})();</scr' + 'ipt>'
       : '')
     + '</head><body>'
-    + `<article class="lattice">${out.html}</article>`
+    + `<article class="feybon">${out.html}</article>`
     + (later
-      ? `<template id="later">${later}</template><scr` + `ipt>setTimeout(function(){var a=document.querySelector('.lattice');`
+      ? `<template id="later">${later}</template><scr` + `ipt>setTimeout(function(){var a=document.querySelector('.feybon');`
         + `a.appendChild(document.getElementById('later').content.cloneNode(true));}, ${laterMs});</scr` + `ipt>`
       : '')
     // `scriptAttrs` goes on the MERMAID tag only. Putting it on both made the defer cell
     // vacuous — two `defer` scripts execute in order, so Mermaid was already real when the
     // runtime booted and `mermaidPromiseBroken()` was never consulted at all.
-    + (runtimeFirst ? '<scr' + 'ipt ' + scriptAttrs + ' src="lattice-runtime.js"></scr' + 'ipt>' : '')
+    + (runtimeFirst ? '<scr' + 'ipt ' + scriptAttrs + ' src="feybon-runtime.js"></scr' + 'ipt>' : '')
     + (mermaid === 'no-tag' || dynamicInsert ? '' : '<scr' + 'ipt ' + scriptAttrs + ' src="mermaid.js"></scr' + 'ipt>')
     + (extraScript || '')
-    + (runtimeFirst ? '' : '<scr' + 'ipt src="lattice-runtime.js"></scr' + 'ipt>')
+    + (runtimeFirst ? '' : '<scr' + 'ipt src="feybon-runtime.js"></scr' + 'ipt>')
     + '</body></html>';
 
-  const runtimeJs = fs.readFileSync(path.join(ROOT, 'dist', 'lattice-runtime.js'));
+  const runtimeJs = fs.readFileSync(path.join(ROOT, 'dist', 'feybon-runtime.js'));
   const mermaidJs = mermaid && mermaid !== 'no-tag' ? fs.readFileSync(path.join(ROOT, 'node_modules', 'mermaid', 'dist', 'mermaid.js')) : null;
   const payloadRequests = [];
   let release = () => {};
   const held = holdMermaid ? new Promise((r) => { release = r; }) : null;
   const server = http.createServer(async (req, res) => {
-    if (req.url.endsWith('/lattice-runtime.js')) {
+    if (req.url.endsWith('/feybon-runtime.js')) {
       res.writeHead(200, { 'content-type': 'application/javascript' });
       res.end(runtimeJs);
       return;
@@ -168,7 +168,7 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
     const page = await browser.newPage();
     // DEBUG ON: a give-up that handed nothing back is a diagnostic line, quiet unless asked
     // (lib/runtime/runtime-debug.js). These cells must see every give-up, so they ask.
-    if (debug) await page.evaluateOnNewDocument(() => { window.LATTICE_RUNTIME_DEBUG = true; });
+    if (debug) await page.evaluateOnNewDocument(() => { window.FEYBON_RUNTIME_DEBUG = true; });
     // THE GIVE-UP ITSELF, not just its outcome. A misfire on a document whose Mermaid was
     // still coming is recovered — by the `load` handler, or by an edit — so asserting only
     // the final state cannot tell a correct wait from a wrong release that got rescued.
@@ -184,7 +184,7 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
     if (held) {
       // `load` waits on the held script, so the release has to come from here, while the navigation is still open.
       await page.waitForFunction(
-        (when) => (when === 'parsed' ? document.readyState !== 'loading' : !!document.querySelector('[data-lattice-settle]')),
+        (when) => (when === 'parsed' ? document.readyState !== 'loading' : !!document.querySelector('[data-feybon-settle]')),
         { polling: 'raf' }, releaseWhen,
       );
       await page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }));
@@ -197,7 +197,7 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
     // release that only happened on the deadline times out here rather than passing late.
     const settleStates = waitFor ? [waitFor] : ['rendered', 'unavailable', 'error'];
     const settleSelector = settleStates
-      .flatMap((st) => [`pre[data-lattice-settle="${st}"]`, `marp-pre[data-lattice-settle="${st}"]`])
+      .flatMap((st) => [`pre[data-feybon-settle="${st}"]`, `marp-pre[data-feybon-settle="${st}"]`])
       .join(',');
     const settled = await page.waitForFunction(
       (sel) => !!document.querySelector(sel),
@@ -206,12 +206,12 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
     const settledMs = Date.now() - startedAt;
     await page.evaluate(() => document.fonts.ready);
     const read = await page.evaluate(() => {
-      const pre = document.querySelector('pre[data-lattice-settle],marp-pre[data-lattice-settle]');
+      const pre = document.querySelector('pre[data-feybon-settle],marp-pre[data-feybon-settle]');
       const sibling = pre?.nextElementSibling?.classList.contains('mermaid') ? pre.nextElementSibling : null;
       const box = pre?.getBoundingClientRect();
       return {
-        state: pre?.getAttribute('data-lattice-settle') ?? null,
-        plugin: pre?.getAttribute('data-lattice-hydrate') ?? null,
+        state: pre?.getAttribute('data-feybon-settle') ?? null,
+        plugin: pre?.getAttribute('data-feybon-hydrate') ?? null,
         display: pre ? getComputedStyle(pre).display : null,
         visibility: pre ? getComputedStyle(pre).visibility : null,
         // The CODE's visibility, not the <pre>'s: the anti-flash rule withholds ink on
@@ -223,7 +223,7 @@ async function readFence({ mermaid, payload = '404', laterDeck = null, laterMs =
         text: (pre?.textContent || '').trim(),
         siblingDisplay: sibling ? getComputedStyle(sibling).display : null,
         svgs: document.querySelectorAll('section svg').length,
-        stamped: document.documentElement.hasAttribute('data-lattice-diagrams'),
+        stamped: document.documentElement.hasAttribute('data-feybon-diagrams'),
         stateAtLoad: window.__stateAtLoad ?? null,
         bomb: window.__bomb || 0,
         raf: window.__raf ?? null,
@@ -258,9 +258,9 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
     assert.ok(r.svgs > 0, 'the diagram is on the slide');
   });
 
-  test('shows the source in a document that stamped data-lattice-diagrams', async () => {
+  test('shows the source in a document that stamped data-feybon-diagrams', async () => {
     // The watched-preview shape, and the cell that says why the give-up writes a STATE
-    // rather than removing the attribute: under `[data-lattice-diagrams]` the anti-flash
+    // rather than removing the attribute: under `[data-feybon-diagrams]` the anti-flash
     // rule withholds an UNTAGGED fence's ink, so an un-tagging give-up would hand the
     // author a fence that is present, correctly sized, and invisible — which no box
     // measurement catches. Hence `codeVisibility`.
@@ -270,7 +270,7 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
     // carries the UNSCOPED rule and that `codeVisibility` is therefore a live
     // discriminator here. It is not: this cell builds its sheet with `composeCss`, the
     // same function the preview uses, and that PREFIXES every rule with
-    // `article.lattice > section` — so the shipped rule wants a `[data-lattice-diagrams]`
+    // `article.feybon > section` — so the shipped rule wants a `[data-feybon-diagrams]`
     // element INSIDE a slide while the attribute is on `<html>`, and cannot match in any
     // arm. A checker proved it by rebuilding the runtime to un-tag and watching
     // `codeVisibility` stay `visible` through the very failure the assertion was written
@@ -292,7 +292,7 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
     // measuring it is how this change found that it had not worked on a Form-wrapped
     // diagram slide since the masthead kernel started wrapping the body in `.cell-stage`:
     // `section.diagram > .cell-stage > .mermaid { display:flex; flex:1 }` out-specifies
-    // `[data-lattice-settle="error"] + .mermaid { display:none }` (0,3,1 against 0,2,1), so
+    // `[data-feybon-settle="error"] + .mermaid { display:none }` (0,3,1 against 0,2,1), so
     // an EMPTY box claimed half the stage and the source the author needs to read got the
     // other half. Both states carry the wrapped arm now. Driven, not derived from that
     // arithmetic — the arithmetic is what a reviewer would have got wrong.
@@ -378,7 +378,7 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
 
   test('draws through the plugin host when no host wrote a Mermaid tag — the payload beside the runtime', async () => {
     // Phase D's browser half: the library is the Mermaid plugin's declared payload
-    // (lib/plugins/mermaid/mermaid.manifest.json), staged beside `lattice-runtime.js` by its file
+    // (lib/plugins/mermaid/mermaid.manifest.json), staged beside `feybon-runtime.js` by its file
     // name, and loaded by the plugin host's one loader. No page threads a URL.
     const r = await readFence({ mermaid: 'no-tag', payload: 'serve', waitFor: 'rendered', settleMs: 20000 });
     assert.equal(r.state, 'rendered', 'the diagram draws with no host tag at all');
@@ -470,9 +470,9 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
           divider.className = 'divider numbered';
           divider.id = 'later-divider';
           divider.innerHTML = '<h2>Later</h2>';
-          document.querySelector('.lattice').appendChild(divider);
+          document.querySelector('.feybon').appendChild(divider);
         });
-        await page.waitForFunction(() => document.querySelector('#later-divider h2').hasAttribute('data-lat-section'), { polling: 'raf' });
+        await page.waitForFunction(() => document.querySelector('#later-divider h2').hasAttribute('data-fey-section'), { polling: 'raf' });
       },
       waitFor: 'rendered', settleMs: 20000,
     });
@@ -496,7 +496,7 @@ describe('a fence Mermaid never draws', { skip: skipWithoutChrome(CHROME), timeo
     const r = await readFence({
       mermaid: 'no-tag', payload: 'serve',
       deck: ['---', 'palette: indaco', '---', '', '## No diagram here'].join('\n'),
-      extraScript: '<script>window.__raf=0;var __r=window.requestAnimationFrame;window.requestAnimationFrame=function(f){if(String(new Error().stack).indexOf("lattice-runtime")>-1)window.__raf++;return __r.call(window,f)};</script>',
+      extraScript: '<script>window.__raf=0;var __r=window.requestAnimationFrame;window.requestAnimationFrame=function(f){if(String(new Error().stack).indexOf("feybon-runtime")>-1)window.__raf++;return __r.call(window,f)};</script>',
       settleMs: 1500,
     });
     assert.ok(r.raf !== null && r.raf < 15, `a prose deck must not poll every frame — ${r.raf} runtime frame callbacks in the first 1.5s`);

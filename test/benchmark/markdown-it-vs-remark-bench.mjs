@@ -1,12 +1,12 @@
-// markdown-it vs remark — a performance bake-off for Lattice's use cases.
+// markdown-it vs remark — a performance bake-off for Feybon's use cases.
 //
-// Lattice's engine is built on markdown-it (lib/engine/index.js); remark is the
+// Feybon's engine is built on markdown-it (lib/engine/index.js); remark is the
 // AST-first alternative in the unified ecosystem. This harness answers ONE
-// question honestly: for the work Lattice actually does — parse a deck's
+// question honestly: for the work Feybon actually does — parse a deck's
 // markdown and turn it into HTML, per render, on a CLI/serverless cold start —
 // which engine is faster, and by how much?
 //
-// It is a MEASUREMENT tool, not part of `npm test`, and remark is NOT a Lattice
+// It is a MEASUREMENT tool, not part of `npm test`, and remark is NOT a Feybon
 // dependency (package.json stays clean). Install the comparison packages first:
 //
 //   npm i --no-save unified remark-parse remark-gfm remark-html \
@@ -23,11 +23,11 @@
 //  1. BASELINE  — vanilla markdown-it (commonmark + GFM) vs remark-parse +
 //                 remark-gfm + HTML serializer. Pure engine speed, apples-to-
 //                 apples: same input, same GFM surface, HTML out, no highlight,
-//                 no Lattice plugins on either side.
+//                 no Feybon plugins on either side.
 //  2. PARSE-ONLY — md.parse() (tokens) vs unified.parse() (mdast). Isolates the
 //                 cost of building the data structure each plugin model walks.
-//  3. LATTICE    — the REAL production path (api.render: markdown-it + the
-//                 Lattice plugins + the HTML transformers + highlight.js + KaTeX). remark has NO
+//  3. FEYBON    — the REAL production path (api.render: markdown-it + the
+//                 Feybon plugins + the HTML transformers + highlight.js + KaTeX). remark has NO
 //                 equivalent here — replicating it is a token-stream→AST rewrite
 //                 of the whole kernel (HARD RULE #1). Shown to size the gap a
 //                 migration would have to clear, NOT as a like-for-like race.
@@ -46,7 +46,7 @@ import api from '../../lib/playground/index.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-// remark is not a Lattice dependency, so its packages load lazily: a missing one
+// remark is not a Feybon dependency, so its packages load lazily: a missing one
 // stops the run with the install line instead of a bare ERR_MODULE_NOT_FOUND.
 const REMARK_PKGS = ['unified', 'remark-parse', 'remark-gfm', 'remark-rehype', 'rehype-stringify'];
 let mods;
@@ -66,7 +66,7 @@ function stressDeck(times) {
   return jargon.slice(0, fmEnd) + Array.from({ length: times }, () => jargon.slice(fmEnd)).join('\n');
 }
 // Strip front matter for the engine-neutral tiers: markdown-it and remark both
-// treat `---\n...\n---` as a thematic break + heading, not YAML. Lattice's own
+// treat `---\n...\n---` as a thematic break + heading, not YAML. Feybon's own
 // pipeline parses front matter upstream, so the baseline should see body only.
 function stripFrontMatter(src) {
   const m = src.match(/^---\n[\s\S]*?\n---\n/);
@@ -82,15 +82,15 @@ for (const d of datasets) {
   d.bytes = Buffer.byteLength(d.body);
 }
 
-// Register themes so the Lattice tier renders the full path (CSS resolution).
+// Register themes so the Feybon tier renders the full path (CSS resolution).
 // A missing file stops the run: a silent skip would time an unthemed render.
-for (const rel of ['dist/lattice.css', 'palettes/crepuscolo/crepuscolo.css']) {
+for (const rel of ['dist/feybon.css', 'palettes/crepuscolo/crepuscolo.css']) {
   if (!existsSync(join(ROOT, rel))) throw new Error(`${rel} is missing. Run \`npm run build\` first.`);
   api.addThemes([readFileSync(join(ROOT, rel), 'utf8')]);
 }
 
 // ── engines ────────────────────────────────────────────────────────────────────
-// Baseline markdown-it: same surface as the Lattice engine MINUS the Lattice
+// Baseline markdown-it: same surface as the Feybon engine MINUS the Feybon
 // plugins and highlight (commonmark preset, GFM table+strikethrough, breaks,
 // raw HTML passthrough). This is the closest vanilla equivalent to remark-gfm.
 const mdit = new MarkdownIt('commonmark', { html: true, breaks: true });
@@ -118,7 +118,7 @@ async function baselineTier() {
     b.add(`remark · ${d.name}`, () => String(remarkToHtml.processSync(d.body)));
   }
   await b.run();
-  console.log('\n=== TIER 1 · BASELINE parse→HTML (vanilla, GFM, no Lattice plugins) ===');
+  console.log('\n=== TIER 1 · BASELINE parse→HTML (vanilla, GFM, no Feybon plugins) ===');
   console.table(b.table());
   return b;
 }
@@ -136,14 +136,14 @@ async function parseTier() {
   return b;
 }
 
-// ── tier 3: the real Lattice path (markdown-it + plugins + transformers) ───────
-async function latticeTier() {
-  const b = new Bench({ name: 'lattice', warmup: true, time: 1500, iterations: 8 });
+// ── tier 3: the real Feybon path (markdown-it + plugins + transformers) ───────
+async function feybonTier() {
+  const b = new Bench({ name: 'feybon', warmup: true, time: 1500, iterations: 8 });
   for (const d of datasets) {
-    b.add(`lattice render · ${d.name}`, () => api.render(d.src, d.theme));
+    b.add(`feybon render · ${d.name}`, () => api.render(d.src, d.theme));
   }
   await b.run();
-  console.log('\n=== TIER 3 · LATTICE production path (markdown-it + Lattice plugins + transformers + hljs + KaTeX) ===');
+  console.log('\n=== TIER 3 · FEYBON production path (markdown-it + Feybon plugins + transformers + hljs + KaTeX) ===');
   console.table(b.table());
   console.log('  (remark has NO equivalent here — replicating it is a kernel rewrite, HARD RULE #1)');
   return b;
@@ -176,7 +176,7 @@ function loadTier() {
     'markdown-it': "import MarkdownIt from 'markdown-it'; new MarkdownIt('commonmark');",
     remark:
       "import {unified} from 'unified';import p from 'remark-parse';import g from 'remark-gfm';import r from 'remark-rehype';import s from 'rehype-stringify';unified().use(p).use(g).use(r).use(s);",
-    'lattice engine': "import api from '" + join(ROOT, 'lib/playground/index.js') + "';void api;",
+    'feybon engine': "import api from '" + join(ROOT, 'lib/playground/index.js') + "';void api;",
   };
   // Probe files live INSIDE the repo so bare specifiers (markdown-it, remark-*)
   // resolve against the repo's node_modules (a tmpdir can't).
@@ -206,7 +206,7 @@ async function mainRun() {
   console.log('Datasets:', datasets.map((d) => `${d.name} (${d.bytes} B body)`).join(', '));
   const baseline = await baselineTier();
   const parse = await parseTier();
-  const lattice = await latticeTier();
+  const feybon = await feybonTier();
   const heap = heapTier();
   const load = loadTier();
 
@@ -220,7 +220,7 @@ async function mainRun() {
 
   if (asJson) {
     const dump = (b) => Object.fromEntries(b.tasks.map((t) => [t.name, { ms: mean(t), opsPerSec: 1000 / mean(t) }]));
-    console.log('\n' + JSON.stringify({ baseline: dump(baseline), parse: dump(parse), lattice: dump(lattice), heap, load }, null, 2));
+    console.log('\n' + JSON.stringify({ baseline: dump(baseline), parse: dump(parse), feybon: dump(feybon), heap, load }, null, 2));
   }
   console.log('\nDone.');
 }

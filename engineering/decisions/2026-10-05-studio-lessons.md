@@ -5,13 +5,13 @@ summary: The Studio teaches through search — type "pdf" and get the action AND
 
 # Studio lessons — search is the help, and every answer is a lesson (2026-10-05)
 
-**Branch:** `claude/lattice-walkthrough-training-pehuqc` · **Builds on:**
+**Branch:** `claude/feybon-walkthrough-training-pehuqc` · **Builds on:**
 `2026-07-07-studio-show-me-tours.md`, `2026-07-05-vetrina-walkthrough-library.md`,
 `2026-06-14-read-aloud-kokoro.md`.
 
 ## The ask
 
-Feedback: Lattice is too complicated and hard to learn. The owner agrees, and points out that nobody
+Feedback: Feybon is too complicated and hard to learn. The owner agrees, and points out that nobody
 starts out knowing PowerPoint either — a whole training industry exists for it. The Studio should do
 that training itself: narrated walkthroughs that teach, and that **do common actions for the user**
 to cut the hassle. Today's walkthroughs feel out of date, don't teach, can't be found from search,
@@ -114,7 +114,7 @@ with sound off.
 
 **Where the clips come from.** `tools/record-lesson-voice.mjs` reads every line from
 `lessons/lines.ts` and records the missing ones. It reuses `lib/export/narrate-kokoro.mjs`, the
-Kokoro loader `lattice video` already runs in Node (same model, voice and q8 weights as the Studio
+Kokoro loader `feybon video` already runs in Node (same model, voice and q8 weights as the Studio
 without a GPU), and the bake's encoder, `compressClip`, at 48 kbps. The handoff for this slice
 proposed driving the Studio's browser rung in headless Chromium; the Node path already existed, so
 the tool uses it (HARD RULE #15). Each folder's `voice.json` maps a line's text to its clip, its
@@ -270,7 +270,7 @@ path: Share, the format's row, its options step, and a turn at the Download butt
 the file is theirs to make, and the e2e test fails if a download fires while either lesson runs.
 
 **The lines say what the file is.** The webpage lesson says the file plays offline and needs no
-Lattice to open. The PowerPoint lesson says each slide arrives as a picture (the export is one
+Feybon to open. The PowerPoint lesson says each slide arrives as a picture (the export is one
 image per slide), so edits belong in the Studio and a fresh export. A learner who expected
 editable PowerPoint text finds out before sending the file, not after.
 

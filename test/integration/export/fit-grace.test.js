@@ -115,8 +115,8 @@ describe('fit-grace: owner decisions D1 and D3', { skip: skipWithoutChrome(resol
     try {
       const deck = path.join(dir, 'deck.md');
       fs.writeFileSync(deck, `${FM}${GANTT}\n`);
-      const run = (env) => spawnSync(process.execPath, [path.join(__dirname, '../../../lattice.js'), deck, path.join(dir, 'o.html')],
-        { env: { ...process.env, CI: '', LATTICE_FIT_GRACE: '', ...env }, encoding: 'utf8' }).stderr + '';
+      const run = (env) => spawnSync(process.execPath, [path.join(__dirname, '../../../feybon.js'), deck, path.join(dir, 'o.html')],
+        { env: { ...process.env, CI: '', FEYBON_FIT_GRACE: '', ...env }, encoding: 'utf8' }).stderr + '';
       assert.match(run({}), /↳ grace: slide 1 fits with `claim-hero`/);
       assert.doesNotMatch(run({ CI: 'true' }), /↳ grace/);
     } finally {
@@ -160,7 +160,7 @@ describe('fit-grace stops on a signal', { skip: skipWithoutChrome(resolveChrome(
         await new Promise((r) => setTimeout(r, 50)); // flaky-ok: the poll interval of a bounded wait on a condition
       }
     };
-    await until(() => inDir().some((l) => l.trim().split(/\s+/)[1] === String(child.pid) && l.includes('lattice.js')), 'a trial render');
+    await until(() => inDir().some((l) => l.trim().split(/\s+/)[1] === String(child.pid) && l.includes('feybon.js')), 'a trial render');
     child.kill('SIGTERM');
     const [code, signal] = await exited;
     await until(() => inDir().length === 0, 'the trial to end', 15_000);

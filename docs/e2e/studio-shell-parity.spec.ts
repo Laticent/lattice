@@ -68,7 +68,7 @@ const CASES: {
 	stop: 'read' | 'write' | 'craft';
 	why: string;
 	smoke?: boolean;
-	/** Persisted global preference that removes a header control (`lattice-tour-enabled`). */
+	/** Persisted global preference that removes a header control (`feybon-tour-enabled`). */
 	toursOff?: boolean;
 	/**
 	 * Also run this case in the `minfont` project — a raised browser MINIMUM font size, the
@@ -161,9 +161,9 @@ for (const c of CASES) {
 		await page.addInitScript(
 			([stop, toursOff]) => {
 				try {
-					const k = 'lattice-studio-settings';
+					const k = 'feybon-studio-settings';
 					localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), posture: stop }));
-					if (toursOff) localStorage.setItem('lattice-tour-enabled', 'off');
+					if (toursOff) localStorage.setItem('feybon-tour-enabled', 'off');
 				} catch {
 					/* storage blocked — the app falls back to its default stop and the shell to the same */
 				}

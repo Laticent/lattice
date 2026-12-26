@@ -30,15 +30,15 @@ const text = (k) => {
 test('ships every file a recipient needs, and nothing they must fetch', () => {
   for (const f of [
     DECK,
-    'lattice-min.css',
+    'feybon-min.css',
     'cuoio-min.css',
     'cuoio-dark-min.css',
-    'lattice-runtime-min.js',
+    'feybon-runtime-min.js',
     'mermaid-v11-min.js',
-    'lattice.css',
+    'feybon.css',
     'cuoio.css',
     'cuoio-dark.css',
-    'lattice-runtime.js',
+    'feybon-runtime.js',
     'marp.config.cjs',
     '.vscode/settings.json',
     'README.md',
@@ -48,7 +48,7 @@ test('ships every file a recipient needs, and nothing they must fetch', () => {
 });
 
 test('carries every font its own CSS references — the silent #1256 failure', () => {
-  // lattice.css points at fonts with `url(fonts/…)`, relative to the stylesheet.
+  // feybon.css points at fonts with `url(fonts/…)`, relative to the stylesheet.
   // A kit without them does not error; it falls back to system serif, which is
   // exactly how the export shipped broken title slides for months.
   //
@@ -60,7 +60,7 @@ test('carries every font its own CSS references — the silent #1256 failure', (
   //
   // MINIFIED files only. What this test guards against is minification silently
   // dropping a font reference, so it has no claim on the kit's unminified
-  // counterparts (lattice.css, cuoio.css, …) — and this independent regex does
+  // counterparts (feybon.css, cuoio.css, …) — and this independent regex does
   // not strip comments the way the production `fontAssetsFor()` walker does, so
   // running it over human-authored source would also false-positive on any
   // `url(fonts/…)` example sitting in a doc comment (e.g. base.tokens.css's own
@@ -100,9 +100,9 @@ test('minified CSS still declares its @theme — the directive lives in a commen
   // A stock minifier strips comments, which would leave Marp unable to register
   // the stylesheet at all: unstyled slides, no error. tools/minify-css.js exists
   // to preserve these tokens; this asserts the guard still holds in the artifact.
-  assert.match(text('lattice-min.css'), /@theme\s+lattice\b/);
+  assert.match(text('feybon-min.css'), /@theme\s+feybon\b/);
   assert.match(text('cuoio-min.css'), /@theme\s+cuoio\b/);
-  assert.match(text('lattice-min.css'), /@size\s+hd\b/);
+  assert.match(text('feybon-min.css'), /@size\s+hd\b/);
 });
 
 test('both configs set html:true — without it the runtime never loads', () => {
@@ -115,21 +115,21 @@ test('both configs set html:true — without it the runtime never loads', () => 
 });
 
 test('both configs register the ENGINE css, not just the palette', () => {
-  // Every palette does `@import 'lattice'` BY NAME, and only Marp's theme set
+  // Every palette does `@import 'feybon'` BY NAME, and only Marp's theme set
   // resolves a by-name import. Registering cuoio alone silently yields a deck
   // with no layout rules at all.
-  // VS Code registers the engine's directive-only STUB (its rules arrive through the deck's link to lattice-vscode-min.css,
+  // VS Code registers the engine's directive-only STUB (its rules arrive through the deck's link to feybon-vscode-min.css,
   // so the preview stops re-processing 1.1 MB per keystroke), but it must still register it, by name.
-  assert.match(text('marp.config.cjs'), /lattice-min\.css/);
+  assert.match(text('marp.config.cjs'), /feybon-min\.css/);
   const themes = JSON.parse(text('.vscode/settings.json'))['markdown.marp.themes'];
-  assert.ok(themes.includes('./.vscode/themes/lattice.css'), 'VS Code settings must register the engine stub, not only the palette');
-  assert.match(text('.vscode/themes/lattice.css'), /@theme lattice\b/, 'the engine stub names the theme the palettes import');
-  assert.ok(text(DECK).includes('<link rel="stylesheet" href="lattice-vscode-min.css">'), 'the sample deck links the engine rules');
+  assert.ok(themes.includes('./.vscode/themes/feybon.css'), 'VS Code settings must register the engine stub, not only the palette');
+  assert.match(text('.vscode/themes/feybon.css'), /@theme feybon\b/, 'the engine stub names the theme the palettes import');
+  assert.ok(text(DECK).includes('<link rel="stylesheet" href="feybon-vscode-min.css">'), 'the sample deck links the engine rules');
 });
 
 test('the sample deck loads its scripts LAST, after every slide', () => {
   const deck = text(DECK);
-  const runtime = deck.indexOf('<script src="lattice-runtime-min.js">');
+  const runtime = deck.indexOf('<script src="feybon-runtime-min.js">');
   assert.ok(runtime > 0, 'sample deck must load the runtime');
   // Marp emits raw HTML inline in document order, so a <script> at the top
   // lands inside slide 1 and runs before the rest of the deck exists. Nothing
@@ -164,13 +164,13 @@ test('the sample deck declares front matter Marp can actually read', () => {
 
 test('inline `<!-- … -->` literals survive — ligatures are off on mono', () => {
   // JetBrains Mono ships programming ligatures on by default, which rewrote
-  // `<!--` into arrow GLYPHS: a deck teaching Lattice's syntax rendered
+  // `<!--` into arrow GLYPHS: a deck teaching Feybon's syntax rendered
   // `<!-- _class: kpi -->` as something a reader could not retype. An earlier
   // version of this test banned inline literals as a workaround. The engine now
   // disables ligatures wherever mono carries a literal (lib/base/base.elements.css),
   // so the deck is expected to USE the literal — and this asserts both halves.
   assert.match(text(DECK), /`<!-- _class: [a-z-]+ -->`/, 'deck should show the real syntax inline');
-  const css = text('lattice-min.css');
+  const css = text('feybon-min.css');
   assert.match(css, /font-variant-ligatures:\s*none/, 'engine CSS must disable mono ligatures');
   // The STANDARD property alone, deliberately. `font-variant-ligatures: none`
   // already implies `no-contextual`, so a `font-feature-settings: 'calt' 0`
@@ -217,15 +217,15 @@ test('the committed dist/marp-kit matches what the builder produces', () => {
 
 // The layout completions ship with the kit: the repo's own generated file, unchanged (tools/build-snippets.js).
 test('the kit ships the layout snippets VS Code completes from', () => {
-  const repo = fs.readFileSync(path.join(__dirname, '..', '..', '..', '.vscode', 'lattice.code-snippets'), 'utf8');
-  assert.equal(text('.vscode/lattice.code-snippets'), repo);
+  const repo = fs.readFileSync(path.join(__dirname, '..', '..', '..', '.vscode', 'feybon.code-snippets'), 'utf8');
+  assert.equal(text('.vscode/feybon.code-snippets'), repo);
 });
 
 test('NOTICE cites the exception version the kit actually ships', () => {
   // The kit is copy-and-go: NOTICE.md names an exception version by hand, and the
   // kit carries a verbatim copy of LICENSE-EXCEPTIONS. If the two drift, every
   // copy taken in between cites a grant it does not contain (#3598).
-  const header = text('LICENSE-EXCEPTIONS').match(/^LATTICE OUTPUT EXCEPTION, version (\d+\.\d+)$/m);
+  const header = text('LICENSE-EXCEPTIONS').match(/^FEYBON OUTPUT EXCEPTION, version (\d+\.\d+)$/m);
   assert.ok(header, 'LICENSE-EXCEPTIONS has no version header');
   const cited = [...text('NOTICE.md').matchAll(/version\s+(\d+\.\d+)/g)].map((m) => m[1]);
   assert.ok(cited.length > 0, 'NOTICE.md cites no exception version');

@@ -22,7 +22,7 @@ async function load() {
 }
 
 const BASE = {
-	html: '<div class="lattice"><section><h1>One</h1></section></div>',
+	html: '<div class="feybon"><section><h1>One</h1></section></div>',
 	css: '/* theme */',
 	mode: 'light',
 	geom: { w: 1280, h: 720 },
@@ -34,15 +34,15 @@ describe('buildSrcdoc', () => {
 		const { buildSrcdoc } = await load();
 		const doc = buildSrcdoc({ ...BASE });
 		// Anti-flash gate + the box pin that keeps container-type:size from collapsing.
-		assert.match(doc, /\.lattice\{visibility:hidden;\}/);
-		assert.match(doc, /\.lattice>section\{width:1280px;height:720px\}/);
+		assert.match(doc, /\.feybon\{visibility:hidden;\}/);
+		assert.match(doc, /\.feybon>section\{width:1280px;height:720px\}/);
 		// FIT agent: scales, reveals, and exposes the patch hook — through the
 		// drag-suspension gate (the pane splitter suspends per-frame re-fits
 		// mid-drag; resume runs the one authoritative fit).
-		assert.match(doc, /window\.__latticeFit=gatedFit/);
-		assert.match(doc, /window\.__latticeFitSuspend=function\(\)\{fitSuspended=true;\}/);
-		assert.match(doc, /window\.__latticeFitResume=function\(\)\{fitSuspended=false;requestAnimationFrame\(gatedFit\);setTimeout\(gatedFit,120\);\}/);
-		assert.match(doc, /lattice\.style\.visibility="visible"/);
+		assert.match(doc, /window\.__feybonFit=gatedFit/);
+		assert.match(doc, /window\.__feybonFitSuspend=function\(\)\{fitSuspended=true;\}/);
+		assert.match(doc, /window\.__feybonFitResume=function\(\)\{fitSuspended=false;requestAnimationFrame\(gatedFit\);setTimeout\(gatedFit,120\);\}/);
+		assert.match(doc, /feybon\.style\.visibility="visible"/);
 		// Engine wiring + the deck's geometry globals.
 		// The geometry rides as data on the geometry agent's tag (frame-agents.mjs), read at run time.
 		assert.match(doc, /\(function\(D\)\{\nwindow\.__SLIDE_W=\+D\.w\|\|1280;window\.__SLIDE_H=\+D\.h\|\|720;/);
@@ -53,8 +53,8 @@ describe('buildSrcdoc', () => {
 	test('stamps <html lang> — default en, and the deck language when given (WCAG 3.1.1)', async () => {
 		const { buildSrcdoc } = await load();
 		// `[ >]` closes each match rather than `>`: the tag can also carry
-		// `data-lattice-diagrams` (this builder stamps it when it injects Mermaid; the
-		// runtime's own `data-lattice-runtime` is written at boot on `document.documentElement`,
+		// `data-feybon-diagrams` (this builder stamps it when it injects Mermaid; the
+		// runtime's own `data-feybon-runtime` is written at boot on `document.documentElement`,
 		// never here). The assertion is that the lang attribute is present and
 		// well-formed — including that a hostile value cannot break out of it — not that it is
 		// the only attribute on the tag.
@@ -65,24 +65,24 @@ describe('buildSrcdoc', () => {
 	});
 
 	// A PROMISE ABOUT THE DOCUMENT, not a style hook. `mermaid.css` withholds an un-tagged
-	// Mermaid fence's ink only under `[data-lattice-diagrams]`, because hiding a diagram's
+	// Mermaid fence's ink only under `[data-feybon-diagrams]`, because hiding a diagram's
 	// source is right only where something is going to DRAW it. So the claim follows the
 	// builder's commitment to a drawer — a runtime loaded FROM A URL (its plugin host fetches the
 	// Mermaid plugin's library beside it) into a document holding a drawn fence — and never the
-	// runtime's own boot mark. (The first version of this gate keyed on `data-lattice-runtime`,
+	// runtime's own boot mark. (The first version of this gate keyed on `data-feybon-runtime`,
 	// which the runtime itself stamps at boot; it turned the rule on in exactly the hosts it was
 	// meant to spare. The second keyed on the Mermaid `<script src>` the builder injected, which
 	// no builder writes now.) See engineering/decisions/2026-09-05-diagram-fence-flash.md §4A.
 	test('claims diagrams on the <html> tag only for a drawn fence it loads a runtime to draw', async () => {
 		const { buildSrcdoc, previewDiagramsAttr } = await load();
 		const withFence = { ...BASE, html: '<pre><code class="language-mermaid">graph LR</code></pre>' };
-		assert.match(buildSrcdoc(withFence), /<html[^>]* data-lattice-diagrams[ >]/);
+		assert.match(buildSrcdoc(withFence), /<html[^>]* data-feybon-diagrams[ >]/);
 		// Nothing to draw, or nothing to draw it with → no claim, on either half of the condition.
-		assert.doesNotMatch(buildSrcdoc({ ...BASE }), /data-lattice-diagrams/);
-		assert.doesNotMatch(buildSrcdoc({ ...withFence, runtimeUrl: '' }), /data-lattice-diagrams/);
+		assert.doesNotMatch(buildSrcdoc({ ...BASE }), /data-feybon-diagrams/);
+		assert.doesNotMatch(buildSrcdoc({ ...withFence, runtimeUrl: '' }), /data-feybon-diagrams/);
 		assert.equal(previewDiagramsAttr(false), '');
 		assert.equal(previewDiagramsAttr(undefined), '');
-		assert.equal(previewDiagramsAttr(true), ' data-lattice-diagrams');
+		assert.equal(previewDiagramsAttr(true), ' data-feybon-diagrams');
 	});
 
 	// THE SEAM, and the only thing on this branch that has been wrong twice. The gate lives
@@ -113,15 +113,15 @@ describe('buildSrcdoc', () => {
 	test('does not claim diagrams when the caller opts out (the export capture frame)', async () => {
 		const { buildSrcdoc } = await load();
 		const withFence = { ...BASE, html: '<pre><code class="language-mermaid">graph LR</code></pre>' };
-		assert.match(buildSrcdoc(withFence), /<html[^>]* data-lattice-diagrams[ >]/);
-		assert.doesNotMatch(buildSrcdoc({ ...withFence, diagrams: false }), /data-lattice-diagrams/);
+		assert.match(buildSrcdoc(withFence), /<html[^>]* data-feybon-diagrams[ >]/);
+		assert.doesNotMatch(buildSrcdoc({ ...withFence, diagrams: false }), /data-feybon-diagrams/);
 		// Opting out must not also drop the runtime — the frame still draws diagrams (its plugin
 		// host loads the library beside it).
 		assert.match(buildSrcdoc({ ...withFence, diagrams: false }), /src="\/rt\.js"/);
 	});
 
 	// A CENSUS OF THE STAMPERS, because the per-caller knob is the shape that keeps being got
-	// wrong. `data-lattice-diagrams` is a document's promise that something will draw a fence,
+	// wrong. `data-feybon-diagrams` is a document's promise that something will draw a fence,
 	// and the rule that promise switches on withholds the fence's ink — right for a frame a
 	// human WATCHES, wrong for a document whose bytes the author keeps, where a Mermaid
 	// failure turns their unrendered source into an empty slot.
@@ -138,7 +138,7 @@ describe('buildSrcdoc', () => {
 	// fails here until someone classifies it.
 	//
 	// See engineering/decisions/2026-09-05-diagram-fence-flash.md §5 and §7.
-	test('every document that can stamp data-lattice-diagrams is classified', async () => {
+	test('every document that can stamp data-feybon-diagrams is classified', async () => {
 		const fs = require('node:fs');
 		const path = require('node:path');
 		const root = path.join(__dirname, '../../../docs/src');
@@ -300,9 +300,9 @@ describe('buildSrcdoc', () => {
 		// predicate (content-policy.js `linkHrefKind`), and opens a web link in a top-level tab
 		// with no opener or referrer instead of navigating the iframe, for a middle click too.
 		const doc = buildSrcdoc({ ...BASE });
-		assert.match(doc, /var __latLinkKind=function linkHrefKind\(/);
-		assert.match(doc, /addEventListener\("click"[\s\S]*?__latLinkOpen\(e\)/);
-		assert.match(doc, /addEventListener\("auxclick",__latLinkOpen,true\)/);
+		assert.match(doc, /var __feyLinkKind=function linkHrefKind\(/);
+		assert.match(doc, /addEventListener\("click"[\s\S]*?__feyLinkOpen\(e\)/);
+		assert.match(doc, /addEventListener\("auxclick",__feyLinkOpen,true\)/);
 		assert.match(doc, /\(window\.top\|\|window\)\.open\([^)]*"_blank","noopener,noreferrer"\)/);
 		// It must run in capture phase (so it wins before the frame follows the link).
 		assert.match(doc, /addEventListener\("click",function\(e\)\{[\s\S]*?\},true\)/);
@@ -315,7 +315,7 @@ describe('buildSrcdoc', () => {
 		const { buildSrcdoc } = await load();
 		const { raw } = await load();
 		// The clip is the FIT agent's, run only when its tag carries `data-clamp="1"`.
-		assert.match(buildSrcdoc({ ...BASE }), /if\(\(C\)&&secs\.length\)[^\n]*lattice\.style\.overflow="clip"/);
+		assert.match(buildSrcdoc({ ...BASE }), /if\(\(C\)&&secs\.length\)[^\n]*feybon\.style\.overflow="clip"/);
 		assert.match(raw({ ...BASE }), /data-agent="fit" data-gap="\d+" data-clamp="1"/);
 		assert.doesNotMatch(raw({ ...BASE, clamp: false }), /data-clamp/);
 	});
@@ -359,22 +359,22 @@ describe('buildSrcdoc', () => {
 			fontCss: '/* faces */',
 		});
 		assert.match(on, /content-visibility:auto;contain-intrinsic-size:1280px 720px/);
-		assert.match(on, /\.lattice>section\.db-active\{outline:3px solid #b0492e/);
+		assert.match(on, /\.feybon>section\.db-active\{outline:3px solid #b0492e/);
 		assert.match(on, /@media print/);
 		assert.match(on, /db-slide-scrolled/); // SYNC agent present
-		assert.match(on, /window\.__latticeTag=tag/);
+		assert.match(on, /window\.__feybonTag=tag/);
 		assert.match(on, /justify-content:safe center/);
 		assert.match(on, /:root\{color-scheme:dark;\}/);
 		assert.match(on, /\/\* faces \*\//);
 	});
 
-	test('print path un-hides + un-clamps .lattice so export is not clipped', async () => {
+	test('print path un-hides + un-clamps .feybon so export is not clipped', async () => {
 		const { buildSrcdoc } = await load();
 		const doc = buildSrcdoc({ ...BASE, printRules: true, contentVisibility: true });
 		assert.match(doc, /@media print\{/);
-		// un-hides + un-clamps .lattice (then centers each slide on the sheet — the fit
+		// un-hides + un-clamps .feybon (then centers each slide on the sheet — the fit
 		// flex column follows the un-hide props, so match the prefix, not a closing brace).
-		assert.match(doc, /\.lattice\{visibility:visible!important;height:auto!important;overflow:visible!important;/);
+		assert.match(doc, /\.feybon\{visibility:visible!important;height:auto!important;overflow:visible!important;/);
 		assert.match(doc, /content-visibility:visible!important/);
 		// paper-fit: a standard sheet is picked and the slide is scaled to it.
 		assert.match(doc, /@page\{size:(legal|letter) (landscape|portrait);margin:9mm;\}/);
@@ -390,7 +390,7 @@ describe('buildSrcdoc', () => {
 	test('geometry drives the box, the globals, and the content-visibility placeholder', async () => {
 		const { buildSrcdoc } = await load();
 		const doc = buildSrcdoc({ ...BASE, geom: { w: 3840, h: 2160 }, contentVisibility: true });
-		assert.match(doc, /\.lattice>section\{width:3840px;height:2160px\}/);
+		assert.match(doc, /\.feybon>section\{width:3840px;height:2160px\}/);
 		assert.match(doc, /"agent":"geom","w":"3840","h":"2160"/);
 		assert.match(doc, /contain-intrinsic-size:3840px 2160px/);
 	});
@@ -480,10 +480,10 @@ describe('deck-preview: preview-frame CSP', () => {
 
 	test('a web image becomes the placeholder in the frame, and an allowed origin joins the policy', async () => {
 		const { buildSrcdoc } = await load();
-		const html = '<article class="lattice"><section><img src="https://img.example.com/a.png" alt="a"></section></article>';
+		const html = '<article class="feybon"><section><img src="https://img.example.com/a.png" alt="a"></section></article>';
 		const blocked = buildSrcdoc({ ...BASE, html });
 		assert.doesNotMatch(blocked, /\ssrc="https:\/\/img\.example\.com/);
-		assert.match(blocked, /data-lattice-web-src="https:\/\/img\.example\.com\/a\.png"/);
+		assert.match(blocked, /data-feybon-web-src="https:\/\/img\.example\.com\/a\.png"/);
 		assert.match(blocked, /img-src 'self' data: blob:;/);
 		const allowed = buildSrcdoc({ ...BASE, html, webOrigins: ['https://img.example.com'] });
 		assert.match(allowed, /\ssrc="https:\/\/img\.example\.com\/a\.png"/);

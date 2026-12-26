@@ -5,12 +5,12 @@ order: 3
 promise: A product tour that drives your real app, then steps aside.
 intro: Vetrina plays a guided tour inside your live app. A narrated cursor points, types and clicks, and every change goes through your app's own code, so what the viewer sees is real. The moment they click or type anything themselves, the tour stops and hands them control.
 group: Showing and reading
-inLattice: Runs the Studio tour, lessons and the Present-mode guide.
+inFeybon: Runs the Studio tour, lessons and the Present-mode guide.
 useWhen: You want to show people how your app works — onboarding, tutorials, a kiosk loop — without a video that goes stale or tooltips that only point.
 mark: /vetrina-mark.svg
 facts:
   - { k: Package, v: '@laticent/vetrina' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: "The browser, any framework" }
   - { k: Dependencies, v: One — '@laticent/battuta'. React optional }
   - { k: License, v: Apache-2.0 }
@@ -59,7 +59,7 @@ Install the package:
 npm install @laticent/vetrina
 ```
 
-> Vetrina publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/vetrina`. React is optional, needed only for `@laticent/vetrina/react`.
+> Vetrina publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/vetrina`. React is optional, needed only for `@laticent/vetrina/react`.
 
 A complete tour over a title field and a Save button:
 
@@ -109,9 +109,9 @@ Notice that `.click()` only *shows* a click. The `.act(...)` that follows does t
 - **Kiosk and trade-show loops** that repeat until a visitor touches the screen.
 - **Narrating what an assistant changed**: each step waits for the real edit, so the cursor walks through the changes as they happen.
 
-## How Lattice uses it
+## How Feybon uses it
 
-In the **Studio**, Lattice's editor in the browser, the first-run tour and the step-by-step lessons run on Vetrina's React hook. In **Present** mode, the Guide option uses the same cursor and gestures to point at the part of the slide being narrated. That pointer is bundled into **narrated HTML exports**, so a deck sent as a file can still point at what it's talking about.
+In the **Studio**, Feybon's editor in the browser, the first-run tour and the step-by-step lessons run on Vetrina's React hook. In **Present** mode, the Guide option uses the same cursor and gestures to point at the part of the slide being narrated. That pointer is bundled into **narrated HTML exports**, so a deck sent as a file can still point at what it's talking about.
 
 ## What it doesn't do
 

@@ -14,7 +14,7 @@ const { spawn } = require('node:child_process');
 //
 // So the second of two builds in a row must leave `dist/` as the same directory (same inode)
 // and must not create a `.dist.tmp-*` staging folder in the library's folder while it runs. Before the fix, `dist/`'s
-// inode changed on every build (measured on ltt: 885356, then 885409).
+// inode changed on every build (measured on ftt: 885356, then 885409).
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const LIB = path.join(ROOT, 'docs', 'src', 'lib', 'battuta');

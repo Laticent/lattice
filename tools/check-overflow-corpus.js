@@ -56,7 +56,7 @@ const { judge, blessed, blessedSubset, staleNames, costLine } = require('./lib/o
 const { pool } = require('./lib/pool');
 
 const ROOT = path.join(__dirname, '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const BASELINE = path.join(ROOT, 'test', 'integration', 'overflow-baseline.json');
 // PER-RUN scratch dir. Two concurrent invocations (a `--bless` while CI runs a
 // check, or two agents sweeping at once) previously derived the SAME output path
@@ -113,7 +113,7 @@ function corpus() {
  * Since 268f0a3f9 (#2404, 2026-09-27) the CLI writes PDFs with the shared vector writer
  * (lib/core/pdf-compose), which costs about 3 s a deck on its own: 4.6 s against 1.6 s with
  * Chrome's printer for one gallery rendered alone on a 4-vCPU sandbox. It is the bulk of the
- * nightly's 1.2 s to 4.2 s per-deck jump (not bisected; the corpus grew in the same weeks). The writer runs AFTER `measureOverflow()` in lattice.js and
+ * nightly's 1.2 s to 4.2 s per-deck jump (not bisected; the corpus grew in the same weeks). The writer runs AFTER `measureOverflow()` in feybon.js and
  * `CHROME_PDF` gates nothing else, so both writers print the same ⚠ OVERFLOW and ⚠ CONTENT
  * CLIPPED lines; a full sweep in each, diffed with `--json`, agreed on every deck (#3081 P1).
  * `--writer shared` renders the slow way, to re-prove that parity after a change near the writer.

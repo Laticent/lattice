@@ -11,7 +11,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 test.describe.configure({ timeout: 180_000 });
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 
 const TOWER = `---
 marp: true

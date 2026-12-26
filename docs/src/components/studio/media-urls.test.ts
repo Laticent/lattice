@@ -99,7 +99,7 @@ describe('the stamp and the listeners', () => {
 		await refreshAssetUrls();
 		expect(heard).toHaveBeenCalledTimes(1);
 		const s1 = assetStamp();
-		expect(s1).toMatch(/^\/\* lattice assets: \d+ \*\/$/);
+		expect(s1).toMatch(/^\/\* feybon assets: \d+ \*\/$/);
 		await refreshAssetUrls();
 		expect(assetStamp()).toBe(s1);
 		await saveMedia(make({ name: 'two' }), 2);
@@ -108,7 +108,7 @@ describe('the stamp and the listeners', () => {
 	});
 
 	it('the stamp is a CSS comment, safe to ride in extra CSS', () => {
-		expect(`/* lattice assets: 3 */`).not.toMatch(/[<>{}]/);
+		expect(`/* feybon assets: 3 */`).not.toMatch(/[<>{}]/);
 	});
 });
 

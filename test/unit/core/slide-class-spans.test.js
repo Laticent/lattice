@@ -16,13 +16,13 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 const { slideClassSpans, slideClassAt, slideIndexAt } = require('../../../lib/core/slide-class-spans');
 
 const FM = '---\nmarp: true\npalette: onyx\n---\n';
 const deck = (body) => FM + body;
 
-const engine = latticeEngine.createEngine();
+const engine = feybonEngine.createEngine();
 
 /**
  * What the REAL render puts on each `<section>`.

@@ -14,7 +14,7 @@ source: https://github.com/Laticent/lattice/pull/3830
 ```text
   P2 · [no ticket] declare every chart's list and table as data in grammar.json
        why now   — owner, 2026-12-05 on #3830: "the list is data and the inline code is data."
-                   LFM 1.0 §5.1 rule 4 now says so for every layout in the `chart` bucket (28).
+                   FFM 1.0 §5.1 rule 4 now says so for every layout in the `chart` bucket (28).
                    grammar.json publishes `dataSlots` for only 3 (flowchart, hub-spoke,
                    state-chart), so the other 25 don't say where their data is, and a `{…}` span
                    in their rows may still read as a pill on some surface.

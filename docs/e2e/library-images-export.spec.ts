@@ -261,7 +261,7 @@ onEveryEngine('@smoke a Markdown export of a deck that names a photo carries the
 	await expectNotices(page, /Markdown ready/, /stand-in|not inside/i);
 });
 
-// The Marp bundle already has an photos/ folder for Lattice's sample art; the photo goes in the same one.
+// The Marp bundle already has an photos/ folder for Feybon's sample art; the photo goes in the same one.
 onEveryEngine('@smoke a Marp bundle carries the photo in photos/ and names it in the deck', async ({ page }) => {
 	await setUp(page);
 	const path = await download(page, 'marp');
@@ -275,25 +275,25 @@ onEveryEngine('@smoke a Marp bundle carries the photo in photos/ and names it in
 	expect(await greenShare(page, await zip.file(photo as string)!.async('nodebuffer'))).toBeGreaterThan(0.9);
 });
 
-// The `.lattice` is the file a co-presenter EDITS from, so it carries the photos the deck names (the toggle
+// The `.feybon` is the file a co-presenter EDITS from, so it carries the photos the deck names (the toggle
 // is on by default) and the importer puts them back. The oracle is a SECOND browser profile with an empty
 // Library opening the downloaded file and drawing the photo; a unit test of the zip would pass with the
 // photo in the wrong place.
-onEveryEngine('@smoke a .lattice carries the photo, and a fresh browser profile opens it with the picture', async ({ page, browser }) => {
+onEveryEngine('@smoke a .feybon carries the photo, and a fresh browser profile opens it with the picture', async ({ page, browser }) => {
 	await setUp(page);
-	const path = await download(page, 'lattice');
+	const path = await download(page, 'feybon');
 	const zip = await JSZip.loadAsync(readFileSync(path));
 	expect(Object.keys(zip.files), 'the photo rides inside the file').toEqual(expect.arrayContaining(['media.json', 'media/export-probe.png']));
 	// Anchor on the export's own notice, then say what must be absent: no stand-in warning when every photo went in.
-	// Every .lattice photo note (share-export.ts latticePhotoNote) names a stand-in or says the photo is "not inside".
-	await expectNotices(page, /Lattice project ready/, /stand-in|not inside/i);
+	// Every .feybon photo note (share-export.ts feybonPhotoNote) names a stand-in or says the photo is "not inside".
+	await expectNotices(page, /Feybon project ready/, /stand-in|not inside/i);
 
 	const other = await browser.newContext({ baseURL: new URL(page.url()).origin, acceptDownloads: true });
 	try {
 		const p2 = await other.newPage();
 		await gotoStudio(p2);
 		await p2.setViewportSize({ width: 1440, height: 900 });
-		await p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.lattice', mimeType: 'application/zip', buffer: readFileSync(path) });
+		await p2.locator('[data-testid="deck-import-input"]').setInputFiles({ name: 'probe.feybon', mimeType: 'application/zip', buffer: readFileSync(path) });
 		await expectNotice(p2, /Added 1 photo from the file to your Library/, { timeout: 30_000 });
 		const img = p2.locator('[aria-label="Live deck preview"] iframe.live').contentFrame().locator('img[alt="A green probe"]').first();
 		await expect(img).toHaveAttribute('src', /^blob:/, { timeout: 40_000 });
@@ -314,13 +314,13 @@ onEveryEngine('@smoke a .lattice carries the photo, and a fresh browser profile 
 	}
 });
 
-// A re-openable PDF embeds the same `.lattice`, photos included (up to MAX_EMBEDDED_MEDIA_BYTES). The oracle is a
+// A re-openable PDF embeds the same `.feybon`, photos included (up to MAX_EMBEDDED_MEDIA_BYTES). The oracle is a
 // SECOND browser profile with an empty Library importing the PDF and drawing the photo.
 onEveryEngine('@smoke a re-openable PDF carries the photo, and a fresh browser profile opens it with the picture', async ({ page, browser }) => {
 	await setUp(page);
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('button', { name: /^PDF/ }).click();
-	const sw = dialog.getByRole('switch', { name: 'Re-openable in Lattice' });
+	const sw = dialog.getByRole('switch', { name: 'Re-openable in Feybon' });
 	if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.click();
 	await expect(sw).toHaveAttribute('aria-checked', 'true');
 	const pending = page.waitForEvent('download', { timeout: 240_000 });
@@ -346,10 +346,10 @@ onEveryEngine('@smoke a re-openable PDF carries the photo, and a fresh browser p
 });
 
 // The switch is real: turned off, the file keeps the name only and a notice says the photo is not inside it.
-onEveryEngine('@smoke turning "Include photos" off leaves the photo out of the .lattice and says so', async ({ page }) => {
+onEveryEngine('@smoke turning "Include photos" off leaves the photo out of the .feybon and says so', async ({ page }) => {
 	await setUp(page);
 	const dialog = page.getByRole('dialog');
-	await dialog.getByRole('button', { name: /^Lattice project/ }).click();
+	await dialog.getByRole('button', { name: /^Feybon project/ }).click();
 	const sw = dialog.getByRole('switch', { name: 'Include photos' });
 	await expect(sw, 'on by default').toHaveAttribute('aria-checked', 'true');
 	await sw.click();

@@ -320,7 +320,7 @@ export function NarrationExportOptions({
 									? 'Your voice model cannot speak right now. Set one in Settings › Models (or download the on-device voice there): the audio ships inside the file, because the recipient has no key of their own.'
 									: fullyOnDevice
 										? 'Every sentence is already recorded on this device, so this ships with no cloud connection at all — nothing is synthesized and nothing is billed.'
-										: 'The deck speaks for itself — the voice ships inside the file, so it plays with no key and no network, on a machine with no Lattice.'}
+										: 'The deck speaks for itself — the voice ships inside the file, so it plays with no key and no network, on a machine with no Feybon.'}
 						</span>
 					</span>
 				</span>

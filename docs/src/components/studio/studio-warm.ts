@@ -144,7 +144,7 @@ function shellWarmFor(themeBase: string): Warmable {
 // `ensureTheme`). The preview of a default Cuoio light deck fetches neither: it draws from the build-precomposed sheet
 // (#3645, single-slide-render.ts `prefetchTheme`). So nothing put them in the service worker's cache, and offline the
 // reading view had no theme to render with ("This deck could not be turned into an article"). This fetches them
-// through the same theme fetcher the view uses, so it reads the same files (lattice.css's build-prepared copy first)
+// through the same theme fetcher the view uses, so it reads the same files (feybon.css's build-prepared copy first)
 // and finds them already in memory. After the first slide and a quiet moment, like the fonts: the base is ~560 KB.
 let articleThemeWarm: { base: string; warm: Warmable } | null = null;
 function articleThemeWarmFor(themeBase: string, after: Promise<unknown>, quiet: () => Promise<unknown>): Warmable {
@@ -158,7 +158,7 @@ function articleThemeWarmFor(themeBase: string, after: Promise<unknown>, quiet: 
 		// The site's palette, and Cuoio: a deck's own `palette: cuoio` previews from the precomposed sheet too, whatever
 		// the site palette is, so it is the one palette the preview never fetches. Any other deck palette is fetched
 		// online by the preview itself. Not every palette ships a dark companion; `ensure` swallows that 404 the same way.
-		const names = [...new Set(['lattice', palette, 'cuoio'])];
+		const names = [...new Set(['feybon', palette, 'cuoio'])];
 		await Promise.all([...names.map((n) => themes.fetch(n)), mode === 'dark' ? themes.fetch(`${palette}-dark`).catch(() => {}) : null]);
 	});
 	articleThemeWarm = { base: themeBase, warm };
@@ -177,7 +177,7 @@ function chartKernelWarmFor(source: string, after: Promise<unknown>): Warmable {
 	if (chartKernelWarm?.source === source) return chartKernelWarm.warm;
 	const warm = warmable(async () => {
 		await after;
-		const PG = window.LatticePlayground;
+		const PG = window.FeybonPlayground;
 		if (!PG) return;
 		const { ensureCalloutLayer, ensureCharts, ensurePositional } = await import('@/lib/ensure-charts');
 		await Promise.all([ensureCharts(PG.chartsNeeded?.(source) ?? []), ensureCalloutLayer(PG.calloutsNeeded?.(source) ?? false), ensurePositional(PG.positionalNeeded?.(source) ?? false)]);
@@ -249,7 +249,7 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a
  *  browser that opened the view under its old name keeps its warm-up. */
-export const LEGACY_FOUNDRY_USED_KEY = 'lattice-studio-fabricate-used';
+export const LEGACY_FOUNDRY_USED_KEY = 'feybon-studio-fabricate-used';
 
 /** Whether this browser has opened Foundry. Lives here, in the lazy warm-up chunk, because only the warm-up reads it:
  *  it costs the Studio's eager JS nothing. `key` is `FOUNDRY_USED_KEY`, passed in: importing studio-panels here

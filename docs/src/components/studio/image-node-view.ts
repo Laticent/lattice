@@ -11,7 +11,7 @@
 //   · Anything else (a web address, a relative file) is drawn as a stand-in that says what it is. The editor
 //     fetches nothing the author did not put in the deck's own bytes, so opening a deck never reaches the network; the slide
 //     preview beside Compose draws the real picture, under the Studio's own web-image setting.
-//   · An old Marp `![bg right](…)` says so: Lattice draws it as a picture in the text since 2026-11-13, and Placement turns it
+//   · An old Marp `![bg right](…)` says so: Feybon draws it as a picture in the text since 2026-11-13, and Placement turns it
 //     into the slide's photo.
 //
 // One button holds the drawing, as the inline objects do, so a press never moves the caret or raises a touch keyboard, and the

@@ -1,4 +1,4 @@
-// The completion keys every Lattice editor shares: the Studio's deck editor (Editor.tsx), its code fields
+// The completion keys every Feybon editor shares: the Studio's deck editor (Editor.tsx), its code fields
 // (CodeField.tsx) and the Playground's editor (editor.js). One keymap, so the editors cannot answer the same key
 // differently. (engineering/decisions/2026-11-13-studio-autocomplete-audit.md, slice 2.)
 //

@@ -7,7 +7,7 @@ import { expect, test } from './studio-fixture';
  * The Studio has two of these (`compose-stress.spec.ts`, `markdown-stress.spec.ts`). This
  * is the third surface and the one with the widest audience: `/playground/` is where a
  * visitor who has never written a line of Markdown lands, and its Explore mode is the only
- * part of Lattice most of them will ever drive. Every `test` below started as a
+ * part of Feybon most of them will ever drive. Every `test` below started as a
  * REPRODUCTION found by a randomized metamorphic walk over the real built site, not as a
  * guess about what might break (#2124).
  *
@@ -71,10 +71,10 @@ async function settle(page: Page, timeout = 10_000) {
 			try {
 				const win = f?.contentWindow;
 				const doc = f?.contentDocument;
-				const sec = doc?.querySelector('.lattice > section');
+				const sec = doc?.querySelector('.feybon > section');
 				sy = win?.scrollY ?? -1;
 				h = sec ? Math.round(sec.getBoundingClientRect().height) : -1;
-				// THE FIT WINDOW. A fresh deck is written unscaled and `.lattice` stays hidden
+				// THE FIT WINDOW. A fresh deck is written unscaled and `.feybon` stays hidden
 				// until the in-iframe fit agent has scaled it — a state in which the position,
 				// the scroll and the slide count are all perfectly stable and none of the
 				// geometry is final. Reading it is what made a gallery load look like a deck
@@ -129,13 +129,13 @@ async function visibleFractions(page: Page): Promise<{ ofItself: number; ofPane:
 	return page.evaluate(() => {
 		const f = document.getElementById('preview') as HTMLIFrameElement | null;
 		const win = f?.contentWindow;
-		const secs = f?.contentDocument?.querySelectorAll<HTMLElement>('.lattice > section, .lattice > div[data-lv-ph]');
+		const secs = f?.contentDocument?.querySelectorAll<HTMLElement>('.feybon > section, .feybon > div[data-lv-ph]');
 		if (!win || !secs?.length) return [];
 		const top = win.scrollY;
 		const pane = win.innerHeight;
 		const bottom = top + pane;
 		return Array.from(secs, (el) => {
-			// The rect plus the scroll, the way the app's `frameBands` places a slide. NOT `offsetTop`: `.lattice` is the
+			// The rect plus the scroll, the way the app's `frameBands` places a slide. NOT `offsetTop`: `.feybon` is the
 			// offsetParent (its `filter`), so `offsetTop` leaves out the frame's html and body padding and put every slide
 			// about 36px above where it is. A slide the app rightly kept at more than half visible then measured 36 to 48%
 			// here, and the swipe test went red whenever a flick came to rest near that line (mobile-touch, under load).
@@ -396,13 +396,13 @@ test('clicking the tab you are already on does not destroy the deck', async ({ p
 	await page.keyboard.press('ArrowRight');
 	await page.keyboard.press('ArrowRight');
 	await settle(page);
-	const before = await page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').length ?? 0);
+	const before = await page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').length ?? 0);
 	expect(before).toBe((await claimed(page)).count);
 	expect(before).toBeGreaterThan(5);
 	await page.getByRole('tab', { name: 'Explore' }).click();
 	await settle(page);
 	expect(
-		await page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').length ?? 0),
+		await page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').length ?? 0),
 		'the deck was replaced by re-entering the mode it was already in',
 	).toBe(before);
 	expect((await claimed(page)).index).toBe(3);
@@ -451,7 +451,7 @@ test('editing the deck in Edit re-points the walk instead of counting slides tha
 	await expect(page.locator('body')).toHaveAttribute('data-view', 'read');
 	await settle(page);
 	const slides = await page.evaluate(
-		() => (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').length ?? 0,
+		() => (document.getElementById('preview') as HTMLIFrameElement | null)?.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').length ?? 0,
 	);
 	expect(slides).toBeGreaterThan(0);
 	expect((await claimed(page)).count, 'the bar counted the old plan, not the deck on screen').toBe(slides);
@@ -701,8 +701,8 @@ test('a single jumping scroll inside the step guard is not stranded', async ({ p
 	await expect.poll(async () => (await claimed(page)).index).toBe(2);
 	await page.evaluate(() => {
 		const f = document.getElementById('preview') as HTMLIFrameElement | null;
-		const secs = f?.contentDocument?.querySelectorAll<HTMLElement>('.lattice > section, .lattice > div[data-lv-ph]');
-		// The rect plus the scroll, the way the app's `frameBands` places a slide. Not `offsetTop`: `.lattice` is the
+		const secs = f?.contentDocument?.querySelectorAll<HTMLElement>('.feybon > section, .feybon > div[data-lv-ph]');
+		// The rect plus the scroll, the way the app's `frameBands` places a slide. Not `offsetTop`: `.feybon` is the
 		// offsetParent (its `filter`), so `offsetTop` leaves out the frame's html and body padding, and the jump put slide
 		// 10's top 52px into the pane instead of 16.
 		const win = f?.contentWindow;
@@ -728,7 +728,7 @@ test('Next on a COLD load steps, instead of being reconciled back to the title',
 	// frame must still have zero sections (so `scrollWalk` finds no target) AND a land must
 	// already be in flight (so there is something to stand down). Nothing in the page exposes
 	// the second, and every attempt to synchronize on a proxy for it closed the first: once
-	// the frame's `.lattice` root exists, all 13 sections exist with it, and `scrollWalk`
+	// the frame's `.feybon` root exists, all 13 sections exist with it, and `scrollWalk`
 	// works. So the arm runs the real cold interaction under 6x CPU throttling and catches the
 	// regression 2 runs in 8; the fix is proved by the pair of measurements in the decision
 	// record (3 in 8 hand-driven before, 0 in 10 after), not by this one run.
@@ -777,7 +777,7 @@ test('a wheel right after a COLD step does not take the step back', async ({ pag
 	await expect(page.locator('#pg-walk .pg-walk-pos')).toContainText('1 / ');
 	const sectionsAtStep = await page.evaluate(() => {
 		const frame = document.getElementById('preview') as HTMLIFrameElement | null;
-		const n = frame?.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').length ?? -1;
+		const n = frame?.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').length ?? -1;
 		(document.querySelector('.pg-walk-step.next') as HTMLButtonElement | null)?.click();
 		document.querySelector('.pg-preview-wrap')?.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, bubbles: true }));
 		return n;
@@ -851,7 +851,7 @@ test('@mobile replacing the deck in Edit does not leave the walk counting the pl
 
 	const slides = await page.evaluate(() => {
 		const frame = document.getElementById('preview') as HTMLIFrameElement | null;
-		return frame?.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').length ?? -1;
+		return frame?.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').length ?? -1;
 	});
 	const after = await claimed(page);
 	// The invariant is the one this whole file is about: the chrome never claims a count the
@@ -880,7 +880,7 @@ test('@mobile picking a layout gives the same deck in Edit as in Explore', async
 	const deckSlides = () =>
 		page.evaluate(() => {
 			const frame = document.getElementById('preview') as HTMLIFrameElement | null;
-			return frame?.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').length ?? -1;
+			return frame?.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').length ?? -1;
 		});
 	const pick = async (name: string) => {
 		await page.locator('#pg-template-trigger').click();

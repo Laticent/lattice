@@ -13,7 +13,7 @@ import { type DeletedItem, deletedLabel, deleteNow, listDeleted, pictureOf, Rest
 function notice(message: string, action?: { label: string; onClick: () => void }): void {
 	if (typeof window === 'undefined') return;
 	const detail = { message, opts: action ?? {} };
-	if (window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }))) console.info(`[deleted] ${message}`);
+	if (window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail }))) console.info(`[deleted] ${message}`);
 }
 
 const KIND_WORD: Record<DeletedItem['kind'], string> = { deck: 'Deck', image: 'Photo', video: 'Video' };
@@ -247,7 +247,7 @@ export default function DeletedList({
 							)}
 							{busy === item.key && waiting && (
 								<span role="status" className="text-[11px] leading-snug text-muted-foreground">
-									Waiting for another Lattice tab. Open it, or close it, and this finishes.
+									Waiting for another Feybon tab. Open it, or close it, and this finishes.
 								</span>
 							)}
 						</span>
@@ -301,7 +301,7 @@ async function undoRestore(item: DeletedItem, deps: TrashDeps, onUndoDeck?: (id:
 }
 
 /** The library's locks: the vault's (lib/vault/core `VAULT_LOCK`) and a deck's (deck-vault `withDeckLock`). */
-const LIBRARY_LOCK = /^lattice-(vault$|vault:|deck-doc:)/;
+const LIBRARY_LOCK = /^feybon-(vault$|vault:|deck-doc:)/;
 const LOCK_WAIT_MS = 3000;
 /** What the last look found: none yet, no other tab in the way, or another tab holding a lock this one asks for. The
  *  busy row carries it as `data-lock-wait`, so a test waits on the look itself, not on a guessed interval. */
@@ -310,7 +310,7 @@ let selfP: Promise<string | undefined> | null = null;
 /** This tab's Web Locks client id: read off a lock only this tab holds, for the moment it holds it. */
 function selfClientId(locks: LockManager): Promise<string | undefined> {
 	selfP ??= (async () => {
-		const name = `lattice-self-${Math.random().toString(36).slice(2)}`;
+		const name = `feybon-self-${Math.random().toString(36).slice(2)}`;
 		return locks.request(name, async () => (await locks.query()).held?.find((l) => l.name === name)?.clientId).catch(() => undefined);
 	})();
 	return selfP;

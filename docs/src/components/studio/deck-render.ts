@@ -5,7 +5,7 @@
 
 import { splitSections } from '@laticent/ordito';
 import { ensureEngine } from '@/lib/load-engine';
-import type { LatticePlaygroundEngine } from '@/lib/playground-global';
+import type { FeybonPlaygroundEngine } from '@/lib/playground-global';
 import { pluginsUsed } from '@/lib/plugin-use';
 import { renderMarkdown } from '@/lib/render-engine';
 import { createThemeFetcher } from '@/lib/theme-fetch';
@@ -23,12 +23,12 @@ import type { OverflowMarker } from './studio-store';
  * its own stamp from look-alike text; nothing reads it in an exported file.
  */
 export function withoutStampNonce(css: string): string {
-	return css.replace(/\/\* lattice code packages [0-9a-z]+: /g, '/* lattice code packages: ');
+	return css.replace(/\/\* feybon code packages [0-9a-z]+: /g, '/* feybon code packages: ');
 }
 
 
-// `window.LatticePlayground` is declared once, canonically, in playground-global.d.ts.
-export type PG = LatticePlaygroundEngine;
+// `window.FeybonPlayground` is declared once, canonically, in playground-global.d.ts.
+export type PG = FeybonPlaygroundEngine;
 
 /** The `render` object the image exporters (exportPdf/exportPptx) consume. */
 export type DeckRender = {
@@ -45,7 +45,7 @@ export type DeckRender = {
 	// No Mermaid URL: the capture frame's runtime loads the diagram library (the Mermaid
 	// plugin's payload) from beside `runtimeUrl` — our own origin, never a third party at
 	// export time (engineering/decisions/2026-09-03-self-hosted-runtime-deps.md).
-	/** Local dagre URL (`<assetBase>lattice-dagre.js`), so a state chart that BRANCHES
+	/** Local dagre URL (`<assetBase>feybon-dagre.js`), so a state chart that BRANCHES
 	 *  is laid out rather than falling back to the numbered column. Absent → no tag is
 	 *  injected and the machine renders as a column — a different layout, not a missing
 	 *  one, which is why lib/runtime/index.js says so on the console. Split out of the
@@ -69,7 +69,7 @@ export type StepBound = <T>(step: string, work: () => Promise<T>) => Promise<T>;
 export const unbounded: StepBound = (_step, work) => work();
 
 export function pg(): PG | undefined {
-	return typeof window !== 'undefined' ? window.LatticePlayground : undefined;
+	return typeof window !== 'undefined' ? window.FeybonPlayground : undefined;
 }
 
 /** Ensure the engine bundle is loaded (no-op once present). */
@@ -92,7 +92,7 @@ export async function ensureTheme(options: SingleSlideOptions, palette: string, 
 	const PG = pg();
 	// A plugin's faces (the math plugin's) are stripped from the registered base until something asks for them
 	// (2026-08-17 loading audit §9.6). The EXPORT path composes from that same registered
-	// base — `renderMarkdown` → `ThemeStore.cssFor` → `byName.get('lattice')` — so without
+	// base — `renderMarkdown` → `ThemeStore.cssFor` → `byName.get('feybon')` — so without
 	// this an exported PDF/PPTX/player could carry math laid out in FALLBACK metrics. That
 	// is a change to exported artifact BYTES, which CLAUDE.md makes a stop-and-show gate,
 	// so it must not depend on a live preview having happened to warm the faces first.
@@ -128,7 +128,7 @@ export async function assetOpts(source: string): Promise<{ assetUrls?: Record<st
 	} catch (e) {
 		// An EMPTY map, not none: with none the Studio's render hook would fill in the preview's `blob:` URLs,
 		// which die with the tab. With an empty map every photo is drawn as the missing-image stand-in.
-		console.warn('lattice: could not read the Library photos for an export', e);
+		console.warn('feybon: could not read the Library photos for an export', e);
 		return { assetUrls: {} };
 	}
 }

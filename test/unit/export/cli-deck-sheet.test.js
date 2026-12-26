@@ -11,13 +11,13 @@ const { cliThemeStore, cliDeckSheet, packAuthorCss, packInlineStyles, katexInlin
 const os = require('node:os');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const BASE = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+const BASE = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
 const INDACO = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
 
 test('the sheet is the engine flat pack, unwrapped to top-level slides', () => {
 	const { css } = cliDeckSheet(cliThemeStore(BASE, [{ name: 'indaco', css: INDACO }]), { theme: 'indaco', sizeName: 'hd' });
 	assert.ok(css.length > 100000, `sheet is ${css.length} bytes`);
-	assert.doesNotMatch(css, /article\.lattice\s*>/);
+	assert.doesNotMatch(css, /article\.feybon\s*>/);
 	assert.match(css, /:where\(section:not\(section \*\)\):not\(\[\\20 root\]\), :root\s*\{/, 'a :root arm lands on the top-level slides AND as written');
 	// A child-only slide selector must stay child-only: a `<section>` nested in a slide is not a
 	// slide. Plain `section` specificity is kept, so no rule moves against another.
@@ -33,16 +33,16 @@ test("a panes deck's sheet carries the twins for the layouts in its panes, in th
 	// every other rule. Widening the packed sheet afterwards found no `section.stats` to twin, and
 	// a stats pane exported unstyled (caught on the PR's review deck after main moved the CLI onto
 	// this sheet).
-	assert.match(panes, /section:where\(:not\(section \*\)\) lat-pane\.stats/);
-	assert.doesNotMatch(plain, /lat-pane\.stats/);
+	assert.match(panes, /section:where\(:not\(section \*\)\) fey-pane\.stats/);
+	assert.doesNotMatch(plain, /fey-pane\.stats/);
 	// Only the layouts the deck's panes carry: no list twin for a stats-only deck.
-	assert.doesNotMatch(panes, /lat-pane\.list(?![\w-])/);
+	assert.doesNotMatch(panes, /fey-pane\.list(?![\w-])/);
 });
 
-test('an installed root palette without @import lattice still sits on the layout sheet', () => {
+test('an installed root palette without @import feybon still sits on the layout sheet', () => {
 	// The package gate allows a theme that imports nothing. composeCss inlines the base only at
 	// the import, so without `rootsOnBase` the export shipped scaffold alone (12 KB, h1 in Times).
-	const bare = INDACO.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import\s*(['"])lattice\1\s*;?/g, '');
+	const bare = INDACO.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import\s*(['"])feybon\1\s*;?/g, '');
 	const store = cliThemeStore(BASE, [{ name: 'bare', css: bare }]);
 	const { css } = cliDeckSheet(store, { theme: 'bare', sizeName: 'hd' });
 	assert.ok(css.length > 100000, `a palette with no import composed to ${css.length} bytes — the base is missing`);
@@ -101,11 +101,11 @@ test('katexInlineSheet: every KaTeX face becomes a woff2 data: URI, and nothing 
 test('katexInlineSheet: no path, or an unreadable one, yields "" rather than throwing', () => {
 	assert.equal(katexInlineSheet(''), '');
 	assert.equal(katexInlineSheet(undefined), '');
-	assert.equal(katexInlineSheet(path.join(os.tmpdir(), 'no-such-dir-lattice', 'katex.min.css')), '');
+	assert.equal(katexInlineSheet(path.join(os.tmpdir(), 'no-such-dir-feybon', 'katex.min.css')), '');
 });
 
 test('katexInlineSheet: a font name that climbs out of fonts/ is left as written, never read', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-katex-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-katex-'));
 	try {
 		fs.mkdirSync(path.join(dir, 'fonts'));
 		fs.writeFileSync(path.join(dir, 'fonts', 'Ok.woff2'), 'OK');

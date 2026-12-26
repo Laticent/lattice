@@ -18,7 +18,7 @@ const OPTS = { desks, ...loadProject(), plainWords: loadPlainWords() };
 const CORPUS = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'card-fuzz-corpus.json'), 'utf8'));
 const KINDS = ['pre-merge', 'standup', 'continuation', 'decision', 'fleet', 'meter', 'plan'];
 const load = (name) => YAML.parse(fs.readFileSync(path.join(ROOT, 'engineering', 'card-examples', `${name}.yml`), 'utf8'));
-delete process.env.LATTICE_ACTOR;
+delete process.env.FEYBON_ACTOR;
 
 // Strings that break naive wrapping and matching: emoji with and without the variation selector,
 // a ZWJ family, wide CJK, a tab, a long word, and the old id shapes.

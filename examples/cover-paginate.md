@@ -2,7 +2,7 @@
 size: portrait
 palette: indaco
 pagination: true
-header: "Lattice · Cover-paginate"
+header: "Feybon · Cover-paginate"
 footer: "Cover-paginate"
 ---
 

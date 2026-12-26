@@ -8,7 +8,7 @@
  * therefore made claim.md differ from the default render with no module missing. The audit now feeds
  * `dist/styles-min` modules, and this test pins the two facts that make that sound:
  *
- *   1. `-c <copy of dist/lattice-min.css>` renders byte-identically to the default render;
+ *   1. `-c <copy of dist/feybon-min.css>` renders byte-identically to the default render;
  *   2. every rule a claim.md subset carries is, rule for rule, a rule of the default render, so the mask
  *      (the `content: none` commented out on the slide's own `::after`) is the same on both sides.
  *
@@ -22,13 +22,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const { buildIndex, scanDocument, neededModules } = require('../../../tools/style-needs');
-const { runtimeTokensFor, readModules } = require('../../../tools/style-needs-lattice');
+const { runtimeTokensFor, readModules } = require('../../../tools/style-needs-feybon');
 const { skipUnlessCI } = require('../../helpers/chrome');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const built = fs.existsSync(path.join(ROOT, 'dist/styles-min/manifest.json')) && fs.existsSync(path.join(ROOT, 'dist/lattice-min.css'));
+const built = fs.existsSync(path.join(ROOT, 'dist/styles-min/manifest.json')) && fs.existsSync(path.join(ROOT, 'dist/feybon-min.css'));
 
-const render = (deck, out, extra = []) => execFileSync('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), out, '-q', ...extra], { maxBuffer: 1 << 27 });
+const render = (deck, out, extra = []) => execFileSync('node', [path.join(ROOT, 'feybon.js'), path.join(ROOT, deck), out, '-q', ...extra], { maxBuffer: 1 << 27 });
 const deckSheet = (html) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 // Rules as TEXT, comments kept: the mask leaves its trace as a comment (`{/* content: none; */}`), which
 // a parser would drop. Both sheets are minified, so a flat `prelude{declarations}` scan is exact; a rule
@@ -40,9 +40,9 @@ describe('style subset through the default render path', { skip: skipUnlessCI(!b
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'subset-path-'));
   const deck = 'examples/claim.md';
 
-  test('-c <copy of lattice-min.css> is byte-identical to the default render', () => {
+  test('-c <copy of feybon-min.css> is byte-identical to the default render', () => {
     const copy = path.join(tmp, 'full-min.css');
-    fs.copyFileSync(path.join(ROOT, 'dist/lattice-min.css'), copy);
+    fs.copyFileSync(path.join(ROOT, 'dist/feybon-min.css'), copy);
     render(deck, path.join(tmp, 'default.html'));
     render(deck, path.join(tmp, 'copy.html'), ['-c', copy]);
     assert.ok(fs.readFileSync(path.join(tmp, 'default.html')).equals(fs.readFileSync(path.join(tmp, 'copy.html'))));
@@ -69,7 +69,7 @@ describe('style subset through the default render path', { skip: skipUnlessCI(!b
     // The claim-bleed page-number rule once rode the slide-own ::after content mask, which the
     // unminified spelling used to leave unmasked. Since PR #3023 it escapes the mask on purpose
     // (a `:where(…)` suffix, so Marp honors it too), and both paths must keep it live.
-    const live = [...sub].filter((r) => /\.claim-bleed:where\(:not\(\*>\.lat-never\)\):after\{content:none\}$/.test(r));
+    const live = [...sub].filter((r) => /\.claim-bleed:where\(:not\(\*>\.fey-never\)\):after\{content:none\}$/.test(r));
     assert.ok(live.length > 0, 'the claim-bleed page-number rule reaches the subset path unmasked');
     assert.ok([...full].some((r) => live.includes(r)), 'and the default render carries the same rule');
   });

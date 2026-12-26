@@ -11,8 +11,8 @@ import { expect, type Page, test } from '@playwright/test';
  *   - a reload of the same deck puts the caret back.
  */
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
-const FOCUS_KEY = 'lattice-docs-pg-caret';
+const SOURCE_KEY = 'feybon-docs-pg-source';
+const FOCUS_KEY = 'feybon-docs-pg-caret';
 const SLIDES = 10;
 const TAGS = '@mobile @webkit-phone';
 const WIDE = '@crosswidth @gecko @webkit-tablet';
@@ -68,7 +68,7 @@ const shownSlide = (page: Page) =>
 		const win = f.contentWindow as Window;
 		let best = 0;
 		let bestSeen = -1;
-		f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').forEach((el, i) => {
+		f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').forEach((el, i) => {
 			const r = el.getBoundingClientRect();
 			const seen = Math.max(0, Math.min(win.innerHeight, r.bottom) - Math.max(0, r.top));
 			if (seen > bestSeen) {
@@ -97,8 +97,8 @@ test(`a click on another slide in Explore puts the caret at the end of its title
 	await editLine(page, 'point 7.2');
 	await page.getByRole('tab', { name: 'Explore' }).click();
 	await expect.poll(() => shownSlide(page), { timeout: 20_000 }).toBe(7);
-	await page.frameLocator('#preview').locator('section[data-lattice-slide="3"]').scrollIntoViewIfNeeded();
-	await page.frameLocator('#preview').locator('section[data-lattice-slide="3"]').click({ position: { x: 40, y: 20 } });
+	await page.frameLocator('#preview').locator('section[data-feybon-slide="3"]').scrollIntoViewIfNeeded();
+	await page.frameLocator('#preview').locator('section[data-feybon-slide="3"]').click({ position: { x: 40, y: 20 } });
 	await page.getByRole('tab', { name: 'Edit' }).click();
 	await expect.poll(() => caretLine(page)).toBe('# Slide 3 title');
 });
@@ -163,7 +163,7 @@ async function watchSwitch(page: Page, click: () => Promise<void>) {
 				const win = f.contentWindow as Window;
 				same = (win as unknown as { __before?: boolean }).__before === true;
 				let best = -1;
-				f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').forEach((el, i) => {
+				f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').forEach((el, i) => {
 					const r = el.getBoundingClientRect();
 					const v = Math.max(0, Math.min(win.innerHeight, r.bottom) - Math.max(0, r.top));
 					if (v > best) {
@@ -263,7 +263,7 @@ test(`a walk that warms up behind the editor and lands after the switch leaves E
 	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/, { timeout: 20_000 });
 	await expect.poll(() => shownSlide(page), { timeout: 20_000 }).toBe(7);
 	const preview = page.frameLocator('#preview');
-	await expect(preview.locator('section[data-lattice-slide="7"]')).toContainText('point 7.2 edited');
+	await expect(preview.locator('section[data-feybon-slide="7"]')).toContainText('point 7.2 edited');
 	expect(
 		await page.evaluate(() => ((document.getElementById('preview') as HTMLIFrameElement).contentWindow as unknown as { __before?: boolean }).__before === true),
 		'the late plan rewrote the preview instead of leaving the reader\'s deck in place',

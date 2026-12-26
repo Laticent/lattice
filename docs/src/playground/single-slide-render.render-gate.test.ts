@@ -1,4 +1,4 @@
-// `data-lattice-gate`: the step a render is waiting on, on its host (followups.d/3368-p1). An iPad first render
+// `data-feybon-gate`: the step a render is waiting on, on its host (followups.d/3368-p1). An iPad first render
 // stalled after the engine loaded with no frame, no sample and no alert, and nothing said which await it stopped at.
 // The iOS panes probe reads this attribute; these tests pin that a stalled step is the one it names, and that a render
 // that finishes says so.
@@ -28,7 +28,7 @@ vi.mock('../lib/render-engine', () => ({
 	renderMarkdown: vi.fn(async () => {
 		await pass(hold.engine);
 		if (hold.engineThrows) throw new Error('bad markdown');
-		return { html: '<div class="lattice"><section><h1>Hi</h1></section></div>', css: '.x{}', width: 1280, height: 720 };
+		return { html: '<div class="feybon"><section><h1>Hi</h1></section></div>', css: '.x{}', width: 1280, height: 720 };
 	}),
 }));
 vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
@@ -66,7 +66,7 @@ beforeEach(() => {
 		unobserve = vi.fn();
 		disconnect = vi.fn();
 	};
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	document.documentElement.setAttribute('data-palette', 'cuoio');
 	document.documentElement.setAttribute('data-mode', 'light');
 	clearDeckMemo();
@@ -74,7 +74,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	document.removeEventListener('load', stopFrameLoad, true);
-	(window as unknown as { LatticePlayground?: unknown }).LatticePlayground = undefined;
+	(window as unknown as { FeybonPlayground?: unknown }).FeybonPlayground = undefined;
 	document.body.innerHTML = '';
 });
 
@@ -85,9 +85,9 @@ const render = (host: HTMLElement, r: ReturnType<typeof createSingleSlideRendere
 const here = dirname(fileURLToPath(import.meta.url));
 const PROBE = readFileSync(join(here, '..', '..', 'scripts', 'ios-safari', 'panes-probe.js'), 'utf8');
 const STEPS: string[] = JSON.parse((/const RENDER_GATE_STEPS = (\[[^\]]*\]);/.exec(PROBE)?.[1] ?? '[]').replaceAll("'", '"'));
-const gate = (host: HTMLElement) => STEPS[Number(host.getAttribute('data-lattice-gate') ?? -1)];
+const gate = (host: HTMLElement) => STEPS[Number(host.getAttribute('data-feybon-gate') ?? -1)];
 
-describe('data-lattice-gate', () => {
+describe('data-feybon-gate', () => {
 	it('every step the renderer writes has a name in the probe', () => {
 		const src = readFileSync(join(here, 'single-slide-render.ts'), 'utf8');
 		const codes = [...src.matchAll(/markGate\(([^;]*)\);/g)].flatMap((m) => [...m[1].matchAll(/\b\d+\b/g)].map((d) => Number(d[0])));
@@ -100,7 +100,7 @@ describe('data-lattice-gate', () => {
 		const out = await render(host, r);
 		expect(out.ok).toBe(true);
 		expect(gate(host)).toBe('done');
-		expect(host.getAttribute('data-lattice-gate')).toBe('6');
+		expect(host.getAttribute('data-feybon-gate')).toBe('6');
 		r.dispose();
 	});
 

@@ -7,7 +7,7 @@ summary: >
   proposed fix was to re-point `bash` at a grammar that paints more (`powershell` reads
   `-flag` as a parameter, so a command list lights up); testing it against real scripts
   killed that — powershell paints `-dist` inside `${OUT_DIR:-dist}` as a flag, drops
-  quoted strings, and reads `v1.4.0` as the number `1.4`. SHIPPED INSTEAD: Lattice owns
+  quoted strings, and reads `v1.4.0` as the number `1.4`. SHIPPED INSTEAD: Feybon owns
   an augmented bash grammar (modern CLI tools as built_ins, a lookbehind-free flag rule),
   registered through the same kernel seam as the Mermaid grammar so every surface agrees.
   Deliberately NOT annexed: ```shell, whose script-under-a-session-tag defect already
@@ -86,7 +86,7 @@ plugins.js**, and that is load-bearing. `lib/runtime/index.js` imports three sma
 helpers from plugins.js, so everything plugins.js requires is pulled into the
 browser RUNTIME bundle — which never highlights anything, because spans are baked
 at render time. A top-level require put **4,509 bytes** of dead highlight.js into
-`lattice-runtime.min.js`, shipped to every exported deck and every marp-kit user.
+`feybon-runtime.min.js`, shipped to every exported deck and every marp-kit user.
 Injecting brought that to **234 bytes** (the function body itself). Same shape as
 `createSlideSanitizer(DOMPurify, window)`.
 
@@ -122,7 +122,7 @@ token *and* colors `npm`.
 ## 5. What a Marp export loses
 
 `unmirrored` in the fidelity ledger, and verified so rather than assumed: a Marp
-render highlights with **marp-core's own bundled highlight.js**, which Lattice
+render highlights with **marp-core's own bundled highlight.js**, which Feybon
 never touches. Observed on a real marp-cli 4.5.0 render of an exported bundle — a
 command list comes out with **zero tokens**. Scripts are barely affected (stock
 bash still colors keywords, strings and POSIX built-ins); what a recipient loses
@@ -163,7 +163,7 @@ which is what keeps `my-file.txt` and `--opt=-value` safe.
 was documented as pinning the flag rule and cited here as evidence for it. The
 checker deleted the rule outright and the test still passed: bash's own
 `BRACED_VAR` mode opens at the earlier `$` and swallows the braces whole, so that
-assertion pins upstream behavior Lattice does not own. It is kept, honestly
+assertion pins upstream behavior Feybon does not own. It is kept, honestly
 relabeled, and the load-bearing guards (`my-file.txt`, strings, comments, `=-value`)
 are now the ones asserted. **Every rule is mutation-proved**: removing the flag
 guard fails 2 tests, the dot rule 1, the added commands 1.
@@ -190,7 +190,7 @@ before — pre-existing token policy, not this change, but it bounds the claim.
 - **Mutation-proved**, because a passing test is not evidence that it tests
   anything: each rule was removed in turn and the suite re-run — flag guard → 2
   failures, dot rule → 1, added commands → 1.
-- **Rendered PDFs** via `lattice-emulator.js` + `tools/rasterize-for-review.sh`,
+- **Rendered PDFs** via `feybon-emulator.js` + `tools/rasterize-for-review.sh`,
   inspected as images, for the before/after comparison in §1.
 - **A real marp-cli render** for the §5 claim, not an inference from the
   dependency graph.

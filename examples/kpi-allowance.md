@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · kpi allowance"
+header: "Feybon · kpi allowance"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -14,13 +14,13 @@ Branch: `claude/important-usage-audit-67ggrm`
 Shipped in two passes:
 
 - **Pass 1 (emulator / CLI):** `lib/core/bg-image.js` emits the image as a CSS
-  `background-image` on `.lattice-bg` (no `<img>`, no `!important`), resolving
+  `background-image` on `.feybon-bg` (no `<img>`, no `!important`), resolving
   deck-relative URLs to absolute `file://` against the deck dir. Fixed the PDF
   path where "totally broken" was reported.
 - **Pass 2 (web layout — this update):** the half-canvas split now lives in the
   **shared engine**, not just the emulator. `lib/engine/index.js` runs a
   class-aware `liftImageBgImages` + `wrapImageText` + scrim in `renderHtml`, so
-  the docs playground / runtime produce the SAME split DOM (`.lattice-bg` +
+  the docs playground / runtime produce the SAME split DOM (`.feybon-bg` +
   `.image-text`) as the PDF path. It is idempotent (the emulator pre-lifts, so
   the engine pass no-ops there — emulator PDFs stay pixel-identical) and
   class-aware (a non-image `![bg]` keeps the marp-web section background). The
@@ -89,7 +89,7 @@ resolution in the shared kernel**. Retire the emulator-only `<img>` pre-pass.
 ### Three moves
 
 1. **Split-background in the engine.** Extend `lib/engine/background-image.js`
-   to handle `bg left` / `bg right`: emit a half-width `.lattice-bg` element
+   to handle `bg left` / `bg right`: emit a half-width `.feybon-bg` element
    carrying the image as a CSS `background-image` (no `<img>`), and consume the
    sibling prose into `.image-text`. Identical DOM/CSS on every render path.
    This finishes the deferred P1.1 milestone.
@@ -122,18 +122,18 @@ resolution in the shared kernel**. Retire the emulator-only `<img>` pre-pass.
 This session began as an internal-`!important` audit. `image.styles.css`
 carries **22 `!important` overrides** — the single largest internal cluster —
 written to beat Marpit's `section img` / `<img class="emoji">` catch-all. Moving
-off `<img>` to engine-emitted `.lattice-bg` backgrounds removes the contract
+off `<img>` to engine-emitted `.feybon-bg` backgrounds removes the contract
 those overrides were fighting, so the re-architecture **retires that entire
 cluster** as a side effect, not a separate cleanup.
 
 ## Implementation plan
 
 1. `lib/engine/background-image.js` — add directional split handling + the
-   `.lattice-bg` / `.image-text` DOM + scrim `::after`; accept the resolved
+   `.feybon-bg` / `.image-text` DOM + scrim `::after`; accept the resolved
    absolute URL.
 2. `lib/engine/index.js` / `slides.js` — thread `baseUrl` through `render()`;
    resolve `![bg](relative)` against it.
-3. `lattice-emulator.js` — pass the deck directory as `baseUrl`; drop the
+3. `feybon-emulator.js` — pass the deck directory as `baseUrl`; drop the
    `bg-image` + `image-scrim` requires and post-passes.
 4. `lib/layouts/imagery/image/image.styles.css` — rewrite for the
    CSS-background DOM; delete the now-unnecessary `!important` overrides.

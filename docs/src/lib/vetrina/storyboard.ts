@@ -127,7 +127,7 @@ export function storyboard<A>(seed: string, steps: Step<A>[]): Walkthrough<A> {
 		// fields and must keep working. `run()` always supplies both.
 		const narrator = ctx.narrator ?? SILENT_NARRATOR;
 		const pacing = ctx.pacing ?? resolvePacing();
-		// THE RECORDER (LTT step 4), when the host asked for one. It sees three things: the stage the
+		// THE RECORDER (FTT step 4), when the host asked for one. It sees three things: the stage the
 		// run plays on, each line as it starts speaking, and each beat that waited. Everything it
 		// writes is derived from those, so a run without one is byte-for-byte the run it was.
 		const recorder = ctx.recorder;

@@ -54,14 +54,14 @@ source: https://github.com/Laticent/lattice/pull/3333
                        or one read-only snapshot (Present: slide, step, playing, holding, settling, wake, caption cue), and
                        tests assert on that, never on inferred visuals. Gated or at least linted for Present.
                    (b) PLAYBACK USE CASES (play, pause, go to slide, play from slide) in lib/use-cases/, running the
-                       existing present-transport kernel: a product capability for the Studio chat and `lattice mcp`, and
+                       existing present-transport kernel: a product capability for the Studio chat and `feybon mcp`, and
                        the SETUP path for tests. The rule that keeps it from being tautological is written down: drive the
                        behavior under test through real input (tap, key, element click); use the verbs only to get there
                        and the published state only to read. No test-only copy of any tool (HARD RULE #1).
                    (c) ONE REAL-INPUT HELPER for both Playwright and the iOS driver: element click first, guarded touch
                        (tap-guard hold check, one re-delivery) as the fallback, every attempt named in the result. The
                        keepalive probe's version is promoted out of run.mjs; new probes reuse it. It waits for the
-                       surface's READY signal first (the Studio's `window.__latticeRenderMetrics`): two keep-alive runs
+                       surface's READY signal first (the Studio's `window.__feybonRenderMetrics`): two keep-alive runs
                        failed by clicking the pre-hydration skeleton's Present button, which has no handler, a trap
                        sheet-focus-probe.js already knew and nothing pointed the new probe to.
                    (d) A WEBKIT GESTURE LIST in engineering/testing.md (or a gotchas topic): user activation at pointerup

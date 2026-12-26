@@ -35,7 +35,7 @@ Concretely:
   operates on the rendered shell (front-matter-driven `<img>`
   injection across selected sections), not on per-section content;
   the shape doesn't fit the registry's per-section primitive.
-- `lattice-emulator.js` — the three inline `if (cls.includes(X)) html
+- `feybon-emulator.js` — the three inline `if (cls.includes(X)) html
   = transformXSection(html, cls);` blocks are gone; the existing
   `registry.applyAllToSection(html, classAttr)` call handles them.
   Three direct imports dropped.
@@ -54,7 +54,7 @@ Unit-suite: 483/483 pass. Bundle freshness check green.
 
 ## Line-count delta
 
-`lattice-emulator.js` and `marp.config.js` together drop ~30 lines (six
+`feybon-emulator.js` and `marp.config.js` together drop ~30 lines (six
 import + call sites collapse into the existing registry call). The
 new adapter modules add ~100 lines total. Net structural win is the
 single dispatch chain rather than five hand-wired call sites.

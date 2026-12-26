@@ -18,7 +18,7 @@ the third PR**. One session and at most two PRs need no plan.
   refuses three sessions in one wave. A session's own slices run in sequence.
 - **The budget**: `sessions` (refused if fewer than the slices use), `agents` (across the line, checkers
   included), and `allowances`: per metric `engineering/fleet/project.json` names, an allowance per key
-  above the gate's ceilings. Lattice's one metric is `route-bytes` (`docs/route-budget.json`, below); a
+  above the gate's ceilings. Feybon's one metric is `route-bytes` (`docs/route-budget.json`, below); a
   line that grows none leaves it out.
 - **Risks**, optional.
 

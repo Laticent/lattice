@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · the design voice"
+header: "Feybon · the design voice"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

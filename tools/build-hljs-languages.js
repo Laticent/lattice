@@ -13,7 +13,7 @@
  * that the bundle carried highlight.js's 36-language `common` build, 53 KB gzipped,
  * whether a deck had code or not, and fetched only the other 156.
  *
- * `bash` is the one exception: Lattice's shell grammar (`sh`, `zsh` too) is built into
+ * `bash` is the one exception: Feybon's shell grammar (`sh`, `zsh` too) is built into
  * the bundle by the highlighter, so it is listed under `bundled` and never fetched.
  *
  * WHY PER-LANGUAGE FILES rather than one lazily-fetched chunk. Both keep first paint
@@ -31,7 +31,7 @@
  * THE FILE SHAPE is a classic-script IIFE, not an ES module, because the page loads
  * the engine as a classic `<script>` (docs/src/lib/playground-engine.ts) and these have
  * to register into the same highlight.js singleton it holds. Each file pushes
- * `[name, definitionFactory]` onto `window.__latticeHljs`, a plain queue, so load order
+ * `[name, definitionFactory]` onto `window.__feybonHljs`, a plain queue, so load order
  * does not matter; `lib/playground` drains it and registers.
  *
  * ALIASES ARE RESOLVED AT BUILD TIME, from the same language table the code plugin
@@ -59,7 +59,7 @@ const silent = argv.includes('--silent') || check;
 
 const { LANGUAGES, ALIASES } = require('../lib/plugins/code/shared/languages.generated.js');
 
-/** The grammar the bundle carries itself (Lattice's shell grammar), never fetched. */
+/** The grammar the bundle carries itself (Feybon's shell grammar), never fetched. */
 const BUNDLED = Object.freeze(['bash']);
 
 /** The languages to emit: every grammar in the code plugin's table but the bundled one. */
@@ -79,7 +79,7 @@ function entryFor(name) {
     '(function(){var m=require(' +
     mod +
     ');var d=m&&m.default?m.default:m;' +
-    '(window.__latticeHljs||(window.__latticeHljs=[])).push([' +
+    '(window.__feybonHljs||(window.__feybonHljs=[])).push([' +
     JSON.stringify(name) +
     ',d]);})();'
   );

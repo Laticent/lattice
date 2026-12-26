@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: "Lattice never formalized a plugin architecture, but built most of one across six registries that do not share a spine. The audit, and the model: a plugin is a CONTRIBUTION at one of four tiers (provider / leaf renderer / section transform / deck-scoped), delivered over one of three CHANNELS (in-tree / npm / shared zip), and TRUST FOLLOWS THE CHANNEL, not the plugin. Sequenced debt-first: the folder-drop is a half-truth today (six hand-maintained rosters, two failing silently), and that is the blocker, not the absence of a third-party API. Ships the first slice — the video provider registry — which also closed a QR-phishing affordance."
+summary: "Feybon never formalized a plugin architecture, but built most of one across six registries that do not share a spine. The audit, and the model: a plugin is a CONTRIBUTION at one of four tiers (provider / leaf renderer / section transform / deck-scoped), delivered over one of three CHANNELS (in-tree / npm / shared zip), and TRUST FOLLOWS THE CHANNEL, not the plugin. Sequenced debt-first: the folder-drop is a half-truth today (six hand-maintained rosters, two failing silently), and that is the blocker, not the absence of a third-party API. Ships the first slice — the video provider registry — which also closed a QR-phishing affordance."
 ---
 
 # The plugin architecture — what we actually have, and the model that fits it
@@ -8,7 +8,7 @@ summary: "Lattice never formalized a plugin architecture, but built most of one 
 **Date:** 2026-09-13
 **Decision owner:** Sharmarke
 **Supersedes nothing.** Continues [`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md)
-(LPM), whose dispatch half shipped and whose third-party half was deferred.
+(FPM), whose dispatch half shipped and whose third-party half was deferred.
 Bounded by two shipped decisions it does **not** reopen:
 [`2026-06-29-component-transformer-threat-model.md`](2026-06-29-component-transformer-threat-model.md)
 and [`2026-07-02-contribution-model.md`](2026-07-02-contribution-model.md).
@@ -32,16 +32,16 @@ consumers fail silently when nobody remembers.
 
 | Piece | State |
 |---|---|
-| Manifest as descriptor | 69 layout manifests, read by ~25 generators — CSS, docs, galleries, snippets, lint coverage, the LFM grammar, the agent kit |
+| Manifest as descriptor | 69 layout manifests, read by ~25 generators — CSS, docs, galleries, snippets, lint coverage, the FFM grammar, the agent kit |
 | Manifest-driven **code** dispatch | **Charts only.** `KERNEL_BUCKETS = ['chart']` (`lib/layouts/index.js:730`), one key (`kernel.figureClass`), 21 kernels on one entrypoint `transformSection(html, ctx)`, frozen into `chart-registry.generated.js`. Folder-drop proven by `test/unit/components/chart-folder-drop.test.js` |
 | Declarative transform DSL | **Built and adversarially reviewed** (`lib/core/transform-dsl/`). One interpreter serves both render paths (the string path parses with jsdom and runs the DOM interpreter), closed element and attribute allowlists, prototype-pollution defense, validated at manifest load. **Wired to nothing** |
 | Capability registry | The headroom hinge, exactly the right shape — `lib/core/transform-dsl/capabilities.js`. **One entry** (`panel-eyebrow`) |
-| Package format | `lattice-asset/1` zip **shipped** — envelope, three layouts, roundtrip-tested (`2026-06-29-lattice-asset-share.md`) |
+| Package format | `feybon-asset/1` zip **shipped** — envelope, three layouts, roundtrip-tested (`2026-06-29-feybon-asset-share.md`) |
 | Import trust boundary | **Shipped** — `docs/src/components/studio/import-gate.ts` refuses an imported asset that reaches off the device, and its docblock reasons carefully about where a refusal belongs (the zip, where author and victim differ) and where it does not (your own data) |
-| Installed-asset library | IndexedDB per kind — palette, layout, finish, scene, reference doc — plus the `lattice-workspace/1` backup |
+| Installed-asset library | IndexedDB per kind — palette, layout, finish, scene, reference doc — plus the `feybon-workspace/1` backup |
 | Runtime palette registration | `ThemeStore.add()` (`lib/engine/themes.js:91`) takes a palette CSS string at run time |
 | Dynamic loading, browser | **Mature.** 41% of the Studio island's code already deferred across 25 lazy chunks, under a blocking per-route byte ledger (`docs/route-budget.json`). Three "ensure" loaders side-load a classic script and poll for a global; `ensure-hljs-language.ts` stages **156** highlight.js grammars and fetches only the ones a deck's fences name |
-| Dynamic loading, Node | `loadPuppeteer()` (`lattice-emulator.js:3117`) does a variable-path `require` that **survives into the built bundle** — the existing proof that the shipped CLI can load something absent at build time |
+| Dynamic loading, Node | `loadPuppeteer()` (`feybon-emulator.js:3117`) does a variable-path `require` that **survives into the built bundle** — the existing proof that the shipped CLI can load something absent at build time |
 
 ### What is missing: a spine
 
@@ -52,10 +52,10 @@ Six registries, no shared contract:
 3. **`lib/transformers`** — 18 hand-ordered `require`s, ordering carried in prose.
 4. **Forms** (Frame / Cell / Tile) — manifests that are *validated, not executed*.
 5. **`lib/integrations`** — four folders for six integrations, each bespoke.
-6. **`LATTICE_PLUGINS`** (`lib/engine/index.js:112`) — a frozen in-source array,
+6. **`FEYBON_PLUGINS`** (`lib/engine/index.js:112`) — a frozen in-source array,
    literally named "plugins", closed.
 
-There is no `lattice.config.*`, no enablement, and no hook API.
+There is no `feybon.config.*`, no enablement, and no hook API.
 
 ## The finding that sets the sequence
 
@@ -122,7 +122,7 @@ these change the deck's slide count.
 | Channel | May carry | Why |
 |---|---|---|
 | **In-tree** (first-party) | everything, T0–T3 | reviewed by us |
-| **npm** (`lattice-plugin-*`, a project dependency) | ~~**code**, T0–T1, Node-side, resolved at build time.~~ **Superseded** by [`2026-10-16-npm-plugin-threat-model.md`](2026-10-16-npm-plugin-threat-model.md) §6. In v1 an npm plugin is a self-contained bundle Lattice downloads and never installs; it renders only in the locked page and returns either a fragment or data the host sanitizes and attaches (decision 10). It never sends code to a viewer's browser, has no `bake`, and does not load in the Studio or desktop app. It is refused when the OS layer reads OFF or cannot be probed. | you ran `npm i`. You already execute the engine and 15 transitive dependencies in that process; a plugin there is no more privileged than any dependency you chose |
+| **npm** (`feybon-plugin-*`, a project dependency) | ~~**code**, T0–T1, Node-side, resolved at build time.~~ **Superseded** by [`2026-10-16-npm-plugin-threat-model.md`](2026-10-16-npm-plugin-threat-model.md) §6. In v1 an npm plugin is a self-contained bundle Feybon downloads and never installs; it renders only in the locked page and returns either a fragment or data the host sanitizes and attaches (decision 10). It never sends code to a viewer's browser, has no `bake`, and does not load in the Studio or desktop app. It is refused when the OS layer reads OFF or cannot be probed. | you ran `npm i`. You already execute the engine and 15 transitive dependencies in that process; a plugin there is no more privileged than any dependency you chose |
 | **Shared zip / Studio / AI-generated** | **declarative only** — manifest, CSS, skeleton, DSL rules, provider tables | the recipient never consented, and the preview is a same-origin frame next to the user's OpenRouter key |
 
 The third row is the shipped threat model, unchanged. The second row is the one
@@ -151,11 +151,11 @@ It splits, and the split is not a limitation to route around.
 
 So **"install" means your build resolves it and inlines it** — not "the runtime
 fetches it." That is the idiosyncratic answer, and it falls straight out of what
-Lattice is for.
+Feybon is for.
 
 ### What this says about Chart.js
 
-Chart.js draws to `<canvas>`. Lattice PDFs are vector via Chromium print, and
+Chart.js draws to `<canvas>`. Feybon PDFs are vector via Chromium print, and
 `CLEAN_SVG_LAYOUTS` is exactly the list deciding vector versus PNG per layout. A
 canvas chart rasterizes — a real hit against the boardroom bar. Chart.js is a
 legitimate T1 plugin, but it has to **declare itself raster** and degrade
@@ -164,11 +164,11 @@ third-party chart proof.
 
 ### What this says about payload
 
-Every renderer library is a hard `dependency`, so `npm i @laticent/lattice` drags
+Every renderer library is a hard `dependency`, so `npm i @laticent/feybon` drags
 `@mermaid-js/mermaid-cli` (and its own Chromium), KaTeX, function-plot and
 highlight.js whether a deck uses them or not. The *bundle* is already disciplined
 — Mermaid, KaTeX, function-plot, highlight.js and dagre contribute **zero bytes**
-to `dist/lattice-runtime.js`, each kept out deliberately and three with a decision
+to `dist/feybon-runtime.js`, each kept out deliberately and three with a decision
 record saying so. The conditional-payload win is therefore about **install** cost
 and about **our own kernels**: `lib/layouts` is 53% of the runtime bundle.
 
@@ -195,15 +195,15 @@ note; see below.
 divergences (`exec`, render-path coverage, theming strategy, degradation) are
 declared rather than commented. This finally gives function-plot a home — its
 contract is now spread across **seven** files with its browser inflater written
-**twice**, and it is a silent no-op on the docs site. This is LPM's Phase 1
+**twice**, and it is a silent no-op on the docs site. This is FPM's Phase 1
 items 3–5 and Phase 2, with the dispatch half already proven.
 
 **Phase 4 — conditional payload.** Declared contributions carry declared
 payloads; renderer libraries move to `optionalDependencies`.
 
 **Phase 5 — the third-party door**, and it is two doors. The npm channel
-(`lattice.config.js` + `lattice-plugin-*`, build-time resolved, inlined) and the
-Studio channel (`lattice-asset/2` carrying DSL rules and provider tables through
+(`feybon.config.js` + `feybon-plugin-*`, build-time resolved, inlined) and the
+Studio channel (`feybon-asset/2` carrying DSL rules and provider tables through
 the existing import gate). **The legal door must land first**: per the
 contribution model's finding 6, a plugin grant in `LICENSE-EXCEPTIONS` has to
 exist **before** the first outside patch, and no such exception exists today.
@@ -311,7 +311,7 @@ certified one, which is worse than no spec.
 That mutation pass also surfaced a trap worth writing down: **the two arms are served by
 different bundles.** The overlay is astro/vite-bundled from `docs/src`, so
 `npm run build:e2e` refreshes it; the static video transform rides
-`docs/public/playground/lattice-playground.js`, which the ROOT `npm run build` produces
+`docs/public/playground/feybon-playground.js`, which the ROOT `npm run build` produces
 and `sync:playground` only copies. Verifying a kernel change with an astro rebuild alone
 exercises the overlay and silently skips the transform — which is exactly what happened
 on the first mutation run, and would have certified a reintroduced vulnerability as
@@ -356,13 +356,13 @@ let a parity comparison be the evidence.
 
 ## References
 
-- [`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md) — LPM, the design this continues.
+- [`2026-06-14-plugin-extension-system.md`](2026-06-14-plugin-extension-system.md) — FPM, the design this continues.
 - [`2026-09-01-manifest-driven-chart-dispatch.md`](2026-09-01-manifest-driven-chart-dispatch.md) — the dispatch half, and the six-roster census.
 - [`2026-06-29-component-transformer-threat-model.md`](2026-06-29-component-transformer-threat-model.md) — declarative-only, and the six conditions.
 - [`2026-06-29-component-transform-dsl.md`](2026-06-29-component-transform-dsl.md) — the DSL and the capability registry.
-- [`2026-06-29-lattice-asset-share.md`](2026-06-29-lattice-asset-share.md) — the shipped package format.
+- [`2026-06-29-feybon-asset-share.md`](2026-06-29-feybon-asset-share.md) — the shipped package format.
 - [`2026-07-02-contribution-model.md`](2026-07-02-contribution-model.md) — governance, and the one-way legal door.
 - [`2026-08-17-studio-dynamic-loading-audit.md`](2026-08-17-studio-dynamic-loading-audit.md) — what is already lazy, and the byte ledger.
 - [`2026-09-13-bundle-era-skew.md`](2026-09-13-bundle-era-skew.md) — why a build-time-frozen registry and a run-time-discovered set collide.
 - [`2026-07-02-video-component.md`](2026-07-02-video-component.md) · [`2026-07-02-video-overlay-playback.md`](2026-07-02-video-overlay-playback.md) — the layout this slice touches.
-- `spec/LFM-1.0.md` §10–11 — out-of-tree vocabulary registration, deferred by the standard.
+- `spec/FFM-1.0.md` §10–11 — out-of-tree vocabulary registration, deferred by the standard.

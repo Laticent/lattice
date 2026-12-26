@@ -4,7 +4,7 @@ import { expect, gotoStudio, test, typeDeck } from './studio-fixture';
 // own box (3840x2160) times the screen's pixel density, not by its shrunk on-screen size, so an iPhone at 3x paid about
 // 300 MB per layer and Present reloaded the tab (owner, 2026-11-20). Two rules keep that bounded:
 //   1. while Present is open the editor's preview is `display: none`, so only Present's frame is drawn;
-//   2. no slide frame is itself animated: the reveal fades the frame's display-sized slot (`.lat-frame-slot`), and the
+//   2. no slide frame is itself animated: the reveal fades the frame's display-sized slot (`.fey-frame-slot`), and the
 //      frame's own opacity is set in one step (single-slide-render.ts `frameSlot`, `fadeInSlot`).
 //   3. Guide's dims never transition opacity: the Guide steps it as inline style (present-guide.ts `crossfadeOpacity`),
 //      so nothing inside the slide runs a compositor animation while it plays.
@@ -50,7 +50,7 @@ test('Present draws one slide frame, and no slide frame is animated @crosswidth 
 		duration: getComputedStyle(fr).transitionDuration,
 		running: fr.getAnimations().length,
 	}));
-	expect(frame.slot).toBe('lat-frame-slot');
+	expect(frame.slot).toBe('fey-frame-slot');
 	expect(frame.duration.split(',').every((d) => Number.parseFloat(d) === 0), `the frame transitions ${frame.transition} over ${frame.duration}`).toBe(true);
 	expect(frame.running).toBe(0);
 
@@ -85,18 +85,18 @@ test('Guide dims the slide with no animation inside the frame @crosswidth @webki
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	// The Guide is working: something in the slide has receded. Voice is off, so Present runs its estimate clock.
 	const slide = dialog.frameLocator('[aria-label="Presented slide"] iframe.live');
-	await expect(slide.locator('.lat-guide-dim').first()).toBeAttached({ timeout: 30_000 });
+	await expect(slide.locator('.fey-guide-dim').first()).toBeAttached({ timeout: 30_000 });
 	// Read the frame repeatedly through a few beats: never an animation, never an opacity transition, and the dims land.
 	let sawDimLevel = false;
 	for (let i = 0; i < 12; i++) {
 		const s = await presented.evaluate((fr) => {
 			const d = (fr as HTMLIFrameElement).contentDocument as Document;
-			const dims = [...d.querySelectorAll('.lat-guide-dim, .lat-guide-dim-inner, .lat-guide-undim')];
+			const dims = [...d.querySelectorAll('.fey-guide-dim, .fey-guide-dim-inner, .fey-guide-undim')];
 			const opacityTransition = dims.some((e) => {
 				const cs = getComputedStyle(e);
 				return cs.transitionProperty.split(',').some((p, k) => /opacity|all/.test(p) && Number.parseFloat(cs.transitionDuration.split(',')[k] ?? '0') > 0);
 			});
-			const landed = [...d.querySelectorAll('.lat-guide-dim')].some((e) => Number(getComputedStyle(e).opacity) < 0.95);
+			const landed = [...d.querySelectorAll('.fey-guide-dim')].some((e) => Number(getComputedStyle(e).opacity) < 0.95);
 			// Only what WebKit runs on the compositor counts: opacity, transform and filter transitions, and any CSS or
 			// script animation. A color or background transition repaints and needs no layer, so the dims keep theirs.
 			const animations = d.getAnimations().filter((a) => !/^(color|background-color)$/.test((a as CSSTransition).transitionProperty ?? '')).map((a) => {

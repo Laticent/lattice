@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · kpi row rules"
+header: "Feybon · kpi row rules"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

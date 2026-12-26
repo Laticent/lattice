@@ -1,34 +1,34 @@
 // @vitest-environment node
 // The conformance fixtures (conformance/*.json) against the SOURCE of `positionAt` and `timeline`.
 // The same fixtures run against the inlined, minified copy the exported player carries in
-// test/unit/export/ltt-conformance.test.js, so the two cannot drift apart.
+// test/unit/export/ftt-conformance.test.js, so the two cannot drift apart.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { makeCursor } from './cursor';
 import { positionAt, timeline } from './position';
-import type { Ltt, LttSegment } from './types';
-import { validateLtt } from './validate';
+import type { Ftt, FttSegment } from './types';
+import { validateFtt } from './validate';
 
 type Probe = { segment: string; time: number; phase: string; cueIndex: number; wordIndex: number; trackTime: number; why: string; due?: number };
-type Fixture = { name: string; ltt: Ltt; timeline: { duration: number; segments: { id: string; start: number; length: number }[] }; probes: Probe[] };
+type Fixture = { name: string; ftt: Ftt; timeline: { duration: number; segments: { id: string; start: number; length: number }[] }; probes: Probe[] };
 
 const dir = join(__dirname, 'conformance');
 const fixtures: Fixture[] = readdirSync(dir)
 	.filter((f) => f.endsWith('.json'))
 	.map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')));
 
-describe('LTT conformance fixtures', () => {
+describe('FTT conformance fixtures', () => {
 	it('there are fixtures to run', () => expect(fixtures.length).toBeGreaterThanOrEqual(3));
 	for (const f of fixtures) {
 		describe(f.name, () => {
-			it('is a valid LTT', () => expect(validateLtt(f.ltt)).toEqual([]));
-			it('lays out on the timeline the player plays', () => expect(timeline(f.ltt)).toEqual(f.timeline));
+			it('is a valid FTT', () => expect(validateFtt(f.ftt)).toEqual([]));
+			it('lays out on the timeline the player plays', () => expect(timeline(f.ftt)).toEqual(f.timeline));
 			for (const p of f.probes) {
-				it(`${p.segment} @ ${p.time} ${f.ltt.unit ?? "ms"} — ${p.why}`, () => {
-					const seg = f.ltt.segments.find((s) => s.id === p.segment) as LttSegment;
-					const got = positionAt(seg, p.time, undefined, f.ltt.unit);
+				it(`${p.segment} @ ${p.time} ${f.ftt.unit ?? "ms"} — ${p.why}`, () => {
+					const seg = f.ftt.segments.find((s) => s.id === p.segment) as FttSegment;
+					const got = positionAt(seg, p.time, undefined, f.ftt.unit);
 					expect({ phase: got.phase, cueIndex: got.cueIndex, wordIndex: got.wordIndex, trackTime: got.trackTime }).toEqual({
 						phase: p.phase,
 						cueIndex: p.cueIndex,
@@ -57,7 +57,7 @@ describe('positionAt', () => {
 	});
 
 	const audio = fixtures.find((f) => f.name === 'deck, with audio and lead trim') as Fixture;
-	const seg = audio.ltt.segments[0];
+	const seg = audio.ftt.segments[0];
 
 	it('a caller-supplied cursor is used as it stands — the player aligns its own as clips decode', () => {
 		if (seg.kind !== 'slide') throw new Error('fixture shape');
@@ -80,7 +80,7 @@ describe('positionAt', () => {
 	it('does not mutate the segment', () => {
 		const before = JSON.stringify(seg);
 		positionAt(seg, 900);
-		timeline(audio.ltt);
+		timeline(audio.ftt);
 		expect(JSON.stringify(seg)).toBe(before);
 	});
 });
@@ -90,7 +90,7 @@ describe('positionAt — a cue whose first word starts late', () => {
 		// Red team, step 2: the fallback took "not this cue" to mean "past its end" and lit the whole
 		// line before a word of it was spoken.
 		const w = (display: string, start: number, end: number) => ({ display, spoken: display, start, end, charOffset: 0 });
-		const seg: LttSegment = {
+		const seg: FttSegment = {
 			id: 'd1',
 			kind: 'slide',
 			at: { slide: 1 },
@@ -106,18 +106,18 @@ describe('positionAt — a cue whose first word starts late', () => {
 
 describe('timeline', () => {
 	it('refuses a file that is not seekable, rather than guessing a wait', () => {
-		const tour = fixtures.find((f) => f.ltt.source.kind === 'tour') as Fixture;
-		expect(() => timeline({ ...tour.ltt, seekable: false })).toThrow(/not seekable/);
+		const tour = fixtures.find((f) => f.ftt.source.kind === 'tour') as Fixture;
+		expect(() => timeline({ ...tour.ftt, seekable: false })).toThrow(/not seekable/);
 	});
 });
 
 describe('bookends on the timeline', () => {
-	const f = fixtures.find((x) => x.ltt.source.kind === 'deck' && x.ltt.seekable && !x.ltt.unit) as Fixture;
+	const f = fixtures.find((x) => x.ftt.source.kind === 'deck' && x.ftt.seekable && !x.ftt.unit) as Fixture;
 	const H = `sha256:${'ab'.repeat(32)}`;
 	const track = (display: string, ms: number) => ({ cues: [{ display, words: [{ display, spoken: display, start: 0, end: ms, charOffset: 0 }], start: 0, end: ms, charOffset: 0 }], duration: ms });
 	const line = (id: string, ms: number, hold: number, tail: number) => ({ id, kind: 'bookend' as const, hash: H, basis: 'estimate' as const, hold, track: track(id, ms), tail });
-	const ltt: Ltt = {
-		...f.ltt,
+	const ftt: Ftt = {
+		...f.ftt,
 		bookends: {
 			greeting: { morning: line('greeting-morning', 1000, 0, 600), afternoon: line('greeting-afternoon', 1100, 0, 600), evening: line('greeting-evening', 1200, 0, 600), neutral: line('greeting-neutral', 500, 0, 600) },
 			closing: line('closing', 800, 600, 0),
@@ -127,21 +127,21 @@ describe('bookends on the timeline', () => {
 	it('looks a greeting variant up on the file only, never its prototype', () => {
 		// A plain-JS caller can pass any string. 'constructor' used to reach Object.prototype and
 		// throw reading `duration`; now it is an unknown variant, which lays out no greeting.
-		const tl = timeline(ltt, { greeting: 'constructor' as never });
+		const tl = timeline(ftt, { greeting: 'constructor' as never });
 		expect(tl.greeting).toBeUndefined();
-		expect(tl.segments.map((s) => s.start)).toEqual(timeline(f.ltt).segments.map((s) => s.start));
+		expect(tl.segments.map((s) => s.start)).toEqual(timeline(f.ftt).segments.map((s) => s.start));
 	});
 
 	it('lays a bookend out as a slide: hold, cues, tail', () => {
-		const p = positionAt(ltt.bookends?.closing as never, 0);
+		const p = positionAt(ftt.bookends?.closing as never, 0);
 		expect(p.wait).toBe(600);
 		expect(p.length).toBe(600 + 800);
 		expect(p.phase).toBe('hold');
 	});
 
 	it('puts the greeting at 0, shifts every slide by it, and ends with the closing', () => {
-		const plain = timeline(f.ltt);
-		const tl = timeline(ltt, { greeting: 'afternoon' });
+		const plain = timeline(f.ftt);
+		const tl = timeline(ftt, { greeting: 'afternoon' });
 		expect(tl.greeting).toEqual({ id: 'greeting-afternoon', start: 0, length: 1700 });
 		expect(tl.segments.map((s) => s.start)).toEqual(plain.segments.map((s) => s.start + 1700));
 		expect(tl.closing).toEqual({ id: 'closing', start: plain.duration + 1700, length: 1400 });
@@ -149,7 +149,7 @@ describe('bookends on the timeline', () => {
 	});
 
 	it('defaults to the neutral greeting, and can leave the bookends out', () => {
-		expect(timeline(ltt).greeting?.id).toBe('greeting-neutral');
-		expect(timeline(ltt, { bookends: false })).toEqual(timeline(f.ltt));
+		expect(timeline(ftt).greeting?.id).toBe('greeting-neutral');
+		expect(timeline(ftt, { bookends: false })).toEqual(timeline(f.ftt));
 	});
 });

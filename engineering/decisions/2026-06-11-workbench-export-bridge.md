@@ -6,7 +6,7 @@ summary: Export bridge carrying Workbench library palettes into the Drawing Boar
 # Workbench export bridge — library palettes reach the Drawing Board (palettes slice)
 
 > **Superseded in part (2026-11-16).** The Markdown export no longer embeds anything: it is the deck source, byte
-> for byte (`2026-11-16-markdown-export-is-the-source.md`). Saved looks travel in the `.lattice` project file; the
+> for byte (`2026-11-16-markdown-export-is-the-source.md`). Saved looks travel in the `.feybon` project file; the
 > Marp bundle still carries them for Marp.
 
 
@@ -18,7 +18,7 @@ summary: Export bridge carrying Workbench library palettes into the Drawing Boar
 
 ## The gap this closes
 
-The Workbench library (`lattice-workbench` IndexedDB, `assets` store) persists a
+The Workbench library (`feybon-workbench` IndexedDB, `assets` store) persists a
 crafted palette, but the asset was an *island*: reusable only back in the Palette
 Studio. A deck in the Drawing Board could not pick a library palette, and nothing
 a library palette styled could leave the browser. The Faculty-2 PR named this the
@@ -46,8 +46,8 @@ palette. Layouts are the harder follow-on (a local layout must vendor its
    in `marp.config.js` `themeSet`, so a bare directive renders palette-less for
    a CLI consumer (the `themeSet` gotcha). We keep the directive (so a Drawing
    Board re-import resolves the palette *by name*) AND inline the saved CSS — which
-   already carries `@import 'lattice';` — as a global `<style>` right after the
-   front matter. A lattice-configured `marp-cli` run then styles correctly off
+   already carries `@import 'feybon';` — as a global `<style>` right after the
+   front matter. A feybon-configured `marp-cli` run then styles correctly off
    the embedded block even though the directive name is unknown to it (Marp warns
    and falls back, the `<style>` does the work). Idempotent in both consumers.
 

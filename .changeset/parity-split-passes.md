@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A webpage exported from the Studio now keeps a split slide's pages on one shared top line, as the CLI's export always did, so the content no longer jumps up and down between the pages of a split slide.

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Theme hooks"
+header: "Feybon · Theme hooks"
 meta: "Theme hooks · rule weight, rail weight, card corner"
 card-spectrum: rainbow
 style: |

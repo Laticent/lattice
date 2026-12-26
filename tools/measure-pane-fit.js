@@ -5,7 +5,7 @@
  * `pane.stack` (the least share a pane of it holds), which decide whether a panes slide renders
  * as written, re-oriented, or split into slides (lib/core/pane-spec.js `arrangePanes`).
  *
- * THE EXPERIMENT. One deck per layout, rendered by lattice.js at 16:9 (panes are a
+ * THE EXPERIMENT. One deck per layout, rendered by feybon.js at 16:9 (panes are a
  * 16:9 composition: every other size splits them). Each slide puts the layout in the FIRST
  * pane at one share — side by side at 25, 35, 50 and 65%, stacked at 30, 40, 50 and 60% — with
  * one short line of `content` in the second. The pane holds REALISTIC content: the layout's
@@ -44,8 +44,8 @@ const { BUILDERS, BODY_WRAP, renderProbe } = require('./lib/calibrate-core.js');
 // sideways. Each pane's text-bearing leaf elements are compared pairwise; runs are per slide.
 function paneJank() {
   const out = [];
-  for (const sec of document.querySelectorAll('section[data-lattice-slide]')) {
-    const pane = sec.querySelector('lat-pane');
+  for (const sec of document.querySelectorAll('section[data-feybon-slide]')) {
+    const pane = sec.querySelector('fey-pane');
     if (!pane) { out.push(null); continue; }
     const pr = pane.getBoundingClientRect();
     // HTML text only. A figure's own labels (inside an <svg>) and typeset math overlap by design

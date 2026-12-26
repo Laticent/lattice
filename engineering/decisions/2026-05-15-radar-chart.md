@@ -5,7 +5,7 @@ summary: Design model for the native radar layout — series-major contract, six
 
 # 2026-05-15 — Radar chart
 
-Decision note. Lattice needed a radar / spider chart "like Mermaid's, but
+Decision note. Feybon needed a radar / spider chart "like Mermaid's, but
 better." This note records the design model that was settled before code:
 the authoring contract, the six-variant lineup, the geometry kernel, and
 one latent-bug finding (`--fg` is undefined repo-wide).
@@ -98,7 +98,7 @@ value model, same SVG — which is what makes the three-renderer parity
 While styling the chart, `var(--fg)` was used for grid/label colours —
 copied from the journey CSS, which uses it heavily
 (`--journey-timeline`, `--journey-plumb`, `--journey-axis`, …).
-**`--fg` is not defined anywhere in the repo** — not in `lattice.css`,
+**`--fg` is not defined anywhere in the repo** — not in `feybon.css`,
 not in any palette. The consequence: SVG `fill: var(--fg)` falls back to
 the initial `fill` (solid black), and `stroke: var(--fg)`-derived tokens
 fall back to inherited `stroke` (effectively `none`). The radar band
@@ -113,7 +113,7 @@ invisibly) too. See the gotchas entry
 ## Update — radar joins chart-family
 
 The first cut shipped radar as a standalone module (`lib/radar.js` owned
-its own section dispatch, mirrored in `lattice-runtime.js` and wired into
+its own section dispatch, mirrored in `feybon-runtime.js` and wired into
 the emulator + `marp.config.js` engine hook). On review, the right home
 was `chart-family`: radar wants the same eyebrow / h2 / subtitle / chart
 body / caption skeleton the other native charts already have, and adding
@@ -128,10 +128,10 @@ Migration shape:
 - `lib/chart-family.js` adds `'radar'` to `CHART_LAYOUTS`, delegates to
   the kernel from inside `transformChartSection`, and adds `radar-figure`
   to the chart-frame body regex.
-- `lattice-emulator.js` inlines the same dispatch in its mirror
+- `feybon-emulator.js` inlines the same dispatch in its mirror
   chart-family block (the third copy of chart-family code that keeps the
   build-CLI standalone).
-- `lattice-runtime.js` routes radar through the runtime chart-family
+- `feybon-runtime.js` routes radar through the runtime chart-family
   mirror via a `buildRadarFigure` helper; the radar-specific runtime
   functions (`rParseRadar`, `rBuildRadar`, …) stay where they are.
 - `marp.config.js` drops the standalone `applyRadarToHtml` line —

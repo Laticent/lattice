@@ -13,7 +13,7 @@ builds-on: 2026-06-17-image-rearchitecture.md, 2026-06-16-orientation-in-the-for
 
 ## Problem
 
-Every other Lattice layout controls the *shape* of its content — a `stats`
+Every other Feybon layout controls the *shape* of its content — a `stats`
 strip, a `cards-grid`, a `gantt` chart are all built from markup we generate, so
 we can size them to the canvas. The `image` layout is the one exception: the
 author hands us an **arbitrary rectangle**. A phone crop is tall, a scan is
@@ -29,7 +29,7 @@ the author. The result was a layout nobody liked — a wide photo dumped into a
 split left a letterboxed sliver; every deck looked different because every
 author guessed differently.
 
-Now that Lattice owns its engine (Marp retired as a render path, HARD RULE #1),
+Now that Feybon owns its engine (Marp retired as a render path, HARD RULE #1),
 we can read the asset and decide for the author.
 
 ## The model — two axes resolve one composition
@@ -119,7 +119,7 @@ full-bleed cover on any photo, accepting whatever crop results. Vocabulary:
 Because the composition is chosen *after* authoring, the markup must be
 composition-agnostic. `wrapImageText` (`lib/core/bg-image.js`) now wraps **every**
 image section's prose in `.image-text` (not just the half-canvas ones), so the
-DOM is always `<.lattice-bg> + <.image-text>`. CSS reshapes that single DOM with
+DOM is always `<.feybon-bg> + <.image-text>`. CSS reshapes that single DOM with
 `grid-template-areas` per composition. The image rides as a CSS background (no
 `<img>`), so no rule needs `!important`.
 
@@ -141,7 +141,7 @@ DOM is always `<.lattice-bg> + <.image-text>`. CSS reshapes that single DOM with
 
 Both paths resolve through the *same* brain (`lib/core/image-aspect.js`):
 
-- **Build / export** (`lattice-emulator.js`): reads the asset's dimensions from
+- **Build / export** (`feybon-emulator.js`): reads the asset's dimensions from
   the file header (`lib/core/image-dimensions.js`) and stamps
   `data-img-bucket` + `data-img-composition` before the PDF renders.
 - **Runtime / preview** (`lib/transformers/image-adaptive.js`, applyToDom):

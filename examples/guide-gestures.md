@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · the Guide gesture vocabulary"
+header: "Feybon · the Guide gesture vocabulary"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

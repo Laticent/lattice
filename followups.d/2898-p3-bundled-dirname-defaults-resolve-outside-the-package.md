@@ -8,7 +8,7 @@ swimlane: engineering/decisions/2026-09-13-bundle-era-skew.md
 source: https://github.com/Laticent/lattice/pull/2898
 ---
 
-# Other `__dirname` defaults inlined into dist/lattice.js resolve outside the package
+# Other `__dirname` defaults inlined into dist/feybon.js resolve outside the package
 
 why now   — PR #2898 fixed one of these (`loadAll()` walked `dist/`). The checker found the same pattern
             in files esbuild inlines into the CLI bundle, where `__dirname` is `dist/`, not the source folder.
