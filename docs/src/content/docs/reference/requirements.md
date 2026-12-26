@@ -437,7 +437,7 @@ A third-party plugin running in the Studio cannot read your saved AI key.
 
 Website pages ship a strict content security policy. The build fails if fewer than the minimum carry one.
 
-- **Value:** At least 217 pages, the Studio (`/studio/`) among them.
+- **Value:** At least 217 built pages, the Studio page among them.
 - **Enforced:** Gated
 - **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/feybon/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/feybon/blob/main/docs/scripts/csp.mjs); Source: [3277-p1-csp-remaining-pages.md](https://github.com/Laticent/feybon/blob/main/followups.d/3277-p1-csp-remaining-pages.md); Source: [2026-11-17-site-discovery.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-17-site-discovery.md); Source: [2026-12-11-studio-csp.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-12-11-studio-csp.md)
 

@@ -101,7 +101,8 @@ export function studioManifest(manifest) {
 	return m;
 }
 
-function walk(root, dir = '', out = []) {
+/** Every file under `root`, as paths relative to it, `/`-separated. stage-site-origin.mjs reads the same tree. */
+export function walk(root, dir = '', out = []) {
 	for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
 		const rel = dir ? `${dir}/${e.name}` : e.name;
 		if (e.isDirectory()) walk(root, rel, out);
@@ -132,7 +133,7 @@ export function stage(dist, out) {
 	return { redirects: redirects.length, files: files.length };
 }
 
-function flag(argv, name, dflt) {
+export function flag(argv, name, dflt) {
 	const i = argv.indexOf(name);
 	return i >= 0 ? argv[i + 1] : dflt;
 }

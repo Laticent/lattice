@@ -225,10 +225,22 @@ only** and self-unregisters in dev; Playwright blocks it globally except
 `engineering/decisions/2026-07-02-docs-pwa.md`; the dev-shadowing trap:
 `gotchas.md` § Docs site.
 
-**The installed app is the Studio**: the manifest launches `/studio/` under
-the name "Feybon Studio" (scope stays site-wide so docs open inside the app
-window), tapping the icon focuses a running Studio rather than opening a
-second copy, and the icon carries New deck / Docs shortcuts.
+**The installed app is the Studio**, on its own origin: feybon.studio's copy of
+the manifest launches `/` under the name "Feybon Studio", tapping the icon
+focuses a running Studio rather than opening a second copy, and the icon
+carries a New deck shortcut.
+
+**Two origins, one build.** `npm run build` writes the whole site, `/studio/`
+included, and two staging scripts cut it for its two hosts:
+`docs/scripts/stage-studio-origin.mjs` makes feybon.studio's copy (the Studio
+page at `/`, every other page a 301 to feybon.com; `studio-publish.yml`), and
+`docs/scripts/stage-site-origin.mjs` makes feybon.com's (`docs.yml`): it drops
+`studio/`, the Studio's newcomer bake and every `_astro/` file only the Studio
+reaches, so feybon.com/studio/ is a plain 404 with no forward. It fails when a
+kept page links `/studio/` on feybon.com: link the Studio with `STUDIO_URL`
+from `docs/src/lib/studio-home.mjs`. Local dev, previews and the e2e builds
+keep `/studio/`. The live check proves both halves after each deploy
+(`docs/e2e-live/`).
 Install is offered in-app (Settings › Tours and help › Install the app;
 `install-app.ts` + the `beforeinstallprompt` capture in `PwaHead.astro`).
 Identity rationale: `engineering/decisions/2026-07-03-pwa-studio-identity.md`.

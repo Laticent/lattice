@@ -27,11 +27,16 @@ async function activateWith(names: string[]): Promise<string[]> {
 		},
 		delete: async (n: string) => store.delete(n),
 	};
+	await activate(caches);
+	return [...store.keys()].sort();
+}
+
+/** Run the real worker's activate handler on `caches`, offline, and wait for it. */
+async function activate(caches: unknown): Promise<void> {
 	const handlers = runSw(caches, () => Promise.reject(new Error('offline')));
 	let done: unknown;
 	handlers.activate({ waitUntil: (p: unknown) => (done = p) });
 	await done;
-	return [...store.keys()].sort();
 }
 
 describe('sw.js — activate deletes only its own stale caches', () => {
@@ -46,5 +51,18 @@ describe('sw.js — activate deletes only its own stale caches', () => {
 		expect(left).not.toContain('feybon-v0-pages');
 		expect(left).not.toContain('feybon-v0-assets');
 		expect(left).toContain('feybon-v1-pages');
+	});
+});
+
+describe('sw.js — activate retires the pages the site no longer serves', () => {
+	it('drops the cached copy of every retired route, /studio/ among them, from the pages cache', async () => {
+		const { RETIRED_ROUTES } = await import('./discovery.mjs');
+		const deleted: string[] = [];
+		const pages = { add: async () => {}, delete: async (u: string) => {
+			deleted.push(u);
+			return true;
+		} };
+		await activate({ keys: async () => ['feybon-v1-pages'], open: async () => pages, delete: async () => true });
+		expect(deleted.sort()).toEqual([...RETIRED_ROUTES].sort());
 	});
 });

@@ -20,14 +20,15 @@
 //                palette finds them by name.
 
 // The Drawing Board and the Workbench are GONE — the Studio succeeded both and
-// their routes were deleted (2026-07-03-studio-succession.md P5). `/drawing-board`
-// and `/workbench` now redirect to `/studio/` (astro.config.mjs), so old links and
-// bookmarks still land somewhere useful. Do not re-add them here.
+// their routes were deleted (2026-07-03-studio-succession.md P5), and their old addresses
+// retired with feybon.com/studio/ (src/lib/discovery.mjs RETIRED_ROUTES). Do not re-add them here.
 //
 // `match` lists the path segments that mark an item "current" (aria-current).
 // Docs is a SECTION: any of its pages light up the single Docs entry. Callers
 // pass their base-aware `url()` helper and compute current from the request
 // pathname via `isCurrent` below.
+
+import { STUDIO_URL } from './studio-home.mjs';
 
 export const GITHUB_URL = 'https://github.com/Laticent/feybon';
 
@@ -54,8 +55,9 @@ export function appsNav(url) {
 	return [
 		{
 			label: 'Studio',
-			href: url('studio/'),
-			match: ['studio'],
+			// The Studio lives on its own origin (src/lib/studio-home.mjs); feybon.com never serves it.
+			href: STUDIO_URL,
+			match: [],
 			desc: 'Write, review, present — in the browser',
 			// A preview surface. The optional `badge` rides through every nav
 			// surface via the shared renderers; it stays until the Studio drops

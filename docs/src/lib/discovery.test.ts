@@ -13,6 +13,7 @@ import {
 	movedRouteProblems,
 	PUBLISHED_ROUTES_FILE,
 	parsePublishedRoutes,
+	RETIRED_ROUTES,
 	recordPublishedRoutes,
 	robotsTxt,
 	sourceRoute,
@@ -30,6 +31,10 @@ describe('isIndexable', () => {
 	it('drops library demo shells, prototypes, fixtures, the gift card and the offline page', () => {
 		for (const p of ['/libraries/filo/', '/proto/anima/', '/vetrina-tour/', '/gift/', '/offline/'])
 			expect(isIndexable(p), p).toBe(false);
+	});
+	it('drops the retired Studio addresses: the Studio lives on feybon.studio, never on feybon.com', () => {
+		expect([...RETIRED_ROUTES]).toEqual(['/studio/', '/drawing-board/', '/workbench/']);
+		for (const p of RETIRED_ROUTES) expect(isIndexable(p), p).toBe(false);
 	});
 });
 
@@ -192,6 +197,9 @@ describe('movedRouteProblems', () => {
 		const out = movedRouteProblems({ ledger: [...ledger, '/gone/'], pages, indexable, sources, moved });
 		expect(out).toHaveLength(1);
 		expect(out[0]).toMatch(/^\/gone\/ was published and is gone; add it to MOVED_ROUTES/);
+	});
+	it('passes when a published page is gone on purpose: a retired route answers 404, with no redirect', () => {
+		expect(movedRouteProblems({ ledger: [...ledger, '/gone/'], pages, indexable, sources, moved, retired: ['/gone/'] })).toEqual([]);
 	});
 	it('fails when a redirect points at a page that was not built', () => {
 		expect(movedRouteProblems({ ledger, pages, indexable, sources, moved: { '/old': '/missing/' } })).toEqual([

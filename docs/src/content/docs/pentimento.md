@@ -172,7 +172,7 @@ Apple Human Interface Guidelines: [Undo and redo](https://developer.apple.com/de
 Material Design 3: [Snackbars](https://m3.material.io/components/snackbar/guidelines).
 Nielsen Norman Group: [Confirmation dialogs](https://www.nngroup.com/articles/confirmation-dialog/).
 
-**In Feybon.** [Feybon Studio](/studio/) is adopting Pentimento. The
+**In Feybon.** [Feybon Studio](https://feybon.studio/) is adopting Pentimento. The
 binding rules for anyone building a Feybon surface live in
 [`design/editorial.md`](https://github.com/Laticent/feybon/blob/main/design/editorial.md).
 The convictions behind the rest of Feybon are on [Principles](/principles/).

@@ -39,6 +39,11 @@ describe('nav model', () => {
 		expect(studio?.badge).toBe('Preview');
 	});
 
+	it('links the Studio on its own origin, never a feybon.com page', () => {
+		const studio = appsNav(url).find((l) => l.label === 'Studio');
+		expect(studio?.href).toBe('https://feybon.studio/');
+	});
+
 	it('lists no frozen surface anywhere in the nav', () => {
 		// primaryNav is the union of every family, so this covers the desktop bar,
 		// the Sheet, the palette, and the Starlight sidebar in one assertion.

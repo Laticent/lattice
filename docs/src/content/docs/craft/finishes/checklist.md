@@ -88,5 +88,5 @@ Nothing on screen predicts it.
 - Pick the colors it will wear: [Palette anatomy](/craft/themes/anatomy/).
 - Arrange what sits on top of it:
   [Layout anatomy](/craft/components/anatomy/).
-- Build one from dropdowns and sliders instead: the [Studio](/studio/) has
+- Build one from dropdowns and sliders instead: the [Studio](https://feybon.studio/) has
   a finish workbench that writes this CSS for you.

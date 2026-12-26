@@ -692,7 +692,9 @@ export function stripNote(page: Page): Locator {
 /**
  * `query`: a search string for the Studio URL (`?tier=lite`), for a spec that pins the device tier.
  */
-export async function gotoStudio(page: Page, { query = '' }: { query?: string } = {}): Promise<void> {
+// `path` is where the Studio page is served: `/studio/` on every local, preview and e2e build, `/` on its own origin,
+// https://feybon.studio (the live check, e2e-live/).
+export async function gotoStudio(page: Page, { query = '', path = '/studio/' }: { query?: string; path?: string } = {}): Promise<void> {
 	// Seed the Craft posture BEFORE the island hydrates, so the full surface (the
 	// left activity bar + docked Mastro/Inspector) is present — most specs drive
 	// it. The shipped default is the calm Write stop, which has no activity bar, so
@@ -886,7 +888,7 @@ export async function gotoStudio(page: Page, { query = '' }: { query?: string } 
 			return new Blob([bytes], { type: row.mime });
 		};
 	});
-	await page.goto(`/studio/${query}`, { waitUntil: 'domcontentloaded' });
+	await page.goto(`${path}${query}`, { waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);
 }
 

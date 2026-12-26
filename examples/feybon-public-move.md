@@ -19,7 +19,6 @@ The site, the docs and the Studio each have one home; most old links land.
 
 | Before | Now |
 |---|---|
-| feybon.com/studio/ | feybon.studio |
 | feybon.org, any page | The same page on feybon.com |
 | The former repository | github.com/Laticent/feybon |
 

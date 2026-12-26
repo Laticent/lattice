@@ -1,4 +1,5 @@
 import { CHROME, expect, expectNotice, gotoStudio, noNotice, railButtons, test } from './studio-fixture';
+import { localStudioPath, stubStudioOrigin } from './studio-origin';
 
 // Studio lessons (engineering/decisions/2026-10-05-studio-lessons.md). Search is the help: typing
 // "pdf" offers the action AND the lesson, and a lesson points at the real control, waits for the
@@ -150,6 +151,8 @@ for (const [query, question, anchor, words] of [
 // remembered, and a panel offers its lesson the first time someone opens it.
 
 test('a site search for "pdf" opens the Studio running the PDF lesson @crosswidth', async ({ page }) => {
+	// The site links the Studio on its own origin; the stub answers there, and the local /studio/ is that page.
+	await stubStudioOrigin(page);
 	await page.goto('/');
 	// The header is an island: a click before it hydrates does nothing. Astro drops the island's `ssr` attribute when
 	// hydration finishes, so wait for that and click once (a retried click hid any click the island lost; F9).
@@ -159,7 +162,8 @@ test('a site search for "pdf" opens the Studio running the PDF lesson @crosswidt
 	await expect(field).toBeVisible();
 	await field.fill('pdf');
 	await page.getByRole('option', { name: 'How do I export a PDF?', exact: true }).click();
-	await expect(page).toHaveURL(/\/studio\//);
+	await expect(page).toHaveURL('https://feybon.studio/?lesson=export-pdf');
+	await page.goto(localStudioPath(page.url()));
 	await expect(page.locator(STAGE)).toContainText('Click Share', { timeout: 30_000 });
 	// The param is spent as the lesson starts, so a reload does not replay it.
 	expect(new URL(page.url()).searchParams.get('lesson')).toBeNull();

@@ -39,12 +39,12 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, MOVED_ROUTES, movedRouteProblems, OG_IMAGE, PUBLISHED_ROUTES_FILE, parsePublishedRoutes, recordPublishedRoutes, sourceRoute } from '../src/lib/discovery.mjs';
+import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, MOVED_ROUTES, movedRouteProblems, OG_IMAGE, PUBLISHED_ROUTES_FILE, parsePublishedRoutes, RETIRED_ROUTES, recordPublishedRoutes, sourceRoute } from '../src/lib/discovery.mjs';
 import { contentSources, hasHistory, makeLastmod } from '../src/lib/lastmod.mjs';
-import { STUDIO_ORIGIN } from '../src/lib/studio-home.mjs';
+import { STUDIO_URL } from '../src/lib/studio-home.mjs';
 import { layoutContractProblems } from './component-contract.mjs';
 import { describedbyProblems, homeAgentEntryProblems } from './home-agent-entry.mjs';
-import { catalogLinkProblems, duplicateSnippetProblems, selfCanonicalProblems, siteSchemaProblems } from './search-signals.mjs';
+import { canonicalProblems, catalogLinkProblems, duplicateSnippetProblems, selfCanonicalProblems, siteSchemaProblems } from './search-signals.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(HERE, '..', 'dist');
@@ -182,6 +182,15 @@ export function headAsParsed(written) {
 	return { head: written, closedBy: null };
 }
 
+// Exactly one of each: a missing tag is a gap, and a second one is two pages' worth of
+// metadata disagreeing about which is true (a crawler picks one, and not reliably ours).
+function oneEach(route, head) {
+	for (const [label, re] of ONE_EACH) {
+		const n = (head.match(re) || []).length;
+		if (n !== 1) fail(`${route} has ${n} ${label} (want exactly 1; use components/site/PageMeta.astro)`);
+	}
+}
+
 // ── 1 + 3: every route's own signals ─────────────────────────────────────────
 const indexable = new Set();
 const indexableHtml = new Map();
@@ -200,6 +209,14 @@ for (const file of walk(DIST)) {
 	// The head as a browser parses it, not as the file spells it: see headAsParsed.
 	const { head, closedBy } = headAsParsed(written);
 	if (closedBy) fail(`${route} has ${closedBy} inside <head>; the HTML parser ends the head there, so the <title>, description, canonical and Open Graph tags after it land in <body>, where crawlers and Lighthouse do not read them. Mount it in <body>.`);
+	// A retired route is built only for another origin and never served here (src/lib/discovery.mjs RETIRED_ROUTES):
+	// the Studio page, which feybon.studio serves at its root. Its head still holds every tag once, and its canonical
+	// names that home; feybon.com's sitemap and noindex rules do not apply to it.
+	if (RETIRED_ROUTES.includes(route)) {
+		oneEach(route, head);
+		if (route === '/studio/') for (const p of canonicalProblems(html, route, STUDIO_URL)) fail(p);
+		continue;
+	}
 	const noindex = /<meta name="robots" content="[^"]*noindex/i.test(head);
 	const want = isIndexable(route);
 	if (noindex && want) fail(`${route} says noindex, but discovery.mjs lists it as indexable — add it to NOINDEX_PREFIXES or drop the meta`);
@@ -207,12 +224,7 @@ for (const file of walk(DIST)) {
 	if (!want) continue;
 	indexable.add(route);
 	indexableHtml.set(route, html);
-	// Exactly one of each: a missing tag is a gap, and a second one is two pages' worth of
-	// metadata disagreeing about which is true (a crawler picks one, and not reliably ours).
-	for (const [label, re] of ONE_EACH) {
-		const n = (head.match(re) || []).length;
-		if (n !== 1) fail(`${route} has ${n} ${label} (want exactly 1; use components/site/PageMeta.astro)`);
-	}
+	oneEach(route, head);
 }
 
 // ── 2: the sitemap is exactly the indexable routes ───────────────────────────
@@ -353,9 +365,7 @@ if (fs.existsSync(home)) {
 // ── 7: search signals, on the HTML as served ────────────────────────────────────────────
 {
 	const origin = siteOriginFromSitemap ?? 'https://feybon.com';
-	// The Studio's one home is its own origin: /studio/ forwards there and names it as its canonical.
-	const movedHome = { '/studio/': `${STUDIO_ORIGIN}/` };
-	for (const [route, html] of indexableHtml) for (const p of selfCanonicalProblems(html, route, origin, movedHome)) fail(p);
+	for (const [route, html] of indexableHtml) for (const p of selfCanonicalProblems(html, route, origin)) fail(p);
 	for (const p of duplicateSnippetProblems(indexableHtml)) fail(p);
 	if (indexableHtml.has('/')) for (const p of siteSchemaProblems(indexableHtml.get('/'), origin)) fail(`index.html: ${p}`);
 	const layoutRoutes = [...indexable].filter((r) => /^\/layouts\/[^/]+\/[^/]+\/$/.test(r));
