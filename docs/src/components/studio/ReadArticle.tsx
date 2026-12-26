@@ -18,9 +18,9 @@ import { ArrowLeft, FileText } from 'lucide-react';
 import * as React from 'react';
 import { QuickScroll } from '@/components/ui/quick-scroll';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
-import { openWebLinkClick } from '../../../../lib/core/link-open.mjs';
 import { pluginStyleUrls } from '../../../../lib/plugins/plugin-assets.mjs';
 import { type ArticleToc, projectDeckArticle } from './article-projection';
+import { openWebLinkClick } from './read-article-link.mjs';
 import type { ExtraTheme } from './share-export';
 
 type Props = {

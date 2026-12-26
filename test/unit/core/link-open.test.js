@@ -20,13 +20,16 @@ async function page(body) {
   win.eval(`${linkOpenScript()}\nfunction __feyLinkSlide(id){window.__slides.push(id);}\ndocument.addEventListener('click',__feyLinkOpen,true);document.addEventListener('auxclick',__feyLinkOpen,true);`);
   win.__slides = slides;
   /** Click `selector` one way; true when the page took the event (its default was prevented). */
-  const click = (selector, init = {}) => {
-    const type = init.button === 1 ? 'auxclick' : 'click';
-    const ev = new win.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
-    win.document.querySelector(selector).dispatchEvent(ev);
-    return ev.defaultPrevented;
-  };
+  const click = (selector, init = {}) => fire(win, selector, init).defaultPrevented;
   return { click, opened, slides };
+}
+
+/** Dispatch one click kind on `selector` (a middle click is an `auxclick`), and return the event. */
+function fire(win, selector, init) {
+  const type = init.button === 1 ? 'auxclick' : 'click';
+  const ev = new win.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
+  win.document.querySelector(selector).dispatchEvent(ev);
+  return ev;
 }
 
 const KINDS = [{}, { button: 1 }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }];
@@ -219,7 +222,7 @@ test('a frame whose page hosts the bubble shows the address there, at the page p
 // the way every deck link does. Run beside the script on the same clicks, so the two cannot drift apart.
 async function pageFn(body) {
   const { JSDOM } = await import('jsdom');
-  const { openWebLinkClick } = await import('../../../lib/core/link-open.mjs');
+  const { openWebLinkClick } = await import('../../../docs/src/components/studio/read-article-link.mjs');
   const dom = new JSDOM(`<!doctype html><body>${body}</body>`);
   const win = dom.window;
   const opened = [];
@@ -228,12 +231,7 @@ async function pageFn(body) {
   const on = (e) => took.push(openWebLinkClick(e, fake));
   win.document.addEventListener('click', on, true);
   win.document.addEventListener('auxclick', on, true);
-  const click = (selector, init = {}) => {
-    const type = init.button === 1 ? 'auxclick' : 'click';
-    const ev = new win.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
-    win.document.querySelector(selector).dispatchEvent(ev);
-    return { prevented: ev.defaultPrevented, took: took.at(-1) };
-  };
+  const click = (selector, init = {}) => ({ prevented: fire(win, selector, init).defaultPrevented, took: took.at(-1) });
   return { click, opened };
 }
 
