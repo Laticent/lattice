@@ -2,7 +2,7 @@
 title: 🧪 Nightly 12-25 reds on main
 owner: John Luke Picard · session_01DPMMjFcE6LGbpFhgkPqTmk
 branch: fix/reading-view-diagram-link-new-tab
-pr: none yet
+pr: 4553
 role: worker
 desk: none
 tags:
@@ -10,7 +10,7 @@ tags:
   - claim:test:read-article-beacons-mermaid-new-tab
 line: diagram-link-tab
 state: working
-updated: 2026-12-26T04:59:04Z
+updated: 2026-12-26T05:38:25Z
 budget: 1 agent run (Opus checker)
 goal: Reading view opens diagram links in a new tab
 waits_on: none
@@ -18,7 +18,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Fix committed (6f3077040) on top of #4542's two test commits. Local #34 evidence done: failing arms, repeat, load, phone tap probe. Next: draft PR, checker, CI.
+PR #4553 (draft). Checker round 1 applied (befbda945): every click kind, phone tap, export bytes checked. Next: mark ready for ci, checker grades, card.
 
 ## Open questions
 None.
