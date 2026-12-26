@@ -4,11 +4,38 @@
 //! the watcher, a rename that only changes letter case, and a file sent to the OS trash. These two commands are
 //! the "outside" the page cannot be: a file manager writing and reading the folder, and the end of the run.
 //!
+//! It also drives the Studio's own save seam: the page loads `docs/src/lib/platform.js` (handed over by
+//! `seam_script`, compiled in) and calls `vaultHost().write` for a deck edit and `saveFile` for a Markdown download
+//! and a PDF export, which reach the real `vault_write` and `save_file` commands. No person is there to answer the
+//! save dialog, so in this build only `save_file` writes to `Saved/` in the vault folder (`save_target`); everything
+//! after the dialog is the shipped code. No new command and no new permission: the page calls `save_file` and
+//! `vault_write` through the app's `default` capability, as the Studio does.
+//!
 //! Run: see the `desktop build` steps in `.github/workflows/ci.yml` (`FEYBON_SELFTEST_SHOT` names the screenshot).
 
+use std::path::PathBuf;
 use std::time::Duration;
 
+use tauri::Manager;
+
 use crate::vault::{resolve_file, root_of, VaultState};
+
+/// The Studio's host seam, verbatim from the docs site's source: the page imports these, not a copy.
+const HOST_JS: &str = include_str!("../../../docs/src/lib/host.js");
+const PLATFORM_JS: &str = include_str!("../../../docs/src/lib/platform.js");
+
+/// Runs before the self-test page: puts the seam's two modules on `window.__FEYBON_SEAM__` as source text.
+pub fn seam_script() -> String {
+    format!("window.__FEYBON_SEAM__ = {};", serde_json::json!({ "host.js": HOST_JS, "platform.js": PLATFORM_JS }))
+}
+
+/// The save dialog's answer in this build: `Saved/<name>` in the vault folder (`name` already cleaned by
+/// `save_file`'s `safe_file_name`, as the dialog's suggestion is).
+pub fn save_target(app: &tauri::AppHandle, name: &str) -> Result<PathBuf, String> {
+    let dir = root_of(&app.state::<VaultState>())?.join("Saved");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("could not make {}: {e}", dir.display()))?;
+    Ok(dir.join(name))
+}
 
 /// How long the page has to report before the app exits on its own, failed.
 const DEADLINE: Duration = Duration::from_secs(120);
@@ -28,10 +55,11 @@ pub async fn selftest_outside_write(state: tauri::State<'_, VaultState>, path: S
     std::fs::write(resolve_file(&root_of(&state)?, &path)?, text).map_err(|e| e.to_string())
 }
 
-/// Read a file in the folder straight from disk, past the vault.
+/// Read a file in the folder straight from disk, past the vault: its raw bytes (a PDF is not text).
 #[tauri::command]
-pub async fn selftest_outside_read(state: tauri::State<'_, VaultState>, path: String) -> Result<String, String> {
-    std::fs::read_to_string(resolve_file(&root_of(&state)?, &path)?).map_err(|e| e.to_string())
+pub async fn selftest_outside_read(state: tauri::State<'_, VaultState>, path: String) -> Result<tauri::ipc::Response, String> {
+    let bytes = std::fs::read(resolve_file(&root_of(&state)?, &path)?).map_err(|e| e.to_string())?;
+    Ok(tauri::ipc::Response::new(bytes))
 }
 
 /// The page's verdict: print the log, take a screenshot of the screen, and exit 0 (passed) or 1.
