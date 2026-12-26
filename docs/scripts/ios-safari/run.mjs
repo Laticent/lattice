@@ -2786,26 +2786,23 @@ async function linkTapStudio(k, where, base) {
  * SVG link is where iOS Safari's popup blocking could refuse it. A tap the simulator stretched into a long press is sent
  * again once, and only when no tab opened (tap-guard.mjs, as `k.tap` does).
  */
+async function linkTapReadTap(k, target, known) {
+	for (let attempt = 1; ; attempt++) {
+		await k.press(target.x, target.y, 0);
+		await sleep(2500);
+		const read = await k.d.call('ltReadState()');
+		const hold = tapHold({ events: read.log ?? [] });
+		const opened = (await k.handles()).length > known.length;
+		if (opened || hold == null || hold < LONG_PRESS_MS || attempt > 1) return { read, hold, attempt };
+		k.log(`read: the tap reached the page as a ${hold} ms hold; sending it once more`);
+	}
+}
+
 async function linkTapRead(k, base) {
 	const known = await k.handles();
 	const target = await k.d.call('ltReadTarget()');
-	let read;
-	let hold;
-	let attempt = 1;
-	for (; ; attempt++) {
-		await k.press(target.x, target.y, 0);
-		await sleep(2500);
-		read = await k.d.call('ltReadState()');
-		hold = tapHold({ events: read.log ?? [] });
-		const opened = (await k.handles()).length > known.length;
-		if (opened || hold == null || hold < LONG_PRESS_MS || attempt > 1) break;
-		k.log(`read: the tap reached the page as a ${hold} ms hold; sending it once more`);
-	}
-	let tab = null;
-	for (let i = 0; i < 20 && !tab; i++) {
-		if (i) await sleep(500);
-		tab = (await k.handles()).find((h) => !known.includes(h)) || null;
-	}
+	const { read, hold, attempt } = await linkTapReadTap(k, target, known);
+	const tab = await linkTapNewHandle(k, known);
 	const tabs = (await k.handles()).length;
 	k.d.shot('8-read-tap');
 	const click = read.log?.find((e) => e.type === 'click' && e.href === target.href) ?? null;
