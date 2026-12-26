@@ -233,7 +233,7 @@ export function ReadArticle({ options, source, palette, mode, extraTheme, extraC
 	// A deck link opens the way it does on every surface (lib/core/link-open.mjs): a web link in a new tab with no opener
 	// and no referrer, for any click. An HTML link already carries `target="_blank"`; an SVG link (a Mermaid `click … href`)
 	// carries nothing, so without this it replaced the Studio in its own tab (owner, 2026-12-26: "diagram links yes").
-	// A slide, email or phone link stays the browser's: a slide link is this article's own anchor.
+	// A slide, email or phone link stays the browser's, as it was before.
 	const openLink = React.useCallback((e: React.MouseEvent) => {
 		openWebLinkClick(e.nativeEvent, window);
 	}, []);
