@@ -1,4 +1,4 @@
-import { addedNote, expect, gotoStudio, openAddSlideFromStrip, railButtons, slideCount, stripAction, stripNote, test, typeDeck } from './studio-fixture';
+import { expect, expectAddedNote, gotoStudio, openAddSlideFromStrip, railButtons, slideCount, stripAction, stripNote, test, typeDeck } from './studio-fixture';
 
 // Slide structural ops through the strip: its slide menu (the ⋯ beside the current slide), drag, and the one Undo
 // (2026-10-27-slide-structure-strip.md §5, §7). The icon row that led the strip is gone (§12 item 11); every op it
@@ -19,8 +19,7 @@ test.beforeEach(async ({ page }) => {
 test('add slide grows the deck by one', async ({ page }) => {
 	const n = await slideCount(page);
 	await openAddSlideFromStrip(page);
-	await page.getByRole('button', { name: /^Insert Blank/i }).first().click();
-	await expect(addedNote(page)).toContainText('Added after');
+	await expectAddedNote(page, 'Added after', () => page.getByRole('button', { name: /^Insert Blank/i }).first().click());
 	await expect(railButtons(page)).toHaveCount(n + 1);
 });
 

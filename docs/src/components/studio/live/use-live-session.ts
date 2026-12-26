@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { notify, notifyAction } from '@/lib/notify';
+import { guardHandOff } from '../../../../../lib/core/link-open.mjs';
 import type { LiveController } from './live-controller';
 import { IDLE_VIEW, type LiveActions, type LobbyActions } from './live-model';
 import { hasLiveFragment, type LiveCollab, type LiveDeps, type LiveHost, takeLiveIntent } from './live-store';
@@ -54,6 +55,10 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 
 	const ensure = React.useCallback((): Promise<LiveController> => {
 		if (loading.current) return loading.current;
+		// The mail/phone hand-off guard must be the window's first `beforeunload` listener, ahead of the room the controller's
+		// peer library joins (it leaves the room on `beforeunload`). Pinned here, on the only path that loads it, so the
+		// order never rests on where the bundler puts link-press.ts (lib/core/link-open.mjs `guardHandOff`).
+		guardHandOff(window);
 		loading.current = import('./live-controller').then(({ LiveController: C }) => {
 			const host: LiveHost = {
 				setSource: (s) => depsRef.current.setSource(s),

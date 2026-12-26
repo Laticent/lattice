@@ -89,6 +89,18 @@ wasted energy.")
   (2026-12-07, CSS + Render Speed Desk session: "use of important is to be avoided unless it is justified by
   evidence and proven it is the only viable option like with mermaid.")
 
+- **Links work on a live slide, in Present too, by the pane checking the tap.** After a measured bakeoff, the owner
+  asked for "the least janky, scalable and sustainable option" and picked it: no layer over the slide, so swipe and
+  pinch keep working over links. Present's slide was poster-only by design; links now open there as well. Middle-click
+  on the slide stays zoom. (2026-12-20, worker session picard: "go with C3, yes to links in Present";
+  engineering/decisions/2026-12-20-preview-link-taps.md.)
+
+- **A link shows while you edit and opens while you present.** In the preview you watch while writing (the Studio's Preview pane and the docs Playground's preview) a tap or click shows
+  the link's address with an Open button (Ctrl/Cmd-click opens at once); in Present and the exported player one tap
+  opens; a hold always shows the address; no double tap. One bubble look for both. Chosen after research on what Google
+  Slides, Docs, Keynote and PowerPoint do ("we also don't want to cause click hell and friction"). (2026-12-23, command
+  center event 9e157334, "Edit shows, present opens (Recommended)"; engineering/decisions/2026-12-23-link-gesture-model.md.)
+
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")
@@ -161,6 +173,12 @@ wasted energy.")
   "trace + video on by default" call, for that nightly. (2026-12-21, command center: "15A", which picked "Video off at
   night, trace kept only for failed tests", event `4616fe8e-4a1c-836e-9677-98595fe3bf40`;
   `engineering/decisions/2026-06-28-experience-gating-playwright.md` §Watching a run.)
+
+- **Feybon's hosted rooms and accounts: four answers.** Hosted rooms may read a team's deck, encrypted at
+  rest. Peer Live gets our own relay. Free teams exist, with small limits. Building waits
+  until 1.0 and the Feybon rename are done. (2026-12-25, command center dialog: "Readable, encrypted at rest", "Add
+  our relay", "Free with small limits", "After 1.0 and the rename", event `0413acad-a741-4e53-9d73-3bbc7a4b0fe4`;
+  `engineering/decisions/2026-12-25-feybon-multi-tenant-realtime.md` §11.)
 
 ## When unsure
 
