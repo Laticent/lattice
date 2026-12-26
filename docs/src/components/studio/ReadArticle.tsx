@@ -20,6 +20,7 @@ import { QuickScroll } from '@/components/ui/quick-scroll';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { pluginStyleUrls } from '../../../../lib/plugins/plugin-assets.mjs';
 import { type ArticleToc, projectDeckArticle } from './article-projection';
+import { openWebLinkClick } from './read-article-link.mjs';
 import type { ExtraTheme } from './share-export';
 
 type Props = {
@@ -229,6 +230,13 @@ export function ReadArticle({ options, source, palette, mode, extraTheme, extraC
 	// figures of the chart gallery and drew them again (found by studio-read-article-charts.spec.ts on webkit-phone,
 	// whose screenshot step then held a detached figure; followups.d/3087-p5).
 	const articleMarkup = React.useMemo(() => ({ __html: html }), [html]);
+	// A deck link opens the way it does on every surface (lib/core/link-open.mjs): a web link in a new tab with no opener
+	// and no referrer, for any click. An HTML link already carries `target="_blank"`; an SVG link (a Mermaid `click … href`)
+	// carries nothing, so without this it replaced the Studio in its own tab (owner, 2026-12-26: "diagram links yes").
+	// A slide, email or phone link stays the browser's, as it was before.
+	const openLink = React.useCallback((e: React.MouseEvent) => {
+		openWebLinkClick(e.nativeEvent, window);
+	}, []);
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
@@ -290,7 +298,7 @@ export function ReadArticle({ options, source, palette, mode, extraTheme, extraC
 					    Mermaid's node labels. Measured against `createSlideSanitizer`: the FIRST pass
 					    already removes both, and on the baked path the labels are native `<text>` by then
 					    (CLAUDE.md #22). */}
-					<article className="st-read-article px-6 py-8" dangerouslySetInnerHTML={articleMarkup} />
+					<article className="st-read-article px-6 py-8" onClickCapture={openLink} onAuxClickCapture={openLink} dangerouslySetInnerHTML={articleMarkup} />
 				</div>
 			)}
 		</div>
