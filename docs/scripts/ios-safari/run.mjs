@@ -1501,6 +1501,41 @@ async function runPresentNarrationProbe(id) {
 	return { ok: failed.length === 0, error: failed.map((s) => s.name).join('; ') || undefined, ua: arms[0].ua, width: arms[0].width, voice: VOICE, deckBytes: deck.bytes.length, arms, steps };
 }
 
+/** How a step's detail notes that Present loaded under the Studio's "Loading Present…" cover. */
+function coverNote(s, first = false) {
+	return s.covered ? ` (Present loaded under its cover${first ? ' first' : ''})` : '';
+}
+
+/**
+ * Open Present by REAL presses, as the keepalive and lifecycle probes do: WebDriver's ELEMENT click (a user gesture with
+ * no finger hold), then up to two WebDriver touches at the button if that opened nothing. A touch the page saw held
+ * LONG_PRESS_MS or more was a long press, which iOS never turns into a click, so it is delivered once more (tap-guard.mjs,
+ * followups.d/3223-p1). `wait(ms)` names the probe's own open wait (`feybonKeepaliveOpened`, `feybonLifecycleWaitOpen`),
+ * which runs on while the Studio's "Loading Present…" cover shows; no press follows while it shows, since a press there
+ * lands on the cover and cancels the open. Returns the last wait's state and what each press did.
+ */
+async function pressPresent(d, wait) {
+	const taps = [];
+	await d.call('feybonKeepalivePresentAt()');
+	await d.call('feybonKeepaliveArmTap()');
+	await d.elementClick('feybonKeepaliveHelpers().presentButton()');
+	let s = await d.call(wait(30000));
+	const saw = s.log ? ` (the page saw: ${(s.log.events || []).map((e) => e.type).join(' ') || 'no event'})` : '';
+	taps.push(`${s.open ? 'an element click' : `an element click that opened nothing${saw}`}${coverNote(s, true)}`);
+	for (let attempt = 0; attempt < 2 && !s.open && !s.loading; attempt++) {
+		// Measured again each time: the element click scrolls the button into view, so an earlier position is stale.
+		const at = await d.call('feybonKeepalivePresentAt()');
+		await d.call('feybonKeepaliveArmTap()');
+		await d.touchTap(at.x, at.y);
+		s = await d.call(wait(8000));
+		const hold = tapHold(s.log ?? (await d.call('({ events: (window.__kaTap || { events: [] }).events })')));
+		taps.push(`${hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`}${coverNote(s)}`);
+		if (hold !== null && hold < LONG_PRESS_MS) break;
+	}
+	if (s.loading) taps.push('Present still loading under its cover');
+	return { s, taps: taps.join(', then ') };
+}
+
 /**
  * The Present keep-alive probe (PROBE=present-keepalive, PR #3333): what keeps a playing deck playing on an iPhone, in
  * real Mobile Safari. Present opens on the Studio's own deck and must hold a screen wake lock; Fullscreen, which iPhone
@@ -1569,28 +1604,11 @@ async function runPresentKeepaliveProbe(id) {
 		// Present opens from a REAL touch: WebKit grants the wake lock only inside a user gesture.
 		// A slow simulator can stretch a WebDriver tap into a long press, which iOS never turns into a click (tap-guard.mjs,
 		// followups.d/3223-p1). Read the hold the page saw; a long press is delivered again ONCE, the shape tap-guard uses.
-		await call('feybonKeepalivePresentAt()');
-		const holds = [];
-		let opened = false;
-		await call('feybonKeepaliveArmTap()');
-		await elementClick('feybonKeepaliveHelpers().presentButton()');
 		// A slow simulator can take well past 8 s to open Present from a click (run 44774104460: Safari took 175 s to launch).
-		// Wait for the state with a wide bound, and never touch the button's spot once Present is up: the dialog covers it.
-		const clicked = await call('feybonKeepaliveOpened(30000)');
-		opened = clicked.open;
-		holds.push(opened ? 'an element click' : `an element click that opened nothing (the page saw: ${(clicked.log?.events || []).map((e) => e.type).join(' ') || 'no event'})`);
-		for (let attempt = 0; attempt < 2 && !opened; attempt++) {
-			// Measured again each time: the element click scrolls the button into view, so an earlier position is stale.
-			const at = await call('feybonKeepalivePresentAt()');
-			await call('feybonKeepaliveArmTap()');
-			await touchTap(at.x, at.y);
-			const o = await call('feybonKeepaliveOpened(8000)');
-			const hold = tapHold(o.log);
-			holds.push(hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`);
-			opened = o.open;
-			if (hold !== null && hold < LONG_PRESS_MS) break;
-		}
-		r.taps = holds.join(', then ');
+		// pressPresent waits for the state with a wide bound, and never touches the button's spot once Present is up (the
+		// dialog covers it) or while its loading cover shows (a touch there cancels the open).
+		const pressed = await pressPresent({ call, touchTap, elementClick }, (ms) => `feybonKeepaliveOpened(${ms})`);
+		r.taps = pressed.taps;
 		r.open = await call('feybonKeepaliveOpen()');
 		r.immersive = await call('feybonKeepaliveImmersive()');
 		// A real finger: a WebDriver touch at the slide, as the owner taps it, re-delivered ONCE if iOS read it as a long press
@@ -1625,7 +1643,8 @@ async function runPresentKeepaliveProbe(id) {
  * with real WebDriver touch swipes. iPad: tap rail slide 3, Present, swipe left twice, close, tap rail slide 2, Present
  * must open on 2. iPhone: Present, swipe left twice, close, Present must open on 1 again. Present opens from WebDriver's
  * ELEMENT click, then a touch at the button if that opened nothing (the keepalive probe's guard: a slow simulator can
- * stretch a touch into a long press). The slide turns ONLY by touch swipes. The verdict is present-lifecycle-probe.js
+ * stretch a touch into a long press), then a scripted click if the simulator lost both; no press lands while the
+ * "Loading Present…" cover shows, since a press there cancels the open. The slide turns ONLY by touch swipes. The verdict is present-lifecycle-probe.js
  * `feybonLifecycleChecks`: states reached, never durations (HARD RULE #32). A simulator, not the owner's device, so a
  * card cites "iOS Simulator" (HARD RULE #23).
  */
@@ -1644,21 +1663,19 @@ async function runPresentLifecycleProbe(id) {
 		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
 	};
 	const openPresent = async () => {
-		const taps = [];
-		// Waits for the Studio's live Present button (a phone shows it only once hydrated) and scrolls it into view.
-		await d.call('feybonKeepalivePresentAt()');
-		await d.call('feybonKeepaliveArmTap()');
-		await d.elementClick('feybonKeepaliveHelpers().presentButton()');
-		let s = await d.call('feybonLifecycleWaitOpen(30000)');
-		taps.push(s.open ? 'an element click' : 'an element click that opened nothing');
-		for (let attempt = 0; attempt < 2 && !s.open; attempt++) {
-			const at = await d.call('feybonKeepalivePresentAt()');
-			await d.call('feybonKeepaliveArmTap()');
-			await d.touchTap(at.x, at.y);
-			s = await d.call('feybonLifecycleWaitOpen(8000)');
-			const hold = tapHold(await d.call('({ events: (window.__kaTap || { events: [] }).events })'));
-			taps.push(hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`);
-			if (hold !== null && hold < LONG_PRESS_MS) break;
+		const pressed = await pressPresent(d, (ms) => `feybonLifecycleWaitOpen(${ms})`);
+		let s = pressed.s;
+		const taps = [pressed.taps];
+		// The simulator loses taps here, not the Studio: on every iOS run so far (50916566447, 51966197140, 51973124407) the
+		// element click reached the page as a bare touchstart and the next touch not at all; only a third press worked, and only
+		// when the simulator did not stretch it into a long press (51966197140: held 19 s, no click). How Present opens is not
+		// this probe's question (the keepalive and Studio suites prove a real tap opens it); where it opens is. So, as the
+		// fill-stage probe does, a scripted click on the same button ends the open, and the detail says it was needed.
+		if (!s.open && !s.loading) {
+			await d.call('(feybonKeepaliveHelpers().presentButton().click(), true)');
+			s = await d.call('feybonLifecycleWaitOpen(30000)');
+			taps.push(`${s.open ? 'a scripted click' : 'a scripted click that opened nothing'}${coverNote(s)}`);
+			if (s.loading) taps.push('Present still loading under its cover');
 		}
 		return { s, taps: taps.join(', then ') };
 	};
@@ -1820,6 +1837,11 @@ async function fillOpenPresent(d, r) {
 		} catch (e) {
 			seen.push(`${how}: ${(await d.call('feybonFillLog()')).events}`);
 			console.log(`${LABEL}: ${how} did not open Present (${String(e.message).slice(0, 120)})`);
+			// A press on the "Loading Present…" cover cancels the open it shows: never press again while it is up.
+			if (await d.call('feybonKeepaliveHelpers().loading()')) {
+				seen.push('Present still loading under its cover');
+				break;
+			}
 		}
 	}
 	r.presentLog = seen.join(' | ');

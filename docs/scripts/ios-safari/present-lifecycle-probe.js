@@ -13,7 +13,8 @@
  *   feybonLifecycleReady()        the Studio has hydrated; the deck's slide count and whether the rail shows
  *   feybonLifecycleWaitPicked(i, ms) wait for rail thumbnail i (0-based) to be the selected slide
  *   feybonLifecycleState()        { open, at, total }: is Present up, and its counter
- *   feybonLifecycleWaitOpen(ms)   wait for Present with a counter; returns the state either way
+ *   feybonLifecycleWaitOpen(ms)   wait for Present with a counter, on through the "Loading Present…" cover; returns the
+ *                                 state either way, with `loading` (the cover still shows) and `covered` (it showed)
  *   feybonLifecycleWaitAt(n, ms)  wait for the counter to read n; returns the state either way
  *   feybonLifecycleWaitClosed(ms) wait for Present to go; returns the state either way
  *   feybonLifecycleSwipeAt()      where a left swipe runs: 70% to 20% across the presented slide, at its middle
@@ -57,8 +58,9 @@ function feybonLifecycleState() {
 
 async function feybonLifecycleWaitOpen(ms) {
 	const h = feybonLifecycleHelpers();
-	await h.until(() => h.state().open && h.counter(), ms);
-	return h.state();
+	// On through the loading cover (present-keepalive-probe.js `untilOpen`): a touch on it cancels the open.
+	const { loading, covered } = await feybonKeepaliveHelpers().untilOpen(ms);
+	return { ...h.state(), loading, covered };
 }
 
 async function feybonLifecycleWaitAt(n, ms) {

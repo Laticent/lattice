@@ -42,7 +42,9 @@ function feybonFillPresentAt() {
 
 async function feybonFillPresentOpen(ms = 30000) {
 	const h = feybonFillHelpers();
-	await h.until(() => h.dialog(), ms, 'the Present dialog');
+	// On through the "Loading Present…" cover (present-keepalive-probe.js `untilOpen`): a press on it cancels the open.
+	const { open, loading } = await h.untilOpen(ms);
+	if (!open) throw new Error(`timed out after ${ms} ms waiting for the Present dialog${loading ? ' (still loading under its cover)' : ''}`);
 	const stage = await h.until(() => h.button('Stage'), 10000, 'the Stage launcher in Present');
 	return { open: true, stageOffered: getComputedStyle(stage).display !== 'none', width: innerWidth, ua: navigator.userAgent };
 }
@@ -119,7 +121,7 @@ function feybonFillStageWatch() {
 	const w = (window.__fillWatch = { t0: performance.now(), events: [] });
 	const at = () => Math.round(performance.now() - w.t0);
 	const push = (x) => w.events.length < 60 && w.events.push(`${x}~${at()}`);
-	window.addEventListener('message', (e) => e.data && e.data.full && push(`message:full=${e.data.full}`), true);
+	window.addEventListener('message', (e) => e.data?.full && push(`message:full=${e.data.full}`), true);
 	for (const type of ['touchstart', 'touchend', 'touchcancel', 'click', 'contextmenu', 'fullscreenchange', 'webkitfullscreenchange', 'fullscreenerror', 'webkitfullscreenerror']) {
 		// A touchstart also says whether the hint is up: with it gone, the Stage has no tap listener left to ask (run 50323192446).
 		const hint = type === 'touchstart' ? () => `(hint=${!!document.querySelector('[data-stage-ask]')})` : () => '';
@@ -139,10 +141,10 @@ function feybonFillStageWatch() {
 			try {
 				p = real.apply(this, a);
 			} catch (e) {
-				push(`threw:${e && e.name}`);
+				push(`threw:${e?.name}`);
 				throw e;
 			}
-			if (p && p.then) p.then(() => push('resolved'), (e) => push(`rejected:${e && e.name}:${String((e && e.message) || '').slice(0, 60)}`));
+			if (p?.then) p.then(() => push('resolved'), (e) => push(`rejected:${e?.name}:${String(e?.message || '').slice(0, 60)}`));
 			return p;
 		};
 	}
