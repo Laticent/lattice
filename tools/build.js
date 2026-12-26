@@ -471,6 +471,8 @@ function scopeSteps({ onlyUncommitted = false, excludeUncommitted = false } = {}
 // FEYBON_BUILD_STEP_DEADLINE_S overrides it for a machine slower than any measured (and for the deadline's own test).
 const STEP_DEADLINE_S = positiveSeconds('FEYBON_BUILD_STEP_DEADLINE_S', 600);
 const HEARTBEAT_S = positiveSeconds('FEYBON_BUILD_HEARTBEAT_S', 60);
+// How long a background step's output pipes may stay open after it exits before the build stops reading them.
+const EXIT_GRACE_MS = 5000;
 
 // At most a day: setTimeout fires at once for a delay past 2^31-1 ms (24.8 days), which would fail every step.
 function positiveSeconds(name, fallback) {
@@ -549,7 +551,7 @@ function runStep(step, check, { background = false } = {}) {
       // Exit only once the report is written: on macOS a pipe write is async, and process.exit would cut it short.
       process.stderr.write(
         `\nbuild aborted: step "${step.label}"${background ? ' (background)' : ''} ran past its ${STEP_DEADLINE_S} s ` +
-          `deadline (tools/${step.script}), so it is hung.\n` +
+          `deadline (${path.relative(ROOT, args[0])}), so it is hung.\n` +
           (background ? `Its output so far:\n${run.out || '(nothing)\n'}` : '') +
           (others.length ? `Also killed, still running: ${others.join('; ')}.\n` : ''),
         () => process.exit(1),
@@ -559,8 +561,23 @@ function runStep(step, check, { background = false } = {}) {
       run.out += `${err.message}\n`;
       settle(false);
     });
-    // 'close', not 'exit': a background step's last output can arrive after it exits.
-    child.on('close', (code) => settle(code === 0));
+    child.on('exit', (code) => {
+      // The step has exited, so it is not hung, and its pid may be reused: no deadline and no kill from here on.
+      clearTimeout(deadline);
+      running.delete(child);
+      if (!background) return settle(code === 0);
+      // A background step's last output can arrive after 'exit', so wait for 'close'. A process the step started can
+      // hold the pipe open after the step exits; past EXIT_GRACE_MS, stop reading and take the exit code.
+      const grace = setTimeout(() => {
+        child.stdout.destroy();
+        child.stderr.destroy();
+        settle(code === 0);
+      }, EXIT_GRACE_MS);
+      child.once('close', () => {
+        clearTimeout(grace);
+        settle(code === 0);
+      });
+    });
   });
 }
 

@@ -77,6 +77,18 @@ describe('build step deadline', { concurrency: true }, () => {
     assertTreeKilled(r);
   });
 
+  test('a background step that exits 0 while a child holds its output pipe passes, with its output', async () => {
+    const r = await runHung('leaky');
+    try {
+      assert.equal(r.status, 0, r.stderr);
+      assert.doesNotMatch(r.stderr, /build aborted/);
+      const results = JSON.parse(r.stdout.match(/^settled (.*)$/m)[1]);
+      assert.deepEqual(results, [{ ok: true, out: 'leaky-step: done\n' }]);
+    } finally {
+      for (const pid of r.grandchildren) if (pid) try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+    }
+  });
+
   test('the heartbeat names a step that is still running', async () => {
     const r = await runHung('background', { heartbeat: true });
     assert.equal(r.status, 1, r.stderr);
