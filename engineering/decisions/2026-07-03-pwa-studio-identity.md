@@ -32,6 +32,8 @@ each on its own:
    installs migrate in place on the browser's next manifest refresh (iOS
    snapshots label/icon at install — those update only on re-add; the launch
    URL updates regardless).
+   **Since the public move (2026-12-26, #4552), the app is installed from the Studio's origin, feybon.studio**, at
+   `start_url: "/"`: a manifest's start page must be on its own origin, so feybon.com links no manifest.
    The rejected shape — a manifest fenced to `scope: "/studio/"` — is the
    crisper statement but a worse product today: every docs link inside the app
    would sprout an out-of-scope banner, and Drawing Board/Workbench/Playground

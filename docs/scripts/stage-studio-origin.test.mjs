@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { isPage, KEEP_PAGES, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest } from './stage-studio-origin.mjs';
+import { isPage, KEEP_PAGES, MANIFEST_LINK, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, '..', 'public');
@@ -58,18 +58,25 @@ describe('stage-studio-origin', () => {
 		expect(kept.length).toBeGreaterThan(5);
 	});
 
-	it('the manifest opens the app at / and sends the Docs shortcut to feybon.com', () => {
+	it('the manifest opens the app at / and keeps only shortcuts inside its own scope', () => {
 		const manifest = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'site.webmanifest'), 'utf8'));
 		const out = studioManifest(manifest);
 		expect(out.start_url).toBe('/');
 		expect(out.scope).toBe('/');
-		for (const s of out.shortcuts) expect(s.url.startsWith('/studio/')).toBe(false);
-		expect(out.shortcuts.some((s) => s.url.startsWith(`${SITE_ORIGIN}/`))).toBe(true);
-		expect(out.shortcuts.some((s) => s.url.startsWith('/?'))).toBe(true);
+		for (const s of out.shortcuts) expect(s.url.startsWith('/') && !s.url.startsWith('/studio/'), s.url).toBe(true);
+		expect(out.shortcuts.map((s) => s.url)).toEqual(['/?new=1']);
 		expect(manifest.start_url).toBe('/studio/'); // the input is left alone
 	});
 
-	it('stage() writes the Studio page to /index.html byte for byte and drops every other page', () => {
+	it('the manifest link goes beside the apple-touch-icon link, once; the Studio page must have that anchor', () => {
+		const head = '<head><link rel="apple-touch-icon" href="/i.png" /></head>';
+		expect(withManifestLink(head)).toBe(`<head>${MANIFEST_LINK}<link rel="apple-touch-icon" href="/i.png" /></head>`);
+		expect(withManifestLink(withManifestLink(head))).toBe(withManifestLink(head));
+		expect(withManifestLink('<p>offline</p>')).toBe('<p>offline</p>');
+		expect(() => withManifestLink('<p>no head tags</p>', { required: true })).toThrow(/apple-touch-icon/);
+	});
+
+	it('stage() writes the Studio page to /index.html with only the manifest link added and drops every other page', () => {
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-studio-'));
 		const dist = path.join(tmp, 'dist');
 		const put = (f, text) => {
@@ -77,12 +84,13 @@ describe('stage-studio-origin', () => {
 			fs.writeFileSync(path.join(dist, f), text);
 		};
 		put('index.html', 'landing');
-		put('studio/index.html', '<meta http-equiv="Content-Security-Policy" content="x">studio');
+		const ICON = '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />';
+		put('studio/index.html', `<meta http-equiv="Content-Security-Policy" content="x">${ICON}studio`);
 		put('studio/component-catalog.json', '{}');
 		put('overview/index.html', 'overview');
 		put('offline/index.html', 'offline');
 		put('playground/v/h/feybon-sandbox.html', 'frame');
-		put('gift/index.html', 'gift');
+		put('gift/index.html', `${ICON}gift`);
 		put('CNAME', 'feybon.com');
 		put('sitemap-index.xml', '<sitemapindex/>');
 		put('sitemap-0.xml', '<urlset/>');
@@ -92,7 +100,9 @@ describe('stage-studio-origin', () => {
 		const out = path.join(tmp, 'out');
 		stage(dist, out);
 		const has = (f) => fs.existsSync(path.join(out, f));
-		expect(fs.readFileSync(path.join(out, 'index.html'), 'utf8')).toBe(fs.readFileSync(path.join(dist, 'studio/index.html'), 'utf8'));
+		expect(fs.readFileSync(path.join(out, 'index.html'), 'utf8')).toBe(`<meta http-equiv="Content-Security-Policy" content="x">${MANIFEST_LINK}${ICON}studio`);
+		expect(fs.readFileSync(path.join(out, 'gift/index.html'), 'utf8')).toBe(`${MANIFEST_LINK}${ICON}gift`);
+		expect(fs.readFileSync(path.join(out, 'offline/index.html'), 'utf8')).toBe('offline');
 		expect(has('studio/index.html')).toBe(false);
 		expect(has('overview/index.html')).toBe(false);
 		expect(has('offline/index.html')).toBe(true);

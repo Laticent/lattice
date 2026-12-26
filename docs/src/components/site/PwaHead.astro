@@ -7,7 +7,11 @@
 // imports ("self-contained, delete-to-revert") — a worker registered from
 // any other page controls the origin regardless.
 //
-//   • site.webmanifest → installability (app icon, standalone window).
+//   • site.webmanifest → installability (app icon, standalone window), on the
+//                        Studio's origin only: this build links no manifest, and
+//                        docs/scripts/stage-studio-origin.mjs adds the link to the
+//                        feybon.studio copy. A manifest's start page must be on its
+//                        own origin, and feybon.com/studio/ forwards to feybon.studio.
 //   • apple-touch-icon → iOS ignores manifest icons; it wants this link.
 //   • icon (PNG)       → for a browser that cannot read a page's SVG icon;
 //                        /favicon.ico (tools/make-pwa-icons.js) backs both.
@@ -34,7 +38,6 @@ const prod = import.meta.env.PROD;
 // Once installed, `appinstalled` clears the parked prompt so the UI flips to "installed".
 ---
 
-<link rel="manifest" href="/site.webmanifest" />
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
 

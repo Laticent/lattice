@@ -3,13 +3,14 @@
 //
 // The site builds once (`npm run build` → docs/dist), and GitHub Pages serves that tree at https://feybon.com. The Studio's
 // Cloudflare Pages project serves the SAME tree, staged here into docs/.studio-origin/dist with four changes:
-//   1. `/index.html` is the Studio page (a byte copy of studio/index.html, so the CSP's script hashes still hold).
+//   1. `/index.html` is the Studio page: studio/index.html with only the manifest link added (no script changes, so the
+//      CSP's script hashes still hold). The site's build links no manifest; the Studio's origin is the one installable app.
 //   2. Every other page 301s to the same path on https://feybon.com (`_redirects`), and `/studio/` 301s to `/`. Every
 //      other file stays, the engine tree's HTML frames included: the Studio loads its runtime, palettes, fonts, chunks and samples by root-absolute paths.
 //      Pages the Studio itself needs stay too: the service worker's offline fallback and the 404 page.
 //   3. `_headers` keeps every cache and CORS rule of docs/public/_headers and drops only the `noindex` rule, which is
 //      there for the PR previews.
-//   4. The web manifest opens the app at `/`, and its Docs shortcut opens https://feybon.com.
+//   4. The web manifest opens the app at `/` and keeps only the Studio's shortcuts. The pages kept here link it.
 //
 //   node docs/scripts/stage-studio-origin.mjs [--dist docs/dist] [--out docs/.studio-origin/dist]
 //
@@ -77,16 +78,26 @@ export function studioHeaders(text) {
 	].join('\n');
 }
 
-/** The web manifest for the Studio's origin: open at `/`, the Docs shortcut on feybon.com. PURE. */
+/** The link the site's build leaves out (src/components/site/PwaHead.astro): the Studio's origin is the one installable app. */
+export const MANIFEST_LINK = '<link rel="manifest" href="/site.webmanifest" />';
+
+/** A page with the manifest link added before its apple-touch-icon link (PwaHead's head tags). A page without them (the
+ *  bare offline fallback) stays as it is, unless `required`. PURE. */
+export function withManifestLink(html, { required = false } = {}) {
+	if (html.includes('rel="manifest"')) return html;
+	const at = html.indexOf('<link rel="apple-touch-icon"');
+	if (at < 0 && !required) return html;
+	if (at < 0) throw new Error('the Studio page has no apple-touch-icon link to put the manifest link beside');
+	return html.slice(0, at) + MANIFEST_LINK + html.slice(at);
+}
+
+/** The web manifest for the Studio's origin: open at `/`, Studio shortcuts only. A shortcut to feybon.com would be out
+ *  of the manifest's scope, which browsers ignore (Chromium: "property 'url' ignored"). PURE. */
 export function studioManifest(manifest) {
 	const m = structuredClone(manifest);
 	m.start_url = '/';
 	m.scope = '/';
-	m.shortcuts = (m.shortcuts ?? []).map((s) => {
-		const url = String(s.url);
-		if (url.startsWith('/studio/')) return { ...s, url: `/${url.slice('/studio/'.length)}` };
-		return { ...s, url: `${SITE_ORIGIN}${url}` };
-	});
+	m.shortcuts = (m.shortcuts ?? []).filter((s) => String(s.url).startsWith('/studio/')).map((s) => ({ ...s, url: `/${String(s.url).slice('/studio/'.length)}` }));
 	return m;
 }
 
@@ -108,7 +119,11 @@ export function stage(dist, out) {
 		if ((isPage(f) && !KEEP_PAGES.has(f)) || DROP_FILES.test(f)) fs.rmSync(path.join(out, f));
 	}
 	fs.writeFileSync(path.join(out, 'robots.txt'), STUDIO_ROBOTS);
-	fs.copyFileSync(path.join(dist, 'studio/index.html'), path.join(out, 'index.html'));
+	fs.writeFileSync(path.join(out, 'index.html'), withManifestLink(fs.readFileSync(path.join(dist, 'studio/index.html'), 'utf8'), { required: true }));
+	for (const f of KEEP_PAGES) {
+		const file = path.join(out, f);
+		if (fs.existsSync(file)) fs.writeFileSync(file, withManifestLink(fs.readFileSync(file, 'utf8')));
+	}
 	const redirects = redirectLines(files);
 	fs.writeFileSync(path.join(out, '_redirects'), `${redirects.join('\n')}\n`);
 	fs.writeFileSync(path.join(out, '_headers'), `${studioHeaders(fs.readFileSync(path.join(dist, '_headers'), 'utf8'))}\n`);
