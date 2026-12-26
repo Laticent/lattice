@@ -6,11 +6,11 @@ pr: 4559
 role: worker
 desk: none
 tags: []
-line: fix-ios-present-loading-cover
+line: ios-present-cover
 state: working
-updated: 2026-12-26T16:31:29Z
+updated: 2026-12-26T16:34:06Z
 budget: 0 agent runs (Opus)
-goal: "ios-safari-present-lifecycle-iphone green: the probes wait through Present's loading cover instead of tapping it (which cancels the open)"
+goal: the probes wait through Present's loading cover
 waits_on: platform-suites run 51973124407 (3 macOS jobs on 670b114)
 unblocks: none
 ---
