@@ -2452,6 +2452,15 @@ function linkTapKit(id) {
 		return d.call('ltPrepare()');
 	};
 	k.clicked = (state, href) => state.log?.find((e) => e.type === 'click' && e.href === href) ?? null;
+	/** The tab a tap opened: the first handle not in `known`, waited for up to 10 s; null when none came. */
+	k.newTab = async (known) => {
+		for (let i = 0; i < 20; i++) {
+			if (i) await sleep(500);
+			const tab = (await k.handles()).find((h) => !known.includes(h));
+			if (tab) return tab;
+		}
+		return null;
+	};
 	return k;
 }
 
@@ -2555,11 +2564,7 @@ async function linkTapWeb(k, base) {
 	await k.d.call('ltGo(LT_SLIDE.web)');
 	const known = await k.handles();
 	const web = await k.tap('web');
-	let tab = null;
-	for (let i = 0; i < 20 && !tab; i++) {
-		if (i) await sleep(500);
-		tab = (await k.handles()).find((h) => !known.includes(h)) || null;
-	}
+	const tab = await k.newTab(known);
 	const click = k.clicked(web.state, 'https://example.com/docs');
 	k.add("web: the tap is the page's, which opens the tab", click?.trusted && click.prevented, JSON.stringify(click));
 	const home = await wd('GET', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 });
@@ -2664,26 +2669,23 @@ async function linkTapStudio(k, where, base) {
  * SVG link is where iOS Safari's popup blocking could refuse it. A tap the simulator stretched into a long press is sent
  * again once, and only when no tab opened (tap-guard.mjs, as `k.tap` does).
  */
+async function linkTapReadTap(k, target, known) {
+	for (let attempt = 1; ; attempt++) {
+		await k.press(target.x, target.y, 0);
+		await sleep(2500);
+		const read = await k.d.call('ltReadState()');
+		const hold = tapHold({ events: read.log ?? [] });
+		const opened = (await k.handles()).length > known.length;
+		if (opened || hold == null || hold < LONG_PRESS_MS || attempt > 1) return { read, hold, attempt };
+		k.log(`read: the tap reached the page as a ${hold} ms hold; sending it once more`);
+	}
+}
+
 async function linkTapRead(k, base) {
 	const known = await k.handles();
 	const target = await k.d.call('ltReadTarget()');
-	let read;
-	let hold;
-	let attempt = 1;
-	for (; ; attempt++) {
-		await k.press(target.x, target.y, 0);
-		await sleep(2500);
-		read = await k.d.call('ltReadState()');
-		hold = tapHold({ events: read.log ?? [] });
-		const opened = (await k.handles()).length > known.length;
-		if (opened || hold == null || hold < LONG_PRESS_MS || attempt > 1) break;
-		k.log(`read: the tap reached the page as a ${hold} ms hold; sending it once more`);
-	}
-	let tab = null;
-	for (let i = 0; i < 20 && !tab; i++) {
-		if (i) await sleep(500);
-		tab = (await k.handles()).find((h) => !known.includes(h)) || null;
-	}
+	const { read, hold, attempt } = await linkTapReadTap(k, target, known);
+	const tab = await k.newTab(known);
 	const tabs = (await k.handles()).length;
 	k.d.shot('8-read-tap');
 	const click = read.log?.find((e) => e.type === 'click' && e.href === target.href) ?? null;
