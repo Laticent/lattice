@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 /**
- * export-marp — produce a portable, self-contained bundle of a Lattice deck for
- * use outside Lattice ("Marp is an export target, not a live render path").
+ * export-marp — produce a portable, self-contained bundle of a Feybon deck for
+ * use outside Feybon ("Marp is an export target, not a live render path").
  *
  * See engineering/decisions/2026-06-13-export-to-marp.md. The bundle is a
  * MARP-NATIVE artifact (rendered with marp-cli / the VS Code extension, NOT
- * Lattice's engine):
+ * Feybon's engine):
  *   <name>/
  *     <name>.md            — splits BAKED into literal `---` (lib/core/bake-splits.js),
  *                            local image + front-matter `logo:` paths localized into
  *                            assets/, Marp's keys left in the front matter and every
- *                            Lattice key moved into the SETTINGS BLOCK under it, read
+ *                            Feybon key moved into the SETTINGS BLOCK under it, read
  *                            live by every host (lib/core/settings-block.js),
- *                            runtime <script> tags (mermaid + lattice-runtime)
+ *                            runtime <script> tags (mermaid + feybon-runtime)
  *                            plus this export's OWN settings block
  *                            (lib/core/export-settings.js — today the overflow-marker
  *                            level; producer choices, not deck front matter)
- *     lattice.css          — the palette-blind engine stylesheet (minified)
- *     fonts/*.woff2        — every face lattice.css's @font-face srcs point at
+ *     feybon.css          — the palette-blind engine stylesheet (minified)
+ *     fonts/*.woff2        — every face feybon.css's @font-face srcs point at
  *     palettes/<palette>.css — the deck's palette (+ -dark) and every palette either extends
  *                            (paletteClosure, from THEME_EDGES), minified (from dist/palettes-min/)
- *     lattice-runtime-min.js,
+ *     feybon-runtime-min.js,
  *     mermaid-v11-min.js   — render diagrams + layouts when opened as HTML
  *     .vscode/settings.json — registers the themes for the Marp VS Code preview
  *     .vscode/extensions.json — makes VS Code offer to install Marp for VS Code
@@ -30,14 +30,14 @@
  *     assets/              — every local image the deck references
  *     README.md            — step-by-step VS Code + marp-cli quick starts, troubleshooting, fidelity
  *     AGENTS.md            — entrypoint for an AI agent (default; --no-agent omits)
- *     agent/layouts.json — the Lattice layout catalog (capacity included)
+ *     agent/layouts.json — the Feybon layout catalog (capacity included)
  *
  * Usage:
  *   node tools/export-marp.js <deck.md> <out-dir-or-zip> [palette]
  *                             [--no-agent] [--overflow-marker=author|reader|off]
  *                             [--default-plugins=a,b|none] [--disable-plugin=a,b]
  *
- * `--default-plugins` / `--disable-plugin` are the render CLI's plugin knobs (lattice.js),
+ * `--default-plugins` / `--disable-plugin` are the render CLI's plugin knobs (feybon.js),
  * in the `=` form only (a bare value would read as a positional argument):
  * the deck is admitted under them (lib/plugins/host-grammar.mjs `admitPlugins`) and the plugins left
  * off ride in the bundle's settings block (`pluginsOff`), which the bundled runtime reads before it
@@ -49,12 +49,12 @@
  * addressed to — see lib/core/resolve-overflow-marker.js. It is an EXPORT setting,
  * never a deck key: the same source is previewed while authoring, exported for a
  * recipient, and printed to PDF, and those three want different answers. Resolution
- * is `--overflow-marker` (this export) → `LATTICE_OVERFLOW_MARKER` (every export
+ * is `--overflow-marker` (this export) → `FEYBON_OVERFLOW_MARKER` (every export
  * from this checkout) → `reader`. The console says which one won.
  *
  * The chosen level is recorded in the bundle's export-settings block, NOT in the
  * deck's front matter — so re-exporting a bundle's own `.md` starts from your
- * current inputs rather than inheriting the previous export's, and Lattice's own
+ * current inputs rather than inheriting the previous export's, and Feybon's own
  * render paths strip the block so a bundle-derived deck cannot inherit it either.
  *
  * Fidelity: the baked `.md` + themes + fonts split, style, and TYPESET correctly
@@ -126,7 +126,7 @@ function readDeckSource(deckPath) {
 /**
  * The theme files the bundle ships for `palette`: the palette and its `-dark`
  * companion, each preceded by every palette it extends (parent-first, deduped).
- * `lattice` is not a theme edge — it ships as lattice.css via STATIC_ASSETS.
+ * `feybon` is not a theme edge — it ships as feybon.css via STATIC_ASSETS.
  */
 function paletteClosure(palette) {
   const { themeChain } = require('../lib/palette/chain.mjs');
@@ -171,7 +171,7 @@ function localizeOne(url, deckDir, destDir, copied) {
   // half-written bundle behind. An undecodable ref is treated as authored.
   let decoded;
   try { decoded = decodeURI(url); } catch (_e) { decoded = url; }
-  // `sample:<name>` is Lattice's own sample art (lib/samples/), wherever the deck sits.
+  // `sample:<name>` is Feybon's own sample art (lib/samples/), wherever the deck sits.
   // Marp cannot read the prefix, so the file is copied in like any other local picture.
   const sample = sampleName(url);
   const abs = sample ? path.join(ROOT, 'lib', 'samples', sample) : path.resolve(deckDir, decoded);
@@ -186,7 +186,7 @@ function localizeOne(url, deckDir, destDir, copied) {
     base = `_${base}`;
   }
   // A picture leaves without its metadata (EXIF, a phone's location, XMP, text chunks, comments), cut by the image
-  // library's cleaner, the one the Studio's intake, the `.lattice` packer, the PDF writer and the player use
+  // library's cleaner, the one the Studio's intake, the `.feybon` packer, the PDF writer and the player use
   // (`@laticent/lastra` `cleanerFor`). The pixels are untouched; a picture already clean is copied byte for byte. One
   // the cleaner cannot parse is not copied at all, and is named: never shipped as it is. Other files (an SVG, a font)
   // are copied as they are.
@@ -260,7 +260,7 @@ function copyInto(srcAbs, destAbs) {
 /**
  * Copy a stylesheet through `marpScopableCss` — the leading-`:is()` distribution
  * marp-core's scoper needs (see lib/export/marp-bundle.js). Every CSS file in the
- * bundle goes through it: lattice.css AND each palette, since a palette can lead
+ * bundle goes through it: feybon.css AND each palette, since a palette can lead
  * a rule with the same dual-surface head.
  */
 function copyCssInto(srcAbs, destAbs) {
@@ -297,7 +297,7 @@ function marpSheet(root = ROOT) {
  * WHY A DISCLOSURE AND NOT A MEASUREMENT. export-marp never renders: it bakes
  * source transforms and copies files, which is why it finishes in about a second.
  * Measuring overflow needs a real layout in a real browser, and the tool that
- * does that already exists — `lattice.js` prints the
+ * does that already exists — `feybon.js` prints the
  * "⚠ OVERFLOW — N slides … CLIPPED … pages X, Y" line from the same probe
  * (lib/core/overflow-probe.js) the runtime uses. So this line states what the
  * export KNOWS (the policy it just wrote) and names the command that knows the
@@ -320,7 +320,7 @@ function printOverflowPolicy(marker, source, deckPath) {
   // Quoted: an unquoted `Q3 Board Review.md` printed a command that fails on its
   // first argument — the exact bug lib/export/marp-bundle.js's `safeName` records.
   console.log(`    export-marp does not render, so it cannot measure overflow. To check: `
-    + `\`npx lattice "${deckPath}" /tmp/check.pdf\` — it prints the clipped pages.`);
+    + `\`npx @laticent/feybon "${deckPath}" /tmp/check.pdf\` — it prints the clipped pages.`);
 }
 
 /**
@@ -369,7 +369,7 @@ function main(argv) {
   // recipient's AI agent can extend the deck; `--no-agent` produces a lean,
   // Marp-only bundle.
   const includeAgent = !argv.includes('--no-agent');
-  // `--overflow-marker=<level>` — this export's answer. `LATTICE_OVERFLOW_MARKER`
+  // `--overflow-marker=<level>` — this export's answer. `FEYBON_OVERFLOW_MARKER`
   // below is the standing one for this checkout. Neither reads the deck.
   const markerArgs = argv.filter((a) => a === '--overflow-marker' || a.startsWith('--overflow-marker='));
   const strayMarker = argv.find((a) => a.startsWith('--overflow-marker') && !markerArgs.includes(a));
@@ -397,7 +397,7 @@ function main(argv) {
   {
     const { PLUGIN_GRAMMAR } = require('../lib/plugins/grammar.generated.mjs');
     const embedded = new Set(PLUGIN_GRAMMAR.filter((g) => g.embedded).map((g) => g.name));
-    for (const n of disabledPlugins) if (embedded.has(n)) die(`--disable-plugin: "${n}" is an embedded plugin, part of how Lattice reads and draws a slide, and cannot be switched off`);
+    for (const n of disabledPlugins) if (embedded.has(n)) die(`--disable-plugin: "${n}" is an embedded plugin, part of how Feybon reads and draws a slide, and cannot be switched off`);
   }
   for (const n of defaultPlugins || []) {
     if (!PLUGIN_NAMES.includes(n)) die(`--default-plugins: no plugin is named "${n}" (plugins: ${PLUGIN_NAMES.join(', ')}; or none)`);
@@ -412,21 +412,21 @@ function main(argv) {
   }
   // The CLI's WORKSPACE-level answer — the standing choice for every export from
   // this checkout, where the Studio has a settings toggle beside `pdfPages`. An env
-  // var rather than a config file: there is no lattice config format to add a key
+  // var rather than a config file: there is no feybon config format to add a key
   // to, and inventing one for a single setting is the larger change. A stale value
   // here falls back rather than dying (unlike the flag, which you just typed).
   const resolvedMarker = resolveExportOverflowMarker({
     chosen: markerFlag,
-    workspace: process.env.LATTICE_OVERFLOW_MARKER ?? null,
+    workspace: process.env.FEYBON_OVERFLOW_MARKER ?? null,
   });
   const marker = resolvedMarker.marker;
   // Name the INPUT, not the abstract tier. `resolveExportOverflowMarker` speaks in
   // tiers because the Studio shares it, but the CLI has no "workspace" — printing
   // that word sent a reader looking for a setting this tool does not have.
-  const markerSource = { 'this export': '--overflow-marker', 'workspace setting': 'LATTICE_OVERFLOW_MARKER' }[resolvedMarker.source]
+  const markerSource = { 'this export': '--overflow-marker', 'workspace setting': 'FEYBON_OVERFLOW_MARKER' }[resolvedMarker.source]
     || resolvedMarker.source;
   for (const bad of resolvedMarker.ignored) {
-    const where = bad.tier === 'this export' ? '--overflow-marker' : 'LATTICE_OVERFLOW_MARKER';
+    const where = bad.tier === 'this export' ? '--overflow-marker' : 'FEYBON_OVERFLOW_MARKER';
     console.warn(`  ⚠ ${where}='${bad.value}' ignored — ${bad.reason || `not one of ${OVERFLOW_MARKER_LEVELS.join(', ')}`}.`);
   }
   if (!fs.existsSync(deckPath)) die(`deck not found: ${deckPath}`);
@@ -442,7 +442,7 @@ function main(argv) {
   }
 
   const src = readDeckSource(deckPath);
-  // Every slide hidden: the bundle would render nothing, as Lattice's own exports refuse to (lattice.js).
+  // Every slide hidden: the bundle would render nothing, as Feybon's own exports refuse to (feybon.js).
   if (require('../lib/diagnostics/slice-equivalence-core.mjs').everySlideHidden(appendAutoGlossary(src))) die('every slide in this deck is hidden (`@meta{hide}`), so there is nothing to export. Show at least one slide.');
   // THE DECK'S ADMISSION under this run's knobs, decided once on the source as authored, as the
   // render CLI decides it. Its `off` set configures the boundary parser BEFORE the split bake below
@@ -478,7 +478,7 @@ function main(argv) {
   // The passes run in the shared order (lib/export/marp-directives.mjs `MARP_PASSES`), each on the one before.
   // A record field that cannot reach Marp whole (a value holding `-->`) stops the export: never a silent truncation (§7).
   const recordReport = [];
-  // An old setting comment sets nothing in Lattice since the cut, so it reaches Marp as nothing either.
+  // An old setting comment sets nothing in Feybon since the cut, so it reaches Marp as nothing either.
   const compiled = recordsToComments(withoutLegacySettings(src), recordReport);
   const unsafe = recordReport.filter((d) => d.code === 'meta-comment-unsafe');
   if (unsafe.length) die(unsafe.map((d) => `${deckPath}:${d.line}: ${d.message}`).join('\n'));
@@ -497,7 +497,7 @@ function main(argv) {
   const copied = new Map(); // one dedupe map across body + front-matter refs
   const rawBody = glossedFm ? glossed.slice(glossedFm[0].length) : glossed;
   const localized = localizeAssets(rawBody, deckDir, dest, copied);
-  // 2) the imagery bucket's `![bg]` → `.lattice-bg` panel, on the UNSPLIT body — the
+  // 2) the imagery bucket's `![bg]` → `.feybon-bg` panel, on the UNSPLIT body — the
   //    exact position the engine lifts at (lib/engine/index.js, before parsing).
   //    Ordering is load-bearing in BOTH directions:
   //      · AFTER localization, so the URL it embeds is the bundle's own `assets/…`
@@ -519,7 +519,7 @@ function main(argv) {
   //    read every marker as a speaker note, so a panes slide exports as its panes, stacked.
   const split = bakeSplits((glossedFm ? glossedFm[0] : '') + withImagePanels);
   const unpaned = stripPaneMarkers(split);
-  // A slide picked by its place in the deck lands where it lands in Lattice (bake-splits.js `bakePositional`).
+  // A slide picked by its place in the deck lands where it lands in Feybon (bake-splits.js `bakePositional`).
   const unhidden = bakeHidden(unpaned);
   const baked = bakePositional(unhidden);
   const fmMatch = baked.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
@@ -530,9 +530,9 @@ function main(argv) {
   // Marp strips and `fetch` can't recover over `file://`), so diagrams,
   // structural layouts, and the deck's own color mode / logo / meta all render
   // client-side when the deck is opened as HTML in a browser.
-  // Lattice scopes a plain `<!-- header: H -->` (and `footer:`) to its own slide; Marp carries it onto
-  // every later slide. Writing it as `_header:` makes Marp read the deck Lattice renders (lib/core/marp-slide-only.mjs).
-  // Marp shows a comment of Lattice-only directives (`_focusSteps`, `_build`, `_track`) as a speaker note, so those go.
+  // Feybon scopes a plain `<!-- header: H -->` (and `footer:`) to its own slide; Marp carries it onto
+  // every later slide. Writing it as `_header:` makes Marp read the deck Feybon renders (lib/core/marp-slide-only.mjs).
+  // Marp shows a comment of Feybon-only directives (`_focusSteps`, `_build`, `_track`) as a speaker note, so those go.
   const marpOnly = withMarpDirectivesOnly(fm + bakedBody);
   if (marpOnly.dropped.length) {
     const keys = [...new Set(marpOnly.dropped)];
@@ -578,16 +578,16 @@ function main(argv) {
   // graph but missing from a stale dist/ would otherwise ship only its ancestor, and Marp
   // would fall back to its default theme without a word (the Studio producer throws here too).
   if (!bundledThemes.includes(`palettes/${palette}.css`)) die(`unknown palette '${palette}' — no dist/palettes-min/${palette}-min.css (run \`npm run build\`)`);
-  const themesList = ['lattice.css', ...bundledThemes];
+  const themesList = ['feybon.css', ...bundledThemes];
 
-  // 4) the shared static assets — minified stylesheet (→ lattice.css), runtime,
-  //    and mermaid. No engine: the bundle is rendered with Marp, not Lattice.
+  // 4) the shared static assets — minified stylesheet (→ feybon.css), runtime,
+  //    and mermaid. No engine: the bundle is rendered with Marp, not Feybon.
   let sheet = null;
   for (const { from, to } of STATIC_ASSETS) {
     const abs = path.join(ROOT, from);
     if (!fs.existsSync(abs)) continue;
     // Only the engine is prepared for Marp (`marpSheet`, built once): the VS Code-shaped stylesheet is already Marp's own output.
-    if (to === 'lattice.css') {
+    if (to === 'feybon.css') {
       sheet = marpSheet();
       fs.mkdirSync(dest, { recursive: true });
       fs.writeFileSync(path.join(dest, to), sheet.css);
@@ -613,7 +613,7 @@ function main(argv) {
   fs.writeFileSync(path.join(dest, 'marp.config.cjs'), marpConfigCjs());
   fs.writeFileSync(path.join(dest, 'package.json'), JSON.stringify(packageJson(name), null, 2) + '\n');
   fs.mkdirSync(path.join(dest, '.vscode'), { recursive: true });
-  // VS Code registers directive-only stubs (.vscode/themes/), the styling comes from the linked lattice-vscode.css; marp-cli
+  // VS Code registers directive-only stubs (.vscode/themes/), the styling comes from the linked feybon-vscode.css; marp-cli
   // (marp.config.cjs) keeps the full files.
   // The palettes' stubs are cut here; the engine's (VSCODE_ENGINE_STUB) was copied with the static assets.
   const stubs = vscodeThemeStubs(themesList.map((p) => ({ path: p, css: fs.readFileSync(path.join(dest, p), 'utf8') })));
@@ -626,10 +626,10 @@ function main(argv) {
 
   // 6) the agent kit (default on): a bundle-tailored AGENTS.md at the root +
   //    the layout catalog under agent/, so a recipient's AI agent can extend
-  //    the deck with full Lattice knowledge (capacity included).
+  //    the deck with full Feybon knowledge (capacity included).
   if (includeAgent) {
     let version;
-    try { version = require(path.join(ROOT, 'packages', 'lattice', 'package.json')).version; } catch { version = undefined; }
+    try { version = require(path.join(ROOT, 'packages', 'feybon', 'package.json')).version; } catch { version = undefined; }
     fs.writeFileSync(path.join(dest, 'AGENTS.md'), agentsMd({ name, version }));
     // Inputs were validated up front, so every entry exists here.
     for (const { from, to } of AGENT_ASSETS) copyInto(path.join(ROOT, from), path.join(dest, to));

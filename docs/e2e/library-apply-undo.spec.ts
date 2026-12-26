@@ -47,7 +47,7 @@ test.describe('the Library Apply toast carries Undo', () => {
 		test.slow();
 		await gotoStudio(page);
 		await setEditorContent(page, DECK);
-		const palette = () => page.evaluate(() => localStorage.getItem('lattice-studio-palette'));
+		const palette = () => page.evaluate(() => localStorage.getItem('feybon-studio-palette'));
 		// The palette in use before, as the page draws it (storage holds nothing until a palette is picked).
 		const was = await page.evaluate(() => document.documentElement.getAttribute('data-palette'));
 		expect(was).toBeTruthy();

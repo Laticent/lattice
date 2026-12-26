@@ -1,11 +1,11 @@
 # lib/ — the engine source
 
-Everything the Lattice engine is made of lives here, one concern per folder.
+Everything the Feybon engine is made of lives here, one concern per folder.
 If you are new, read `engineering/architecture.md` first (how a deck flows
 through the engine), then the code map below.
 
 The big picture: **three render paths must agree** — the CLI/PDF path
-(`lattice.js` → `lib/engine`), the browser playground
+(`feybon.js` → `lib/engine`), the browser playground
 (`lib/playground`), and the VS Code preview runtime (`lib/runtime`). Most of
 the structure below exists so shared logic lives in exactly one place.
 

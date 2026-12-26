@@ -1,0 +1,24 @@
+{
+  "title": "A carried palette package comes back by name",
+  "spec": "FEYBON-FILE-1.0",
+  "section": "4",
+  "entries": {
+    "deck.md": "---\npalette: indaco\n---\n\n# Q3 board review\n\n---\n\n## Revenue\n\nUp 12%.\n",
+    "manifest.json": {
+      "format": "feybon",
+      "version": 1,
+      "title": "Q3 board review",
+      "engine": "feybon",
+      "generatedAt": 0,
+      "comments": []
+    },
+    "packages/palette/probe-brand/probe-brand.css": "/* @theme probe-brand */\n@import 'feybon';\n:root { --accent: #2d4ed8; }\n",
+    "packages/palette/probe-brand/probe-brand.manifest.json": "{\"name\": \"probe-brand\", \"type\": \"palette\", \"format\": 1, \"label\": \"Probe\"}"
+  },
+  "expect": {
+    "ok": true,
+    "palettes": [
+      "probe-brand"
+    ]
+  }
+}

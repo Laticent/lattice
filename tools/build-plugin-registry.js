@@ -32,9 +32,9 @@
  *                                        the layout loader, tools/build-chart-registry.js and
  *                                        tools/check-ownership.js read instead of a hand-kept
  *                                        bucket list.
- *   lib/plugins/editor-grammars.generated.mjs  ESM. Each fence's editor grammar (`<name>.editor.mjs`, spec/LPM.md §4.11):
+ *   lib/plugins/editor-grammars.generated.mjs  ESM. Each fence's editor grammar (`<name>.editor.mjs`, spec/FPM.md §4.11):
  *                                       its alias, keywords and stream parser; the playground editor imports it.
- *   lib/plugins/narrate.generated.js    CommonJS. Each plugin that reads its fence aloud (`<name>.narrate.js`, spec/LPM.md
+ *   lib/plugins/narrate.generated.js    CommonJS. Each plugin that reads its fence aloud (`<name>.narrate.js`, spec/FPM.md
  *                                       §4.10), in dependency order, with its fences; the host's narrator requires it.
  *   lib/plugins/inline.generated.js     CommonJS. Each plugin's inline-code kinds (`<name>.inline.js`),
  *                                        the rows lib/core/inline-code-directives.js appends to its own.
@@ -53,11 +53,11 @@
  *                                        fence (its plugin, body grammar, aliases and whether a browser
  *                                        draws it), so no surface under docs/src or lib/core names a plugin
  *                                        (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md).
- *   lib/plugins/checks.generated.mjs    ESM. Each plugin's `check` role (spec/LPM.md §4.8): its title, the fences it
+ *   lib/plugins/checks.generated.mjs    ESM. Each plugin's `check` role (spec/FPM.md §4.8): its title, the fences it
  *                                        checks, whether it draws in a frame, and the module, imported LAZILY.
- *   lib/plugins/figures.generated.mjs   ESM. Each plugin's browser-safe `figure` role (spec/LPM.md §4.9), which the
+ *   lib/plugins/figures.generated.mjs   ESM. Each plugin's browser-safe `figure` role (spec/FPM.md §4.9), which the
  *                                        Studio's Webpage export bakes a live figure with.
- *   lib/core/fence-refs.generated.js    CommonJS, data only, require-free. Each plugin's `remoteRefs` (spec/LPM.md §3.4):
+ *   lib/core/fence-refs.generated.js    CommonJS, data only, require-free. Each plugin's `remoteRefs` (spec/FPM.md §3.4):
  *                                        the constructs its fence text may not hold in a sample slide, as regex
  *                                        literals, and its own entity spellings, for lib/core/web-ref-readers.js's one
  *                                        scanner; plus the fences a browser draws. Under lib/core because the code
@@ -274,17 +274,17 @@ async function readExports(folder, name, manifest) {
     out.services = Object.keys(exported(PROBE_CTX));
   }
   out.hasData = fs.existsSync(path.join(dir, `${name}.data.generated.js`));
-  // The inline contract's hostile group (spec/LPM.md §3.5): the cases whose heading starts `hostile:`, counted for the
+  // The inline contract's hostile group (spec/FPM.md §3.5): the cases whose heading starts `hostile:`, counted for the
   // resolver, which refuses an inline plugin with none. The conformance harness runs them.
   const fixturesPath = path.join(dir, `${name}.fixtures.md`);
   out.hostileCases = fs.existsSync(fixturesPath) ? [...fs.readFileSync(fixturesPath, 'utf8').matchAll(/^## hostile:/gm)].length : 0;
   // The highlight grammar is a pure function of highlight.js's API; read for its export.
   const highlightPath = path.join(dir, `${name}.highlight.js`);
   if (fs.existsSync(highlightPath)) out.hasHighlight = typeof require(highlightPath).highlight === 'function';
-  // The narrate role (spec/LPM.md §4.10) is CommonJS: the host's narrator requires it. A file without the factory reads 'invalid'.
+  // The narrate role (spec/FPM.md §4.10) is CommonJS: the host's narrator requires it. A file without the factory reads 'invalid'.
   const narratePath = path.join(dir, `${name}.narrate.js`);
   if (fs.existsSync(narratePath)) out.hasNarrate = typeof require(narratePath).createNarrator === 'function' || 'invalid';
-  // The editor role (spec/LPM.md §4.11) is ESM and browser-safe: the editor imports it. Read for the fences it brings a grammar for.
+  // The editor role (spec/FPM.md §4.11) is ESM and browser-safe: the editor imports it. Read for the fences it brings a grammar for.
   const editorPath = path.join(dir, `${name}.editor.mjs`);
   if (fs.existsSync(editorPath)) {
     const ed = (await import(pathToFileURL(editorPath).href)).editor;
@@ -512,7 +512,7 @@ function checkProviderTemplates(ordered) {
 }
 
 /**
- * Each plugin's document assets (`assets`, spec/LPM.md §12 0.15-draft), as STUDIO_ASSETS: its stylesheets and font directory
+ * Each plugin's document assets (`assets`, spec/FPM.md §12 0.15-draft), as STUDIO_ASSETS: its stylesheets and font directory
  * as paths beside the runtime (the vendor path less `vendor/`), when it needs them, and the output classes that say so. Its
  * own module, apart from studio.generated.mjs, because the preview builders import it eagerly (the drawn-library precedent).
  * Read through lib/plugins/plugin-assets.mjs.
@@ -542,7 +542,7 @@ function renderAssets(ordered) {
       const clash = hostFaces.find((f) => f.toLowerCase().startsWith(faces.toLowerCase()));
       if (clash) throw new Error(`plugin "${m.name}": its font prefix "${faces}" also starts the host's own face file "${clash}", so the Studio would treat a theme face as the plugin's`);
     }
-    assets.push({ plugin: m.name, styles: (m.assets.styles || []).map(staged), fonts: m.assets.fonts ? staged(m.assets.fonts) : null, faces, when: m.assets.when, marks: m.assets.marks || [], library: m.assets.library ?? null, script: m.assets.library ? `lattice-${m.assets.library}.js` : null });
+    assets.push({ plugin: m.name, styles: (m.assets.styles || []).map(staged), fonts: m.assets.fonts ? staged(m.assets.fonts) : null, faces, when: m.assets.when, marks: m.assets.marks || [], library: m.assets.library ?? null, script: m.assets.library ? `feybon-${m.assets.library}.js` : null });
   }
   const freeze = (v) => (Array.isArray(v)
     ? `/* @__PURE__ */ Object.freeze([${v.map(freeze).join(', ')}])`
@@ -555,7 +555,7 @@ export const STUDIO_ASSETS = ${freeze(assets)};
 }
 
 /**
- * The plugins that check their own fences before they draw (`contributes.check`, spec/LPM.md §4.8, 0.16-draft), for the
+ * The plugins that check their own fences before they draw (`contributes.check`, spec/FPM.md §4.8, 0.16-draft), for the
  * Studio's `pluginChecks` (docs/src/components/studio/plugin-checks.ts): each plugin's `title` (the channel the model reads
  * its diagnostics under), every fence name it answers to (aliases included), whether it draws in a sandboxed frame (the
  * check is then handed `ctx.draw`), and its `check.mjs`, imported LAZILY so the Studio's startup JavaScript carries none.
@@ -572,7 +572,7 @@ export const PLUGIN_CHECKS = /* @__PURE__ */ Object.freeze([${rows.length ? `\n$
 }
 
 /**
- * Each plugin's `remoteRefs` (spec/LPM.md §3.4, 0.17-draft) as require-free CommonJS, for the host's one fence scanner
+ * Each plugin's `remoteRefs` (spec/FPM.md §3.4, 0.17-draft) as require-free CommonJS, for the host's one fence scanner
  * (lib/core/web-ref-readers.js `fenceRemoteRefs`, which always reads its own floor and adds these to it;
  * engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.3). Every regex is written as a
  * LITERAL, so the regex census (HARD RULE #32) decides each one and no reader builds a pattern from a string.
@@ -635,7 +635,7 @@ module.exports = { FENCE_REFS, DRAWN, CLASS_PART, DRAWN_HINT };
 
 /**
  * The plugins whose LIVE figure the Studio's Webpage export rebuilds into the baked shape (`contributes.figure`,
- * spec/LPM.md §4.9, 0.16-draft): each one's `<name>.figure.mjs`, browser-safe by contract, exporting `figure`
+ * spec/FPM.md §4.9, 0.16-draft): each one's `<name>.figure.mjs`, browser-safe by contract, exporting `figure`
  * (`openTag`, `finishRoot`). The export (docs/src/components/studio/export/deck-export.js) reads this table, never the
  * plugin's folder (2026-11-29-studio-reaches-plugins-through-the-contract.md §3.4). A static import: the export took the
  * same code statically before, from the plugin's `hostApi`, which this replaces.
@@ -706,7 +706,7 @@ function renderDetect(ordered, exportsByName) {
     const id = ident(p.manifest.name);
     return `export const ${p.manifest.name.replace(/-/g, '_')} = /* @__PURE__ */ Object.freeze({ detect: ${exp.detect ? `${id}__detect` : 'null'}, queries: ${exp.queries ? `${id}__queries` : 'null'} });`;
   });
-  // BY QUERY, not by plugin (spec/LPM.md §3.5): a surface asks every plugin that answers a question (\`usedOutsideCode\`,
+  // BY QUERY, not by plugin (spec/FPM.md §3.5): a surface asks every plugin that answers a question (\`usedOutsideCode\`,
   // \`blockOpener\`) and never names the one that does. The query names are each syntax module's \`queries\` keys.
   const byQuery = new Map();
   for (const p of withDetect) {
@@ -755,7 +755,7 @@ function renderGrammar(ordered, exportsByName, components, fills) {
         `anchor: Object.freeze(${JSON.stringify(rule.anchor)})`,
         `triggers: Object.freeze(${JSON.stringify(rule.triggers)})`,
         `opaque: ${rule.opaque === true}`,
-        // The inline contract (spec/LPM.md §3.5): one unit to every editing surface, and whether the host marks the output.
+        // The inline contract (spec/FPM.md §3.5): one unit to every editing surface, and whether the host marks the output.
         `atomic: ${rule.atomic === true}`,
         `marker: ${rule.marker === true}`,
         // What a source editor's node shows (\`editor.preview\`): the host's render, or the source; null without an editor.
@@ -971,9 +971,9 @@ function renderDrawn(ordered) {
     if (!/^[a-z][a-z0-9-]*$/i.test(f)) throw new Error(`build-plugin-registry: runtime-drawn fence ${JSON.stringify(f)} is not a plain name`);
   }
   // No runtime-drawn fence → a selector and a pattern that match nothing, never `:is()` / `(?:)`.
-  // `:not([data-lattice-off])`: a fence the engine marked as belonging to a plugin the deck did not
-  // load is the author's code block, never a drawing owed (spec/LPM.md §3.2.1).
-  const fenceCode = fences.length ? `:is(pre,marp-pre):not([data-lattice-off])>:is(${fences.map((f) => `code[class*="language-${f}"]`).join()})` : ':not(*)';
+  // `:not([data-feybon-off])`: a fence the engine marked as belonging to a plugin the deck did not
+  // load is the author's code block, never a drawing owed (spec/FPM.md §3.2.1).
+  const fenceCode = fences.length ? `:is(pre,marp-pre):not([data-feybon-off])>:is(${fences.map((f) => `code[class*="language-${f}"]`).join()})` : ':not(*)';
   const sourceFence = fences.length ? `/^[ \\t>]*(?:\`{3,}|~{3,})[^\\S\\n]*(?:${fences.join('|')})(?![\\w-])/m` : '/(?!)/';
   return `${HEADER('The code fences a browser runtime draws (render.exec.hydrate "pass"), and each such plugin\'s library. Plain data.')}
 export const RUNTIME_DRAWN_FENCES = Object.freeze(${JSON.stringify(fences)});
@@ -982,7 +982,7 @@ export const RUNTIME_DRAWN_FENCES = Object.freeze(${JSON.stringify(fences)});
 // opening straight into its \`<code class="language-…\`, one per plugin. A markup count subtracts
 // it: every marked \`<pre>\` holds exactly one fence the count saw. The whole serialization, not the
 // bare attribute, so a comment or a span quoting the attribute does not zero a real fence's count.
-export const RUNTIME_DRAWN_OFF = Object.freeze(${JSON.stringify(drawn.map((p) => `data-lattice-off="${p.manifest.name}"><code class="language-`))});
+export const RUNTIME_DRAWN_OFF = Object.freeze(${JSON.stringify(drawn.map((p) => `data-feybon-off="${p.manifest.name}"><code class="language-`))});
 
 // A runtime-drawn fence's \`<code>\` at any state (\`[class*=]\` also matches the defanged
 // \`language-<fence>-source\`), and a Markdown line that opens one. See lib/plugins/drawn-probe.mjs.
@@ -1133,7 +1133,7 @@ function renderDrawWarm(ordered) {
       if (!/^[a-z][a-z0-9-]*$/i.test(f)) throw new Error(`build-plugin-registry: draw warm word ${JSON.stringify(f)} is not a plain name`);
     }
     const alt = [...new Set(fences)].join('|');
-    const source = alt ? `^[ \\t>]*(?:\`{3,}|~{3,})[^\\S\\n]*(?:${alt})(?![\\w-])|language-(?:${alt})(?![\\w-])|data-lattice-hydrate="${p.manifest.name}"` : `data-lattice-hydrate="${p.manifest.name}"`;
+    const source = alt ? `^[ \\t>]*(?:\`{3,}|~{3,})[^\\S\\n]*(?:${alt})(?![\\w-])|language-(?:${alt})(?![\\w-])|data-feybon-hydrate="${p.manifest.name}"` : `data-feybon-hydrate="${p.manifest.name}"`;
     return `  ${JSON.stringify(p.manifest.name)}: ${JSON.stringify(source)},`;
   });
   return `${HEADER('Per draw kind: the pattern (as source text, flags "m") that says a render holds a figure of the plugin.')}
@@ -1177,7 +1177,7 @@ module.exports = { SOURCE_HOOKS };
 
 /**
  * The plugins' stylesheets, in dependency order: what tools/build-css.js bundles into the plugin
- * slot of dist/lattice.css. Paths from the repo root, as build-css lists every other source.
+ * slot of dist/feybon.css. Paths from the repo root, as build-css lists every other source.
  */
 function renderStyles(ordered) {
   const files = ordered.filter((p) => p.manifest.contributes.styles).map((p) => `lib/plugins/${p.folder}/${p.manifest.name}.styles.css`);
@@ -1217,7 +1217,7 @@ function renderEditorGrammars(ordered) {
     const key = (f) => (/^[A-Za-z_$][\w$]*$/.test(f) ? `.${f}` : `[${JSON.stringify(f)}]`);
     for (const f of fences) rows.push(`  Object.freeze({ plugin: ${JSON.stringify(m.name)}, fence: ${JSON.stringify(f)}, ...${id}.grammars${key(f)} }),`);
   }
-  return `${HEADER('Each fence\'s editor grammar (its plugin\'s `editor.mjs`, spec/LPM.md §4.11), in dependency order: the playground\n// editor turns each into a language and completes its keywords inside the fence.')}
+  return `${HEADER('Each fence\'s editor grammar (its plugin\'s `editor.mjs`, spec/FPM.md §4.11), in dependency order: the playground\n// editor turns each into a language and completes its keywords inside the fence.')}
 ${imports.join('\n')}${imports.length ? '\n\n' : ''}export const EDITOR_GRAMMARS = Object.freeze([${rows.length ? `\n${rows.join('\n')}\n` : ''}]);
 `;
 }
@@ -1266,7 +1266,7 @@ function renderNarrate(ordered) {
     const m = p.manifest;
     return `  Object.freeze({ plugin: ${JSON.stringify(m.name)}, fences: Object.freeze(${JSON.stringify(Object.keys(m.contributes.fences || {}))}), create: require('./${p.folder}/${m.name}.narrate.js').createNarrator }),`;
   });
-  return `${HEADER('The plugins that read a fence aloud (their `narrate` role, spec/LPM.md §4.10), in dependency order. The host\'s narrator\n// (lib/core/chart-narration.js) reads a diagram slide\'s first fence of the first one present.')}
+  return `${HEADER('The plugins that read a fence aloud (their `narrate` role, spec/FPM.md §4.10), in dependency order. The host\'s narrator\n// (lib/core/chart-narration.js) reads a diagram slide\'s first fence of the first one present.')}
 const NARRATORS = Object.freeze([${rows.length ? `\n${rows.join('\n')}\n` : ''}]);
 
 module.exports = { NARRATORS };
@@ -1363,7 +1363,7 @@ module.exports = { DATA_LOADERS };
 function renderDataProbe(ordered, exportsByName) {
   const withData = ordered.filter((p) => p.manifest.contributes.data === true);
   const imports = withData.map((p) => `import { detect as ${ident(p.manifest.name)}__detect } from './${p.folder}/${p.manifest.name}.syntax.mjs';`);
-  const rows = withData.map((p) => `  Object.freeze({ name: ${JSON.stringify(p.manifest.name)}, file: ${JSON.stringify(`lattice-plugin-${p.manifest.name}.js`)}, detect: ${ident(p.manifest.name)}__detect }),`);
+  const rows = withData.map((p) => `  Object.freeze({ name: ${JSON.stringify(p.manifest.name)}, file: ${JSON.stringify(`feybon-plugin-${p.manifest.name}.js`)}, detect: ${ident(p.manifest.name)}__detect }),`);
   for (const p of withData) {
     if (!exportsByName.get(p.manifest.name).detect) throw new Error(`build-plugin-registry: plugin "${p.manifest.name}" declares data but its syntax module exports no detect(source)`);
   }
@@ -1500,7 +1500,7 @@ function renderLive(ordered) {
  * carries no prose a surface does not read.
  *   STUDIO_FENCES  every fence a plugin declares, in the resolver's order: its plugin, its body grammar (what colors it in an
  *                  editor), its alias names, and `drawn`: 'pass' or 'browser' when a browser draws it from its code block or
- *                  placeholder, else null. With S2's fields (spec/LPM.md §3.3, 0.14-draft): `label`, `layout` and `note`
+ *                  placeholder, else null. With S2's fields (spec/FPM.md §3.3, 0.14-draft): `label`, `layout` and `note`
  *                  (from `editor`) and `insert`. Every row carries every key, null where the manifest is silent, so a
  *                  TypeScript reader sees one row shape rather than a union that hides the optional keys.
  *   STUDIO_INLINE_INSERTS  every inline kind a plugin offers in the Insert menu: its kind, plugin, label, order, hint, icon.
@@ -1536,14 +1536,14 @@ export const STUDIO_FENCES = ${freeze(fences)};
 
 export const STUDIO_INLINE_INSERTS = ${freeze(inline)};
 
-/** Every ATOMIC typed rule (spec/LPM.md §3.5): one unit to the editor, find and replace and the model's edits. \`node\` is how a source editor draws it. */
+/** Every ATOMIC typed rule (spec/FPM.md §3.5): one unit to the editor, find and replace and the model's edits. \`node\` is how a source editor draws it. */
 export const STUDIO_TYPED = ${freeze(typed)};
 
 `;
 }
 
 /**
- * THE HOST'S OUTPUT PROFILES, censused at build time (spec/LPM.md §3.6, guarantee 3): every entry carries its reason, and
+ * THE HOST'S OUTPUT PROFILES, censused at build time (spec/FPM.md §3.6, guarantee 3): every entry carries its reason, and
  * none admits an attribute that fetches, scripts or handles an event, an element the parser reads as raw text, a covering
  * position or a fetching style function (lib/core/output-profiles.js `outputProfileErrors`). And the kinds a manifest may
  * name in the schema are exactly the host's kinds, so a kind added to one and not the other fails here.

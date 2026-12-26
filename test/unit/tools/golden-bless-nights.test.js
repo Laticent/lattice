@@ -59,6 +59,14 @@ describe('nightRows — the carry', () => {
     assert.deepEqual(rows[1].delta, [A]);
     assert.equal(rows[1].deltaRules[1], false);
   });
+  test('a carried content-only drift that changed other fields is scored again', async () => {
+    await load();
+    const rows = m.nightRows([
+      night('d1', [A], [deck(A, { worstFraction: 0, contentDrift: ['Producer: "a" → "b"'] })]),
+      night('d2', [A], [deck(A, { worstFraction: 0, contentDrift: ['text: page 3'] })]),
+    ]);
+    assert.deepEqual(rows[1].delta, [A]);
+  });
   test('a night that adds nothing is never a "yes"', async () => {
     await load();
     const rows = m.nightRows([night('d1', [A], [deck(A)]), night('d2', [A], [deck(A)])]);

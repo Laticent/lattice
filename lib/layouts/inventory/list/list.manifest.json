@@ -223,7 +223,7 @@
   "commonMistakes": [
     {
       "mistake": "Combining `lettered`/`roman`/`bullet` with `takeaway`, or adding `numbered` to number a `-` list, expecting the counter to change.",
-      "fix": "`lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: only `principles` counts, so write `class=principles` to number the rows. `lattice lint` warns on each (`variant-inert` without `principles`, `list-modifier-inert` for `numbered`)."
+      "fix": "`lettered`/`roman`/`bullet` only compose with `principles` (they swap ITS counter format). `numbered` was retired from `list` in W2: only `principles` counts, so write `class=principles` to number the rows. `feybon lint` warns on each (`variant-inert` without `principles`, `list-modifier-inert` for `numbered`)."
     },
     {
       "mistake": "Writing `1.` to number a plain or `takeaway` list.",

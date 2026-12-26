@@ -39,24 +39,24 @@ test('@webkit-phone a sideways phone gives Present the whole screen, with chrome
 	await expect(dock.getByRole('button', { name: 'Pause' })).toBeVisible();
 	// The captions ride ON the slide as subtitles, inside its frame, sized by the slide: the type is a fixed share of
 	// the slide's width, so a bigger slide gets bigger captions (they used to float mid-slide at a fixed 18px).
-	const cc = frame.locator('[data-present-cc-over] .latt-cc-band[data-shown="1"]');
+	const cc = frame.locator('[data-present-cc-over] .fey-cc-band[data-shown="1"]');
 	await expect(cc).toBeVisible({ timeout: 15000 });
 	// …and it PLAYS: the highlight walks the words with the voice off. It used to sit on word one forever,
 	// waiting on a voice that was still being prepared (read-aloud.ts, PREPARE_WAIT_MS).
-	await expect.poll(() => cc.evaluate((el) => el.querySelectorAll('.latt-cc-line[data-state="now"] [data-spoken="1"]').length + el.querySelectorAll('.latt-cc-line[data-state="read"]').length), { timeout: 10000 }).toBeGreaterThan(1);
+	await expect.poll(() => cc.evaluate((el) => el.querySelectorAll('.fey-cc-line[data-state="now"] [data-spoken="1"]').length + el.querySelectorAll('.fey-cc-line[data-state="read"]').length), { timeout: 10000 }).toBeGreaterThan(1);
 	// The band fades in (#3304 gave the docked band a fixed height and dropped its max-height bloom); wait for it to have
 	// its height, not a duration.
 	await expect.poll(async () => (await cc.boundingBox())?.height ?? 0).toBeGreaterThan(20);
-	// Over the slide the band sizes to its sentence (stage-chrome.js `.latt-cc-over .latt-cc-band`, height:auto): the
+	// Over the slide the band sizes to its sentence (stage-chrome.js `.fey-cc-over .fey-cc-band`, height:auto): the
 	// docked band's fixed 80px, with its overflow hidden, would clip a closed caption that wraps to a second line. The
-	// band's content box is the caption's own height (its track, which sizes to the sentence; `.latt-cc` itself stretches
+	// band's content box is the caption's own height (its track, which sizes to the sentence; `.fey-cc` itself stretches
 	// to the band, so it cannot tell), within a pixel of rounding.
 	await expect
 		.poll(() =>
 			cc.evaluate((el) => {
 				const cs = getComputedStyle(el);
 				const inner = el.clientHeight - Number.parseFloat(cs.paddingTop) - Number.parseFloat(cs.paddingBottom);
-				return Math.abs(inner - (el.querySelector('.latt-cc-track') as HTMLElement).offsetHeight);
+				return Math.abs(inner - (el.querySelector('.fey-cc-track') as HTMLElement).offsetHeight);
 			}),
 		)
 		.toBeLessThanOrEqual(2);
@@ -72,7 +72,7 @@ test('@webkit-phone a sideways phone gives Present the whole screen, with chrome
 		expect.poll(async () => {
 			const s = await dialog.evaluate((d) => {
 				const dock = d.querySelector('[data-present-chrome="dock"]') as HTMLElement;
-				const band = d.querySelector('[data-present-cc-over] .latt-cc-band[data-shown="1"]');
+				const band = d.querySelector('[data-present-cc-over] .fey-cc-band[data-shown="1"]');
 				return { shown: dock.classList.contains('pointer-events-auto'), dockTop: dock.getBoundingClientRect().top, ccBottom: band ? band.getBoundingClientRect().bottom : null };
 			});
 			if (!s.shown) {

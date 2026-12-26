@@ -21,7 +21,7 @@ Creator and Producer would have stayed off these two PDFs for good.
 ## The decision
 
 A showcase is a gallery to every tool that reads the golden corpus, because it renders exactly as a
-gallery does: the emulator, `dist/lattice.css`, `indaco`, dark through `build-galleries`'
+gallery does: the emulator, `dist/feybon.css`, `indaco`, dark through `build-galleries`'
 `injectDark`, and `--size deck` (`tools/build-showcase-galleries.js` `buildOne` against
 `tools/lib/golden-render.mjs` `renderGallery`).
 

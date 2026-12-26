@@ -328,7 +328,7 @@ describe('image-set: assembleImageSetPlan', () => {
       images: [img(1), img(2)], thumbs: [img(3), img(4)], svgs: [{ slide: 1, svg: '<svg/>' }],
     });
     const m = plan.manifest;
-    assert.equal(m.kind, 'lattice-image-set');
+    assert.equal(m.kind, 'feybon-image-set');
     assert.equal(m.format, 'jpeg');
     assert.equal(m.lossy, true);
     assert.equal(m.quality, 70);
@@ -352,7 +352,7 @@ describe('image-set: assembleImageSetPlan', () => {
     assert.equal(m.version, 2);
     assert.equal(m.title, 'Board Review Q3');
     assert.equal(m.palette, 'indaco');
-    assert.deepEqual(m.engine, { name: 'lattice', version: '1.0.0' });
+    assert.deepEqual(m.engine, { name: 'feybon', version: '1.0.0' });
     assert.equal(m.createdAt, '2026-07-22T00:00:00Z');
     assert.equal(m.orientation, 'landscape');
     assert.deepEqual(m.physical, { width: 13.333, height: 7.5, unit: 'in' });

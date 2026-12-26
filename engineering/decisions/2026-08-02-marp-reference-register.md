@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Every Marp reference in the tracked tree, classified by disposition and made regenerable. 687 files carry one — 3,420 prose/code lines plus 254 `marp: true` front-matter keys. The answer to "why does Marp linger beyond being an export target" is that it lingers in four separate ways, and only one of them is the export target: the export channel (45 files, intended), BORROWED VOCABULARY (203 files — LFM is PROPRIETARY and not Marp-RENDERABLE at fidelity; Marp compatibility belongs in a transformation at the export boundary, and that lowering ALREADY EXISTS — five steps in tools/export-marp.js that already rewrite a Lattice-only front-matter key. It just does not cover directives yet, which is why `_class` → `layout` breaks the Marp render today), the marp-vscode live-preview compatibility tax (293 files, the largest bucket, and the ONLY genuinely optional one — it exists solely because the 2026-07-09 audit's §5(b) decided on 2026-07-10 to keep marp-vscode as a first-party preview surface), and frozen history plus porting provenance (127). Actual drift: 18 files fixed here — 12 found by hand, then 7 more (four sibling resolvers, lib/engine/css.js, design/forms.md again, and lib/integrations/markdown-it/markdown-it.docs.md) surfaced only after an independent checker found the tool's rewrite detector was near-inert and its OVERRIDES were suppressing the very signal the register promised would catch a regression. `node tools/marp-inventory.mjs` regenerates the whole register, which is the point — the two prior audits were hand-written and stale within days.
+summary: Every Marp reference in the tracked tree, classified by disposition and made regenerable. 687 files carry one — 3,420 prose/code lines plus 254 `marp: true` front-matter keys. The answer to "why does Marp linger beyond being an export target" is that it lingers in four separate ways, and only one of them is the export target: the export channel (45 files, intended), BORROWED VOCABULARY (203 files — FFM is PROPRIETARY and not Marp-RENDERABLE at fidelity; Marp compatibility belongs in a transformation at the export boundary, and that lowering ALREADY EXISTS — five steps in tools/export-marp.js that already rewrite a Feybon-only front-matter key. It just does not cover directives yet, which is why `_class` → `layout` breaks the Marp render today), the marp-vscode live-preview compatibility tax (293 files, the largest bucket, and the ONLY genuinely optional one — it exists solely because the 2026-07-09 audit's §5(b) decided on 2026-07-10 to keep marp-vscode as a first-party preview surface), and frozen history plus porting provenance (127). Actual drift: 18 files fixed here — 12 found by hand, then 7 more (four sibling resolvers, lib/engine/css.js, design/forms.md again, and lib/integrations/markdown-it/markdown-it.docs.md) surfaced only after an independent checker found the tool's rewrite detector was near-inert and its OVERRIDES were suppressing the very signal the register promised would catch a regression. `node tools/marp-inventory.mjs` regenerates the whole register, which is the point — the two prior audits were hand-written and stale within days.
 ---
 
 # The Marp reference register — what is left, and what each piece is for
@@ -13,7 +13,7 @@ candidate for removal or rewrite and relevant for export."
 
 ## TL;DR
 
-The premise is right — Lattice is far removed from Marp. Zero `@marp-team`
+The premise is right — Feybon is far removed from Marp. Zero `@marp-team`
 packages, no Marp render path, `lib/engine/` re-implements the Marpit pipeline
 natively. And yet **687 tracked files mention Marp**: 3,420 prose/code lines
 plus 254 `marp: true` front-matter keys.
@@ -25,7 +25,7 @@ tree stands **after** this change's fixes — re-run the tool to confirm:
 | What | Files | Can it go? |
 |---|---:|---|
 | **The export channel** | 45 | No — it *is* the product surface |
-| **Borrowed vocabulary** | 203 | Shrinks — LFM is proprietary; compat moves into the export transform |
+| **Borrowed vocabulary** | 203 | Shrinks — FFM is proprietary; compat moves into the export transform |
 | **The marp-vscode preview tax** | 293 | **Yes — but only as a block, and only by revisiting one decision** |
 | **Frozen history + porting provenance** | 127 | No — dated records and attribution |
 | **Actual drift** | *(18, fixed here)* | **Gone — 0 actionable files remain** |
@@ -37,8 +37,8 @@ VS Code" extension shows something recognizable. That surface runs raw
 `marp-core`, not our engine.
 
 **The direction set on 2026-08-02 changes what that bucket even means.** Marp
-becomes a pure export target reached by an explicit transformation, and LFM is
-free to evolve — starting with `_class` → `layout`. As LFM diverges, previewing
+becomes a pure export target reached by an explicit transformation, and FFM is
+free to evolve — starting with `_class` → `layout`. As FFM diverges, previewing
 *our source* in marp-vscode degrades toward useless, so the bucket's center of
 gravity moves to "preview the **exported** bundle" — where the UNVERIFIED
 webview question of §5 still matters, because the lowering leans on the runtime
@@ -95,7 +95,7 @@ row in either is the signal that something drifted.
 | `provenance` | 11 | 162 | — | **KEEP** — porting attribution in `lib/engine/` |
 | `history` | 116 | 1,364 | 3 | **KEEP FROZEN** — dated records |
 | `preview` | 293 | 564 | 237 | **CONTINGENT** — the marp-vscode tax |
-| `rewrite` | 0 | 0 | — | **REWRITE** — wrong about what renders Lattice (18 fixed here) |
+| `rewrite` | 0 | 0 | — | **REWRITE** — wrong about what renders Feybon (18 fixed here) |
 | `remove` | 0 | 0 | — | **REMOVE** — points at a deleted file (1 fixed here) |
 | `generated` | 19 | 418 | 3 | **GENERATED** — follows source (HARD RULE #2) |
 
@@ -125,9 +125,9 @@ self-contained.
 > confusion this register was supposed to end.** The correction came from the
 > owner, and the repo backs it up.
 
-**LFM is a proprietary format, and Marp cannot RENDER it at fidelity.** Be
+**FFM is a proprietary format, and Marp cannot RENDER it at fidelity.** Be
 precise about the claim, because an earlier draft overstated it as "not
-Marp-parseable" and `spec/LFM-1.0.md` refutes that on its own terms: the spec's
+Marp-parseable" and `spec/FFM-1.0.md` refutes that on its own terms: the spec's
 governing rule is **graceful degradation** (`:12-15`), every conformant document
 is valid CommonMark (`:31`), and a `_class` directive is specified to degrade to
 an inert HTML comment (`:56`). An unknown directive *parses*; it just does
@@ -139,7 +139,7 @@ nothing. What Marp cannot do is render the result correctly:
   `color-mode`, `finish`, `split`, `glossary`, `lift`, `form`, `validate`, plus
   `claim`, `logo`, `meta`. **Seven** of the seventeen are Marp's.
 
-What these 203 files actually record is **borrowed vocabulary** — Lattice took
+What these 203 files actually record is **borrowed vocabulary** — Feybon took
 Marpit's slide model as a starting point (`---` separators, YAML front matter, a
 class directive, `![bg]`) and then grew a format Marp cannot parse. Naming that
 inheritance in a comment is honest. Calling it *compatibility* is not.
@@ -148,7 +148,7 @@ inheritance in a comment is honest. Calling it *compatibility* is not.
 boundary**, never in the format.
 
 > **Corrected 2026-08-03.** An earlier version of this section said the exporter
-> passes LFM through "verbatim" and that a lowering "does not live there at
+> passes FFM through "verbatim" and that a lowering "does not live there at
 > all." **Both are false**, and a red-team refuted them by running the exporter.
 > The corrected version is a *stronger* argument, not a weaker one.
 
@@ -160,11 +160,11 @@ before `withRuntimeScripts()` is ever reached:
 
 `lib/core/marp-fidelity.js:35` even names the mechanism — a coverage value
 called **`baked`**: *"the export rewrites the SOURCE, so plain Marp needs no
-plugin."* It already rewrites a **Lattice-only front-matter key**: a probe deck
+plugin."* It already rewrites a **Feybon-only front-matter key**: a probe deck
 carrying `split: headings` comes out the far end as `split: rule`, with a
 literal `---` inserted where the split semantics were materialized into
 Marp-native syntax. `![bg right](url)` is pre-rendered into a `<div
-class="lattice-bg…">`.
+class="feybon-bg…">`.
 
 **What is NOT lowered is the directive vocabulary.** Nothing in the pipeline
 rewrites `_class`, `_focus`, `_build`, or `_lens`; marp-core consumes `_class`
@@ -174,7 +174,7 @@ directives yet.
 
 **That reframes the work.** It is not "build a lowering layer." It is **finish
 the lowering that already ships** — extend it to directives, in a pipeline that
-already rewrites a Lattice-only key exactly that way. The `_class` rename is the
+already rewrites a Feybon-only key exactly that way. The `_class` rename is the
 next increment, not a precondition for a new architecture.
 
 The passthrough framing was also load-bearing for the scars in the record, and
@@ -189,7 +189,7 @@ because they serve the *Marp-rendered surface*, not our own render:
 
 - **`lib/base/base.tokens.css:182-186`** defines `--marp-slide-header-color`,
   `--marp-slide-footer-color`, `--marp-slide-pagination-color` — marp-core's own
-  variable names, so a Marp render picks up the Lattice palette. A
+  variable names, so a Marp render picks up the Feybon palette. A
   Marp-vocabulary name in the public token API, and an accepted exception to
   HARD RULE #11.
 - **`lib/base/base.tokens.css:756-773`** requires a plain `:root` rather than
@@ -222,7 +222,7 @@ count, it is the only genuinely optional one, and it has nothing to do with the
 export target.
 
 The "Marp for VS Code" extension previews `.md` decks by running **raw
-marp-core**, not Lattice's engine, and it offers no engine hook. Everything
+marp-core**, not Feybon's engine, and it offers no engine hook. Everything
 below exists to make that third-party preview show something recognizable:
 
 - **237 decks carry `marp: true`** and nothing else. The owned engine consumes
@@ -262,7 +262,7 @@ stopped *growing*, but the existing 293 files stayed by design.
 
 **That question is now answered from a different direction (2026-08-02).** It is
 not being reopened on its own merits and not on a timer — it is **decided as a
-consequence** of the format decoupling in §2. When LFM stops being
+consequence** of the format decoupling in §2. When FFM stops being
 Marp-parseable, live-previewing our source in marp-vscode cannot work no matter
 what we do about it. So this bucket is not a standing cost to re-litigate; it is
 a thing the decoupling retires. What replaces it: **preview the exported
@@ -285,7 +285,7 @@ One thing is still worth knowing, and one no longer is:
    than logged (HARD RULE #18).
 2. **A load-bearing fact underneath it is still UNVERIFIED and contested.**
    Whether the marp-vscode webview executes the deck's scripts decides whether
-   `lattice-runtime.js` does anything at all on that surface. The disagreement
+   `feybon-runtime.js` does anything at all on that surface. The disagreement
    is **internal to `engineering/gotchas.md`**, which is the part an earlier
    draft of this section got wrong by framing it as a two-file contradiction:
    - `engineering/gotchas/vscode.md` states the CSS-only reading **flatly** — the webview
@@ -305,8 +305,8 @@ One thing is still worth knowing, and one no longer is:
 **This mattered a great deal until 2026-08-02, and now matters much less.** It
 priced the preview tax for *our own source*, which the decoupling retires. It is
 still live for the **export** path, though, and there it is load-bearing in the
-other direction: the lowering leans on `lattice-runtime.js` to reconstruct
-Lattice semantics on a Marp-rendered surface, so whether the marp-vscode webview
+other direction: the lowering leans on `feybon-runtime.js` to reconstruct
+Feybon semantics on a Marp-rendered surface, so whether the marp-vscode webview
 executes scripts sets the fidelity ceiling **of the exported bundle's preview**.
 marp-cli's `pdf`/`html` routes are unaffected either way — they drive a real
 headless browser, so the runtime runs.
@@ -320,8 +320,8 @@ open, and the `dist/` template deck (§5b) is the natural thing to run it on.
 **Set by the owner, 2026-08-02**, in response to this register's first draft:
 
 > "so want full independence from marp, it is export target. i want to be free to
-> change `_class` to `layout` and freedom to have custom front matter. LFM and
-> `.lattice` are not marp compatible. We transform our proprietary format to a
+> change `_class` to `layout` and freedom to have custom front matter. FFM and
+> `.feybon` are not marp compatible. We transform our proprietary format to a
 > format compatible with marp… keeping marp around poisons our codebase and
 > confuses other llms and you!"
 
@@ -330,12 +330,12 @@ The one rule, which everything below follows from:
 > **Marp compatibility is a property of the TRANSFORMATION, never of the format.**
 
 ```
-.lattice / LFM  →  [owned engine]      →  PDF / PPTX / HTML   (first-party, no Marp)
+.feybon / FFM  →  [owned engine]      →  PDF / PPTX / HTML   (first-party, no Marp)
                 →  [to-marp lowering]  →  Marp-safe .md + dist/marp assets
 ```
 
 **What is Marp-compatible, and nothing more:** the front matter Marp needs, the
-`lattice-runtime.js` bundle, and the VS Code settings file that registers our
+`feybon-runtime.js` bundle, and the VS Code settings file that registers our
 palettes. That is the whole surface.
 
 **How the lowering works — smart, not janky.** Fidelity comes from the carriers
@@ -343,7 +343,7 @@ that already exist, not from pre-rendering markdown into HTML blobs:
 
 1. **Deck-level `class:` front matter** carries the deck-wide registers.
 2. **Per-slide `_class:`** carries the slide's layout and modifiers.
-3. **`lattice-runtime.js`** reconstructs the rest on the live DOM.
+3. **`feybon-runtime.js`** reconstructs the rest on the live DOM.
 
 The recipient keeps an **editable markdown deck** — but the three carriers are
 **not sufficient on their own**, and the ledger says so. `marp-fidelity.js`
@@ -352,7 +352,7 @@ carries six `unmirrored` rows the runtime cannot reach: `_focusSteps` needs
 under Marp's pagination), plus the heading-period pair, the function-plot and
 anima fences, and math (MathJax vs KaTeX). A fourth carrier is already in use
 and belongs in the design explicitly: **baking** — `liftImageBgImages` rewrites
-`![bg right]` into a `<div class="lattice-bg…">` at export time, and the
+`![bg right]` into a `<div class="feybon-bg…">` at export time, and the
 ledger's own note records that the imagery pair *"took TWO mechanisms, and
 neither half is sufficient."* Its header also warns the ledger reads one file
 and that several engine-only HTML-stage post-processors carry no row at all —
@@ -379,26 +379,26 @@ The full manifest, not a gesture at one:
 **Minified builds only** (owner, 2026-08-03). Every asset already exists
 minified in `dist/`, so the kit costs no new build step — and `dist/themes/` is
 **minified-only** already, with no unminified variant to pick by mistake. The
-savings are not marginal: `lattice.min.css` is **564 KB vs 1.34 MB**, and
-`lattice-runtime.min.js` is **466 KB vs 3.23 MB** — a 7× difference on the file
+savings are not marginal: `feybon.min.css` is **564 KB vs 1.34 MB**, and
+`feybon-runtime.min.js` is **466 KB vs 3.23 MB** — a 7× difference on the file
 a recipient loads over `<script>`.
 
 The `.min` naming is kept **in the kit**, not renamed away (the export bundle
-renames `lattice.min.css` → `lattice.css`; the kit should not). A recipient
+renames `feybon.min.css` → `feybon.css`; the kit should not). A recipient
 grabbing files by hand should be able to see what they took.
 
-> **Update 2026-09-29 (owner):** the minified suffix is now `-min`, not `.min` — `lattice-min.css`,
-> `cuoio-min.css`, `lattice-runtime-min.js`, `mermaid-v11-min.js` — across `dist/`, the kit and
+> **Update 2026-09-29 (owner):** the minified suffix is now `-min`, not `.min` — `feybon-min.css`,
+> `cuoio-min.css`, `feybon-runtime-min.js`, `mermaid-v11-min.js` — across `dist/`, the kit and
 > `dist-kits`, because the dotted form trips tooling that reads everything after the first dot as
 > the extension. The point above still holds: the kit keeps the suffix, so a file taken by hand still
 > says it is minified. File names in the table below are as of 2026-08-02.
 
 | File in the kit | Source | Why it must be there |
 |---|---|---|
-| `lattice.min.css` | `dist/lattice.min.css` | the engine bundle; every palette `@import`s it **by name**, so it must be registered even though the deck names only a palette |
+| `feybon.min.css` | `dist/feybon.min.css` | the engine bundle; every palette `@import`s it **by name**, so it must be registered even though the deck names only a palette |
 | `cuoio.min.css` | `dist/themes/cuoio.min.css` | **the default palette** — named, not "some themes" |
 | `cuoio-dark.min.css` | `dist/themes/cuoio-dark.min.css` | its dark variant; a `color-mode:` deck is broken without it |
-| `lattice-runtime.min.js` | `dist/lattice-runtime.min.js` | reconstructs Lattice semantics on a Marp-rendered DOM |
+| `feybon-runtime.min.js` | `dist/feybon-runtime.min.js` | reconstructs Feybon semantics on a Marp-rendered DOM |
 | `mermaid-v11.min.js` | repo root | **third-party**: diagrams are dead without it |
 | `fonts/*` | `dist/fonts/` | **third-party**: the CSS references them `url(fonts/…)`-relative, so a kit without them silently falls back to system serif — exactly the #1256 title-slide defect |
 | `.vscode/settings.json` | generated | registers **both** CSS files in `markdown.marp.themes` and sets `markdown.marp.enableHtml`, without which the deck's `<script>` tags print as literal text |
@@ -410,7 +410,7 @@ grabbing files by hand should be able to see what they took.
 live inside a CSS *comment*, which a stock minifier strips — `tools/minify-css.js`
 exists to preserve exactly those directive tokens. Verified on the shipped
 artifacts: `dist/themes/cuoio.min.css` still declares `@theme cuoio`, and
-`dist/lattice.min.css` still declares `@theme lattice` plus its `@size` list. If
+`dist/feybon.min.css` still declares `@theme feybon` plus its `@size` list. If
 that guard ever regresses, the kit degrades to unstyled slides with no error —
 which is the kind of failure `sample.md` is there to make visible.
 
@@ -419,7 +419,7 @@ one that makes the kit self-demonstrating. It must be a *well-formed, working*
 deck, not a stub:
 
 - **front matter** carrying what Marp needs (`marp: true`, `palette: cuoio`,
-  `paginate`, `size`) — the seven-key Marp-legal subset, not LFM's seventeen;
+  `paginate`, `size`) — the seven-key Marp-legal subset, not FFM's seventeen;
 - **explicit `<script>` imports** for the runtime *and* every third-party
   resource it depends on (`mermaid-v11.min.js`), because a recipient copying
   files into their own folder has no build step to wire them;
@@ -440,11 +440,11 @@ verified; it is unobserved"*). It is the artifact the proposed gate renders — 
 `engineering/decisions/2026-08-03-export-fidelity-gate-scoping.md`.
 
 **Why this is an increment, not a new architecture.** *(Corrected 2026-08-03 —
-this paragraph previously claimed the export passes LFM through "verbatim" and
+this paragraph previously claimed the export passes FFM through "verbatim" and
 that the format "cannot move until the transformation exists." A red-team
 refuted both by running the exporter; see §2.)* The lowering **already ships** —
 five steps in `tools/export-marp.js`, one of which already rewrites a
-Lattice-only front-matter key. What it does not yet cover is the **directive
+Feybon-only front-matter key. What it does not yet cover is the **directive
 vocabulary**, which is why `_class` → `layout` breaks the Marp render today.
 Extending `bakeSplits`-style rewriting to directives is the next increment in an
 existing pipeline.
@@ -468,14 +468,14 @@ that landed after it.
 
 | File | What was wrong |
 |---|---|
-| `lattice-emulator.js:3-9,22-24` | The **shipped CLI** (`package.json` `bin`) called itself a "Marp-faithful HTML renderer" that "emulates the HTML structure that Marp CLI produces so that lattice.css (**written for Marp**) renders correctly", and told end users to "use Marp CLI directly". The prior audit corrected this exact wording in `capabilities.md` and never touched the source. |
+| `feybon-emulator.js:3-9,22-24` | The **shipped CLI** (`package.json` `bin`) called itself a "Marp-faithful HTML renderer" that "emulates the HTML structure that Marp CLI produces so that feybon.css (**written for Marp**) renders correctly", and told end users to "use Marp CLI directly". The prior audit corrected this exact wording in `capabilities.md` and never touched the source. |
 | `docs/src/pages/index.astro:14,306` | Owned playground bundle called "the marp render engine" |
 | `docs/src/pages/playground.astro:3,296` | Claims the playground "runs the marp-cli render path client-side" |
 | `docs/src/pages/drawing-board.astro:178,1220` | "The marp render engine bundle" |
 | `docs/src/lib/load-engine.ts:1` | "the irreducible marp render engine" |
 | `docs/src/lib/prefetch-engine.ts:1` | "the marp render engine bundle" |
-| `design/design-principles.md:129,198,224,228` | Four errors. Attributes `data-lattice-pagination` to "the Marp CLI engine" **twice** — it is emitted by `lib/engine/slides.js:219`, and Marp CLI emits `data-marpit-pagination`, an attribute that appeared nowhere in this repo before this change introduced it as a contrast. Heading "Part 2: Marp Directives" frames the owned vocabulary as Marp's. "For the custom renderer (non-Marp CLI)" casts the owned engine as the deviation. |
-| `lib/engine/css.js:309` | Same mis-attribution inside the engine itself: "the page number **Marpit** injects via `attr(data-lattice-pagination)`". |
+| `design/design-principles.md:129,198,224,228` | Four errors. Attributes `data-feybon-pagination` to "the Marp CLI engine" **twice** — it is emitted by `lib/engine/slides.js:219`, and Marp CLI emits `data-marpit-pagination`, an attribute that appeared nowhere in this repo before this change introduced it as a contrast. Heading "Part 2: Marp Directives" frames the owned vocabulary as Marp's. "For the custom renderer (non-Marp CLI)" casts the owned engine as the deviation. |
+| `lib/engine/css.js:309` | Same mis-attribution inside the engine itself: "the page number **Marpit** injects via `attr(data-feybon-pagination)`". |
 | `design/forms.md:484-486` | "all three render paths (emulator, marp-cli plugins, runtime)" and "the cross-renderer parity gate" — both retired |
 | `lib/core/resolve-finish.js:6` | "the three render paths read it"; there are two |
 | `examples/sketch.md:127,128` | **Shipped slide content**: "Keeps the three renderers honest" / "Guards cross-renderer parity so the emulator, marp-cli, and runtime never drift" |
@@ -496,9 +496,9 @@ carries a deck rebuild.
 
 ## §8 — `generated` (19 files, 418 lines)
 
-`dist/**`, `docs/public/playground/lattice-playground.js`, `*.generated.js`.
+`dist/**`, `docs/public/playground/feybon-playground.js`, `*.generated.js`.
 Disposition follows the source; regenerate, never hand-edit (HARD RULE #2).
-`docs/public/playground/lattice-playground.js` carries the export-bundle
+`docs/public/playground/feybon-playground.js` carries the export-bundle
 generator inlined, which is why it greps as Marp-heavy.
 
 ## §9 — What this change does, and what it deliberately does not
@@ -541,9 +541,9 @@ instrument was largely unable to see the drift it advertised.
 | **`--json` truncated to one 64KB pipe buffer** — 3% of the payload — and exited 0. | The advertised machine interface was broken for its actual use. Caused by `process.exit(0)` discarding buffered stdout on a pipe. I hit this twice while building the register and misattributed it to my own one-liner. Fixed. |
 | **A `lib/engine/` source was silently skipped.** `lib/engine/themes.js` uses a literal NUL byte as a cache-key separator; the binary heuristic dropped it. | "Every Marp reference in the tracked tree" was false, inside the engine, in the area §3 claims to enumerate. Fixed: binary-ness is decided by UTF-8 decodability. |
 | **`marp: true` is dual-purpose**, not preview-only. | §5 said the preview "is the entire reason". `docs/src/playground/deck-config.js:334` leads every exported front-matter block with the key "so an exported `.md` renders", and `design/skills/deck.md` prescribes it. Corrected below — the key is still classified `preview` because that is the surface it could retire with, but it is **not free to delete**. |
-| **`lattice-emulator.js`'s new header overclaimed** — "the canonical and only first-party render path". | I fixed five files in one commit to say *two* paths and shipped a sixth saying *one*. Corrected to `architecture.md`'s wording. |
+| **`feybon-emulator.js`'s new header overclaimed** — "the canonical and only first-party render path". | I fixed five files in one commit to say *two* paths and shipped a sixth saying *one*. Corrected to `architecture.md`'s wording. |
 | **Fixes applied to one occurrence, not all.** `design/forms.md` and `lib/engine/css.js` each carried the same false claim further down the same file. | Fixed, along with four sibling resolvers (`resolve-mode`, `resolve-color-mode`, `resolve-lift`, `resolve-claim`) carrying the identical sentence. |
-| **`lib/integrations/markdown-it/markdown-it.docs.md` sat in a KEEP bucket.** | It opened *"Marp is the framework Lattice is built on … **Marp is the foundation**. Every layout, every render path, every slide assumes Marp"*, described the deleted `marp.config.js` as live config, then contradicted itself thirty lines later. The single most misleading Marp doc in the tree, classified `provenance` because the word "upstream" appeared in it. Rewritten. |
+| **`lib/integrations/markdown-it/markdown-it.docs.md` sat in a KEEP bucket.** | It opened *"Marp is the framework Feybon is built on … **Marp is the foundation**. Every layout, every render path, every slide assumes Marp"*, described the deleted `marp.config.js` as live config, then contradicted itself thirty lines later. The single most misleading Marp doc in the tree, classified `provenance` because the word "upstream" appeared in it. Rewritten. |
 
 Smaller ones fixed in the same pass: `remove` was structurally unreachable (no
 rule could produce it); `/ported/` matched the word *exported*; `git ls-files`
@@ -557,7 +557,7 @@ them. It now finds them.
 
 ## §10 — Backlog (HARD RULE #18: logged, not silently dropped)
 
-- **Verify whether the marp-vscode webview executes scripts.** Open a Lattice
+- **Verify whether the marp-vscode webview executes scripts.** Open a Feybon
   deck in a real VS Code with the Marp extension and look. It decides whether
   `lib/runtime/index.js`'s 2,182-line mirror does anything on that surface, and
   therefore what §5's 293 files actually buy. Three passages move when it lands:

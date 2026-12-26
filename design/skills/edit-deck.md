@@ -34,7 +34,7 @@ findings, use the `fix-findings` skill.
   they should be the deck's case, one claim per slide, ending in one ask.
 - **Structure stays valid.** Front matter untouched unless asked, one `---`
   between every slide, every slide still has its `<!-- @meta{…} -->` line.
-- **Lint stays clean.** `lattice lint <file>` reports no new error or
+- **Lint stays clean.** `feybon lint <file>` reports no new error or
   warning on any slide you touched.
 
 Mediocre looks like: a "light edit" that rewords every slide, a reorder that
@@ -71,22 +71,22 @@ opens the slide and every later `#` or `##` starts a new one. An eyebrow and
   `---`), not just a `---`.
 
 Writing a `---` between every slide makes all three cases explicit, and the
-`lattice lint` slide numbers then match what you see. Keep that style when the
+`feybon lint` slide numbers then match what you see. Keep that style when the
 deck already uses it, and don't strip `---` lines from a deck that has them.
 
 ---
 
 ## Where it lives
 
-- **The deck**: one `.md` file. In Lattice Studio, the open deck in the editor
+- **The deck**: one `.md` file. In Feybon Studio, the open deck in the editor
   (Markdown or Compose; both edit the same source).
 - **Commands**:
-  - `lattice lint <file>` — errors (`✗`), warnings (`⚠`), then advisory
+  - `feybon lint <file>` — errors (`✗`), warnings (`⚠`), then advisory
     suggestions (`ℹ`). Exit code 1 on any error.
-  - `lattice lint --fix <file>` — applies every machine fix in place.
-  - `lattice layouts skeleton <name>` — prints a layout's skeleton when a split
+  - `feybon lint --fix <file>` — applies every machine fix in place.
+  - `feybon layouts skeleton <name>` — prints a layout's skeleton when a split
     needs a different layout.
-  - `npx @laticent/lattice <file>.md <file>.pdf` — render and look.
+  - `npx @laticent/feybon <file>.md <file>.pdf` — render and look.
 - **In the Studio**: the slide strip moves, duplicates and deletes slides
   (keys below), and the command palette (⌘K / Ctrl+K) has "Move slide left",
   "Move slide right", "Duplicate slide" and "Delete slide". ⌘Z / Ctrl+Z undoes
@@ -119,8 +119,8 @@ deck already uses it, and don't strip `---` lines from a deck that has them.
      line, with their speaker notes. Re-read the headings in the new order.
    - **Split**: each half gets its own layout, its own claim-heading and
      its own `---`. Count each half against its layout's `capacity` in
-     `lattice layouts`. If a half changes layout, read that
-     layout's docs with `lattice layouts docs <name>` first (HARD
+     `feybon layouts`. If a half changes layout, read that
+     layout's docs with `feybon layouts docs <name>` first (HARD
      RULE #6).
    - **Merge**: keep one heading — the one that states the combined claim —
      and fold the other slide's evidence in. Re-count: a merge that crosses
@@ -134,11 +134,11 @@ deck already uses it, and don't strip `---` lines from a deck that has them.
    `<!-- @note{Have the per-clinic numbers ready.} -->`. The author can still say it.
    (A plain comment is not an aside: it reaches no export.)
 
-6. **Lint**: `lattice lint <file>`. Fix every error and warning on the
+6. **Lint**: `feybon lint <file>`. Fix every error and warning on the
    slides you touched. Suggestions on untouched slides are not yours to fix
    unless asked; mention them instead.
 
-7. **Render and look** (`npx @laticent/lattice deck.md deck.pdf`). Check the reorder
+7. **Render and look** (`npx @laticent/feybon deck.md deck.pdf`). Check the reorder
    reads as a story and no slide clips.
 
 ---
@@ -304,7 +304,7 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 - [ ] No two slides share a heading.
 - [ ] Each touched slide counted against its layout's `capacity`.
 - [ ] Cut detail moved into speaker notes, not lost.
-- [ ] `lattice lint <file>`: no errors or warnings on touched slides.
+- [ ] `feybon lint <file>`: no errors or warnings on touched slides.
 - [ ] Rendered and looked at.
 
 ---
@@ -335,14 +335,14 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 - `design/editorial.md` — headings as claims, cadence, card titles, closing style.
 - `design/skill.md` — the deck-authoring contract.
 <!-- /repo-only -->
-- `lattice layouts docs registers` § The `split:` front-matter divider — how
+- `feybon layouts docs registers` § The `split:` front-matter divider — how
   slides divide (`headings` vs `rule`).
 <!-- repo-only -->
-- `spec/LFM-1.0.md` §2.2 (slide separators) and §3.5 (speaker notes).
+- `spec/FFM-1.0.md` §2.2 (slide separators) and §3.5 (speaker notes).
 <!-- /repo-only -->
 <!-- repo-only -->
 - `AGENTS.md` — the count → capacity → lint → render loop.
 <!-- /repo-only -->
-- `lattice layouts` — capacity per layout, for splits.
+- `feybon layouts` — capacity per layout, for splits.
 - The `deck` skill — the 10/10 bar for a whole deck.
 - The `speaker-notes` skill — what goes in a note.

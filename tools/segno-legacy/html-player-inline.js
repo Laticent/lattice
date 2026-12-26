@@ -303,7 +303,7 @@ const isPictureFile = (p) => {
  * TRUST BOUNDARY: this reads arbitrary local files a `file://` URL names and bakes their bytes into the shared file. That
  * is BENIGN for the CLI (an author baking their OWN deck on their OWN machine — they already have those files). It would be a
  * disclosure vector if this exporter is ever run SERVER-SIDE on an UNTRUSTED deck (`<img src="file:///etc/passwd">`). That is
- * what `confine` is: the CLI passes a `createFileConfiner` (lib/core/file-confine.js) holding the deck folder and Lattice's
+ * what `confine` is: the CLI passes a `createFileConfiner` (lib/core/file-confine.js) holding the deck folder and Feybon's
  * install, and a file whose REAL path sits outside them is refused (the stand-in takes its place). Omit it and every `file://`
  * is read.
  *

@@ -18,7 +18,7 @@
  *   npm run card -- --living 3427 card.yml   # create or edit PR #3427's living record from a card
  *   npm run card -- --living 3427            # the same, generated from handoffs.d/<slug>/HANDOFF.md
  *
- * Signature (engineering/decisions/2026-11-22-two-person-relay.md, D3): with LATTICE_ACTOR set to a
+ * Signature (engineering/decisions/2026-11-22-two-person-relay.md, D3): with FEYBON_ACTOR set to a
  * key in `.github/actors.json`, the printed card ends with `— <name> · session_<id>`, the line that
  * goes above the usual footers. Unset: the card prints unsigned with a one-line warning on stderr.
  * Set to a key the roster lacks: the card is refused (exit 1) with how to set it. `--check` signs

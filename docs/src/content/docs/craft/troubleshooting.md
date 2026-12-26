@@ -45,7 +45,7 @@ twenty-four values; `npm run new:theme` copies a working set.
 
 **The rule is right and nothing happens, in a lab on this site.**
 A lost tie. CSS typed into a lab is appended raw, while the engine's own
-rules are prefixed with `article.lattice >` — which adds both a class and an
+rules are prefixed with `article.feybon >` — which adds both a class and an
 element name, so yours loses. Repeating the layout class —
 `section.takeaway.takeaway > .cell-stage` — buys back the class, and that is
 enough against an engine rule that names no class of its own. Against one

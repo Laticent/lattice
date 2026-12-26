@@ -16,7 +16,7 @@ function fitSource(): string {
 	const doc = inlineAgents(buildSrcdoc({ html: '<section></section>', css: '', mode: 'light', geom: { w: 1280, h: 720 }, runtimeUrl: '/r.js', gap: 16 }));
 	// Parsed, not matched: an HTML parser is the only honest way to find a script element.
 	const parsed = new DOMParser().parseFromString(doc, 'text/html');
-	const fit = [...parsed.querySelectorAll('script')].map((el) => el.textContent ?? '').find((s) => s.includes('window.__latticeFit=gatedFit'));
+	const fit = [...parsed.querySelectorAll('script')].map((el) => el.textContent ?? '').find((s) => s.includes('window.__feybonFit=gatedFit'));
 	if (!fit) throw new Error('no fit agent in the srcdoc');
 	return fit;
 }
@@ -24,16 +24,16 @@ function fitSource(): string {
 /** Run the agent in a frame `width` wide and `height` tall; return the margin it gave slide 1. */
 function marginAt(width: number, height: number, stage: boolean): number {
 	const sections = [0, 1, 2].map(() => ({ style: {} as Record<string, string> }));
-	const lattice = { clientWidth: width, style: { setProperty() {} } as Record<string, unknown>, querySelectorAll: () => sections };
+	const feybon = { clientWidth: width, style: { setProperty() {} } as Record<string, unknown>, querySelectorAll: () => sections };
 	const win: Record<string, unknown> = {
 		__SLIDE_W: 1280,
 		__SLIDE_H: 720,
 		innerHeight: height,
 		frameElement: stage ? { hasAttribute: (n: string) => n === 'data-stage' } : null,
 		addEventListener() {},
-		__latticeFontsReady: new Promise(() => {}),
+		__feybonFontsReady: new Promise(() => {}),
 	};
-	const doc = { querySelector: () => lattice, readyState: 'complete', addEventListener() {}, documentElement: { setAttribute() {} } };
+	const doc = { querySelector: () => feybon, readyState: 'complete', addEventListener() {}, documentElement: { setAttribute() {} } };
 	new Function('window', 'document', 'ResizeObserver', 'requestAnimationFrame', 'setTimeout', fitSource())(win, doc, undefined, () => 0, () => 0);
 	return Number.parseFloat(sections[0].style.marginBottom);
 }

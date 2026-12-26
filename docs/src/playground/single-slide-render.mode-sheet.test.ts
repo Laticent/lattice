@@ -1,6 +1,6 @@
 // A light/dark toggle in the Studio must not swap the shared sheet. Every `palettes/*-dark` is its base plus one
 // `color-scheme: dark` rule, so `splitModeRule` takes that rule out of the sheet and the frame carries it in
-// `<style id="lattice-sheet-mode">`, right after the sheet link. Measured before: 252 ms a toggle at 4x CPU, the
+// `<style id="feybon-sheet-mode">`, right after the sheet link. Measured before: 252 ms a toggle at 4x CPU, the
 // whole ~1.5 MB sheet parsed again (docs/scripts/frame-bench.mjs, 2026-12-06).
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,7 +19,7 @@ import { __resetLiveRenderersForTest, clearDeckMemo, clearSliceCache, createSing
 
 const ROOT = join(__dirname, '..', '..', '..');
 const THEMES = join(ROOT, 'palettes');
-const RULE = 'article.lattice > :where(section):not([\\20 root]){color-scheme:dark}';
+const RULE = 'article.feybon > :where(section):not([\\20 root]){color-scheme:dark}';
 
 describe('splitModeRule on the real palettes', () => {
 	const engine = createRequire(import.meta.url)(join(ROOT, 'lib', 'engine', 'index.js')) as {
@@ -34,10 +34,10 @@ describe('splitModeRule on the real palettes', () => {
 			return false;
 		}
 	});
-	// A small stand-in for lattice.css: the split depends on how a `-dark` wrapper composes, not on the base's rules.
+	// A small stand-in for feybon.css: the split depends on how a `-dark` wrapper composes, not on the base's rules.
 	// It carries `color-scheme` rules of its own, as the real base does, ahead of the palette.
 	const base = 'section.divider:not(.light){color-scheme:dark}\nsection.color-light{color-scheme:light}\nsection{padding:1rem}\n';
-	engine.addThemes([{ name: 'lattice', css: base }, ...names.map((name) => ({ name, css: readFileSync(join(THEMES, name, `${name}.css`), 'utf8') }))]);
+	engine.addThemes([{ name: 'feybon', css: base }, ...names.map((name) => ({ name, css: readFileSync(join(THEMES, name, `${name}.css`), 'utf8') }))]);
 	const pairs = names.filter((n) => n.endsWith('-dark') && names.includes(n.slice(0, -5)));
 
 	it('finds the dark palettes', () => {
@@ -91,7 +91,7 @@ describe('splitModeRule leaves the sheet whole when moving the rule could change
 });
 
 describe('the frame carries the mode rule beside one shared sheet', () => {
-	const HTML = '<article class="lattice"><section class="form" id="1"><div class="cell-stage"><h1>One</h1></div></section></article>';
+	const HTML = '<article class="feybon"><section class="form" id="1"><div class="cell-stage"><h1>One</h1></div></section></article>';
 	let minted: string[] = [];
 	beforeEach(() => {
 		(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
@@ -99,7 +99,7 @@ describe('the frame carries the mode rule beside one shared sheet', () => {
 			unobserve = vi.fn();
 			disconnect = vi.fn();
 		};
-		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+		(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 		(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockReset();
 		clearDeckMemo();
 		clearSliceCache();
@@ -131,21 +131,21 @@ describe('the frame carries the mode rule beside one shared sheet', () => {
 		const docL = await tileDoc(light);
 		const docD = await tileDoc(dark);
 		expect(minted.length, 'the dark twin minted its own sheet').toBe(1);
-		for (const d of [docL, docD]) expect(d).toContain(`<link id="lattice-sheet" rel="stylesheet" href="${minted[0]}">`);
-		const mode = (d: string) => d.slice(d.indexOf('<style id="lattice-sheet-mode">'), d.indexOf('</style>', d.indexOf('<style id="lattice-sheet-mode">')));
-		expect(mode(docL)).toBe('<style id="lattice-sheet-mode">');
-		expect(mode(docD)).toBe(`<style id="lattice-sheet-mode">${RULE}`);
+		for (const d of [docL, docD]) expect(d).toContain(`<link id="feybon-sheet" rel="stylesheet" href="${minted[0]}">`);
+		const mode = (d: string) => d.slice(d.indexOf('<style id="feybon-sheet-mode">'), d.indexOf('</style>', d.indexOf('<style id="feybon-sheet-mode">')));
+		expect(mode(docL)).toBe('<style id="feybon-sheet-mode">');
+		expect(mode(docD)).toBe(`<style id="feybon-sheet-mode">${RULE}`);
 		// The order the cascade depends on: frame box, sheet, mode rule, author CSS.
 		const at = (id: string) => docD.indexOf(id);
-		expect(at('<style id="lattice-frame">')).toBeLessThan(at('<link id="lattice-sheet"'));
-		expect(at('<link id="lattice-sheet"')).toBeLessThan(at('<style id="lattice-sheet-mode">'));
-		expect(at('<style id="lattice-sheet-mode">')).toBeLessThan(at('<style id="lattice-theme">'));
+		expect(at('<style id="feybon-frame">')).toBeLessThan(at('<link id="feybon-sheet"'));
+		expect(at('<link id="feybon-sheet"')).toBeLessThan(at('<style id="feybon-sheet-mode">'));
+		expect(at('<style id="feybon-sheet-mode">')).toBeLessThan(at('<style id="feybon-theme">'));
 	});
 
 	it('inlines the whole sheet, rule included, where object urls are unavailable', async () => {
 		(URL as unknown as { createObjectURL: unknown }).createObjectURL = undefined;
 		const dark = `.n${Date.now()}{--a:1}\n${RULE}`;
 		const doc = await tileDoc(dark);
-		expect(doc).toContain(`<style id="lattice-sheet">${dark}</style><style id="lattice-sheet-mode"></style>`);
+		expect(doc).toContain(`<style id="feybon-sheet">${dark}</style><style id="feybon-sheet-mode"></style>`);
 	});
 });

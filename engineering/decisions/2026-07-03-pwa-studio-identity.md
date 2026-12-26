@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The installed PWA is the Studio — start_url /studio/, named "Lattice Studio", site-wide scope kept; install is offered where the app is
+summary: The installed PWA is the Studio — start_url /studio/, named "Feybon Studio", site-wide scope kept; install is offered where the app is
 last-updated: 2026-07-03
 companion:
   - ./2026-07-02-docs-pwa.md
@@ -26,7 +26,7 @@ each on its own:
    are as valuable as an offline editor; the worker's scope was never the
    problem.
 2. **App identity (what installing gets you)** — ONE app, aimed at the Studio:
-   `start_url: "/studio/"`, `name: "Lattice Studio"` (`short_name` "Lattice").
+   `start_url: "/studio/"`, `name: "Feybon Studio"` (`short_name` "Feybon").
    `scope` and `id` stay `/`: docs open **inside** the installed window (no
    out-of-scope browser banners), and the unchanged `id` means existing
    installs migrate in place on the browser's next manifest refresh (iOS

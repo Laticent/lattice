@@ -273,7 +273,7 @@ test('narrateRadar: says the range the axis line pins, and never reads the line 
     '',
     '## How we stack up across the buying criteria.',
     '',
-    '- Lattice',
+    '- Feybon',
     '  - Performance `9`',
     '  - Pricing `7`',
     '- Rival North',
@@ -283,30 +283,30 @@ test('narrateRadar: says the range the axis line pins, and never reads the line 
   const out = narrateRadar(md);
   assert.ok(out.includes('On a scale of zero to ten.'), out);
   assert.ok(!out.includes('Scale,') && !out.includes('{'), out);
-  assert.ok(out.includes('Lattice is strongest on Performance, at nine. Lattice is weakest on Pricing, at seven.'), out);
+  assert.ok(out.includes('Feybon is strongest on Performance, at nine. Feybon is weakest on Pricing, at seven.'), out);
   assert.ok(out.includes('Rival North is strongest on Pricing, at eight. Rival North is weakest on Performance, at seven.'), out);
 });
 
 test('narrateRadar: narrates the auto-fit scale and every series when no eyebrow is authored', () => {
-  const md = ['<!-- @meta{layout=radar} -->', '', '## How we stack up.', '', '- Lattice', '  - Performance `9`', '  - Pricing `7`', '- Rival North', '  - Performance `7`', '  - Pricing `8`'].join('\n');
+  const md = ['<!-- @meta{layout=radar} -->', '', '## How we stack up.', '', '- Feybon', '  - Performance `9`', '  - Pricing `7`', '- Rival North', '  - Performance `7`', '  - Pricing `8`'].join('\n');
   const out = narrateRadar(md);
   assert.ok(out.includes('On a scale of zero to ten.'));
-  assert.ok(out.includes('Lattice is strongest on Performance, at nine. Lattice is weakest on Pricing, at seven.'), out);
+  assert.ok(out.includes('Feybon is strongest on Performance, at nine. Feybon is weakest on Pricing, at seven.'), out);
   assert.ok(out.includes('Rival North is strongest on Pricing, at eight. Rival North is weakest on Performance, at seven.'), out);
 });
 
 test('narrateRadar: still auto-computes the scale when the eyebrow is present but not a parseable number', () => {
-  const md = ['<!-- @meta{layout=radar} -->', '', '`Buying criteria`', '', '## X.', '', '- Lattice', '  - Performance `9`'].join('\n');
+  const md = ['<!-- @meta{layout=radar} -->', '', '`Buying criteria`', '', '## X.', '', '- Feybon', '  - Performance `9`'].join('\n');
   assert.ok(narrateRadar(md).includes('On a scale of zero to ten.'));
 });
 
 test('narrateRadar: recognizes a radar slide combined with a base modifier', () => {
-  const md = ['<!-- @meta{layout=radar, class=dark} -->', '', '## X.', '', '- Lattice', '  - Performance `9`'].join('\n');
+  const md = ['<!-- @meta{layout=radar, class=dark} -->', '', '## X.', '', '- Feybon', '  - Performance `9`'].join('\n');
   assert.ok(narrateRadar(md).includes('scale of zero to ten'));
 });
 
 test('narrateRadar: returns null with no axis data', () => {
-  assert.equal(narrateRadar('<!-- @meta{layout=radar} -->\n\n## X.\n\n- Lattice'), null);
+  assert.equal(narrateRadar('<!-- @meta{layout=radar} -->\n\n## X.\n\n- Feybon'), null);
 });
 
 test('narrateRadar: reads the `quadrant` variant with all three levels — series, sector, axis', () => {
@@ -336,30 +336,30 @@ test('narrateRadar: does not treat a per-axis detail sublist line as an axis, an
     '',
     '## How we stack up.',
     '',
-    '- Lattice',
+    '- Feybon',
     '  - Performance `9`',
     '    - Verified in cycle `2024`',
     '  - Pricing `7`',
   ].join('\n');
   const out = narrateRadar(md);
   assert.ok(out.includes('On a scale of zero to ten.'));
-  assert.ok(out.includes('Lattice is strongest on Performance, at nine. Verified in cycle 2024. Lattice is weakest on Pricing, at seven.'), out);
+  assert.ok(out.includes('Feybon is strongest on Performance, at nine. Verified in cycle 2024. Feybon is weakest on Pricing, at seven.'), out);
   assert.equal(out.split('Verified in cycle 2024.').length, 2, 'the detail is read once');
 });
 
 test('narrateRadar: tolerates ordinary indentation variance between sibling axis lines', () => {
-  const md = ['<!-- @meta{layout=radar} -->', '', '## How we stack up.', '', '- Lattice', '  - Performance `9`', '   - Pricing `95`'].join('\n');
-  assert.equal(narrateRadar(md), 'How we stack up. Each spoke is one axis, and a rating further from the center is higher. On a scale of zero to one hundred. Lattice is strongest on Pricing, at ninety-five. Lattice is weakest on Performance, at nine.');
+  const md = ['<!-- @meta{layout=radar} -->', '', '## How we stack up.', '', '- Feybon', '  - Performance `9`', '   - Pricing `95`'].join('\n');
+  assert.equal(narrateRadar(md), 'How we stack up. Each spoke is one axis, and a rating further from the center is higher. On a scale of zero to one hundred. Feybon is strongest on Pricing, at ninety-five. Feybon is weakest on Performance, at nine.');
 });
 
 test('narrateRadar: tolerates trailing non-numeric text on an axis value pill', () => {
-  const md = ['<!-- @meta{layout=radar} -->', '', '## X.', '', '- Lattice', '  - Performance `9 pts`'].join('\n');
-  assert.equal(narrateRadar(md), 'X. Each spoke is one axis, and a rating further from the center is higher. On a scale of zero to ten. Lattice scores nine on Performance.');
+  const md = ['<!-- @meta{layout=radar} -->', '', '## X.', '', '- Feybon', '  - Performance `9 pts`'].join('\n');
+  assert.equal(narrateRadar(md), 'X. Each spoke is one axis, and a rating further from the center is higher. On a scale of zero to ten. Feybon scores nine on Performance.');
 });
 
 test('narrateRadar: speaks a leading eyebrow FIRST, in its authored position, properly punctuated', () => {
-  const md = ['<!-- @meta{layout=radar} -->', '', '`Buying criteria`', '', '## X.', '', '- Lattice', '  - Performance `9`'].join('\n');
-  assert.equal(narrateRadar(md), 'Buying criteria. X. Each spoke is one axis, and a rating further from the center is higher. On a scale of zero to ten. Lattice scores nine on Performance.');
+  const md = ['<!-- @meta{layout=radar} -->', '', '`Buying criteria`', '', '## X.', '', '- Feybon', '  - Performance `9`'].join('\n');
+  assert.equal(narrateRadar(md), 'Buying criteria. X. Each spoke is one axis, and a rating further from the center is higher. On a scale of zero to ten. Feybon scores nine on Performance.');
 });
 
 // ── narrateQuadrant ───────────────────────────────────────────────────────────
@@ -2405,7 +2405,7 @@ test('a record is read as the engine draws it, pill or literal, for every way a 
     const out = engine.render(`---\n${frontMatter}\n---\n\n${slide}`);
     const html = typeof out === 'string' ? out : out.html;
     const tail = html.slice(html.indexOf('FY25'));
-    const drawn = /lat-pill[^>]*>1\.5</.test(tail) ? 'pill' : /<code[^>]*>\{1\.5\}<\/code>/.test(tail) ? 'literal' : 'neither';
+    const drawn = /fey-pill[^>]*>1\.5</.test(tail) ? 'pill' : /<code[^>]*>\{1\.5\}<\/code>/.test(tail) ? 'literal' : 'neither';
     assert.notEqual(drawn, 'neither', `the engine drew the record for ${JSON.stringify([fm, head])}`);
     assert.equal(said(narrateChart(slide, { frontMatter })), drawn, `chart narration for ${JSON.stringify([fm, head])}`);
     assert.equal(said(slideToSpeech(slide, { frontMatter })), drawn, `base narration for ${JSON.stringify([fm, head])}`);

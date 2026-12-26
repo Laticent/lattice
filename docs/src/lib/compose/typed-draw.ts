@@ -1,7 +1,7 @@
 // DRAWING A TYPED SPAN IN COMPOSE — the plugin's own render, through the host, as Compose's editor preview.
 //
 // Compose draws an atomic typed span (math's `$…$`, or a `$$…$$` block) as one node and previews it while the author types
-// in the panel (spec/LPM.md §3.5: the rule's `editor.preview: "render"`). The drawing is the PLUGIN's: the engine's host
+// in the panel (spec/FPM.md §3.5: the rule's `editor.preview: "render"`). The drawing is the PLUGIN's: the engine's host
 // renders the span with the plugin's own renderer, under the host's wall, bounds and fail-soft, with `ctx.surface`
 // `editor` (lib/plugins/host.js `renderTyped`), so the math plugin draws MathML alone, which the browser draws itself and
 // which needs none of its stylesheet or fonts. The slide preview beside it draws the real thing. This file names no plugin
@@ -30,7 +30,7 @@ export function typedRule(kind: TypedKind, plugin?: string): TypedRule | null {
 }
 
 const libraryOf = (plugin: string): string[] => STUDIO_ASSETS.filter((a) => a.plugin === plugin && a.library).map((a) => a.library as string);
-const engine = () => (typeof window === 'undefined' ? undefined : window.LatticePlayground);
+const engine = () => (typeof window === 'undefined' ? undefined : window.FeybonPlayground);
 
 /** Can a node of `kind` be drawn now: the engine is here and the plugin's library, if it has one, has loaded? */
 export function typedReady(kind: TypedKind, plugin?: string): boolean {

@@ -47,17 +47,17 @@ function fireDeparture(evt: string) {
 }
 
 function seedReturningUser() {
-	localStorage.setItem('lattice-studio-deck-index', JSON.stringify([
+	localStorage.setItem('feybon-studio-deck-index', JSON.stringify([
 		{ id: 'q3-board', title: 'Q3 Board Review', builtin: true },
 		{ id: 'product-strategy', title: 'FY27 Product Strategy', builtin: true },
 	]));
 	// lensDefaults:false so these manual-add / approval flows (written before workspace inheritance) start
 	// from an EMPTY reader-view slate — the inherited-starters behavior gets its own block below.
 	// Source: the suite drives the Markdown editor (the shipped default is Compose, 2026-11-10-compose-first.md).
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'craft', lensDefaults: false, editMode: 'source' }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'craft', lensDefaults: false, editMode: 'source' }));
 }
 
-// The live preview loads the real engine by polling `window.LatticePlayground`
+// The live preview loads the real engine by polling `window.FeybonPlayground`
 // on a timer that never resolves in jsdom and leaks past teardown. These tests
 // assert shell behavior (text, labels, navigation), not the rendered slide, so
 // stub DeckPreview to a static element — also covers its use in Present/Foundry.
@@ -89,7 +89,7 @@ const shareSpies = vi.hoisted(() => ({
 	// enough: the projection itself is covered where it runs for real, and booting the
 	// engine here is exactly what this mock exists to avoid.
 	buildDeckRender: vi.fn(async () => ({
-		html: '<section data-lattice-slide="1" class="content"><h2>Alpha</h2><p>First slide body.</p></section>',
+		html: '<section data-feybon-slide="1" class="content"><h2>Alpha</h2><p>First slide body.</p></section>',
 		css: '', mode: 'light' as const, geom: { w: 1280, h: 720 }, runtimeUrl: '', fontCss: '',
 	})),
 }));
@@ -150,7 +150,7 @@ describe('StudioShell — smoke', () => {
 		// Panels start closed at every stop (Craft shows the activity-bar launcher; panels
 		// open on demand — posture never force-opens one). Dock the Coach to assert its cards.
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' }));
-		expect(screen.getByText('Lattice')).toBeInTheDocument();
+		expect(screen.getByText('Feybon')).toBeInTheDocument();
 		expect(screen.getByText('Q3 Board Review')).toBeInTheDocument();
 		// The Coach is its own panel now (its header names it), not a tab in "Mastro".
 		expect(screen.getByText('Deck read')).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('StudioShell — smoke', () => {
 // the surface and the Read→Write step they cover are unchanged.
 const seedPosture = (posture: 'read' | 'write' | 'craft') => {
 	localStorage.clear();
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture, editMode: 'source' }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture, editMode: 'source' }));
 };
 
 describe('StudioShell — the posture dial (persona experiences)', () => {
@@ -187,7 +187,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// Still the calm middle — Craft's activity-bar launcher stays hidden.
 		expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument();
 		// The boot stop is persisted once (R1).
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
 	});
 
 	it('the Read home — the sample deck + one "Edit this slide", no banner', () => {
@@ -204,7 +204,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		expect(screen.queryByText(/New here\?/)).not.toBeInTheDocument();
 		// The dial is present with Read the lit stop; the boot stop is persisted once (R1).
 		expect(screen.getByRole('group', { name: 'Workspace stop' })).toBeInTheDocument();
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('read');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('read');
 	});
 
 	it('"Edit this slide" steps the newcomer from Read into Write and retires the hint', async () => {
@@ -215,7 +215,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// Now at Write: the editor|preview surface, no "Edit this slide" overlay, hint gone for good.
 		expect(screen.queryByRole('button', { name: 'Edit this slide' })).not.toBeInTheDocument();
 		expect(screen.queryByText(/This sample deck is/)).not.toBeInTheDocument();
-		const saved = JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}');
+		const saved = JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}');
 		expect(saved.posture).toBe('write');
 		expect(saved.readHintSeen).toBe(true);
 	});
@@ -232,7 +232,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		expect(screen.getByRole('button', { name: 'Open Library' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
 		// The choice is persisted (written only by the explicit dial move).
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('craft');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('craft');
 	});
 
 	it('the move is reversible — Craft back to Write returns to the calm surface, no ceremony', async () => {
@@ -243,7 +243,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		expect(screen.getByRole('button', { name: 'Open Library' })).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: 'Write — editor + preview' }));
 		expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument();
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
 	});
 
 	it('the brand mark is a link to the home page, and the launcher menu is a separate control', async () => {
@@ -253,13 +253,13 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// TWO CONTROLS, NOT ONE. They were a single button, so the only way out of the Studio
 		// to the marketing site was the browser's back button, and clicking the thing every
 		// other page on this site treats as a home link opened a menu instead.
-		const home = screen.getByRole('link', { name: 'Lattice — home' });
+		const home = screen.getByRole('link', { name: 'Feybon — home' });
 		// A real href, not an onClick: ⌘-click, middle-click and "copy link address" all have
 		// to work, which is also what makes it match SiteHeader's `sh-brand`.
 		expect(home).toHaveAttribute('href', '/');
 		// …and the menu is still one tap away on its own trigger, with its navigation doors.
 		// (Import deck… moved to the deck switcher, beside New deck — see the switcher test.)
-		await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
+		await user.click(screen.getByRole('button', { name: 'Feybon — workspace launcher' }));
 		for (const door of ['Decks', 'Foundry']) {
 			expect(screen.getByRole('menuitem', { name: new RegExp(door.replace('…', '')) })).toBeInTheDocument();
 		}
@@ -273,13 +273,13 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// you), and `shouldNudgeBackup` counts "decks carrying edits" as `loadSource(id) !=
 		// null`, so browsing alone would arm a nudge reserved for real unbacked-up work.
 		// Measured before the gate: open at Read, touch nothing, leave — and
-		// `lattice-studio-src-welcome` exists.
+		// `feybon-studio-src-welcome` exists.
 		localStorage.clear();
 		seedPosture('write');
 		render(<StudioShell options={options} />);
 		fireDeparture(evt);
 		expect(
-			Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-src-')),
+			Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')),
 			`${evt} wrote a source row for a deck that was never edited`,
 		).toEqual([]);
 	});
@@ -305,7 +305,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		);
 		fireDeparture(evt);
 		expect(
-			Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-src-')),
+			Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')),
 			`${evt} wrote a source row for an untouched deck under StrictMode`,
 		).toEqual([]);
 	});
@@ -322,7 +322,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// under real timers the 400ms debounce could also have written it. The timing claim
 		// is verified on the REAL surface instead (#23): typing into the actual CodeMirror
 		// and clicking the brand mark 306ms after the last keystroke, inside the debounce,
-		// left the edit in `lattice-studio-src-welcome`.
+		// left the edit in `feybon-studio-src-welcome`.
 		localStorage.clear();
 		seedPosture('write');
 		const user = userEvent.setup();
@@ -333,7 +333,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		await user.click(editor);
 		await user.paste('\n\n<!-- flush-probe -->\n');
 		fireDeparture(evt);
-		const written = Object.entries(localStorage).find(([k]) => k.startsWith('lattice-studio-src-'));
+		const written = Object.entries(localStorage).find(([k]) => k.startsWith('feybon-studio-src-'));
 		expect(written, `${evt} did not write the edited deck`).toBeDefined();
 		expect(String(written?.[1])).toContain('flush-probe');
 	});
@@ -373,7 +373,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// Tapping it steps Read→Write (persisted) AND swaps to the editor pane — assert the
 		// swap directly (the button vanishing alone would follow from the posture change).
 		expect(screen.queryByRole('button', { name: 'Edit this slide' })).not.toBeInTheDocument();
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
 		const editorWrap = document.getElementById('studio-pane-editor')?.parentElement;
 		const previewWrap = document.getElementById('studio-pane-preview')?.parentElement;
 		expect(editorWrap?.className).not.toContain('invisible'); // editor pane now active
@@ -393,7 +393,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 
 	it('a Craft faculty summoned from Write reveals Craft transiently — docks the panel, never persists Craft, recedes on close', async () => {
 		localStorage.clear();
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'write' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'write' }));
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
 		// At Write there's no activity-bar launcher (a Craft-only faculty isn't docked).
@@ -412,14 +412,14 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		expect(await within(await findRegion(REGION.panels)).findByRole('button', { name: 'Open Library' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Toggle Reader views' })).toHaveAttribute('aria-pressed', 'true');
 		// …but the SAVED posture is untouched: reaching a Craft tool never persists Craft.
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
 		// The dial marks the lit Craft as TRANSIENT ("showing temporarily") so clicking it
 		// to persist is deliberate, never a silent no-op on a seemingly-selected segment.
 		expect(screen.getAllByRole('button', { name: /Craft — every panel, showing temporarily/ }).length).toBeGreaterThan(0);
 		// Closing the summoned Lenses panel recedes to Write — launcher gone, posture still Write.
 		await user.click(screen.getByRole('button', { name: 'Toggle Reader views' }));
 		await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument());
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
 		// …and the dial no longer marks any stop transient (Craft is no longer even shown).
 		expect(screen.queryByRole('button', { name: /showing temporarily/ })).not.toBeInTheDocument();
 	});
@@ -430,7 +430,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// dials up to Craft. (Contrast: a panel opened at a PERSISTENT Craft stop is preserved
 		// across a Craft↔Write dip — that orthogonality is intentional and untouched here.)
 		localStorage.clear();
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'write' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'write' }));
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
 		await user.keyboard('{Meta>}k{/Meta}');
@@ -444,7 +444,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// Esc recedes the transient reveal — back to Write (launcher gone), posture untouched.
 		await user.keyboard('{Escape}');
 		await waitFor(() => expect(screen.queryByRole('button', { name: 'Toggle Reader views' })).not.toBeInTheDocument());
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
 		// Dial UP to a persistent Craft: the summoned-then-dismissed panel stays CLOSED (no orphan).
 		await user.click(screen.getByRole('button', { name: 'Craft — every panel' }));
 		expect(await within(await findRegion(REGION.panels)).findByRole('button', { name: 'Toggle Reader views' })).toHaveAttribute('aria-pressed', 'false');
@@ -455,7 +455,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// non-Craft stop must transiently reveal Craft (like "Reshape"), or the command fires
 		// into a panel that never renders. (maker-checker F1.)
 		localStorage.clear();
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'write' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'write' }));
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
 		expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument();
@@ -469,7 +469,7 @@ describe('StudioShell — the posture dial (persona experiences)', () => {
 		// Craft is revealed (launcher present) and the Library slot is open (its launcher lit).
 		expect(await within(await findRegion(REGION.panels)).findByRole('button', { name: 'Open Library' })).toHaveAttribute('aria-pressed', 'true');
 		// …with the saved posture still Write (revealing Craft never persists it).
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('write');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('write');
 	});
 
 	it('"Read as an article" is a Read-stop verb: in the navigator bar and ⌘K at Read, absent from both at Write', async () => {
@@ -595,11 +595,11 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		expect(typeof shareSpies.sharePdf.mock.calls.at(-1)?.[6]).toBe('function');
 		// Back to the format list for the remaining formats.
 		await user.click(sheet.getByRole('button', { name: /all formats/i }));
-		// PowerPoint opens its own options step too (re-openable in Lattice), same shape as PDF.
+		// PowerPoint opens its own options step too (re-openable in Feybon), same shape as PDF.
 		await user.click(sheet.getByText('PowerPoint'));
 		await user.click(sheet.getByRole('button', { name: /download powerpoint/i }));
 		expect(shareSpies.sharePptx).toHaveBeenCalled();
-		// Re-openable is OFF by default: no `.lattice` payload (9th arg) rides in the file.
+		// Re-openable is OFF by default: no `.feybon` payload (9th arg) rides in the file.
 		expect((shareSpies.sharePptx.mock.calls.at(-1) as unknown[] | undefined)?.[8]).toBeUndefined();
 		await user.click(sheet.getByRole('button', { name: /all formats/i }));
 		// Marp now opens its own pre-export Options step (who a clipped slide's
@@ -648,7 +648,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 		await user.clear(ta);
 		await user.type(ta, 'Be terse.');
 		expect(ta).toHaveValue('Be terse.');
-		expect(localStorage.getItem('lattice-studio-instructions')).toBe('Be terse.');
+		expect(localStorage.getItem('feybon-studio-instructions')).toBe('Be terse.');
 		expect(sheet.queryByText('Active generation tier')).not.toBeInTheDocument();
 		// Appearance writes the Studio's own light/dark mode.
 		await user.click(nav.getByRole('button', { name: 'Appearance' }));
@@ -812,7 +812,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 
 	it('reaches Foundry from the launcher (not a deck mode)', async () => {
 		const user = setup();
-		await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
+		await user.click(screen.getByRole('button', { name: 'Feybon — workspace launcher' }));
 		await user.click(await screen.findByText('Foundry'));
 		// An EXPLICIT budget, not the 1000ms `asyncUtilTimeout` default. This file's `setup()`
 		// awaits no lazy boundary, so THIS is the first wait in the file to cross Foundry's
@@ -974,26 +974,26 @@ describe('StudioShell — responsive layout', () => {
 	it('mobile: tapping the Source cell from Read steps Read→Write (round-1 regression: a prior wiring spec carried this step on only ONE of the two edit-entry handlers)', async () => {
 		// Seeded, not derived — Read is an explicit stop now, not the first-visit default (#1286).
 		localStorage.clear();
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'read' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'read' }));
 		setViewport('mobile');
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('read');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('read');
 		await user.click(screen.getByRole('button', { name: 'Markdown source' }));
-		const saved = JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}');
+		const saved = JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}');
 		expect(saved.posture).toBe('write');
 		expect(saved.readHintSeen).toBe(true);
 	});
 
 	it('mobile: tapping the Compose cell from Read ALSO steps Read→Write — the same posture step, on the OTHER handler', async () => {
 		localStorage.clear();
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'read' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'read' }));
 		setViewport('mobile');
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
-		expect(JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').posture).toBe('read');
+		expect(JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').posture).toBe('read');
 		await user.click(screen.getByRole('button', { name: 'Compose — rich editor' }));
-		const saved = JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}');
+		const saved = JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}');
 		expect(saved.posture).toBe('write');
 		expect(saved.readHintSeen).toBe(true);
 	});
@@ -1248,7 +1248,7 @@ describe('StudioShell — topbar information architecture', () => {
 		expect(within(paneBar).getByRole('button', { name: 'Toggle Coach' })).toHaveTextContent('Coach');
 		expect(within(paneBar).getByRole('button', { name: 'Slide & deck' })).toHaveTextContent('Deck');
 		// The header keeps the launcher, the deck switcher, undo/redo and ☰ (light/dark moved into ☰).
-		expect(screen.getByRole('button', { name: 'Lattice — workspace launcher' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Feybon — workspace launcher' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: /Q3 Board Review/ })).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /Switch to (dark|light) mode/ })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
@@ -1266,7 +1266,7 @@ describe('StudioShell — topbar information architecture', () => {
 
 	it('deck CRUD lives in the switcher: New deck AND Import deck… sit together, and the launcher offers neither', async () => {
 		const user = setup();
-		await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
+		await user.click(screen.getByRole('button', { name: 'Feybon — workspace launcher' }));
 		expect(await within(await findPopup('menu')).findByRole('menuitem', { name: 'Foundry' }).catch(async () => within(await findPopup('menu')).findByRole('menuitem', { name: /Foundry/ }))).toBeInTheDocument();
 		expect(screen.queryByRole('menuitem', { name: 'New deck' })).not.toBeInTheDocument();
 		// Import sat in the launcher until 2026-10, where people looking beside "New deck"
@@ -1530,9 +1530,9 @@ describe('StudioShell — topbar information architecture', () => {
 describe('StudioShell — workspace-inherited reader views (B)', () => {
 	beforeEach(() => {
 		localStorage.clear();
-		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'q3-board', title: 'Q3 Board Review', builtin: true }]));
+		localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'q3-board', title: 'Q3 Board Review', builtin: true }]));
 		// lensDefaults:true (also the app default) → the deck inherits Bottom line + The evidence.
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, lensDefaults: true }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, lensDefaults: true }));
 	});
 
 	it('a fresh deck inherits both starter views as rows, and the Add menu no longer offers them', async () => {
@@ -1593,7 +1593,7 @@ describe('StudioShell — workspace-inherited reader views (B)', () => {
 	it('a view the deck has TAGGED sheds its Starter badge — it is being worked on (#993)', () => {
 		// Seed a deck whose source already tags a slide into the inherited "Bottom line" (stored JSON-encoded,
 		// the shape loadSource reads).
-		localStorage.setItem('lattice-studio-src-q3-board', JSON.stringify('<!-- @meta{layout=title} -->\n<!-- @meta{lens="+brief"} -->\n\n# Q3\n\n---\n\n## Detail'));
+		localStorage.setItem('feybon-studio-src-q3-board', JSON.stringify('<!-- @meta{layout=title} -->\n<!-- @meta{lens="+brief"} -->\n\n# Q3\n\n---\n\n## Detail'));
 		render(<StudioShell options={options} />);
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Reader views' })); // open the Lenses panel (first-class now)
 		expect(screen.getByText('Bottom line')).toBeInTheDocument();
@@ -1608,7 +1608,7 @@ describe('StudioShell — Send feedback, tours and light/dark live in the ☰ me
 	// everything a person reaches for once a session moved into the one ☰ list (12 controls to 8). These
 	// pin both halves: gone from the header, present in the menu, at every stop on both pointer tiers.
 	const seedPosture = (posture: 'read' | 'write' | 'craft') =>
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture, lensDefaults: false }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture, lensDefaults: false }));
 
 	it.each([
 		['desktop', 'read'],
@@ -1625,7 +1625,7 @@ describe('StudioShell — Send feedback, tours and light/dark live in the ☰ me
 			expect(screen.queryByRole('button', { name }), `${name} must not be a header button`).toBeNull();
 		}
 		// The logo stays a dropdown at every width and stop (owner, 2026-08-18).
-		expect(screen.getByRole('button', { name: 'Lattice — workspace launcher' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Feybon — workspace launcher' })).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: 'More controls' }));
 		const menu = within(await findPopup('menu'));
 		const feedback = await menu.findByRole('menuitem', { name: 'Send feedback' });
@@ -1701,7 +1701,7 @@ describe('StudioShell — Send feedback, tours and light/dark live in the ☰ me
 	});
 
 	it('desktop at Write: the menu\'s Library row reveals the Craft dock, where the Library lives', async () => {
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'write', lensDefaults: false }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, posture: 'write', lensDefaults: false }));
 		setViewport('desktop');
 		const user = setup();
 		expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument();
@@ -1727,9 +1727,9 @@ describe('StudioShell — Send feedback, tours and light/dark live in the ☰ me
 		// Settings closes itself and opens the report (WorkspaceSheet's View). The report is a drawer child too: left
 		// out of the drawer's return, the drawer re-sprang over it the moment Settings closed.
 		const started = Date.now() - 20 * 60_000;
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: true }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ crashReports: true }));
 		localStorage.setItem(
-			'lattice-studio-session-unit-crash',
+			'feybon-studio-session-unit-crash',
 			JSON.stringify({ v: RECORD_VERSION, id: 'unit-crash', startedAt: started, lastBeat: started + 25_700, page: '/studio/', ua: 'test', nav: 'navigate', context: {}, crumbs: [], mem: [], errorCount: 0, errorGroups: [], stallCount: 0, longestStallMs: 0 }),
 		);
 		setViewport('mobile');
@@ -1838,8 +1838,8 @@ describe('StudioShell — the posture dial keeps its words at every width it ren
 describe('StudioShell — slide navigation parity', () => {
 	const seedStop = (posture: 'read' | 'write' | 'craft') => {
 		localStorage.clear();
-		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'q3-board', title: 'Q3 Board Review', builtin: true }]));
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture, lensDefaults: false }));
+		localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'q3-board', title: 'Q3 Board Review', builtin: true }]));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture, lensDefaults: false }));
 	};
 	// The viewed slide, read the way each stop shows it: Write/Craft carry the
 	// "Slide N / M" counter in the preview header; Read strips that chrome, so the
@@ -1864,12 +1864,12 @@ describe('StudioShell — slide navigation parity', () => {
 		fireEvent.keyDown(window, { key: 'ArrowRight' });
 		fireEvent.keyDown(window, { key: 'ArrowRight' });
 		expect(viewedSlide()).toBe(3);
-		const saved = JSON.parse(localStorage.getItem('lattice-studio-active') ?? 'null');
+		const saved = JSON.parse(localStorage.getItem('feybon-studio-active') ?? 'null');
 		expect(saved?.slideIndex).toBe(2);
 		first.unmount();
 		render(<StudioShell options={options} />);
 		expect(viewedSlide()).toBe(3);
-		expect(JSON.parse(localStorage.getItem('lattice-studio-active') ?? 'null')?.slideIndex).toBe(2);
+		expect(JSON.parse(localStorage.getItem('feybon-studio-active') ?? 'null')?.slideIndex).toBe(2);
 	});
 
 	for (const stop of ['read', 'write', 'craft'] as const) {
@@ -1988,8 +1988,8 @@ describe('StudioShell — slide navigation parity', () => {
 describe('StudioShell — navigation regressions found in review', () => {
 	const seed = () => {
 		localStorage.clear();
-		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'q3-board', title: 'Q3 Board Review', builtin: true }]));
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'write', lensDefaults: false }));
+		localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'q3-board', title: 'Q3 Board Review', builtin: true }]));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'write', lensDefaults: false }));
 	};
 	const viewed = () => {
 		const counter = screen.queryByText(/^Slide \d+ \/ \d+$/);
@@ -2066,7 +2066,7 @@ describe('StudioShell — navigation regressions found in review', () => {
 // portrait-shaped rect the next load's shell replayed 16px off (#2402 follow-up). jsdom cannot
 // rotate, so the media queries flip WITHOUT firing `change` — exactly the lagging state.
 describe('StudioShell — preview rect persistence', () => {
-	const RECT_KEY = 'lattice-studio-preview-rect-v2';
+	const RECT_KEY = 'feybon-studio-preview-rect-v2';
 	let landscape = true;
 	const realRect = HTMLElement.prototype.getBoundingClientRect;
 	beforeEach(() => {
@@ -2117,6 +2117,6 @@ describe('the code approvals another tab can change (#3292)', () => {
 		expect(approvalsMayHaveChanged(CODE_APPROVALS_KEY)).toBe(true);
 		// `localStorage.clear()` in another tab: the event's key is null, and the approvals went with it.
 		expect(approvalsMayHaveChanged(null)).toBe(true);
-		expect(approvalsMayHaveChanged('lattice-studio-settings')).toBe(false);
+		expect(approvalsMayHaveChanged('feybon-studio-settings')).toBe(false);
 	});
 });

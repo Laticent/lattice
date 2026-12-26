@@ -248,7 +248,7 @@ test.describe('the live stage paints every shape, in both modes', () => {
 			// The chrome's toggle is not exposed at every width, and this is the same code path.
 			await page.addInitScript((m) => {
 				try {
-					localStorage.setItem('lattice-docs-mode', m);
+					localStorage.setItem('feybon-docs-mode', m);
 					localStorage.setItem('starlight-theme', m);
 				} catch {
 					/* storage unavailable — the assertion below fails loudly either way */

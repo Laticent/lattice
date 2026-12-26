@@ -2,8 +2,8 @@
 // it, Restore and Delete now (lib/vault/README.md §The Trash; the owner's design pick, 2026-12-14: a Deleted tab beside
 // History, reached from the deck switcher and the Library, with Restore and Delete now on each row and no Empty Trash).
 //
-// Two kinds of thing are in the Trash: decks (`Decks/<id>.md` and its `.lattice/decks/<id>/` doc files) and photos and
-// videos (a Library file and its record, `.lattice/media/<id>.json`, which media-trash.ts writes on delete). Themes and
+// Two kinds of thing are in the Trash: decks (`Decks/<id>.md` and its `.feybon/decks/<id>/` doc files) and photos and
+// videos (a Library file and its record, `.feybon/media/<id>.json`, which media-trash.ts writes on delete). Themes and
 // components live in the Workbench assets store, not the vault, so they have no Trash: their delete has only its Undo
 // window (#4210).
 import type { VaultHandle } from '@/lib/vault/types';
@@ -31,7 +31,7 @@ export type DeletedItem = {
 };
 
 const DECK_RE = /^Decks\/([^/]+)\.md$/;
-const RECORD_RE = /^\.lattice\/media\/([^/]+)\.json$/;
+const RECORD_RE = /^\.feybon\/media\/([^/]+)\.json$/;
 const DAY = 24 * 60 * 60 * 1000;
 /** How long the vault keeps a removed file (lib/vault/core.ts `TRASH_GRACE_MS`, copied so this chunk does not pull in the
  *  vault core for one number). */
@@ -166,7 +166,7 @@ async function restoreDeckItem(v: Vault, item: DeletedItem, deps: TrashDeps): Pr
 }
 
 async function restorePhotoItem(v: Vault, item: DeletedItem, deps: TrashDeps): Promise<Restored> {
-	const record = `.lattice/media/${item.id}.json`;
+	const record = `.feybon/media/${item.id}.json`;
 	const row = deps.parseRecord(await v.readDeleted(record).then(textOf, (err) => Promise.reject(refused(err, ''))), item.id);
 	if (!row?.vault) throw new RestoreRefused('This item can no longer be read.');
 	// Kept to a deck that is not on the shelf (still deleted, or gone): to the whole Library, or no deck would show it.
@@ -182,7 +182,7 @@ async function restorePhotoItem(v: Vault, item: DeletedItem, deps: TrashDeps): P
 async function restorePhoto(v: Vault, id: string, row: MediaRow & { vault?: string }, deps: TrashDeps): Promise<void> {
 	if (!row.vault) throw new RestoreRefused('This item can no longer be read.');
 	if (await deps.nameTaken(row)) throw new RestoreRefused(`A photo named “${row.name}” is already in the Library. Rename it, then restore again.`);
-	const record = `.lattice/media/${id}.json`;
+	const record = `.feybon/media/${id}.json`;
 	const file = await fileState(v, row.vault);
 	if (file === 'gone') throw new RestoreRefused('Its file is gone, so it cannot come back.');
 	const moved: string[] = [];
@@ -204,7 +204,7 @@ async function restorePhoto(v: Vault, id: string, row: MediaRow & { vault?: stri
 /** Every photo record in the Trash, read and checked. */
 async function trashedRecords(v: Vault, deps: TrashDeps): Promise<{ id: string; row: MediaRow; deletedAt: number }[]> {
 	const out: { id: string; row: MediaRow; deletedAt: number }[] = [];
-	for (const e of await v.list('.lattice/media', { tombstones: true })) {
+	for (const e of await v.list('.feybon/media', { tombstones: true })) {
 		const id = RECORD_RE.exec(e.path)?.[1];
 		if (!id || e.purgeAt === undefined) continue;
 		const text = await v.readDeleted(e.path).then(textOf, () => null);
@@ -253,7 +253,7 @@ export async function deleteNow(item: DeletedItem, deps: TrashDeps): Promise<voi
 	else if (item.staged) await deps.settled();
 	if (item.kind === 'deck') paths = await deps.deckFiles(item.id);
 	else {
-		const record = `.lattice/media/${item.id}.json`;
+		const record = `.feybon/media/${item.id}.json`;
 		const row = deps.parseRecord(await v.readDeleted(record).then(textOf, () => ''), item.id);
 		const shared = row?.vault ? (await trashedRecords(v, deps)).some((r) => r.id !== item.id && r.row.vault === row.vault) : false;
 		paths = row?.vault && !shared ? [record, row.vault] : [record];

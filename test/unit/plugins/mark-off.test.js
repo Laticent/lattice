@@ -1,7 +1,7 @@
 /**
  * lib/plugins/mark-off.mjs — the runtime's door for a page the ENGINE did not render (an
- * Export-to-Marp bundle): it writes the engine's `data-lattice-off` marker from a list of plugins,
- * so every browser pass skips what the producer's admission left off (spec/LPM.md §3.2.1).
+ * Export-to-Marp bundle): it writes the engine's `data-feybon-off` marker from a list of plugins,
+ * so every browser pass skips what the producer's admission left off (spec/FPM.md §3.2.1).
  */
 
 const { test, describe } = require('node:test');
@@ -29,7 +29,7 @@ describe('markPluginsOff', () => {
     const d = new JSDOM('<!doctype html><body><section><p><code>^{database}</code> <code>{S3, icon=bucket}</code> '
       + '<code>~{1,2}</code></p><pre><code>^{rocket}</code></pre></section></body>').window.document;
     assert.equal(markPluginsOff(d, ['icons'], { inline: INLINE }), 1);
-    assert.equal(d.querySelector('p code').getAttribute('data-lattice-off'), 'icons');
+    assert.equal(d.querySelector('p code').getAttribute('data-feybon-off'), 'icons');
     assert.equal(markPluginsOff(d, ['mermaid'], { inline: INLINE }), 0, 'a plugin with no inline kind marks no span');
   });
 
@@ -37,7 +37,7 @@ describe('markPluginsOff', () => {
     const { INLINE } = require('../../../lib/plugins/inline.generated.js');
     const d = new JSDOM('<!doctype html><body><section><p><code>@pill{LIVE}</code> <code>{LIVE}</code></p></section></body>').window.document;
     assert.equal(markPluginsOff(d, ['pills'], { inline: INLINE }), 0);
-    assert.equal(d.querySelectorAll('[data-lattice-off]').length, 0);
+    assert.equal(d.querySelectorAll('[data-feybon-off]').length, 0);
   });
 
   test('the named form is marked with its kind\'s plugin, and a mention or another kind is not', () => {
@@ -45,21 +45,21 @@ describe('markPluginsOff', () => {
     const d = new JSDOM('<!doctype html><body><section><p><code>@icon{database}</code> <code>@avatar{Ada}</code> '
       + '<code>@icons{x}</code> <code>@ada</code></p></section></body>').window.document;
     assert.equal(markPluginsOff(d, ['icons'], { inline: INLINE }), 1);
-    assert.equal(d.querySelector('p code').getAttribute('data-lattice-off'), 'icons');
+    assert.equal(d.querySelector('p code').getAttribute('data-feybon-off'), 'icons');
   });
 
   test('nothing off marks nothing', () => {
     const d = doc();
     assert.equal(markPluginsOff(d, [], from), 0);
-    assert.equal(d.querySelectorAll('[data-lattice-off]').length, 0);
+    assert.equal(d.querySelectorAll('[data-feybon-off]').length, 0);
   });
 
   test('a drawn fence and a slot filler are marked; the probes and the family then skip them', () => {
     const d = doc();
     assert.equal(markPluginsOff(d, ['mermaid', 'chart-family'], from), 2);
-    assert.equal(d.querySelector('marp-pre').getAttribute('data-lattice-off'), 'mermaid');
-    assert.equal(d.querySelector('pre').hasAttribute('data-lattice-off'), false, 'a js block is not Mermaid\'s');
-    assert.equal(d.querySelector('section.bar').getAttribute('data-lattice-off'), 'chart-family');
+    assert.equal(d.querySelector('marp-pre').getAttribute('data-feybon-off'), 'mermaid');
+    assert.equal(d.querySelector('pre').hasAttribute('data-feybon-off'), false, 'a js block is not Mermaid\'s');
+    assert.equal(d.querySelector('section.bar').getAttribute('data-feybon-off'), 'chart-family');
     // The runtime-drawn probe no longer sees the fence, and the chart pass builds nothing.
     assert.equal(d.querySelectorAll(RUNTIME_DRAWN_FENCE_CODE).length, 0);
     chartFamily.applyToDom(d);
@@ -97,7 +97,7 @@ describe('the Marp bundle carries the producer\'s admission', () => {
   // off in every bundle, math plugin on or off: it is the injection surface the bake closes.
   test('the marp config turns Marp\'s own math off, always', () => {
     assert.equal(marpConfigCjs(), MARP_CONFIG_CJS);
-    assert.match(MARP_CONFIG_CJS, /module\.exports = \{ themeSet, allowLocalFiles: true, html, engine: \(opts\) => engine\(opts\)\.use\(latticeVideoRecords\), options: \{ math: false \} \};/);
+    assert.match(MARP_CONFIG_CJS, /module\.exports = \{ themeSet, allowLocalFiles: true, html, engine: \(opts\) => engine\(opts\)\.use\(feybonVideoRecords\), options: \{ math: false \} \};/);
   });
   test('with the math plugin off, the TeX is left as written and every $ is escaped', () => {
     const md = withRuntimeScripts('# Hi $x$\n', { overflowMarker: 'reader', pluginsOff: ['math'] });

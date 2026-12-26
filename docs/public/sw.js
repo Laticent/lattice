@@ -1,5 +1,5 @@
 /*
- * Lattice docs-site service worker — installability + offline cache.
+ * Feybon docs-site service worker — installability + offline cache.
  *
  * Deliberately hand-rolled and dependency-free (no Workbox / vite-plugin-pwa):
  * the site deploys as a static bundle, and a RUNTIME-caching worker needs no
@@ -46,9 +46,9 @@
  */
 
 const VERSION = 'v1';
-const PAGES = `lattice-${VERSION}-pages`;
-const ASSETS = `lattice-${VERSION}-assets`;
-const FONTS = `lattice-${VERSION}-fonts`;
+const PAGES = `feybon-${VERSION}-pages`;
+const ASSETS = `feybon-${VERSION}-assets`;
+const FONTS = `feybon-${VERSION}-fonts`;
 const ALL_CACHES = [PAGES, ASSETS, FONTS];
 
 // A DIRECTORY page, not /offline.html: Cloudflare Pages 308-redirects
@@ -112,13 +112,13 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		Promise.all([
-			// Only THIS worker's stale caches: the `lattice-` prefix, minus the current set. The origin's Cache
+			// Only THIS worker's stale caches: the `feybon-` prefix, minus the current set. The origin's Cache
 			// Storage also holds caches other code owns, chiefly the on-device models (`transformers-cache` for the
 			// ~80 MB voice, `webllm/model-cache`), and deleting "everything not current" wiped them on every worker
 			// update (engineering/decisions/2026-10-29-studio-activity-audit.md §5).
 			caches
 				.keys()
-				.then((keys) => Promise.all(keys.filter((k) => k.startsWith('lattice-') && !ALL_CACHES.includes(k)).map((k) => caches.delete(k)))),
+				.then((keys) => Promise.all(keys.filter((k) => k.startsWith('feybon-') && !ALL_CACHES.includes(k)).map((k) => caches.delete(k)))),
 			// Re-stash the offline fallback: install runs once per worker VERSION,
 			// but storage pressure can evict the entry in between. Best-effort —
 			// an activate while offline must not reject the whole event.

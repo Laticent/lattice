@@ -29,5 +29,5 @@ that imports both the package and a CommonJS file requiring it (22.13 and 22.14 
 
 ## Where it lives
 
-`packages/lattice/package.json` (`engines.node`), `.github/workflows/ci.yml` (integration shard 2),
+`packages/feybon/package.json` (`engines.node`), `.github/workflows/ci.yml` (integration shard 2),
 `test/unit/tools/ci-node-floor.test.js`, `../development/setup.md` §Node.

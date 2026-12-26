@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Diagram motion"
+header: "Feybon · Diagram motion"
 meta: "Diagram motion · motion: on animates a Mermaid diagram like a chart"
 motion: on
 ---

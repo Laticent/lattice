@@ -167,7 +167,7 @@ function restApi(repo, token) {
   return async (method, path) => {
     const r = await fetch(`https://api.github.com/repos/${repo}/${path}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'lattice-cache-repair' },
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'feybon-cache-repair' },
       signal: AbortSignal.timeout(15000),
     });
     if (!r.ok) throw new Error(`${method} ${path}: ${r.status}`);

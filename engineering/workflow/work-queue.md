@@ -171,7 +171,7 @@ current status, read the issues. Why nightly rather than per-event:
 
 The GitHub Project (v2) board is an org/user resource, so it's created in the UI, once:
 
-1. **New Project** (Board layout) on the org → name it e.g. *Lattice queue*.
+1. **New Project** (Board layout) on the org → name it e.g. *Feybon queue*.
 2. Add a **Status** single-select with options *Backlog · Ready · In progress · In review · Done*
    matching the `status:` labels.
 3. Built-in **workflows** (Project → ⚙ → Workflows): *Item added → Backlog*; *PR merged → Done*;

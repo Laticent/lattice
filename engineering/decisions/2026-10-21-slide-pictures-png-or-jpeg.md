@@ -6,7 +6,7 @@ summary: A .pptx or .odp slide picture is a JPEG when the slide is continuous to
 # Slide pictures: PNG or JPEG (2026-10-21)
 
 **The question.** The owner asked why a Studio export of a 35-slide deck of mostly image slides
-is so large. Their source `.lattice` is 6.9 MB (19 photographs of 0.2 to 0.5 MB).
+is so large. Their source `.feybon` is 6.9 MB (19 photographs of 0.2 to 0.5 MB).
 
 **Why.** Every `.pptx` and `.odp` slide is stored as one picture, rasterized at 2× (2560 × 1440
 for an `hd` deck), and always as PNG. PNG is lossless, so a photograph does not compress:
@@ -108,5 +108,5 @@ and third tab opened on the finished HTML could shoot concurrently. Not measured
 - `test/integration/export/calco-tone.test.js` runs `isContinuousTone` in a real Chromium: a photo
   as a background or an image, and a wash, say yes; flat text, a thin gradient rule, a thumbnail and
   vector images say no.
-- **Not run**: the owner's own `.lattice` through the Studio. The CLI ran its content.
+- **Not run**: the owner's own `.feybon` through the Studio. The CLI ran its content.
 - **Not opened** in desktop PowerPoint, Google Slides or Collabora.

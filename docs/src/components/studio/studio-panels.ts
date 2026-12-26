@@ -35,9 +35,9 @@ export const crashReportPanel = lazyPanel('Crash report', () => import('./CrashR
 export const STUDIO_PANELS = [sharePanel, workspacePanel, slideSettingsPanel, chatPanel, libraryPanel, lensesPanel, slidePickerPanel, drawerPanel, commandPalettePanel];
 
 /** Set by Foundry's first open (`StudioShell.tsx`); read by the idle warm-up (`studio-warm.ts`). */
-export const FOUNDRY_USED_KEY = 'lattice-studio-foundry-used';
+export const FOUNDRY_USED_KEY = 'feybon-studio-foundry-used';
 
 /** Set when a deck with a diagram is on screen (`StudioShell.tsx`); read by the idle warm-up, which
  *  then fetches the Mermaid bundle so a diagram this browser has not rendered since the last deploy
  *  still draws offline (`studio-warm.ts`). */
-export const DIAGRAMS_USED_KEY = 'lattice-studio-diagrams-used';
+export const DIAGRAMS_USED_KEY = 'feybon-studio-diagrams-used';

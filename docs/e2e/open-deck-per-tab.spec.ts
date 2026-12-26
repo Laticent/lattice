@@ -2,7 +2,7 @@ import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { setEditorContent } from './studio-fixture';
 import { activeId, appendLine, deckEditorText, newDeck, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test, type } from './vault-profile';
 
-// EACH TAB HAS ITS OWN OPEN DECK. `lattice-studio-active` in localStorage is shared by every tab, and the last tab to
+// EACH TAB HAS ITS OWN OPEN DECK. `feybon-studio-active` in localStorage is shared by every tab, and the last tab to
 // switch decks writes it. The vault used it to decide which deck a tab has open, so after a switch in one tab the other
 // tabs on a deck stopped taking each other's edits live, and the next save from a stale editor erased the other tab's
 // save. Now the key means only "the deck last used" (a new tab opens it); a tab's own deck is its own, and survives a

@@ -277,7 +277,7 @@ describe('shape-glyphs — engine JS render sites stay drawn', () => {
   // § "What is still typed, and why".
   const PINNED = {
     // The matrix-grid axis arrows moved here with the rest of that chart's
-    // kernel when chart-family.js stopped holding per-chart code (LPM Phase 1);
+    // kernel when chart-family.js stopped holding per-chart code (FPM Phase 1);
     // the glyphs are unchanged, only the file that holds them.
     'lib/plugins/chart-family/kinds/matrix-grid/matrix-grid.transform.js': [
       // `up` is the flat row title's arrow on a 9:16 box (data-row-up), kept in the same map so the axis glyphs stay one site.

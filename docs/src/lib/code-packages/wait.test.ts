@@ -60,7 +60,7 @@ describe('stored values reach the slide only as numbers (HARD RULE #22)', () => 
 	it('a stored plugin name is reduced to letters, digits and hyphens', () => {
 		const out = waitMarkup({ ...ENTRY, name: 'x"><img src=y onerror=alert(1)>' }, BODY) ?? '';
 		expect(out).not.toContain('<img');
-		expect(out).toContain('data-lattice-plugin-wait="ximgsrcyonerroralert1"');
+		expect(out).toContain('data-feybon-plugin-wait="ximgsrcyonerroralert1"');
 	});
 });
 
@@ -75,18 +75,18 @@ describe('fences are found as the engine finds them (the checker on #3337)', () 
 		const fence = new MarkdownIt().parse(deck.split('---\n').slice(2).join('---\n'), {}).find((t) => t.type === 'fence');
 		localStorage.setItem(AFTER_KEY, keyed(fence?.content ?? 'missing'));
 		const out = withWaits(deck);
-		expect(out).toMatch(/^ {2}<div data-lattice-plugin-wait="bench-bars" data-wait-shape="afterimage"/m);
+		expect(out).toMatch(/^ {2}<div data-feybon-plugin-wait="bench-bars" data-wait-shape="afterimage"/m);
 		expect(out).toContain('\n  more');
 		// Still one list: the wait sits inside the item, and "more" stays with it.
 		const html = new MarkdownIt({ html: true }).render(out.split('---\n').slice(2).join('---\n'));
 		expect(html.match(/<ul>/g)?.length).toBe(1);
-		expect(html).toMatch(/<li>[\s\S]*data-lattice-plugin-wait[\s\S]*more[\s\S]*<\/li>/);
+		expect(html).toMatch(/<li>[\s\S]*data-feybon-plugin-wait[\s\S]*more[\s\S]*<\/li>/);
 	});
 
 	it('a fence under a quote marker is found and keeps the marker', () => {
 		const deck = `---\nplugins: [bench-bars]\n---\n\n> \`\`\`bench-bars\n> ${BODY.split('\n').join('\n> ')}\n> \`\`\`\n`;
 		const out = withWaits(deck);
-		expect(out).toMatch(/^> <div data-lattice-plugin-wait="bench-bars"/m);
+		expect(out).toMatch(/^> <div data-feybon-plugin-wait="bench-bars"/m);
 		expect(out).not.toContain('EMEA');
 	});
 
@@ -94,13 +94,13 @@ describe('fences are found as the engine finds them (the checker on #3337)', () 
 		const cases = ['plugins: [bench-bars]', 'plugins: bench-bars', 'plugins:\n  # charts\n  - bench-bars', 'plugins:\n- bench-bars', 'plugins: [bench-bars]\nplugins: [math]', "plugins: ['bench-bars', math]", 'plugins: bench-bars # the chart', 'title: x'];
 		for (const fm of cases) {
 			const deck = `---\n${fm}\n---\n\n\`\`\`bench-bars\n${BODY}\n\`\`\`\n`;
-			const waits = withWaits(deck).includes('data-lattice-plugin-wait');
+			const waits = withWaits(deck).includes('data-feybon-plugin-wait');
 			expect(waits, fm).toBe(deckPluginList(deck).includes('bench-bars'));
 		}
 	});
 
 	it('reads the plugins: list in each written form', () => {
-		const at = (fm: string) => withWaits(`---\n${fm}\n---\n\n\`\`\`bench-bars\n${BODY}\n\`\`\`\n`).includes('data-lattice-plugin-wait');
+		const at = (fm: string) => withWaits(`---\n${fm}\n---\n\n\`\`\`bench-bars\n${BODY}\n\`\`\`\n`).includes('data-feybon-plugin-wait');
 		expect(at('plugins: bench-bars')).toBe(true);
 		expect(at('plugins:\n  # charts\n  - bench-bars')).toBe(true);
 		expect(at('plugins: [bench-bars]\nplugins: [math]')).toBe(false);
@@ -117,15 +117,15 @@ describe('a wait is for previews only, and only while a plugin can still draw', 
 		const preview = await renderWithCodePackages(PG, DECK_SHOWN, 'indaco', { codeStatus: true });
 		// The slide-alone preview carries only the approval CSS (single-slide-render.ts), and is a preview too.
 		const alone = await renderWithCodePackages(PG, DECK_SHOWN, 'indaco', { codeApproval: '' });
-		expect(exported.html).not.toContain('data-lattice-plugin-wait');
-		expect(preview.html).toContain('data-lattice-plugin-wait');
-		expect(alone.html).toContain('data-lattice-plugin-wait');
+		expect(exported.html).not.toContain('data-feybon-plugin-wait');
+		expect(preview.html).toContain('data-feybon-plugin-wait');
+		expect(alone.html).toContain('data-feybon-plugin-wait');
 	});
 
 	it('the empty plugin list a reload starts from keeps the registry: the Library has not been read yet', async () => {
 		await setPlugins([]);
 		expect(localStorage.getItem(REG_KEY)).not.toBeNull();
-		expect(withWaits(DECK_SHOWN)).toContain('data-lattice-plugin-wait');
+		expect(withWaits(DECK_SHOWN)).toContain('data-feybon-plugin-wait');
 	});
 
 	it('an empty or unreadable Library drops the registry, so no wait stands where nothing will draw', () => {

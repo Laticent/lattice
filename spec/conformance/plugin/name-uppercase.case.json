@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A name is lower-case letters, digits and hyphens, starting with a letter",
   "section": "3",
   "manifest": {

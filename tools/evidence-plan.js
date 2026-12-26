@@ -84,7 +84,7 @@ const SURFACES = [
 		surface: 'rendered slides: the PR render slice and golden regress',
 		kind: 'local',
 		match: (f) =>
-			['lattice.js', 'package.json', 'packages/lattice/package.json', 'package-lock.json', '.github/workflows/ci.yml'].includes(f) ||
+			['feybon.js', 'package.json', 'packages/feybon/package.json', 'package-lock.json', '.github/workflows/ci.yml'].includes(f) ||
 			(/^(lib|palettes|tools|test|assets\/fonts|examples|exemplars|kit)\//.test(f) && !f.endsWith('.docs.md')),
 		// The venue ratchet is a blocking queue leg of its own (`integration-venue`), so it travels with the slice.
 		command:
@@ -101,8 +101,8 @@ const SURFACES = [
 	{
 		surface: 'export bytes: owner sign-off',
 		kind: 'owner',
-		// lattice.js drives page.pdf() for the CLI; print-sheet.mjs is the @page CSS that export uses.
-		match: (f) => f === 'lattice.js' || /^lib\/(export|fonts)\//.test(f) || /^lib\/core\/(pdf-|export-|office-export|font-|print-sheet|corner-export)/.test(f),
+		// feybon.js drives page.pdf() for the CLI; print-sheet.mjs is the @page CSS that export uses.
+		match: (f) => f === 'feybon.js' || /^lib\/(export|fonts)\//.test(f) || /^lib\/core\/(pdf-|export-|office-export|font-|print-sheet|corner-export)/.test(f),
 		command: 'render a representative demo deck in dark and light; SendUserFile both for sign-off',
 		why: 'a change to exported bytes is the Quality Bar\'s one stop-and-show',
 	},

@@ -61,7 +61,7 @@ test.afterEach(async ({ page }) => {
 
 /** The live spend tally (tokens) — nonzero only if a real completion returned usage. */
 function sessionTokens(page: import('@playwright/test').Page): Promise<number> {
-	return page.evaluate(() => Number(window.sessionStorage.getItem('lattice-db-spend-session-tok') ?? '0'));
+	return page.evaluate(() => Number(window.sessionStorage.getItem('feybon-db-spend-session-tok') ?? '0'));
 }
 
 test('Mastro per-finding AI fix edits the deck source and checkpoints the undo path', async ({ page }) => {

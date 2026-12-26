@@ -99,24 +99,24 @@
 
 export const RECORD_VERSION = 2; // bumped when `bfcached` was added and `closed` changed meaning
 
-/** `localStorage` key prefix — one record per session. Prefixed `lattice-studio-` like every other Studio key. */
-export const SESSION_PREFIX = 'lattice-studio-session-';
+/** `localStorage` key prefix — one record per session. Prefixed `feybon-studio-` like every other Studio key. */
+export const SESSION_PREFIX = 'feybon-studio-session-';
 /** `sessionStorage` (TAB-scoped) mirror of the live session id — the tab-continuity signal. */
-export const TAB_SESSION_KEY = 'lattice-studio-tab-session';
+export const TAB_SESSION_KEY = 'feybon-studio-tab-session';
 /**
  * Window event that opens the report panel. The panel is owned by StudioShell
  * (it holds the collected reports and their dismissal state) while the standing
  * entry point lives in the Workspace sheet, a sibling — so the two talk through
  * an event rather than a prop threaded across the whole shell.
  */
-export const OPEN_CRASH_REPORT_EVENT = 'lattice:open-crash-report';
+export const OPEN_CRASH_REPORT_EVENT = 'feybon:open-crash-report';
 /**
  * Cross-tab wipe signal. Written-then-removed by `clearAllSessions` so every
  * OTHER Studio tab on this origin seals itself — see the `storage` listener.
  */
 // NOT under SESSION_PREFIX — `sessionKeys()` scans by that prefix, so a signal
 // key living under it would be read back as a (malformed) session record.
-export const WIPE_SIGNAL_KEY = 'lattice-studio-wipe-signal';
+export const WIPE_SIGNAL_KEY = 'feybon-studio-wipe-signal';
 /**
  * DURABLE record that a wipe happened, and when.
  *
@@ -136,7 +136,7 @@ export const WIPE_SIGNAL_KEY = 'lattice-studio-wipe-signal';
  * millisecond: no deck content, no identifiers, nothing about what was deleted.
  * That is a considered exception to "erase everything", not an oversight.
  */
-export const WIPE_MARK_KEY = 'lattice-studio-wiped-at';
+export const WIPE_MARK_KEY = 'feybon-studio-wiped-at';
 
 /** Heartbeat period: how stale `lastBeat` can be on a healthy session. */
 export const BEAT_MS = 5_000;
@@ -916,7 +916,7 @@ const ss = (): Storage | undefined => {
  * `crash-sentinel.test.ts` imports BOTH and asserts the key, the field name and
  * the fail-closed reading agree.
  */
-const SETTINGS_KEY = 'lattice-studio-settings';
+const SETTINGS_KEY = 'feybon-studio-settings';
 const CRASH_SETTING = 'crashReports';
 
 /**

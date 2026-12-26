@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The Guide's ripple on a bullet now lands on the dot the browser draws, not 10 to 13 pixels to its right, so it no longer crosses the bullet's first words.

@@ -11,7 +11,7 @@ summary: The Playground's Explore mode is a free-scrolling filmstrip with a step
 
 `/playground/` is the front door for a visitor who has never written a line of
 Markdown. Explore mode — a deck, a `‹ Prev · N / M · Next ›` bar, a caption — is
-the only part of Lattice most of them will ever drive. It is also the surface no
+the only part of Feybon most of them will ever drive. It is also the surface no
 stress tier had ever been pointed at.
 
 ## What was actually wrong
@@ -341,7 +341,7 @@ stamped by every input the surface has. That clock conflates two opposite intent
 Preempting on both threw the second one away, on the plainest interaction the surface
 has: **press Next on a cold load.** The walk bar mounts as soon as the plan resolves, well
 before the frame has a deck in it, so a click in that window reaches `scrollWalk` with zero
-`.lattice > section` elements — it finds no target for the stepped index, returns without
+`.feybon > section` elements — it finds no target for the stepped index, returns without
 scrolling, and without arming its guard. The land already in flight then saw a newer
 `userInputAtRef` than its own start, concluded the reader had taken over, and `done()`
 reconciled the index back to the slide the deck had never left.
@@ -358,7 +358,7 @@ the change, 10 runs in 10 step correctly.
 **The arm for it is honestly probabilistic and the record says so.** Reproducing needs the
 frame to have zero sections AND a land to be in flight, and nothing in the page exposes the
 second — every attempt to synchronize on a proxy closed the first, because once the frame's
-`.lattice` root exists all thirteen sections exist with it. So the committed test drives the
+`.feybon` root exists all thirteen sections exist with it. So the committed test drives the
 real cold interaction under 6x CPU throttling and catches the regression 2 runs in 8;
 `playground-explore.spec.ts`'s existing `stepping walks the plan` arm caught it 1 in 4. The
 proof is the before/after pair above, not either single run.
@@ -457,7 +457,7 @@ surface's chrome.
 Found while running the neighboring suites, and fixed here because this PR's evidence rests
 on their signal. `playground-first-paint.spec.ts` seeded its cases by navigating to
 `/playground/?view=edit` and calling `localStorage.clear()` — which boots the Playground
-island, and **the island persists as it mounts**: measured, `lattice-docs-pg-view: "edit"`
+island, and **the island persists as it mounts**: measured, `feybon-docs-pg-view: "edit"`
 (with layout, inserted-hash and focus) is back in storage within 250ms of the clear, on
 every run. So "a pristine profile" was a profile the fixture had just re-poisoned with
 `edit`, and whether the poison beat the reload was a race. The shape of the failures says the

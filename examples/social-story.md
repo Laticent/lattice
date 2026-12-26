@@ -7,7 +7,7 @@ pagination: false
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Social formats`
+`Feybon · Social formats`
 
 # Boardroom decks, now vertical.
 
@@ -20,7 +20,7 @@ Native 9:16 for Stories, Reels, TikTok and Shorts — same engine, same palettes
 `Why it matters`
 
 - 9:16
-  - The aspect ratio that owns the mobile feed. Lattice now renders it natively — no cropping, no export gymnastics.
+  - The aspect ratio that owns the mobile feed. Feybon now renders it natively — no cropping, no export gymnastics.
 
 ---
 

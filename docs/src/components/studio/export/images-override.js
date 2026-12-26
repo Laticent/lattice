@@ -68,7 +68,7 @@ export function exportSourceFor(source, format) {
 	return size ? sizesCore.withSize(source, size) : source;
 }
 
-const KEY = (deckId) => `lattice-studio-images:${deckId}`;
+const KEY = (deckId) => `feybon-studio-images:${deckId}`;
 
 /** What this deck's exports last used. `deck` when unknown or storage is blocked. */
 export function loadImagesChoice(deckId) {

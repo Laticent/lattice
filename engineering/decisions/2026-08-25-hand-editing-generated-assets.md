@@ -340,7 +340,7 @@ Two consequences the design owes:
 - **Four surfaces read `essentials` back** and start lying after a hand edit: the
   Library card's swatch row (`Library.tsx:99-103` — it *is*
   `Object.values(essentials)`), the palette picker dot (`StudioShell.tsx:1804`,
-  `:3169`), `StudioDrawer.tsx:439`, and the `lattice-asset/1` zip manifest. Derive
+  `:3169`), `StudioDrawer.tsx:439`, and the `feybon-asset/1` zip manifest. Derive
   those from the record's `--accent`, and decide whether the zip's `essentials`
   field becomes advisory or deprecated — that is a compatibility surface.
 - **The AI path is a silent overwrite.** `architect.ts:510-551` returns
@@ -373,7 +373,7 @@ palette gate from the individual `find*` primitives (all exported from
 ## Finish — recipe ⇄ JSON is isomorphic; recipe → CSS is not
 
 `generateFinishCss` (`finish-generate.ts:653`) emits three blocks — the rich
-screen face, an `@media print` opaque mirror, and a `.lattice-exporting` opaque
+screen face, an `@media print` opaque mirror, and a `.feybon-exporting` opaque
 mirror — and each is a slot list, so the output *looks* token-shaped. It isn't
 reversible:
 

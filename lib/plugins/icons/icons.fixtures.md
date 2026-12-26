@@ -14,10 +14,10 @@ bullet is an assertion about that render:
 Raw files land in `^{bucket, c4}` S3.
 ```
 
-- renders `class="lat-icon" data-icon="bucket"`
+- renders `class="fey-icon" data-icon="bucket"`
 - renders `data-c="c4"`
-- renders `<svg class="lat-icon-svg" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid slice" aria-hidden="true"`
-- renders `</svg><span class="lat-icon-glyph" aria-hidden="true"><span data-glyph="&#xE019;"></span></span></span>`
+- renders `<svg class="fey-icon-svg" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid slice" aria-hidden="true"`
+- renders `</svg><span class="fey-icon-glyph" aria-hidden="true"><span data-glyph="&#xE019;"></span></span></span>`
 - omits `<code>^{bucket`
 - detect true
 
@@ -38,9 +38,9 @@ The `^{db, lg, bare}` primary.
 - `{S3, icon=bucket, c4}` raw uploads
 ```
 
-- renders `class="lat-pill"`
-- renders `<svg class="lat-pill-icon" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid slice"`
-- renders `</svg><span class="lat-pill-glyph" aria-hidden="true"><span data-glyph="&#xE019;"></span></span>S3</span>`
+- renders `class="fey-pill"`
+- renders `<svg class="fey-pill-icon" viewBox="0 0 24 24" preserveAspectRatio="xMidYMid slice"`
+- renders `</svg><span class="fey-pill-glyph" aria-hidden="true"><span data-glyph="&#xE019;"></span></span>S3</span>`
 - detect true
 
 ## a vendor name stays literal
@@ -50,7 +50,7 @@ Use `^{s3}` here.
 ```
 
 - renders `<code>^{s3}</code>`
-- omits `lat-icon`
+- omits `fey-icon`
 - detect true
 
 ## the escape keeps the literal
@@ -60,7 +60,7 @@ Write `\^{database}` to show the notation.
 ```
 
 - renders `>^{database}</code>`
-- omits `class="lat-icon"`
+- omits `class="fey-icon"`
 - detect true
 
 ## a deck with no icon is untouched
@@ -69,7 +69,7 @@ Write `\^{database}` to show the notation.
 Regex anchors like `^foo` and `^{` alone are code.
 ```
 
-- omits `lat-icon`
+- omits `fey-icon`
 - detect true
 
 ## TeX accents and superscripts are not icons
@@ -80,7 +80,7 @@ An accent `\^{o}` and a power `^{2}` stay as written.
 
 - renders `<code>\^{o}</code>`
 - renders `<code>^{2}</code>`
-- omits `lat-icon`
+- omits `fey-icon`
 - detect true
 
 ## an icon-only pill takes its option words as options

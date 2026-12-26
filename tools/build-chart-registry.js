@@ -4,8 +4,8 @@
  * the frozen dispatch table the chart family runs on.
  *
  * WHY A GENERATED FILE AND NOT A DIRECTORY SCAN. Discovery is an authoring-time
- * convenience, never a render-time cost (LPM § Performance): chart-family.dispatch.js is
- * bundled by esbuild into dist/lattice-runtime.js, dist/lattice.js and
+ * convenience, never a render-time cost (FPM § Performance): chart-family.dispatch.js is
+ * bundled by esbuild into dist/feybon-runtime.js, dist/feybon.js and
  * five docs-site bundles, and a bundler cannot resolve `require(templateLiteral)`
  * — a scan would leave every kernel out of every bundle. So the scan runs HERE,
  * at build time, and emits a module of static `require`s that esbuild follows
@@ -210,7 +210,7 @@ function build() {
   lines.push(`const FORM_KINDS = new Set(${JSON.stringify(charts.filter((c) => c.form).map((c) => c.name))});`);
   lines.push('');
   lines.push('// The plugin that offers the slot. Switched off for a render, the family passes every chart');
-  lines.push('// section through as authored and marks it `data-lattice-off` with this name.');
+  lines.push('// section through as authored and marks it `data-feybon-off` with this name.');
   lines.push(`const PLUGIN = ${JSON.stringify(SLOT.plugin)};`);
   lines.push('');
   lines.push('// The kinds that take the full-bleed hero body at claim-hero / claim-bleed (a manifest\'s `kernel.formHero: true`).');

@@ -55,9 +55,9 @@ below) is in the PR that adds this note.
 
 | Option | Smoothness | File size | Cost to build | Risk |
 |---|---|---|---|---|
-| **A. Vector backdrop in the shared writer** (recommended) | exact at any zoom; texture lines sharp | **smaller**: about −40% on the measured deck, since the photo goes flat (PNG) or away | moderate: a CSS radial and linear gradient parser, layers, `background-size` and position, repeating gradients as tiling patterns or lines, alpha as a soft mask; fall back to the photo for anything unmodeled, with a `LATTICE_PDF_REPORT` reason, as every other drawn part does | a viewer that does not dither shows one-level steps (smooth to the eye on light slides; to be checked on dark slides in Preview and iOS PDFKit) |
+| **A. Vector backdrop in the shared writer** (recommended) | exact at any zoom; texture lines sharp | **smaller**: about −40% on the measured deck, since the photo goes flat (PNG) or away | moderate: a CSS radial and linear gradient parser, layers, `background-size` and position, repeating gradients as tiling patterns or lines, alpha as a soft mask; fall back to the photo for anything unmodeled, with a `FEYBON_PDF_REPORT` reason, as every other drawn part does | a viewer that does not dither shows one-level steps (smooth to the eye on light slides; to be checked on dark slides in Preview and iOS PDFKit) |
 | B. JPEG 4:4:4 for the photo | fixes the color patches, keeps the blocks | about +30% on a proxy | one line | does not fix the 1x softness |
-| C. 2x photo always | sharper | about 2x (`pipeline.md`) | an env var exists (`LATTICE_PDF_PHOTO_SCALE=2`) | the bloat the owner ruled out |
+| C. 2x photo always | sharper | about 2x (`pipeline.md`) | an env var exists (`FEYBON_PDF_PHOTO_SCALE=2`) | the bloat the owner ruled out |
 | D. Backdrop as its own low-resolution PNG with `/Interpolate` | smooth if the viewer honors interpolation | small | moderate: a second photo per slide, layering | Interpolate is a hint; several viewers ignore it, so the result depends on the viewer |
 | E. Add grain on top | hides steps | larger (noise does not compress) | small | the opposite of what the owner asked for |
 

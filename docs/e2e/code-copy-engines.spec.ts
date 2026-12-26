@@ -20,7 +20,7 @@ import { chromium, expect, test } from '@playwright/test';
 // when a path resolved). The record says which path ran and what it carried.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 test('the exported webpage copies code and colored HTML in each engine @gecko @webkit-tablet', async ({ page }, testInfo) => {
 	test.setTimeout(240_000);
@@ -84,12 +84,12 @@ test('the exported webpage copies code and colored HTML in each engine @gecko @w
 
 	await page.goto(`file://${out}`);
 	// The player shows the block on its slide and in its reading view: two buttons each.
-	await expect(page.locator('pre[data-copy] .lat-code-copy-btn')).toHaveCount(4, { timeout: 20_000 });
+	await expect(page.locator('pre[data-copy] .fey-code-copy-btn')).toHaveCount(4, { timeout: 20_000 });
 	const copies = () => page.evaluate(() => (window as unknown as { __copies: unknown[] }).__copies);
 
 	const pre = page.locator('pre[data-copy]').first();
 	await pre.hover();
-	const asText = pre.locator('.lat-code-copy-btn[data-kind="text"]');
+	const asText = pre.locator('.fey-code-copy-btn[data-kind="text"]');
 	await asText.click();
 	await expect(asText, 'the engine accepted the copy').toHaveAttribute('data-copied', 'yes');
 	const [first] = (await copies()) as Array<{ via: string; text?: string; error?: string }>;
@@ -97,7 +97,7 @@ test('the exported webpage copies code and colored HTML in each engine @gecko @w
 	expect(first.text).toBe('const answer = 42;');
 
 	await pre.hover();
-	const asHtml = pre.locator('.lat-code-copy-btn[data-kind="html"]');
+	const asHtml = pre.locator('.fey-code-copy-btn[data-kind="html"]');
 	await asHtml.click();
 	await expect(asHtml, 'the engine accepted the copy').toHaveAttribute('data-copied', 'yes');
 	const [, second] = (await copies()) as Array<{ via: string; text?: string; html?: string; error?: string }>;

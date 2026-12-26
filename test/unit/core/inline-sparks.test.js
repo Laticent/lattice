@@ -67,9 +67,9 @@ describe('inline-sparks — what it renders', () => {
 
   test('the html path emits one host span, an svg, and dots as round html spans', () => {
     const html = sparks.sparkHtml('~{1 3 2, end}');
-    assert.match(html, /^<span class="lat-spark" data-type="line" data-size="md" role="img" aria-label="[^"]+" data-src="~\{1 3 2, end\}">/);
+    assert.match(html, /^<span class="fey-spark" data-type="line" data-size="md" role="img" aria-label="[^"]+" data-src="~\{1 3 2, end\}">/);
     assert.match(html, /<svg viewBox="0 0 100 30" aria-hidden="true" preserveAspectRatio="none">/);
-    assert.match(html, /<span class="lat-spark-dot s-end" style="--x:97;--y:50"><\/span><\/span>$/);
+    assert.match(html, /<span class="fey-spark-dot s-end" style="--x:97;--y:50"><\/span><\/span>$/);
     assert.doesNotMatch(html, /<circle/, 'a series spark draws no svg circles — dots are html');
   });
 
@@ -207,8 +207,8 @@ describe('inline-sparks — scaling (spec §6)', () => {
 describe('inline-sparks — the dispatcher and the escape', () => {
   test('the dispatcher renders a spark and leaves pills and marks where they were', () => {
     assert.equal(directives.renderHtml('~{1 2 3}'), sparks.sparkHtml('~{1 2 3}'));
-    assert.match(directives.renderHtml('{LIVE}'), /lat-pill/);
-    assert.match(directives.renderHtml('[x]'), /lat-state/);
+    assert.match(directives.renderHtml('{LIVE}'), /fey-pill/);
+    assert.match(directives.renderHtml('[x]'), /fey-state/);
     assert.equal(directives.renderHtml('~{1,2}'), null);
   });
 

@@ -326,12 +326,12 @@ time it re-enters the band — recycling is the cost, stated as a count.
   tiles in their release grace squatted on the slots. That one was found by LOOKING at the grid.
 - **A patched slide lost the specimen flag's suppression.** A catalog tile resolves its overflow
   marker to `off`, and at `off` the runtime deliberately installs "no probe, no observer, no
-  resize handler" — so nothing was left to stamp `data-lattice-overflow-marker` on a section
+  resize handler" — so nothing was left to stamp `data-feybon-overflow-marker` on a section
   that arrived by patch rather than by boot, and that attribute is what the CSS suppression keys
   on. Six of ten frames carried no marker after a scroll and never recovered, so an overflowing
   sample painted the loud red authoring ring at 260px. `patchSlideBody` now carries the level
   across the swap. The subtlety worth keeping: it stamps the article's own `<section>` children,
-  because `data-lattice-slide` is written by the RUNTIME and is not yet on the sections a patch
+  because `data-feybon-slide` is written by the RUNTIME and is not yet on the sections a patch
   inserts — keyed on that attribute the stamp matched nothing at all (`matched=0`, measured).
 
 ### Two visual defects the pool introduces by construction

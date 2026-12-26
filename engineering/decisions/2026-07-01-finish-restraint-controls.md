@@ -78,7 +78,7 @@ The finish has two faces (`base.finish.css` header): **RICH** (screen — alpha
 fades allowed) and **OPAQUE** (export — alpha AREA-fades are banned because
 poppler/Ghostscript interpolate them toward transparent-black → a muddy gray
 cloud; a guarded "opaque flip" repoints every slot to an accent-into-`var(--bg)`
-mirror under `@media print` + `:where(.lattice-exporting)`). Also load-bearing:
+mirror under `@media print` + `:where(.feybon-exporting)`). Also load-bearing:
 palette-blind (`#3`), **no `mask-image`** (drops in Apple PDFKit), no hex, no
 margin (`#20`). Any new control must honor BOTH faces.
 
@@ -164,7 +164,7 @@ also bundle to the browser), add a small reader that resolves ONE level of inden
 sub-keys under a known parent (`backdrop:`) — preserving the no-dependency,
 deterministic, browser-safe invariant. Shared across all three render paths +
 `deck-config` + lint. **`backdrop:` is the FIRST nested front-matter key in
-Lattice** — a deliberate precedent (`mode:`/`logo:` may nest the same way later).
+Feybon** — a deliberate precedent (`mode:`/`logo:` may nest the same way later).
 `finish:` stays flat, so the finish reader is not touched.
 
 The controls reuse the shipped `docs/src/components/studio/Joystick.tsx` and

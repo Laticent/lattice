@@ -3,8 +3,8 @@ marp: true
 size: 4K
 palette: crepuscolo
 pagination: true
-header: "Lattice · Decision Framework Gallery"
-logo: lattice
+header: "Feybon · Decision Framework Gallery"
+logo: feybon
 ---
 
 <!-- @meta{layout=title, footer=Title slide · title} -->
@@ -946,9 +946,9 @@ Four stages over eighteen months. The connective tissue is called "momentum."
 
 `Walk these questions with me in 60–90 minutes. The output is a design we can execute — or agreement that we need another session to design it.`
 
-<!-- @note{Import Mermaid and the Lattice runtime palette for VS Code / web preview.
-     The build script (lattice.js) pre-renders Mermaid to SVG at build time
+<!-- @note{Import Mermaid and the Feybon runtime palette for VS Code / web preview.
+     The build script (feybon.js) pre-renders Mermaid to SVG at build time
      so these scripts are a no-op in the PDF/HTML output.} -->
 <!-- markdownlint-disable MD033 -->
 <script src="../lib/plugins/mermaid/vendor/mermaid.min.js"></script>
-<script src="../dist/lattice-runtime.js"></script>
+<script src="../dist/feybon-runtime.js"></script>

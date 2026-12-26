@@ -631,7 +631,7 @@ function renderDocs(m) {
 
 /**
  * Build <name>.gallery.md content from a manifest. The deck is a Marp
- * source file rendered to PDF by lattice.
+ * source file rendered to PDF by feybon.
  *
  * Slide order:
  *   1. Title (dark bookend, no chrome)
@@ -824,7 +824,7 @@ function renderGallery(m) {
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · ${m.name}"
+header: "Feybon · ${m.name}"
 ---`;
 
   const slides = galleryPlan(m).map((s) => s.md);
@@ -841,7 +841,7 @@ const LEAD_SETTINGS = /^<!--[ \t]*(?:@meta\{[^\n]*\}|_class:[^\n>]*?)[ \t]*-->/;
  * (`<!-- @meta{cards-grid, footer="…"} -->`); one that still opens with an old class comment gets a record of its
  * own on the next line, so the sample's own text is left as its manifest writes it and the engine meets the class, then the
  * footer, as before. Idempotent — if the slide already declares its own footer, leave it alone; a slide that opens with
- * neither is left as written. Every footer the generator writes is a record (the one spelling Lattice writes, §15).
+ * neither is left as written. Every footer the generator writes is a record (the one spelling Feybon writes, §15).
  */
 function injectFooter(slide, footer) {
   if (!LEAD_SETTINGS.test(slide) || readMetaField(slide, 'footer').present) return slide;
@@ -1064,7 +1064,7 @@ function renderBaseReference() {
     '',
     '# Base modifiers and registers — the reference',
     '',
-    'Every class word a slide accepts without a layout declaring it, by group, and every front-matter register with the groups it stamps. `lattice lint` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.',
+    'Every class word a slide accepts without a layout declaring it, by group, and every front-matter register with the groups it stamps. `feybon lint` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.',
     '',
     '## Which kind of word is it',
     '',

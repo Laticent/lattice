@@ -37,8 +37,8 @@ import { MAX_INFLATED_BYTES } from './zip-limits';
 
 const T0 = 1_700_000_000_000;
 
-// Every random byte comes from one seeded draw (HARD RULE #32), printed so a failure reproduces: LATTICE_TEST_SEED=<n>.
-const SEED = Number(process.env.LATTICE_TEST_SEED ?? 0x5eed2026);
+// Every random byte comes from one seeded draw (HARD RULE #32), printed so a failure reproduces: FEYBON_TEST_SEED=<n>.
+const SEED = Number(process.env.FEYBON_TEST_SEED ?? 0x5eed2026);
 console.log(`workspace-backup.refdocs.test seed: ${SEED}`);
 let state = SEED >>> 0;
 /** mulberry32, the suite's small seeded PRNG (test/helpers/regex-differential.js). */
@@ -149,8 +149,8 @@ describe('restoreWorkspace — a backup with reference PDFs', () => {
 describe('restoreWorkspace — a deck kept as reference', () => {
 	it('a deck file the browser cannot read at backup time costs only "Open as deck": the row keeps its text and is named', async () => {
 		const deck = Buffer.from(seededBytes(777)); // a size no other stored Blob here has, so only its read fails
-		await saveRefDoc({ name: 'lost.lattice', kind: 'text', text: 'Slide 1\nRetention held', bytes: 22 }, T0, { deck: new Blob([deck]) });
-		await saveRefDoc({ name: 'kept.lattice', kind: 'text', text: 'Slide 1\nPipeline', bytes: 18 }, T0 + 1, { deck: new Blob([Buffer.from(seededBytes(512))]) });
+		await saveRefDoc({ name: 'lost.feybon', kind: 'text', text: 'Slide 1\nRetention held', bytes: 22 }, T0, { deck: new Blob([deck]) });
+		await saveRefDoc({ name: 'kept.feybon', kind: 'text', text: 'Slide 1\nPipeline', bytes: 18 }, T0 + 1, { deck: new Blob([Buffer.from(seededBytes(512))]) });
 		// IndexedDB lost the file behind one deck's Blob: reading it rejects.
 		const real = Blob.prototype.arrayBuffer;
 		Blob.prototype.arrayBuffer = function (this: Blob) {
@@ -163,12 +163,12 @@ describe('restoreWorkspace — a deck kept as reference', () => {
 		} finally {
 			Blob.prototype.arrayBuffer = real;
 		}
-		expect(report.refdocsUnreadable).toEqual(['lost.lattice']);
+		expect(report.refdocsUnreadable).toEqual(['lost.feybon']);
 		const { default: JSZip } = await import('jszip');
 		const zip = await JSZip.loadAsync(new Uint8Array(await packed.arrayBuffer()));
 		const rows = JSON.parse(await (zip.file('refdocs.json') as { async: (t: 'string') => Promise<string> }).async('string')) as Array<Record<string, unknown>>;
-		const lost = rows.find((r) => r.name === 'lost.lattice') as Record<string, unknown>;
-		const kept = rows.find((r) => r.name === 'kept.lattice') as Record<string, unknown>;
+		const lost = rows.find((r) => r.name === 'lost.feybon') as Record<string, unknown>;
+		const kept = rows.find((r) => r.name === 'kept.feybon') as Record<string, unknown>;
 		expect(lost.text).toBe('Slide 1\nRetention held'); // the reference text survives
 		expect(lost.deckFile).toBeUndefined(); // no entry named for a file that was not written
 		expect(kept.deckFile).toMatch(/^refdoc-decks\/d\d+\.bin$/); // the readable deck is unaffected
@@ -180,57 +180,57 @@ describe('restoreWorkspace — a deck kept as reference', () => {
 		expect(summary.refused).toEqual([]);
 		const back = await listRefDocs();
 		const named = (n: string) => back.find((r) => r.name === n) as RefDocRecord;
-		expect(named('lost.lattice').text).toBe('Slide 1\nRetention held');
-		expect(refDocDeckFile(named('lost.lattice'))).toBeNull();
-		expect(refDocDeckFile(named('kept.lattice'))).not.toBeNull();
+		expect(named('lost.feybon').text).toBe('Slide 1\nRetention held');
+		expect(refDocDeckFile(named('lost.feybon'))).toBeNull();
+		expect(refDocDeckFile(named('kept.feybon'))).not.toBeNull();
 	});
 
 	it('carries the deck file as a binary entry, not base64 in refdocs.json, brings it back, and names a row it cannot', async () => {
 		const deck = Buffer.from(seededBytes(2048));
-		await saveRefDoc({ name: 'q3.lattice', kind: 'text', text: 'Slide 1\nRetention held', bytes: 22 }, T0, { deck: new Blob([deck]) });
+		await saveRefDoc({ name: 'q3.feybon', kind: 'text', text: 'Slide 1\nRetention held', bytes: 22 }, T0, { deck: new Blob([deck]) });
 		await saveRefDoc({ name: 'brief.md', kind: 'text', text: '# Brief', bytes: 7 }, T0 + 1, { sourceExact: true });
 		const { default: JSZip } = await import('jszip');
 		const report: PackReport = { refdocsBytes: 0 };
 		const zip = await JSZip.loadAsync(new Uint8Array(await (await packWorkspace(T0, report)).arrayBuffer()));
 		const json = await (zip.file('refdocs.json') as { async: (t: 'string') => Promise<string> }).async('string');
 		const rows = JSON.parse(json) as Array<Record<string, unknown>>;
-		const q3 = rows.find((r) => r.name === 'q3.lattice') as Record<string, unknown>;
+		const q3 = rows.find((r) => r.name === 'q3.feybon') as Record<string, unknown>;
 		expect(q3.deck).toBeUndefined();
 		expect(json).not.toContain('base64');
 		expect(q3.deckFile).toMatch(/^refdoc-decks\/d\d+\.bin$/);
 		expect(Buffer.from(await (zip.file(q3.deckFile as string) as { async: (t: 'nodebuffer') => Promise<Buffer> }).async('nodebuffer')).equals(deck)).toBe(true);
 		expect(report.refdocDeckBytes).toBe(2048);
-		// Three hostile rows: a path Lattice never writes, a missing entry, and an entry over one deck's cap.
+		// Three hostile rows: a path Feybon never writes, a missing entry, and an entry over one deck's cap.
 		// Zeros deflate to almost nothing, so the entry is small on disk and declares one byte over the cap.
 		zip.file('refdoc-decks/d9.bin', new Uint8Array(MAX_DECK_REF_BYTES + 1), { compression: 'DEFLATE' });
-		zip.file('refdocs.json', JSON.stringify([...rows, { ...q3, name: 'escape.lattice', deckFile: '../evil.bin' }, { ...q3, name: 'gone.lattice', deckFile: 'refdoc-decks/d7.bin' }, { ...q3, name: 'huge.lattice', deckFile: 'refdoc-decks/d9.bin' }]));
+		zip.file('refdocs.json', JSON.stringify([...rows, { ...q3, name: 'escape.feybon', deckFile: '../evil.bin' }, { ...q3, name: 'gone.feybon', deckFile: 'refdoc-decks/d7.bin' }, { ...q3, name: 'huge.feybon', deckFile: 'refdoc-decks/d9.bin' }]));
 		const blob = (await zip.generateAsync({ type: 'uint8array' })) as unknown as Blob;
 		for (const a of await listAssets()) await deleteAsset(a.id);
 		const summary = await restoreWorkspace(blob, T0 + 2);
 		expect(summary.refdocs).toBe(5);
 		const back = await listRefDocs();
 		const named = (n: string) => back.find((d) => d.name === n) as NonNullable<(typeof back)[number]>;
-		expect(Buffer.from(await (refDocDeckFile(named('q3.lattice')) as File).arrayBuffer()).equals(deck)).toBe(true);
+		expect(Buffer.from(await (refDocDeckFile(named('q3.feybon')) as File).arrayBuffer()).equals(deck)).toBe(true);
 		expect(refDocDeckFile(named('brief.md'))?.name).toBe('brief.md');
-		for (const n of ['escape.lattice', 'gone.lattice', 'huge.lattice']) {
+		for (const n of ['escape.feybon', 'gone.feybon', 'huge.feybon']) {
 			expect(named(n).text).toBe('Slide 1\nRetention held');
 			expect(refDocDeckFile(named(n))).toBeNull();
 		}
-		expect(summary.refused.map((r) => r.name).sort()).toEqual(['deck file of escape.lattice', 'deck file of gone.lattice', 'deck file of huge.lattice']);
+		expect(summary.refused.map((r) => r.name).sort()).toEqual(['deck file of escape.feybon', 'deck file of gone.feybon', 'deck file of huge.feybon']);
 	});
 
 	it('stops a deck entry that understates its size at one deck\'s cap, and names a damaged one, without ending the restore', async () => {
 		const deck = Buffer.from(seededBytes(2048));
-		await saveRefDoc({ name: 'q3.lattice', kind: 'text', text: 'Slide 1\nRetention held', bytes: 22 }, T0, { deck: new Blob([deck]) });
+		await saveRefDoc({ name: 'q3.feybon', kind: 'text', text: 'Slide 1\nRetention held', bytes: 22 }, T0, { deck: new Blob([deck]) });
 		const { default: JSZip } = await import('jszip');
 		const zip = await JSZip.loadAsync(new Uint8Array(await (await packWorkspace(T0)).arrayBuffer()));
 		const rows = JSON.parse(await (zip.file('refdocs.json') as { async: (t: 'string') => Promise<string> }).async('string')) as Array<Record<string, unknown>>;
-		const q3 = rows.find((r) => r.name === 'q3.lattice') as Record<string, unknown>;
+		const q3 = rows.find((r) => r.name === 'q3.feybon') as Record<string, unknown>;
 		// d8: one deck's cap plus a megabyte of real bytes, whose headers claim 1 KB. Under the restore's whole deck budget
 		// (1 GB) it would pass; only the entry's own budget stops it. d6: a small entry whose headers overstate its size.
 		zip.file('refdoc-decks/d8.bin', new Uint8Array(MAX_DECK_REF_BYTES + 1_048_576), { compression: 'DEFLATE' });
 		zip.file('refdoc-decks/d6.bin', seededBytes(4096), { compression: 'STORE' });
-		zip.file('refdocs.json', JSON.stringify([...rows, { ...q3, name: 'liar.lattice', deckFile: 'refdoc-decks/d8.bin' }, { ...q3, name: 'broken.lattice', deckFile: 'refdoc-decks/d6.bin' }]));
+		zip.file('refdocs.json', JSON.stringify([...rows, { ...q3, name: 'liar.feybon', deckFile: 'refdoc-decks/d8.bin' }, { ...q3, name: 'broken.feybon', deckFile: 'refdoc-decks/d6.bin' }]));
 		const bytes = await zip.generateAsync({ type: 'uint8array' });
 		const at = (name: string, sig: number, back: number) => {
 			const needle = Buffer.from(name);
@@ -258,17 +258,17 @@ describe('restoreWorkspace — a deck kept as reference', () => {
 		expect(summary.refdocs).toBe(3);
 		const why = Object.fromEntries(summary.refused.map((r) => [r.name, r.why]));
 		expect(why).toEqual({
-			'deck file of liar.lattice': `over the ${Math.floor(MAX_DECK_REF_BYTES / 1_048_576)} MB the Library keeps for one deck`,
-			'deck file of broken.lattice': 'the file in the backup is damaged',
+			'deck file of liar.feybon': `over the ${Math.floor(MAX_DECK_REF_BYTES / 1_048_576)} MB the Library keeps for one deck`,
+			'deck file of broken.feybon': 'the file in the backup is damaged',
 		});
 		// Both rows keep their text, and the good deck after them still comes back.
 		const back = await listRefDocs();
 		const named = (n: string) => back.find((d) => d.name === n) as NonNullable<(typeof back)[number]>;
-		for (const n of ['liar.lattice', 'broken.lattice']) {
+		for (const n of ['liar.feybon', 'broken.feybon']) {
 			expect(named(n).text).toBe('Slide 1\nRetention held');
 			expect(refDocDeckFile(named(n))).toBeNull();
 		}
-		expect(Buffer.from(await (refDocDeckFile(named('q3.lattice')) as File).arrayBuffer()).equals(deck)).toBe(true);
+		expect(Buffer.from(await (refDocDeckFile(named('q3.feybon')) as File).arrayBuffer()).equals(deck)).toBe(true);
 	}, 120_000);
 
 	it('several maximum-size decks no longer crowd the other reference docs out of a restore', async () => {
@@ -276,7 +276,7 @@ describe('restoreWorkspace — a deck kept as reference', () => {
 		// restore dropped the WHOLE lane: every reference doc, not only the decks.
 		const big = new Uint8Array(MAX_DECK_REF_BYTES);
 		big.set(seededBytes(4096));
-		for (let i = 0; i < 4; i++) await saveRefDoc({ name: `deck-${i}.lattice`, kind: 'text', text: `Deck ${i}`, bytes: 6 }, T0 + i, { deck: new Blob([big]) });
+		for (let i = 0; i < 4; i++) await saveRefDoc({ name: `deck-${i}.feybon`, kind: 'text', text: `Deck ${i}`, bytes: 6 }, T0 + i, { deck: new Blob([big]) });
 		await saveRefDoc({ name: 'brand.md', kind: 'text', text: '# Brand guide', bytes: 13 }, T0 + 10);
 		const report: PackReport = { refdocsBytes: 0 };
 		const backup = await packWorkspace(T0, report);
@@ -288,7 +288,7 @@ describe('restoreWorkspace — a deck kept as reference', () => {
 		expect(summary.refused).toEqual([]);
 		expect(summary.refdocs).toBe(5);
 		const back = await listRefDocs();
-		expect(back.map((d) => d.name).sort()).toEqual(['brand.md', 'deck-0.lattice', 'deck-1.lattice', 'deck-2.lattice', 'deck-3.lattice']);
-		for (const d of back.filter((x) => x.name.endsWith('.lattice'))) expect(d.deck?.size).toBe(MAX_DECK_REF_BYTES);
+		expect(back.map((d) => d.name).sort()).toEqual(['brand.md', 'deck-0.feybon', 'deck-1.feybon', 'deck-2.feybon', 'deck-3.feybon']);
+		for (const d of back.filter((x) => x.name.endsWith('.feybon'))) expect(d.deck?.size).toBe(MAX_DECK_REF_BYTES);
 	}, 180_000);
 });

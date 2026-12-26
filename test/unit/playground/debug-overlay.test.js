@@ -2,7 +2,7 @@
  * Unit: debug-overlay.js — the layout DEBUG overlay for the live preview.
  *
  * Covers the pure levers (config resolution + chip text), the CSS contract
- * (outline-only so it can't reflow a slide; scoped under .lattice; the overlay is
+ * (outline-only so it can't reflow a slide; scoped under .feybon; the overlay is
  * pointer-events:none), the WCAG-AA contrast of the layout-mode hues, and the
  * apply/teardown lifecycle against jsdom. jsdom has no layout engine, so pixel
  * positions/sizes are verified in the visual review, not here.
@@ -99,12 +99,12 @@ describe('debugCss', () => {
 		assert.match(css, /outline-offset:-1px/);
 	});
 
-	test('outline rules scope under .lattice; the overlay is non-interactive', async () => {
+	test('outline rules scope under .feybon; the overlay is non-interactive', async () => {
 		const { debugCss, LAYOUT_COLORS } = await load();
 		const css = debugCss();
 		for (const line of css.split('\n')) {
 			if (!line.includes('outline:1px')) continue;
-			assert.ok(line.includes('.lattice '), `unscoped outline rule: ${line}`);
+			assert.ok(line.includes('.feybon '), `unscoped outline rule: ${line}`);
 		}
 		assert.match(css, /pointer-events:none/);
 		for (const hue of Object.values(LAYOUT_COLORS)) assert.ok(css.includes(hue), `missing hue ${hue}`);
@@ -137,7 +137,7 @@ describe('LAYOUT_COLORS — WCAG-AA over both preview backgrounds', () => {
 
 describe('applyDebug — lifecycle', () => {
 	const deck = (attr) =>
-		`<div class="lattice"><section${attr ? ` data-debug="${attr}"` : ''}><h1>A</h1></section></div>`;
+		`<div class="feybon"><section${attr ? ` data-debug="${attr}"` : ''}><h1>A</h1></section></div>`;
 
 	test('no-ops safely with no document', async () => {
 		const { applyDebug } = await load();

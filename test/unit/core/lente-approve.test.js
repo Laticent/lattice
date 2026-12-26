@@ -1,14 +1,14 @@
 /**
- * Unit: approval v2, select and layout over a Lattice deck (engineering/decisions/2026-12-11-lente-deck-state-machine.md
+ * Unit: approval v2, select and layout over a Feybon deck (engineering/decisions/2026-12-11-lente-deck-state-machine.md
  * §3.2, §3.3, §4; fixtures F14 and F15 of §11), through the adapter `--lens` and the Studio share (lib/core/lente-cut.mjs).
  */
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { approvalHash, approvalHashV2, approvedUnderOldRule, docLensEligibility, emitRegistry, lensMembers, materialize, openDoc, parseLensRegistry } from '@laticent/lente';
-import { latticeCutAdapter } from '../../../lib/core/lente-cut.mjs';
+import { feybonCutAdapter } from '../../../lib/core/lente-cut.mjs';
 
-const open = (text) => openDoc(latticeCutAdapter, text);
+const open = (text) => openDoc(feybonCutAdapter, text);
 const FRONT = (lens) => `---\npalette: indaco\nlenses:\n  brief: { ${lens} }\n---\n\n`;
 const BODY = ['# Cover', '<!-- @meta{lens=brief} -->\n# Revenue\n\nUp 38%.', '# Backstage', '<!-- @meta{lens=brief} -->\n# The ask\n\nFund the pilot.'];
 const deck = (lens, body = BODY) => FRONT(lens) + body.join('\n\n---\n\n') + '\n';
@@ -20,7 +20,7 @@ function v2(lens = 'label: Brief, base: none', body = BODY) {
 /** `lens` approved with the legacy hash over `body`, as a deck approved before v2 carries it. */
 function legacy(lens = 'label: Brief, base: none', body = BODY) {
   const d = open(deck(lens, body));
-  const h = approvalHash(d.units.map((_, i) => d.unitText(i).trim()), d.registry, 'brief', latticeCutAdapter.rules.tags);
+  const h = approvalHash(d.units.map((_, i) => d.unitText(i).trim()), d.registry, 'brief', feybonCutAdapter.rules.tags);
   return deck(`${lens}, approved: "${h}"`, body);
 }
 const status = (text) => docLensEligibility(open(text), 'brief');

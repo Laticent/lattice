@@ -11,12 +11,12 @@ import { deckFilename } from './decks';
 import { dismissPendingSave, lastDownloadBytes, saveReportsItself } from './download';
 import { ExportOptionsPanel } from './ExportOptionsPanel';
 import { buildCommentAnnotations, type ExportOptions } from './export-options';
+import { FeybonOptionsPanel } from './FeybonOptionsPanel';
 import { ImageSetOptionsPanel } from './ImageSetOptionsPanel';
-import { LatticeOptionsPanel } from './LatticeOptionsPanel';
 import { SHEET_EXIT_MS } from './lazy-panel';
 import { MarpOptionsPanel } from './MarpOptionsPanel';
 import { PrintOptionsPanel } from './PrintOptionsPanel';
-import { type DeckPackages, embeddableLattice, type ImageSetOptions, shareCaptions, shareHandoutPdf, shareHtmlPlayer, shareImageSet, shareLattice, shareMarkdown, shareMarp, shareOffice, sharePdf, sharePptx, sharePrintSource } from './share-export';
+import { type DeckPackages, embeddableFeybon, type ImageSetOptions, shareCaptions, shareFeybon, shareHandoutPdf, shareHtmlPlayer, shareImageSet, shareMarkdown, shareMarp, shareOffice, sharePdf, sharePptx, sharePrintSource } from './share-export';
 import { SHARE_HEADER, SHARE_MENU, ShareRow, type ShareRowId } from './share-menu';
 import { loadSettings, type OverflowMarker } from './studio-store';
 import { DEGRADED_TOAST_MS } from './toast-duration';
@@ -27,10 +27,10 @@ import { type WebpageExportChoice, WebpageOptionsPanel } from './WebpageOptionsP
 // paths download/print the Markdown; the artifact paths run the engine export
 // pipeline (image PDF/PPTX, vector Print, the Marp ZIP) — see share-export.ts.
 
-// Exports that never name a photo's picture and have nothing to note about one — plus the `.lattice`,
+// Exports that never name a photo's picture and have nothing to note about one — plus the `.feybon`,
 // Markdown and Marp, whose exporters write their own note: each knows whether photos went in, were switched
 // off or were over the cap.
-const NO_PHOTO_NOTE = new Set(['printsrc', 'captions', 'lattice', 'md', 'marp']);
+const NO_PHOTO_NOTE = new Set(['printsrc', 'captions', 'feybon', 'md', 'marp']);
 
 /** 1.4 MB, 812 KB: what an author sees against the cost of a choice. */
 function fileSize(bytes: number): string {
@@ -41,7 +41,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 	const close = () => onOpenChange(false);
 	// The sheet has a format MENU plus a pre-export OPTIONS step per format that has
 	// a real per-artifact decision: PDF (comments as sticky notes; re-openable),
-	// POWERPOINT (re-openable — the deck's `.lattice` rides inside), the Webpage player
+	// POWERPOINT (re-openable — the deck's `.feybon` rides inside), the Webpage player
 	// (color mode / strip speaker notes), PRINT (paper + color with a live preview),
 	// IMAGE SET (format / resolution), and the MARP bundle (who the overflow marker
 	// speaks to). Reset to the menu whenever the sheet re-opens so it never lands
@@ -55,7 +55,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 	// reset in the render that OPENS the sheet (or that changes `initialView` while it is open), so
 	// the kept sheet never shows the last view for a frame; the other options steps are dropped
 	// once the sheet has slid out, as they were when the sheet unmounted on close.
-	const [view, setView] = React.useState<'menu' | 'pdf' | 'pptx' | 'odp' | 'html' | 'print' | 'imageset' | 'marp' | 'lattice'>(initialView);
+	const [view, setView] = React.useState<'menu' | 'pdf' | 'pptx' | 'odp' | 'html' | 'print' | 'imageset' | 'marp' | 'feybon'>(initialView);
 	const shows = useShowCount(open);
 	const [seen, setSeen] = React.useState({ shows, initialView });
 	if (seen.shows !== shows || (open && seen.initialView !== initialView)) {
@@ -160,7 +160,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 				// same thing (the owner's iPhone showed both). A degradation still speaks.
 				// A photo the deck names that this browser cannot show (deleted, in another deck, or unreadable just now)
 				// is drawn as the missing-image stand-in; say so, so the stand-in in the file is never a surprise.
-				// The source exports (.lattice, Markdown, Marp) carry the pictures themselves and write their own note
+				// The source exports (.feybon, Markdown, Marp) carry the pictures themselves and write their own note
 				// (NO_PHOTO_NOTE). The registry loads only when the deck names a photo.
 				if (!degraded && !NO_PHOTO_NOTE.has(key) && /\basset:[a-z0-9]/i.test(source)) {
 					const names = (list: string[]) => `${list.slice(0, 3).map((n) => `“${n}”`).join(', ')}${list.length > 3 ? `, and ${list.length - 3} more` : ''}`;
@@ -250,9 +250,9 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 			if (reason) onDegraded(reason);
 		});
 	};
-	// The `.lattice` a re-openable export carries: the author's `source` (never the artifact
+	// The `.feybon` a re-openable export carries: the author's `source` (never the artifact
 	// copy with a finish baked in) and the saved packages it uses — and no comments, ever.
-	const embedPayload = (opts: ExportOptions) => (opts.embedSource ? embeddableLattice(source, deckTitle, Date.now(), deckPackages, deckId) : Promise.resolve(undefined));
+	const embedPayload = (opts: ExportOptions) => (opts.embedSource ? embeddableFeybon(source, deckTitle, Date.now(), deckPackages, deckId) : Promise.resolve(undefined));
 
 	// Webpage (.html) export from its options step: notes ride by default; `stripNotes`
 	// scrubs them from every copy in the shared file (see WebpageOptionsPanel).
@@ -288,10 +288,10 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 			}
 		});
 	};
-	// The `.lattice` project from its options step: the photos the deck names ride inside it unless switched off.
-	const exportLattice = (includePhotos: boolean) => {
-		run('lattice', 'Lattice project', async (_onStatus, onDegraded) => {
-			const reason = await shareLattice(source, name, deckTitle, deckId, Date.now(), deckPackages, includePhotos);
+	// The `.feybon` project from its options step: the photos the deck names ride inside it unless switched off.
+	const exportFeybon = (includePhotos: boolean) => {
+		run('feybon', 'Feybon project', async (_onStatus, onDegraded) => {
+			const reason = await shareFeybon(source, name, deckTitle, deckId, Date.now(), deckPackages, includePhotos);
 			if (reason) onDegraded(reason);
 		});
 	};
@@ -337,7 +337,7 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 		print: { onClick: () => setView('print') },
 		html: { busy: busy === 'html', progress: true, onClick: () => setView('html') },
 		captions: { busy: busy === 'captions', progress: true, onClick: () => run('captions', 'Captions', (onStatus) => shareCaptions(options, artifactSource, name, palette, mode, extraTheme, onStatus)) },
-		lattice: { busy: busy === 'lattice', progress: true, onClick: () => setView('lattice') },
+		feybon: { busy: busy === 'feybon', progress: true, onClick: () => setView('feybon') },
 		md: { busy: busy === 'md', onClick: () => run('md', 'Markdown', async (_onStatus, onDegraded) => {
 			const reason = await shareMarkdown(source, name, deckId, { theme: extraTheme?.name, finish: !!finishExtraCss, components: (localLayouts ?? []).map((c) => c.name) });
 			if (reason) onDegraded(reason);
@@ -380,8 +380,8 @@ export function ShareSheet({ open, onOpenChange, deckTitle, source, deckId, fini
 						/>
 					) : view === 'imageset' ? (
 						<ImageSetOptionsPanel source={source} onWrite={onWrite} busy={busy === 'images'} status={progress} onBack={() => setView('menu')} onExport={exportImages} />
-					) : view === 'lattice' ? (
-						<LatticeOptionsPanel busy={busy === 'lattice'} status={progress} source={source} deckId={deckId} onBack={() => setView('menu')} onExport={exportLattice} />
+					) : view === 'feybon' ? (
+						<FeybonOptionsPanel busy={busy === 'feybon'} status={progress} source={source} deckId={deckId} onBack={() => setView('menu')} onExport={exportFeybon} />
 					) : view === 'marp' ? (
 						<MarpOptionsPanel source={source} onWrite={onWrite} busy={busy === 'marp'} status={progress} defaultMarker={loadSettings().overflowMarker} onBack={() => setView('menu')} onExport={exportMarpBundle} />
 					) : (

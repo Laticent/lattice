@@ -8,6 +8,14 @@
 //   node tools/rename-vocabulary.mjs --apply [--slice R4]   apply the rules (all, or one slice's)
 //   node tools/rename-vocabulary.mjs --check          exit 1 while a retired word is left
 //   --root <dir>                                      run on another tree (the tests' fixtures)
+//   --paths <glob,glob>                               only the files these globs match
+//   --diff <ref>                                      only the files changed since the merge base with <ref>; path
+//                                                     rules move only the files the branch added
+//
+// The engine is shared: another rename runs it with its own map (tools/rename-feybon.mjs). A map may set `text: "*"`
+// (every tracked file that is not binary), `allow` (patterns no rule rewrites and --check never reports), `flags` on a
+// rule, `case` on a rule (each hit of `case.from` takes `case.to` in the hit's own case), the `path-pattern` kind (every
+// tracked path the pattern matches moves, by the rule's `case`), and `keepMarker: null` (no line can opt out).
 //
 // Rule kinds: `frontmatter-value` renames `key: <value>` only when the value is in a named set, so a
 // second run never touches the new key; `regex` replaces an exact pattern; `path` moves a file or a
@@ -58,7 +66,23 @@ export function resolveSets(map, root) {
   return sets;
 }
 
-export function listFiles(root, map) {
+const BINARY = new Set(['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'icns', 'woff', 'woff2', 'ttf', 'otf', 'eot', 'zip', 'gz', 'tgz', 'br', 'wasm', 'mp3', 'mp4', 'webm', 'mov', 'wav', 'ogg', 'pptx', 'docx', 'xlsx', 'keynote', 'psd', 'sketch', 'heic']);
+
+/** Whether a file reads as text: not a known binary extension, and no NUL byte in its first 8 KB. */
+export function isTextFile(full) {
+  if (BINARY.has(path.extname(full).slice(1).toLowerCase())) return false;
+  const fd = fs.openSync(full, 'r');
+  try {
+    const buf = Buffer.alloc(8192);
+    const n = fs.readSync(fd, buf, 0, buf.length, 0);
+    return !buf.subarray(0, n).includes(0);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** Every tracked file (a plain walk outside a git tree), before any filter. */
+export function trackedFiles(root) {
   let files;
   try {
     files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })
@@ -75,6 +99,30 @@ export function listFiles(root, map) {
     };
     walk('');
   }
+  return files;
+}
+
+/**
+ * The files a branch changed since its merge base with `ref` (the working tree included), and those it added.
+ * Renames count as added at the new path, so a file the branch moved under an old-name path is moved again.
+ */
+export function diffFiles(root, ref) {
+  const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\n').filter(Boolean);
+  const base = git(['merge-base', ref, 'HEAD'])[0];
+  return {
+    changed: new Set(git(['diff', '--name-only', '--no-renames', '--diff-filter=d', base])),
+    added: new Set(git(['diff', '--name-only', '--no-renames', '--diff-filter=A', base])),
+  };
+}
+
+/**
+ * The text files the rules read. `scope.paths` (globs) and `scope.only` (a Set, from --diff) narrow them.
+ */
+export function listFiles(root, map, scope = {}) {
+  let files = trackedFiles(root);
+  if (scope.paths) files = files.filter((f) => matchesAny(f, scope.paths));
+  if (scope.only) files = files.filter((f) => scope.only.has(f));
+  if (map.text === '*') return files.filter((f) => !matchesAny(f, map.skip) && fs.existsSync(path.join(root, f)) && isTextFile(path.join(root, f)));
   const text = new Set(map.text);
   const names = new Set(map.textNames ?? []);
   const isText = (f) => text.has(path.extname(f).slice(1)) || names.has(path.basename(f));
@@ -100,10 +148,24 @@ export function compile(rule, sets, file = '') {
     const re = new RegExp(`${lead}${reEscape(rule.key)}(\\s*:\\s*['"]?)(${values})(?![\\w-])`, 'gm');
     return { re, replace: (_m, lead, sep, value) => `${lead}${rule.to}${sep}${value}` };
   }
-  const re = new RegExp(rule.pattern, 'gm');
+  const flags = rule.flags ?? '';
+  const re = new RegExp(rule.pattern, `gm${flags}`);
   if (rule.kind === 'census') return { re, replace: null };
   if (rule.map) return { re, replace: (m) => rule.map[m] ?? m };
-  return { re, replace: (m) => m.replace(new RegExp(rule.pattern), rule.replace) };
+  if (rule.case) return { re, replace: (m) => recase(m, rule.case) };
+  return { re, replace: (m) => m.replace(new RegExp(rule.pattern, flags), rule.replace) };
+}
+
+/** `to` in the case `word` is written in: all capitals, a leading capital, or lower case. */
+export function caseLike(word, to) {
+  if (word === word.toUpperCase() && word !== word.toLowerCase()) return to.toUpperCase();
+  if (word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase()) return to[0].toUpperCase() + to.slice(1).toLowerCase();
+  return to.toLowerCase();
+}
+
+/** Each hit of `spec.from` (any case) inside `text`, rewritten to `spec.to` in the hit's own case. */
+export function recase(text, spec) {
+  return text.replace(new RegExp(spec.from, 'gi'), (w) => caseLike(w, spec.to));
 }
 
 /** The marker that keeps one line as written: a test or a doc that shows a retired word on purpose (the stale-key
@@ -111,11 +173,26 @@ export function compile(rule, sets, file = '') {
 export const KEEP = 'rename-vocabulary: keep';
 
 /** Whether the line holding `index` in `src` carries the KEEP marker. */
-function keptAt(src, index) {
+function keptAt(src, index, marker = KEEP) {
+  if (!marker) return false;
   const start = src.lastIndexOf('\n', index - 1) + 1;
   const end = src.indexOf('\n', index);
-  return src.slice(start, end < 0 ? src.length : end).includes(KEEP);
+  return src.slice(start, end < 0 ? src.length : end).includes(marker);
 }
+
+const markerOf = (map) => (map.keepMarker === undefined ? KEEP : map.keepMarker);
+
+/** The spans `map.allow` protects in `src`, as [from, to) pairs. */
+export function allowedSpans(src, map) {
+  const spans = [];
+  for (const entry of map.allow ?? []) {
+    const pattern = typeof entry === 'string' ? entry : entry.pattern;
+    for (const m of src.matchAll(new RegExp(pattern, 'gim'))) spans.push([m.index, m.index + m[0].length]);
+  }
+  return spans;
+}
+
+const inSpans = (spans, from, to) => spans.some(([a, b]) => from < b && to > a);
 
 /** Whether the line holding `index` is a Markdown quote (`> …`) in a file the map's `quotesKept` names, dated before
  *  `quotesKeptBefore` (a `YYYY-MM-DD-` file or folder name): a quote keeps the words that were said, so neither --apply nor
@@ -138,50 +215,65 @@ function ruleApplies(rule, file) {
 const topOf = (file) => (file.includes('/') ? file.slice(0, file.indexOf('/')) : '(root)');
 
 /** Count every rule over the tree, without writing. */
-export function census(root, map, { only } = {}) {
+export function census(root, map, { only, scope = {} } = {}) {
   const sets = resolveSets(map, root);
-  const files = listFiles(root, map);
+  const files = listFiles(root, map, scope);
+  const marker = markerOf(map);
   const report = [];
   for (const rule of map.rules) {
     if (only && rule.id !== only) continue;
-    const entry = { id: rule.id, slice: rule.slice, kind: rule.kind, retired: !!rule.retired, hits: 0, files: 0, byTop: {}, distinct: {}, list: [], kept: [], quoted: 0 };
-    if (rule.kind === 'path') {
-      for (const [from] of rule.moves) {
-        const n = from.endsWith('/') ? listAll(root, from).length : fs.existsSync(path.join(root, from)) ? 1 : 0;
-        entry.hits += n;
-        entry.files += n;
-        if (n) entry.byTop[topOf(from)] = (entry.byTop[topOf(from)] ?? 0) + n;
-      }
-      report.push(entry);
-      continue;
-    }
-    for (const file of files) {
-      if (!ruleApplies(rule, file)) continue;
-      const { re } = compile(rule, sets, file);
-      const src = fs.readFileSync(path.join(root, file), 'utf8');
-      let n = 0;
-      for (const m of src.matchAll(re)) {
-        if (quotedAt(src, m.index, file, map)) {
-          entry.quoted++;
-          continue;
-        }
-        if (keptAt(src, m.index)) {
-          entry.kept.push(`${file}:${src.slice(0, m.index).split('\n').length}`);
-          continue;
-        }
-        n++;
-        if (rule.distinct) entry.distinct[m[0]] = (entry.distinct[m[0]] ?? 0) + 1;
-        if (only) entry.list.push(`${file}:${src.slice(0, m.index).split('\n').length}: ${m[0].trim()}`);
-      }
-      if (n) {
-        entry.hits += n;
-        entry.files++;
-        entry.byTop[topOf(file)] = (entry.byTop[topOf(file)] ?? 0) + n;
-      }
-    }
+    const entry = { id: rule.id, slice: rule.slice, kind: rule.kind, retired: !!rule.retired, hits: 0, files: 0, byTop: {}, distinct: {}, list: [], kept: [], quoted: 0, allowed: 0 };
+    if (rule.kind === 'path-pattern') censusPatternMoves(entry, root, rule, scope, only);
+    else if (rule.kind === 'path') censusPathMoves(entry, root, rule);
+    else for (const file of files) if (ruleApplies(rule, file)) censusFile(entry, { root, map, sets, marker, rule, file, only });
     report.push(entry);
   }
   return report;
+}
+
+/** Count one file's matches of a text rule into `entry`: allowed, quoted and kept matches apart from the hits. */
+function censusFile(entry, { root, map, sets, marker, rule, file, only }) {
+  const { re } = compile(rule, sets, file);
+  const src = fs.readFileSync(path.join(root, file), 'utf8');
+  const spans = allowedSpans(src, map);
+  const lineOf = (i) => src.slice(0, i).split('\n').length;
+  let n = 0;
+  for (const m of src.matchAll(re)) {
+    if (inSpans(spans, m.index, m.index + m[0].length)) entry.allowed++;
+    else if (quotedAt(src, m.index, file, map)) entry.quoted++;
+    else if (keptAt(src, m.index, marker)) entry.kept.push(`${file}:${lineOf(m.index)}`);
+    else {
+      n++;
+      if (rule.distinct) entry.distinct[m[0]] = (entry.distinct[m[0]] ?? 0) + 1;
+      if (only) entry.list.push(`${file}:${lineOf(m.index)}: ${m[0].trim()}`);
+    }
+  }
+  if (n) addHits(entry, file, n);
+}
+
+/** Count a `path-pattern` rule's moves into `entry`. */
+function censusPatternMoves(entry, root, rule, scope, only) {
+  for (const [from, to] of patternMoves(root, rule, scope)) {
+    addHits(entry, from, 1);
+    if (only) entry.list.push(`${from} -> ${to}`);
+  }
+}
+
+/** Count a `path` rule's moves into `entry`: a folder counts each file under it. */
+function censusPathMoves(entry, root, rule) {
+  for (const [from] of rule.moves) {
+    const n = from.endsWith('/') ? listAll(root, from).length : fs.existsSync(path.join(root, from)) ? 1 : 0;
+    entry.hits += n;
+    entry.files += n;
+    if (n) entry.byTop[topOf(from)] = (entry.byTop[topOf(from)] ?? 0) + n;
+  }
+}
+
+/** `n` hits in one file (or one moved path). */
+function addHits(entry, file, n) {
+  entry.hits += n;
+  entry.files++;
+  entry.byTop[topOf(file)] = (entry.byTop[topOf(file)] ?? 0) + n;
 }
 
 function listAll(root, prefix) {
@@ -196,6 +288,20 @@ function listAll(root, prefix) {
   };
   walk(full);
   return out;
+}
+
+/**
+ * The moves a `path-pattern` rule makes: every tracked file whose path matches, to the path with each hit recased.
+ * Under --diff (`scope.added`), only the files the branch added. `scope.paths` narrows it too.
+ */
+export function patternMoves(root, rule, scope = {}) {
+  const re = new RegExp(rule.pattern, `g${rule.flags ?? ''}`);
+  let files = trackedFiles(root);
+  if (scope.paths) files = files.filter((f) => matchesAny(f, scope.paths));
+  if (scope.added) files = files.filter((f) => scope.added.has(f));
+  return files
+    .filter((f) => fs.existsSync(path.join(root, f)) && new RegExp(rule.pattern, rule.flags ?? '').test(f))
+    .map((f) => [f, f.replace(re, (m) => recase(m, rule.case))]);
 }
 
 function moveOne(root, from, to) {
@@ -238,23 +344,26 @@ export function finishNameCollisions(root, map) {
 }
 
 /** Apply every non-census rule (or one slice's), content first, then paths. Returns the change count. */
-export function apply(root, map, { slice } = {}) {
+export function apply(root, map, { slice, scope = {} } = {}) {
   const clash = !slice || slice === 'R7' ? finishNameCollisions(root, map) : [];
   if (clash.length) throw new Error(`rename-vocabulary: finish package(s) named for a strength or mask word: ${clash.join(', ')}. Rename the finish before R7.`);
   const sets = resolveSets(map, root);
   const rules = map.rules.filter((r) => r.kind !== 'census' && (!slice || r.slice === slice));
+  const marker = markerOf(map);
   let changes = 0;
-  for (const file of listFiles(root, map)) {
+  for (const file of listFiles(root, map, scope)) {
     const full = path.join(root, file);
     const src = fs.readFileSync(full, 'utf8');
     let out = src;
     for (const rule of rules) {
-      if (rule.kind === 'path' || !ruleApplies(rule, file)) continue;
+      if (rule.kind === 'path' || rule.kind === 'path-pattern' || !ruleApplies(rule, file)) continue;
       const { re, replace } = compile(rule, sets, file);
       const text = out;
+      const spans = allowedSpans(text, map);
       out = out.replace(re, (...args) => {
         const at = args.findLast((a) => typeof a === 'number');
-        return keptAt(text, at) || quotedAt(text, at, file, map) ? args[0] : replace(...args);
+        if (inSpans(spans, at, at + args[0].length)) return args[0];
+        return keptAt(text, at, marker) || quotedAt(text, at, file, map) ? args[0] : replace(...args);
       });
     }
     if (out !== src) {
@@ -265,12 +374,18 @@ export function apply(root, map, { slice } = {}) {
   for (const rule of rules.filter((r) => r.kind === 'path')) {
     for (const [from, to] of rule.moves) changes += move(root, from, to);
   }
+  for (const rule of rules.filter((r) => r.kind === 'path-pattern')) {
+    for (const [from, to] of patternMoves(root, rule, scope)) {
+      moveOne(root, from, to);
+      changes++;
+    }
+  }
   return changes;
 }
 
 /** The retired rules that still match: what --check reports. */
-export function check(root, map) {
-  return census(root, map).filter((e) => e.retired && e.hits > 0);
+export function check(root, map, scope = {}) {
+  return census(root, map, { scope }).filter((e) => e.retired && e.hits > 0);
 }
 
 function printReport(report) {
@@ -294,34 +409,48 @@ function printReport(report) {
   }
 }
 
-function main(argv) {
-  const arg = (name) => {
-    const i = argv.indexOf(name);
-    return i === -1 ? undefined : argv[i + 1];
-  };
+/** The command line. Another rename passes its own map and name (tools/rename-feybon.mjs). */
+/** The value after `flag` in `argv`, or undefined. */
+export function flagValue(argv, flag) {
+  const i = argv.indexOf(flag);
+  return i === -1 ? undefined : argv[i + 1];
+}
+
+/** `--check`: report what a retired rule still matches, the kept and quoted lines, and finish-name collisions. */
+function checkRetired(root, map, scope, name) {
+  const report = census(root, map, { scope });
+  const left = report.filter((e) => e.retired && e.hits > 0);
+  // A kept line is visible, never silent: every --check names each line the KEEP marker holds back.
+  for (const e of report.filter((r) => r.retired && r.kept.length)) {
+    console.log(`kept: ${e.id} (${e.slice}) ${e.kept.length} line(s) marked "${KEEP}": ${e.kept.join(', ')}`);
+  }
+  const quoted = report.filter((r) => r.retired && r.quoted);
+  if (quoted.length) console.log(`kept as quotes (map quotesKept): ${quoted.map((e) => `${e.id} ${e.quoted}`).join(', ')}`);
+  for (const e of left) console.log(`retired: ${e.id} (${e.slice}) still matches ${e.hits} times in ${e.files} files`);
+  const clash = finishNameCollisions(root, map);
+  for (const finish of clash) console.log(`collision: lib/finishes/${finish}/ is named for a finish strength or mask word`);
+  if (!left.length && !clash.length) console.log(`${name}: no retired word left`);
+  return left.length || clash.length ? 1 : 0;
+}
+
+export function main(argv, { mapPath, name = 'rename-vocabulary' } = {}) {
+  const arg = (flag) => flagValue(argv, flag);
   const root = path.resolve(arg('--root') ?? path.join(HERE, '..'));
-  const map = loadMap();
+  const map = loadMap(mapPath);
+  const scope = {};
+  if (arg('--paths')) scope.paths = arg('--paths').split(',').filter(Boolean);
+  if (arg('--diff')) {
+    const { changed, added } = diffFiles(root, arg('--diff'));
+    scope.only = changed;
+    scope.added = added;
+  }
   if (argv.includes('--apply')) {
-    console.log(`changed ${apply(root, map, { slice: arg('--slice') })} files or paths`);
+    console.log(`changed ${apply(root, map, { slice: arg('--slice'), scope })} files or paths`);
     return 0;
   }
-  if (argv.includes('--check')) {
-    const report = census(root, map);
-    const left = report.filter((e) => e.retired && e.hits > 0);
-    // A kept line is visible, never silent: every --check names each line the KEEP marker holds back.
-    for (const e of report.filter((r) => r.retired && r.kept.length)) {
-      console.log(`kept: ${e.id} (${e.slice}) ${e.kept.length} line(s) marked "${KEEP}": ${e.kept.join(', ')}`);
-    }
-    const quoted = report.filter((r) => r.retired && r.quoted);
-    if (quoted.length) console.log(`kept as quotes (map quotesKept): ${quoted.map((e) => `${e.id} ${e.quoted}`).join(', ')}`);
-    for (const e of left) console.log(`retired: ${e.id} (${e.slice}) still matches ${e.hits} times in ${e.files} files`);
-    const clash = finishNameCollisions(root, map);
-    for (const name of clash) console.log(`collision: lib/finishes/${name}/ is named for a finish strength or mask word`);
-    if (!left.length && !clash.length) console.log('rename-vocabulary: no retired word left');
-    return left.length || clash.length ? 1 : 0;
-  }
+  if (argv.includes('--check')) return checkRetired(root, map, scope, name);
   const only = arg('--list');
-  const report = census(root, map, { only });
+  const report = census(root, map, { only, scope });
   if (only) console.log(report[0]?.list.join('\n') ?? `no rule ${only}`);
   else if (argv.includes('--json')) console.log(JSON.stringify(report, null, 2));
   else printReport(report);

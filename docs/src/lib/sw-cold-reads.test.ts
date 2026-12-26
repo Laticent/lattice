@@ -14,7 +14,7 @@
 import { describe, expect, it } from 'vitest';
 import { runSw } from './sw-sandbox.test-helper';
 
-const ORIGIN = 'https://lattice.test';
+const ORIGIN = 'https://feybon.test';
 
 type Req = string | { url: string };
 const urlOf = (r: Req) => (typeof r === 'string' ? r : r.url);
@@ -78,7 +78,7 @@ function serialCaches(opts: { holdKeys?: boolean } = {}) {
 function loadSw(opts: { online?: boolean; seed?: string[]; status?: (url: string) => number; holdKeys?: boolean } = {}) {
 	const sc = serialCaches({ holdKeys: opts.holdKeys });
 	// Entries a previous worker stored: in the cache before this worker's script runs.
-	for (const url of opts.seed ?? []) sc.storeOf('lattice-v1-assets').set(url, { ok: true, _url: url, from: 'cache' });
+	for (const url of opts.seed ?? []) sc.storeOf('feybon-v1-assets').set(url, { ok: true, _url: url, from: 'cache' });
 	let online = opts.online !== false;
 	const fetched: string[] = [];
 	const fetchMock = (req: Req) => {
@@ -102,7 +102,7 @@ function loadSw(opts: { online?: boolean; seed?: string[]; status?: (url: string
 		online = on;
 	};
 	/** An entry the cache holds that this worker's start-up listing did not see (another worker stored it since). */
-	const plant = (path: string) => sc.storeOf('lattice-v1-assets').set(ORIGIN + path, { ok: true, _url: ORIGIN + path, from: 'cache' });
+	const plant = (path: string) => sc.storeOf('feybon-v1-assets').set(ORIGIN + path, { ok: true, _url: ORIGIN + path, from: 'cache' });
 	return { ...sc, request, fetched, setOnline, plant };
 }
 
@@ -171,18 +171,18 @@ describe('sw.js — a cold visit never queues a read behind its own writes', () 
 
 	it('a URL the sweep evicted is forgotten: during a cold burst it goes to the network without reading the cache', async () => {
 		const sw = loadSw();
-		const old = `${ORIGIN}/playground/v/aaaaaaaa1111/lattice-runtime.js`;
-		void sw.request('/playground/v/aaaaaaaa1111/lattice-runtime.js');
+		const old = `${ORIGIN}/playground/v/aaaaaaaa1111/feybon-runtime.js`;
+		void sw.request('/playground/v/aaaaaaaa1111/feybon-runtime.js');
 		await sw.drain();
 		while (sw.gates.length) await sw.releaseOne(); // stored and swept
-		void sw.request('/playground/v/bbbbbbbb2222/lattice-runtime.js'); // a redeploy: its sweep evicts the a-hash copy
+		void sw.request('/playground/v/bbbbbbbb2222/feybon-runtime.js'); // a redeploy: its sweep evicts the a-hash copy
 		await sw.drain();
 		while (sw.gates.length) await sw.releaseOne();
 		expect(sw.log).toContain(`start delete ${old}`);
 		void sw.request('/_astro/cold.js'); // a cold write, held
 		await sw.drain();
 		const mark = sw.log.length;
-		const again = sw.request('/playground/v/aaaaaaaa1111/lattice-runtime.js');
+		const again = sw.request('/playground/v/aaaaaaaa1111/feybon-runtime.js');
 		await sw.drain();
 		expect(await Promise.race([again, sw.drain().then(() => 'blocked')])).toMatchObject({ from: 'network' });
 		expect(sw.log.slice(mark)).not.toContain(`start match ${old}`);
@@ -193,7 +193,7 @@ describe('sw.js — a cold visit never queues a read behind its own writes', () 
 		// it reads the cache as before. (While a cold write IS under way, a hit it never stored itself goes to the network:
 		// the documented limit, engineering/gotchas/browser-engine.md.)
 		const sw = loadSw();
-		sw.storeOf('lattice-v1-assets').set(`${ORIGIN}/_astro/warm.js`, { ok: true, from: 'cache' });
+		sw.storeOf('feybon-v1-assets').set(`${ORIGIN}/_astro/warm.js`, { ok: true, from: 'cache' });
 		const hit = sw.request('/_astro/warm.js');
 		await sw.drain();
 		expect(await hit).toMatchObject({ from: 'cache' });

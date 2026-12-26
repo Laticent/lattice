@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · wifi"
+header: "Feybon · wifi"
 ---
 
 <!-- @meta{title, class=silent} -->
@@ -21,7 +21,7 @@ A network join card: readable Wi-Fi credentials beside a QR a phone scans to con
 
 ## The credentials you can read, the QR joins for you.
 
-- Lattice-Demo `ssid`
+- Feybon-Demo `ssid`
 - specimen2026 `password`
 - WPA2 `security`
 - One scan connects the room `caption`
@@ -35,7 +35,7 @@ A network join card: readable Wi-Fi credentials beside a QR a phone scans to con
 
 ## The credentials you can read, the QR joins for you.
 
-- Lattice-Demo `ssid`
+- Feybon-Demo `ssid`
 - specimen2026 `password`
 - WPA2 `security`
 - One scan connects the room `caption`
@@ -49,7 +49,7 @@ A network join card: readable Wi-Fi credentials beside a QR a phone scans to con
 
 ## The credentials you can read, the QR joins for you.
 
-- Lattice-Demo `ssid`
+- Feybon-Demo `ssid`
 - specimen2026 `password`
 - WPA2 `security`
 - One scan connects the room `caption`

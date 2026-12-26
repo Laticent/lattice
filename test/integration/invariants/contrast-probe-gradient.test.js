@@ -17,7 +17,7 @@ const { PROBE } = require('../../../tools/check-slide-contrast');
 const NAVY = '#003d66';
 const LIGHT = '#f2f5fa';
 const page = (inner) => `<!doctype html><html><body style="margin:0;font:32px sans-serif">
-<section data-lattice-slide="1" class="probe" style="position:relative;width:1280px;height:720px;overflow:hidden;background-color:${NAVY}">${inner}</section></body></html>`;
+<section data-feybon-slide="1" class="probe" style="position:relative;width:1280px;height:720px;overflow:hidden;background-color:${NAVY}">${inner}</section></body></html>`;
 const at = (top, left, color, text) => `<div style="position:absolute;top:${top}px;left:${left}px;color:${color}">${text}</div>`;
 
 describe('contrast probe: gradient backgrounds', () => {

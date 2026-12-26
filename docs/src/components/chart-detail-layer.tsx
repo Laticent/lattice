@@ -73,24 +73,24 @@ function deckSheetFor(doc: Document): CSSStyleSheet | null {
       }
     }
     // The body sits inside a copy of the slide's own ancestor chain (`DeckHtml`), so a deck rule
-    // scoped `article.lattice > section …` (4,485 of the Playground's 4,679) matches it. None of
+    // scoped `article.feybon > section …` (4,485 of the Playground's 4,679) matches it. None of
     // those wrappers may take a slide's box: size, padding, background, position. `all: unset`
     // resets those and leaves custom properties alone, so the deck's tokens still paint the pills
     // and sparks; the text takes the popover's own color, which keeps it legible on either theme.
     parts.push(
-      '.lat-desc-chain{all:unset!important;display:block!important;color:inherit!important;' +
+      '.fey-desc-chain{all:unset!important;display:block!important;color:inherit!important;' +
         'font:inherit!important;line-height:1.45!important;}' +
         // The slide's own chrome hangs off its pseudo-elements: the page number is `section::after`,
         // and it drew a stray "2" in the card on a paginated deck (the owner's phone test).
-        '.lat-desc-chain::before,.lat-desc-chain::after{content:none!important;display:none!important}' +
-        'section.lat-desc>:first-child{margin-top:0}section.lat-desc>:last-child{margin-bottom:0}' +
+        '.fey-desc-chain::before,.fey-desc-chain::after{content:none!important;display:none!important}' +
+        'section.fey-desc>:first-child{margin-top:0}section.fey-desc>:last-child{margin-bottom:0}' +
         // A list in a description reads as a plain list: the deck's own list rules are scoped
-        // `article.lattice > section ul` and outrank these, and on a slide they draw a column of
+        // `article.feybon > section ul` and outrank these, and on a slide they draw a column of
         // dashes and pills laid out for a full-width row, not a card.
-        'section.lat-desc ul{list-style:disc outside!important;padding:0 0 0 1.2em!important;margin:0.25em 0 0!important}' +
-        'section.lat-desc ol{list-style:decimal outside!important;padding:0 0 0 1.4em!important;margin:0.25em 0 0!important}' +
-        'section.lat-desc li{display:list-item!important;padding:0!important;margin:0!important}' +
-        'section.lat-desc li::before{content:none!important}',
+        'section.fey-desc ul{list-style:disc outside!important;padding:0 0 0 1.2em!important;margin:0.25em 0 0!important}' +
+        'section.fey-desc ol{list-style:decimal outside!important;padding:0 0 0 1.4em!important;margin:0.25em 0 0!important}' +
+        'section.fey-desc li{display:list-item!important;padding:0!important;margin:0!important}' +
+        'section.fey-desc li::before{content:none!important}',
     );
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(parts.join('\n'));
@@ -103,7 +103,7 @@ function deckSheetFor(doc: Document): CSSStyleSheet | null {
 
 /**
  * An empty copy of `el` in this page: its tag, its classes and attributes (not its id or inline
- * style), marked `lat-desc-chain` so the reset above takes its box away. `extra` adds a class.
+ * style), marked `fey-desc-chain` so the reset above takes its box away. `extra` adds a class.
  */
 function shallowCopy(el: Element, extra: string): HTMLElement {
   const copy = document.createElement(el.tagName.toLowerCase());
@@ -111,7 +111,7 @@ function shallowCopy(el: Element, extra: string): HTMLElement {
     if (name === 'id' || name === 'style' || name.startsWith('on')) continue;
     copy.setAttribute(name, value);
   }
-  copy.classList.add('lat-desc-chain');
+  copy.classList.add('fey-desc-chain');
   if (extra) copy.classList.add(extra);
   return copy;
 }
@@ -160,12 +160,12 @@ function DeckHtml({ html, section, className }: { html: string; section?: Elemen
       return;
     }
     root.adoptedStyleSheets = [sheet];
-    const wrap = shallowCopy(section, 'lat-desc');
+    const wrap = shallowCopy(section, 'fey-desc');
     // The slide's resolved custom properties, so `var(--…)` finds the value it has on the slide.
     wrap.setAttribute('style', slideVars(section));
     wrap.append(tpl.content);
     // The slide's ancestors up to <body>, as empty copies: the selector chain each surface scopes
-    // its deck CSS with (`article.lattice > section` on the Playground) then matches in the card.
+    // its deck CSS with (`article.feybon > section` on the Playground) then matches in the card.
     let outer: Element = wrap;
     for (let a = section.parentElement; a && a.tagName !== 'BODY' && a.tagName !== 'HTML'; a = a.parentElement) {
       const copy = shallowCopy(a, '');
@@ -396,11 +396,11 @@ export const ChartDetailLayer = React.forwardRef<ChartDetailHandle, ChartDetailL
         // No z-index of its own: the popover portals to <body>, and PopoverContent already sits above Present's
         // z-[100]/z-[102] takeover and above toasts (ui/sonner.tsx, LAYERING). It was z-[140], to clear Present's
         // lens menu at z-[130]; every popup now shares one layer, and an open popup closes when another is opened.
-        // `lat-chart-detail-pop` is the hook chart-interact.css uses to take the pointer off Radix's
+        // `fey-chart-detail-pop` is the hook chart-interact.css uses to take the pointer off Radix's
         // positioning WRAPPER as well. `pointer-events-none` here covers the card; the wrapper around
         // it stays `auto`, and that box is what steals the pointer from the mark underneath and shuts
         // the card the same gesture opened.
-        className="lat-chart-detail-pop pointer-events-none max-w-[18rem] p-3"
+        className="fey-chart-detail-pop pointer-events-none max-w-[18rem] p-3"
       >
         {detail && (
           <>

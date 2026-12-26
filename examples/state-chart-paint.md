@@ -3,12 +3,12 @@ marp: true
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · State chart paint"
+header: "Feybon · State chart paint"
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 # Paint a state machine without leaving the palette.
 

@@ -13,7 +13,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const kernel = require('../../../lib/core/matrix-grid-cells');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 
 describe('matrix-grid cells — parse', () => {
   test('maps each marker to its shape', () => {
@@ -136,7 +136,7 @@ describe('matrix-grid cells — the two render paths agree', () => {
       '| Verb | Self | Team |', '|---|---|---|',
       '| Create | [ ] | [x] Distinguished |', '| Apply | [-] | [ ] |', '',
     ].join('\n');
-    const engineHtml = latticeEngine.createEngine().render(deck).html;
+    const engineHtml = feybonEngine.createEngine().render(deck).html;
     // The filled cell's `data-label` (its identity for the Present Guide) is part of what must
     // agree: a path that dropped it would leave the pointer with nothing to find on that surface.
     // So is a filled cell's row hue (the mark contract a chart finish repaints through).
@@ -144,7 +144,7 @@ describe('matrix-grid cells — the two render paths agree', () => {
       .map((m) => `${m[1]}:${m[2] ?? ''}:${m[3] ?? ''}:${m[4]}`);
     assert.ok(engineCells.length >= 4, 'the engine path emitted cells at all');
 
-    // Same table, but as the RAW markup marp-core produces (no Lattice plugins).
+    // Same table, but as the RAW markup marp-core produces (no Feybon plugins).
     const doc = new JSDOM(
       '<article><section class="matrix-grid"><table><tbody>'
       + '<tr><td>Create</td><td>[ ]</td><td>[x] Distinguished</td></tr>'

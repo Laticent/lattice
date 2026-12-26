@@ -38,7 +38,7 @@ import { splitSections } from './sections.js';
  * The class attribute of an open tag, WITH THE LEFT BOUNDARY THAT MAKES IT THE
  * `class` ATTRIBUTE RATHER THAN ANY ATTRIBUTE ENDING IN `-class`.
  *
- * A Lattice `<section>` carries BOTH, and they say different things:
+ * A Feybon `<section>` carries BOTH, and they say different things:
  *
  *   <section id="1" data-class="content" class="content no-note form" …>
  *                   ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^^

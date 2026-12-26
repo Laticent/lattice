@@ -663,7 +663,7 @@ jobs:
         run: |
           set -euo pipefail
           if command -v git >/dev/null 2>&1; then echo "git is in the image: $(git --version)"; exit 0; fi
-          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' > /etc/apt/apt.conf.d/80-lattice-retries
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' > /etc/apt/apt.conf.d/80-feybon-retries
           # The mirror list from .github/actions/apt-cached/apt-setup.sh; keep the two in step.
           printf '%s\tpriority:%s\n' http://mirrors.edge.kernel.org/ubuntu/ 1 http://archive.ubuntu.com/ubuntu/ 2 \
             http://mirror.math.princeton.edu/pub/ubuntu/ 3 http://azure.archive.ubuntu.com/ubuntu/ 4 \
@@ -888,7 +888,7 @@ jobs:
             package-lock.json
             docs/package-lock.json
 
-      # The CLI half of the spec runs `lattice.js`, and the webServer builds the site: both need
+      # The CLI half of the spec runs `feybon.js`, and the webServer builds the site: both need
       # the root deps (#1498).
       - name: Install root deps (engine deps the docs build and the CLI import)
         run: npm ci

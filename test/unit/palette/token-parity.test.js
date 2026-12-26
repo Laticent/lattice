@@ -1,6 +1,6 @@
 /**
  * Unit: token-parity contract — every palette must SELF-DEFINE every variable
- * in the contract, not lean on the lattice.css cascade fallback.
+ * in the contract, not lean on the feybon.css cascade fallback.
  *
  * design/theming.md § "The variable contract": *Every palette must define every
  * variable below. A missing variable falls through to the cascade root
@@ -77,7 +77,7 @@ describe('token parity — every palette self-defines the full contract', () => 
       assert.deepEqual(
         missing,
         [],
-        `${theme} relies on the lattice fallback for: ${missing.map((t) => `--${t}`).join(', ')}`,
+        `${theme} relies on the feybon fallback for: ${missing.map((t) => `--${t}`).join(', ')}`,
       );
     });
   }

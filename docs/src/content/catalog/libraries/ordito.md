@@ -5,12 +5,12 @@ order: 16
 promise: Read HTML as a string, and end each piece where a browser would.
 intro: Code that reads rendered HTML as text has to agree with the browser on where a section, a heading or a highlighted line ends. A string search gets it wrong the moment the characters appear in a comment, an attribute or a nested element. Ordito is a small tag walker that answers those questions the way the browser's parser does, with no DOM and no dependencies.
 group: Drawing and parsing
-inLattice: Splits rendered decks into slides, reads each slide's own title, and numbers the lines of highlighted code.
+inFeybon: Splits rendered decks into slides, reads each slide's own title, and numbers the lines of highlighted code.
 useWhen: Your server or build step reads HTML as a string, has no DOM to hand, and must not be fooled by a comment or an attribute.
 mark: /ordito-mark.svg
 facts:
   - { k: Package, v: '@laticent/ordito' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -64,7 +64,7 @@ Walk the tags once, the way the parser does, and answer every question from that
 npm install @laticent/ordito
 ```
 
-> Ordito publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/ordito`.
+> Ordito publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/ordito`.
 
 ```ts
 import { splitCodeLines, splitSections, readTopLevelH2Text, plainText } from '@laticent/ordito';
@@ -98,7 +98,7 @@ plainText('<p>Q3&nbsp;<b>grew</b></p>'); // 'Q3 grew'
 - **Edge functions and workers**, where there is no DOM and a full HTML parser is too heavy to load.
 - **Email and feed pipelines** that need the plain text of trusted HTML, or a heading out of it.
 
-## How Lattice uses it
+## How Feybon uses it
 
 The engine reads every rendered deck through Ordito. It splits the HTML into slides to stamp each slide's form and to lay the progress track, and reads each topic slide's own title to build the track of topics a `topic` slide shows, with the current one lit. Card layouts such as cycle and team profile read their list items with it. The code plugin numbers, focuses and marks the lines of a highlighted fence with `splitCodeLines`, and a slide record's `focus=line` and `build=lines` read the same lines, so the plugin and the engine agree without the plugin importing the engine. A markdown-it rule from Ordito also stops a `<style>` block from swallowing the next slide separator.
 

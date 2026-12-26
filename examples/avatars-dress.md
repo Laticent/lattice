@@ -3,7 +3,7 @@ marp: true
 size: 4K
 palette: indaco
 pagination: true
-header: "Lattice · avatars"
+header: "Feybon · avatars"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

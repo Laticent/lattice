@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Math on the Form frame"
+header: "Feybon · Math on the Form frame"
 footer: "Confidential"
 meta: "Q3 Review"
 terms:

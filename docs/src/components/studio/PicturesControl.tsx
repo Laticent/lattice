@@ -49,7 +49,7 @@ export function deckIs4k(source?: string): boolean {
 	return exportCanvasCore.is4k(deckSizeOf(source));
 }
 
-const KEY = (deckId?: string) => `lattice-studio-canvas:${deckId ?? ''}`;
+const KEY = (deckId?: string) => `feybon-studio-canvas:${deckId ?? ''}`;
 
 /** The Resolution choice for a 4K deck's PDF, PowerPoint or LibreOffice export. HD is the default; 4K shows what it costs. */
 export function ResolutionControl({ deckId, source, busy, format }: { deckId?: string; source?: string; busy?: boolean; format: 'pdf' | 'pptx' | 'odp' }) {

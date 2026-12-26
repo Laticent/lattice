@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { type Ltt, timeline, validateLtt } from '@/lib/battuta';
+import { type Ftt, timeline, validateFtt } from '@/lib/battuta';
 import { recordedLine, staleStretches } from '@/lib/vetrina';
-import recording from './deictic.ltt.json';
+import recording from './deictic.ftt.json';
 import { DEICTIC_RECORDING_ID, deicticScene, RECORDING_PACE } from './page-scenes';
 
 // The committed recording of the `/vetrina` page's "Point at a thing" beat, checked against the
@@ -10,32 +10,32 @@ import { DEICTIC_RECORDING_ID, deicticScene, RECORDING_PACE } from './page-scene
 // that holds it reads stale here: re-record it with the page's Record control and commit the file.
 
 const digest = async (text: string) => `sha256:${createHash('sha256').update(text, 'utf8').digest('hex')}` as const;
-const ltt = recording as unknown as Ltt;
+const ftt = recording as unknown as Ftt;
 // The engine hash the recording was made with, so an engine upgrade alone does not fail this test:
 // that is a real staleness, and it belongs to whoever upgrades the engine, not to a storyboard edit.
-const inputs = { engine: ltt.inputs.engine, pace: RECORDING_PACE };
+const inputs = { engine: ftt.inputs.engine, pace: RECORDING_PACE };
 
 describe('the /vetrina recording', () => {
 	it('is a valid, seekable recording of the page beat', () => {
-		expect(validateLtt(ltt)).toEqual([]);
-		expect(ltt.source?.id).toBe(DEICTIC_RECORDING_ID);
-		expect(ltt.seekable).toBe(true);
-		expect(timeline(ltt).duration).toBeGreaterThan(0);
+		expect(validateFtt(ftt)).toEqual([]);
+		expect(ftt.source?.id).toBe(DEICTIC_RECORDING_ID);
+		expect(ftt.seekable).toBe(true);
+		expect(timeline(ftt).duration).toBeGreaterThan(0);
 		// Every spoken line of the beat is in the recording, in order.
 		const lines = deicticScene()
 			.toData()
 			.filter((s) => s.say)
 			.map((s) => s.say as string);
-		for (const line of lines) expect(recordedLine(ltt, line)).not.toBeNull();
+		for (const line of lines) expect(recordedLine(ftt, line)).not.toBeNull();
 	});
 
 	it('matches the storyboard the page runs today', async () => {
-		expect(await staleStretches(ltt, deicticScene().toData(), inputs, digest)).toEqual([]);
+		expect(await staleStretches(ftt, deicticScene().toData(), inputs, digest)).toEqual([]);
 	});
 
 	it('records each stroke on the word that names it', () => {
 		// The actions layer is what a replay honors: each gesture lands on its word, not after the line.
-		const [seg] = ltt.segments;
+		const [seg] = ftt.segments;
 		expect(seg.kind).toBe('stretch');
 		expect((seg.kind === 'stretch' ? seg.actions ?? [] : []).map((a) => a.match)).toEqual(['rule', 'boundary', 'swept', 'tapped']);
 	});
@@ -45,13 +45,13 @@ describe('the /vetrina recording', () => {
 	// edit: a spoken line, a stroke's target that nothing says aloud, and the pace the words were timed at.
 	it('reads as stale when any part of the storyboard changes, not only its words', async () => {
 		const steps = deicticScene().toData();
-		const [seg] = ltt.segments;
+		const [seg] = ftt.segments;
 		expect(seg.kind === 'stretch' ? seg.at.beats : null).toEqual([0, steps.length - 1]);
 		const i = steps.findIndex((s) => s.say?.startsWith('A phrase inside'));
 		const reworded = steps.map((s, k) => (k === i ? { ...s, say: 'A phrase inside a longer line gets its words underlined.' } : s));
-		expect((await staleStretches(ltt, reworded, inputs, digest)).map((x) => x.id)).toEqual([seg.id]);
+		expect((await staleStretches(ftt, reworded, inputs, digest)).map((x) => x.id)).toEqual([seg.id]);
 		const retargeted = steps.map((s, k) => (k === i ? { ...s, gesture: { ...(s.gesture as object), target: '#vt-list .note:first-child' } } : s));
-		expect((await staleStretches(ltt, retargeted, inputs, digest)).map((x) => x.id)).toEqual([seg.id]);
-		expect((await staleStretches(ltt, steps, { ...inputs, pace: 'fast' as const }, digest)).map((x) => x.id)).toEqual([seg.id]);
+		expect((await staleStretches(ftt, retargeted, inputs, digest)).map((x) => x.id)).toEqual([seg.id]);
+		expect((await staleStretches(ftt, steps, { ...inputs, pace: 'fast' as const }, digest)).map((x) => x.id)).toEqual([seg.id]);
 	});
 });

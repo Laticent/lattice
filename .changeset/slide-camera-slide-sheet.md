@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The slide camera can carry only the CSS rules a slide uses, which takes a Studio slide-map poster from about 175 ms to about 40 ms in Chromium once the posters turn it on.

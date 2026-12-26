@@ -211,7 +211,7 @@ export function paintSavedSlide(key: string): void {
 		if (!box || !root.hasAttribute('data-ssr-rect')) return;
 		const stored = (s: Storage, k: string) => JSON.parse(s.getItem(k) || 'null');
 		// The deck this tab boots on: its own (a reload), else the deck last used in any tab (studio-store loadBootDeck).
-		const active = stored(sessionStorage, 'lattice-studio-tab-deck') || stored(localStorage, 'lattice-studio-active');
+		const active = stored(sessionStorage, 'feybon-studio-tab-deck') || stored(localStorage, 'feybon-studio-active');
 		const c = stored(localStorage, key);
 		if (!active || !c || c.v !== 1 || c.deckId !== active.deckId || c.slideIndex !== active.slideIndex || !addressOpens(c.deckId)) return;
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

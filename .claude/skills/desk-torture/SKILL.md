@@ -26,8 +26,8 @@ opens with `changed: <what>` (`engineering/workflow/communication.md` §Question
 Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
 
-**The question this desk owns:** what makes Lattice crash, leak or rot, and what exactly is
-holding on? The stress desk finds how far Lattice goes while still passing; this desk goes
+**The question this desk owns:** what makes Feybon crash, leak or rot, and what exactly is
+holding on? The stress desk finds how far Feybon goes while still passing; this desk goes
 past that on purpose. A finding here is a confession: the action that leaks, the measured rise
 per cycle, and the retainer chain or the listener's add-site that names the culprit.
 

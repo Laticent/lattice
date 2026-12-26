@@ -3,7 +3,7 @@
  *
  * The kernel exists because Marpit-family scopers key on a selector's leftmost
  * compound: a literal leading `section` IS the slide, anything else becomes a
- * slide DESCENDANT. Lattice's dual-surface head — `:is(section.x, figure.x)`, one
+ * slide DESCENDANT. Feybon's dual-surface head — `:is(section.x, figure.x)`, one
  * rule for the slide and the docs-site's re-hosted `<figure>` — is not a literal
  * `section`, so marp-core scoped ~835 selectors to a slide-inside-a-slide and
  * they matched nothing (#1256). Distributing the arms first fixes it.

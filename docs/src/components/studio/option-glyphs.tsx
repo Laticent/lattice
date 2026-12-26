@@ -60,7 +60,7 @@ import { sizeRatio } from './slide-size';
 // knows what "panel top" or "align center" looks like and a hand-drawn chip only re-draws it
 // less crisply at 16px.
 //
-// A Lattice-only LOOK keeps its own drawn chip in its catalog — the brand bar's gradients,
+// A Feybon-only LOOK keeps its own drawn chip in its catalog — the brand bar's gradients,
 // the heading rule, the eyebrow mark, a finish, a theme's accent. No library draws those, and
 // the chip shows the real color or texture the slide will get.
 //
@@ -86,7 +86,7 @@ const ALIGN: Record<string, Glyph> = {
 	end: { icon: TextAlignEnd },
 };
 
-// The image card is a Lattice construct with no library icon for its ink, size or shape, so
+// The image card is a Feybon construct with no library icon for its ink, size or shape, so
 // those three draw their own chip: the photo as a dark ground, the card as a block on it.
 const PHOTO = 'color-mix(in srgb, var(--text-heading) 55%, transparent)';
 const CARD = 'var(--bg)';
@@ -348,7 +348,7 @@ export function imageGlyph(axis: string, value: string): React.ReactNode {
 }
 
 /** The card tag's four axes. Size and alignment take library icons; color and placement
- *  are Lattice shapes, so they draw their own chip. */
+ *  are Feybon shapes, so they draw their own chip. */
 const TAG_AXIS: Record<string, GlyphAxis> = { color: 'tagColor', size: 'tagSize', placement: 'tagPlacement', align: 'align' };
 export function tagGlyph(axis: string, value: string): React.ReactNode {
 	return TAG_AXIS[axis] ? optionGlyph(TAG_AXIS[axis], value) : undefined;

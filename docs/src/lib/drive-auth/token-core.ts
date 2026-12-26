@@ -71,7 +71,7 @@ export class TokenCore {
 	adopt(token: unknown, expiresIn: unknown, scope: unknown, expect: unknown = null): TokenStatus {
 		if (typeof token !== 'string' || !token || typeof expiresIn !== 'number' || !(expiresIn > 0)) throw new TokenError('bad-request', 'adopt: a token and a positive expires_in are required');
 		// Google's granular consent lets a person untick a scope; without drive.file the token is useless here.
-		if (typeof scope !== 'string' || !scope.split(' ').includes(DRIVE_FILE_SCOPE)) throw new TokenError('scope', 'Google did not grant access to Lattice’s Drive files');
+		if (typeof scope !== 'string' || !scope.split(' ').includes(DRIVE_FILE_SCOPE)) throw new TokenError('scope', 'Google did not grant access to Feybon’s Drive files');
 		if (expect !== null && (typeof expect !== 'string' || !expect)) throw new TokenError('bad-request', 'adopt: expect is a permission id or null');
 		this.token = token;
 		this.everHad = true;
@@ -119,14 +119,14 @@ export class TokenCore {
 	/**
 	 * A Drive v3 call. `path` is under https://www.googleapis.com; the token goes nowhere else. Only the
 	 * operations sync needs pass (`DRIVE_OPS`): never `permissions` (sharing), `drives` or anything that
-	 * reaches beyond the files Lattice keeps. Anything but about.get waits for the right account.
+	 * reaches beyond the files Feybon keeps. Anything but about.get waits for the right account.
 	 */
 	async drive(path: string, init: RequestInit = {}): Promise<Response> {
 		const about = ABOUT.test(path);
-		if (!about && !DRIVE_OPS.test(path)) throw new TokenError('bad-request', `not a Drive operation Lattice uses: ${path.split('?')[0]}`);
+		if (!about && !DRIVE_OPS.test(path)) throw new TokenError('bad-request', `not a Drive operation Feybon uses: ${path.split('?')[0]}`);
 		// Sync reads (GET), creates (POST) and updates or trashes (PATCH). Never DELETE: that skips Drive's 30-day trash (§6.3).
 		const method = (init.method ?? 'GET').toUpperCase();
-		if (!DRIVE_METHODS.has(method)) throw new TokenError('bad-request', `not a Drive method Lattice uses: ${method}`);
+		if (!DRIVE_METHODS.has(method)) throw new TokenError('bad-request', `not a Drive method Feybon uses: ${method}`);
 		if (!about && this.validToken() && !this.authorized()) throw new TokenError('mismatch', 'This sign-in is for a different Google account');
 		const token = await this.getAccessToken();
 		const headers = new Headers(init.headers);

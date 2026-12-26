@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · team-profile"
+header: "Feybon · team-profile"
 ---
 
 <!-- @meta{title, class=silent} -->

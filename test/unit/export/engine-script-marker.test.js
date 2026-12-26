@@ -2,7 +2,7 @@
  * CENSUS: every `<script>` the export EMITS into the rendered document is marked as ours.
  *
  * `lib/core/author-deferral-probe.js` tells the deck's script from the engine's by one
- * thing — whether the `<script>` element carries `data-lattice-script`. That makes an
+ * thing — whether the `<script>` element carries `data-feybon-script`. That makes an
  * unmarked emitter a FALSE POSITIVE machine: the export's own bootstrap schedules a timer,
  * the probe finds no marker, and every deck using that feature is told it lost content it
  * did not lose. The function-plot bootstrap and the state-chart bootstrap both schedule;
@@ -15,7 +15,7 @@
  * (`test/integration/export/author-script-deferral.test.js`), because source text cannot
  * prove what Chromium actually parsed.
  *
- * SCOPE: `lattice.js`, the one module that assembles the document the probe runs
+ * SCOPE: `feybon.js`, the one module that assembles the document the probe runs
  * in. The `--player` document is out of scope by construction — `player-core.mjs` deletes
  * every inline `<script>` from the doc it ships and injects one hashed transport block, and
  * no probe ever runs there.
@@ -27,7 +27,7 @@ const fs = require('fs');
 const path = require('path');
 const { ENGINE_SCRIPT_ATTR } = require('../../../lib/core/author-deferral-probe');
 
-const EMULATOR = path.join(__dirname, '..', '..', '..', 'lattice.js');
+const EMULATOR = path.join(__dirname, '..', '..', '..', 'feybon.js');
 
 // The placeholder form as it appears in the SOURCE — matched with a regex rather than a
 // string so the linter does not read the literal as a template string someone forgot to
@@ -86,13 +86,13 @@ describe('engine-script-marker census', () => {
     // Two copies of the string is how this gate goes green while the probe looks for
     // something else. The emulator imports the constant; the probe's own injected source
     // inlines it (it travels alone) — so the literal must match the export.
-    assert.equal(ENGINE_SCRIPT_ATTR, 'data-lattice-script');
+    assert.equal(ENGINE_SCRIPT_ATTR, 'data-feybon-script');
     assert.match(source, /ENGINE_SCRIPT_OPEN = `<script \$\{ENGINE_SCRIPT_ATTR\}>`/);
     const probeSrc = fs.readFileSync(
       path.join(__dirname, '..', '..', '..', 'lib', 'core', 'author-deferral-probe.js'),
       'utf8',
     );
-    assert.match(probeSrc, /const MARKER = 'data-lattice-script';/);
+    assert.match(probeSrc, /const MARKER = 'data-feybon-script';/);
   });
 
   test('the deck-runtime strip regex is NOT treated as an emitter', () => {

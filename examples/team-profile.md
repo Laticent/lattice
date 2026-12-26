@@ -3,7 +3,7 @@ marp: true
 size: 4K
 palette: indaco
 pagination: true
-header: "Lattice · team-profile"
+header: "Feybon · team-profile"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

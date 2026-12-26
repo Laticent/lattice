@@ -51,7 +51,7 @@ describe('deck-context alignment (real engine, real splitter)', () => {
 		// answers cost 20-40 s and overran the test's deadline on a loaded runner (HARD RULE #32, F4: shrink the work).
 		for (const f of ['focus.md', 'split-headings.md']) {
 			const { slides, doc } = deckDoc(fs.readFileSync(path.join(dir, f), 'utf8'));
-			const sections = sectionCount(engine.render(doc, 'lattice').html);
+			const sections = sectionCount(engine.render(doc, 'feybon').html);
 			if (sections !== slides.length) mismatched[f] = [slides.length, sections];
 		}
 		// `split: headings` divides one chunk at every heading: an engine feature, not a bug, which
@@ -65,10 +65,10 @@ describe('deck-context alignment (real engine, real splitter)', () => {
 		// The common case, and the one the feature is for: index k really is section k.
 		const src = '---\npagination: true\n---\n\n# Alpha\n\n---\n\n## Bravo\n\n---\n\n## Charlie\n';
 		const { slides, doc } = deckDoc(src);
-		const html = engine.render(doc, 'lattice').html;
+		const html = engine.render(doc, 'feybon').html;
 		expect(sectionCount(html)).toBe(slides.length);
 		// Each section's stamped ordinal is its 1-based authored position.
-		const ordinals = [...html.matchAll(/data-lattice-pagination="(\d+)"/g)].map((m) => m[1]);
+		const ordinals = [...html.matchAll(/data-feybon-pagination="(\d+)"/g)].map((m) => m[1]);
 		expect(ordinals).toEqual(['1', '2', '3']);
 	});
 
@@ -78,7 +78,7 @@ describe('deck-context alignment (real engine, real splitter)', () => {
 		// (engineering/decisions/2026-11-09-steps-as-a-behavior.md), index k is section k again.
 		const src = '---\npagination: true\n---\n\n## Alpha\n\nx\n\n---\n\n<!-- @meta{focus-steps="a | b"} -->\n\n## Steps\n\n- a\n- b\n\n---\n\n## Omega\n\nEnd.\n';
 		const { slides, doc } = deckDoc(src);
-		const html = engine.render(doc, 'lattice').html;
+		const html = engine.render(doc, 'feybon').html;
 		expect(slides.length).toBe(3);
 		expect(sectionCount(html)).toBe(3);
 		const sections = html.split('</section>');
@@ -101,7 +101,7 @@ describe('deck-context alignment (real engine, real splitter)', () => {
 		for (const sep of ['***', '___', '- - -', '---   ', '----', '  ---']) {
 			const src = `---\npagination: true\n---\n\n## Alpha\n\none\n\n${sep}\n\n## Beta\n\ntwo\n`;
 			const { slides, doc } = deckDoc(src);
-			const sections = sectionCount(engine.render(doc, 'lattice').html);
+			const sections = sectionCount(engine.render(doc, 'feybon').html);
 			expect(slides.length, `separator ${JSON.stringify(sep)}`).toBe(2);
 			expect(sections, `separator ${JSON.stringify(sep)}`).toBe(slides.length);
 		}
@@ -116,7 +116,7 @@ describe('deck-context alignment (real engine, real splitter)', () => {
 		const src = '---\npagination: true\nsplit: rule\n---\n\n## Alpha\n\nInterlude\n---\n\nmore\n';
 		const { slides, doc } = deckDoc(src);
 		expect(slides.length).toBe(1);
-		expect(sectionCount(engine.render(doc, 'lattice').html)).toBe(slides.length);
+		expect(sectionCount(engine.render(doc, 'feybon').html)).toBe(slides.length);
 	});
 });
 
@@ -131,7 +131,7 @@ describe('narrowing fails closed on shapes the walker cannot resolve', () => {
 		// `sectionsOf` is the engine's depth-aware walker now: slide 1 is whole, and it identifies.
 		const src = '---\npagination: true\n---\n\n## One\n\n<section class="form">\nnested\n</section>\n\ntail\n\n---\n\n## Two\n\n---\n\n## Three\n';
 		const { slides, doc } = deckDoc(src);
-		const html = engine.render(doc, 'lattice').html;
+		const html = engine.render(doc, 'feybon').html;
 		const opens = (html.match(/<section\b/g) || []).length;
 		// 3 authored slides and 3 `<section` opens: since 2026-11-10 the engine renames a raw
 		// section tag in author HTML to `x-section` (lib/core/reserved-attrs.mjs), so the author's
@@ -174,7 +174,7 @@ describe('a lone authored chunk is not necessarily one section (#1551)', () => {
 		const slideAlone = fm + slides[0];
 
 		// The caller believes this is ONE slide; the engine makes two of it.
-		expect(sectionCount(engine.render(slideAlone, 'lattice').html)).toBeGreaterThan(1);
+		expect(sectionCount(engine.render(slideAlone, 'feybon').html)).toBeGreaterThan(1);
 
 		// Which is the whole point: the frame the fallback writes into assumes exactly one,
 		// so before the guard both sections were stacked in it and the second — the author's
@@ -189,7 +189,7 @@ describe('a lone authored chunk is not necessarily one section (#1551)', () => {
 		const { fm, slides } = deckDoc(src);
 		expect(slides.length).toBe(2);
 		for (const chunk of slides) {
-			expect(sectionCount(engine.render(fm + chunk, 'lattice').html)).toBe(1);
+			expect(sectionCount(engine.render(fm + chunk, 'feybon').html)).toBe(1);
 		}
 	});
 });
@@ -212,7 +212,7 @@ describe('a legitimate 1→N chunk must never be refused (#1551 over-fire)', () 
 		const src = '---\npalette: indaco\npagination: true\n---\n\n# Title\n\nLead.\n\n## One\n\nBody.\n\n## Two\n\nMore body.\n';
 		const { fm, slides } = deckDoc(src);
 		expect(slides.length).toBe(1);
-		expect(sectionCount(engine.render(fm + slides[0], 'lattice').html)).toBeGreaterThan(1);
+		expect(sectionCount(engine.render(fm + slides[0], 'feybon').html)).toBeGreaterThan(1);
 		// The production guard narrows this to the first section; it must not refuse it.
 	});
 
@@ -221,7 +221,7 @@ describe('a legitimate 1→N chunk must never be refused (#1551 over-fire)', () 
 		const { fm, slides } = deckDoc(src);
 		expect(slides.length).toBe(1);
 		// Whatever the expansion count is, the caller still believes it is one slide.
-		expect(sectionCount(engine.render(fm + slides[0], 'lattice').html)).toBeGreaterThanOrEqual(1);
+		expect(sectionCount(engine.render(fm + slides[0], 'feybon').html)).toBeGreaterThanOrEqual(1);
 	});
 });
 
@@ -233,7 +233,7 @@ describe('counting sections structurally, not textually (#1551)', () => {
 		// slide refused. `sectionsOf` walks open/close pairs and is not fooled.
 		const src = '---\npalette: indaco\n---\n\n## Slide\n\n<!-- <section> not real -->\n\nBody.\n';
 		const { fm, slides } = deckDoc(src);
-		const html = engine.render(fm + slides[0], 'lattice').html;
+		const html = engine.render(fm + slides[0], 'feybon').html;
 		// The naive tally no longer over-counts this one: the engine renames the section tag inside
 		// raw HTML, comments included (lib/core/reserved-attrs.mjs). The structural count still has
 		// to agree, which is what this arm guards.

@@ -12,8 +12,8 @@ companion:
 ## Context
 
 All Studio user content lives in browser storage: decks/checkpoints/chats/
-settings in `lattice-studio-*` localStorage, the saved theme/component/finish
-Library in the `lattice-workbench` IndexedDB. Browser storage is best-effort
+settings in `feybon-studio-*` localStorage, the saved theme/component/finish
+Library in the `feybon-workbench` IndexedDB. Browser storage is best-effort
 **everywhere** — WebKit's 7-day tab eviction (surfaced by the PWA work,
 `2026-07-02-docs-pwa.md`) is merely the loudest case; the common one is a user
 clearing browsing data. There was no way to get the whole workspace out or
@@ -23,15 +23,15 @@ back in: export was per-deck artifacts + per-asset zips only.
 
 ### One backup file the user holds
 
-`lattice-workspace.zip` (Workspace → General → Backup & restore), packed by
+`feybon-workspace.zip` (Workspace → General → Backup & restore), packed by
 `docs/src/components/studio/workspace-backup.ts`:
 
 | Entry | What |
 |---|---|
-| `manifest.json` | `lattice-workspace/1`, export time, counts |
+| `manifest.json` | `feybon-workspace/1`, export time, counts |
 | `workspace.json` | the Studio store snapshot (index, edited sources, checkpoints, chats, settings, instructions) |
-| `decks/<slug>.md` | a readable copy of every deck — useful with no Lattice at all |
-| `library.zip` | palettes/components/finishes as a NESTED `lattice-asset/1` bundle — restore reuses `unpackBundle` verbatim |
+| `decks/<slug>.md` | a readable copy of every deck — useful with no Feybon at all |
+| `library.zip` | palettes/components/finishes as a NESTED `feybon-asset/1` bundle — restore reuses `unpackBundle` verbatim |
 | `refdocs.json` | the Library's reference docs (`kind:'refdoc'` records; PDFs as data URLs) — restore upserts by name via `saveRefDoc` |
 
 Store knowledge stays in `studio-store.ts` (`exportStudioState` /

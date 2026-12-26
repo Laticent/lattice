@@ -4,7 +4,7 @@ import { expect, test } from './studio-fixture';
 
 // ── The Playground loads only the engine styles a deck uses ────────────────────────────────
 //
-// `dist/lattice-min.css` is 933 KB and a deck uses a median 21% of it. The Playground's style loader
+// `dist/feybon-min.css` is 933 KB and a deck uses a median 21% of it. The Playground's style loader
 // (docs/src/lib/style-loader.ts) fetches an index and the always-needed modules, scans the HTML the
 // engine renders, and fetches the modules that HTML needs. Three claims, each with its own test:
 //
@@ -17,7 +17,7 @@ import { expect, test } from './studio-fixture';
 // The all-decks computed-style proof lives in `tools/style-loader-gate.mjs`; these tests pin the
 // behavior a regression in the wiring (not in the scanner) would break.
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 
 const PLAIN = `---
 marp: true
@@ -63,7 +63,7 @@ async function seed(page: Page, source: string) {
 /** The frame that holds the slides, once its first slide is in. */
 async function previewFrame(page: Page): Promise<Frame> {
 	await page.locator('#preview').waitFor({ state: 'attached', timeout: 40_000 });
-	await expect(page.frameLocator('#preview').locator('.lattice > section').first()).toBeAttached({ timeout: 40_000 });
+	await expect(page.frameLocator('#preview').locator('.feybon > section').first()).toBeAttached({ timeout: 40_000 });
 	const handle = await page.locator('#preview').elementHandle();
 	const frame = await handle?.contentFrame();
 	if (!frame) throw new Error('preview frame has no content frame');
@@ -79,7 +79,7 @@ async function settledSheetLength(frame: Frame): Promise<number> {
 				let last = -1;
 				let same = 0;
 				const tick = () => {
-					const n = document.getElementById('lattice-doc')?.textContent?.length ?? 0;
+					const n = document.getElementById('feybon-doc')?.textContent?.length ?? 0;
 					same = n === last ? same + 1 : 0;
 					last = n;
 					if (same >= 4) resolve(n);
@@ -90,11 +90,11 @@ async function settledSheetLength(frame: Frame): Promise<number> {
 	);
 }
 
-// The page fetches the whole sheet as the build-prepared copy of `lattice.css` (theme-font-urls.mjs), and falls back to
-// `lattice.css` itself only when that copy is missing or unprepared (theme-fetch.test.ts covers the fallback). "Never
+// The page fetches the whole sheet as the build-prepared copy of `feybon.css` (theme-font-urls.mjs), and falls back to
+// `feybon.css` itself only when that copy is missing or unprepared (theme-fetch.test.ts covers the fallback). "Never
 // the whole file" counts both; "the whole sheet was fetched" names the one the default path loads.
 const WHOLE_SHEET = `palettes/${PREPARED_THEME_FILE}`;
-const WHOLE_SHEETS = [WHOLE_SHEET, 'palettes/lattice.css'];
+const WHOLE_SHEETS = [WHOLE_SHEET, 'palettes/feybon.css'];
 const VERSIONED = /\/playground\/v\/[^/]+\//;
 /** A request's path under the Playground's versioned asset root, when it is a style module, the index or a whole sheet. */
 function styleAsset(url: string): string | undefined {
@@ -164,7 +164,7 @@ test('a layout that first appears in an edit has its rules in the sheet before i
 	await page.keyboard.press('ControlOrMeta+a');
 	await page.keyboard.insertText(WITH_FUNNEL);
 
-	await expect(page.frameLocator('#preview').locator('.lattice section.funnel').first()).toBeAttached({ timeout: 40_000 });
+	await expect(page.frameLocator('#preview').locator('.feybon section.funnel').first()).toBeAttached({ timeout: 40_000 });
 	const frameAfter = await previewFrame(page);
 	const after = await settledSheetLength(frameAfter);
 

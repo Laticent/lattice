@@ -18,7 +18,7 @@ why now   — `--editable` .pptx and the Studio switch ship checked only in Libr
 where     — docs/src/lib/calco/pptx.ts, layout.ts placeFrame (the baseline formula).
 done when — a deck exported with `--editable` opens in desktop PowerPoint without a repair
             prompt, and its boxes sit on the picture's text within a few px on 3 decks.
-first look — `lattice test/fixtures/calco/baseline-check.md check.pptx --editable`, open it in
+first look — `feybon test/fixtures/calco/baseline-check.md check.pptx --editable`, open it in
             PowerPoint: the flat letters should stand on the red lines, as in LibreOffice 26.8.
 measured  — the .pptx states line spacing as spcPct over the face's natural line (Google
             Slides spread exact spcPts ~26%). LibreOffice 26.8 then lands body text within
@@ -32,7 +32,7 @@ writer    — (2026-11-15) Calco now writes the package itself (no pptxgenjs, no
             engineering/decisions/2026-11-13-native-pptx-writer.md). The check above applies to
             those bytes.
 type sets — (2026-11-11, #3130 P3) the same check now also covers #3117's type sets: open the editable
-            .pptx of `examples/typography-sets.md`, light and dark (`node lattice.js <deck> out.pptx --editable`;
+            .pptx of `examples/typography-sets.md`, light and dark (`node feybon.js <deck> out.pptx --editable`;
             dark needs `color-mode: dark` in the front matter), and confirm Newsreader, Inter, Barlow Condensed
             and Fraunces draw from the 15 embedded faces on slides 3, 7 and 8, not a fallback. Both files were
             sent to the owner on 2026-11-11; the owner's screenshot closes this half. Google Slides already

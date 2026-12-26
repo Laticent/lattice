@@ -1,5 +1,5 @@
 // Two builds, one origin: the previous build's chat store (one `{ deckId, messages }` record per deck in
-// `lattice-studio-chats`) and this build's Yjs store (`lattice-studio-chats-v2`), open side by side. Does anything get
+// `feybon-studio-chats`) and this build's Yjs store (`feybon-studio-chats-v2`), open side by side. Does anything get
 // lost either way? (engineering/decisions/2026-11-12-chat-threads-crdt.md §11.4, proof plan row 6.)
 //
 // usage: node two-builds.cjs <previous-build-dist> <this-build-dist> <scratch-dir>
@@ -56,9 +56,9 @@ const srv = http
 		const browser = await chromium.launch();
 		const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 		await ctx.addInitScript(() => {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			const k = 'lattice-studio-settings';
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			const k = 'feybon-studio-settings';
 			const cur = JSON.parse(localStorage.getItem(k) || '{}');
 			if (cur.posture !== 'craft') localStorage.setItem(k, JSON.stringify({ ...cur, posture: 'craft' }));
 		});
@@ -70,7 +70,7 @@ const srv = http
 			return route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse([{ id: `g${k}`, choices: [{ index: 0, delta: { content: `old build reply ${k}` } }] }, { id: `g${k}`, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }]) });
 		});
 		const URL = (build) => `http://localhost:4399/studio/?build=${build}`;
-		const ready = (p) => p.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.lattice').first().waitFor({ timeout: 90000 });
+		const ready = (p) => p.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.feybon').first().waitFor({ timeout: 90000 });
 		const openChat = async (p) => {
 			if (await p.getByRole('textbox', { name: 'Message Mastro' }).isVisible()) return;
 			await p.getByRole('button', { name: /Toggle Chat|^Chat$/ }).first().click();
@@ -81,7 +81,7 @@ const srv = http
 			p.evaluate(
 				(id) =>
 					new Promise((r) => {
-						const o = indexedDB.open('lattice-studio-chats');
+						const o = indexedDB.open('feybon-studio-chats');
 						o.onsuccess = () => {
 							const db = o.result;
 							if (!db.objectStoreNames.contains('chats')) return r(null);
@@ -102,8 +102,8 @@ const srv = http
 			const a = await ctx.newPage();
 			await a.goto(URL('prev'));
 			await ready(a);
-			const deck = await a.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId);
-			await a.evaluate((id) => localStorage.setItem(`lattice-studio-chat-${id}`, JSON.stringify([{ role: 'user', content: 'question kept across builds' }, { role: 'assistant', content: 'answer kept across builds' }])), deck);
+			const deck = await a.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').deckId);
+			await a.evaluate((id) => localStorage.setItem(`feybon-studio-chat-${id}`, JSON.stringify([{ role: 'user', content: 'question kept across builds' }, { role: 'assistant', content: 'answer kept across builds' }])), deck);
 			await a.reload();
 			await ready(a);
 			await openChat(a);
@@ -113,7 +113,7 @@ const srv = http
 				.waitForFunction(
 					(id) =>
 						new Promise((r) => {
-							const o = indexedDB.open('lattice-studio-chats');
+							const o = indexedDB.open('feybon-studio-chats');
 							o.onsuccess = () => {
 								const db = o.result;
 								if (!db.objectStoreNames.contains('chats')) return r(false);

@@ -10,7 +10,7 @@ meta: Shell highlighting · Owned grammar
 
 `Syntax highlighting`
 
-A command list is the shape a shell block actually takes on a slide. Stock highlight.js gives it one token in six lines. Lattice ships its own grammar rather than borrowing a wrong one.
+A command list is the shape a shell block actually takes on a slide. Stock highlight.js gives it one token in six lines. Feybon ships its own grammar rather than borrowing a wrong one.
 
 ---
 
@@ -23,8 +23,8 @@ A command list is the shape a shell block actually takes on a slide. Stock highl
 `bash · package managers, container and cloud CLIs, flags`
 
 ```bash
-npm install @laticent/lattice
-npx lattice build deck.md --theme indaco
+npm install @laticent/feybon
+npx @laticent/feybon build deck.md --theme indaco
 docker compose up -d --build
 kubectl apply -f k8s/ --namespace prod
 curl -sSL https://get.example.sh | sh
@@ -47,7 +47,7 @@ git tag -m "release 1.4.0"
 cp my-file.txt "$OUT_DIR"
 ```
 
-`Lattice shell · lively and right`
+`Feybon shell · lively and right`
 
 ```bash
 OUT_DIR=${OUT_DIR:-dist}

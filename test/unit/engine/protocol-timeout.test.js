@@ -8,8 +8,8 @@
  * Chrome printed the deck instead: Type 3 fonts, a different PDF. Whether that happened
  * depended on machine speed, so one commit rendered two ways in the nightly golden bless.
  *
- * Pinned from the source (lattice.js sets the ceiling; lib/export/cli-pdf.js runs the writer)
- * because lattice.js is a script, not a module, and the failure needs a four-minute render to
+ * Pinned from the source (feybon.js sets the ceiling; lib/export/cli-pdf.js runs the writer)
+ * because feybon.js is a script, not a module, and the failure needs a four-minute render to
  * reproduce. The numbers are read from the source, so a change to the per-slide budget moves
  * the check with it.
  */
@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const src = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lattice.js'), 'utf8');
+const src = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'feybon.js'), 'utf8');
 const writer = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'export', 'cli-pdf.js'), 'utf8');
 
 test('the render launch passes protocolTimeout, and nothing overrides it', () => {
@@ -35,7 +35,7 @@ test('the ceiling sits above the compose watchdog, which is capped under it', ()
   assert.ok(ceiling, 'ceiling is derived from the guard');
   assert.ok(Number(ceiling[1]) > 180000, 'above puppeteer default');
   assert.match(src, /const COMPOSE_MAX_MS = PROTOCOL_TIMEOUT_MS - \d+;/);
-  assert.match(src, /composeMaxMs: COMPOSE_MAX_MS\b/, 'lattice.js hands the ceiling to the writer');
+  assert.match(src, /composeMaxMs: COMPOSE_MAX_MS\b/, 'feybon.js hands the ceiling to the writer');
   assert.match(writer, /const composeMs = Math\.min\(composeMaxMs, Math\.max\(watchdogMs, handles\.length \* (\d+)\)\);/);
   // An ordinary large deck's watchdog must fit under the hour: 500 slides at the source's per-slide budget.
   const perSlide = Number(writer.match(/handles\.length \* (\d+)\)\);/)[1]);

@@ -14,7 +14,7 @@ const RAIL = '[data-map-rail]';
 const FORTY = Array.from({ length: 40 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n');
 
 async function open(page: Page, deck = FORTY) {
-	await page.addInitScript(() => window.localStorage.setItem('lattice-studio-map-slots', '3'));
+	await page.addInitScript(() => window.localStorage.setItem('feybon-studio-map-slots', '3'));
 	await gotoStudio(page);
 	await setEditorContent(page, deck);
 	await page.getByRole('button', { name: 'Slide map' }).click();
@@ -66,7 +66,7 @@ const railSettled = (page: Page) =>
 			}),
 		)
 		.toBe(true);
-const captures = (page: Page) => page.evaluate(() => performance.getEntriesByName('lattice-poster-capture').map((e) => ({ start: e.startTime, ms: e.duration, kept: (e as PerformanceMeasure).detail?.kept === true })));
+const captures = (page: Page) => page.evaluate(() => performance.getEntriesByName('feybon-poster-capture').map((e) => ({ start: e.startTime, ms: e.duration, kept: (e as PerformanceMeasure).detail?.kept === true })));
 
 async function postersPastTheCap(page: Page) {
 	test.setTimeout(180_000);
@@ -261,7 +261,7 @@ type Likeness = { cells: number; color: number; previewColor: number };
 /** How a tile's poster compares with the preview's picture of the same slide (see the note above). */
 async function posterVersusPreview(page: Page, unit: number, titles = CHART_TITLES, names = ['line', 'waterfall', 'funnel']): Promise<Likeness> {
 	const chart = names[unit];
-	const slide = page.frameLocator(LIVE_PREVIEW).locator('.lattice > section').first();
+	const slide = page.frameLocator(LIVE_PREVIEW).locator('.feybon > section').first();
 	await page.locator(`${RAIL} button[data-unit="${unit}"]`).click();
 	await expect(slide.locator('h2')).toContainText(titles[unit]);
 	const shot = await slide.screenshot({ animations: 'disabled' });
@@ -300,7 +300,7 @@ async function posterVersusPreview(page: Page, unit: number, titles = CHART_TITL
 
 async function chartPostersLookLikeTheSlide(page: Page, mode: 'light' | 'dark') {
 	test.setTimeout(120_000);
-	await page.addInitScript(() => window.localStorage.setItem('lattice-studio-map-slots', '3'));
+	await page.addInitScript(() => window.localStorage.setItem('feybon-studio-map-slots', '3'));
 	await gotoStudio(page);
 	// A phone shows one pane at a time: the source to type the deck, then the preview the map sits under.
 	const phone = (page.viewportSize()?.width ?? 1440) < 600;
@@ -341,7 +341,7 @@ const proseDeck = (mode: 'light' | 'dark') => `---\npalette: mustard\ncolor-mode
 
 async function layoutPostersKeepTheirPaper(page: Page, mode: 'light' | 'dark') {
 	test.setTimeout(120_000);
-	await page.addInitScript(() => window.localStorage.setItem('lattice-studio-map-slots', '3'));
+	await page.addInitScript(() => window.localStorage.setItem('feybon-studio-map-slots', '3'));
 	await gotoStudio(page);
 	const phone = (page.viewportSize()?.width ?? 1440) < 600;
 	if (phone) await page.getByRole('button', { name: 'Markdown source' }).first().click();
@@ -389,7 +389,7 @@ async function posterShowsWhatTheSlideShows(page: Page) {
 		'# Words only\n\nNo picture here.',
 	].join('\n\n---\n\n');
 	try {
-		await page.addInitScript(() => window.localStorage.setItem('lattice-studio-map-slots', '3'));
+		await page.addInitScript(() => window.localStorage.setItem('feybon-studio-map-slots', '3'));
 		await gotoStudio(page);
 		const phone = (page.viewportSize()?.width ?? 1440) < 600;
 		if (phone) await page.getByRole('button', { name: 'Markdown source' }).first().click();

@@ -1,5 +1,5 @@
 /**
- * Integration: a symbol no text face carries draws from Lattice Symbols, never from the machine's fonts.
+ * Integration: a symbol no text face carries draws from Feybon Symbols, never from the machine's fonts.
  *
  * Before the fallback, Chrome took `→ ≥ ① ⌘` from whatever the build machine had installed, so the same deck
  * exported a different PDF on each host (examples/speech-symbols drifted 2.10% from its golden). The oracle is
@@ -8,7 +8,7 @@
  * draw its element. Which font does draw it depends on the machine (a system CJK face, or a page face's missing-glyph
  * box on a runner with none), so the test asserts only what the bundle controls (#32). A deck with no symbol must
  * embed none of the font.
- * FALSIFIABLE: drop `'Lattice Symbols'` from the font stacks (lib/base/base.tokens.css) and the arrow's element
+ * FALSIFIABLE: drop `'Feybon Symbols'` from the font stacks (lib/base/base.tokens.css) and the arrow's element
  * reports a system font.
  * Slow tier: two CLI renders, one Chromium launch.
  */
@@ -23,7 +23,7 @@ const { launchOrExplain } = require('../../helpers/chrome.js');
 const { SYMBOL_SLICES } = require('../../../lib/fonts/glyph-coverage.generated.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CLI = path.join(ROOT, 'lattice.js');
+const CLI = path.join(ROOT, 'feybon.js');
 
 const SYMBOLS = ['→', '≥', '①', '⌘', 'Δ', '✓', '∈', '◎'];
 const DECK = ['---', 'palette: indaco', '---', '', '## Symbols', '',
@@ -42,7 +42,7 @@ function render(dir, name, src) {
 }
 
 describe('symbol-font-fallback', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-symbols-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-symbols-'));
 	let browser;
 	let page;
 	let cdp;
@@ -92,7 +92,7 @@ describe('symbol-font-fallback', () => {
 	});
 
 	test('the export embeds only the slices the deck draws, and a plain deck none', () => {
-		const faces = (file) => [...fs.readFileSync(file, 'utf8').matchAll(/@font-face\{font-family:'Lattice Symbols( Mono)?'[^}]*unicode-range:([^;]+);/g)].map((m) => m[2]);
+		const faces = (file) => [...fs.readFileSync(file, 'utf8').matchAll(/@font-face\{font-family:'Feybon Symbols( Mono)?'[^}]*unicode-range:([^;]+);/g)].map((m) => m[2]);
 		assert.equal(faces(html).length, 3, 'the symbol deck draws from the Inter, math and mono slices');
 		assert.deepEqual(faces(plain), [], 'a deck with no symbol embeds no slice');
 		// The a11y theme's status chip draws ✓ from the shipped sheet (`content: "\2713"`): its slice must ride along.

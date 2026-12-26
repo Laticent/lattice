@@ -3,7 +3,7 @@
 // Squadra writes no Markdown parser. It adapts a DECK MODEL, the document model the Segno deck
 // pipeline builds (S0 and S1: ingest, front matter, the CommonMark block pass, slides), into
 // Squadra's node shape. The model arrives from the host as a function, so Squadra keeps its "no
-// dependencies" promise: Lattice hands in `@laticent/segno-languages/markdown`'s `deckModel` configured as its
+// dependencies" promise: Feybon hands in `@laticent/segno-languages/markdown`'s `deckModel` configured as its
 // engine parses (lib/core/deck-model.mjs), and another host can hand in any parser that answers the
 // same questions (`MarkdownModel` below).
 //
@@ -27,7 +27,7 @@
 // text it was given, so a finding still lands on the author's characters.
 //
 // INERT. Fenced and indented code blocks, as the model reads them, which is markdown-it's reading
-// token for token. A language built on this one may add more (lattice-deck does not, yet).
+// token for token. A language built on this one may add more (feybon-deck does not, yet).
 
 import type { Language, Node, Shape, Source, Span } from './types.js';
 

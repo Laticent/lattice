@@ -123,7 +123,7 @@ verify — one checker reads the diff and the census output.
    1  components/site/FeedbackAttachLog.tsx
    1  components/playground/WalkBar.tsx
    1  components/playground/DeckSetupSheet.tsx
-   1  components/studio/LatticeOptionsPanel.tsx
+   1  components/studio/FeybonOptionsPanel.tsx
    1  components/studio/ReadArticle.tsx
    1  components/studio/ImageSetOptionsPanel.tsx
    1  components/studio/PhotoFormatDialog.tsx

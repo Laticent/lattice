@@ -207,7 +207,7 @@ section.form > .cell-stage:not(:has(> *)) { flex: 0 0 auto; }
  * reference edges once the section's own padding is in play.)
  *
  * It holds the running `footer:` text (left), the section progress rail, and the
- * page number (right) — a REAL `<span class="lat-pagination">`, not the
+ * page number (right) — a REAL `<span class="fey-pagination">`, not the
  * `section::after` pseudo. The stage above clips its own overflow and the section
  * reserves this band via `padding-bottom`, so the body stays bounded (the cell-tree
  * guarantee) while the footer chrome floats in the reserved berth. The rail docks
@@ -376,7 +376,7 @@ section.form:where([data-family="square"], [data-family="tall"], [data-family="s
 }
 /* The page number as a real element — mono, --fs-meta, vertically centered with the
  * footer text + rail, matching the retired pseudo's appearance. */
-section.form > .cell-footer > .lat-pagination {
+section.form > .cell-footer > .fey-pagination {
   /* Fills its column, the number set at the column's end, so the digits keep the band's right edge. */
   grid-column: pag;
   grid-row: 1;
@@ -405,7 +405,7 @@ section.form > .cell-footer > .lat-pagination {
  * (engineering/decisions/2026-07-27-footer-band-allocation.md). The policy is now an
  * ORDER, and every rank is a fixed declaration rather than a measurement:
  *
- *   1. the page number   — never yields (`.lat-pagination`, below)
+ *   1. the page number   — never yields (`.fey-pagination`, below)
  *   2. the dots          — never yield; bucketed to MAX_DOTS in progress.transform.js,
  *                          so the rail's own width is bounded by construction
  *   3. the author's text — takes everything left, `…` past that
@@ -451,7 +451,7 @@ section.form > .cell-footer > .tile-progress {
  * `flex-shrink: 1`, so on a contended band the "you are here" pill collapsed from a 39×13 pill
  * to an 11×13 circle and the off dots to 3×13 slivers — losing the one difference that says
  * where you are. Found by the trio's inversion pass, on a raster.
- * (`.lat-split-rail` marks its k-of-N steps with `.seg` — a segment BAR, not the section label
+ * (`.fey-split-rail` marks its k-of-N steps with `.seg` — a segment BAR, not the section label
  * of the same class name on the progress rail. Both are fixed-size marks that must not deform.)
  * A previous revision called this REDUNDANT — "verified: removing it leaves the suite green". It
  * was neither. The rail is a band ITEM in an `auto` column (rigid, so nothing reaches the dots that way) but it is
@@ -462,10 +462,10 @@ section.form > .cell-footer > .tile-progress {
  * `--footer-center-w` being adequate — a value that has been wrong twice — so this line is not
  * claimed to be redundant, and is not to be removed on the argument that it is. */
 .tile-progress .dot,
-.lat-split-rail .seg { flex: 0 0 auto; }
+.fey-split-rail .seg { flex: 0 0 auto; }
 /* The split counter's column: before the rail, so a split slide's counter takes the footer's room and
  * never the rail's place (`.cell-footer` above). The page number's column is set with its type. */
-section.form > .cell-footer > .lat-split-rail { grid-column: split; grid-row: 1; padding-inline-start: var(--footer-gap); }
+section.form > .cell-footer > .fey-split-rail { grid-column: split; grid-row: 1; padding-inline-start: var(--footer-gap); }
 /* Retire the pagination PSEUDO wherever the real element exists (the decorative
  * numbered-divider numeral, a different `::after`, is untouched).
  *
@@ -489,10 +489,10 @@ section.form > .cell-footer > .lat-split-rail { grid-column: split; grid-row: 1;
  *
  * TWO THINGS IN THESE SELECTORS ARE LOAD-BEARING, and the first draft got both wrong.
  *
- *   · `[data-lattice-pagination]` is there for SPECIFICITY, not for meaning. `:has()`
+ *   · `[data-feybon-pagination]` is there for SPECIFICITY, not for meaning. `:has()`
  *     takes the specificity of its most specific argument, so a bare
- *     `section:has(> .lat-pagination)::after` is (0,1,2) — which LOSES to the engine
- *     scaffold's `article.lattice > section::after { content: attr(…) }` at (0,1,3),
+ *     `section:has(> .fey-pagination)::after` is (0,1,2) — which LOSES to the engine
+ *     scaffold's `article.feybon > section::after { content: attr(…) }` at (0,1,3),
  *     and the pseudo kept painting UNDER the new element: two numerals in one corner,
  *     overprinted, on all seven sovereign slides of `bloom-engineering-journey`. The
  *     attribute adds the second class-level term that carries it to (0,2,2), the same
@@ -501,7 +501,7 @@ section.form > .cell-footer > .lat-split-rail { grid-column: split; grid-row: 1;
  *   · The CHILD COMBINATOR is what keeps the rule out of `packTheme`'s mask
  *     (lib/engine/css.js). That mask mirrors Marpit's pagination plugin and COMMENTS
  *     OUT every `content` declaration on a SLIDE-OWN `section…::after` rule — the
- *     selector shape is the whole test, and `section:has(.lat-pagination)::after`,
+ *     selector shape is the whole test, and `section:has(.fey-pagination)::after`,
  *     with the descendant form inside `:has()`, matches it: no whitespace, no
  *     combinator, so the mask would delete this `content: none` on the packed path the
  *     Playground, the Studio and lib/runtime all load. `> ` puts it out of reach. It is
@@ -522,8 +522,8 @@ section.form > .cell-footer > .lat-split-rail { grid-column: split; grid-row: 1;
  * An empty box at the pagination berth paints nothing on its own — no background, no
  * border, `pointer-events: none` from the engine scaffold. Found by the maker-checker
  * pass on #2206. */
-section[data-lattice-pagination]:has(> .lat-pagination)::after,
-section[data-lattice-pagination]:has(> .cell-footer > .lat-pagination)::after { content: ''; }
+section[data-feybon-pagination]:has(> .fey-pagination)::after,
+section[data-feybon-pagination]:has(> .cell-footer > .fey-pagination)::after { content: ''; }
 /* ── The `align:` register, per slide (engineering/decisions/2026-11-06-unified-align.md) ──
  * The deck's `align:` key and a slide's `_class: align-*` put these classes on the section
  * (lib/core/resolve-align.js); they act on the stage, so they read the same on EVERY frame.
@@ -624,9 +624,9 @@ section.form.claim-hero .cell-masthead .masthead-bay { /* meta / logo / status b
  * its content under it in the bottom-right. Reserve a thin page-number strip — far less
  * than the full footer band, so the "content takes the stage" gain holds — but ONLY when
  * the number is actually shown: it is injected only on a paginated slide
- * (`:has(.lat-pagination)`), and `no-pagination` / `silent` hide it (so a
+ * (`:has(.fey-pagination)`), and `no-pagination` / `silent` hide it (so a
  * `claim-hero no-pagination` still fills fully to the edge). */
-section.form.claim-hero:has(.lat-pagination):not(.no-pagination):not(.silent:not(.with-pagination)) {
+section.form.claim-hero:has(.fey-pagination):not(.no-pagination):not(.silent:not(.with-pagination)) {
   --footer-reserve: calc(var(--frame-inset-y) + var(--fs-meta) + var(--sp-sm));
 }
 
@@ -687,14 +687,14 @@ section.form.claim-bleed:is(.big-number, .diagram, .image, .video) > .cell-masth
 section.form.claim-bleed:is(.chart-frame, .big-number, .diagram, .image, .video) > .cell-footer {
   display: none;
 }
-section.form.claim-bleed:is(.chart-frame, .big-number, .diagram, .image, .video).claim-bleed:where(:not(* > .lat-never))::after {
+section.form.claim-bleed:is(.chart-frame, .big-number, .diagram, .image, .video).claim-bleed:where(:not(* > .fey-never))::after {
   content: none;
 }
-/* …and the same on the REAL element, which is what every Lattice render now draws
+/* …and the same on the REAL element, which is what every Feybon render now draws
  * (#2206 — the pagination Tile mints it on every frame, and the retirement rule above
  * keys on its presence). The `> .cell-footer` arm just above already covers a
  * chrome-hosting frame by hiding the whole band; this reaches the Tile's section-level
  * span on a sovereign one, and the pseudo arm stays for the Marp path that runs no Tile. */
-section.form.claim-bleed:is(.chart-frame, .big-number, .diagram, .image, .video) > .lat-pagination {
+section.form.claim-bleed:is(.chart-frame, .big-number, .diagram, .image, .video) > .fey-pagination {
   display: none;
 }

@@ -10,17 +10,17 @@ studio: true
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 > Build a complete, boardroom-grade presentation from a blank `.md` file, in
-> Lattice-Flavored Markdown (LFM), that renders 10/10 the first time.
+> Feybon-Flavored Markdown (FFM), that renders 10/10 the first time.
 
 **Read this when** you are asked to write a presentation, pitch, board update,
 review, or any multi-slide deck. **You'll produce** a single `.md` file that the
-`lattice` CLI renders to a vector PDF (and HTML / PPTX / PNG) with no edits.
+`feybon` CLI renders to a vector PDF (and HTML / PPTX / PNG) with no edits.
 
 ---
 
 ## The 10/10 bar
 
-A boardroom-grade Lattice deck is not "slides that render." It is:
+A boardroom-grade Feybon deck is not "slides that render." It is:
 
 - **One idea per slide**, and every `## ` heading is a **complete declarative
   sentence that IS the slide's claim** — not a label, not a question.
@@ -33,7 +33,7 @@ A boardroom-grade Lattice deck is not "slides that render." It is:
   content overflows, you **split the slide — never shrink the font.**
 - **Right layout per slide**, chosen by intent and by counting the content
   against the layout's capacity — not from memory.
-- **Zero lint errors** from `lattice lint`.
+- **Zero lint errors** from `feybon lint`.
 
 Mediocre looks like: noun-phrase headings ("Q2 Results"), walls of text, the body
 restating the heading, six cards crammed into a four-card grid, passive voice and
@@ -43,7 +43,7 @@ unnamed actors, and a closing slide that lists bullet-point next steps.
 
 ## Mental model
 
-Every Lattice slide is a stack of four independent decisions —
+Every Feybon slide is a stack of four independent decisions —
 **Purpose · Layout · Content · Theme** — but as a deck author you only touch
 three of them directly:
 
@@ -68,19 +68,19 @@ about Form directly — the layout already selected it.
 ## Where it lives
 
 - **Your deck**: a single `.md` file anywhere (put demo decks in `examples/`).
-- **The catalog** you pick layouts from: `lattice layouts` (one line per
+- **The catalog** you pick layouts from: `feybon layouts` (one line per
   layout, grouped by function, with its `capacity` and what it is for; the whole
   catalog in ~3k tokens). Once picked,
-  `lattice layouts docs <name>` prints how you author inside it.
+  `feybon layouts docs <name>` prints how you author inside it.
 - **Commands**:
-  - `lattice layouts` — browse all layouts grouped by function.
-  - `lattice layouts skeleton <name>` — print a layout's skeleton.
-  - `lattice lint <file>` — fast footgun check, no browser. `--strict`
+  - `feybon layouts` — browse all layouts grouped by function.
+  - `feybon layouts skeleton <name>` — print a layout's skeleton.
+  - `feybon lint <file>` — fast footgun check, no browser. `--strict`
     fails on warnings, `--json` is machine-readable.
-  - `npx @laticent/lattice <deck>.md <out>.pdf` — render (extension picks the
+  - `npx @laticent/feybon <deck>.md <out>.pdf` — render (extension picks the
     format: `.pdf` / `.pptx` / `.png` / `.html`). In the cloud sandbox, export
     `CHROME_PATH` first if a render says "no browser."
-  - `lattice deck.md deck.png` — visual iteration loop (one PNG per slide). Open
+  - `feybon deck.md deck.png` — visual iteration loop (one PNG per slide). Open
     the images and look at them; a render you have not looked at proves nothing.
 
 ---
@@ -106,25 +106,25 @@ about Form directly — the layout already selected it.
    the argument.
 
 3. **Per slide, pick the layout by intent + capacity.** Match the author's
-   intent words to what each layout is for in `lattice layouts` (`grep` its
-   output), and read the candidates' docs with `lattice layouts docs <name>` to
+   intent words to what each layout is for in `feybon layouts` (`grep` its
+   output), and read the candidates' docs with `feybon layouts docs <name>` to
    check the neighbors each is confused with.
    Then **count your content** and check the layout's `capacity` — if the count
    exceeds `hard`, use the `escalateTo` target or split across slides. Before you
-   author a `<!-- @meta{X} -->`, read its docs with `lattice layouts docs X`
+   author a `<!-- @meta{X} -->`, read its docs with `feybon layouts docs X`
    (HARD RULE #6).
 
 4. **Fill the slots with plain markdown**, using the auto-detected patterns (see
    the skeleton below). Keep inside the word budgets. Push detail you'd *say* into
    speaker notes (see the `speaker-notes` skill), not onto the slide face.
 
-5. **Lint:** `lattice lint deck.md`. Fix **every** error before rendering.
+5. **Lint:** `feybon lint deck.md`. Fix **every** error before rendering.
 
 6. **Render** with the owned CLI and **look at it**:
    ```bash
-   npx @laticent/lattice deck.md deck.pdf
+   npx @laticent/feybon deck.md deck.pdf
    ```
-   Then open the PDF (or the images from `lattice deck.md deck.png`) and review
+   Then open the PDF (or the images from `feybon deck.md deck.png`) and review
    real slides — is each heading a claim, is any slide a wall of text, does the
    rhythm hold?
 
@@ -198,7 +198,7 @@ label, value or term — the item's own first line is, so keep a tag short and
 plain (`- **Build** in region` on `decision` would tag the whole line, and lint
 calls it an error); a `math theorem` card's label is its
 `> ### Theorem.` heading. A bold lead on a structural layout is a `bold-lead`
-warning, and `lattice lint --fix deck.md` rewrites it.
+warning, and `feybon lint --fix deck.md` rewrites it.
 
 ---
 
@@ -260,7 +260,7 @@ A 12-slide board update:
 <!-- repo-only -->
       See `lib/authoring/deck-profiles.js`.
 <!-- /repo-only -->
-- [ ] `lattice lint deck.md` is clean (no errors).
+- [ ] `feybon lint deck.md` is clean (no errors).
 - [ ] Rendered to PDF and **actually looked at** — rhythm holds, no wall-of-text,
       no overflow.
 
@@ -294,16 +294,16 @@ A 12-slide board update:
 - `design/design-system.md` — the four decisions; the 7 purposes, 12 frames, 4
   content kinds; the layout catalog.
 <!-- /repo-only -->
-- `lattice layouts docs base` — eyebrow / subtitle / pill / key-insight / below-note.
-- `lattice layouts docs registers` — the deck-level front-matter registers
+- `feybon layouts docs base` — eyebrow / subtitle / pill / key-insight / below-note.
+- `feybon layouts docs registers` — the deck-level front-matter registers
   (`drawing:` `finish:` `split:` `stamp-shape:`/`status-shape:` `spectrum:` `heading-rule:` `eyebrow:`
   `headline-align:` `card-lift:` `slide-corners:`) and the per-slide tokens they resolve to.
 <!-- repo-only -->
-- `spec/LFM-1.0.md` — the markdown dialect and front-matter surface.
+- `spec/FFM-1.0.md` — the markdown dialect and front-matter surface.
 <!-- /repo-only -->
 <!-- repo-only -->
 - `AGENTS.md` — the agent authoring loop (count → capacity → density → lint →
   render).
 - `dist/docs/layouts.json` — the full machine record, for tools.
 <!-- /repo-only -->
-- `lattice layouts` — the pick list you select layouts from.
+- `feybon layouts` — the pick list you select layouts from.

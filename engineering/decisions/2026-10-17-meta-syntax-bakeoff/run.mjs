@@ -76,7 +76,7 @@ function door(c, src) {
   const lines = src.split('\n'); const { items } = c.scan(src);
   for (const it of items) {
     const n = it.end - it.start + 1;
-    lines[it.start] = n === 1 ? '<!-- lat-meta -->' : '<!-- lat-meta';
+    lines[it.start] = n === 1 ? '<!-- fey-meta -->' : '<!-- fey-meta';
     for (let k = 1; k < n; k++) lines[it.start + k] = k === n - 1 ? '-->' : '';
     // a one-line replacement must not leave a stray `-->`
   }
@@ -85,7 +85,7 @@ function door(c, src) {
 const doorOk = (c) => slides.every((s) => {
   const text = `${s.records.map((r) => c.serialize(r)).join('\n\n')}\n\n${s.body}`;
   const out = door(c, text);
-  return out.split('\n').length === text.split('\n').length && c.scan(out.replace(/<!-- lat-meta[\s\S]*?-->/g, '')).items.length === 0;
+  return out.split('\n').length === text.split('\n').length && c.scan(out.replace(/<!-- fey-meta[\s\S]*?-->/g, '')).items.length === 0;
 });
 
 // ---------- criterion 2: other renderers ----------

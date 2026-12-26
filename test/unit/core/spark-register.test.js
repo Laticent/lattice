@@ -18,7 +18,7 @@ const {
   tokenAxis: sparkTokenAxis, isToken: isSparkToken,
 } = SPARK;
 const { isSurfaceRegisterToken } = require(path.join(ROOT, 'lib/core/surface-registers.js'));
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
 const { bootRuntime } = require('../../helpers/runtime-boot');
@@ -26,7 +26,7 @@ const { bootRuntime } = require('../../helpers/runtime-boot');
 const deck = (fm, body) => ['---', 'palette: indaco', ...fm, '---', '', body].join('\n');
 const TWO = '## One\n\nA `~{1 2 3}` spark.\n\n---\n\n<!-- @meta{class=spark-framed} -->\n\n## Two\n\nAnother `~{1 2 3}`.';
 const classesOf = (fm, body) => {
-  const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;
+  const doc = new JSDOM(feybonEngine.createEngine().render(deck(fm, body)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
 };
 
@@ -69,9 +69,9 @@ test(`engine: the deck stamps every slide, and a slide's word evicts the deck's 
 });
 
 test('runtime: stamps the tokens from a baked block, and evicts per axis', async () => {
-  const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice-runtime.js'), 'utf8');
+  const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'feybon-runtime.js'), 'utf8');
   // CONTENT, not mtime: the look axis is the register's fingerprint in the bundle.
-  assert.ok(/"pigment", *"etch", *"tone"/.test(bundle), 'dist/lattice-runtime.js predates the spark register — run `npm run build`.');
+  assert.ok(/"pigment", *"etch", *"tone"/.test(bundle), 'dist/feybon-runtime.js predates the spark register — run `npm run build`.');
   const markup = '<section class="content"><h2>One</h2></section><section class="content spark-framed"><h2>Two</h2></section>';
   const dom = new JSDOM(
     `<!DOCTYPE html><html><head></head><body>${markup}${frontMatterBlock(deck(['spark: bare rounded'], ''))}</body></html>`,

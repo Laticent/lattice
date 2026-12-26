@@ -1,5 +1,5 @@
 /**
- * The desktop vault: the vault interface over the real `Lattice/` folder on disk (design: engineering/decisions/
+ * The desktop vault: the vault interface over the real `Feybon/` folder on disk (design: engineering/decisions/
  * 2026-11-22-local-first-drive-storage.md §6.1, §6.2, slice 10). As built: `2026-12-19-vault-slice-10a-as-built.md`.
  *
  * THE FOLDER IS THE TRUTH. A deck is `Decks/<id>.md` under the folder, and a file a person edits, adds or deletes in
@@ -47,7 +47,7 @@ export interface DesktopCommands {
 	write(path: string, bytes: Uint8Array, mustBeNew?: boolean): Promise<FileStat>;
 	/** Refuses (`vault: exists:`) when `to` exists, unless it is `from` renamed in letter case on a case-blind disk. */
 	move(from: string, to: string): Promise<FileStat>;
-	/** Erase one of the Studio's own files, under `.lattice/` only (Rust refuses any other); a missing file is fine. */
+	/** Erase one of the Studio's own files, under `.feybon/` only (Rust refuses any other); a missing file is fine. */
 	delete(path: string): Promise<void>;
 	/** Send a person's file to the OS trash; a missing file is fine. */
 	trash(path: string): Promise<void>;
@@ -139,7 +139,7 @@ const asConflict = (path: string) => (err: unknown): never => {
 	if (String((err as Error)?.message ?? err).includes('vault: exists:')) throw new VaultError('conflict', `vault: a file the vault does not know is at ${path}`);
 	throw err;
 };
-const isInternal = (path: string) => path.startsWith('.lattice/');
+const isInternal = (path: string) => path.startsWith('.feybon/');
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
 /** Open the desktop vault over `commands`. */

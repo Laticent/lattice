@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A second click in Compose soon after the first now puts the caret where it lands, even where no word is.

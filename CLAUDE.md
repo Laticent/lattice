@@ -1,14 +1,14 @@
-# Lattice — agent orientation
+# Feybon — agent orientation
 
-Lattice is a Marp-based slide-deck engine that renders boardroom-quality PDFs from Markdown, the
-engine layer of **Lattice Style**, a **Laticent** product. The desktop app, **Lattice Studio Desktop** (Tauri, `desktop/`), lives
+Feybon, a **Laticent** product, is a Marp-based slide-deck engine that renders boardroom-quality
+PDFs from Markdown. The desktop app, **Feybon Studio Desktop** (Tauri, `desktop/`), lives
 **in this repository**; it has no repository other than this one.
 
-**We DEVELOP Lattice here; we never CONSUME it.** Measure, test, render and audit only on this repo's
+**We DEVELOP Feybon here; we never CONSUME it.** Measure, test, render and audit only on this repo's
 own install and `npm run build`: never a published package, CDN copy, foreign `dist/` or a stub. If
 install or build fails, **stop and say so first**; report no numbers.
 
-**The visual contract is `lattice.css`.** Layouts are palette-blind: every color is a `var(--token)`;
+**The visual contract is `feybon.css`.** Layouts are palette-blind: every color is a `var(--token)`;
 palettes (`palettes/<name>/<name>.css`) supply the tokens.
 
 This file is an **index**. Each line is the operative rule plus a pointer; the full text and the
@@ -123,7 +123,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 - **#32 — A test passes or fails on the code alone.** Wait for a signal, assert on work done, seed, stub, isolate (`engineering/decisions/2026-11-06-flaky-tests.md`).
 - **#33 — A red or flaky test is fixed at its root by its owner: the session whose change made it red, otherwise the 🧪 flake desk.** Never retried, re-run, waited out, deleted or filed as a follow-up; a fix goes on its own branch from `main`; switching a test off needs the three-part `// disabled:` note. Not yours: send the 🧱 line.
 - **#34 — A test proves it can fail, and that it holds under load, before it lands.** Failing arm, repeat green, green under load; `retries: 0`.
-- **#35 — Checkpoint, hand off, and sign.** Checkpoint often, hand off to stop; sign from `LATTICE_ACTOR`.
+- **#35 — Checkpoint, hand off, and sign.** Checkpoint often, hand off to stop; sign from `FEYBON_ACTOR`.
 - **#36 — Engine CSS is optimized and correct.** 0 css-gate diffs; `!important` only with proof it is the sole option; A/B for speed. *(partly gated)*
 
 ---

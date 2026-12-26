@@ -32,7 +32,7 @@
  * demand, prints evidence a human reads — not the `tools/derive-*` one.
  *
  * THE MEASUREMENT, and the five traps it exists to have already solved:
- *   · The fonts are served over LOCAL HTTP and `dist/lattice.css` is loaded, so
+ *   · The fonts are served over LOCAL HTTP and `dist/feybon.css` is loaded, so
  *     the `@font-face` `url()`s resolve. A `file://` page will not resolve them.
  *   · `document.fonts.ready` is awaited AND both faces are explicitly
  *     `document.fonts.load()`ed, then verified with `document.fonts.check()`
@@ -118,7 +118,7 @@ const FACE_TOKEN = { clean: 'font-body', hand: 'sketch-font-body' };
 // A family that cannot exist. Substituted for OUR face at the head of the real
 // stack, it measures what the REST of the stack paints — which is how a glyph
 // our woff2 does not contain is told apart from one it does.
-const SENTINEL_FAMILY = 'LatticeNoSuchFaceXYZ';
+const SENTINEL_FAMILY = 'FeybonNoSuchFaceXYZ';
 
 /**
  * THE STACK MUST BE THE PRODUCT'S, NOT THE BARE FAMILY. This cost a wrong
@@ -177,7 +177,7 @@ const r4 = (n) => Number(n.toFixed(4));
 // is the whole reason this tool runs an HTTP server at all.
 const PROBE_PATH = '/__glyph-probe.html';
 
-/** Serve the repo root, so `/dist/lattice.css` resolves its own `fonts/*.woff2`. */
+/** Serve the repo root, so `/dist/feybon.css` resolves its own `fonts/*.woff2`. */
 function serveRepo() {
   const TYPES = {
     '.css': 'text/css', '.woff2': 'font/woff2', '.html': 'text/html',
@@ -205,7 +205,7 @@ function serveRepo() {
 }
 
 const PAGE = () => `<!doctype html><meta charset="utf-8">
-<link rel="stylesheet" href="/dist/lattice.css">
+<link rel="stylesheet" href="/dist/feybon.css">
 <style>
   /* .quadrant-label's own CSS, minus the tracking the CALLER adds. */
   svg text { font-weight: 700; text-transform: uppercase; letter-spacing: 0; }

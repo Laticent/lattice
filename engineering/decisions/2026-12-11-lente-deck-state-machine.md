@@ -33,7 +33,7 @@ uses it, and its relationship with Fuoco. This note answers all three. It builds
 
 | Settled | Where | What it means here |
 |---|---|---|
-| The slide spine grows **inside Lente**, fed Segno's deck model and Lattice's rules through a `lib/core` host adapter | `2026-11-28-slide-spine-on-segno.md` §1, fork 1 (owner: B) | #3528's question 1, "where it lives", is answered |
+| The slide spine grows **inside Lente**, fed Segno's deck model and Feybon's rules through a `lib/core` host adapter | `2026-11-28-slide-spine-on-segno.md` §1, fork 1 (owner: B) | #3528's question 1, "where it lives", is answered |
 | Slide **ids stay in memory**, per session; fingerprints find slides across sessions | same, §2, fork 2 (owner: A) | #3528's question 2 is answered |
 | The spine counts **source pages**; a render owns the pages only it can know; `pageOf` maps them back | same, §7, fork 3 (owner: D) | #3528's question 3 is mostly answered; §6 finishes it |
 | Addresses resolve once against the base revision; `applyOps` is atomic, exact or refused, with receipts | same, §3, §5, fork 4 (owner: A) | structural edits on slides are designed; this note adds sections and panes |
@@ -87,7 +87,7 @@ Where they fall short:
 - **Lens tags are read through a global.** `setLensTagCarrier` swaps a module-level carrier (`tags.ts:119-124`), so two
   hosts in one process cannot keep different carriers.
 - **Nothing outside the Studio knows lenses.** There is no `--lens` flag. The export filters hidden slides only
-  (`lattice.js:2779-2786`), and `lib/export/player-core.mjs` has no lens code (#1853, #1854).
+  (`feybon.js:2779-2786`), and `lib/export/player-core.mjs` has no lens code (#1853, #1854).
 - **Panes have no identity.** A pane's slot is a hash of the whole source plus a counter (`lib/core/panes.js:161-169`,
   `:692`), there to stop forgery. Nothing can point at "the chart pane of slide 7".
 - **Sections are not a thing.** A divider marks a section for the room
@@ -97,7 +97,7 @@ Where they fall short:
 
 ### 2.1 Levels
 
-| Level | What it is | Identity | Derived from (Lattice adapter) |
+| Level | What it is | Identity | Derived from (Feybon adapter) |
 |---|---|---|---|
 | **Deck** | the document | its revision (spine §4) | the text |
 | **Section** | a run of written slides from one section opener to the next; the run before the first opener is the **lead section** | the opener's slide id (memory); its title when a lens record points at it (§3.4) | a slide whose **effective** layout is `divider`, in any variant, `light` included (corrected 2026-12-18, below; the one rule is `lib/core/section-boundary.mjs`). Effective means after `carry` and the deck's `class:`, resolved as the renderer resolves them. One known limit, since a unit is a slide: on a slide that splits on headings the engine resolves the class per part, so a divider record after the first heading makes only a later part a divider, while the section opens at the slide |
@@ -196,11 +196,11 @@ A part has no ops of its own: it is a heading inside a slide, edited with `slide
 only, with no Studio drag (the owner's pick on the plan, 2026-12-21). A section is named by its opener's id and its run
 is resolved against the base; it lands between sections, never inside one, so every other section keeps its run
 (`after: null` is the first section's place, after the lead slides). The pane ops go through three optional writer hooks;
-Lattice's (`docs/src/lib/lente-write.mjs`) cut a slide at its panes with the engine's own split and pane catalog (so a
+Feybon's (`docs/src/lib/lente-write.mjs`) cut a slide at its panes with the engine's own split and pane catalog (so a
 `team-profile` pane keeps its `###`s), and refuse any write that does not cut back into the same title, gap and other
 pane, byte for byte. Two cases refuse: a `###`-started pane with an eyebrow pill above it cannot be swapped to first
 place, where the pill would read as the slide's subtitle (give it a marker and it can); and the older `panes:` alias is
-never edited, because there only the second pane's closing insight belongs to the slide. The plan named the pane ops "insert, delete, move"; a Lattice panes slide holds exactly two
+never edited, because there only the second pane's closing insight belongs to the slide. The plan named the pane ops "insert, delete, move"; a Feybon panes slide holds exactly two
 panes (a third folds into the second), so there is nothing to insert or delete, and a move is the swap. The three section ops
 are benched but not gated: they run past §7's one-region budget, for a reason still open
 (`followups.d/4436-p2-section-op-cost.md`); the two pane ops are gated at §7's `apply()` one-op budget.
@@ -311,7 +311,7 @@ re-orient and stack at narrow sizes (`panes.js:39-49`).
 person confirms it: nothing is written until they press Done, and the finding is left out of "Fix all"
 (`StudioShell.tsx:6703`, `:8043`).
 
-**The guess** is deterministic, needs no AI, and runs inside the lint (pure and fs-free, HARD RULE #7), so `lattice lint`
+**The guess** is deterministic, needs no AI, and runs inside the lint (pure and fs-free, HARD RULE #7), so `feybon lint`
 prints it too. It takes the first of these that exists, for a slide or a pane:
 
 | Order | Source | Example |
@@ -488,7 +488,7 @@ by side; the deck is `portrait`.
 |---|---|---:|---|
 | `deck-ops.slideCount`, the Studio lint, the chat's `slideCount`, the share sheet | written slides, hidden included | 6 | `deck-ops.ts:340`, `docs/src/lib/deck-lint.ts:46`, `mastro-edits.js:339`, `ShareSheet.tsx:201-204` |
 | the deck chip (`studio-store.slideCount`, "the PDF's") and `deck-ops.renderedCount` | parts, hidden included, panes whole | 7 | `studio-store.ts:266-270`, `deck-ops.ts:258` |
-| the engine and the PDF at `portrait` | panes split before slides form, then parts, hidden left out | 6 (1, 2a, 2b, 3, 6a, 6b) | `panes.js:584-585`, `lib/engine/slides.js:321-333`, `lattice.js:2779-2786` |
+| the engine and the PDF at `portrait` | panes split before slides form, then parts, hidden left out | 6 (1, 2a, 2b, 3, 6a, 6b) | `panes.js:584-585`, `lib/engine/slides.js:321-333`, `feybon.js:2779-2786` |
 | the same deck at `wide` | the pair fits, so it stays one slide | 5 | `panes.js:611-628` |
 | the PDF, when a slide overflows | plus the measured split's pages, on by default (`docs/src/lib/measured-split.ts:24-28`), and the structural auto-split's | more | `lib/engine/structural-split.js` |
 | the preview's page label | reconciles `slideCount` with `paneCounts`; "1 of 1" when they do not line up | varies | `docs/src/playground/single-slide-render.ts:1955-1985` |
@@ -515,7 +515,7 @@ After this design:
 ## 7. Super fast: the budgets
 
 **Measured today**: this branch, Node 22, this container; the gallery baseline deck
-(`test/integration/baseline-decks/gallery.md`) tiled to size, a third of the slides tagged into a lens through Lattice's
+(`test/integration/baseline-decks/gallery.md`) tiled to size, a third of the slides tagged into a lens through Feybon's
 own carrier (`docs/src/lib/lente-host.ts`); 200 one-character edits at the deck's middle and 200 at its first slide;
 the median of three runs. Script: Appendix A.
 
@@ -616,22 +616,22 @@ measured.
 ### 8.1 The core knows units, not slides
 
 Lente's core knows **a document of units, with groups above them and parts and pieces inside them, and the lenses cut
-from them**. It does not know Markdown, slides or Lattice, and it imports nothing outside its folder: the boundary gate
+from them**. It does not know Markdown, slides or Feybon, and it imports nothing outside its folder: the boundary gate
 (`checkLenteBoundary`, `tools/check-ownership.js:12296`) does not change. A host plugs in an adapter that extends the
 spine's three seams (`DeckSource`, `SlideRules`, `Parsers`, spine §1):
 
 ```ts
 interface DocAdapter {
-  kinds: { group: string; unit: string; part: string; piece: string };   // Lattice: section, slide, part, pane
-  source: DeckSource;                     // spine §1: parse and incremental update (Lattice: deckModel, updateDeckModel)
+  kinds: { group: string; unit: string; part: string; piece: string };   // Feybon: section, slide, part, pane
+  source: DeckSource;                     // spine §1: parse and incremental update (Feybon: deckModel, updateDeckModel)
   rules: SlideRules & {                   // spine §1: parts, pieces, hidden …
     // opens: on each unit the source cuts, not a rule over one unit's text: an effective divider depends on carried
     // settings and the deck's class, so the adapter, which holds the model, decides and re-cuts a range it changes
     tags: LensTagCarrier;                 // replaces the global carrier
-    address(u): string | null;            // Lattice: [section title ›] slide title [› pane title]; null when untitled, §3.4
+    address(u): string | null;            // Feybon: [section title ›] slide title [› pane title]; null when untitled, §3.4
     inputs(u): string;                    // what other units pass into u (carried settings, link definitions)
     context(text): string;                // deck-wide inputs (front matter minus lenses, styles)
-    pages(u, layout): number;             // Lattice: parts × pane split at that size (arrangePanes)
+    pages(u, layout): number;             // Feybon: parts × pane split at that size (arrangePanes)
   };
   parsers: Parsers;                       // spine §1: body and front matter
   write(doc: WrittenDoc): string;         // materialize's output and its strip rules (§5.2)
@@ -658,9 +658,9 @@ interface Doc {
 
 **As built (slice 2, 2026-12-12).** `doc.apply` is the free function `applyOps(doc, ops, { base, anchors, writer })`
 (`docs/src/lib/lente/doc.ts`, planner in `apply.ts`), so a host that only types loads none of it: the planner and the
-Lattice writer cost about 4.7 KB gzip, which the Studio loads on the first slide op. An op is `{ kind, target, after?,
+Feybon writer cost about 4.7 KB gzip, which the Studio loads on the first slide op. An op is `{ kind, target, after?,
 body? }` (`slide.move` with `target: { slide }` and `after: { slide } | null`). The adapter's `write` is a `DocWriter`
-that lays units out one primitive at a time (insert, copy, remove, move, replace) and hides a unit; Lattice's is
+that lays units out one primitive at a time (insert, copy, remove, move, replace) and hides a unit; Feybon's is
 `docs/src/lib/lente-write.mjs` (`applyDeck`), beside its one user until the use-case layer's `edit_slides` is its second.
 `base` is required only for a number or a fingerprint; ids need none. The result is re-cut and checked: exactly the
 planned units with exactly their planned text, the settings bytes held, an approval never minted.
@@ -674,11 +674,11 @@ esbuild call, so the Doc's class, counter and WeakMaps live once, in a chunk bot
 **What stays.** Today's pure functions (`docs/src/lib/lente/index.ts:17-41`) keep their behavior and become thin calls
 into a `Doc` opened on the given slides. Lente publishes with 1.0 as reader lenses (#3449); none of that API breaks.
 
-### 8.2 Lattice first; proof that it is general
+### 8.2 Feybon first; proof that it is general
 
-- **Lattice's adapter** is `lib/core/lente-host.mjs` (spine §1). The CLI and the Studio import the same file (HARD RULE
+- **Feybon's adapter** is `lib/core/lente-host.mjs` (spine §1). The CLI and the Studio import the same file (HARD RULE
   #1). It also holds the glue that turns a `Doc` into a Fuoco outliner (§10), so Lente never imports Fuoco.
-- **The proof** is a second adapter in Lente's own tests with no Lattice code: a **course** (a module is a group, a
+- **The proof** is a second adapter in Lente's own tests with no Feybon code: a **course** (a module is a group, a
   lesson a unit, a lesson's sections its parts, an exercise a piece). It extends the spine's fake-`DeckSource` test
   (spine §9, slice 1) to the whole API. **The limit, stated:** one group level. A book with parts that hold chapters
   that hold sections needs nested groups, which this design does not have.
@@ -692,7 +692,7 @@ into a `Doc` opened on the given slides. Lente publishes with 1.0 as reader lens
 
 ### 9.1 The author, in the Studio
 
-1. Opens a deck: `openDoc(latticeAdapter, text)`. The rail, outline panel and table of contents read `doc.outline()`.
+1. Opens a deck: `openDoc(feybonAdapter, text)`. The rail, outline panel and table of contents read `doc.outline()`.
 2. Types: each keystroke calls `doc.type(text, span)`. The rail re-renders `change.slides.edited` only.
 3. Drags slide 7 above the "Results" section: `doc.apply([{ op: 'slide.move', slide: id7, after: idBefore }], { base })`.
    The move lands; `change.lenses.deapproved` lists `brief`, which holds slide 7. The Lenses panel marks `brief` drifted.
@@ -735,10 +735,10 @@ hand-over held `full`, which means holding every byte of the deck; the author ch
 ### 9.5 The CLI export
 
 ```
-lattice deck.md --lens brief out.pdf
+feybon deck.md --lens brief out.pdf
 ```
 
-1. `doc = openDoc(latticeAdapter, readFile('deck.md'))`.
+1. `doc = openDoc(feybonAdapter, readFile('deck.md'))`.
 2. `m = doc.materialize('brief')`. Unavailable: exit non-zero with the reason, never a fall-back to the full deck.
 3. Run #2053's check (§12) on `m.text` against the full deck.
 4. Render `m.text` with the ordinary engine, at the lens's resolved layout. The PDF holds `m.pages` plus the render's own
@@ -746,7 +746,7 @@ lattice deck.md --lens brief out.pdf
    lens deck's render, one count per written page stamp so the render's own `N.k` splits count once, against `pages`
    with the lint core's pane rule.)
 
-`lattice deck.md --lenses full,brief out.html` calls `doc.handOver([...])`.
+`feybon deck.md --lenses full,brief out.html` calls `doc.handOver([...])`.
 
 ### 9.6 The chat and agents
 
@@ -754,7 +754,7 @@ lattice deck.md --lens brief out.pdf
 2. Edits: `doc.apply(ops, { base: revision })`, addressed by id or by fingerprint and ordinal (spine §3). A stale base is
    `STALE`; a change to an `approved` value is `GATED` (spine §5). An edit that de-approves a lens succeeds and says so.
 3. Reports back with the receipts: what moved, which lenses went unavailable, what page each slide is now.
-4. An agent in another process (`lattice mcp`) opens its own `Doc`; ids do not cross, fingerprints do (fork 2).
+4. An agent in another process (`feybon mcp`) opens its own `Doc`; ids do not cross, fingerprints do (fork 2).
 
 ### 9.7 The HTML player, as a surface
 
@@ -938,7 +938,7 @@ Each lens inside a hand-over is a materialized document (§5.1), so the player g
 export's browser and compares, per element of each kept slide, `display`, `visibility`, `opacity`, the box size, and what
 `::before` and `::after` draw with every digit folded (page numbers change by design). Kept slides pair by their markup
 with the engine's position marks removed (page numbers and stamps, a section's progress dots, a divider's "2 of 5"
-marker, `data-lat-section`); on a 38-slide and a 232-slide deck every kept slide pairs. Measured: 1.1 s at 38 slides and
+marker, `data-fey-section`); on a 38-slide and a 232-slide deck every kept slide pairs. Measured: 1.1 s at 38 slides and
 2.2 s at 232, against exports of 15 s and 72 s, over the 1 s the desk aimed for, so "every export or at approval only"
 went to the owner (#4137 issuecomment-7677472576), who chose every export (command center event cf1cab73).
 
@@ -949,14 +949,14 @@ and the check still refuses any difference that is left, so the author's way out
 `styles` field stays written as none. #2053 is closed by those three PRs.
 
 **Closed out (2026-12-23).** The check now folds only the engine's own position numbers in what `::before` and `::after`
-draw (the page-number chrome, a numbered divider's `data-lat-section`); a figure deck CSS draws is compared as written
+draw (the page-number chrome, a numbered divider's `data-fey-section`); a figure deck CSS draws is compared as written
 (was `followups.d/4137-p1`). It vouches for the HTML layout, where slides are siblings: the PDF puts each slide in its own
 subtree, so a neighbor rule reaches no PDF page and the check can only refuse more than a PDF needs (was
 `followups.d/4137-p2`; the bound is in `lib/export/lens-guard.js`).
 
-**A bound.** The check runs where the CLI renders. A `.lattice` output (`lattice deck.md lens.lattice --lens brief`) is
+**A bound.** The check runs where the CLI renders. A `.feybon` output (`feybon deck.md lens.feybon --lens brief`) is
 source, not a render, so the check cannot run on it, and a deck whose CSS selects by position could restyle a slide when
-the receiver renders that file. The check runs on every export (owner ruling), so `--lens` refuses a `.lattice` output
+the receiver renders that file. The check runs on every export (owner ruling), so `--lens` refuses a `.feybon` output
 and writes nothing (fail closed). Both #2053 cases are tested through the real CLI
 (test/integration/export/lens-export.test.js): the hidden sentence comes back at 770×36 pixels, as #2053 measured, and
 the confidential mark goes. One finding: the engine's own `section::after` outranks deck CSS, so #2053's mark on the
@@ -984,7 +984,7 @@ and carries its bench numbers.
 
 | Order | Slice | Replaces | Proof it owes |
 |---|---|---|---|
-| 1 | **Spine slice 1, building the `Doc` shape** (built 2026-12-12, `feat/lente-doc-shape`) (`openDoc`, `type`, the change record, the adapter's carrier), so it is built once (question 9) | as spine §9 slice 1, plus the global carrier's role | spine slice 1's proofs; the course adapter passes with no Lattice code; §7's `type()` gate |
+| 1 | **Spine slice 1, building the `Doc` shape** (built 2026-12-12, `feat/lente-doc-shape`) (`openDoc`, `type`, the change record, the adapter's carrier), so it is built once (question 9) | as spine §9 slice 1, plus the global carrier's role | spine slice 1's proofs; the course adapter passes with no Feybon code; §7's `type()` gate |
 | 2 | **Spine slice 5**: `applyOps` (built 2026-12-12, `feat/lente-apply-ops`; as built in §8.1) | as spine §9 slice 5 | as spine §9 slice 5 |
 | 3 | **Spine slices 2, 3, 4, 6**: `pages` and `pageOf` land here (slice 2, counts and `pages`, built 2026-12-12 on `feat/lente-apply-ops`) | as spine §9, plus the own-regex cutters and pane maps of §11 | as spine §9; F11, F12 |
 | 4 | **`materialize` and `--lens`** (built 2026-12-13, `feat/lente-materialize`, #4137) for today's tag lenses (#1853): the adapter's `inputs(u)` (to fold carried settings), the strip rules, #2053's check, and the Lenses panel's preview on the materialized deck (§4.3) | nothing (new) | each refusal reason; §9.5's page rule; #2053's two cases against the full deck; **export bytes change**: dark and light renders for the owner's sign-off |
@@ -1004,7 +1004,7 @@ found and what changed:
 | Red team, checker | Materialize does not fix #2053; it is #2053's own case | §12 rewritten: approve on the reader's render, plus the issue's computed-style check; #2053 stays open |
 | Red team | The old-hash migration failed open: an old-approved lens could gain `compose:` and stay eligible | §4.2: the old form counts only on a record with no new fields; v2 binds every reader-affecting field; F15 |
 | Red team | "Unrelated slides are free" let `carry`, `<style>` and link definitions on other slides change a lens unseen (shown on `lib/engine`) | §4.1: each member's hash covers its inherited inputs, and deck styles are bound; F14 |
-| Red team, fact-checker | The lens bench measured an **empty** lens: it never installed Lattice's carrier | re-measured with the carrier, median of three runs: a lens check is 12.8 ms at 1,000 slides, not 1.1; §7, Appendix A |
+| Red team, fact-checker | The lens bench measured an **empty** lens: it never installed Feybon's carrier | re-measured with the carrier, median of three runs: a lens check is 12.8 ms at 1,000 slides, not 1.1; §7, Appendix A |
 | Red team | Selects in front matter pointed at memory-only ids | §3.2, §3.4: derived addresses (the owner's question 4 answer); ranges dropped |
 | Red team, inversion, checker | Fuoco could not follow a lens as drawn: a hub's outliner is fixed at creation, `update` returns early on unchanged text, `UnitId` is a number, and a sparse outline sends the editor's caret to the wrong slide | §10: one hub over the whole document; the lens is `step({ only: ids })`; Fuoco's id becomes opaque; `land` for deletions |
 | Owner (2026-12-11, in this session) | "why do we have to give anything a name?", then the title rule (question 4) | §3.4: derived addresses from titles; an optional `title` field on slides and panes; a `title-missing` warning; a title field in Compose and a text field with Done in the source editor |
@@ -1023,7 +1023,7 @@ found and what changed:
 | Checker | The budgets did not reproduce within their margin; the hostile row cited a render scenario | §7: gate at today + 25%, a separate target; a new Lente hostile scenario |
 | Checker | §9 used calls §8 lacked (`eligible`, `outline(lens)`, `nearestIn`); "GATED" misdescribed a de-approving move; no section or pane edits; no player walk-through; the 2026-08-25 rules were missing | all added or corrected (§2.3, §3.4, §3.5, §8.1, §9.6, §9.7) |
 | Red team | "Surface" collides with product surfaces | §10.4: "panel" (the owner judged "display" too generic) |
-| Fact-checker | 52 claims confirmed, 7 refuted: the bench (above), `lattice.js:2243-2249` (now `:2779-2786`), `types.ts:33-60` (now `:25-44`), panes at `wide`, ids "by offset" (by text, then offset), the census's "every splitter" (five exceptions), `mastro-edits.js:20` (now `:19`), and two cross-references | all corrected |
+| Fact-checker | 52 claims confirmed, 7 refuted: the bench (above), `feybon.js:2243-2249` (now `:2779-2786`), `types.ts:33-60` (now `:25-44`), panes at `wide`, ids "by offset" (by text, then offset), the census's "every splitter" (five exceptions), `mastro-edits.js:20` (now `:19`), and two cross-references | all corrected |
 
 **Raise loop, round 1** (the card's checker graded HIGH at `294250e`; the fact-checker read the changes since
 `e82edb0`): the title census had never counted panes (now 76 of 106 untitled, and the owner chose to warn on each);
@@ -1084,7 +1084,7 @@ is the median of three runs of the fuller version this condenses (`.scratch/lent
 ```ts
 import { readFileSync } from 'node:fs';
 import { buildDeckIndex, updateDeckIndex } from './docs/src/lib/deck-outline/deck-outline';
-import { approvalHash, lensEligibility, lensPairs, parseLensRegistry } from './docs/src/lib/lente-host'; // Lattice's carrier
+import { approvalHash, lensEligibility, lensPairs, parseLensRegistry } from './docs/src/lib/lente-host'; // Feybon's carrier
 import { frontMatterBlockOf, splitSlideChunks } from './lib/core/slide-boundaries.mjs';
 
 const src = readFileSync(process.argv[2], 'utf8');

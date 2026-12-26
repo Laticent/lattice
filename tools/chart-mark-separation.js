@@ -142,11 +142,11 @@ async function main() {
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chart-sep-'));
   const html = path.join(tmp, 'deck.html');
-  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
+  // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
   execFileSync(
     process.execPath,
-    [path.join(REPO, 'dist/lattice.js'), args.deck, html, args.theme],
-    { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } },
+    [path.join(REPO, 'dist/feybon.js'), args.deck, html, args.theme],
+    { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, FEYBON_CSS_TRIM: 'off' } },
   );
 
   const puppeteer = require('puppeteer');
@@ -225,7 +225,7 @@ async function main() {
         const cs = getComputedStyle(el);
         // COMPUTED style first, always. The `fill` presentation attribute is the
         // WEAKEST source in the cascade, and the a11y themes override it with
-        // `fill: url(#latt-a11y-tex-N) !important` — so reading the attribute
+        // `fill: url(#fey-a11y-tex-N) !important` — so reading the attribute
         // reports the gradient the kernel emitted and misses the texture the
         // reader actually sees, which is the exact opposite of this tool's job.
         const isSvg = el.namespaceURI === 'http://www.w3.org/2000/svg';

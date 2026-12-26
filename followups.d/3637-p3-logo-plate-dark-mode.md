@@ -14,7 +14,7 @@ source: https://github.com/Laticent/lattice/pull/3637
 ```text
   P3 · [no ticket] The logo plate disappears in dark mode.
        why now   — found rendering #3637's demo deck in dark: on examples/logo-finish.md slide 8
-                   (`logo-brand logo-plate`, theme indaco) the plate is invisible and the lattice
+                   (`logo-brand logo-plate`, theme indaco) the plate is invisible and the feybon
                    mark's dark strokes vanish into the canvas; only its colored dots show. Main renders
                    the same pixels, so it predates #3637.
        where     — lib/base/base.modifiers.css `section.logo-plate img.deck-logo`: the plate is

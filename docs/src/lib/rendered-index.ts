@@ -9,10 +9,10 @@
 // Three things make one part more than one page, and the index names each:
 //   · the engine CLONES a slide: a pane slide at a tall size makes one slide per pane. (A
 //     `_focusSteps` slide made one slide per step until 2026-11-09; it is one slide now.) The clones are `copy` 1, 2, … of their part. The engine
-//     numbers every clone as a slide of its own (`data-lattice-slide="10"`, `"11"`), so the number
+//     numbers every clone as a slide of its own (`data-feybon-slide="10"`, `"11"`), so the number
 //     alone cannot say which part a clone belongs to.
 //   · the structural split (lib/engine/structural-split.js) cuts one slide into a run of pages at
-//     portrait and square: `data-lattice-slide="7"`, `"7.2"`, `"7.3"`. Those are `run` 1, 2, …
+//     portrait and square: `data-feybon-slide="7"`, `"7.2"`, `"7.3"`. Those are `run` 1, 2, …
 //   · the engine APPENDS a slide that no part owns (`synthetic`).
 //
 // The stamps are read once, from the one `splitForPreview` call in playground-engine.ts, and joined
@@ -34,7 +34,7 @@ import { partCount, partOfFlat, partText } from './fuoco/outline';
 export interface RenderedPage {
 	/** The page's position in the preview: the section index. */
 	page: number;
-	/** The engine's 1-based slide number for this page (`data-lattice-slide`, integer part). */
+	/** The engine's 1-based slide number for this page (`data-feybon-slide`, integer part). */
 	slide: number;
 	/** 0 for the first page of the engine slide, k-1 for `slide.k` (the structural split's run). */
 	run: number;
@@ -63,12 +63,12 @@ export interface RenderedIndex {
 	slides: number;
 }
 
-/** The `data-lattice-slide` of every top-level section, in order; '' where a section has none. */
+/** The `data-feybon-slide` of every top-level section, in order; '' where a section has none. */
 export function stampsOf(html: string): string[] {
 	const out: string[] = [];
 	for (const p of splitSections(String(html ?? '')) as Array<{ type: string; openTag?: string }>) {
 		if (p.type !== 'section') continue;
-		const m = /\sdata-lattice-slide="([^"]*)"/i.exec(p.openTag ?? '');
+		const m = /\sdata-feybon-slide="([^"]*)"/i.exec(p.openTag ?? '');
 		out.push(m ? m[1] : '');
 	}
 	return out;

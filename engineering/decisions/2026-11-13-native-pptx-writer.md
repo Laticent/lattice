@@ -1,10 +1,10 @@
 ---
 status: shipped
 summary: >
-  Calco writes the PowerPoint package itself, with JSZip, as it already writes ODP, and Lattice drops pptxgenjs from
+  Calco writes the PowerPoint package itself, with JSZip, as it already writes ODP, and Feybon drops pptxgenjs from
   the CLI and the Studio. The owner chose this on 2026-11-13 over vendoring a pptxgenjs fork or shipping an
   npm-shrinkwrap.json, because pptxgenjs pulls in image-size 1.x (infinite-loop advisories) that npm overrides cannot
-  remove for people who install Lattice, has not been published since June 2025, and calco already rewrites most of
+  remove for people who install Feybon, has not been published since June 2025, and calco already rewrites most of
   what it writes. The build is followups.d/3190-p1-native-pptx-writer.md; it changes exported PPTX bytes, so it ships
   with the owner's export sign-off.
 ---
@@ -18,10 +18,10 @@ best. long term and sustainable solutions is what i am after"), picking the nati
 ## Why this note exists
 
 `npm audit --omit=dev` flagged `image-size` 1.2.1 (JXL, HEIF and ICNS parsers that loop forever on a crafted file).
-It reaches Lattice only through `pptxgenjs`, which declares `image-size ^1.2.1` and never loads it: its built files
+It reaches Feybon only through `pptxgenjs`, which declares `image-size ^1.2.1` and never loads it: its built files
 require `jszip`, `fs` and `https`, and nothing else. PR #3190 pinned `image-size` to 2.1.0 with an `overrides` entry,
 which clears this repository's lockfiles. npm never applies a dependency's `overrides`, though, so every project that
-installs `@laticent/lattice` still gets 1.x, and its own `npm audit` still lists a high advisory against us.
+installs `@laticent/feybon` still gets 1.x, and its own `npm audit` still lists a high advisory against us.
 
 ## The options the owner weighed
 
@@ -38,7 +38,7 @@ so waiting for upstream is not a plan either.
 
 ## What pptxgenjs does for us today
 
-Lattice calls eight of its methods:
+Feybon calls eight of its methods:
 
 - **The CLI** (`lib/export/pptx-export.js`, `lib/export/office-export.js`): `defineLayout`, `addSlide`, `addImage` and
   `addNotes`, then `write`. One picture per slide, plus speaker notes.
@@ -176,7 +176,7 @@ each with a failing arm.
 | Opacity | whole percents | 1/1000 of a percent, as the file holds | |
 | Notes page | a 16:9 slide image on every deck | the slide's own aspect | a portrait deck's notes page showed a squashed slide |
 | Header and footer flags | the master's "no slide number" for every layout | each layout says whether it numbers its slides | PowerPoint's Header & Footer dialog and a new slide read it |
-| Properties | title "deck", author "Calco" / "Lattice" / "Lattice Drawing Board", company "Calco", `Words` and `Paragraphs` 0, format "On-screen Show (16:9)" | only what the deck says; no counts; "Widescreen" | the program is `Application`, not the author; a zero is a false count; "On-screen Show (16:9)" is PowerPoint's 10 in slide |
+| Properties | title "deck", author "Calco" / "Feybon" / "Feybon Drawing Board", company "Calco", `Words` and `Paragraphs` 0, format "On-screen Show (16:9)" | only what the deck says; no counts; "Widescreen" | the program is `Application`, not the author; a zero is a false count; "On-screen Show (16:9)" is PowerPoint's 10 in slide |
 
 What a reader sees: the 18 real-deck files (above) re-exported with these changes, opened in LibreOffice and compared by
 `tools/pixel-check.js` against the same files from `c2845d65`: the nine picture-per-slide files are pixel-identical, and

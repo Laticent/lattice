@@ -18,27 +18,27 @@ type ShellCallbacks = Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction'>;
 
 const NOOP = () => {};
 
-declare const __LATTICE_E2E_HOOKS__: boolean | undefined;
+declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
 /** True only in the e2e build (astro.config.mjs `define`); `false` in production, so the hook below is dropped there. */
-const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
+const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
 
 /**
- * TEST-ONLY (e2e builds): while a page sets `window.__latticeLiveFeedHold`, each render's feed to the controller waits until
+ * TEST-ONLY (e2e builds): while a page sets `window.__feybonLiveFeedHold`, each render's feed to the controller waits until
  * the next render's feed arrives, which runs it first, as React runs a commit's pending effects before its next commit; and
- * `window.__latticeLiveFeedRelease()` runs the last one. So at any moment one feed is outstanding, as in React, but always:
+ * `window.__feybonLiveFeedRelease()` runs the last one. So at any moment one feed is outstanding, as in React, but always:
  * the one pending when a guest's bind lands reaches the controller after it, the race filo-live.spec.ts forces and a
- * loaded machine only sometimes gives. `__latticeLiveFeedHeld` counts the feeds held.
+ * loaded machine only sometimes gives. `__feybonLiveFeedHeld` counts the feeds held.
  */
 function holdFeed(ctl: LiveController, d: LiveDeps): boolean {
-	const w = window as unknown as { __latticeLiveFeedHold?: boolean; __latticeLiveFeedPending?: () => void; __latticeLiveFeedHeld?: number; __latticeLiveFeedRelease?: () => void };
-	if (!w.__latticeLiveFeedHold) return false;
-	const earlier = w.__latticeLiveFeedPending;
-	w.__latticeLiveFeedPending = () => ctl.update(d);
-	w.__latticeLiveFeedHeld = (w.__latticeLiveFeedHeld ?? 0) + 1;
-	w.__latticeLiveFeedRelease = () => {
-		w.__latticeLiveFeedHold = false;
-		const last = w.__latticeLiveFeedPending;
-		w.__latticeLiveFeedPending = undefined;
+	const w = window as unknown as { __feybonLiveFeedHold?: boolean; __feybonLiveFeedPending?: () => void; __feybonLiveFeedHeld?: number; __feybonLiveFeedRelease?: () => void };
+	if (!w.__feybonLiveFeedHold) return false;
+	const earlier = w.__feybonLiveFeedPending;
+	w.__feybonLiveFeedPending = () => ctl.update(d);
+	w.__feybonLiveFeedHeld = (w.__feybonLiveFeedHeld ?? 0) + 1;
+	w.__feybonLiveFeedRelease = () => {
+		w.__feybonLiveFeedHold = false;
+		const last = w.__feybonLiveFeedPending;
+		w.__feybonLiveFeedPending = undefined;
 		last?.();
 	};
 	earlier?.();

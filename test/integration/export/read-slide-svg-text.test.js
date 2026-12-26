@@ -32,16 +32,16 @@ const { resolveChrome } = require('../../../tools/lib/resolve-chrome');
 
 const READER = path.join(__dirname, '..', '..', '..', 'lib', 'core', 'pdf-compose', 'read-slide.mjs');
 
-/** The reader as one classic script that sets `globalThis.LatticeReadSlide`, bundled as the CLI bundles the writer. */
+/** The reader as one classic script that sets `globalThis.FeybonReadSlide`, bundled as the CLI bundles the writer. */
 function readerBundle() {
-  const out = require('esbuild').buildSync({ entryPoints: [READER], bundle: true, format: 'iife', globalName: 'LatticeReadSlide', platform: 'browser', write: false, logLevel: 'silent' });
+  const out = require('esbuild').buildSync({ entryPoints: [READER], bundle: true, format: 'iife', globalName: 'FeybonReadSlide', platform: 'browser', write: false, logLevel: 'silent' });
   return out.outputFiles[0].text;
 }
 
 let browser;
 let page;
 let bundle;
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-svg-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-svg-'));
 before(async () => {
   bundle = readerBundle();
   browser = await puppeteer.launch({ executablePath: resolveChrome?.() || process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--allow-file-access-from-files'] });
@@ -61,7 +61,7 @@ async function read(svgInner, css = '') {
   await page.goto(`file://${file}`);
   await page.addScriptTag({ content: bundle });
   return page.evaluate(() => {
-    const r = window.LatticeReadSlide.readSlide(document.querySelector('section'));
+    const r = window.FeybonReadSlide.readSlide(document.querySelector('section'));
     return { words: r.words.filter((w) => w.svg).map((w) => ({ t: w.t, color: w.color?.slice(0, 3).join(','), op: +w.op.toFixed(3) })), stats: r.stats };
   });
 }
@@ -117,7 +117,7 @@ test("LINE METRICS: an SVG run in a face with ascent/descent overrides carries t
   await page.evaluate(() => document.fonts.ready);
   await page.addScriptTag({ content: bundle });
   const lm = Object.fromEntries(
-    await page.evaluate(() => window.LatticeReadSlide.readSlide(document.querySelector('section')).words.filter((w) => w.svg).map((w) => [w.t, w.lineMetrics || null])),
+    await page.evaluate(() => window.FeybonReadSlide.readSlide(document.querySelector('section')).words.filter((w) => w.svg).map((w) => [w.t, w.lineMetrics || null])),
   );
   assert.deepEqual(lm.over, [0.98, 0.26]);
   assert.equal(lm.plain, null, 'a face without overrides keeps the file metrics');

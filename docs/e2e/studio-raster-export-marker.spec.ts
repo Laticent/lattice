@@ -109,14 +109,14 @@ test('the Studio PDF export shows no authoring ring on a clipped slide @crosswid
 	test.setTimeout(300_000);
 	// pdftoppm (poppler-utils) is required, as in every PDF spec: a missing tool is installed, never skipped (HARD RULE #33).
 	const file = await exportOverflowDeck(page, 'pdf');
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-pdf-marker-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-pdf-marker-'));
 	execFileSync('pdftoppm', ['-r', '50', '-f', '2', '-l', '2', '-png', file, path.join(dir, 'page')]);
 	const png = fs.readdirSync(dir).find((n) => n.endsWith('.png'));
 	expect(png, 'pdftoppm wrote page 2').toBeTruthy();
 	const px = await leftEdge(page, fs.readFileSync(path.join(dir, png as string)));
 	expect(isAuthorRed(px), `left edge ${px} is the author ring`).toBe(false);
 	expect(isPill(await bottomCenter(page, fs.readFileSync(path.join(dir, png as string)))), 'the clipped slide carries the reader pill').toBe(true);
-	const fitsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-pdf-marker-'));
+	const fitsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-pdf-marker-'));
 	execFileSync('pdftoppm', ['-r', '50', '-f', '1', '-l', '1', '-png', file, path.join(fitsDir, 'page')]);
 	const fits = fs.readdirSync(fitsDir).find((n) => n.endsWith('.png'));
 	expect(fits, 'pdftoppm wrote page 1').toBeTruthy();
@@ -128,7 +128,7 @@ test('the Studio PDF export shows no authoring ring on a clipped slide @crosswid
 // positive control: it proves the oracle sees the ring on this surface and that the panel honors the setting.
 async function printSheetRedPixels(page: import('@playwright/test').Page): Promise<number> {
 	const file = await exportOverflowDeck(page, 'print');
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-print-marker-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-print-marker-'));
 	execFileSync('pdftoppm', ['-r', '60', '-png', file, path.join(dir, 'page')]);
 	const pages = fs.readdirSync(dir).filter((n) => n.endsWith('.png')).sort();
 	expect(pages.length, 'the sheet PDF has pages').toBeGreaterThan(0);
@@ -153,7 +153,7 @@ for (const [level, seeded] of [['reader (the default)', null], ['author (the wor
 		if (seeded) {
 			await page.addInitScript((v) => {
 				try {
-					localStorage.setItem('lattice-studio-settings', JSON.stringify({ overflowMarker: v }));
+					localStorage.setItem('feybon-studio-settings', JSON.stringify({ overflowMarker: v }));
 				} catch {
 					/* a blocked store just means the default */
 				}

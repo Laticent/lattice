@@ -11,7 +11,7 @@ companion:
 **Date:** 2026-09-26 · **Status:** shipped
 
 The ask, from a phone screenshot of the deck panel's Accent section: *"as we add more
-features to lattice deck and slide settings it gets harder for authors to choose… we need
+features to feybon deck and slide settings it gets harder for authors to choose… we need
 themes concepts for deck settings. we also need basic and advanced view. we should also stop
 using 'more accent settings' accordion… The Cognitive Sweet Spot (Avoiding Binary &
 Paralysis)."*
@@ -129,7 +129,7 @@ live page: the Classic chip rendered as a solid rainbow square.
 ## 5. Basic / Advanced
 
 `SettingsTier` in `docs/src/components/ui/settings-view.tsx`, stored per browser like the
-grouped/list layout (`studio-store.ts`, `lattice-studio-settings-tier`, default **basic**).
+grouped/list layout (`studio-store.ts`, `feybon-studio-settings-tier`, default **basic**).
 
 - **Basic is an explicit list, not a filter.** Each panel composes its own out of shared
   control elements (`themeField`, `canvasRow`, …), so the Basic row and its home section

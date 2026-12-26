@@ -1,11 +1,11 @@
 /**
  * Unit tests for the focus resolver transformer.
  *
- * Covers both the HTML-string kernel (applyToHtml, used by lattice via
- * lib/engine) and the DOM walk (applyToDom, used by lattice-runtime) — the two
+ * Covers both the HTML-string kernel (applyToHtml, used by feybon via
+ * lib/engine) and the DOM walk (applyToDom, used by feybon-runtime) — the two
  * must agree (HARD RULE 1). The contract: the ordinal target of `_focus:` (via
  * the `data-focus` attribute the directive apply step stamps) is tagged
- * `.lat-focus`, siblings `.lat-recede`; the section gets `data-focus-axis` and
+ * `.fey-focus`, siblings `.fey-recede`; the section gets `data-focus-axis` and
  * the resolved `data-focus-style` (content-aware default, or explicit override).
  *
  * Design: engineering/decisions/2026-06-16-focus-highlighting.md.
@@ -34,11 +34,11 @@ describe('focus — HTML kernel (applyToHtml)', () => {
   const TABLE = '<section data-focus="row 2" class="table"><table><thead><tr><th>A</th></tr></thead><tbody>\n<tr><td>r1</td></tr>\n<tr><td>r2</td></tr>\n<tr><td>r3</td></tr>\n</tbody></table></section>';
   const GRID = '<section data-focus="item 2" class="cards-grid"><h2>x</h2><ul>\n<li>One<ul><li>b1</li></ul></li>\n<li>Two<ul><li>b2</li></ul></li>\n<li>Three</li>\n</ul></section>';
 
-  test('tags the Nth table row .lat-focus, siblings .lat-recede; thead untouched', () => {
+  test('tags the Nth table row .fey-focus, siblings .fey-recede; thead untouched', () => {
     const out = focus.applyToHtml(TABLE);
-    assert.match(out, /<tr class="lat-recede"><td>r1/);
-    assert.match(out, /<tr class="lat-focus"><td>r2/);
-    assert.match(out, /<tr class="lat-recede"><td>r3/);
+    assert.match(out, /<tr class="fey-recede"><td>r1/);
+    assert.match(out, /<tr class="fey-focus"><td>r2/);
+    assert.match(out, /<tr class="fey-recede"><td>r3/);
     assert.match(out, /<thead><tr><th>A/); // header never tagged
   });
 
@@ -51,9 +51,9 @@ describe('focus — HTML kernel (applyToHtml)', () => {
 
   test('counts only top-level <li> (nested description list is not a sibling)', () => {
     const out = focus.applyToHtml(GRID);
-    assert.match(out, /<li class="lat-recede">One/);
-    assert.match(out, /<li class="lat-focus">Two/);
-    assert.match(out, /<li class="lat-recede">Three/);
+    assert.match(out, /<li class="fey-recede">One/);
+    assert.match(out, /<li class="fey-focus">Two/);
+    assert.match(out, /<li class="fey-recede">Three/);
     assert.match(out, /data-focus-style="spotlight"/); // item axis → spotlight default
   });
 
@@ -74,25 +74,25 @@ describe('focus — HTML kernel (applyToHtml)', () => {
 
   test('col axis tags the Nth cell of every row (header + body), ring default', () => {
     const out = focus.applyToHtml('<section data-focus="col 2" class="table"><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></section>');
-    assert.match(out, /<th class="lat-recede">A.*<th class="lat-focus">B/s);
-    assert.match(out, /<td class="lat-recede">1.*<td class="lat-focus">2/s);
+    assert.match(out, /<th class="fey-recede">A.*<th class="fey-focus">B/s);
+    assert.match(out, /<td class="fey-recede">1.*<td class="fey-focus">2/s);
     assert.match(out, /data-focus-axis="col"/);
     assert.match(out, /data-focus-style="ring"/);
   });
 
   test('cell axis tags exactly one body cell at R,C', () => {
     const out = focus.applyToHtml('<section data-focus="cell 2,3" class="table"><table><tbody><tr><td>1</td><td>2</td><td>3</td></tr><tr><td>4</td><td>5</td><td>6</td></tr></tbody></table></section>');
-    assert.equal((out.match(/lat-focus/g) || []).length, 1);
-    assert.match(out, /<td class="lat-focus">6/);
+    assert.equal((out.match(/fey-focus/g) || []).length, 1);
+    assert.match(out, /<td class="fey-focus">6/);
     assert.match(out, /data-focus-axis="cell"/);
   });
 
   test('line axis wraps code lines and tags the range; hljs spans survive', () => {
     const out = focus.applyToHtml('<section data-focus="line 2-3" class="code"><pre><code class="language-js"><span class="hljs-keyword">import</span> x;\nconst a=1;\nconst b=2;\nconst c=3;</code></pre></section>');
-    assert.match(out, /<span class="ln lat-recede"><span class="hljs-keyword">import<\/span> x;<\/span>/);
-    assert.match(out, /<span class="ln lat-focus">const a=1;<\/span>/);
-    assert.match(out, /<span class="ln lat-focus">const b=2;<\/span>/);
-    assert.match(out, /<span class="ln lat-recede">const c=3;<\/span>/);
+    assert.match(out, /<span class="ln fey-recede"><span class="hljs-keyword">import<\/span> x;<\/span>/);
+    assert.match(out, /<span class="ln fey-focus">const a=1;<\/span>/);
+    assert.match(out, /<span class="ln fey-focus">const b=2;<\/span>/);
+    assert.match(out, /<span class="ln fey-recede">const c=3;<\/span>/);
     assert.match(out, /data-focus-axis="line"/);
     assert.match(out, /data-focus-style="spotlight"/);
   });
@@ -100,26 +100,26 @@ describe('focus — HTML kernel (applyToHtml)', () => {
   test('line axis finds the code block, not an inline <code> in the heading before it', () => {
     const out = focus.applyToHtml('<section data-focus="line 2" class="code"><h2><code>_focus: line 2</code> — title</h2><pre><code class="language-js">one;\ntwo;\nthree;</code></pre></section>');
     assert.match(out, /<h2><code>_focus: line 2<\/code>/, 'the heading code is left alone');
-    assert.match(out, /<span class="ln lat-recede">one;<\/span>/);
-    assert.match(out, /<span class="ln lat-focus">two;<\/span>/);
+    assert.match(out, /<span class="ln fey-recede">one;<\/span>/);
+    assert.match(out, /<span class="ln fey-focus">two;<\/span>/);
   });
 
   test('line axis finds the code block when a title span sits between <pre> and <code>', () => {
-    const out = focus.applyToHtml('<section data-focus="line 2" class="code"><h2><code>_focus: line 2</code> — title</h2><pre class="lat-code"><span class="lat-code-title">src/load.ts</span><code class="language-js">one;\ntwo;\nthree;</code></pre></section>');
+    const out = focus.applyToHtml('<section data-focus="line 2" class="code"><h2><code>_focus: line 2</code> — title</h2><pre class="fey-code"><span class="fey-code-title">src/load.ts</span><code class="language-js">one;\ntwo;\nthree;</code></pre></section>');
     assert.match(out, /<h2><code>_focus: line 2<\/code>/, 'the heading code is left alone');
-    assert.match(out, /<span class="ln lat-focus">two;<\/span>/);
+    assert.match(out, /<span class="ln fey-focus">two;<\/span>/);
   });
 
   test('line axis skips a <pre> with no code in it and a paragraph with inline code before the block', () => {
     const out = focus.applyToHtml('<section data-focus="line 2" class="code"><pre class="ascii">+--+\n|  |</pre><p>Run <code>npm test</code> first.</p><pre><code class="language-js">one;\ntwo;</code></pre></section>');
     assert.match(out, /<p>Run <code>npm test<\/code> first\.<\/p>/, 'inline code is left alone');
-    assert.match(out, /<span class="ln lat-focus">two;<\/span>/);
+    assert.match(out, /<span class="ln fey-focus">two;<\/span>/);
   });
 
   test('highlight is an accepted _focusStyle and is carried through unchanged', () => {
     const out = focus.applyToHtml('<section data-focus="item 1" data-focus-style="highlight"><ul><li>a</li><li>b</li></ul></section>');
     assert.match(out, /data-focus-style="highlight"/);
-    assert.match(out, /<li class="lat-focus">a/);
+    assert.match(out, /<li class="fey-focus">a/);
   });
 
   // splitCodeLines itself is @laticent/ordito's, tested there (docs/src/lib/ordito/code-lines.test.ts).
@@ -127,9 +127,9 @@ describe('focus — HTML kernel (applyToHtml)', () => {
   test('line N is source line N after a multi-line comment (was off by one)', () => {
     const code = '<span class="hljs-keyword">const</span> a = 1;\n<span class="hljs-comment">/* two\nlines */</span>\nlet b = 2;\n';
     const out = focus.applyToHtml(`<section data-focus="line 4" class="code"><pre><code class="language-js">${code}</code></pre></section>`);
-    assert.match(out, /<span class="ln lat-focus">let b = 2;<\/span>/);
-    assert.match(out, /<span class="ln lat-recede"><span class="hljs-comment">lines \*\/<\/span><\/span>/);
-    assert.doesNotMatch(out, /<span class="ln lat-recede"><\/span>/);
+    assert.match(out, /<span class="ln fey-focus">let b = 2;<\/span>/);
+    assert.match(out, /<span class="ln fey-recede"><span class="hljs-comment">lines \*\/<\/span><\/span>/);
+    assert.doesNotMatch(out, /<span class="ln fey-recede"><\/span>/);
   });
 });
 
@@ -139,9 +139,9 @@ describe('focus — DOM kernel (applyToDom) agrees with the HTML kernel', () => 
     focus.applyToDom(dom.window.document.body);
     const sec = dom.window.document.querySelector('section');
     const rows = [...dom.window.document.querySelectorAll('tbody tr')];
-    assert.equal(rows[0].className, 'lat-recede');
-    assert.equal(rows[1].className, 'lat-focus');
-    assert.equal(rows[2].className, 'lat-recede');
+    assert.equal(rows[0].className, 'fey-recede');
+    assert.equal(rows[1].className, 'fey-focus');
+    assert.equal(rows[2].className, 'fey-recede');
     assert.equal(sec.getAttribute('data-focus-axis'), 'row');
     assert.equal(sec.getAttribute('data-focus-style'), 'ring');
   });
@@ -151,7 +151,7 @@ describe('focus — DOM kernel (applyToDom) agrees with the HTML kernel', () => 
     focus.applyToDom(dom.window.document.body);
     const items = [...dom.window.document.querySelectorAll(':scope > ul > li, section > ul > li')]
       .filter((li) => li.parentElement.parentElement.tagName === 'SECTION');
-    assert.equal(items[2].classList.contains('lat-focus'), true);
+    assert.equal(items[2].classList.contains('fey-focus'), true);
     assert.equal(dom.window.document.querySelector('section').getAttribute('data-focus-style'), 'spotlight');
   });
 
@@ -166,7 +166,7 @@ describe('focus — DOM kernel (applyToDom) agrees with the HTML kernel', () => 
     );
     focus.applyToDom(dom.window.document.body);
     const items = [...dom.window.document.querySelectorAll('.cell-stage > ul > li')];
-    assert.deepEqual(items.map((li) => li.className), ['lat-recede', 'lat-focus', 'lat-recede']);
+    assert.deepEqual(items.map((li) => li.className), ['fey-recede', 'fey-focus', 'fey-recede']);
     assert.equal(dom.window.document.querySelector('section').getAttribute('data-focus-axis'), 'item');
   });
 
@@ -185,7 +185,7 @@ describe('focus — DOM kernel (applyToDom) agrees with the HTML kernel', () => 
     );
     focus.applyToDom(dom.window.document.body);
     const items = [...dom.window.document.querySelectorAll('.panel-right > ul > li')];
-    assert.deepEqual(items.map((li) => li.className), ['lat-recede', 'lat-focus', 'lat-recede']);
+    assert.deepEqual(items.map((li) => li.className), ['fey-recede', 'fey-focus', 'fey-recede']);
     assert.equal(dom.window.document.querySelector('section').getAttribute('data-focus-axis'), 'item');
   });
 });
@@ -204,11 +204,11 @@ describe('focus — chart axes (mark, series)', () => {
     + '<polygon class="radar-poly" data-series="0"/><polygon class="radar-poly" data-series="1"/>'
     + '<circle class="radar-dot" data-series="0"/></svg></div></section>';
 
-  test('mark N tags data-mark N-1 .lat-focus and its peers .lat-recede, spotlight by default', () => {
+  test('mark N tags data-mark N-1 .fey-focus and its peers .fey-recede, spotlight by default', () => {
     const out = focus.applyToHtml(BAR);
-    assert.match(out, /<rect class="bar-mark lat-recede" data-mark="0"/);
-    assert.match(out, /<rect class="bar-mark lat-focus" data-mark="1"/);
-    assert.match(out, /<rect class="bar-mark lat-recede" data-mark="2"/);
+    assert.match(out, /<rect class="bar-mark fey-recede" data-mark="0"/);
+    assert.match(out, /<rect class="bar-mark fey-focus" data-mark="1"/);
+    assert.match(out, /<rect class="bar-mark fey-recede" data-mark="2"/);
     assert.match(out, /data-focus-axis="mark"/);
     assert.match(out, /data-focus-style="spotlight"/);
   });
@@ -221,9 +221,9 @@ describe('focus — chart axes (mark, series)', () => {
   test('series N tags SVG shapes only — never the radar container that counts series', () => {
     const out = focus.applyToHtml(RADAR);
     assert.match(out, /<div class="radar-body" data-series="2">/);
-    assert.match(out, /<polygon class="radar-poly lat-focus" data-series="0"/);
-    assert.match(out, /<polygon class="radar-poly lat-recede" data-series="1"/);
-    assert.match(out, /<circle class="radar-dot lat-focus" data-series="0"/);
+    assert.match(out, /<polygon class="radar-poly fey-focus" data-series="0"/);
+    assert.match(out, /<polygon class="radar-poly fey-recede" data-series="1"/);
+    assert.match(out, /<circle class="radar-dot fey-focus" data-series="0"/);
   });
 
   test('a slide with no marks resolves nothing and stamps no axis', () => {
@@ -250,8 +250,8 @@ describe('focus — chart axes (mark, series)', () => {
 describe('focus — chart axes, the checker round (#2371)', () => {
   test('a self-closing mark with no class keeps its slash last', () => {
     const out = focus.applyToHtml('<section data-focus="mark 1" class="bar"><svg><rect data-mark="0"/><rect data-mark="1"/></svg></section>');
-    assert.match(out, /<rect data-mark="0" class="lat-focus"\/>/);
-    assert.match(out, /<rect data-mark="1" class="lat-recede"\/>/);
+    assert.match(out, /<rect data-mark="0" class="fey-focus"\/>/);
+    assert.match(out, /<rect data-mark="1" class="fey-recede"\/>/);
     assert.doesNotMatch(out, /\/ class=/);
   });
 
@@ -268,7 +268,7 @@ describe('focus — chart axes, the checker round (#2371)', () => {
     const dom = new JSDOM('<body><section data-focus="mark 1"><svg><rect data-mark=""/><rect data-mark=" 0 "/><rect data-mark="0"/></svg></section></body>');
     focus.applyToDom(dom.window.document.body);
     const cls = [...dom.window.document.querySelectorAll('rect')].map((r) => r.getAttribute('class'));
-    assert.deepEqual(cls, [null, null, 'lat-focus']);
+    assert.deepEqual(cls, [null, null, 'fey-focus']);
   });
 
   test('series never tags a text label, which some charts number by palette slot', () => {

@@ -84,8 +84,8 @@ const FIELD_DEFAULTS = {
   // Lives in front matter so the choice TRAVELS with the deck (and its exported .md).
   validate: 'on',
   // (`math:` was a managed field with a Math-renderer control until 2026-08-18. NOTHING
-  // in lib/ or lattice.js reads the key — a grep for `mathjax` across the engine
-  // returns only the control that wrote it. Lattice types all math with KaTeX; the value
+  // in lib/ or feybon.js reads the key — a grep for `mathjax` across the engine
+  // returns only the control that wrote it. Feybon types all math with KaTeX; the value
   // means something only to marp-core, i.e. to an exported .md later rendered by marp-cli.
   // A control that LOOKS like an input and is not is exactly what lib/core/export-settings.js
   // argues against, so the row is gone. The key is no longer MANAGED, which means a deck

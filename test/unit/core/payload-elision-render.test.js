@@ -109,7 +109,7 @@ describe('engine render: a photo payload is skipped and put back byte for byte',
 			assert.equal(imageLineRanges(full).length, 0, why);
 			const { on, off } = bothWays(() => engine.render(full));
 			assert.deepEqual(on, off, why);
-			assert.ok(!JSON.stringify(on).includes('LatticeElided'), why);
+			assert.ok(!JSON.stringify(on).includes('FeybonElided'), why);
 		}
 		// A `$` in another paragraph does not stop the skip.
 		assert.equal(imageLineRanges(`## Costs $5\n\n${img}\n`).length, 1);
@@ -138,7 +138,7 @@ describe('engine render: a photo payload is skipped and put back byte for byte',
 		const deck = `---\npalette: indaco\n---\n\n<!-- _class: image -->\n\n## One\n\n${FORMS[0](LONG)}`;
 		const flat = bothWays(() => engine.render(deck, undefined, { styles: 'flat' }));
 		assert.deepEqual(flat.on, flat.off);
-		const marked = bothWays(() => engine.render(`${deck}\n\nLatticeElidedPayload0x`));
+		const marked = bothWays(() => engine.render(`${deck}\n\nFeybonElidedPayload0x`));
 		assert.deepEqual(marked.on, marked.off);
 		const seen = [];
 		const door = bothWays(() =>
@@ -150,7 +150,7 @@ describe('engine render: a photo payload is skipped and put back byte for byte',
 			}),
 		);
 		assert.deepEqual(door.on, door.off);
-		assert.ok(seen.every((h) => !h.includes('LatticeElidedPayload')), 'a package was handed a stand-in');
+		assert.ok(seen.every((h) => !h.includes('FeybonElidedPayload')), 'a package was handed a stand-in');
 	});
 
 	test('a stand-in that reaches a field other than a string is never returned: the whole text is rendered', () => {
@@ -165,7 +165,7 @@ describe('engine render: a photo payload is skipped and put back byte for byte',
 			const deck = `---\nplugins: ["=data:image/png;base64,${LONG}"]\n---\n\n# A\n`;
 			const { on, off } = bothWays(() => engine.render(deck));
 			assert.ok(JSON.stringify(off.diagnostics).includes(LONG), 'the diagnostic quotes the payload');
-			assert.ok(!JSON.stringify(on).includes('LatticeElided'), 'a stand-in came back in the render');
+			assert.ok(!JSON.stringify(on).includes('FeybonElided'), 'a stand-in came back in the render');
 			assert.deepEqual(on, off);
 		} finally {
 			tamper = (cut) => cut;

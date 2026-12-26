@@ -36,7 +36,7 @@
       "description": "The slide's title, above both panes. It makes the point; the panes support it."
     },
     "pane": {
-      "selector": "lat-pane",
+      "selector": "fey-pane",
       "match": { "kind": "pane" },
       "required": true,
       "description": "Two panes, top then bottom. Each opens with `<!-- @meta{pane=layout} -->` (optional; default `content`) and an optional `### title`, a short label naming what the pane holds."
@@ -62,7 +62,7 @@
     },
     {
       "title": "A tall layout",
-      "body": "A layout that needs height (a `quote`, a `kpi` row, `radar`) does not read in a band; the engine re-orients or splits the slide, and `lattice lint` says so (`pane-arrange`)."
+      "body": "A layout that needs height (a `quote`, a `kpi` row, `radar`) does not read in a band; the engine re-orients or splits the slide, and `feybon lint` says so (`pane-arrange`)."
     },
     {
       "title": "Three or more things",

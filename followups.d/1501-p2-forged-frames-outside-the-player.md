@@ -18,7 +18,7 @@ source: https://github.com/Laticent/lattice/pull/2910
                      - video.mjs reads frames with document.querySelector(All)('.lp-frame…') at
                        about lines 182, 244-248, 368 and 524, so a slide carrying
                        <div class="lp-frame lp-active"> could skew the slide index and the crop.
-                     - the player's hasNotes reads document.querySelector('aside.lattice-notes'),
+                     - the player's hasNotes reads document.querySelector('aside.feybon-notes'),
                        and the current slide's notes come from s.querySelector(…), which can match
                        an author-nested section's notes (author content either way).
        where     — the video exporter (grep -rn "lp-frame" lib/export); player-core.mjs hasNotes.

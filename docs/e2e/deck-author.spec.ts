@@ -13,9 +13,9 @@ const DECK = '---\ntitle: Authored\n---\n\n# Authored\n\n## One\n\nBody.\n';
 async function open(page: import('@playwright/test').Page, signedIn: boolean) {
 	if (signedIn) {
 		await page.context().addInitScript(() => {
-			localStorage.setItem('lattice:drive', 'on');
+			localStorage.setItem('feybon:drive', 'on');
 			const now = Date.now();
-			localStorage.setItem('lattice:drive-account', JSON.stringify({ v: 1, name: 'Ada Lovelace', photo: null, permissionId: 'p1', hint: null, connectedAt: now, usedAt: now }));
+			localStorage.setItem('feybon:drive-account', JSON.stringify({ v: 1, name: 'Ada Lovelace', photo: null, permissionId: 'p1', hint: null, connectedAt: now, usedAt: now }));
 		});
 	}
 	// Seeding needs the editor and the Deck-scope button, which exist only at desktop width.

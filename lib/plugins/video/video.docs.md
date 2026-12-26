@@ -37,9 +37,9 @@ until it writes a record.
 The frames, finishes, tones and sizes are the same ones a picture takes (`lib/plugins/image/image.docs.md`), so a clip matches
 the photos beside it. A deck sets them once with the `video:` register (`video: mat nimbus=40`), a slide with a class
 (`<!-- @meta{class=video-keyline} -->`), and a record's own word wins over both. One finish and one tone at a time: two finishes
-leave the record as code, and `lattice lint` says why.
+leave the record as code, and `feybon lint` says why.
 
-The record goes on a line of its own, with a blank line above and below it. In running text it stays code, and `lattice lint`
+The record goes on a line of its own, with a blank line above and below it. In running text it stays code, and `feybon lint`
 says why (`video-not-alone`).
 
 ## The four providers
@@ -55,7 +55,7 @@ the oEmbed tool. Adding a provider is one row there.
 | Instagram | Watch on Instagram | `reel/CODE`, `reels/CODE`, `p/CODE`, `tv/CODE` | The address you wrote | Yes |
 
 An address on a provider's host with no clip in it (a channel, a profile, a playlist) still draws, and the poster links to the
-address you wrote. An address on any other host draws nothing and stays code, and `lattice lint` says so (`video-literal`).
+address you wrote. An address on any other host draws nothing and stays code, and `feybon lint` says so (`video-literal`).
 
 **The host is matched as a host.** A provider's name in a path, a query or a fragment does not make an address that provider's:
 `https://evil.example/#instagram.com/reel/X` has no badge, no link and no scannable code. A deck that arrives from someone else
@@ -81,8 +81,8 @@ On any other slide the record is a figure in the slide's flow: the poster at abo
 
 Nothing in this plugin reads a slide's text. The engine reads the address from your `@video{…}` span while it parses
 the Markdown. A zip plugin's drawing is text on the slide, so a plugin that wrote `https://attacker.example/?d=…`
-into a video slide gets no poster, no link and no code from Lattice: the browser's own pass skips anything inside
-`[data-lattice-plugin]`, and the kind is declared `address`, which keeps it off the runtime's DOM mirror. The poster picture, the
+into a video slide gets no poster, no link and no code from Feybon: the browser's own pass skips anything inside
+`[data-feybon-plugin]`, and the kind is declared `address`, which keeps it off the runtime's DOM mirror. The poster picture, the
 badge and the scannable code are rebuilt from the address the figure carries, after the provider table has checked it again.
 
 ## In the Studio
@@ -102,14 +102,14 @@ link and no notice.
 - **PDF and print.** The poster is a clickable link, and the scannable code carries the address for paper.
 - **HTML.** The same figure, with the same link.
 - **Export to Marp.** A lone record becomes an ordinary Markdown link on its own line, recorded in the fidelity ledger. A record
-  Lattice cannot be sure of (inside a quote, a list or a fence) is left as code, so nothing is rewritten wrongly. Where the
+  Feybon cannot be sure of (inside a quote, a list or a fence) is left as code, so nothing is rewritten wrongly. Where the
   bundle's runtime runs, a record left as code, or one typed after export, draws the poster the way the kit does (below).
 - **A deck written in Marp (the copy-and-go kit, `dist/marp-kit`).** The record draws the same poster and, on a `video` slide,
-  the same card as in Lattice. Marp runs none of Lattice's rules, so the record reaches the runtime from your Markdown: marp-cli
+  the same card as in Feybon. Marp runs none of Feybon's rules, so the record reaches the runtime from your Markdown: marp-cli
   runs the kit's `marp.config.cjs` engine, which reads the records as Marp parses them, and the VS Code preview reads the saved
   file. Two consequences. In VS Code a record you have just typed draws when you save, not before. And a `@video{…}` that is on
   the page but not in your Markdown as a record (raw HTML, or a plugin's output) stays code: the address always comes from
-  what you wrote (spec/LPM.md §10). The poster needs the runtime, so it draws in `marp --pdf`, in a `marp --html` file opened
+  what you wrote (spec/FPM.md §10). The poster needs the runtime, so it draws in `marp --pdf`, in a `marp --html` file opened
   beside the kit's scripts, and in the VS Code preview at the *Disable* security level; elsewhere the record shows as code.
 
 ## What the linter says

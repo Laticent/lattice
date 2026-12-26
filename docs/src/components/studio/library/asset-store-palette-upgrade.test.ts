@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Unit: the v2 → v3 upgrade of the `lattice-workbench` database, which renames the saved-palette kind.
+// Unit: the v2 → v3 upgrade of the `feybon-workbench` database, which renames the saved-palette kind.
 //
 // Before the vocabulary rename a saved palette was stored as `kind: 'theme'`, and so was every history
 // snapshot of one. v3 rewrites both once, inside the upgrade (asset-db.js), so the Library lists the
@@ -11,7 +11,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 
-const DB_NAME = 'lattice-workbench';
+const DB_NAME = 'feybon-workbench';
 const OLD_KIND = 'theme'; // rename-vocabulary: keep
 
 /** Create the database as v2 shipped it, holding a palette, a component and one palette snapshot. */
@@ -39,7 +39,7 @@ function seedV2(): Promise<void> {
 	});
 }
 
-describe('lattice-workbench v2 → v3', () => {
+describe('feybon-workbench v2 → v3', () => {
 	it('reads a saved `theme` as a palette, in the store and in its history, and saves it back as `palette`', async () => {
 		await seedV2();
 		const { listAssets, putAsset, restoreAssetVersion } = await import('./asset-store.js');

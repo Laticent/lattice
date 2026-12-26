@@ -90,7 +90,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a layout that reads the te
 	expect(await deckSource(page)).toContain('   - components');
 	// The family stays the one the slide started with, so `stats` is still on offer to go back to.
 	await layoutRow(page, /^stats/).click();
-	// A new layout is written as its bare word (LFM §2.3); the Undo below restores the deck's own `layout=stats`.
+	// A new layout is written as its bare word (FFM §2.3); the Undo below restores the deck's own `layout=stats`.
 	await expect.poll(() => deckSource(page)).toContain('<!-- @meta{stats} -->\n\n## By the numbers.');
 	// A stats slide's text does not fit every layout, so the second list is there: a row in it asks before it replaces.
 	const first = freshRows(page).getByRole('button').first();

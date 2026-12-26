@@ -180,7 +180,7 @@ test.describe('compose images', () => {
 		await expect.poll(() => savedDeck(page)).toBe(LEFT);
 		await expect(page.locator('.cs-img-badge')).toHaveText(/^Panel · Left$/);
 		// The preview draws it as the slide's photo panel, on the left.
-		await expect(livePreview(page).locator('section.image .lattice-bg-left[data-lattice-media="image"]').first()).toBeAttached({ timeout: 30_000 });
+		await expect(livePreview(page).locator('section.image .feybon-bg-left[data-feybon-media="image"]').first()).toBeAttached({ timeout: 30_000 });
 	});
 
 	test('from the photo panel, Full slide and then In the text set the slide\'s class and never write `![bg]` @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
@@ -206,7 +206,7 @@ test.describe('compose images', () => {
 			// A popover on a wide screen, a full sheet on a phone: the control is found on the page, not in one container.
 			await expect(page.getByRole('radio', { name: 'Placement: Right side' })).toHaveAttribute('aria-checked', 'true');
 			await expect(page.getByRole('radio', { name: 'Placement: In the text' })).toBeVisible();
-			if (process.env.LATTICE_EVIDENCE_DIR) await page.screenshot({ path: `${process.env.LATTICE_EVIDENCE_DIR}/compose-placement-${test.info().project.name}-${width}.png` });
+			if (process.env.FEYBON_EVIDENCE_DIR) await page.screenshot({ path: `${process.env.FEYBON_EVIDENCE_DIR}/compose-placement-${test.info().project.name}-${width}.png` });
 		});
 	}
 

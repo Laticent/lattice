@@ -38,7 +38,7 @@ function exportHtml(markdown) {
   const probe = path.join(dir, 'probe.cjs');
   fs.writeFileSync(probe, PROBE);
   const out = path.join(dir, 'deck.html');
-  const r = spawnSync(process.execPath, ['-r', probe, path.join(ROOT, 'lattice.js'), deck, out], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, LATTICE_HOME: dir } });
+  const r = spawnSync(process.execPath, ['-r', probe, path.join(ROOT, 'feybon.js'), deck, out], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, FEYBON_HOME: dir } });
   try {
     return { r, html: r.status === 0 ? fs.readFileSync(out, 'utf8') : '' };
   } finally {

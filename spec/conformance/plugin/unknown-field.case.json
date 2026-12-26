@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A field the schema does not define is an error, at the top level as anywhere",
   "section": "4",
   "manifest": {

@@ -9,7 +9,7 @@ const require = createRequire('/opt/npm-tools/node_modules/');
 const { marked } = require('marked');
 
 const [,, IN, OUT] = process.argv;
-const FONTS = '/workspace/lattice/docs/src/playground/fonts/';
+const FONTS = '/workspace/feybon/docs/src/playground/fonts/';
 const dir = path.dirname(IN);
 let md = fs.readFileSync(IN, 'utf8');
 
@@ -93,10 +93,10 @@ const css = [
   fs.readFileSync(new URL('./reading-copy.css', import.meta.url), 'utf8'),
 ].join('\n');
 
-const page = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + plain(h1) + ' · Lattice</title>\n<style>\n' + css + '\n</style>\n</head>\n<body>\n'
+const page = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + plain(h1) + ' · Feybon</title>\n<style>\n' + css + '\n</style>\n</head>\n<body>\n'
   + '<a class="skip" href="#top">Skip to the audit</a>\n'
   + '<div class="shell">\n<nav class="toc" aria-label="Contents"><details open><summary>Contents</summary><ol>\n' + tocHtml + '\n</ol></details></nav>\n'
-  + '<main id="top">\n<p class="kicker">Lattice · engineering/decisions · status: ' + esc(status) + '</p>\n' + html + '\n</main>\n</div>\n'
+  + '<main id="top">\n<p class="kicker">Feybon · engineering/decisions · status: ' + esc(status) + '</p>\n' + html + '\n</main>\n</div>\n'
   + '<dialog id="lightbox" aria-label="Figure, expanded"><form method="dialog"><button class="close" type="submit">Close</button></form><div class="stage"><img alt=""></div><p class="cap"></p></dialog>\n'
   + '<script>\n(function(){var d=document.getElementById("lightbox");if(!d||!d.showModal)return;var img=d.querySelector("img"),cap=d.querySelector(".cap");document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".fig-open");if(b){var s=b.querySelector("img");img.src=s.src;img.alt=s.alt;cap.textContent=s.alt;d.showModal();}else if(e.target===d){d.close();}});\nvar t=document.querySelector(".toc details");if(t&&window.matchMedia("(max-width: 1179px)").matches)t.removeAttribute("open");})();\n</script>\n</body>\n</html>\n';
 fs.writeFileSync(OUT, page);

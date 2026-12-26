@@ -227,7 +227,7 @@ describe('PluginKindPanel — a video record, drawn from its slot', () => {
 
 	it('says when the slide will not draw the address', () => {
 		open('>{https://example.com/clip}');
-		expect(screen.getByRole('status').textContent).toMatch(/does not draw this yet: not an address Lattice can show as a video/);
+		expect(screen.getByRole('status').textContent).toMatch(/does not draw this yet: not an address Feybon can show as a video/);
 	});
 });
 

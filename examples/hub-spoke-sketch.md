@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 drawing: sketch
-header: "Lattice · hub-spoke in sketch"
+header: "Feybon · hub-spoke in sketch"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

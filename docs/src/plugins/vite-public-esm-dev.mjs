@@ -24,7 +24,7 @@ import path from 'node:path';
  */
 export default function vitePublicEsmDev() {
 	return {
-		name: 'lattice:public-esm-dev',
+		name: 'feybon:public-esm-dev',
 		apply: 'serve',
 		configureServer(server) {
 			const publicDir = server.config.publicDir;

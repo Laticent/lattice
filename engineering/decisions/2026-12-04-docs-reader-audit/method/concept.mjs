@@ -1,7 +1,7 @@
 
 import { createRequire } from 'node:module';
 
-const require = createRequire('/workspace/lattice/docs/package.json');
+const require = createRequire('/workspace/feybon/docs/package.json');
 const { chromium } = require('playwright');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 for (const [name, vp] of [['d1440', { width: 1440, height: 900 }], ['m390', { width: 390, height: 844 }]]) {

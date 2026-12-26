@@ -14,7 +14,7 @@ summary: Profiles the CLI's vector PDF export by phase on a 9-slide and a 125-pa
 
 - **On the large deck, 73% of the export is fit grace, not the PDF.** `lib/layouts/legal/legal.gallery.md --size
   square` now renders 125 pages from 40 slides. Its export takes 174 s warm. 127 s of that is 31 trial renders by fit
-  grace (`lib/cli/fit-grace.js`), each a fresh `lattice.js` process with its own browser. 29 of them re-check, one at
+  grace (`lib/cli/fit-grace.js`), each a fresh `feybon.js` process with its own browser. 29 of them re-check, one at
   a time, a slide the engine split. All 31 produce one line of advice: "slide 32 still clips under every claim".
 - **Writing the PDF bytes is under 1 s on both decks.** The follow-up's "PDF writer" was the whole compose step. Inside
   it, **capture** (the slide camera photographing each slide) is 80% to 90% of the time: 290 ms to 400 ms a slide.
@@ -26,7 +26,7 @@ summary: Profiles the CLI's vector PDF export by phase on a 9-slide and a 125-pa
 
 ## 2. How it was measured
 
-`node tools/pdf-profile.mjs <deck>` (added in this change) runs `lattice.js` as a user does, one fresh process per
+`node tools/pdf-profile.mjs <deck>` (added in this change) runs `feybon.js` as a user does, one fresh process per
 run, with `tools/lib/pdf-profile-hook.cjs` loaded by `node -r`. The hook wraps what the CLI already calls and changes
 no product code:
 
@@ -40,7 +40,7 @@ no product code:
 
 **Cold** runs drop the page cache first (`sync; echo 3 > /proc/sys/vm/drop_caches`) and are followed by one unrecorded
 run. **Warm** runs come after that. Medians of 3 cold and 5 warm runs; the grace-off rows are 3 warm runs with
-`LATTICE_FIT_GRACE=off`. Machine: the cloud sandbox, 4 cores, Node 22, Chrome from puppeteer 26. Wall-clock numbers
+`FEYBON_FIT_GRACE=off`. Machine: the cloud sandbox, 4 cores, Node 22, Chrome from puppeteer 26. Wall-clock numbers
 are this machine's; the ratios are the finding.
 
 The CPU profiles used `--cpu <file> --names`: a Chrome DevTools Protocol (CDP) profile of the page across the compose, with the writer
@@ -85,7 +85,7 @@ On the small deck the same buckets read 35% native, 16% camera JavaScript and 10
 square slides are 1080 by 1080 px, which costs the filter more per slide.
 
 **Small costs worth noting, not worth a PR alone:** `loadPuppeteer` runs `npm root -g` on every export, about 65 ms
-(`lattice.js` `loadPuppeteer`), even when the project's own puppeteer resolves first. Browser launch is 0.17 s to
+(`feybon.js` `loadPuppeteer`), even when the project's own puppeteer resolves first. Browser launch is 0.17 s to
 0.26 s; each page load is 0.3 s to 0.5 s (5 on the large deck, 1 on the small).
 
 ## 4. What the old follow-up got wrong
@@ -133,7 +133,7 @@ both need the owner's sign-off on renders. A and B together take the large deck 
 npm run build
 node tools/pdf-profile.mjs examples/read-along-captions.md --cold 3 --runs 5
 node tools/pdf-profile.mjs lib/layouts/legal/legal.gallery.md --cold 3 --runs 5 -- --size square
-LATTICE_FIT_GRACE=off node tools/pdf-profile.mjs lib/layouts/legal/legal.gallery.md --runs 3 -- --size square
+FEYBON_FIT_GRACE=off node tools/pdf-profile.mjs lib/layouts/legal/legal.gallery.md --runs 3 -- --size square
 node tools/pdf-profile.mjs lib/layouts/legal/legal.gallery.md --runs 1 --cpu .scratch/large.cpuprofile --names -- --size square
 ```
 

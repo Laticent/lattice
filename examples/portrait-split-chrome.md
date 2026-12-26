@@ -3,7 +3,7 @@ marp: true
 size: portrait
 palette: indaco
 pagination: true
-header: "Lattice · portrait split chrome"
+header: "Feybon · portrait split chrome"
 ---
 
 <!-- @meta{layout=title} -->

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · markdown-it 14.3.4"
+header: "Feybon · markdown-it 14.3.4"
 ---
 
 # Inputs that now read differently
@@ -41,4 +41,4 @@ On 14.3.3 all 110 are links. On 14.3.4 the first 97 are links and the rest show 
 
 14.3.4 stops a table once the document has autocompleted 100,000 empty cells. 14.3.3 stopped each table at 65,536.
 
-Either limit takes tens of thousands of cells on one slide, and Lattice cannot render a slide that large on either version. So no deck's exported bytes change for this input.
+Either limit takes tens of thousands of cells on one slide, and Feybon cannot render a slide that large on either version. So no deck's exported bytes change for this input.

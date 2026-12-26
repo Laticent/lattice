@@ -7,19 +7,19 @@ import type { PooledPreviewProps } from './preview-pool';
 /**
  * Whether the frame in `slot` shows the picture of `props` now, read from the frame itself, not from props. False while a
  * full document write is still loading (`renderInto` returns before the new document commits, so the old one is still
- * there: `__latticePendingLoad`), when the frame shows another slide index (`__latticeShownSlide`), and when it has no
+ * there: `__feybonPendingLoad`), when the frame shows another slide index (`__feybonShownSlide`), and when it has no
  * slide. Exported for preview-pool.test.tsx.
  */
 export function slotShows(slot: HTMLElement | undefined, props: PooledPreviewProps): boolean {
 	const frame = slot?.querySelector('iframe');
 	if (!slot || !frame) return false;
 	for (let el: HTMLElement | null = frame.parentElement; el && el !== slot.parentElement; el = el.parentElement) {
-		const host = el as HTMLElement & { __latticePendingLoad?: boolean; __latticeShownSlide?: { index: number } };
-		if (host.__latticePendingLoad === true) return false;
-		if (props.slideIndex !== undefined && host.__latticeShownSlide && host.__latticeShownSlide.index !== props.slideIndex) return false;
+		const host = el as HTMLElement & { __feybonPendingLoad?: boolean; __feybonShownSlide?: { index: number } };
+		if (host.__feybonPendingLoad === true) return false;
+		if (props.slideIndex !== undefined && host.__feybonShownSlide && host.__feybonShownSlide.index !== props.slideIndex) return false;
 	}
 	try {
-		return !!frame.contentDocument?.querySelector('.lattice > section');
+		return !!frame.contentDocument?.querySelector('.feybon > section');
 	} catch {
 		return false;
 	}
@@ -131,7 +131,7 @@ export const SCROLLED = 'scrolled' as const;
 export async function captureSlot(slot: HTMLDivElement | undefined, still: () => boolean, quiet: () => boolean = () => true): Promise<Blob | null | typeof SCROLLED> {
 	const frame = slot?.querySelector('iframe');
 	const doc = frame?.contentDocument;
-	const section = doc?.querySelector<HTMLElement>('.lattice > section');
+	const section = doc?.querySelector<HTMLElement>('.feybon > section');
 	const box = slot?.getBoundingClientRect();
 	if (!section || !box || box.width < 1) return null;
 	const w = section.offsetWidth;
@@ -170,7 +170,7 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 			settle: (svg, drawSlide) => settleSlideDraw(svg, drawSlide),
 		});
 		const blob = still() && !missing ? await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)) : null;
-		performance.measure('lattice-poster-capture', { start: t0, end: performance.now(), detail: { kept: !!blob, bytes: blob?.size ?? 0 } });
+		performance.measure('feybon-poster-capture', { start: t0, end: performance.now(), detail: { kept: !!blob, bytes: blob?.size ?? 0 } });
 		return blob;
 	} catch {
 		return null;

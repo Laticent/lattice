@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 color-mode: print
 pagination: true
-header: "Lattice · One hue in grayscale"
+header: "Feybon · One hue in grayscale"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

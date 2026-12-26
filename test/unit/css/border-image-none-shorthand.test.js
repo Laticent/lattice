@@ -5,7 +5,7 @@
  * values are all defaults (`none`, `100%`, `stretch`, `none 100% / 1 / 0 stretch`) to
  * `border-image:` with no value, and merges a rule that writes all five longhands back into that
  * same empty shorthand. The browser drops the invalid declaration, so the section keeps the
- * spectrum bar it was meant to reset. A consumer who bundled `@laticent/lattice/css` with Vite saw
+ * spectrum bar it was meant to reset. A consumer who bundled `@laticent/feybon/css` with Vite saw
  * it on every `accent` slide (portable-packages note §10, the packed palette form). The longhand
  * `border-image-source: none` on its own survives the minifier and draws the same: with no image
  * source, the other border-image longhands draw nothing. engineering/gotchas/css.md has the symptom.

@@ -1,12 +1,12 @@
 /**
  * Integration: the prune's CONNECTOR seam (`prunePlayerHtml`'s declarations, lib/export/player-prune.js
- * LATTICE_CONNECTOR; engineering/decisions/2026-10-16-player-as-library-audit.md §10, §11.3).
+ * FEYBON_CONNECTOR; engineering/decisions/2026-10-16-player-as-library-audit.md §10, §11.3).
  *
  * The reveal.js falsifier (§11.3) ran in scratch against a hand-written reveal.js export; this
  * file pins the three kernel behaviors that experiment forced, on a small foreign document, so
  * none of them can regress silently:
  *
- *   1. A gate whose root matches nothing refuses. Under the Lattice declaration a foreign
+ *   1. A gate whose root matches nothing refuses. Under the Feybon declaration a foreign
  *      document has no `#lp-app`, every snapshot was empty, and the gate "passed" while the prune
  *      dropped most of the sheet.
  *   2. A rule that matches only in a runtime state is kept when the connector DECLARES that state,
@@ -52,7 +52,7 @@ const foreignDeck = () => {
 
 const declared = (extra = {}) => ({ root: '.deck', states: [[]], reset: [], fontBlockId: '-none-', minSheetChars: 100, ...extra });
 
-test('under the Lattice declaration a foreign document is refused, never pruned against an empty gate', async () => {
+test('under the Feybon declaration a foreign document is refused, never pruned against an empty gate', async () => {
 	const pr = await prunePlayerHtml(foreignDeck(), page, { minSheetChars: 100 });
 	assert.equal(pr.applied, false);
 	assert.equal(pr.gateFailed, true, 'no #lp-app: the gate must refuse rather than compare two empty snapshots');

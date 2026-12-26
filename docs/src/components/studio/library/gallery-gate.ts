@@ -31,7 +31,7 @@ const ENGINE_WAIT_MS = 15_000;
 
 async function engine() {
 	for (let waited = 0; ; waited += 50) {
-		const pg = typeof window !== 'undefined' ? window.LatticePlayground : undefined;
+		const pg = typeof window !== 'undefined' ? window.FeybonPlayground : undefined;
 		if (pg) return pg;
 		if (waited >= ENGINE_WAIT_MS) throw new Error('the render engine did not load');
 		await new Promise((r) => setTimeout(r, 50));

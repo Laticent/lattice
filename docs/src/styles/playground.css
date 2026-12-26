@@ -307,7 +307,7 @@
  * 0.85rem/1.5 against the editor's 13.5px/1.6, and the text sat 34px from the left
  * against the editor's 43px — so every line of the deck slid right and down as the
  * editor booted, by a gap that GREW down the file (1.2px per line). Sources, all in
- * `editor.js`'s `latticeTheme`: `&{fontSize:13.5px}`, `.cm-content{lineHeight:1.6}`,
+ * `editor.js`'s `feybonTheme`: `&{fontSize:13.5px}`, `.cm-content{lineHeight:1.6}`,
  * `.cm-content{padding:14px 0}`, plus CodeMirror's own `.cm-line{padding:0 2px 0 6px}`.
  * (`fontSize`, `lineHeight` and `padding` are now passed to the shared
  * `lib/editor-chrome.js`; `lineHeight` moved from `.cm-scroller` to `.cm-content`
@@ -426,7 +426,7 @@
 	   BEFORE FIT scales + reveals the sections; keeping the iframe invisible until then
 	   lets the solid brand pane / instant-shell behind it cover that window instead of a
 	   black flash. `visibility` (not display) preserves layout so FIT can still measure
-	   the pane. The render loop adds `is-live` only once `.lattice` is visible, then the
+	   the pane. The render loop adds `is-live` only once `.feybon` is visible, then the
 	   iframe fades in over the identical brand background — a seamless, flicker-free swap. */
 	visibility: hidden;
 	opacity: 0;
@@ -506,7 +506,7 @@
 		transition: none;
 	}
 }
-/* The captured critical CSS carries the filmstrip's `.lattice{visibility:hidden}`
+/* The captured critical CSS carries the filmstrip's `.feybon{visibility:hidden}`
    gate (the live doc's FIT agent flips it — the shell has none) and
    `content-visibility:auto` virtualization; force both visible so the single shell
    slide actually paints. !important beats the (scoped, non-important) captured rules.
@@ -517,10 +517,10 @@
 /* `!important` on the geometry, not decoration: the captured CSS is injected into a
    <style> appended to <head> AFTER this sheet, and `scopeSelector` rewrites the
    filmstrip's root rules to this exact selector — so at equal specificity the snapshot
-   would win on source order alone. It carries no `.lattice` box today (the playground
-   frame ships `slideBox()`, which only sizes `.lattice > section`), but "today" is not a
+   would win on source order alone. It carries no `.feybon` box today (the playground
+   frame ships `slideBox()`, which only sizes `.feybon > section`), but "today" is not a
    contract, and the whole point of these five declarations is to be exact. */
-.pg-ssr-shell .lattice {
+.pg-ssr-shell .feybon {
 	visibility: visible !important;
 	position: absolute !important;
 	left: var(--pg-ssr-x, 0px) !important;
@@ -534,7 +534,7 @@
    render identically to the live filmstrip (a `width:100%` box would size fonts for the
    pane width and read oversized). The replay measures the pane and sets the vars.
    margin:0 is a bare reset (the FIT margin-bottom was stripped at capture). */
-.pg-ssr-shell .lattice > section {
+.pg-ssr-shell .feybon > section {
 	width: var(--pg-ssr-w, 1280px) !important;
 	height: var(--pg-ssr-h, 720px) !important;
 	margin: 0 !important;

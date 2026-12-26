@@ -24,14 +24,14 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const { trimEnabled } = require(path.join(ROOT, 'lib/core/resolve-fit.js'));
 
 const deck = (fm, body) =>
   ['---', 'palette: indaco', ...fm, '---', '', body || '# Deck\n\nSome prose.\n\n---\n\n## Two\n\nMore prose.'].join('\n');
 
 const sectionsOf = (fm, body) => {
-  const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;
+  const doc = new JSDOM(feybonEngine.createEngine().render(deck(fm, body)).html).window.document;
   return [...doc.querySelectorAll('section')];
 };
 const classesOf = (fm, body) => sectionsOf(fm, body).map((s) => s.className.split(/\s+/).filter(Boolean));
@@ -102,19 +102,19 @@ test('the kernel agrees with what the engine stamped — one answer, not two', (
  * exactly that way, and the bug was found only because a test booted the real
  * bundle. This arm is that test for `fit:`.
  *
- * Boots the REAL `dist/lattice-runtime.js` over marp-core-shaped markup with the
+ * Boots the REAL `dist/feybon-runtime.js` over marp-core-shaped markup with the
  * front matter BAKED into the document, which is the shape an export carries
  * (`lib/export/marp-bundle.js`) and the path where the runtime is the only
  * implementation present.
  */
 
 const fs = require('node:fs');
-const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
 
 /**
  * The bundle is a BUILD ARTIFACT, so this arm silently tests stale code when
- * `dist/lattice-runtime.js` predates the register. That is not hypothetical — it
+ * `dist/feybon-runtime.js` predates the register. That is not hypothetical — it
  * produced one confusing failure while this test was being written, where the
  * source had the register and the bundle did not. Fail loudly and name the fix.
  *
@@ -127,7 +127,7 @@ const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter
 function assertBundleFresh() {
   const bundle = fs.readFileSync(RUNTIME_BUNDLE, 'utf8');
   assert.ok(bundle.includes('fit-trim'),
-    `dist/lattice-runtime.js does not carry the fit register, so this arm would ` +
+    `dist/feybon-runtime.js does not carry the fit register, so this arm would ` +
     `test stale code. Run \`npm run runtime:build\` (or \`npm run build\`) and re-run.`);
 }
 

@@ -8,8 +8,8 @@
  * WHY. A flowchart or state chart is laid out in the browser, so its callout notes are placed there too
  * (callout-browser.js). The Studio's runtime bundles that module through `require`. The CLI export cannot:
  * it embeds the Trama pass with `fn.toString()`, so a chart's pass closes over nothing and a page it runs
- * in has no modules. This is the same placer as source, set on `globalThis.__latticeCalloutPlace` before
- * the pass runs, and `lattice.js` embeds it only for a deck that has a flowchart or state chart WITH
+ * in has no modules. This is the same placer as source, set on `globalThis.__feybonCalloutPlace` before
+ * the pass runs, and `feybon.js` embeds it only for a deck that has a flowchart or state chart WITH
  * callouts, so every other export stays the size it was. Same shape as tools/build-dagre-bundle.js.
  *
  * OUTPUT IS GENERATED, NOT COMMITTED (engineering/decisions/2026-08-17-generated-bundles-uncommitted.md).
@@ -26,7 +26,7 @@ const PLACER = path.join(ROOT, 'lib', 'plugins', 'chart-family', 'shared', 'call
 const ENTRY = path.join(ROOT, '.callout-browser-entry.tmp.mjs');
 
 function build({ check = false } = {}) {
-  fs.writeFileSync(ENTRY, `import { placeCallouts } from ${JSON.stringify(PLACER)};\nglobalThis.__latticeCalloutPlace = placeCallouts;\n`);
+  fs.writeFileSync(ENTRY, `import { placeCallouts } from ${JSON.stringify(PLACER)};\nglobalThis.__feybonCalloutPlace = placeCallouts;\n`);
   let iife;
   try {
     iife = require('esbuild').buildSync({

@@ -192,7 +192,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test(`an undo in Compose replace
 	test.setTimeout(240_000);
 	await page.addInitScript((src) => {
 		if (!sessionStorage.getItem('filo-seeded')) {
-			localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(src));
+			localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src));
 			sessionStorage.setItem('filo-seeded', '1');
 		}
 	}, BIG);

@@ -42,7 +42,7 @@ const { FUZZ } = await import('./lib/golden-render.mjs');
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WORK = join(ROOT, '.scratch', 'golden-bisect');
-const RENDER_PATHS = ['lib', 'palettes', 'assets', 'package-lock.json', 'lattice.js', 'tools/build-css.js', 'tools/build-galleries.js'];
+const RENDER_PATHS = ['lib', 'palettes', 'assets', 'package-lock.json', 'feybon.js', 'tools/build-css.js', 'tools/build-galleries.js'];
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {

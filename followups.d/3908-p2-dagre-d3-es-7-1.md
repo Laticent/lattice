@@ -12,15 +12,15 @@ source: https://github.com/Laticent/lattice/pull/3908
 # Adopt dagre-d3-es 7.1.0 on every render path at once
 
 why now   — Dependabot's routine root group (#3908) asks for `dagre-d3-es` ^7.0.14 → ^7.1.0 in
-            `packages/lattice/package.json`. The hand-landed group dropped it, because the bump
+            `packages/feybon/package.json`. The hand-landed group dropped it, because the bump
             alone changes nothing this repo tests: `lib/core/dagre-layout.js` resolves the
             hoisted `node_modules/dagre-d3-es`, which stays 7.0.14 because mermaid pins that
-            exact version. 7.1.0 would sit nested under `packages/lattice/` and reach only
+            exact version. 7.1.0 would sit nested under `packages/feybon/` and reach only
             consumer installs, so the CLI path there and the inlined bundles would run two
             different layout engines (HARD RULE #1).
             Since 2026-12-13 `.github/dependabot.yml` ignores `dagre-d3-es` (owner, command center:
             "stop offers by dagre-d3-es for now"), so Dependabot stops offering a bump that would
-            land in `packages/lattice` alone, as #3908 and #4090 did. The ignore only stops the
+            land in `packages/feybon` alone, as #3908 and #4090 did. The ignore only stops the
             offers; this note stays open until the adoption below lands, and that change deletes
             the ignore entry in the same commit.
 where     — 7.1.0 replaces `lodash-es` with `es-toolkit/compat` across `src/dagre/` and

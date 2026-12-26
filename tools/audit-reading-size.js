@@ -118,12 +118,12 @@ function render(src, tag, assetDir, size) {
   const html = path.join(dir, `${tag}.html`);
   fs.writeFileSync(md, src);
   return new Promise((resolve, reject) => {
-    // `LATTICE_CSS_TRIM=off`: a plain `.html` export trims its sheet to the deck's rules since #3817, and checks the trim in a
+    // `FEYBON_CSS_TRIM=off`: a plain `.html` export trims its sheet to the deck's rules since #3817, and checks the trim in a
     // second browser pass. This file only measures layout in its own browser, so the trim buys nothing and its pass cost the
     // venue ratchet (`check-venue-conformance.js`, which renders every probe deck here) about 1.75x its time in the merge
     // queue: 340-520 s before #3817, 600-940 s after, until the job hit its 20-minute cap and ejected #3881. The other
     // measuring tools #3817 touched opt out the same way (conformance-render, style-baseline, css-render-bench).
-    const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), md, html, 'indaco', '-q', '--no-split', ...(size ? ['--size', size] : [])], { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'ignore', 'pipe'] });
+    const p = spawn(process.execPath, [path.join(ROOT, 'feybon.js'), md, html, 'indaco', '-q', '--no-split', ...(size ? ['--size', size] : [])], { cwd: ROOT, env: { ...process.env, FEYBON_CSS_TRIM: 'off' }, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     p.stderr.on('data', (d) => { err += d; });
     p.on('close', (code) => (code === 0 && fs.existsSync(html) ? resolve({ html, dir }) : reject(new Error(`emulator exited ${code} for ${tag}:\n${err.slice(0, 600)}`))));
@@ -142,8 +142,8 @@ function measureInPage(roles) {
     const heading = (n) => !!n && /^H[1-6]$/.test(n.tagName);
     return heading(p.nextElementSibling) || heading(p.previousElementSibling);
   };
-  const SKIP = 'header, footer, h1, h2, svg, [aria-hidden="true"], .eyebrow, [class*="eyebrow"], blockquote[class*="insight"], [class*="insight-"], .below-note, .lattice-pagination, [data-lattice-chrome]';
-  for (const sec of document.querySelectorAll('section[data-lattice-slide]')) {
+  const SKIP = 'header, footer, h1, h2, svg, [aria-hidden="true"], .eyebrow, [class*="eyebrow"], blockquote[class*="insight"], [class*="insight-"], .below-note, .feybon-pagination, [data-feybon-chrome]';
+  for (const sec of document.querySelectorAll('section[data-feybon-slide]')) {
     const rolepx = {};
     for (const r of roles) {
       const probe = document.createElement('span');
@@ -170,7 +170,7 @@ function measureInPage(roles) {
       bySize[px] = (bySize[px] || 0) + text.length;
       if (!samples[px]) samples[px] = `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/)[0]}` : ''}: ${text.slice(0, 32)}`;
     }
-    out[sec.getAttribute('data-lattice-slide')] = { rolepx, bySize, samples };
+    out[sec.getAttribute('data-feybon-slide')] = { rolepx, bySize, samples };
   }
   return out;
 }

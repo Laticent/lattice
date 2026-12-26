@@ -3,7 +3,7 @@
  * migration rules): `note-key-retired`, `note-malformed`'s case slip, `pagination-unsupported-value`, the stale
  * `autosplit-retired` line and `stray-overflow-marker`. Each fix's output lints clean for its rule and renders the same
  * as the text an author writes by hand from the finding's own advice; `note-key-retired` writes exactly what
- * `lattice migrate notes` writes for that comment, and touches nothing else.
+ * `feybon migrate notes` writes for that comment, and touches nothing else.
  */
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -52,7 +52,7 @@ describe('note-key-retired: each old comment, fixed alone, is what the migration
 describe('note-key-retired: the fix touches its own comment only', () => {
   const deck = [
     '---',
-    'palette: lattice',
+    'palette: feybon',
     '---',
     '',
     '# One',
@@ -96,7 +96,7 @@ describe('note-key-retired: the fix touches its own comment only', () => {
 });
 
 describe('note-key-retired: the front-matter say: map', () => {
-  const deck = ['---', 'palette: lattice', 'say:', '  2: "Second slide line"', '---', '', '# One', '', '```md', 'quoted', '```', '', '---', '', '# Two', ''].join('\n');
+  const deck = ['---', 'palette: feybon', 'say:', '  2: "Second slide line"', '---', '', '# One', '', '```md', 'quoted', '```', '', '---', '', '# Two', ''].join('\n');
 
   test('moves onto its slide past a code fence, as the migration does', () => {
     const [f] = of(deck, 'note-key-retired');
@@ -117,7 +117,7 @@ describe('note-key-retired: the front-matter say: map', () => {
 // The checker's cases on PR 3928: each wrote the wrong text, or offered a fix that did nothing.
 describe('note fixes: the checker cases', () => {
   test('a say: map and an old say: comment on one slide: the slide line wins, as the migration writes', () => {
-    const deck = '---\npalette: lattice\nsay:\n  1: From the map\n---\n\n# A\n\n<!-- say: From the slide -->\n';
+    const deck = '---\npalette: feybon\nsay:\n  1: From the map\n---\n\n# A\n\n<!-- say: From the slide -->\n';
     const res = lint.fixAllDetailed(deck, {});
     assert.equal(res.text, migrate(deck));
     assert.doesNotMatch(res.text, /From the map/);
@@ -144,14 +144,14 @@ describe('note fixes: the checker cases', () => {
   });
 
   test('a CRLF say: map is offered no fix, since the migration changes nothing there', () => {
-    const [f] = of('---\r\npalette: lattice\r\nsay:\r\n  1: Hi\r\n---\r\n\r\n# A\r\n', 'note-key-retired');
+    const [f] = of('---\r\npalette: feybon\r\nsay:\r\n  1: Hi\r\n---\r\n\r\n# A\r\n', 'note-key-retired');
     assert.ok(f && !f.autofixable);
   });
 
   test('a BOM say: map moves, and the deck keeps its BOM', () => {
-    const deck = '\uFEFF---\npalette: lattice\nsay:\n  1: Hi\n---\n\n# A\n';
+    const deck = '\uFEFF---\npalette: feybon\nsay:\n  1: Hi\n---\n\n# A\n';
     const [f] = of(deck, 'note-key-retired');
-    assert.equal(lint.applyFix(deck, f, {}), '\uFEFF---\npalette: lattice\n---\n\n# A\n\n<!-- @say{Hi} -->\n');
+    assert.equal(lint.applyFix(deck, f, {}), '\uFEFF---\npalette: feybon\n---\n\n# A\n\n<!-- @say{Hi} -->\n');
   });
 
   test('an emptied note inside a line takes one space with it', () => {
@@ -174,9 +174,9 @@ describe('note fixes: the checker cases', () => {
 
 describe('the other retired lines', () => {
   const cases = [
-    ['pagination-unsupported-value', '---\npalette: lattice\npagination: skip # x\n---\n\n# A\n', '---\npalette: lattice\npagination: false # x\n---\n\n# A\n'],
-    ['autosplit-retired', '---\npalette: lattice\nautosplit: on\n---\n\n# A\n', '---\npalette: lattice\n---\n\n# A\n'],
-    ['stray-overflow-marker', '---\npalette: lattice\noverflow-marker: dot\n---\n\n# A\n', '---\npalette: lattice\n---\n\n# A\n'],
+    ['pagination-unsupported-value', '---\npalette: feybon\npagination: skip # x\n---\n\n# A\n', '---\npalette: feybon\npagination: false # x\n---\n\n# A\n'],
+    ['autosplit-retired', '---\npalette: feybon\nautosplit: on\n---\n\n# A\n', '---\npalette: feybon\n---\n\n# A\n'],
+    ['stray-overflow-marker', '---\npalette: feybon\noverflow-marker: dot\n---\n\n# A\n', '---\npalette: feybon\n---\n\n# A\n'],
     ['note-malformed', '# A\n\nText <!-- @Say{Hello there} --> more\n', '# A\n\nText <!-- @say{Hello there} --> more\n'],
   ];
   for (const [rule, before, hand] of cases) {

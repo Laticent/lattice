@@ -1,4 +1,4 @@
-# LFM Diagnostic Protocol 1.0
+# FFM Diagnostic Protocol 1.0
 
 <!-- spec-parts
 schema: spec/diagnostics.schema.json
@@ -6,21 +6,21 @@ reference: lib/authoring/lint-core.js
 tests: test/unit/authoring/diagnostics-schema.test.js
 -->
 
-**Status:** Draft, for the owner's ratification at Lattice 1.0 · **Version:** 1.0 · **Date:** 2026-11-27 · **Owner:** @saden1
-**Companion to:** [`LFM-1.0.md`](./LFM-1.0.md) (the **Diagnostics** profile, LFM §1) · **Follows:** [How the Lattice specs version and extend](./EXTENDING-1.0.md)
+**Status:** Draft, for the owner's ratification at Feybon 1.0 · **Version:** 1.0 · **Date:** 2026-11-27 · **Owner:** @saden1
+**Companion to:** [`FFM-1.0.md`](./FFM-1.0.md) (the **Diagnostics** profile, FFM §1) · **Follows:** [How the Feybon specs version and extend](./EXTENDING-1.0.md)
 
-A conformant LFM document is always valid Markdown (§ LFM L0), so LFM
+A conformant FFM document is always valid Markdown (§ FFM L0), so FFM
 diagnostics are never *parse errors*. They are **authoring findings**:
-constructs that are valid Markdown but, on *this Lattice layout*, will not
+constructs that are valid Markdown but, on *this Feybon layout*, will not
 render the way the author intends. This document specifies the stable shape of a
 finding, how rule IDs work, severities, and the contract for
 machine-applicable fixes.
 
-This is the surface a tooling vendor implements to give LFM authors inline
+This is the surface a tooling vendor implements to give FFM authors inline
 findings and quick-fixes — in an editor, a CI check, a PR bot, or a host like
-GitHub. This protocol is the foundation of a future LFM Language Server (§6).
+GitHub. This protocol is the foundation of a future FFM Language Server (§6).
 
-The reference implementation is Lattice's linter (`lattice lint`, and the same checks in the Studio and the
+The reference implementation is Feybon's linter (`feybon lint`, and the same checks in the Studio and the
 Playground). It is informative: this document, not the implementation, is the standard.
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED",
@@ -88,7 +88,7 @@ A tool that reports on a whole deck (a CLI, a CI check, an agent tool) MUST retu
 }
 ```
 
-`coverage.profiles` names the LFM parts whose rules the tool ran. **An empty `findings` list means clean only for what
+`coverage.profiles` names the FFM parts whose rules the tool ran. **An empty `findings` list means clean only for what
 `scope` and `coverage` name**: a reader MUST treat a part the tool did not run as unknown, never as a pass. A tool that skipped a rule it
 would otherwise run (a rule that needs a browser, say) MUST list it in `coverage.skipped`, an array of
 `{ "rule": string, "why": string }`, or `{ "tier": string, "why": string }` for a whole group of rules it left out. A reader MUST refuse a report whose major version it does not know.
@@ -96,7 +96,7 @@ would otherwise run (a rule that needs a browser, say) MUST list it in `coverage
 A report MAY carry review findings (advice on how a deck reads, rather than what renders wrong) apart from `findings`, in `reviewFindings`, a list of §1
 findings. The report's schema is [`spec/diagnostics.schema.json`](./diagnostics.schema.json).
 
-> **Informative.** The reference CLI, `lattice lint --json`, emits this report with four counts beside it (`files`,
+> **Informative.** The reference CLI, `feybon lint --json`, emits this report with four counts beside it (`files`,
 > `errors`, `warnings`, `suggestions`). It lists the `review` tier in `coverage.skipped` when that tier is off, and
 > always lists `fit`: its fit checks need a browser and run only in its text report.
 
@@ -206,5 +206,5 @@ this section adds none.
 
 ## 8. Change log
 
-- **1.0 (2026-11-27).** First published version, beside LFM 1.0. Shared schema: `spec/diagnostics.schema.json`.
+- **1.0 (2026-11-27).** First published version, beside FFM 1.0. Shared schema: `spec/diagnostics.schema.json`.
   Design record: `engineering/decisions/2026-11-27-specs-1-0.md` §7.2.

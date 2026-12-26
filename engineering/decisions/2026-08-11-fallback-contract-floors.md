@@ -3,7 +3,7 @@ status: shipped
 summary: >
   #1566 shipped the ledger — what a var() fallback lands on, recorded and mechanically enforced.
   This is the judgment it cannot make: whether the target carries the same CONTRACT. The issue's
-  open question was where a contract could live as ONE source; the answer is that Lattice already
+  open question was where a contract could live as ONE source; the answer is that Feybon already
   has one — HARD RULE #11 makes role-based token names canonical and gates them, so `-ink` is text
   at 4.5:1, `-mark` a shape at 3:1, `-fill`/`-bg`/`-texture`/`-accent` an area with no floor. The
   floor is read off the name by a dozen PATTERNS, not a per-token list that goes stale the first
@@ -49,7 +49,7 @@ The issue's open question was where to put a contract — `lib/palette/derive.js
 the manifest schema, or a new table — with the constraint that it be **one
 source, not a second hand-kept list**.
 
-**Lattice already has one, and it is the naming vocabulary.** HARD RULE #11
+**Feybon already has one, and it is the naming vocabulary.** HARD RULE #11
 makes universal role-based names canonical and gates them
 (`checkRetiredTokenNames`); HARD RULE #4 says the same of typography, in as many
 words: tokens are named for their ROLE. So the name is *already* the declaration

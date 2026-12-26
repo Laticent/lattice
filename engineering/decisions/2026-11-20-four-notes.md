@@ -5,7 +5,7 @@ summary: >
   the captions), `@alt{…}` (alt text, for someone who cannot see the slide) and `@handout{…}` (the handout and the
   player's read view), always written inside a comment. A plain comment with no `@name` goes nowhere. `describe:` and
   `reader:` are renamed, the `say:` comment and the record fields `note=`, `say=`, `describe=`, `reader=` are removed,
-  and the repo is rewritten by a codemod. Breaking; Lattice is not GA.
+  and the repo is rewritten by a codemod. Breaking; Feybon is not GA.
 builds-on:
   - 2026-10-17-meta-record.md
   - 2026-10-17-meta-syntax-bakeoff.md
@@ -16,7 +16,7 @@ builds-on:
 
 # Four notes, named for where they show up (2026-11-20)
 
-**Status:** shipped in #3351 (2026-11-21); the LFM 2.0 draft awaits the owner's sign-off (`followups.d/3351-p1-ratify-lfm-2.md`). **Owner decisions:** 2026-11-20, one `AskUserQuestion` round, every recommendation taken (§2).
+**Status:** shipped in #3351 (2026-11-21); the FFM 2.0 draft awaits the owner's sign-off (`followups.d/3351-p1-ratify-ffm-2.md`). **Owner decisions:** 2026-11-20, one `AskUserQuestion` round, every recommendation taken (§2).
 This note amends `2026-10-17-meta-record.md` D7 (plain comments stay speaker notes) and §4.2/§4.4 (notes as record
 fields).
 
@@ -44,7 +44,7 @@ A slide has four notes. Each name is the place the words end up, a place an auth
 Settings stay in the record (`<!-- {layout=funnel, footer="Q3"} -->`). Words go in `@name{…}`. One spelling each.
 
 Private working notes have two homes, and neither is a note: a plain comment and a Studio review comment (kept in the
-`.lattice` file, outside the markdown). A plain comment reaches no rendered, spoken or annotated surface, but it is
+`.feybon` file, outside the markdown). A plain comment reaches no rendered, spoken or annotated surface, but it is
 part of the source, so an export that carries the source (the player, `--embed-source`, `--reopenable`) carries it
 and says so on the console, and `--strip-notes` removes it (N5). A markdown file cannot keep a secret once it is shared, so
 "private" is never a property of a note.
@@ -57,15 +57,15 @@ and says so on the console, and `--strip-notes` removes it (N5). A markdown file
 | N2 | Names | **`note`, `say`, `alt`, `handout`.** `describe` becomes `alt` and `reader` becomes `handout`. |
 | N3 | A plain comment | **Goes nowhere.** It stops being the speaker note. |
 | N4 | Record fields `note=`, `say=`, `describe=`, `reader=` | **Retired and removed** ("we are not GA"). The record holds settings only. |
-| N5 | A plain comment in an export that carries the source | **Travels with the source, like a code comment; `--strip-notes` removes it.** Five exports carry the raw markdown: the HTML player, PDF `--embed-source`, the reopenable `.lattice` inside a PDF or PPTX, the Studio Markdown share, and the Marp bundle. A plain comment never renders, speaks or annotates, but it rides in that source unless `--strip-notes` is set. The Marp bundle always strips it, because Marp would show it as a speaker note. |
+| N5 | A plain comment in an export that carries the source | **Travels with the source, like a code comment; `--strip-notes` removes it.** Five exports carry the raw markdown: the HTML player, PDF `--embed-source`, the reopenable `.feybon` inside a PDF or PPTX, the Studio Markdown share, and the Marp bundle. A plain comment never renders, speaks or annotates, but it rides in that source unless `--strip-notes` is set. The Marp bundle always strips it, because Marp would show it as a speaker note. |
 | N6 | The front-matter `say:` map | **Removed.** It was a second spelling of `@say` (3 files), with a renumbering writer (`lib/core/renumber-say.mjs`), a remap across split and hidden slides, its own scrub, and an open numbering defect (`followups.d/3287-p2-front-matter-say-map-numbering.md`). The codemod moves each entry onto its slide as `@say{…}`. |
-| N7 | The LFM spec | **Folded into the LFM 2.0 draft** that `2026-10-17-meta-record.md` §9 step 7 already plans, with conformance cases, in this PR. §3.5 of LFM 1.0 and 1.1 stays as ratified. |
+| N7 | The FFM spec | **Folded into the FFM 2.0 draft** that `2026-10-17-meta-record.md` §9 step 7 already plans, with conformance cases, in this PR. §3.5 of FFM 1.0 and 1.1 stays as ratified. |
 
 **Decided by the maker, inside this branch:**
 
 - **The codemod turns every plain comment that ships as a speaker note today into `@note{…}`**, so no deck's output
   changes, in `examples/` and the test fixtures (57 decks). The galleries (HARD RULE #8) are left as written: once pane
-  markers were held out (§6), their only plain comments were the "Import Mermaid and the Lattice runtime palette for VS
+  markers were held out (§6), their only plain comments were the "Import Mermaid and the Feybon runtime palette for VS
   Code" boilerplate in `diagram.gallery.md` and the baseline gallery. That was never a presenter note, and under the new
   rule it stops shipping as one with no edit.
 - **Export to Marp:** `@note` becomes a plain Marp note, `@handout` a note labeled `Handout:`, and `@say` and `@alt`
@@ -107,10 +107,10 @@ plain-comment speaker notes, the front-matter `say:` map, and the record fields 
 `reader=`. The engine reads none of them. `lint:deck` reports each old KEY with its replacement (`note-key-retired`, as
 `caption-key-retired` did, `2026-09-28-say-not-caption.md`); `note:` is a warning, because "note: check this" is also
 how an author opens a comment to themselves. One plain comment is not reported: it is legitimate now, and lint cannot tell it from an old note. The SHAPE of an
-LFM 1.x deck is reported (the inversion on PR 3351): no named note and two or more plain comments is `plain-comment-notes`,
+FFM 1.x deck is reported (the inversion on PR 3351): no named note and two or more plain comments is `plain-comment-notes`,
 an info finding whose fix runs the migration over the whole deck, so the Studio's quick fix and `lint --fix` convert an
 old deck in one step. Every CLI export with a notes channel (PDF, PowerPoint, ODP, the player, `--notes`) prints the same
-hint once. `lattice migrate notes` lists each converted comment that reads like a TODO or a commented-out draft, because
+hint once. `feybon migrate notes` lists each converted comment that reads like a TODO or a commented-out draft, because
 output-preserving still makes it a speaker note and the author should decide.
 
 **The migration is output-preserving** (checked by an independent run of eleven repo decks, origin/main against the
@@ -118,7 +118,7 @@ migrated deck: notes sidecar, `.vtt`, PPTX notes and alt text, page counts): a p
 retired `caption:` becomes `@note` too, because it has been a plain speaker note since 2026-09-28; a slide that held
 several old say lines keeps only the last, the one the engine spoke; and a `captions:` map stays where it is, silent
 as it has been since 2026-09-28. The visible differences are the `Reader:` label (now `Handout:`) and a Studio
-`note:` prefix that no longer prints. There is no Marp importer: a Marp deck opens as LFM, and `lattice migrate notes`
+`note:` prefix that no longer prints. There is no Marp importer: a Marp deck opens as FFM, and `feybon migrate notes`
 turns its plain-comment notes into `@note`. Export to Marp writes `@note` and `@handout` back as Marp's plain note
 comments.
 
@@ -131,15 +131,15 @@ comments.
   `<!-- _pane: bar -->` for a plain comment, so the codemod would have made it a speaker note and `--strip-notes`
   would have deleted it from the source a recipient re-imports. The check now asks `parsePaneMarker` too.
 - **The player's Read view never showed the reader note.** `2026-10-17-meta-record.md` D8 said it did; the CSS hid
-  `aside.lattice-reader` in every view. `projectDeckToProse` now prints each slide's handout after its body
+  `aside.feybon-reader` in every view. `projectDeckToProse` now prints each slide's handout after its body
   (`.lp-handout`, once per split run), in all three article hosts.
 - **The scrub no longer needs the render to know what a note is.** `--strip-notes` used to lift note bodies from a
   render and match them back against the source; every leak it had was a way for the two to disagree. A note is
   named now, so `stripChannelsFromSource` classifies each comment where it stands. The cut measurement (render both
   candidate cuts, keep the one that reproduces the deck) is unchanged.
-- **LFM 2.0 starts here.** No 2.0 draft existed; `spec/LFM-2.0.md` is written as changes against 1.1, with §3.5 in
-  full and the shared case `spec/conformance/lfm/four-notes`. A case pinning 1.x behavior that 2.0 changed carries
-  `until: LFM-2.0`, and the reference runner skips it.
+- **FFM 2.0 starts here.** No 2.0 draft existed; `spec/FFM-2.0.md` is written as changes against 1.1, with §3.5 in
+  full and the shared case `spec/conformance/ffm/four-notes`. A case pinning 1.x behavior that 2.0 changed carries
+  `until: FFM-2.0`, and the reference runner skips it.
 - **The adversarial trio (PR 3351).** The red team found four shapes that did not match main: prose shaped like a pane
   marker (`<!-- pane: needs a better chart -->`, `<!-- panes: remember … -->`) was neither scrubbed nor migrated, because
   every pane-shaped comment counted as structure; now only what the carve reads does (`isPaneStructure`). An
@@ -156,7 +156,7 @@ comments.
   comment: `plain-comment-notes` walked comments through the scrub's code masker (15 s on 250 KB; it uses lint's own
   linear walk now), and the masker's give-back of live comments restored the span from every opener (9 s on 200 KB of
   `--strip-notes`; each character is restored once now). Both carry a hang guard.
-- **The way back, and the revert drill (PR 3351, the owner's "raise it to high").** `lattice migrate notes --back`
+- **The way back, and the revert drill (PR 3351, the owner's "raise it to high").** `feybon migrate notes --back`
   (`unmigrateNotesSource`) writes the four notes back in the 1.x forms, so reverting this change costs one command per
   deck: `@note` becomes a plain comment, a slide's `@say` notes one `say:` line (1.x spoke only the last), `@alt`
   `describe:` and `@handout` `reader:`. It checks each comment against the forward classifier, which knows how 1.x read
@@ -169,7 +169,7 @@ comments.
   with nothing named for review. Against `main`'s own decks, the differences are the intended ones: the `Reader:` label,
   the Studio `note:` prefix (three decks), and the prose this PR rewrote (`meta`, `read-along-captions`,
   `accessible-descriptions`).
-  **The order of a revert:** `--back` ships in this change, so a squash revert deletes it. Run `lattice migrate notes
+  **The order of a revert:** `--back` ships in this change, so a squash revert deletes it. Run `feybon migrate notes
   --back` on each deck first, with a build that has it, and revert the engine after.
 
 

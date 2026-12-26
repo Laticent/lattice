@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · authority-chain row fit"
+header: "Feybon · authority-chain row fit"
 ---
 
 <!-- @meta{layout=title} -->

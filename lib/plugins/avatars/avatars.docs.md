@@ -148,7 +148,7 @@ portrait is hidden from screen readers there, as a photo's is.
   An avatar anywhere else (in a note, or two on one line) stays where you wrote it, as part of a note.
 - **With the plugin off**, or before its drawings arrive, the portrait is a monogram, never the
   person's role.
-- **A broken avatar** (`hair=nope`) stays as the code you typed, as a note, and `lattice lint` says why.
+- **A broken avatar** (`hair=nope`) stays as the code you typed, as a note, and `feybon lint` says why.
 
 ## Accessibility
 
@@ -159,14 +159,14 @@ hidden, because the name is right beside it.
 ## What stays literal
 
 A span that opens with `!{` and does not read stays code, and nothing is guessed: a value a trait
-does not have (`skin=9`, `hair=mohawk`), a word that is not a tile word, or no name. `lattice lint`
+does not have (`skin=9`, `hair=mohawk`), a word that is not a tile word, or no name. `feybon lint`
 warns with the reason and the values the trait does take. `\!{Ada}` shows the notation itself.
 
 ## Where it renders
 
 The engine draws avatars at parse time, as it draws icons, so the CLI's PDF and HTML exports, the
 Studio and the player agree. In the Studio the drawings arrive as their own script
-(`lattice-plugin-avatars.js`) before the first render of a deck that writes an avatar; until they
+(`feybon-plugin-avatars.js`) before the first render of a deck that writes an avatar; until they
 arrive an avatar stays code as written. On a raw Marp render (an Export-to-Marp bundle), the
 runtime fetches the same script from beside itself and draws.
 

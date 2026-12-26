@@ -113,9 +113,9 @@ pool must outlive the panel on WebKit); a slide panel must not add a second pool
 
 | Purpose | Format | Switches it sets (labels as in today's sheets) |
 |---|---|---|
-| Send for review | PDF | Add comments as sticky notes on; Which comments to include: Open only; Re-openable in Lattice on; Strip speaker notes off |
-| Hand out | PDF | Strip speaker notes on; Add comments as sticky notes off; One page per step off; Re-openable in Lattice off |
-| Keep editing in PowerPoint | PowerPoint | Editable text on; Re-openable in Lattice on |
+| Send for review | PDF | Add comments as sticky notes on; Which comments to include: Open only; Re-openable in Feybon on; Strip speaker notes off |
+| Hand out | PDF | Strip speaker notes on; Add comments as sticky notes off; One page per step off; Re-openable in Feybon off |
+| Keep editing in PowerPoint | PowerPoint | Editable text on; Re-openable in Feybon on |
 | Post online | Webpage | Color mode: System; Animate charts on; Strip speaker notes on; Embed pictures from other sites on |
 | Print handout | Print | Paper size: Auto (least-wasteful fit); Layout: Notes; Color: Black & white |
 
@@ -192,6 +192,6 @@ for (const deck of ['classic', 'editorial']) {
 }
 ```
 
-Then, from the repo root: `node dist/lattice.js <dir>/deck-classic.md <dir>/classic.png` (and the
+Then, from the repo root: `node dist/feybon.js <dir>/deck-classic.md <dir>/classic.png` (and the
 same for `editorial`). That writes one 2560×1440 PNG per slide. `npm run lint:deck` reported no
 errors or warnings on either deck.

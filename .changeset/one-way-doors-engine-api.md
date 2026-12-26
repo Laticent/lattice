@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": major
+"@laticent/feybon": major
 ---
 
 **Breaking:** the engine's public API is six documented names: `render`, `geometry`, `addThemes`, `hasTheme`, `languages` and `createEngine`.

@@ -154,7 +154,7 @@ and the same-slide stale-supersede path (`studio.findings-fix.test.tsx`).
   OpenRouter computes cost async) and applied as a **signed** correction (`adjustSpend`) so the gauge
   can true DOWN, not only up (the full-trio pass caught that the original `recordSpend` delta silently
   dropped a negative correction — the common case under prompt caching); the panel re-reads on a
-  `lattice-spend-changed` event. Best-effort — the estimate stands if the fetch fails.
+  `feybon-spend-changed` event. Best-effort — the estimate stands if the fetch fails.
 - ~~A chat "tone/clarity only — change no numbers or facts" constraint mode + fact provenance~~ —
   **landed** (PR #1106): a "Preserve facts" composer toggle threads `constrainFacts` into `chatComplete`
   (a best-effort model instruction — the copy says so, since a prompt constraint can't be a hard

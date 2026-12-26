@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · heatmap motion"
+header: "Feybon · heatmap motion"
 motion: on
 terms:
   EMEA: { expansion: "Europe, the Middle East and Africa" }

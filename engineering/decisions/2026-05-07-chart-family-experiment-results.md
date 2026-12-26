@@ -35,18 +35,18 @@ with materially more parse + geometry work; deserve their own pass).
 
 ## Files touched
 
-- [lattice.css](../../lattice.css) — appended chart-family section (~280 lines, all behind `section.chart-frame` / per-layout class). Palette-blind via tokens; dark variants included.
-- [lattice-emulator.js](../../lattice-emulator.js) — added one transform block before the universal-below-note block. Uses exact-token class matching (collision risk: `agenda` already uses `progress-N` as a modifier).
+- [feybon.css](../../feybon.css) — appended chart-family section (~280 lines, all behind `section.chart-frame` / per-layout class). Palette-blind via tokens; dark variants included.
+- [feybon-emulator.js](../../feybon-emulator.js) — added one transform block before the universal-below-note block. Uses exact-token class matching (collision risk: `agenda` already uses `progress-N` as a modifier).
 - [examples/chart-family-experiment.md](../../examples/chart-family-experiment.md) — new gallery, 16 slides, both light + dark + both treatments.
 
-Untouched (intentional): `gallery.md` regression baseline, `marp.config.js`, `lattice-runtime.js`.
+Untouched (intentional): `gallery.md` regression baseline, `marp.config.js`, `feybon-runtime.js`.
 
 ## Validation
 
 - `npm test` — 76/76 pass. Existing unit suite is unaffected.
-- `node lattice-emulator.js examples/chart-family-experiment.md` — renders 16 slides, **0 overflow warnings**.
+- `node feybon-emulator.js examples/chart-family-experiment.md` — renders 16 slides, **0 overflow warnings**.
 - `npx marp examples/chart-family-experiment.md` — file parses; palette loads; no errors. Chart structure is *not* rendered (transforms live only in the emulator path), but the CSS does not break other layouts. Porting the transforms to Marpit plugins is the obvious follow-up if the design is approved.
-- `lattice-runtime.js` — not updated. VS Code preview will show raw lists, no chart rendering. Same fast-follow.
+- `feybon-runtime.js` — not updated. VS Code preview will show raw lists, no chart rendering. Same fast-follow.
 
 ## Screenshots for inspection
 
@@ -92,7 +92,7 @@ Iteration history (kept for diffing the design choices):
 ## Known gaps
 
 1. **`gantt` and `kanban` not implemented.** Out of scope for tonight; both are 2-D and need their own design pass.
-2. **`marp-cli` and `lattice-runtime.js` paths don't yet show charts.** The transforms live only in `lattice-emulator.js`. Porting them to Marpit plugins (mirroring the patterns of `verdictGridBadges` / `slotLabelLift` in `marp.config.js`) and to the runtime DOM rewriter is the natural next step if the design is approved.
+2. **`marp-cli` and `feybon-runtime.js` paths don't yet show charts.** The transforms live only in `feybon-emulator.js`. Porting them to Marpit plugins (mirroring the patterns of `verdictGridBadges` / `slotLabelLift` in `marp.config.js`) and to the runtime DOM rewriter is the natural next step if the design is approved.
 3. **Linter rules** for the markdown contract (validate pill positions and counts) not added. The proposal calls them out as part of the family rollout; would land with the marp-cli port.
 4. **Modifiers from the proposal not implemented**: `era` / `dated` for timeline-list; `target` / `stacked` / `radial` for progress; `half` / `legend-left` for piechart. Easy follow-ups.
 5. **Caption is a single-line claim.** Multi-paragraph captions will only have the trailing one wrapped; the rest stay in body. Acceptable for the typical "Source: …" footnote usage.

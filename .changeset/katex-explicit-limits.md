@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A formula can no longer draw a box millions of em wide: math now renders with declared size and expansion limits on the command line, in the Playground and in the Studio.

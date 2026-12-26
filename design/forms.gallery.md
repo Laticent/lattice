@@ -2,10 +2,10 @@
 marp: true
 palette: crepuscolo
 pagination: true
-header: "Lattice · Form"
+header: "Feybon · Form"
 footer: "Laticent · The composition model"
 meta: "Composition Model · 2026-06-15 | Owner · S. Aden"
-logo: ../lib/base/_logo/lattice-mark-min.svg
+logo: ../lib/base/_logo/feybon-mark-min.svg
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -82,7 +82,7 @@ A slide is no longer content with chrome bolted on. It is a Frame that divides t
 
 ## The donut and the radar both fill their Cell.
 
-- Lattice
+- Feybon
   - Performance `9`
   - Pricing `7`
   - Support `8`

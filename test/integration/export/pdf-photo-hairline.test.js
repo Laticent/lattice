@@ -32,12 +32,12 @@ const os = require('os');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'pdf-photo-hairline.md');
 const FIXTURE_4K = path.join(ROOT, 'test', 'fixtures', 'pdf-photo-hairline-4k.md');
 const TOLERANCE = 6;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-hairline-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-hairline-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 function render(out, extra = [], fixture = FIXTURE) {

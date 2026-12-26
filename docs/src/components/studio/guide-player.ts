@@ -13,7 +13,7 @@ import { cueDisplayText, guideAimInRoot, guideCueInRoot, type SceneRef, type Sce
 // Stage window does. The player's transport calls `beat` when a sentence starts, when narration
 // pauses, and when the slide changes; the conductor answers.
 
-/** The slide's caption track as the player's LTT cursor hands it over. */
+/** The slide's caption track as the player's FTT cursor hands it over. */
 type Track = { cues: { words: { display?: string }[]; charOffset?: number }[] } | null;
 
 export type PlayerGuide = {

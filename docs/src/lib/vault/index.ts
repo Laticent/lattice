@@ -2,7 +2,7 @@
  * The vault: one storage interface for every kind of Studio data, shaped like a folder.
  * engineering/decisions/2026-11-22-local-first-drive-storage.md §6.2; how it is built: README.md here.
  *
- * Slice 1: the interface, the browser backing (OPFS + IndexedDB `lattice-vault`) and the memory backing.
+ * Slice 1: the interface, the browser backing (OPFS + IndexedDB `feybon-vault`) and the memory backing.
  * Slice 2: the IndexedDB blob store where OPFS is refused, and the first callers (`studio-vault.ts`).
  */
 export type { BlobStore, IndexStore, LockMode, Locks, Plan } from './backing';

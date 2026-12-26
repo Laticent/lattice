@@ -174,20 +174,20 @@ value is unlistenable AND drops the structure that is the point. The rule:
   / points), **top-N by magnitude**, and (treemap) top-level **sums** labeled as computed. Never a
   narrative ("energy is wasted"), never a causal reading.
 - sankey/treemap are summarize-first even when small-ish; pie/journey/timeline/gantt read-all
-  (Lattice caps them small by authoring convention). This gate is a shared helper, not per-type.
+  (Feybon caps them small by authoring convention). This gate is a shared helper, not per-type.
 
 ---
 
 ## 6. Reuse map (what shares code with what)
 
-- **radar-beta → reuse `narrateRadar`'s tail.** Semantics are identical to Lattice-native radar
+- **radar-beta → reuse `narrateRadar`'s tail.** Semantics are identical to Feybon-native radar
   (series × axis on a shared scale). Factor the "series→spoken + `niceCeil` auto-scale" tail out of
   `narrateRadar` and feed it a Mermaid-radar parse. **Best reuse win.**
 - **C4 → reuse the flowchart directed-edge core.** C4 is a typed directed graph with labeled
   `Rel`s; the edge-reading + label-faithfulness machinery transfers, plus node-type vocabulary +
   boundary containment.
 - **state → reuse a shared start/terminal-inference helper**, NOT `narrateStateChart` (that's
-  Lattice's OWN `state-chart` layout DSL — numbered states + `event => N` — a different grammar).
+  Feybon's OWN `state-chart` layout DSL — numbered states + `event => N` — a different grammar).
 - **quadrantChart → do NOT route to `narrateQuadrant`.** Native quadrant auto-fits a real-world
   axis SCALE (its reason to exist); Mermaid quadrant is fixed 0–1 with text axes — no scale to fit,
   different grammar. New narrator; borrow only the spoken cadence.

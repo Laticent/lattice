@@ -24,7 +24,7 @@ import { join } from 'node:path';
 // A GALLERY golden: `lib/**/<name>.gallery.{light,dark}.pdf`, 75 decks x 2 moods, or a
 // SHOWCASE golden: `examples/<id>-gallery.{light,dark}.pdf`, the consolidated cross-bucket
 // galleries `tools/build-showcase-galleries.js` composes. A showcase renders exactly as a
-// gallery does (emulator, dist/lattice.css, indaco, dark through build-galleries'
+// gallery does (emulator, dist/feybon.css, indaco, dark through build-galleries'
 // injectDark, `--size deck`), so it is a gallery to every tool that reads the corpus. It was
 // once outside the corpus: the bless re-rendered it only when its deck or a bucket layout was
 // committed after it, so an engine or writer change (a rename's Creator and Producer) never
@@ -49,9 +49,6 @@ export function galleryMdFor(goldenPdf) {
 // is a rule from PDF_OWNERSHIP that says, in prose, why re-rendering it is wrong.
 // Moved verbatim from `regression-gate.mjs`; do not fork it.
 export const DECK_GOLDEN_EXCLUDE = [
-  // Frozen evidence beside a dated decision record. Rebuilding destroys the thing
-  // being evidenced (PDF_OWNERSHIP: "a frozen artifact of the decision it sits beside").
-  (f) => f.startsWith('engineering/decisions/'),
   // Rendered by REAL marp-cli on purpose, to show what a recipient's toolchain
   // produces. Re-rendering it through our engine replaces the artifact with one made
   // by the engine it exists to be compared against.

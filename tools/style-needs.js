@@ -1,7 +1,7 @@
 /**
  * Style needs — what a document must have loaded for each style module to matter.
  *
- * `dist/styles/` (tools/css-modules.js) cuts lattice.css into ordered modules. This file answers
+ * `dist/styles/` (tools/css-modules.js) cuts feybon.css into ordered modules. This file answers
  * the next question: given a document, which modules can change how it looks? It builds a small
  * INDEX from the module CSS (per module, the token sets its selectors require), and scans a
  * document for the tokens it actually carries (class names, attribute names, tag names, ids).
@@ -57,12 +57,12 @@
  * alternative is kept. The cost is a bigger index; `tools/style-needs-audit.mjs` reports both.
  *
  * Pass `doc` only when the document is styled by the RAW module selectors. If the consumer rewrites
- * the CSS per document (Lattice does for a deck with panes: lib/core/pane-css.js adds `section
- * lat-pane.x` twins), the raw selectors cannot be asked about that document and the caller must
+ * the CSS per document (Feybon does for a deck with panes: lib/core/pane-css.js adds `section
+ * fey-pane.x` twins), the raw selectors cannot be asked about that document and the caller must
  * leave `doc` out. That one decision belongs to the adapter; the core cannot see it.
  *
- * Generic by construction: nothing here names a Lattice class. The index is built from CSS text and
- * the scan reads any DOM, so the same functions drive a docs page or a widget set. The Lattice
+ * Generic by construction: nothing here names a Feybon class. The index is built from CSS text and
+ * the scan reads any DOM, so the same functions drive a docs page or a widget set. The Feybon
  * adapter is the module list it is handed, plus its runtime tokens (tools/style-needs-audit.mjs).
  *
  * Pure: strings and DOM nodes in, plain data out. No fs, no network.
@@ -175,7 +175,7 @@ function askableOf(selector, nested) {
  * Drop every alternative that another alternative of the same module is a subset of: when the larger
  * set is met the smaller one is too, so under "any alternative met" it adds nothing. Exact for the
  * token index. NOT used with `selectors`, where each alternative carries its own selector text to
- * verify. On the 187 Lattice modules this cuts 5,802 alternatives to 1,735 and the index from
+ * verify. On the 187 Feybon modules this cuts 5,802 alternatives to 1,735 and the index from
  * 33 KB to 14 KB gzipped, with no change to which modules any document needs.
  */
 function pruneSubsumed(alts) {

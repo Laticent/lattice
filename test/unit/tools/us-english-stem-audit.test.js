@@ -377,7 +377,7 @@ describe('the dialect map, audited by stemming the tree (HARD RULE #21)', () => 
   // assertion above vacuously green.
   test('the walk actually read the tree, including the files listRepoTextFiles omits', () => {
     assert.ok(words.size > 10000, `expected a repo-sized vocabulary, got ${words.size}`);
-    assert.ok(words.has('lattice'));
+    assert.ok(words.has('feybon'));
     const py = trackedPythonFiles().map((f) => path.relative(ROOT, f));
     assert.ok(py.includes('tools/ascii-preview.py'), `expected the .py arm to find the anatomy catalog, got ${py}`);
   });

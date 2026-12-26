@@ -20,7 +20,7 @@ requirement by that act.
 
 - renders `chart-frame`
 - renders `<div class="chart-body"><div class="bar-figure">`
-- omits `data-lattice-off`
+- omits `data-feybon-off`
 - detect false
 
 ## the first chart class on a section wins, in the generated dispatch order
@@ -53,5 +53,5 @@ requirement by that act.
 ```
 
 - omits `chart-frame`
-- omits `data-lattice-off`
+- omits `data-feybon-off`
 - detect false

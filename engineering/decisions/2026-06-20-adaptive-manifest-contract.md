@@ -45,7 +45,7 @@ were conflated.
 1. **Declare it with a mode enum.** Every layout carries a required
    `adapt.mode`:
    - `reflow` — ships DISTINCT per-family structural layouts (the box is
-     restructured): `@container lattice (aspect-ratio …)` CSS, a `*.transform.js`
+     restructured): `@container feybon (aspect-ratio …)` CSS, a `*.transform.js`
      that branches geometry on orientation, or the mermaid reorient.
    - `native` — adapts by the universal cqi scaling + orientation-aware type
      alone; no structural change needed (most prose/figure layouts). Must support

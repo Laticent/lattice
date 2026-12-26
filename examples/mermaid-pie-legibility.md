@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Mermaid pie legibility"
+header: "Feybon · Mermaid pie legibility"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

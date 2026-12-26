@@ -1,11 +1,11 @@
 /**
  * runNode's hang watch, against a real Chromium (HARD RULE #34: a deadline proves it can fail).
  *
- * export-formats.test.js runs every lattice.js export under runNodeSync with EXPORT_WATCH, which judges the export's
- * whole process TREE: lattice.js, its workers, and the Chromium they launch. These are the two ways that tree hangs
+ * export-formats.test.js runs every feybon.js export under runNodeSync with EXPORT_WATCH, which judges the export's
+ * whole process TREE: feybon.js, its workers, and the Chromium they launch. These are the two ways that tree hangs
  * for real, each with its own Chromium, so a change that went back to watching the child's own CPU, or that dropped
  * the stall floor an idle Chromium needs, goes red here:
- *   - a page that SPINS: the renderer burns CPU while lattice.js waits on it, using none itself;
+ *   - a page that SPINS: the renderer burns CPU while feybon.js waits on it, using none itself;
  *   - a page that never answers: the tree WAITS forever, and an idle Chromium still ticks, so its CPU never stands
  *     quite still (at most 70 ms per 10 s, measured 2026-11-28).
  * Each arm also proves the tree is killed whole: the Chromium it started is gone when runNode rejects.

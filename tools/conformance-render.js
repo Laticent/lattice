@@ -29,7 +29,7 @@
  * every cheap probe, and the contrast sweep over three palettes (`PR_THEMES`: light, dark, and the
  * concrete palette that trips the most near-misses) instead of all 33, which the nightly runs.
  * Measured: `list-steps` (21 slides) takes 8 s wall across the three; the heaviest layout (`map`) extrapolates to about 25 s. A shared
- * file (lib/core, lattice.css) is NOT mapped to layouts here: the nightly covers it.
+ * file (lib/core, feybon.css) is NOT mapped to layouts here: the nightly covers it.
  *
  * THE LAYOUT MATRIX (engineering/decisions/2026-11-29-check-the-seam.md §5, §6 C1–C2). The same
  * harness, crossed with the deck settings that change geometry. A cell is one layout × variant
@@ -106,7 +106,7 @@ function galleryBody(file) {
   return (m ? src.slice(m[0].length) : src).trim();
 }
 
-/** A gallery's front-matter `header:` — "Lattice · <layout>" — which names it on every slide. */
+/** A gallery's front-matter `header:` — "Feybon · <layout>" — which names it on every slide. */
 function galleryHeader(file) {
   const m = fs.readFileSync(file, 'utf8').match(/^header:\s*"([^"]*)"/m);
   return m ? m[1] : null;
@@ -150,9 +150,9 @@ function buildMatrixDeck(files) {
 const OVERFLOW_PAGE = (src, clipSel, ignoreSel) => {
   // eslint-disable-next-line no-new-func
   const probe = new Function(`return (${src})`)();
-  return [...document.querySelectorAll('section[data-lattice-slide]')].map((s) => {
+  return [...document.querySelectorAll('section[data-feybon-slide]')].map((s) => {
     const r = probe(s, clipSel, 12, ignoreSel);
-    return { slide: Number(s.getAttribute('data-lattice-slide')), cls: [...s.classList].join(' '), over: Boolean(r.over), scrollH: r.scrollH, clientH: r.clientH };
+    return { slide: Number(s.getAttribute('data-feybon-slide')), cls: [...s.classList].join(' '), over: Boolean(r.over), scrollH: r.scrollH, clientH: r.clientH };
   });
 };
 
@@ -174,7 +174,7 @@ const CARD_ROW_PAGE = () => {
     return filled || sides >= 3;
   };
   const out = [];
-  for (const s of document.querySelectorAll('section[data-lattice-slide]')) {
+  for (const s of document.querySelectorAll('section[data-feybon-slide]')) {
     let best = 0;
     for (const parent of s.querySelectorAll('*')) {
       const rects = [...parent.children].filter((k) => {
@@ -187,7 +187,7 @@ const CARD_ROW_PAGE = () => {
       const sameHeight = most((a, b) => Math.abs(a.height - b.height) <= 1);
       best = Math.max(best, equal, sameHeight >= 3 ? sameHeight : 0);
     }
-    out.push({ slide: Number(s.getAttribute('data-lattice-slide')), cls: [...s.classList].join(' '), cardRow: best >= 2, size: best });
+    out.push({ slide: Number(s.getAttribute('data-feybon-slide')), cls: [...s.classList].join(' '), cardRow: best >= 2, size: best });
   }
   return out;
 };
@@ -197,8 +197,8 @@ const CARD_ROW_PAGE = () => {
 const CARD_ROW_SHARE = 1 / 3;
 
 /** Per slide, section classes and slide number — to attribute rows to a layout. */
-const SLIDE_INDEX_PAGE = () => [...document.querySelectorAll('section[data-lattice-slide]')].map((s) => ({
-  slide: Number(s.getAttribute('data-lattice-slide')), cls: [...s.classList], header: (s.querySelector(':scope > header')?.textContent || '').trim(),
+const SLIDE_INDEX_PAGE = () => [...document.querySelectorAll('section[data-feybon-slide]')].map((s) => ({
+  slide: Number(s.getAttribute('data-feybon-slide')), cls: [...s.classList], header: (s.querySelector(':scope > header')?.textContent || '').trim(),
 }));
 
 /** The classes a gallery generates on its own slides: the title, the closing, the anti-pattern. */
@@ -243,7 +243,7 @@ async function probeAxe(page, chunk = 40) {
   const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   await page.evaluate(axeSrc);
   const total = await page.evaluate(() => {
-    window.__confHeld = [...document.querySelectorAll('section[data-lattice-slide]')].map((node) => {
+    window.__confHeld = [...document.querySelectorAll('section[data-feybon-slide]')].map((node) => {
       const mark = document.createComment('conf-slot');
       node.replaceWith(mark);
       return { node, mark };
@@ -269,8 +269,8 @@ async function probeAxe(page, chunk = 40) {
           });
           for (const v of r.violations) {
             for (const n of v.nodes) {
-              const sec = document.querySelector(n.target[0])?.closest('section[data-lattice-slide]');
-              found.push({ slide: sec ? Number(sec.getAttribute('data-lattice-slide')) : null, id: v.id, impact: v.impact, html: n.html.slice(0, 120) });
+              const sec = document.querySelector(n.target[0])?.closest('section[data-feybon-slide]');
+              found.push({ slide: sec ? Number(sec.getAttribute('data-feybon-slide')) : null, id: v.id, impact: v.impact, html: n.html.slice(0, 120) });
             }
           }
         } finally {
@@ -291,12 +291,12 @@ async function probeAxe(page, chunk = 40) {
  * it. An `.html` output stops after the page the PDF would have been printed from.
  */
 function renderHtmlOnly(mdFile, { timeout = 600000 } = {}) {
-  // `LATTICE_CSS_TRIM=off`: the palette sweep swaps the whole sheet between its sentinels, which the
+  // `FEYBON_CSS_TRIM=off`: the palette sweep swaps the whole sheet between its sentinels, which the
   // plain `.html`'s trim would drop (lib/core/export-shell-marks.js). The same applies in renderCellDeck.
   const { execFileSync } = require('node:child_process');
   const out = mdFile.replace(/\.md$/, '.html');
   fs.rmSync(out, { force: true }); // never let a stale page pass the size check below
-  execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), mdFile, path.join(ROOT, 'dist', 'lattice.css'), out, 'indaco', '-q'], { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout, maxBuffer: 1 << 28 });
+  execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), mdFile, path.join(ROOT, 'dist', 'feybon.css'), out, 'indaco', '-q'], { cwd: ROOT, env: { ...process.env, FEYBON_CSS_TRIM: 'off' }, stdio: ['ignore', 'pipe', 'pipe'], timeout, maxBuffer: 1 << 28 });
   if (!fs.existsSync(out) || fs.statSync(out).size < 10000) throw new Error(`conformance-render: no HTML at ${out}`);
   return out;
 }
@@ -532,7 +532,7 @@ function formatReport(r, summary) {
 // layout × variant (its manifest `sample`, bare and under each declared variant: 80 base forms +
 // 260 variants = 340 cells), rendered under a few worst-case PROFILES of the deck settings that
 // change geometry (tools/lib/matrix-settings.js), at each size family. One deck per profile × size:
-// cell i is slide i, and an auto-split page keeps its cell's number (`data-lattice-slide="i.k"`).
+// cell i is slide i, and an auto-split page keeps its cell's number (`data-feybon-slide="i.k"`).
 
 const SETTINGS_REACH = path.join(ROOT, 'test', 'conformance', 'matrix-reach.json');
 /** The page-count baseline (§6 C2): each cell's pages at the reference profile, per family. Fenced. */
@@ -671,15 +671,15 @@ function assignCells(pages, cells) {
 }
 
 /**
- * Per page: its cell (the integer part of `data-lattice-slide`), the engine's own clip stamp, and
+ * Per page: its cell (the integer part of `data-feybon-slide`), the engine's own clip stamp, and
  * the GEOMETRY of its slots: every box down to depth 2 under the section, chrome skipped, as
  * {d, p, t, x, y, w, h} relative to the section (p = the parent's index in the list, -1 for the
  * section). Half-pixel rounding: sub-pixel text noise is not a slot move.
  */
 const GEOMETRY_PAGE = () => {
   const r2 = (n) => Math.round(n * 2) / 2;
-  const CHROME = 'header, footer, style, script, .finish-layer, [data-lattice-chrome], [data-lattice-berth], .lattice-pagination, [data-lattice-pagination], .fit-berth, .fit-tab';
-  return [...document.querySelectorAll('section[data-lattice-slide]')].map((s) => {
+  const CHROME = 'header, footer, style, script, .finish-layer, [data-feybon-chrome], [data-feybon-berth], .feybon-pagination, [data-feybon-pagination], .fit-berth, .fit-tab';
+  return [...document.querySelectorAll('section[data-feybon-slide]')].map((s) => {
     const sr = s.getBoundingClientRect();
     const boxes = [];
     const walk = (el, depth, pi) => {
@@ -692,7 +692,7 @@ const GEOMETRY_PAGE = () => {
       }
     };
     walk(s, 0, -1);
-    const id = s.getAttribute('data-lattice-slide');
+    const id = s.getAttribute('data-feybon-slide');
     return {
       id, cell: Math.floor(Number(id)), boundary: s.getAttribute('data-footer') === 'matrix-cell-boundary', w: r2(sr.width), h: r2(sr.height),
       clipped: s.classList.contains('overflow') || s.classList.contains('clip-marked'),
@@ -867,13 +867,13 @@ function bodyCutsArgs() {
   return { probeSrc: o.PROBE_SRC, ccSrc: o.CONTENT_CLIPPED_SRC, slidesSrc: DECK_SLIDES_SRC, clipSel: o.CLIP_CELL_SELECTOR, ignoreSel: o.IGNORED_CLIP_SELECTOR, bearerSel: o.IGNORED_BEARER_SELECTOR, tol: o.FRAME_TOLERANCE };
 }
 
-/** Whether this checkout's engine writes LATTICE_FIT_REPORT (lattice.js, lib/cli/): only then does a missing report mean a failed render. */
+/** Whether this checkout's engine writes FEYBON_FIT_REPORT (feybon.js, lib/cli/): only then does a missing report mean a failed render. */
 let engineWritesFitReport;
 function engineWritesFitReportNow() {
   if (engineWritesFitReport !== undefined) return engineWritesFitReport;
   const cli = path.join(ROOT, 'lib', 'cli');
-  const files = [path.join(ROOT, 'lattice.js'), ...(fs.existsSync(cli) ? fs.readdirSync(cli).filter((f) => f.endsWith('.js')).map((f) => path.join(cli, f)) : [])];
-  engineWritesFitReport = files.some((f) => fs.readFileSync(f, 'utf8').includes('LATTICE_FIT_REPORT'));
+  const files = [path.join(ROOT, 'feybon.js'), ...(fs.existsSync(cli) ? fs.readdirSync(cli).filter((f) => f.endsWith('.js')).map((f) => path.join(cli, f)) : [])];
+  engineWritesFitReport = files.some((f) => fs.readFileSync(f, 'utf8').includes('FEYBON_FIT_REPORT'));
   return engineWritesFitReport;
 }
 
@@ -889,11 +889,11 @@ function renderCellDeck(md, tag, { noSplit = false, timeout = 600000 } = {}) {
     // `--size deck`: the deck's own `size:` decides, as in calibrate-core's renderProbe. The palette
     // argument outranks a deck's `palette:` (resolve-palette), so it is the profile's own theme, never a
     // fixed one: passing `indaco` rendered the second reference theme as indaco.
-    const args = [path.join(ROOT, 'lattice.js'), src, out, deckTheme(md), '-q', '--size', 'deck', ...(noSplit ? ['--no-split'] : [])];
-    // The engine's machine-readable fit verdict (LATTICE_FIT_REPORT, the one reader the export keeps
+    const args = [path.join(ROOT, 'feybon.js'), src, out, deckTheme(md), '-q', '--size', 'deck', ...(noSplit ? ['--no-split'] : [])];
+    // The engine's machine-readable fit verdict (FEYBON_FIT_REPORT, the one reader the export keeps
     // in step with its warnings), and no fit-grace re-render: the advice costs ~1.75× and nobody reads it here.
     const report = path.join(dir, 'fit.json');
-    const env = { ...process.env, LATTICE_FIT_REPORT: report, LATTICE_FIT_GRACE: 'off', LATTICE_CSS_TRIM: 'off' };
+    const env = { ...process.env, FEYBON_FIT_REPORT: report, FEYBON_FIT_GRACE: 'off', FEYBON_CSS_TRIM: 'off' };
     const p = spawn(process.execPath, args, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let log = '';
     p.stdout.on('data', (d) => { log += d; });
@@ -1141,9 +1141,9 @@ const SEAM_PAGE = (rows, pseudoSrc) => {
     try { els = [...document.querySelectorAll(sel)]; } catch (e) { bad[row.i] = `unparseable: ${String(e.message).slice(0, 80)}`; continue; }
     const out = new Set();
     for (const el of els) {
-      const sec = el.closest('section[data-lattice-slide]');
+      const sec = el.closest('section[data-feybon-slide]');
       if (!sec) continue;
-      const page = sec.getAttribute('data-lattice-slide');
+      const page = sec.getAttribute('data-feybon-slide');
       if (pseudo) {
         const r = el.getBoundingClientRect();
         out.add(key(page, `${el.tagName.toLowerCase()}::${pseudo.replace(/^:+/, '')}`, r));
@@ -1498,7 +1498,7 @@ function judgePages(row, expected) {
 
 /**
  * A digest of what decides a cell's geometry under a setting: the whole engine (every lib/ sheet,
- * manifest and module, lattice.js), the two reference themes, how a cell's body is cut from its
+ * manifest and module, feybon.js), the two reference themes, how a cell's body is cut from its
  * sample (tools/lib/modifier-probe.js), the setting classes, and the probe's own render and judgment
  * code. The reach record carries the digest it was probed at; a plan from a record with another
  * digest is stale and prunes nothing. All of lib/, not a list of folders: a list missed lib/fonts,
@@ -1520,7 +1520,7 @@ function matrixInputsDigest() {
   };
   // The engine and the two reference themes the probe renders in.
   for (const d of ['lib', ...REFERENCE_THEME_DIRS()]) walk(path.join(ROOT, d));
-  h.update(fs.readFileSync(path.join(ROOT, 'lattice.js')));
+  h.update(fs.readFileSync(path.join(ROOT, 'feybon.js')));
   for (const f of ['matrix-settings.js', 'modifier-probe.js']) h.update(fs.readFileSync(path.join(__dirname, 'lib', f)));
   // The probe's own render and judgment: how a deck is built and rendered, what a cell's geometry
   // is, and how two are compared. Hashing these, not the whole runner, keeps a CLI or report edit

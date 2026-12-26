@@ -12,7 +12,7 @@ import { CHROME, gotoStudio, openChatAtWidth, openDeckSettingsAt, openSection, o
 // Attach popover reaches y 787, into the same band.
 
 const SONNER_Z = '999999999';
-const DECK = '---\nmarp: true\npalette: indaco\nlogo: lattice\n---\n\n# Layers\n\nBody\n';
+const DECK = '---\nmarp: true\npalette: indaco\nlogo: feybon\n---\n\n# Layers\n\nBody\n';
 
 /** Lay a toast-like element over the middle of `popup`, and return what a tap at that point would hit. */
 async function topmostOverToast(page: Page, popup: string): Promise<'popup' | 'toast' | 'other'> {
@@ -87,7 +87,7 @@ test('@mobile @parity @webkit-phone a tap on a picker row under a toast chooses 
 	else await page.mouse.click(x, y);
 	await remove();
 	await expect(page.locator(list)).toBeHidden();
-	await expect.poll(async () => JSON.parse(await persistedSource(page)) as string).toContain('logo: "lattice accent"');
+	await expect.poll(async () => JSON.parse(await persistedSource(page)) as string).toContain('logo: "feybon accent"');
 });
 
 test('@mobile @webkit-phone an open dropdown menu sits above a toast', async ({ page }) => {

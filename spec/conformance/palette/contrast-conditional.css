@@ -1,17 +1,17 @@
 /* @theme contrast-conditional
  *
- * Lattice · Specimen
+ * Feybon · Specimen
  * ────────────────────────────────────────────────────────────────────────
  * A complete theme derived from ten colors.
  *
- * Token-only palette on the Lattice contract (design/theming.md). Surfaces,
+ * Token-only palette on the Feybon contract (design/theming.md). Surfaces,
  * ink, and accent are light-dark() pairs so the dark variant works from the
  * native color-scheme cascade — no per-variant file required. Every
  * text-bearing token clears WCAG AA on its paired surface in both modes
  * (derived contrast-aware; verify with `npm run test:palette`).
  */
 
-@import 'lattice';
+@import 'feybon';
 
 /* Zero-specificity light default — author overrides always win. */
 :where(:root) { color-scheme: light; }

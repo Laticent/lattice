@@ -23,13 +23,13 @@ const catalog = buildCatalog(manifests, manifestBucket);
 const lenses = buildLenses();
 const groups = groupCatalog(catalog, 'family');
 
-const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
+const tokensCss = readFileSync(join(docsRoot, 'src/styles/feybon-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((x) => x[1]))];
 ---
 
 <ComponentsLayout
-	title="Layouts — Lattice"
-	description="Browse every Lattice slide layout: fuzzy search, group by family or purpose, a live preview, an in-browser editor, and the full anatomy/slots/variants reference — themable in every palette."
+	title="Layouts — Feybon"
+	description="Browse every Feybon slide layout: fuzzy search, group by family or purpose, a live preview, an in-browser editor, and the full anatomy/slots/variants reference — themable in every palette."
 	palettes={palettes}
 	catalog={catalog}
 	lenses={lenses}

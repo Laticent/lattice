@@ -22,5 +22,5 @@ state-chart · pie · quadrant · radar · timeline · word-cloud**.
   This branch carries onyx's curation and the canvas-aware fill engine work;
   indaco's `palettes/indaco/indaco.css` curation is intentionally kept in the separate
   PR. Once both merge, regenerating these decks reproduces them exactly.
-- Rendered through the owned engine (`node lattice.js`). The marp-cli
+- Rendered through the owned engine (`node feybon.js`). The marp-cli
   path these decks were first rendered through was retired in P4.

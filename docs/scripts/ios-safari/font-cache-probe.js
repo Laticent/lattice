@@ -32,7 +32,7 @@ const FONT_CACHE_WARM_COUNT = 31;
  *   then and this document's start fails the run.
  */
 // biome-ignore lint/correctness/noUnusedVariables: run.mjs and probe.selftest.mjs call it by name.
-async function latticeFontCacheProbe(arm, sinceMs) {
+async function feybonFontCacheProbe(arm, sinceMs) {
 	const steps = [];
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 	const until = async (fn, ms, what) => {
@@ -72,7 +72,7 @@ async function latticeFontCacheProbe(arm, sinceMs) {
 	};
 	const narrow = innerWidth <= 699;
 	try {
-		await until(() => window.__latticeRenderMetrics, 150000, "the Studio's first render (its render metrics)");
+		await until(() => window.__feybonRenderMetrics, 150000, "the Studio's first render (its render metrics)");
 		await until(() => frame()?.style.opacity === '1', 150000, 'the first slide revealed');
 		// Every face fetched once, by the warm-up or the first slide's frame: the server has answered all 31 files, so whatever
 		// the edit asks for has been asked for before.
@@ -90,7 +90,7 @@ async function latticeFontCacheProbe(arm, sinceMs) {
 		steps.push({ name: `all ${FONT_CACHE_WARM_COUNT} faces fetched before the edit`, pass: true, detail: `${n} distinct files served` });
 		const before = (await log()).length;
 		// Replace the deck the way a person pasting does, as panes-probe.js does.
-		const el = await latticeShowDeckEditor();
+		const el = await feybonShowDeckEditor();
 		el.focus();
 		if (el instanceof HTMLTextAreaElement) {
 			el.select();
@@ -103,9 +103,9 @@ async function latticeFontCacheProbe(arm, sinceMs) {
 			document.execCommand('insertText', false, FONT_CACHE_DECK);
 		}
 		if (narrow) (await until(() => button('Preview'), 15000, 'the Preview button')).click();
-		await until(() => /Font cache/.test(frameDoc()?.querySelector('.lattice section h1')?.textContent || ''), 60000, 'the edited slide in the preview');
+		await until(() => /Font cache/.test(frameDoc()?.querySelector('.feybon section h1')?.textContent || ''), 60000, 'the edited slide in the preview');
 		// The frame's faces settled: its font gate says so, and the document's font set is idle.
-		await until(() => frame()?.contentWindow?.__latticeFontsSettled === true && frameDoc()?.fonts?.status === 'loaded', 60000, "the frame's faces settled");
+		await until(() => frame()?.contentWindow?.__feybonFontsSettled === true && frameDoc()?.fonts?.status === 'loaded', 60000, "the frame's faces settled");
 		await sleep(3000);
 		const after = (await log()).slice(before);
 		const files = after.map((e) => e.path.split('/').pop()).join(', ');

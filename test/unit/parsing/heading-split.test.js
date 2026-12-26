@@ -19,13 +19,13 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 const { resolveSourceSplitMode, resolveSplitMode, isKnownSplit, SPLIT_NAMES } = require('../../../lib/core/resolve-split');
 
 const REPO = path.join(__dirname, '..', '..', '..');
 
 // Rendered HTML through the emulator / playground engine path.
-const engine = latticeEngine.createEngine();
+const engine = feybonEngine.createEngine();
 const engineHtml = (md) => engine.render(md).html;
 function engineSections(md) {
   return (engineHtml(md).match(/<section[\s>]/g) || []).length;

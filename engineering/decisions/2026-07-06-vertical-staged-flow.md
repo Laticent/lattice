@@ -17,7 +17,7 @@ the classic "build the argument one stage at a time" persuasion frame. They
 liked the *concept*, not that particular execution, and asked for several
 polished takes to choose from.
 
-The concept is a **labelled sequence cascading down the frame**. In Lattice's
+The concept is a **labelled sequence cascading down the frame**. In Feybon's
 grammar that is not a new layout — it is `list-steps` (already the ordered
 step-cards progression, already with a `vertical` stacking variant). Authoring
 stays `## title` + a numbered list; a variant only restyles the badge/row. So

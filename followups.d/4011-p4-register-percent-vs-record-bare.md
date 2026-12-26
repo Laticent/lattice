@@ -19,4 +19,4 @@ where     — `lib/base/base.registers.docs.md` (`image-card:` and any other `%`
 done when — Either registers accept the bare number too and the docs teach it, or § Notation records
             the register exception with its reason.
 evidence  — The census in `engineering/decisions/2026-12-09-image-callouts.md` § 8.
-verify    — `lattice lint` on a deck using each spelling; both read the same.
+verify    — `feybon lint` on a deck using each spelling; both read the same.

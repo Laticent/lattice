@@ -5,7 +5,7 @@
  * iPhone, encode in the page, and add no lead-in silence. Linux WebKit uses GStreamer, not Apple's media stack, so only an
  * iOS run can answer for an iPhone.
  *
- *   latticeCodecProbe(files)   files: [{ name, b64 }] from codec-fixtures/ (speech.wav is the 2 s source)
+ *   feybonCodecProbe(files)   files: [{ name, b64 }] from codec-fixtures/ (speech.wav is the 2 s source)
  *
  * It reports, for every fixture, whether decodeAudioData decodes it and how much longer than the source it comes out; which
  * codecs WebCodecs' AudioEncoder and AudioDecoder support; and a real round trip: the source speech encoded with
@@ -15,7 +15,7 @@
  * `SuonoOpus`: it uses its argument, the page's own APIs and that encoder.
  */
 
-async function latticeCodecProbe(files) {
+async function feybonCodecProbe(files) {
 	const out = { ua: navigator.userAgent, width: innerWidth, decode: {}, encoder: {}, decoder: {}, roundTrip: {} };
 	const bytesOf = (b64) => {
 		const bin = atob(b64);
@@ -197,4 +197,4 @@ async function latticeCodecProbe(files) {
 }
 
 // Reached by name from source text (run.mjs's execute-script, probe.selftest.mjs's evaluate).
-Object.assign(globalThis, { latticeCodecProbe });
+Object.assign(globalThis, { feybonCodecProbe });

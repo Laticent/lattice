@@ -287,7 +287,7 @@ correctly. `guides/status/upgrading.md` now tells authors how to find the slides
 `lint:deck` alone was not enough. An author re-rendering an old deck gets a PDF that
 changed meaning with a successful exit code, and never runs the linter. Three layers:
 
-1. **The render warns.** `lattice-emulator.js` prints each slide where an old `[ ]` now
+1. **The render warns.** `feybon-emulator.js` prints each slide where an old `[ ]` now
    draws something else, on the channel and in the shape of the retired-Form warning,
    capped at five lines. The detector is lint rule 16 (`findMovedEmptyBoxes`), so the
    two cannot disagree.

@@ -3,7 +3,7 @@ status: in-progress
 summary: Inline-code directives — the PILL half shipped 2026-09-04 as `{LABEL}:shape:c4` (the bracket-geometry map it proposed is superseded, measured); `$var` and `icon:` still unbuilt
 ---
 
-# Lattice — namespaced inline-code directives (icons, vars, …)
+# Feybon — namespaced inline-code directives (icons, vars, …)
 
 > **Status.** Design landed in conversation on 2026-05-11; all five
 > open questions resolved on 2026-05-15 (see **Resolved decisions**
@@ -69,7 +69,7 @@ summary: Inline-code directives — the PILL half shipped 2026-09-04 as `{LABEL}
 > twelve of them. The note's ordinal INSTINCT was right and the engine went further.
 >
 > **Shipped:** `lib/core/inline-pills.js` (kernel, HARD RULE #1), the `inlinePills`
-> markdown-it plugin, `transformInlinePills` in `lib/runtime`, the `.lat-pill[data-shape]`
+> markdown-it plugin, `transformInlinePills` in `lib/runtime`, the `.fey-pill[data-shape]`
 > CSS in `base.modifiers.css` (reusing the existing `--pill-*` tokens), a
 > `pill-shape-crowded` coaching rule, `examples/inline-pills.md`, and docs in
 > `base.docs.md`. **Still unbuilt: `$var` interpolation and the `icon:` namespace** —
@@ -87,7 +87,7 @@ summary: Inline-code directives — the PILL half shipped 2026-09-04 as `{LABEL}
 > | A Marp preview | runtime ONLY; the engine never ran | `docs/e2e/inline-grammar-marp-mirror.spec.ts`, plus a hand render of a grammar deck through **real marp-cli 4.x** on the shipped `dist/marp-kit`, opened in Chromium |
 >
 > **The split between the last two is load-bearing, and mutation proved it.** Deleting the
-> `data-lat-escaped` stamp from `transformInlinePills` turns the marp-mirror spec red —
+> `data-fey-escaped` stamp from `transformInlinePills` turns the marp-mirror spec red —
 > `` `\{LIVE}` `` promoted to a pill by the fourth pass — while the Playground spec stays
 > GREEN, because the engine stamps that attribute server-side and the mirror never reaches
 > the branch. A single Playground spec would have certified an escape that does not
@@ -159,7 +159,7 @@ summary: Inline-code directives — the PILL half shipped 2026-09-04 as `{LABEL}
 > The eyebrow kicker is a POSITION, not a register: a paragraph whose only child is inline
 > code, immediately before a heading or list. The CSS is
 > `section p:has(> code:only-child):has(+ h1)` (`base.modifiers.css`) — it requires a
-> `<code>` ELEMENT. This grammar replaces that `<code>` with a `<span class="lat-pill">`,
+> `<code>` ELEMENT. This grammar replaces that `<code>` with a `<span class="fey-pill">`,
 > so the paragraph stops matching and **the eyebrow promotion silently drops**: the author
 > gets a pill alone on a line instead of a kicker.
 >
@@ -187,7 +187,7 @@ summary: Inline-code directives — the PILL half shipped 2026-09-04 as `{LABEL}
 > No fourth figure is recorded here: the third was overtaken by a routine rebase that added
 > decks, and a count restated in prose is exactly what the census test exists to replace.)*
 >
-> **Deliberately NOT fixed by widening the selector.** Letting `.lat-pill` satisfy the
+> **Deliberately NOT fixed by widening the selector.** Letting `.fey-pill` satisfy the
 > eyebrow rule would make `` `{Q3 REVIEW}:c2` `` a colored kicker, which is a real
 > capability — and the eyebrow's mono-caps, letterspaced styling would then fight the pill
 > chrome. That is a visual design task with a review pass, not a one-line selector change,
@@ -247,7 +247,7 @@ summary: Inline-code directives — the PILL half shipped 2026-09-04 as `{LABEL}
   `section img:not(.emoji)` plus an `img.emoji { display:inline-block;
   height:1em }` rule restored inline rendering. Emoji font fallbacks
   (Apple/Segoe/Noto) were appended to every `--font-*` stack so the
-  lattice-emulator path (raw unicode, no twemoji rewrite) also gets
+  feybon-emulator path (raw unicode, no twemoji rewrite) also gets
   predictable inline metrics.
 - See `engineering/gotchas.md → "Marp Core wraps emoji in
   <img class='emoji'>"` for the full root cause + mitigation.
@@ -269,7 +269,7 @@ by the leading character of the code text:
 | Form | Meaning | Example | Renders to |
 |---|---|---|---|
 | `` `$name` `` | Variable interpolation from front-matter `vars:` | `` `$client` `` | text "Acme Corp" |
-| `` `prefix:value` `` | Namespaced directive | `` `icon:rocket` `` | inline `<svg class="lat-icon">` (Lucide artwork) |
+| `` `prefix:value` `` | Namespaced directive | `` `icon:rocket` `` | inline `<svg class="fey-icon">` (Lucide artwork) |
 | `` `(X)` / `[X]` / `[X>` / `((X))` … `` | Bracket-shape pill (Mermaid-inspired) — see below | `` `(LIVE)` `` | `<span class="pill" data-shape="…">LIVE</span>` |
 | `` `literal` `` (anything else) | Plain inline code, unchanged | `` `getUserId()` `` | `<code>getUserId()</code>` |
 
@@ -291,7 +291,7 @@ clean handoff point.
   repeats often enough (10–50× per deck) that single-char terseness
   pays for itself. One-off icons / pills are infrequent; the cost of a
   cheatsheet outweighs the saved keystrokes.
-- **Sigils `:` `@` `#` `!` are forbidden.** Lattice ships
+- **Sigils `:` `@` `#` `!` are forbidden.** Feybon ships
   CSS-themed decks where inline code routinely starts with `:root`,
   `@media`, `#header`, `!important`. A sigil scheme on those chars
   would misfire constantly and there's no clean escape per-occurrence.
@@ -323,8 +323,8 @@ ISC). So an author who Googles a Lucide icon types the name they see.
 
 | Directive          | Emits                                                  |
 | ------------------ | ------------------------------------------------------ |
-| `` `icon:rocket` ``| `<svg class="lat-icon" data-icon="rocket">…</svg>`     |
-| `` `icon:github` ``| `<svg class="lat-icon" data-icon="github">…</svg>`     |
+| `` `icon:rocket` ``| `<svg class="fey-icon" data-icon="rocket">…</svg>`     |
+| `` `icon:github` ``| `<svg class="fey-icon" data-icon="github">…</svg>`     |
 | `` `icon:check:c2` `` | same + slot-2 colour (mods reuse the pill `:c1`–`:c8`) |
 
 **Inline SVG, not a webfont.** This mirrors the engine's existing
@@ -349,7 +349,7 @@ paths, or any deck:
   even **Font Awesome** as an SVG/webfont backend) registers under the
   same interface. FA is therefore not abandoned — it is one selectable
   backend, not the lock-in. Selection is build-level config
-  (`lattice.config` / env), never per-deck front-matter, so a deck
+  (`feybon.config` / env), never per-deck front-matter, so a deck
   authored against `icon:rocket` renders under whatever source the
   build blesses.
 
@@ -376,7 +376,7 @@ flowcharts in this codebase already know it.
 Only the subset that makes visual sense as an inline pill — Mermaid's
 diagram-only shapes (cylinder, trapezoid, parallelogram) are out.
 
-| Source | Mermaid name | Lattice pill shape | data-shape |
+| Source | Mermaid name | Feybon pill shape | data-shape |
 |---|---|---|---|
 | `` `[X]` `` | rectangle | tag (sharp) | `tag` |
 | `` `(X)` `` | rounded rect | chip | `chip` |
@@ -395,7 +395,7 @@ doesn't backtrack.
 
 #### Color modifier — ordinal slot, not color name
 
-Lattice's 8 categorical tokens are stable engine identifiers — but
+Feybon's 8 categorical tokens are stable engine identifiers — but
 the *actual rendered colors* are theme-dependent and the token names
 are not honest color claims. Survey (`palettes/*.css`):
 
@@ -428,7 +428,7 @@ typically `--accent`). Authors who want explicit categorical
 contrast pick a slot.
 
 Text-on-color contrast comes for free: the existing categorical
-contrast policy in `lattice.css:61-78` derives `--cat-<name>-deep`
+contrast policy in `feybon.css:61-78` derives `--cat-<name>-deep`
 variants per palette for AA-passing text-on-color. Pill CSS consumes
 those automatically — no per-modifier contrast math.
 
@@ -438,7 +438,7 @@ those automatically — no per-modifier contrast math.
 :sm  :md (default)  :lg
 ```
 
-Maps to `--pill-size-*` tokens (to be defined in `lattice.css`).
+Maps to `--pill-size-*` tokens (to be defined in `feybon.css`).
 Modifier order is free — `` `[BETA]:c4:lg` `` and `` `[BETA]:lg:c4` ``
 parse identically because the parser sorts modifiers by which axis
 they belong to (color vs size).
@@ -463,7 +463,7 @@ they belong to (color vs size).
 <span class="pill" data-shape="tag" data-c="c4" data-size="lg">BETA</span>
 ```
 
-CSS in `lattice.css` consumes `data-shape` for geometry and `data-c`
+CSS in `feybon.css` consumes `data-shape` for geometry and `data-c`
 for color (`.pill[data-c="c4"] { --pill-bg: var(--cat-orange); }`).
 No inline styles needed; palettes can repaint by overriding `--cat-*`.
 
@@ -568,13 +568,13 @@ paths or they drift. For inline-code directives:
    `html_inline` tokens (or a custom token type). Cheapest path —
    runs once during parse, no DOM walk. Covers marp-cli build AND
    marp-vscode preview (both go through the same engine).
-2. **`lattice-emulator.js`** — emulator doesn't run markdown-it the
-   same way (see header at `lattice-emulator.js:2167` "not running
+2. **`feybon-emulator.js`** — emulator doesn't run markdown-it the
+   same way (see header at `feybon-emulator.js:2167` "not running
    through marp-core"). Add the same transform to its inline pipeline.
    Look at how `liftSlotLabel` / `chartFamily` / `splitPanelCounter`
    are mirrored across renderers (each has a sibling-implementations
    header comment) for the established pattern.
-3. **`lattice-runtime.js`** — DOM-walk fallback for marp-vscode
+3. **`feybon-runtime.js`** — DOM-walk fallback for marp-vscode
    preview cases where the parse-time rule can't reach (e.g. content
    injected by a later transform). May not be needed if (1) covers
    the preview path; verify before adding.
@@ -591,12 +591,12 @@ paths or they drift. For inline-code directives:
   behind a small source interface so the set is swappable without
   touching the parser or render paths. Default source reads Lucide
   artwork from `lucide-static` (or a vendored subset). Consumed by
-  `lib/inline-directives.js` (the `icon:` handler) and `lattice-lint`
+  `lib/inline-directives.js` (the `icon:` handler) and `feybon-lint`
   (unknown-name warnings). A future source (Heroicons / Tabler / FA)
   registers here; selection is build-level config, not per-deck.
 - **`marp.config.js`** plugin → calls `lib/inline-directives.js` from
   inside a markdown-it rule.
-- **`lattice-emulator.js`** → calls the same lib from its inline
+- **`feybon-emulator.js`** → calls the same lib from its inline
   transform pass.
 - **Icon artwork** comes from `lucide-static` (committed dep) or a
   vendored subset under `assets/icons/`; the referenced SVGs are

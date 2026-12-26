@@ -18,7 +18,7 @@ const { spawnSync } = require('node:child_process');
 
 describe('player-size', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 180000;
 	const DECK = `---
 palette: indaco
@@ -47,7 +47,7 @@ Body text in the deck's own faces, with **bold** and \`code\`.
 
 	let html;
 	test.before(() => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-player-size-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-player-size-'));
 		const src = path.join(dir, 'deck.md');
 		fs.writeFileSync(src, DECK);
 		const out = path.join(dir, 'deck.html');
@@ -67,7 +67,7 @@ Body text in the deck's own faces, with **bold** and \`code\`.
 	});
 
 	test('an identical font file is declared once, as a weight range', () => {
-		const block = html.match(/<style id="lattice-embedded-fonts">([\s\S]*?)<\/style>/)?.[1] ?? '';
+		const block = html.match(/<style id="feybon-embedded-fonts">([\s\S]*?)<\/style>/)?.[1] ?? '';
 		assert.match(block, /font-weight:\d{3} \d{3}/, 'at least one run of identical files merged');
 	});
 });

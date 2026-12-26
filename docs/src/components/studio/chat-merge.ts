@@ -1,4 +1,4 @@
-// A deck's chat as one file in Drive, `.lattice/chats/<id>.yjs` (storage slice 8): checking and merging a copy another
+// A deck's chat as one file in Drive, `.feybon/chats/<id>.yjs` (storage slice 8): checking and merging a copy another
 // device sent. Apart from chat-doc.ts so these load only with the chat engine and the sync hooks, never on the Studio's
 // first paint (docs/route-budget.d).
 import type * as YNS from 'yjs';

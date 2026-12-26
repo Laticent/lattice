@@ -82,7 +82,7 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const deck of decks) {
 	const name = path.basename(deck, '.md');
 	const pptx = path.join(OUT, `${name}.pptx`);
-	execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.resolve(ROOT, deck), pptx, '--editable', '--quiet'], { cwd: ROOT, stdio: 'inherit' });
+	execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.resolve(ROOT, deck), pptx, '--editable', '--quiet'], { cwd: ROOT, stdio: 'inherit' });
 	const original = await JSZip.loadAsync(fs.readFileSync(pptx));
 	const slides = Object.keys(original.files).map((f) => Number(f.match(SLIDE)?.[1])).filter(Boolean).sort((a, b) => a - b);
 	for (const [variant, rewrite] of Object.entries(VARIANTS)) {
@@ -138,7 +138,7 @@ if (baseline) {
 			const dir = path.join(OUT, name, variant);
 			fs.mkdirSync(dir, { recursive: true });
 			const pptx = path.join(dir, `${name}.pptx`);
-			execFileSync(process.execPath, [path.join(base, 'lattice.js'), path.join(base, deck), pptx, '--editable', '--quiet'], { cwd: base, stdio: 'inherit' });
+			execFileSync(process.execPath, [path.join(base, 'feybon.js'), path.join(base, deck), pptx, '--editable', '--quiet'], { cwd: base, stdio: 'inherit' });
 			const zip = await JSZip.loadAsync(fs.readFileSync(pptx));
 			const slides = Object.keys(zip.files).map((f) => Number(f.match(SLIDE)?.[1])).filter(Boolean).sort((a, b) => a - b);
 			if (slides.length > MAX_RUNS) continue;

@@ -176,20 +176,20 @@ describe('the engine labels the whole lead; bold inside it is emphasis', () => {
   const html = (md) => String(engine.render(md).html);
   test('a bold first word does not become a decision tag on its own', () => {
     const out = html('<!-- @meta{layout=decision} -->\n\n## H\n\n- **Build** in region\n  - why\n- Buy\n  - why\n');
-    assert.match(out, /<span class="lat-label"><strong>Build<\/strong> in region<\/span>/);
+    assert.match(out, /<span class="fey-label"><strong>Build<\/strong> in region<\/span>/);
   });
   test('an inventory row is lifted: its lead is the label and its detail stays nested', () => {
     const out = html('<!-- @meta{layout=inventory} -->\n\n## H\n\n- Planning\n  - Sets targets.\n');
-    assert.match(out, /<li><span class="lat-label">Planning<\/span>\s*<ul>\s*<li>Sets targets\.<\/li>/);
+    assert.match(out, /<li><span class="fey-label">Planning<\/span>\s*<ul>\s*<li>Sets targets\.<\/li>/);
   });
   test('an un-migrated inventory row degrades to body text with a bold word, not one long title', () => {
     // The W3 newcomers (inventory, citation-card, math matrix) label only an item with a nested body.
     const out = html('<!-- @meta{layout=inventory} -->\n\n## H\n\n- **Lead.** detail here\n- Plain\n  - body\n');
     assert.match(out, /<li><strong>Lead\.<\/strong> detail here<\/li>/);
-    assert.match(out, /<li><span class="lat-label">Plain<\/span>/);
+    assert.match(out, /<li><span class="fey-label">Plain<\/span>/);
   });
   test('an existing slot layout still labels a lead with no nested body (a kpi value may stand alone)', () => {
-    assert.match(html('<!-- @meta{layout=kpi} -->\n\n## K\n\n1. $2.4B\n'), /<span class="lat-label">\$2\.4B<\/span>/);
+    assert.match(html('<!-- @meta{layout=kpi} -->\n\n## K\n\n1. $2.4B\n'), /<span class="fey-label">\$2\.4B<\/span>/);
   });
   test('a bold word in a word cloud is drawn (a <tspan>), not dropped as an unknown SVG element', () => {
     const out = html('<!-- @meta{layout=word-cloud} -->\n\n## W\n\n- **pricing** `5`\n- security `3`\n');
@@ -203,10 +203,10 @@ describe('the engine labels the whole lead; bold inside it is emphasis', () => {
   test('list-tabular keeps a bold-led name as ONE grid cell (an inline run), its value a sibling', () => {
     const run = require('../../../lib/transformers/inline-run.js');
     const out = run.applyToHtml(html('<!-- @meta{layout=list-tabular} -->\n\n## L\n\n1. **Board** approval `Q3`\n2. Migration `Q4`\n'));
-    assert.match(out, /<li><span class="lat-run"><strong>Board<\/strong> approval <\/span><code>Q3<\/code><\/li>/);
+    assert.match(out, /<li><span class="fey-run"><strong>Board<\/strong> approval <\/span><code>Q3<\/code><\/li>/);
   });
   test('findLabel reads a balanced label, inner spans included', () => {
-    const li = '<li><span class="lat-label"><span class="x">a</span> b</span><ul><li>c</li></ul></li>';
+    const li = '<li><span class="fey-label"><span class="x">a</span> b</span><ul><li>c</li></ul></li>';
     assert.equal(findLabel(li).inner, '<span class="x">a</span> b');
     assert.equal(findLabel('<li><strong>no label</strong></li>'), null);
   });

@@ -14,9 +14,9 @@ browser half (`function-plot.hydrate.js`) is exercised by `test/unit/plugins/hyd
 ```
 ````
 
-- renders `<div class="functionplot" data-lattice-hydrate="function-plot"`
-- renders `data-lattice-config="eyAiZGF0YSI6IFt7ICJmbiI6ICJ4XjIiIH1dIH0K"`
-- renders `data-lattice-settle="pending"`
+- renders `<div class="functionplot" data-feybon-hydrate="function-plot"`
+- renders `data-feybon-config="eyAiZGF0YSI6IFt7ICJmbiI6ICJ4XjIiIH1dIH0K"`
+- renders `data-feybon-settle="pending"`
 - omits `<pre`
 - detect true
 
@@ -28,7 +28,7 @@ browser half (`function-plot.hydrate.js`) is exercised by `test/unit/plugins/hyd
 ```
 ````
 
-- omits `data-lattice-hydrate`
+- omits `data-feybon-hydrate`
 - renders `<pre`
 - detect false
 
@@ -52,5 +52,5 @@ browser half (`function-plot.hydrate.js`) is exercised by `test/unit/plugins/hyd
 > ```
 ````
 
-- renders `data-lattice-hydrate="function-plot"`
+- renders `data-feybon-hydrate="function-plot"`
 - detect true

@@ -136,7 +136,7 @@ describe('component conformance, render tier (report-only)', () => {
       const page = await open(deckFromSample(manifest('quote').sample), 'quote-sample');
       try {
         assert.deepEqual((await probeAxe(page)).map((v) => v.id), [], 'the shipped quote sample should be axe-clean');
-        await page.evaluate(() => { const i = document.createElement('img'); i.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; document.querySelector('section[data-lattice-slide]').appendChild(i); });
+        await page.evaluate(() => { const i = document.createElement('img'); i.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; document.querySelector('section[data-feybon-slide]').appendChild(i); });
         assert.ok((await probeAxe(page)).some((v) => v.id === 'image-alt'), 'an <img> with no alt should be flagged');
       } finally { await page.close(); }
     });

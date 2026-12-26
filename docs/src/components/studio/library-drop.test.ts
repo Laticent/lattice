@@ -6,7 +6,7 @@
 // The drag wiring itself (dragenter/over/leave counting, the overlay, dropEffect) is
 // DOM behavior verified on the real Studio — jsdom has no drag. What is plain logic,
 // and what a future edit is most likely to get wrong, is the routing: a `.zip` is a
-// lattice-asset bundle, a `.md` is a reference file, and anything else has to be named
+// feybon-asset bundle, a `.md` is a reference file, and anything else has to be named
 // rather than silently swallowed.
 
 import { describe, expect, it } from 'vitest';
@@ -25,8 +25,8 @@ describe('classifyDropped', () => {
 	});
 
 	it('sends a .zip to the bundle import and a reference file to the doc store', () => {
-		const { zips, docs, rejected } = classifyDropped([file('lattice-assets.zip'), file('notes.md')]);
-		expect(zips.map((f) => f.name)).toEqual(['lattice-assets.zip']);
+		const { zips, docs, rejected } = classifyDropped([file('feybon-assets.zip'), file('notes.md')]);
+		expect(zips.map((f) => f.name)).toEqual(['feybon-assets.zip']);
 		expect(docs.map((f) => f.name)).toEqual(['notes.md']);
 		expect(rejected).toEqual([]);
 	});
@@ -46,15 +46,15 @@ describe('classifyDropped', () => {
 	});
 
 	it('never turns a deck down: every deck the reader opens goes to the decks, case-insensitive', () => {
-		const { zips, decks, docs, rejected } = classifyDropped([file('q3.lattice'), file('Talk.PPTX'), file('Q4.LATTICE'), file('player.html'), file('old.HTM'), file('talk.mdx')]);
-		expect(decks.map((f) => f.name)).toEqual(['q3.lattice', 'Talk.PPTX', 'Q4.LATTICE', 'player.html', 'old.HTM', 'talk.mdx']);
+		const { zips, decks, docs, rejected } = classifyDropped([file('q3.feybon'), file('Talk.PPTX'), file('Q4.FEYBON'), file('player.html'), file('old.HTM'), file('talk.mdx')]);
+		expect(decks.map((f) => f.name)).toEqual(['q3.feybon', 'Talk.PPTX', 'Q4.FEYBON', 'player.html', 'old.HTM', 'talk.mdx']);
 		expect(zips).toEqual([]);
 		expect(docs).toEqual([]);
 		expect(rejected).toEqual([]);
 	});
 
 	it('leaves a .zip for its bytes to decide (a deck or a package) and keeps a .md/.pdf a reference file', () => {
-		// The extension cannot tell a `.lattice` saved as `.zip` from a package: library-deck-ref.ts reads the archive.
+		// The extension cannot tell a `.feybon` saved as `.zip` from a package: library-deck-ref.ts reads the archive.
 		const { zips, decks, docs } = classifyDropped([file('deck.zip'), file('deck.md'), file('deck.pdf')]);
 		expect(zips.map((f) => f.name)).toEqual(['deck.zip']);
 		expect(decks).toEqual([]);
@@ -92,7 +92,7 @@ describe('rejectedMessage', () => {
 	it('names what was refused', () => {
 		expect(rejectedMessage(['talk.key'])).toContain('talk.key');
 		expect(rejectedMessage(['talk.key'])).toContain(REF_DOC_ACCEPT);
-		expect(rejectedMessage(['talk.key'])).toContain('a deck (.lattice, .pptx)');
+		expect(rejectedMessage(['talk.key'])).toContain('a deck (.feybon, .pptx)');
 	});
 
 	it('caps the list at three so a folder drop is not a wall of text', () => {
@@ -158,9 +158,9 @@ describe('landingFilter', () => {
 	it('opens Design for a package archive, Decks for a deck and Files for a reference file', () => {
 		expect(land('assets.zip')).toBe('design');
 		expect(land('notes.md', 'brief.pdf')).toBe('refdoc');
-		expect(land('q3.lattice')).toBe('deck');
+		expect(land('q3.feybon')).toBe('deck');
 		// A deck and a file are two sections now, so the batch opens All, where both sort newest first.
-		expect(land('q3.lattice', 'notes.md')).toBe('all');
+		expect(land('q3.feybon', 'notes.md')).toBe('all');
 		expect(land('talk.pptx', 'a.png')).toBe('all');
 	});
 

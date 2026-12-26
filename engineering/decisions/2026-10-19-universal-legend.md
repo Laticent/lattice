@@ -617,7 +617,7 @@ bytes: map 96,820 to 96,889, bar 35,098 to 35,172, piechart 34,532 to 34,592, ra
 57,989, line 36,818 to 36,903, heatmap 46,295 to 46,470. The key's own metrics (row gap, swatch
 edge, column widths) moved with it rather than being exported from `svg-legend.js`, because the
 minifier cannot inline a constant read across modules. The preview runtime
-(`dist/lattice-runtime-min.js`) gzips to 425,943 bytes against 425,957 at `main`.
+(`dist/feybon-runtime-min.js`) gzips to 425,943 bytes against 425,957 at `main`.
 
 **One commit, not nine.** § 10 says one adopter per commit. The owner's brief for this session asked
 for one commit per priority, and a move cannot land one caller at a time without a second copy of

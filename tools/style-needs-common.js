@@ -36,13 +36,13 @@ const THRESHOLD = 0.95;
 /** Share of the example decks that need each module, by the token scan over the CLI engine's HTML. */
 function measure() {
   const { JSDOM } = require('jsdom');
-  const latticeEngine = require('../lib/engine');
+  const feybonEngine = require('../lib/engine');
   const { scanDocument, neededModules } = require('../lib/core/style-needs-scan.mjs');
-  const { buildLatticeIndex } = require('./style-needs-lattice.js');
-  const idx = buildLatticeIndex({ verified: false });
-  const engine = latticeEngine.createEngine({});
+  const { buildFeybonIndex } = require('./style-needs-feybon.js');
+  const idx = buildFeybonIndex({ verified: false });
+  const engine = feybonEngine.createEngine({});
   engine.addThemes([
-    { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice-min.css'), 'utf8') },
+    { name: 'feybon', css: fs.readFileSync(path.join(ROOT, 'dist/feybon-min.css'), 'utf8') },
     { name: 'indaco', css: fs.readFileSync(path.join(ROOT, 'dist/palettes-min/indaco-min.css'), 'utf8') },
   ]);
   const decks = fs.readdirSync(path.join(ROOT, 'examples')).filter((f) => f.endsWith('.md')).sort();

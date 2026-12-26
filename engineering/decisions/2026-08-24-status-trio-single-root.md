@@ -63,7 +63,7 @@ the engine default is `#2D6A3F` / `#4ADE80`.
 | path | `:root` only | `:root:root` only | both (as shipped by #1789) |
 |---|---|---|---|
 | engine, packed (docs site, real slide) | **palette ✓** | base ✗ *(§2 of #1789)* | palette ✓ |
-| CLI export, unpacked (`lattice-emulator.js`) | **palette ✓** | palette ✓ | palette ✓ |
+| CLI export, unpacked (`feybon-emulator.js`) | **palette ✓** | palette ✓ | palette ✓ |
 | export-to-Marp (real marp-cli 4.5.0) | **palette ✓** | **base ✗** | palette ✓ |
 | `--player`, both scheme states | **palette ✓** | palette ✓ | palette ✓ |
 
@@ -101,12 +101,12 @@ docs site, /components/comparison/redline/, palette cuoio, inside the preview fr
 ```
 
 The root holds NOTHING, so nothing arrived by inheritance: the only thing that can have put
-those values on the `<section>` is the packed rule `article.lattice > :where(section):not([\20 root])`,
+those values on the `<section>` is the packed rule `article.feybon > :where(section):not([\20 root])`,
 the rewrite of the `:root` half. Identical readings before and after the removal — which is
 the claim being made, that dropping the duplicate is behaviour-neutral on the packed paths.
 
 The same shape holds under marp-cli (empty root, values on the section, `div#\:\$p > svg >
-foreignObject >` rather than `article.lattice >`). It does NOT hold on the CLI export, and
+foreignObject >` rather than `article.feybon >`). It does NOT hold on the CLI export, and
 that is correct rather than a discrepancy: nothing is packed there, `:root` matches `<html>`
 for real, and the section inherits.
 
@@ -155,7 +155,7 @@ the tree." An independent checker attacked that sentence and it does not survive
 `docs/src/lib/single-slide-render.ts` injects a raw, UNPACKED `:root{color-scheme:MODE}` — the
 layout reference pages (Specimen), the Studio, the landing previews — and the palette's pin is
 packed to
-`article.lattice > :where(section):not([\20 root]):root` — a selector that can never match.
+`article.feybon > :where(section):not([\20 root]):root` — a selector that can never match.
 Measured in real Chromium on the packed composition, `a11y-deuteranopia` with the dark toggle
 applied:
 
@@ -199,11 +199,11 @@ permanent here is genuinely different from the trio's:
 are supposed to reach past the pin — `a11y-achromatopsia.css`'s own comment names two (a
 per-slide `_class: dark`, and the status-marker pseudo `base.variants.css` pins to
 `color-scheme: dark`), and those seams are precisely why the a11y trios carry dark arms at all.
-The arithmetic looks bad: the packed pin is `article.lattice > :where(section):not([\20 root])`
+The arithmetic looks bad: the packed pin is `article.feybon > :where(section):not([\20 root])`
 at (0,2,1) and `section.dark` is (0,1,1), same element.
 
 It holds, because `composeCss` inlines the base bundle INTO the palette and packs the whole thing,
-so `section.dark` takes the same `article.lattice >` prefix and keeps its class advantage.
+so `section.dark` takes the same `article.feybon >` prefix and keeps its class advantage.
 Measured on the packed composition, before and after:
 
 | section | before (`:root:root` only) | after (both halves) | canvas moved? |
@@ -340,7 +340,7 @@ cannot adjudicate on its own.
 
 **One process note, recorded because it wasted a cycle and the swimlane's own brief warns about
 it.** The first "after" render was byte-identical to the "before" one. `dist/` is untracked, the
-emulator reads `dist/lattice.css`, and the layout CSS had been edited without a rebuild — so
+emulator reads `dist/feybon.css`, and the layout CSS had been edited without a rebuild — so
 the analytic gate (which reads source) saw the change and the render did not. The pixels are what
 caught it; comparing the two computed gradients showed them identical when they had to differ.
 

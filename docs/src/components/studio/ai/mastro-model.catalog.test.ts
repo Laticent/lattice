@@ -34,7 +34,7 @@ describe('the OpenRouter model catalog', () => {
 	});
 
 	it('is fetched as soon as a connected model exists, so the price is known before the first spend', async () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-test-not-real');
+		localStorage.setItem('feybon-db-or-key', 'sk-test-not-real');
 		selectChat({ provider: 'openrouter', model: 'anthropic/claude-sonnet-5.5' });
 		const calls = stubFetch();
 		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { openRouterModelPrice: () => { promptPerM: number } | null };
@@ -83,7 +83,7 @@ describe('the OpenRouter model catalog', () => {
 			}),
 		);
 		selectChat({ provider: 'openrouter', model: 'anthropic/claude-sonnet-5.5' });
-		localStorage.setItem('lattice-db-or-verifier', 'v');
+		localStorage.setItem('feybon-db-or-verifier', 'v');
 		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { resumeOpenRouterAuth: (c: string) => Promise<boolean>; restoreOpenRouter: (k: string) => void; openRouterModelPrice: () => unknown };
 		expect(calls.filter((u) => u.includes('/models'))).toHaveLength(0); // no key at creation: nothing fetched
 		await m.resumeOpenRouterAuth('code');
@@ -122,7 +122,7 @@ describe('the OpenRouter model catalog', () => {
 			'fetch',
 			vi.fn((url: unknown) => (String(url).includes('/models') ? new Promise<Response>((resolve) => gate.push(resolve)) : Promise.resolve(new Response('{}', { status: 200 })))),
 		);
-		localStorage.setItem('lattice-db-or-key', 'sk-test-not-real');
+		localStorage.setItem('feybon-db-or-key', 'sk-test-not-real');
 		selectChat({ provider: 'openrouter', model: 'fresh/model' });
 		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { openRouterModelPrice: () => { promptPerM: number } | null; listOpenRouterModels: () => Promise<unknown[]>; __invalidateCatalog: () => void };
 		expect(gate).toHaveLength(1);
@@ -146,7 +146,7 @@ describe('the OpenRouter model catalog', () => {
 	});
 
 	it('prices a ~…-latest alias that is not itself listed at its family’s dearest member, and carries an image price through', async () => {
-		localStorage.setItem('lattice-db-or-key', 'sk-test-not-real');
+		localStorage.setItem('feybon-db-or-key', 'sk-test-not-real');
 		const entry = (id: string, prompt: string, completion: string, image?: string) => ({ id, name: id, context_length: 128000, pricing: { prompt, completion, ...(image ? { image } : {}) }, architecture: { input_modalities: ['text', 'image'] } });
 		vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: [entry('vendor/gpt-1', '0.000001', '0.000002'), entry('vendor/gpt-2-pro', '0.000003', '0.000012', '0.000003'), entry('other/x', '0.1', '0.1')] }), { status: 200 })));
 		const m = createMastroModel({ getSettings: () => ({}) }) as unknown as { openRouterModelPrice: (id?: string) => { promptPerM: number; completionPerM: number; imagePerM: number | null } | null; listOpenRouterModels: () => Promise<unknown[]> };

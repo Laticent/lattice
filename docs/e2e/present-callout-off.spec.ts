@@ -39,7 +39,7 @@ async function present(page: import('@playwright/test').Page, source: string) {
 for (const tag of ['', ' @webkit-tablet @gecko']) {
 	test(`with callouts on, Present draws the callout and reads it aloud${tag}`, async ({ page }, testInfo) => {
 		const dialog = await present(page, deck(''));
-		await expect(dialog.locator('.latt-cc-track')).toContainText('Callout at Feb 2026, M2: Onboarding change', { timeout: 15000 });
+		await expect(dialog.locator('.fey-cc-track')).toContainText('Callout at Feb 2026, M2: Onboarding change', { timeout: 15000 });
 		const slide = dialog.frameLocator('[aria-label="Presented slide"] iframe.live');
 		await expect(slide.locator('svg .legend--anchored').first()).toBeAttached();
 		await expect(slide.locator('svg text.legend-number').first()).toBeAttached();
@@ -48,7 +48,7 @@ for (const tag of ['', ' @webkit-tablet @gecko']) {
 
 	test(`with callout: off in the front matter, Present neither draws the callout nor reads it${tag}`, async ({ page }, testInfo) => {
 		const dialog = await present(page, deck('\ncallout: off'));
-		const band = dialog.locator('.latt-cc-track');
+		const band = dialog.locator('.fey-cc-track');
 		// The rows are read, so the band is live; the callout sentence is not among them.
 		await expect(band).toContainText('Feb 2026', { timeout: 15000 });
 		await expect(band).not.toContainText('Callout');

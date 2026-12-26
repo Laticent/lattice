@@ -23,7 +23,7 @@ in-flow `.cell-footer` band — the stage above ends exactly where it begins.
 - three
 
 The page number used to be a `::after` pseudo-element painted over the
-slide. It is now a real `<span class="lat-pagination">` that lives in the
+slide. It is now a real `<span class="fey-pagination">` that lives in the
 footer band beside the running footer text — content, not decoration.
 
 ---

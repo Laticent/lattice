@@ -16,7 +16,7 @@ type Shape = [string, Record<string, string | number>];
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function drawings(): Record<string, Shape[]> | null {
-	const data = (window as unknown as { __latticePluginData?: Record<string, { icons?: Record<string, Shape[]> }> }).__latticePluginData;
+	const data = (window as unknown as { __feybonPluginData?: Record<string, { icons?: Record<string, Shape[]> }> }).__feybonPluginData;
 	return data?.icons?.icons ?? null;
 }
 

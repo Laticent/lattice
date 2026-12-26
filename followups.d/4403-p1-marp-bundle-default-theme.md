@@ -16,8 +16,8 @@ source: https://github.com/Laticent/lattice/pull/4403
        why now   — measured on main d14a10c7: a deck with no `palette:` exports with no Marp
                    `theme:` line ("the default needs no line", lib/export/bundle-front-matter.js
                    withBundleFrontMatter). marp.config.cjs sets no default theme, so the bundle's
-                   own `npm run html` renders with marp-core's `@theme default`: not lattice.css, and
-                   with marp-core's auto-scaling, whose script and the Lattice runtime then re-queue
+                   own `npm run html` renders with marp-core's `@theme default`: not feybon.css, and
+                   with marp-core's auto-scaling, whose script and the Feybon runtime then re-queue
                    about 70 animation frames a second forever (282 in 4 s; a palette deck: 4).
        where     — lib/export/bundle-front-matter.js withBundleFrontMatter (top `theme:`);
                    tools/export-marp.js (the shipped palette). Same root: a deck with a leftover

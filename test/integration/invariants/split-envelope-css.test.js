@@ -16,15 +16,15 @@
  * matches any paragraph with ONE ELEMENT child — an ordinary note that italicizes a
  * phrase mid-sentence was rendering with a spark on it. `markNote` APPENDS its marker
  * (`split-envelope.js`), so a real split annotation reads
- * `class="below-note is-annotation lat-split-note"`, which is what these slides now
+ * `class="below-note is-annotation fey-split-note"`, which is what these slides now
  * carry. Verified against the real splitter's output on `examples/split-envelope.md`.
  * A fixture that drifts from the render does not merely fail to catch a bug — it
  * certifies it (2026-08-24 §8), so this file's own shape is the thing to keep honest.
  *
  * The fixture hand-authors the split envelope's OWN output shape as raw HTML in
- * a plain deck (`_class: <layout> lat-split-insight` / `lat-split-native`, plus
- * a literal `<p class="lat-split-note">` / `<div class="below-note
- * lat-split-note">`) rather than driving real overflow-triggered auto-split —
+ * a plain deck (`_class: <layout> fey-split-insight` / `fey-split-native`, plus
+ * a literal `<p class="fey-split-note">` / `<div class="below-note
+ * fey-split-note">`) rather than driving real overflow-triggered auto-split —
  * split-envelope.test.js already pins that JS produces exactly this shape, so
  * authoring it directly isolates the CSS question from overflow-heuristic
  * flakiness while exercising the identical selectors against the real bundle.
@@ -78,13 +78,13 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
   /**
    * THIS USED TO ASSERT THE INSIGHT PAGE'S SIZE BUMP, and the page it asserted no longer exists.
    *
-   * A trailing key insight once got a page to itself, classed `.lat-split-insight`, whose CSS set
+   * A trailing key insight once got a page to itself, classed `.fey-split-insight`, whose CSS set
    * the blockquote a rung up to `--fs-emphasis` — the whole point being that a page holding ONE
    * thing sets that thing up. The 2026-09-01 ruling gives the insight the run's CLOSING page
-   * beside the below-note instead; both builders and all four `.lat-split-insight` selectors were
+   * beside the below-note instead; both builders and all four `.fey-split-insight` selectors were
    * deleted on 2026-09-02 once nothing emitted the class.
    *
-   * The fixture had gone on hand-stamping `lat-split-insight` — it is a CSS harness, so its
+   * The fixture had gone on hand-stamping `fey-split-insight` — it is a CSS harness, so its
    * slides never actually split — which is why deleting the rule turned this red rather than the
    * class disappearing with it. A hand-stamped class in a fixture is not evidence a rule is live;
    * it is the harness for the rule. (Worth recording: the emitter census that justified the
@@ -104,7 +104,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
         // the stage — the point of that change being that the panel stops depending on an exact
         // DOM position.
         const p = document.querySelector(
-          `section[data-lattice-slide="${slide}"] > .cell-coda > blockquote p`,
+          `section[data-feybon-slide="${slide}"] > .cell-coda > blockquote p`,
         );
         if (!p) return null;
         const mk = (name) => {
@@ -131,7 +131,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
     const got = await page.evaluate(() => {
       // stats takes the paragraph beat since 2026-11-20, so the raw note rides in the coda's
       // own `.below-note` (2026-11-20-coda-and-marp-parity.md); size and centering must survive the move.
-      const p = document.querySelector('section[data-lattice-slide="3"] > .cell-coda > .below-note > p.lat-split-note');
+      const p = document.querySelector('section[data-feybon-slide="3"] > .cell-coda > .below-note > p.fey-split-note');
       if (!p) return null;
       const probe = document.createElement('span');
       probe.style.fontSize = 'var(--fs-body-compact)';
@@ -140,7 +140,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
       probe.remove();
       return { fontSize: getComputedStyle(p).fontSize, textAlign: getComputedStyle(p).textAlign, compact };
     });
-    assert.ok(got, 'stats raw note <p class="lat-split-note"> not found under .cell-coda > .below-note');
+    assert.ok(got, 'stats raw note <p class="fey-split-note"> not found under .cell-coda > .below-note');
     assert.equal(got.fontSize, got.compact,
       `stats note computed ${got.fontSize}, expected --fs-body-compact (${got.compact})`);
     assert.equal(got.textAlign, 'center',
@@ -169,7 +169,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
     // slide 4 — checklist, em-only.  slide 5 — cards-grid, em-only.  slide 6 — checklist, plain.
     for (const [slide, want] of [[4, 'meta'], [5, 'meta'], [6, 'compact']]) {
       const got = await page.evaluate((slide) => {
-        const p = document.querySelector(`section[data-lattice-slide="${slide}"] > .cell-stage > .below-note > p`);
+        const p = document.querySelector(`section[data-feybon-slide="${slide}"] > .cell-stage > .below-note > p`);
         if (!p) return null;
         const mk = (name) => {
           const probe = document.createElement('span');
@@ -191,7 +191,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
 
   test('the em-only note keeps the register\'s own chrome, not just its size', async () => {
     const got = await page.evaluate(() => {
-      const p = document.querySelector('section[data-lattice-slide="5"] > .cell-stage > .below-note > p');
+      const p = document.querySelector('section[data-feybon-slide="5"] > .cell-stage > .below-note > p');
       if (!p) return null;
       const mk = (name) => {
         const probe = document.createElement('span');
@@ -239,7 +239,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
   test('a lone member fills the measure; the same layout un-split keeps its N-up tracks', async () => {
     const got = await page.evaluate(() => {
       const widthsOn = (slide) => {
-        const ul = document.querySelector(`section[data-lattice-slide="${slide}"] .cell-stage ul`);
+        const ul = document.querySelector(`section[data-feybon-slide="${slide}"] .cell-stage ul`);
         if (!ul) return null;
         const inner = ul.clientWidth - parseFloat(getComputedStyle(ul).paddingLeft) - parseFloat(getComputedStyle(ul).paddingRight);
         return { inner, items: [...ul.children].map((li) => li.getBoundingClientRect().width) };
@@ -269,7 +269,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
     // produces today, and a fixture that has drifted from the render is what let the
     // original coda regression ship (see the decision note, §8). This slide is that shape.
     const got = await page.evaluate(() => {
-      const p = document.querySelector('section[data-lattice-slide="7"] > .cell-coda.lat-split-note > .below-note > p');
+      const p = document.querySelector('section[data-feybon-slide="7"] > .cell-coda.fey-split-note > .below-note > p');
       if (!p) return null;
       const probe = document.createElement('span');
       probe.style.fontSize = 'var(--fs-body-compact)';
@@ -278,7 +278,7 @@ describe('split-envelope CSS outcomes (Form on, real cascade)', () => {
       probe.remove();
       return { fontSize: getComputedStyle(p).fontSize, compact };
     });
-    assert.ok(got, 'split-shaped note <p> not found under > .cell-coda.lat-split-note');
+    assert.ok(got, 'split-shaped note <p> not found under > .cell-coda.fey-split-note');
     assert.equal(got.fontSize, got.compact,
       `split-shaped note computed ${got.fontSize}, expected --fs-body-compact ${got.compact} — the .cell-coda arm of the split-note rule is not reaching it`);
   });

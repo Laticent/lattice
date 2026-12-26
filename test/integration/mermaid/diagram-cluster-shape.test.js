@@ -32,7 +32,7 @@ const os = require('os');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const TIMEOUT = 180000;
 
 const DECK = `---
@@ -75,7 +75,7 @@ describe('diagram cluster shape — rendered', () => {
   let dir;
 
   before(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-cluster-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-cluster-'));
     const md = path.join(dir, 'deck.md');
     fs.writeFileSync(md, DECK);
     // a11y-deuteranopia on purpose: it is the palette that PINS its categorical

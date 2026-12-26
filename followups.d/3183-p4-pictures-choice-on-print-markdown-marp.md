@@ -11,7 +11,7 @@ source: https://github.com/Laticent/lattice/pull/3183
 
 # Print, Markdown and the Marp bundle have no Smaller file / Original quality choice
 
-why now   — The owner ruled (2026-11-13) that every export except .lattice offers the choice; PDF, PowerPoint, LibreOffice and
+why now   — The owner ruled (2026-11-13) that every export except .feybon offers the choice; PDF, PowerPoint, LibreOffice and
             the webpage have it (PicturesControl), the image set has its own controls, and these three copy the Library's
             stored files or slide pictures with no choice.
 where     — docs/src/components/studio/PrintOptionsPanel.tsx, MarpOptionsPanel.tsx, the Markdown row in ShareSheet.tsx,

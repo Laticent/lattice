@@ -47,7 +47,7 @@ per-member taste, which is what lets a new chart adopt a finish with no new rule
 Found by building the prototype, and it would have shipped: **a finish that sets
 `fill` with `!important` deletes the a11y texture channel.**
 
-On the a11y palettes a mark's fill is a `<pattern>` — `fill: url(#latt-a11y-chart-tex-N)`
+On the a11y palettes a mark's fill is a `<pattern>` — `fill: url(#fey-a11y-chart-tex-N)`
 — and that pattern is the substitution that carries category for a reader who
 cannot receive hue. Every finish rule here is `!important` (it has to outrank the
 inline `style="fill:url(…)"` the pie and quadrant emit), so every finish silently
@@ -75,7 +75,7 @@ the audience the design is trying to protect.
 On the a11y palettes the mark's fill is a `<pattern>` keyed off the same
 categorical slot the hue uses, so **however many hues a chart spends, that is how
 many textures a monochrome reader gets.** Measured on the achromatopsia render of
-the prototype deck: `.bar-mark` resolves to one pattern (`latt-a11y-chart-tex-1`),
+the prototype deck: `.bar-mark` resolves to one pattern (`fey-a11y-chart-tex-1`),
 `.sbar-seg` to three, `.wedge` and `.funnel-band` to five each — exactly the
 number of groups each chart has.
 
@@ -249,7 +249,7 @@ matches the test:
 | member | was | is | where |
 |---|---|---|---|
 | `funnel` | 6 `--chart-cat-N-hue` on `.funnel-band:nth-of-type(6n+N)` | one, slot 1 | `funnel.styles.css` |
-| `funnel` (a11y / print) | 6 `latt-a11y-chart-tex-N` | one, tex-1 | `a11y-base.css`, `base.print-textures.css` |
+| `funnel` (a11y / print) | 6 `fey-a11y-chart-tex-N` | one, tex-1 | `a11y-base.css`, `base.print-textures.css` |
 | `timeline-list` | 6 `--chart-cat-N-ink` on `.timeline-item:nth-child(6n+N)` | one, slot 1 | `timeline-list.styles.css` |
 
 Slot 1 is the family's single-series slot — the one a one-series bar takes, and
@@ -597,4 +597,4 @@ needs its own namespace and its own resets, or the page quietly inherits deck
 typography. And a palette cannot be swapped by appending a second palette file to a
 render that already baked one: an a11y variant redeclares almost none of the
 first palette's tokens, so the palette stays put. Compose the engine sheet with one
-palette, the way `lattice-emulator` does.
+palette, the way `feybon-emulator` does.

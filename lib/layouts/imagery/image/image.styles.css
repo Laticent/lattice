@@ -22,7 +22,7 @@
  *
  * The render kernel emits one composition-agnostic DOM (lib/core/bg-image.js):
  *   <section class="image" data-img-bucket data-orientation data-img-composition>
- *     <div class="lattice-bg" style="background-image:url(…)"></div>
+ *     <div class="feybon-bg" style="background-image:url(…)"></div>
  *     <div class="image-text"><h2>…</h2><p>…</p></div>
  *   </section>
  * This sheet reshapes that one DOM per composition. The image rides as a CSS
@@ -92,25 +92,25 @@ section.image > footer { display: none; }
  *
  * The class is DOUBLED to reach (0,2,2), the same idiom and the same reason as
  * `section.no-pagination.no-pagination::after` in base.variants.css: the engine pagination
- * rule is `section[data-lattice-pagination]::after` at (0,1,2) and it is emitted at the
+ * rule is `section[data-feybon-pagination]::after` at (0,1,2) and it is emitted at the
  * very END of the bundle, so an equally-specific selector LOSES on source order. Written
  * singly first, this rule was in the bundle, more specific than the scaffold default, and
  * changed exactly zero pixels. */
-section.image.image[data-img-composition="statement"]:not(.with-pagination):where(:not(* > .lat-never))::after { content: none; }
+section.image.image[data-img-composition="statement"]:not(.with-pagination):where(:not(* > .fey-never))::after { content: none; }
 /* The same suppression on the REAL element. Since #2206 the page number is one mark on
- * every frame — a `<span class="lat-pagination">` the pagination Tile injects
+ * every frame — a `<span class="fey-pagination">` the pagination Tile injects
  * (lib/forms/tile/pagination) — and the pseudo above is retired wherever it exists. So
  * the pseudo arm is now the fallback path's (a Marp render, which runs no Tile) and THIS
- * is the arm that fires on every Lattice render. Both are kept: the measurement that
+ * is the arm that fires on every Feybon render. Both are kept: the measurement that
  * justified the suppression is about the CORNER, not about which node draws in it.
  * `display: none` rather than `content: none` because an element has no `content` to
  * null; the doubled class is unnecessary here (a child selector already beats the Tile's
- * `section > .lat-pagination`) but is kept so the two arms read as one pair. */
-section.image.image[data-img-composition="statement"]:not(.with-pagination) > .lat-pagination { display: none; }
+ * `section > .fey-pagination`) but is kept so the two arms read as one pair. */
+section.image.image[data-img-composition="statement"]:not(.with-pagination) > .fey-pagination { display: none; }
 
 /* The photo. Base = full-bleed cover layer behind everything; each composition
  * repositions/resizes it. No <img>, so no Marpit `section img` override needed. */
-section.image > .lattice-bg {
+section.image > .feybon-bg {
   position: absolute;
   inset: 0;
   /* The photo IS the sheet on this layout — the CANVAS plane. */
@@ -126,16 +126,16 @@ section.image > .lattice-bg {
  * slide on an iPhone (#2412), so it draws the same stand-in a blocked web image gets
  * (base.modifiers.css): a hatched field in the deck's tokens behind a hairline edge.
  * `!important` because the failed address sits in the panel's inline style. */
-section.image[data-img-unloaded] > .lattice-bg {
+section.image[data-img-unloaded] > .feybon-bg {
   background-color: var(--bg-alt, var(--bg));
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text-muted) 22%, transparent) 0 1px, transparent 1px 10px) !important;
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
 /* THE GUESS WHILE THE SIZE IS UNKNOWN, in a live preview: the runtime stamps `data-img-live` on every
- * image section of a document that opted in (`<html data-lattice-live-media>`, lib/core/
+ * image section of a document that opted in (`<html data-feybon-live-media>`, lib/core/
  * image-painting.js; exports never do). Not a `:root[…]` rule: the engine packs every selector under
- * `article.lattice > section`, which turns `:root` into the slide and `html` into a descendant, so a
+ * `article.feybon > section`, which turns `:root` into the slide and `html` into a descendant, so a
  * document attribute cannot be matched from engine CSS. A card with no size bucket takes
  * the WIDE shape, not the 4:3 floor. `wide` spans 1.3–2.0 (4:3, 3:2, 16:10, 16:9: nearly every
  * camera and stock photo), so the common photo lands in exactly the shape it was painted in and
@@ -150,7 +150,7 @@ section.image[data-img-live]:not([data-img-bucket]) {
   --img-aspect: 16 / 10;
   --img-aspect-n: 1.6;
 }
-section.image[data-img-live][data-img-composition="clean"]:not([data-img-bucket]):not([data-orientation="portrait"]):not([data-orientation="square"]) > .lattice-bg {
+section.image[data-img-live][data-img-composition="clean"]:not([data-img-bucket]):not([data-orientation="portrait"]):not([data-orientation="square"]) > .feybon-bg {
   height: auto;
   width: 88%;
   max-height: 76cqh;
@@ -163,7 +163,7 @@ section.image[data-img-live][data-img-composition="clean"]:not([data-img-bucket]
  * lands, already in their final place; the panel itself keeps its loading painting until the
  * picture has decoded (the Underpainting, base.modifiers.css). Opacity, not `display`, so nothing reflows on the
  * reveal. Only a live preview carries the attribute (a document with a reveal gate that opted in
- * with `<html data-lattice-live-media>`); the CLI export stamps every image slide from the file's
+ * with `<html data-feybon-live-media>`); the CLI export stamps every image slide from the file's
  * own header, and the Studio's export capture and Print documents never opt in, so neither ever
  * holds text back. */
 section.image > .image-text,
@@ -176,7 +176,7 @@ section.image[data-img-pending] > .cell-coda {
   /* The failsafe, in CSS so it cannot depend on the script that sets the attribute: if
      nothing ever clears it (a runtime that failed to load, a pass that threw), the text
      shows anyway, just after the runtime's own 4 s cap. */
-  animation: lattice-image-pending-release 0s linear 4.5s forwards;
+  animation: feybon-image-pending-release 0s linear 4.5s forwards;
 }
 /* A size that lands after the cap released the text moves it: the text is hidden for the frame
  * the corrected layout paints in, then fades back in (lib/transformers/image-adaptive.js). */
@@ -185,7 +185,7 @@ section.image[data-img-relayout] > .cell-coda {
   opacity: 0;
   transition: none;
 }
-@keyframes lattice-image-pending-release {
+@keyframes feybon-image-pending-release {
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -247,7 +247,7 @@ section.image[data-img-composition="clean"] .image-text {
  * needs ONE definite axis to size against — height-bound by default (tall/square/
  * column read as upright cards), width-bound for the wide buckets (a tall wide
  * card would be absurd). The max-* on the derived axis is the overflow backstop. */
-section.image[data-img-composition="clean"] > .lattice-bg {
+section.image[data-img-composition="clean"] > .feybon-bg {
   grid-area: card;
   position: relative;
   inset: auto;
@@ -258,12 +258,12 @@ section.image[data-img-composition="clean"] > .lattice-bg {
   border-radius: 1cqi;
   box-shadow: var(--img-lift), var(--img-hairline);
 }
-section.image[data-img-composition="clean"][data-img-bucket="wide"] > .lattice-bg {
+section.image[data-img-composition="clean"][data-img-bucket="wide"] > .feybon-bg {
   height: auto;
   width: 88%;
   max-height: 76cqh;
 }
-section.image[data-img-composition="clean"][data-img-bucket="pano"] > .lattice-bg {
+section.image[data-img-composition="clean"][data-img-bucket="pano"] > .feybon-bg {
   height: auto;
   width: 92%;
   max-height: 68cqh;
@@ -271,9 +271,9 @@ section.image[data-img-composition="clean"][data-img-bucket="pano"] > .lattice-b
 
 /* Mirror / bg-left → card on the left, panel on the right. */
 section.image[data-img-composition="clean"].mirror,
-section.image[data-img-composition="clean"]:has(> .lattice-bg-left) { grid-template-areas: "card text"; }
+section.image[data-img-composition="clean"]:has(> .feybon-bg-left) { grid-template-areas: "card text"; }
 section.image[data-img-composition="clean"].mirror .image-text,
-section.image[data-img-composition="clean"]:has(> .lattice-bg-left) .image-text { padding: 8cqi 8cqi 8cqi 6cqi; }
+section.image[data-img-composition="clean"]:has(> .feybon-bg-left) .image-text { padding: 8cqi 8cqi 8cqi 6cqi; }
 
 /* Portrait: stack — card on top (its adaptive aspect), panel beneath. */
 section.image[data-img-composition="clean"][data-orientation="portrait"],
@@ -287,8 +287,8 @@ section.image[data-img-composition="clean"][data-orientation="square"] {
   gap: calc(var(--_sec-1cqh, 1cqh) * 5);
   padding: calc(var(--_sec-1cqh, 1cqh) * 7) 0;
 }
-section.image[data-img-composition="clean"][data-orientation="portrait"] > .lattice-bg,
-section.image[data-img-composition="clean"][data-orientation="square"] > .lattice-bg {
+section.image[data-img-composition="clean"][data-orientation="portrait"] > .feybon-bg,
+section.image[data-img-composition="clean"][data-orientation="square"] > .feybon-bg {
   height: 100%; width: 84%;
   max-width: 84%; max-height: 50cqh;
 }
@@ -311,7 +311,7 @@ section.image[data-img-composition="split"] {
   grid-template-columns: 1fr 41%;
   grid-template-areas: "text photo";
 }
-section.image[data-img-composition="split"] > .lattice-bg {
+section.image[data-img-composition="split"] > .feybon-bg {
   grid-area: photo;
   position: relative;
   inset: auto;
@@ -340,22 +340,22 @@ section.image[data-img-composition="split"][data-img-bucket="column"] {
   grid-template-columns: 1fr 32%;
 }
 section.image[data-img-composition="split"][data-img-bucket="column"].mirror,
-section.image[data-img-composition="split"][data-img-bucket="column"]:has(> .lattice-bg-left) {
+section.image[data-img-composition="split"][data-img-bucket="column"]:has(> .feybon-bg-left) {
   grid-template-columns: 32% 1fr;
 }
-section.image[data-img-composition="split"][data-img-bucket="column"] > .lattice-bg {
+section.image[data-img-composition="split"][data-img-bucket="column"] > .feybon-bg {
   background-size: contain;
   background-color: var(--img-matte);
   box-shadow: inset 1px 0 0 var(--border);
 }
 
 section.image[data-img-composition="split"].mirror,
-section.image[data-img-composition="split"]:has(> .lattice-bg-left) {
+section.image[data-img-composition="split"]:has(> .feybon-bg-left) {
   grid-template-columns: 41% 1fr;
   grid-template-areas: "photo text";
 }
 section.image[data-img-composition="split"].mirror .image-text::after,
-section.image[data-img-composition="split"]:has(> .lattice-bg-left) .image-text::after { right: auto; left: 0; }
+section.image[data-img-composition="split"]:has(> .feybon-bg-left) .image-text::after { right: auto; left: 0; }
 
 /* Portrait: image band on top, text beneath (full-width). The band shows a
  * landscape photo whole across the narrow canvas. */
@@ -386,7 +386,7 @@ section.image[data-img-composition="split"][data-orientation="square"] .image-te
  * card so it stays legible over any photo. Landscape: card bottom-left.
  * ═══════════════════════════════════════════════════════════════════ */
 
-section.image[data-img-composition="full-bleed"] > .lattice-bg { inset: 0; }
+section.image[data-img-composition="full-bleed"] > .feybon-bg { inset: 0; }
 section.image[data-img-composition="full-bleed"] .image-text {
   position: absolute;
   left: var(--_card-ix); bottom: var(--_card-iy);
@@ -417,7 +417,7 @@ section.image[data-img-composition="full-bleed"] .image-text p {
   text-shadow: var(--_card-shadow, none);
 }
 section.image[data-img-composition="full-bleed"].mirror .image-text,
-section.image[data-img-composition="full-bleed"]:has(> .lattice-bg-left) .image-text { left: auto; right: var(--_card-ix); }
+section.image[data-img-composition="full-bleed"]:has(> .feybon-bg-left) .image-text { left: auto; right: var(--_card-ix); }
 
 /* Portrait: the card spans the lower width so the tall photo carries the top. */
 section.image[data-img-composition="full-bleed"][data-orientation="portrait"] .image-text,
@@ -453,7 +453,7 @@ section.image[data-img-composition="gallery"] {
  * edge (no side-bars, ever) and the mat stays even on all four sides.
  * box-shadow stack: inner bevel at the photo edge · frame line outside the mat ·
  * hard PDF-safe lift. */
-section.image[data-img-composition="gallery"] > .lattice-bg {
+section.image[data-img-composition="gallery"] > .feybon-bg {
   position: relative;
   inset: auto;
   box-sizing: content-box;
@@ -496,7 +496,7 @@ section.image[data-img-composition="gallery"] .image-text p {
  * choice the author makes when the photo is known to carry it.
  * ═══════════════════════════════════════════════════════════════════ */
 
-section.image[data-img-composition="statement"] > .lattice-bg { inset: 0; }
+section.image[data-img-composition="statement"] > .feybon-bg { inset: 0; }
 /* The scrim node (injected by image-scrim across all render paths) darkens the
  * lower-left where the text sits and fades out toward the bright upper-right.
  * rgba (not a token) on purpose: this is an overlay on an unknown photo, not a
@@ -624,7 +624,7 @@ section.image:is([data-img-composition="full-bleed"], [data-img-composition="sta
 }
 
 /* ── Placement · horizontal (landscape). The two `:not()`s lift this above the
- * `:has(> .lattice-bg-left)` mirror rule, so an explicit corner beats `![bg left]`. ── */
+ * `:has(> .feybon-bg-left)` mirror rule, so an explicit corner beats `![bg left]`. ── */
 section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top-left, .image-card-bottom-left) .image-text {
   inset-inline-start: var(--_card-ix); inset-inline-end: auto; --_card-tx: 0;
 }
@@ -635,7 +635,7 @@ section.image:is([data-img-composition="full-bleed"], [data-img-composition="sta
   inset-inline-start: 50%; inset-inline-end: auto; --_card-tx: -50%;
 }
 /* The center shift is written from the START edge, so in a right-to-left document (where
- * `inset-inline-start` is the right) it runs the other way. Lattice renders no RTL deck yet
+ * `inset-inline-start` is the right) it runs the other way. Feybon renders no RTL deck yet
  * (conformance harness §12.5); this keeps the centered placements honest the day it does. */
 section.image:is([data-img-composition="full-bleed"], [data-img-composition="statement"]):not([data-orientation="portrait"]):not([data-orientation="square"]):is(.image-card-top, .image-card-center, .image-card-bottom) .image-text:dir(rtl) {
   --_card-tx: 50%;

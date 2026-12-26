@@ -39,7 +39,7 @@ parse-once at +185ms on top. Both true, both irrelevant to the Studio, for two i
 ## 2. The gold standard, measured
 
 `docs/scripts/frame-bench.mjs` already existed — it drives the REAL built Studio under CPU throttle
-and reads raw per-render samples from `window.__latticeRenderMetrics`. It had no baseline. Median of
+and reads raw per-render samples from `window.__feybonRenderMetrics`. It had no baseline. Median of
 5 runs, `--cpu 4`:
 
 | needle | measured | what it is |

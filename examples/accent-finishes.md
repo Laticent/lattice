@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Accent finishes"
+header: "Feybon · Accent finishes"
 meta: "Accent finishes · spectrum / rule / eyebrow"
 spectrum: duo
 ---

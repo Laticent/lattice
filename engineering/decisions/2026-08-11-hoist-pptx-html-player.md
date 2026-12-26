@@ -34,10 +34,10 @@ loses the decoration rather than the whole canvas. It verified that inert on the
 committed gallery.
 
 **PPTX and the exported HTML player were never exercised.** Both consume the
-same `dist/lattice.css` and the equivalence was established at the
+same `dist/feybon.css` and the equivalence was established at the
 computed-style level, so it *should* carry — but "should carry" is reasoning,
-not evidence. The player is the more interesting of the two: `lattice-emulator.js`
-inlines `lattice.css` into it, so its bytes genuinely do change with this diff.
+not evidence. The player is the more interesting of the two: `feybon-emulator.js`
+inlines `feybon.css` into it, so its bytes genuinely do change with this diff.
 
 ## 2. Method
 
@@ -62,7 +62,7 @@ six selectors, per background layer.
 
 **The sixth site needed a geometry nobody had rendered.** `section.compare-code-block`
 is emitted by the `cover-code` carousel, which only runs when a slide overflows
-— and `AUTOSPLIT_APPLIES` (`lattice-emulator.js:1442`) turns auto-split **off**
+— and `AUTOSPLIT_APPLIES` (`feybon-emulator.js:1442`) turns auto-split **off**
 for the `wide` aspect family. At 16:9 a `compare-code` slide clips instead of
 splitting, so that selector **cannot appear in a landscape render at all**. Every
 landscape sweep of this change was structurally incapable of reaching it; the
@@ -116,7 +116,7 @@ and someone will otherwise repeat it.
 ## 4. The harness can fail
 
 A comparison that cannot report a difference is not evidence. Perturbing one
-hoisted site's canvas in `dist/lattice.css` — `section.divider`'s
+hoisted site's canvas in `dist/feybon.css` — `section.divider`'s
 `background-color: var(--surface-inverse)` to a literal magenta — and re-rendering
 takes the report to `✗ section.divider painted:DIFFERS` in both geometries, with
 the PPTX and screenshot hashes diverging on that slide alone. The unperturbed
@@ -133,7 +133,7 @@ twice — once as authored, once with `size: portrait` added to the front matter
 # AFTER (the tree as it is)
 for g in hd portrait; do
   src=deck.md; [ $g = portrait ] && src=deck-portrait.md
-  node dist/lattice-emulator.js "$src" "after/$g.pptx" indaco -q      # writes after/$g.html too
+  node dist/feybon-emulator.js "$src" "after/$g.pptx" indaco -q      # writes after/$g.html too
   (mkdir -p "after/$g-pptx" && cd "after/$g-pptx" && unzip -qo "../$g.pptx")
   node tools/screenshot-slides.js --html "after/$g.html" --out "after/$g-html-png" --scale 1 -q
 done

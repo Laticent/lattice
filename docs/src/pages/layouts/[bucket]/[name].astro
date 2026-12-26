@@ -54,7 +54,7 @@ export async function getStaticPaths() {
 const { m, bucket, anatomy, contract, catalog, lenses, navGroups, nameToBucket, prev, next } = Astro.props;
 
 const docsRoot = process.cwd();
-const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
+const tokensCss = readFileSync(join(docsRoot, 'src/styles/feybon-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((x) => x[1]))];
 
 const sample = m.sample || m.skeleton;
@@ -93,7 +93,7 @@ const variantGroups = Array.isArray(m.variantAxes) && m.variantAxes.length
 ---
 
 <ComponentsLayout
-	title={`${m.name} — Lattice layout`}
+	title={`${m.name} — Feybon layout`}
 	description={m.description}
 	palettes={palettes}
 	catalog={catalog}

@@ -312,7 +312,7 @@ discover a shared-infra pattern we want to apply more broadly.
 
 This branch committed to "one folder per component" (design-system.md
 §9). It's roughly 6× the file count of the previous monolith. Mature
-libraries do this; Lattice authors aren't the same audience as React
+libraries do this; Feybon authors aren't the same audience as React
 component-library authors.
 
 Worth revisiting in 6 months: do contributors find the per-folder

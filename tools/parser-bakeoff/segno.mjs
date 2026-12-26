@@ -30,7 +30,7 @@ import { reference } from './reference.mjs';
 
 const require = createRequire(import.meta.url);
 const esbuild = require('esbuild');
-// The dispatcher Lattice SHIPS, timed on the job the other two columns do: DECIDE what the span is.
+// The dispatcher Feybon SHIPS, timed on the job the other two columns do: DECIDE what the span is.
 // That is the escape first, then `dispatches` ("does any kind render this?"). The markdown-it path
 // (lib/integrations/markdown-it/plugins.js) asks the escape, then `renderHtml`, which builds the
 // result, then `offPlugin` (which calls `dispatches` again, only when a plugin is off); the
@@ -55,7 +55,7 @@ const { isDirective, parse: parseTree, parseFlat } = S;
 // indexed(); it had color({ max }) for the same slot.
 const colorSlot = () => (S.indexed ? S.indexed('c', { max: 12, label: 'a color' }) : S.color({ max: 12 }));
 
-// ── the slots, as Lattice will declare them ─────────────────────────────────
+// ── the slots, as Feybon will declare them ─────────────────────────────────
 const SHAPES = ['pill', 'chip', 'tag', 'tag-bordered', 'circle', 'chevron-right', 'chevron-left', 'diamond'];
 // As lib/core/segno-slots.js declares CORE.pill: the label is optional so `{icon=database}` binds.
 const pill = S.record({

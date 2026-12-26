@@ -183,7 +183,7 @@
     "spec": {
       "label": "spec",
       "summary": "Mono keys for flags and params.",
-      "sample": "<!-- @meta{list-tabular, class=spec} -->\n\n## spec documents flags and their types.\n\n1. `LATTICE_THEME` `string`\n   - spec sets code labels beside type chips.\n2. `LATTICE_DEBUG` `bool`\n   - One clause explains each flag.\n"
+      "sample": "<!-- @meta{list-tabular, class=spec} -->\n\n## spec documents flags and their types.\n\n1. `FEYBON_THEME` `string`\n   - spec sets code labels beside type chips.\n2. `FEYBON_DEBUG` `bool`\n   - One clause explains each flag.\n"
     },
     "register": {
       "label": "register",

@@ -32,7 +32,7 @@ const { title, description, specimen = false, license = 'AGPL-3.0-licensed' } = 
 const base = import.meta.env.BASE_URL;
 const url = (p) => joinBase(base, p);
 
-const tokensCss = readFileSync(join(process.cwd(), 'src/styles/lattice-tokens.generated.css'), 'utf8');
+const tokensCss = readFileSync(join(process.cwd(), 'src/styles/feybon-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
 ---
 
@@ -52,9 +52,9 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 			(function () {
 				var r = document.documentElement;
 				try {
-					var p = localStorage.getItem('lattice-docs-palette');
+					var p = localStorage.getItem('feybon-docs-palette');
 					if (p) r.setAttribute('data-palette', p);
-					var m = localStorage.getItem('lattice-docs-mode');
+					var m = localStorage.getItem('feybon-docs-mode');
 					if (m === 'light' || m === 'dark') r.setAttribute('data-mode', m);
 					else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
 						r.setAttribute('data-mode', 'dark');
@@ -72,8 +72,8 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 		<footer class="foot">
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
-					<img class="brand-logo" src={url('lattice-mark-min.svg')} alt="" width="26" height="26" />
-					<span class="brand-mark">Lattice</span>
+					<img class="brand-logo" src={url('feybon-mark-min.svg')} alt="" width="26" height="26" />
+					<span class="brand-mark">Feybon</span>
 				</a>
 				<nav aria-label="Footer">
 					<a href={url('getting-started/')}>Get started</a>

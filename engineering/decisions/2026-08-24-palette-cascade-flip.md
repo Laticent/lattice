@@ -1,10 +1,10 @@
 ---
 status: shipped
 summary: >
-  #1527, landed. `lattice-emulator.js` built the deck stylesheet palette-FIRST, so
+  #1527, landed. `feybon-emulator.js` built the deck stylesheet palette-FIRST, so
   `lib/base/base.tokens.css`'s plain `:root` block landed later at equal specificity and won
   — and it was the ONLY one of four sites that ordered them that way. The two sheets are now
-  engine-first, palette-last: the order every palette's own `@import 'lattice';` declares, the
+  engine-first, palette-last: the order every palette's own `@import 'feybon';` declares, the
   order the file's own Mermaid token reader already parsed, and the order `lib/engine`'s
   composeCss has always given the Studio and the Playground.
   MEASURED AGAINST THE TREE IT ACTUALLY LANDED ON, which is not the tree it was designed
@@ -33,7 +33,7 @@ builds-on: 2026-08-11-palette-concat-signoff.md
 
 **2026-08-24 · #1527 · branch `claude/status-trio-monochromacy-respacing-s7jzuq`**
 
-**Area:** `lattice-emulator.js`, `lib/core/export-shell-marks.js`, `tools/palette-sweep.js`,
+**Area:** `feybon-emulator.js`, `lib/core/export-shell-marks.js`, `tools/palette-sweep.js`,
 `tools/check-ownership.js`, `tools/composed-contrast.js`, `palettes/*.css`,
 `lib/base/base.tokens.css`
 
@@ -58,7 +58,7 @@ overwriting the palette's byte range in place — appending a `<style>` puts it 
 cascade position and reports numbers describing no rendered pixel, which is a mistake that
 tool has already made once. It bounded the region with the two sheets' own opening banners.
 With the palette LAST there is no banner after it, so the shell now emits
-`/* lattice:palette-end */` and both writer and reader take it from one module
+`/* feybon:palette-end */` and both writer and reader take it from one module
 (`lib/core/export-shell-marks.js`). Guessing the end — "the next literal rule in the shell" —
 would have put that tool back to measuring a hybrid the first time that rule moved.
 
@@ -211,7 +211,7 @@ There is a way out and it is a real design change, not a tweak: concrete's own-h
 floor to ~0.735 and reopens the range. That is a visible change to concrete's redline band and
 status pills, made to land a default that — **after this flip** — no themed deck renders at
 all: all 32 palettes declare the full trio, so base's default now paints only on the UN-THEMED
-bundle (the golden corpus, and a bare `dist/lattice.css` consumer).
+bundle (the golden corpus, and a bare `dist/feybon.css` consumer).
 
 So the respacing is a smaller change than it was and a more expensive one, and it belongs in
 its own slice with concrete's re-tune, not stapled to a cascade flip. This section is the
@@ -377,7 +377,7 @@ Mutation-checked: reverting the concat fails the test and names six tokens plus 
 slides, one per token family this change activates: the syntax ramp on a `code` panel, the
 status trio on a `checklist`, the `--diagram-*` state family on a `gantt`, and the own-hue
 bands on a `redline`. It is the artifact a reviewer can re-render at any palette —
-`node lattice-emulator.js examples/palette-cascade-flip.md out.pdf -p cuoio` — and see that
+`node feybon-emulator.js examples/palette-cascade-flip.md out.pdf -p cuoio` — and see that
 palette's own curated values rather than the engine's. It cannot show the BEFORE, because a
 deck renders in one cascade order; that is what the contact sheet in the PR is for.
 

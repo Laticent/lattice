@@ -61,7 +61,7 @@ function paletteVars(name, seen = new Set()) {
   const css = fs.readFileSync(file, 'utf8');
   let out = {};
   for (const m of stripComments(css).matchAll(/@import\s+["']?([A-Za-z0-9_-]+)["']?\s*;/g)) {
-    if (m[1] === 'lattice') continue; // the layout bundle; base tokens are added separately
+    if (m[1] === 'feybon') continue; // the layout bundle; base tokens are added separately
     out = { ...out, ...paletteVars(m[1], seen) };
   }
   return { ...out, ...rootVars(css) };

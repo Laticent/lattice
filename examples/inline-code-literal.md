@@ -3,14 +3,14 @@ marp: true
 palette: indaco
 pagination: true
 inline-code: literal
-header: "Lattice · `{DEMO}` and `[x]` stay text up here too"
+header: "Feybon · `{DEMO}` and `[x]` stay text up here too"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
 # Some decks want none of this.
 
-`Lattice · the off switch`
+`Feybon · the off switch`
 
 One line of front matter, and every backtick span goes back to being text.
 

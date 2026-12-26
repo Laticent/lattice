@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · chart values"
+header: "Feybon · chart values"
 footer: "A mistyped value is no value, never a different one"
 ---
 

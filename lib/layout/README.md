@@ -6,7 +6,7 @@ AI-assisted, CSS-only local layouts in the Studio.
 - `gate.js` — `gateLayout()` plus `findHexLiterals` /
   `findUnscopedSelectors` (token-only + scoping gates; also reused by
   `tools/check-ownership.js` for HARD RULE #3).
-- `scaffold.js` — a validated draft → PR files / `.latticepack`.
+- `scaffold.js` — a validated draft → PR files / `.feybonpack`.
 - `starters.js` — gate-clean starter layouts.
 - `ai.js` — pure prompt building + reply coercion (the model call lives in
   the caller).

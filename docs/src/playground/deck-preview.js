@@ -18,7 +18,7 @@
 //       • otherwise (first render, theme/mode/size/deck change) → full `srcdoc`
 //         rewrite (theme CSS + Mermaid theming bake into the document).
 //   - The FIT agent (runs INSIDE the iframe) scales each fixed-`@size` section by
-//     the constant w/SW behind a `.lattice{visibility:hidden}` gate it flips to
+//     the constant w/SW behind a `.feybon{visibility:hidden}` gate it flips to
 //     visible only once scaled — so the first paint never flashes the slides at
 //     full 1280px width. It also CLAMPS the filmstrip to the scaled-content height
 //     and clips the tail the last un-scaled box leaves (transform scales the
@@ -39,7 +39,7 @@
 // older engines (e.g. Safari <15.4) they're simply ignored: the dead trailing
 // scroll gap returns and a very tall centered deck could top-clip. Both degrade
 // to the pre-consolidation behavior, never to a broken preview. `overflow:clip`
-// is non-scrolling, so it does NOT turn `.lattice` into a scroll container — the
+// is non-scrolling, so it does NOT turn `.feybon` into a scroll container — the
 // SYNC scroll math (window.scrollY) and content-visibility virtualization both
 // keep measuring against the document viewport.
 
@@ -64,7 +64,7 @@ import { texturePatternDefs } from './a11y-textures.generated.js';
 import { slideBox } from './frame-css.js';
 import { previewCspMeta } from './preview-csp.js';
 import { splitSections } from './preview-virtual.js';
-// The page's address bubble: the frame's link guard draws through it (`window.__latLinkTip`), so a press-and-hold
+// The page's address bubble: the frame's link guard draws through it (`window.__feyLinkTip`), so a press-and-hold
 // shows the same bubble here as in the Studio.
 import './link-tip.js';
 
@@ -87,7 +87,7 @@ export { previewCspMeta, splitSections };
 // sync-playground-assets stages it, so a host with no runtime URL renders unstyled math
 // instead of reaching a CDN — a visible local failure rather than an invisible remote dependency. Mermaid is no longer threaded at
 // all: it is the Mermaid plugin's declared payload, which the runtime's plugin host loads
-// from beside `lattice-runtime.js` (lib/plugins/host-browser.mjs `ensureLibrary`) — a local
+// from beside `feybon-runtime.js` (lib/plugins/host-browser.mjs `ensureLibrary`) — a local
 // file, by construction.
 //
 // Pinned by test/unit/docs/no-cdn-runtime.test.js, which fails on any CDN URL under
@@ -106,16 +106,16 @@ export const A11Y_DEFS = texturePatternDefs();
  * What the frame document holds that the engine's slide HTML does not, for the on-demand style
  * loader's scan (docs/src/lib/style-loader.ts): the `<html>` the builder writes, the texture
  * <defs> it puts before the slides, and the classes and attributes this file's own agents add after
- * load (the click agent's `data-idx`, `db-active`). A rule in lattice.css keyed on any of them must
+ * load (the click agent's `data-idx`, `db-active`). A rule in feybon.css keyed on any of them must
  * keep loading, so a change to `buildSrcdoc`'s shell or to an agent's DOM writes is a change here.
  * `deck-preview.scan-shell.test.ts` pins the `<html>` attributes against `buildSrcdoc`.
  */
 export const SCAN_SHELL = {
-	open: '<!doctype html><html lang="en" data-lattice-preview="" data-lattice-diagrams=""><body>',
+	open: '<!doctype html><html lang="en" data-feybon-preview="" data-feybon-diagrams=""><body>',
 	prefix: A11Y_DEFS,
 	// `role` and `data-mark` are written into the frame by the host's overlays (collage-host.js makes a
 	// lightbox image a button; chart-interact.js marks the chart marks it makes interactive), and both
-	// names appear in lattice.css selectors. Found by listing what host code writes into the frame and
+	// names appear in feybon.css selectors. Found by listing what host code writes into the frame and
 	// intersecting it with the names the modules key on; extend the list when an overlay learns a new one.
 	runtime: { c: ['db-active'], a: ['data-idx', 'role', 'data-mark'] },
 };
@@ -139,7 +139,7 @@ const LIGHT_BG = '#e7e7ea';
 export { buildPrintCss, fitSlideOnSheet, nUpCells, nUpGrid, PRINT_SAFE_PX, PRINT_SHEETS, resolvePrintSheet };
 
 /**
- * The text of the frame document's ONE layout `<style>` (`#lattice-doc`): the letterbox, the
+ * The text of the frame document's ONE layout `<style>` (`#feybon-doc`): the letterbox, the
  * slide box, the section rule and the engine sheet. Split out of `buildSrcdoc` so the
  * Playground's RESTYLE path (`renderDeck`) can swap it on a live document — a palette or
  * light/dark flip then changes this text and the sections, and nothing else: no new
@@ -160,7 +160,7 @@ export function docStyleText({ css, mode, geom, padding = 18, background = null,
 	const barColor = typeof scrollbar === 'string' && scrollbar !== 'auto' ? scrollbar : (mode === 'dark' ? 'rgba(255,255,255,.28)' : 'rgba(0,0,0,.28)') + ' transparent';
 	const bar = scrollbar ? 'html{scrollbar-width:thin;scrollbar-color:' + barColor + ';}' : '';
 	const sectionRule =
-		'.lattice>section{display:block;transform-origin:top left;' +
+		'.feybon>section{display:block;transform-origin:top left;' +
 		(cursor ? 'cursor:pointer;' : '') +
 		(contentVisibility ? 'content-visibility:auto;contain-intrinsic-size:' + gw + 'px ' + gh + 'px;' : '') +
 		'}' +
@@ -169,9 +169,9 @@ export function docStyleText({ css, mode, geom, padding = 18, background = null,
 		// FIT agent stamps when `slideEdge` asks for it. The LIFT rides the CONTAINER, not the
 		// section: this frame used to give every slide a 6px radius and a box-shadow of its
 		// own, so a square deck previewed rounded — and a `slide-corners-rounded` section's
-		// `clip-path` clips its own box-shadow away. A drop-shadow on `.lattice` traces each
+		// `clip-path` clips its own box-shadow away. A drop-shadow on `.feybon` traces each
 		// slide's painted outline instead, square or rounded.
-		'.lattice{filter:' + slideFrameFilter('card') + ';}';
+		'.feybon{filter:' + slideFrameFilter('card') + ';}';
 	// The slide in focus, marked by a bar down its LEFT edge, inside the slide (the editor marks the same slide with
 	// a bar in its gutter). Not an outline: slides are scaled to the frame's width, so an outline's left and right
 	// sides fall outside the frame and are clipped, leaving two lines across the top and bottom. And not a section
@@ -181,7 +181,7 @@ export function docStyleText({ css, mode, geom, padding = 18, background = null,
 	// takes nothing from it.
 	const barRule = activeBar ? 'body{position:relative;}.db-bar{position:absolute;width:6px;z-index:5;pointer-events:none;display:none;background:' + activeBar + ';}' : '';
 	const activeRule = activeOutline
-		? '.lattice>section.db-active{outline:3px solid ' + activeOutline + ';outline-offset:4px;}'
+		? '.feybon>section.db-active{outline:3px solid ' + activeOutline + ';outline-offset:4px;}'
 		: '';
 	const printCss = printRules ? buildPrintCss(gw, gh, printOpts) : '';
 	return (
@@ -200,7 +200,7 @@ export function docStyleText({ css, mode, geom, padding = 18, background = null,
 		// Only under the agents file's mark: its first tag is in <head> and blocks the
 		// parser, so the mark is set before anything paints, and a file that never ran
 		// shows the slides unscaled rather than a blank pane (frame-agents.mjs AGENTS_MARK).
-		'html[' + AGENTS_MARK + '] .lattice{visibility:hidden;}' +
+		'html[' + AGENTS_MARK + '] .feybon{visibility:hidden;}' +
 		// Pins each slide to its intrinsic `@size` box BEFORE FIT scales it. Without
 		// it, `section{container-type:size}` collapses and cqi/cqh layouts render
 		// tiny + jitter. See frame-css.js + engineering/gotchas.md.
@@ -238,9 +238,9 @@ export function buildSrcdoc({
 	// KaTeX's sheet before #3666 S3. The export capture, Print and the player's measuring frame never did, and
 	// take their math faces from the theme (theme-fetch's `ensurePluginFaces`), so their bytes stay as they were.
 	pluginStyles = false,
-	// The dagre layout engine (`dist/lattice-dagre-min.js`). Same contract as the one
+	// The dagre layout engine (`dist/feybon-dagre-min.js`). Same contract as the one
 	// above: no default, and no URL means "omit the tag". It used to be inlined into
-	// lattice-runtime.js, which put 25.9 KiB gzipped on every reader of every deck for
+	// feybon-runtime.js, which put 25.9 KiB gzipped on every reader of every deck for
 	// an engine only a BRANCHING state chart uses — see lib/runtime/index.js.
 	dagreUrl = '',
 	fontCss = '',
@@ -284,7 +284,7 @@ export function buildSrcdoc({
 	sync = false,
 	center = false, // vertically center a short deck instead of pinning it to the top
 	a11yDefs = A11Y_DEFS, // categorical texture <pattern> <defs> — injected into <body>
-	// on every render so `fill: url(#latt-a11y-tex-N)` resolves in this browsing
+	// on every render so `fill: url(#fey-a11y-tex-N)` resolves in this browsing
 	// context under an a11y theme (inert otherwise). Owned here, not per-caller.
 	// A LIVE PREVIEW's font settle (lib/core/font-settle.js `settleLaidOutFonts`): the runtime
 	// waits for the faces the laid-out slides use instead of force-loading every declared face.
@@ -303,7 +303,7 @@ export function buildSrcdoc({
 	// policy's `img-src`/`media-src`, and every other web image becomes the drawn placeholder
 	// (lib/core/remote-ref.js `blockWebImages`) before the sanitizer runs.
 	webOrigins = /** @type {string[]} */ ([]),
-	// Stamp `data-lattice-diagrams`, the gate rule A is keyed on (see previewDiagramsAttr).
+	// Stamp `data-feybon-diagrams`, the gate rule A is keyed on (see previewDiagramsAttr).
 	// Defaults ON — every frame a human WATCHES wants the fence's ink withheld until
 	// something draws it. TWO callers pass `false`, and they are the two documents whose
 	// bytes the author KEEPS rather than watches:
@@ -346,7 +346,7 @@ export function buildSrcdoc({
 	// (frame-agents.mjs): the frame inherits the page's script policy, which allows no inline script.
 	const agents = frameAgentsUrl(runtimeUrl);
 	// srcdoc (a fresh browsing context per write), NOT doc.open()/write()/close():
-	// the latter keeps the iframe window, so lattice-runtime.js's one-shot Mermaid
+	// the latter keeps the iframe window, so feybon-runtime.js's one-shot Mermaid
 	// bootstrap guard survives and every later render short-circuits the runtime —
 	// Mermaid/charts added after the first edit never render. A fresh srcdoc resets
 	// the guard. See engineering/gotchas.md "Playground: Mermaid stops rendering".
@@ -371,7 +371,7 @@ export function buildSrcdoc({
 	// allowed), so they read the same on the sanitized sections renderDeck signs below.
 	const needsDagre = deck ? deck.dagre : html.indexOf('data-sc-model') !== -1 || html.indexOf('data-fc-model') !== -1;
 	return (
-		'<!doctype html><html lang="' + (String(lang || 'en').replace(/[^A-Za-z0-9-]/g, '') || 'en') + '"' + (previewFonts ? ' data-lattice-preview=""' : '') + previewDiagramsAttr(diagrams && needsDrawn && !!runtimeUrl) + '><head><meta charset="utf-8">' +
+		'<!doctype html><html lang="' + (String(lang || 'en').replace(/[^A-Za-z0-9-]/g, '') || 'en') + '"' + (previewFonts ? ' data-feybon-preview=""' : '') + previewDiagramsAttr(diagrams && needsDrawn && !!runtimeUrl) + '><head><meta charset="utf-8">' +
 		// FIRST in <head>, before any content or subresource link — a CSP meta governs only
 		// what the parser has not already reached (#1753).
 		(csp ? previewCspMeta({ assetUrls, webOrigins, blocked: [...(deck ? deck.blocked : web.blocked), ...remoteRef.webRefsInCss(css)] }) : '') +
@@ -385,10 +385,10 @@ export function buildSrcdoc({
 		// by identity when there is nothing to escape) and it makes the file's own
 		// accounting true rather than a comment asking to be trusted.
 		(fontCss ? '<style>' + sanitizeStyleText(fontCss) + '</style>' : '') +
-		'<style id="lattice-doc">' + docCss +
+		'<style id="feybon-doc">' + docCss +
 		'</style>' +
 		// The font gate, in <head> — the ONE placement rule across all three preview
-		// builders. It publishes `__latticeFontsSettled` / `__latticeFontsReady`
+		// builders. It publishes `__feybonFontsSettled` / `__feybonFontsReady`
 		// synchronously and defers its own measurement to DOMContentLoaded, so being
 		// early costs nothing and being early is what a POLLING revealer needs (see
 		// lib/core/preview-font-gate.mjs). It must precede every revealer, because a
@@ -398,13 +398,13 @@ export function buildSrcdoc({
 		agentTag(agents, 'fontgate') +
 		// The diagram library's fetch starts with the document, not after the runtime boots.
 		// A library whose kind the page's draw host offers is drawn in the host's own sandboxed frame, so the preview frame loads none.
-		(needsDrawn && runtimeUrl ? drawnLibraryPreload(runtimeUrl, typeof window !== 'undefined' ? window.__latticeDrawHost?.kinds : undefined) : '') +
+		(needsDrawn && runtimeUrl ? drawnLibraryPreload(runtimeUrl, typeof window !== 'undefined' ? window.__feybonDrawHost?.kinds : undefined) : '') +
 		'</head><body>' +
 		a11yDefs +
 		html +
 		// BEFORE the runtime tag, and that order is the mechanism rather than a tidy
 		// preference: both are classic scripts, so they execute in document order, and
-		// the runtime's state-chart pass reads `globalThis.__latticeDagre` synchronously
+		// the runtime's state-chart pass reads `globalThis.__feybonDagre` synchronously
 		// on its first draw. After the runtime tag the engine would arrive too late and
 		// every branching machine would paint as a numbered column.
 		(needsDagre && dagreUrl ? '<scr' + 'ipt src="' + dagreUrl + '"></scr' + 'ipt>' : '') +

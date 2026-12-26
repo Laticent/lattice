@@ -77,7 +77,7 @@ before(async () => {
     const md = path.join(dir, `${name}.md`);
     fs.writeFileSync(md, deck(venue));
     const out = path.join(dir, `${name}.html`);
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, out], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, out], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
     if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
     const page = await browser.newPage();
     await page.setViewport({ width: 1080, height: 1080 });
@@ -87,7 +87,7 @@ before(async () => {
       const s = document.querySelector(`section.image[data-img-composition="${c}"]`);
       const t = s.getBoundingClientRect();
       const text = s.querySelector('.image-text').getBoundingClientRect();
-      const photo = s.querySelector('.lattice-bg').getBoundingClientRect();
+      const photo = s.querySelector('.feybon-bg').getBoundingClientRect();
       return [c, {
         orientation: s.getAttribute('data-orientation'),
         textBottom: text.bottom - t.top,
@@ -97,7 +97,7 @@ before(async () => {
         // The photo's height under the old rule (no giving way), to tell a photo that gave way from one that
         // did not: the gallery frame cannot shrink, the clean card sizes itself in an `auto` row.
         unshrunkShare: (() => {
-          const bg = s.querySelector('.lattice-bg');
+          const bg = s.querySelector('.feybon-bg');
           const set = c === 'gallery' ? [[bg, 'flex-shrink', '0']] : [[bg, 'height', 'auto'], [s, 'grid-template-rows', 'auto auto']];
           for (const [el, k, v] of set) el.style.setProperty(k, v, 'important');
           const h = bg.getBoundingClientRect().height;

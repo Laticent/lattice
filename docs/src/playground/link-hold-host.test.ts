@@ -14,7 +14,7 @@ function buildFrame(href = WEB) {
 	document.body.appendChild(frame);
 	const doc = frame.contentDocument;
 	if (!doc) throw new Error('no contentDocument');
-	doc.body.innerHTML = `<section data-lattice-slide><a id="l" href="${href}" title="${href}">the docs</a> plain</section><a id="out" href="${WEB}">outside</a>`;
+	doc.body.innerHTML = `<section data-feybon-slide><a id="l" href="${href}" title="${href}">the docs</a> plain</section><a id="out" href="${WEB}">outside</a>`;
 	// A slide drawn at half size: the frame's outer rect is 400 wide over a 800-wide layout.
 	frame.getBoundingClientRect = () => ({ left: 100, top: 50, width: 400, height: 225, right: 500, bottom: 275, x: 100, y: 50, toJSON: () => ({}) }) as DOMRect;
 	Object.defineProperty(frame, 'offsetWidth', { value: 800 });
@@ -66,7 +66,7 @@ describe('attachLinkHold', () => {
 	let f: ReturnType<typeof buildFrame>;
 	let off: () => void;
 	let taps: number;
-	const tip = () => document.querySelector('[data-lat-link-tip]');
+	const tip = () => document.querySelector('[data-fey-link-tip]');
 
 	beforeEach(() => {
 		vi.useFakeTimers();

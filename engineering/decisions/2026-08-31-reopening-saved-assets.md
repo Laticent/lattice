@@ -129,14 +129,14 @@ that honestly: `medium`, axis `evidence`.
 **#24's own text is what closed it.** The rule keys on our key's NAME, not on the
 endpoint, and it says so explicitly: a Playwright spec that MOCKS the endpoint
 (`page.route`) or drives the Studio on a test key is fine. Both apply —
-`library-reopen-generate.spec.ts` seeds `lattice-db-or-key` with a throwaway
+`library-reopen-generate.spec.ts` seeds `feybon-db-or-key` with a throwaway
 string (the app's `ready()` is nothing more than a truthiness check on it) and
 fulfills every `openrouter.ai` request locally, so no request leaves the browser
 and no budget is spent.
 
 Two details a future author will otherwise rediscover:
 
-- **Turn dedup off** (`lattice-db-dedup = 'off'`). It fires its own embeddings
+- **Turn dedup off** (`feybon-db-dedup = 'off'`). It fires its own embeddings
   request before the generate, which the spec has no reason to model.
 - **The mocked draft must be gate-clean, and `tags` is the trap.**
   `validateManifest` requires a **3–5 item** array; a one-item list leaves Save

@@ -7,7 +7,7 @@
 
 # Two Laws and a Ladder
 
-**A chart design language for Lattice's 21-member family, designed from the boardroom goal and mapped back.**
+**A chart design language for Feybon's 21-member family, designed from the boardroom goal and mapped back.**
 
 ---
 
@@ -83,7 +83,7 @@ Applied:
 
 **Option B is real and was never scored in the previous draft.** It fixes the bar/stacked-bar exhibit — which is an **edge** mismatch (stacked-bar has no ink edge, bar does), not a finish mismatch — while touching roughly half the marks.
 
-**C wins, and here is the honest reason.** Not a measured reader defect on the wash: there isn't one, per Test A above. It wins because (1) a flat fill is a plain `var()`, which is the *only* thing that unblocks the universal texture channel (§7) — B leaves pie and quadrant emitting `style="fill:url(#…)"`, and an inline style outranks any non-`!important` rule, so B preserves the 87-rule `!important` arms race; (2) the reference set for this bar is flat, and depth there is carried by frame, type and palette, none of which Lattice is short of; (3) one finish rule beats two. **If the 5-round export cost is judged too high, B is a coherent fallback that keeps most of §1–§4 and loses §7.** That is a decision for the batched round in Part V, not one I should take alone.
+**C wins, and here is the honest reason.** Not a measured reader defect on the wash: there isn't one, per Test A above. It wins because (1) a flat fill is a plain `var()`, which is the *only* thing that unblocks the universal texture channel (§7) — B leaves pie and quadrant emitting `style="fill:url(#…)"`, and an inline style outranks any non-`!important` rule, so B preserves the 87-rule `!important` arms race; (2) the reference set for this bar is flat, and depth there is carried by frame, type and palette, none of which Feybon is short of; (3) one finish rule beats two. **If the 5-round export cost is judged too high, B is a coherent fallback that keeps most of §1–§4 and loses §7.** That is a decision for the batched round in Part V, not one I should take alone.
 
 **What I am giving up, honestly.** The dome buys a dimensional read on the pie — `chart-family.style.md` says so, and it is true. The flat pie will look plainer.
 

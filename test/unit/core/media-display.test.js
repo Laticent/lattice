@@ -80,8 +80,8 @@ describe('the register words', () => {
 describe('the words on the slide and on the figure', () => {
   test('attributes carry only the kernel\'s own words and the escaped record text', () => {
     const a = md.displayAttrs('image', { size: 'sm', show: 'all', frame: 'mat' }, { title: 'A "quoted" <title>', description: 'x & y' });
-    assert.match(a, /data-lattice-title="A &quot;quoted&quot; &lt;title&gt;"/);
-    assert.match(a, /data-lattice-description="x &amp; y"/);
+    assert.match(a, /data-feybon-title="A &quot;quoted&quot; &lt;title&gt;"/);
+    assert.match(a, /data-feybon-description="x &amp; y"/);
   });
 
   test('a title is shown only when the record has one; a hidden one is not rendered', () => {
@@ -108,8 +108,8 @@ describe('narration speaks the stamped words, never the visible caption or a for
 
   test('author HTML cannot stamp a figure\'s words', () => {
     const engine = require('../../../lib/engine');
-    const { html } = engine.render('---\npalette: indaco\n---\n\n<figure data-lattice-media="image" data-lattice-title="Forged"></figure>\n');
-    assert.doesNotMatch(html, / data-lattice-title="Forged"/);
-    assert.doesNotMatch(html, / data-lattice-media="image"/);
+    const { html } = engine.render('---\npalette: indaco\n---\n\n<figure data-feybon-media="image" data-feybon-title="Forged"></figure>\n');
+    assert.doesNotMatch(html, / data-feybon-title="Forged"/);
+    assert.doesNotMatch(html, / data-feybon-media="image"/);
   });
 });

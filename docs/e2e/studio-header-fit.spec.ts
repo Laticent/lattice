@@ -134,7 +134,7 @@ const MIN_SPARE_AT_FLOOR = 48;
 const REFERENCE_TITLE = 'Markdown for the boardroom';
 async function openWithReferenceTitle(page: import('@playwright/test').Page): Promise<void> {
 	await page.addInitScript((title) => {
-		localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(`<!-- @meta{title} -->\n\n# ${title}`));
+		localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(`<!-- @meta{title} -->\n\n# ${title}`));
 	}, REFERENCE_TITLE);
 	await gotoStudio(page);
 }

@@ -211,7 +211,7 @@ The owner ruled on (b)–(e) directly, and each went the recommended way. (a), (
 announced as defaults in the same round and not contested. The prototype already implements
 every ruling.
 
-- **(a) The name.** "Spark", with `lat-spark` as the class. *Alternative:* "sparkline" is the
+- **(a) The name.** "Spark", with `fey-spark` as the class. *Alternative:* "sparkline" is the
   known term, but it is wrong for `ring` and `bullet`.
 - **(b) The opener `~{`.** Zero collisions (§3). *Alternative:* `{…}:spark` would reuse the
   pill opener, but pill labels reject commas and spaces, so the pill parser would need a
@@ -325,7 +325,7 @@ deferred (`followups.d/2453-p2-compose-spark-popup.md`).
    `inline-code-directives.js`. The escape rule then covers a working `\~{` for free; the
    implementation widened it to any spark attempt, so `\~{1,200}` silences `spark-literal`
    without leaving a visible backslash.
-4. **CSS** in `lib/base/base.modifiers.css` next to `.lat-pill`: no hex (#3), no margin (#20,
+4. **CSS** in `lib/base/base.modifiers.css` next to `.fey-pill`: no hex (#3), no margin (#20,
    which is why spacing is `padding-inline`), no `@layer` (#26).
 5. **Sanitizer:** the docs site's `sanitizeSlideHtml` already keeps inline chart SVG (`path`,
    `rect`, `vector-effect`, custom properties in `style`), per its own tests. Add a test pinning
@@ -343,7 +343,7 @@ deferred (`followups.d/2453-p2-compose-spark-popup.md`).
 
 `prototype/` holds the scratch kernel (`sparkline.js`), a preload that routes inline code through
 it (`patch.js`), the CSS (`spark.css`), the deck body (`sparks.body.md`), and `render.sh`, which
-builds light and dark decks and renders them through `lattice-emulator.js` into
+builds light and dark decks and renders them through `feybon-emulator.js` into
 `.scratch/sparks/`. Run `bash engineering/decisions/2026-09-28-inline-sparks/prototype/render.sh`.
 
 Three defects the prototype caught are already fixed in it:
@@ -363,7 +363,7 @@ one the catalog did not list.
 
 **The name.** The plugin is `sparks` and its inline kind is `spark`, the pattern its siblings set:
 the `icons` plugin draws an `icon`, the `avatars` plugin draws an `avatar`. An author writes
-`plugins: [sparks]` and `@spark{…}`. The class stays `lat-spark` and the register stays `spark:`,
+`plugins: [sparks]` and `@spark{…}`. The class stays `fey-spark` and the register stays `spark:`,
 as § 10 (a) settled.
 
 **What moved.**

@@ -10,9 +10,9 @@ summary: >
   and TWO totals in the §0c split-treatment footer. All five merge CLEAN and land one short,
   and in each artifact the aggregate is the ONLY wrong line — identical to the decision index's
   tally. A sixth (a font count in the marp kit) has the same shape and a trigger that is
-  essentially never. Everything else is safe, and the reasons differ: dist/lattice.css is a
+  essentially never. Everything else is safe, and the reasons differ: dist/feybon.css is a
   concatenation with no total and merges clean AND correct; the esbuild bundles and
-  lattice.min.css CONFLICT, which is loud; capabilities.md and dist/README.md are row-per-input
+  feybon.min.css CONFLICT, which is loud; capabilities.md and dist/README.md are row-per-input
   tables with no total. The fix removes the aggregates and adds a gate that REPLAYS THE MERGE
   instead of banning a field name, so a future aggregate of any shape fails without anyone
   predicting it. The gate's first cut renamed manifests on disk and broke five unrelated
@@ -101,13 +101,13 @@ plus these two.)
 Being clear about *which* reason matters, because "it's fine" covers three
 different situations:
 
-- **`dist/lattice.css` — no aggregate, merges clean AND correct.** Measured: two
+- **`dist/feybon.css` — no aggregate, merges clean AND correct.** Measured: two
   PRs each editing a different layout's `styles.css` produce a clean merge
   byte-equal to a fresh regeneration. The bundle is a concatenation of per-file
   blocks in a deterministic order, and each PR's hunk is exactly its own block.
-- **The esbuild bundles and `dist/lattice.min.css` — no aggregate, and they
-  CONFLICT.** `dist/lattice-runtime.js`, `dist/lattice-runtime.min.js` and
-  `dist/lattice.min.css` all conflicted under two concurrent source edits. That is
+- **The esbuild bundles and `dist/feybon.min.css` — no aggregate, and they
+  CONFLICT.** `dist/feybon-runtime.js`, `dist/feybon-runtime.min.js` and
+  `dist/feybon.min.css` all conflicted under two concurrent source edits. That is
   the *loud* failure HARD RULE #16 already covers; a minified bundle is a few very
   long lines, so almost any two concurrent changes collide visibly.
 - **`engineering/capabilities.md` — a row-per-input table, no total.** Measured
@@ -176,7 +176,7 @@ array and touches nothing: same four states, same assertion, no filesystem, and
   hazard — nothing regenerates them, so two PRs cannot disagree about them — but
   each is a number that can go stale silently. Off the path of this change
   (HARD RULE #18), and worth its own card.
-- **The gate covers the docs-portal trio only.** Extending it to `dist/lattice.css`
+- **The gate covers the docs-portal trio only.** Extending it to `dist/feybon.css`
   or the bundles would mean running those generators four times in the unit suite,
   which is minutes, not milliseconds. Their safety is measured here rather than
   pinned, and §1's method is the thing to re-run when a new artifact joins the

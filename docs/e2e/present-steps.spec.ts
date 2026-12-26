@@ -60,7 +60,7 @@ test('Present walks a focus walk and a build on one slide each, and the rail cou
 	const paint = () =>
 		section.evaluate((s) => ({
 			at: s.getAttribute('data-step-at'),
-			rows: [...s.querySelectorAll('tbody tr')].map((r) => (r.classList.contains('lat-focus') ? 'F' : r.classList.contains('lat-recede') ? 'r' : '.')).join(''),
+			rows: [...s.querySelectorAll('tbody tr')].map((r) => (r.classList.contains('fey-focus') ? 'F' : r.classList.contains('fey-recede') ? 'r' : '.')).join(''),
 			items: [...s.querySelectorAll('li')].map((li) => (getComputedStyle(li).visibility === 'visible' ? 'v' : 'h')).join(''),
 		}));
 
@@ -125,7 +125,7 @@ test('a jump lands a stepping slide at rest: every row even, nothing lit (S1)', 
 	const section = page.frameLocator('[aria-label="Presented slide"] iframe.live').locator('section').first();
 	await expect(section.locator('h2')).toHaveText('Two rows, walked');
 	await expect
-		.poll(() => section.evaluate((s) => ({ at: s.getAttribute('data-step-at'), lit: s.querySelectorAll('.lat-focus, .lat-recede').length })))
+		.poll(() => section.evaluate((s) => ({ at: s.getAttribute('data-step-at'), lit: s.querySelectorAll('.fey-focus, .fey-recede').length })))
 		.toEqual({ at: null, lit: 0 });
 });
 
@@ -161,7 +161,7 @@ test('the Stage paints the console\'s step, and drives the steps from its own ke
 	const popup = context.waitForEvent('page');
 	await launcher.click();
 	const stage = await popup;
-	await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+	await expect(stage.locator('#fey-film .feybon')).not.toBeEmpty();
 	// No wait for the console's layout: it changes in the frame of the Stage press (PresentOverlay `stageOn` counts
 	// `stageWanted`), so Next is already where it stays. Before, it changed when the Stage said `ready`, about a second
 	// later, and a click sent in between could start on one layout and end on the other (2 of 40 loaded gecko runs;
@@ -171,10 +171,10 @@ test('the Stage paints the console\'s step, and drives the steps from its own ke
 	// The Stage's painted slide: its step, and the lit row.
 	const stagePaint = () =>
 		stage.evaluate(() => {
-			const secs = Array.from(document.querySelectorAll<HTMLElement>('.lattice > section'));
+			const secs = Array.from(document.querySelectorAll<HTMLElement>('.feybon > section'));
 			const i = secs.findIndex((s) => s.style.visibility !== 'hidden');
 			const s = secs[i];
-			return { slide: i, at: s?.getAttribute('data-step-at') ?? null, rows: s ? [...s.querySelectorAll('tbody tr')].map((r) => (r.classList.contains('lat-focus') ? 'F' : r.classList.contains('lat-recede') ? 'r' : '.')).join('') : '' };
+			return { slide: i, at: s?.getAttribute('data-step-at') ?? null, rows: s ? [...s.querySelectorAll('tbody tr')].map((r) => (r.classList.contains('fey-focus') ? 'F' : r.classList.contains('fey-recede') ? 'r' : '.')).join('') : '' };
 		});
 	await dialog.getByRole('button', { name: 'Next slide' }).click();
 	await expect.poll(stagePaint, { timeout: 15_000 }).toEqual({ slide: 1, at: '1', rows: 'Fr' });

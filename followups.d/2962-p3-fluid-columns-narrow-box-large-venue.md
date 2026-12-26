@@ -29,4 +29,4 @@ layouts, not the planner: `cycle` and `team-profile bench` cram two or four memb
 in pairs; `policy-recommendation`, `math`, `inventory magazine` and the `list-steps` timeline expose no
 list or table members, so nothing measures them and they split one a page as on main. Making each of
 these reflow natively in a narrow box (one column, a stacked row) lets the packer put several on a
-page. Probe: `.scratch/fill.js` in the PR #2988 session; `LATTICE_FIT_DEBUG=1` prints each slide's plan.
+page. Probe: `.scratch/fill.js` in the PR #2988 session; `FEYBON_FIT_DEBUG=1` prints each slide's plan.

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · a caption under a diagram"
+header: "Feybon · a caption under a diagram"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

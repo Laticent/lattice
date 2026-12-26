@@ -24,14 +24,14 @@ export async function offerUpdate(deps = {}) {
 	const offer = await check();
 	if (!offer) return;
 	if (offer.installsItself) {
-		notifySticky(`Lattice Studio ${offer.version} is ready.`, {
+		notifySticky(`Feybon Studio ${offer.version} is ready.`, {
 			label: 'Restart to update',
 			onClick: () => {
-				notify('Updating Lattice Studio…');
+				notify('Updating Feybon Studio…');
 				void install().then((ok) => { if (!ok) notify('The update failed. Try again later.', { tone: 'error' }); });
 			},
 		});
 		return;
 	}
-	notifySticky(`Lattice Studio ${offer.version} is out.`, { label: 'Download', onClick: () => open(offer.page) });
+	notifySticky(`Feybon Studio ${offer.version} is out.`, { label: 'Download', onClick: () => open(offer.page) });
 }

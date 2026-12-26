@@ -7,7 +7,7 @@
  * the default composition. This is a REAL-SURFACE guard (HARD RULE #23): the
  * suppression is a CSS-cascade fact (some rules are unlayered and beat @layer
  * universal), which jsdom cannot evaluate — only a browser laying out the real
- * lattice.css can.
+ * feybon.css can.
  *
  * Why it exists: `no-footer`/`silent` silently FAILED to hide the running footer
  * on Form decks for a full release — the migrated footer nests in `.cell-footer`
@@ -40,7 +40,7 @@ function resolveChrome() {
 
 // A Form deck (default composition) with a running header + footer + page numbers
 // set deck-wide, then slides that opt out via each chrome token (1-based slide
-// indices in `data-lattice-slide`). A leading divider establishes a SECTION so the
+// indices in `data-feybon-slide`). A leading divider establishes a SECTION so the
 // progress rail renders on the content slides that follow (the rail is a no-op
 // outside a section), and a closing one makes it TWO. A short deck draws no rail by
 // default, so the deck says `progress-track: on` (progress.transform.js `railWanted`).
@@ -104,7 +104,7 @@ Header, footer, and page number all gone at once.
 // (display !== none, and it has layout boxes)? Returns { present, shown }.
 async function probe(page, n, selector) {
   return page.evaluate(({ n, selector }) => {
-    const sec = document.querySelector(`section[data-lattice-slide="${n}"]`);
+    const sec = document.querySelector(`section[data-feybon-slide="${n}"]`);
     if (!sec) return { present: false, shown: false };
     const el = sec.querySelector(selector);
     if (!el) return { present: false, shown: false };
@@ -118,7 +118,7 @@ async function probe(page, n, selector) {
 const FOOTER = '.cell-footer > footer, :scope > footer';
 const HEADER = ':scope > header';
 const RAIL = '.tile-progress';
-const PAGINATION = '.lat-pagination';
+const PAGINATION = '.fey-pagination';
 
 describe('chrome suppression on a Form deck (real render)', () => {
   let browser;

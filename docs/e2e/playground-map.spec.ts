@@ -10,8 +10,8 @@ import { expect, type Page, test } from '@playwright/test';
  * the frame's own scroll. None of them reads the hub or Veduta, which are what is under test.
  */
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
-const MAP_KEY = 'lattice-docs-pg-map';
+const SOURCE_KEY = 'feybon-docs-pg-source';
+const MAP_KEY = 'feybon-docs-pg-map';
 const RAIL = '[data-map-rail]';
 
 async function openExplore(page: Page, query = '?c=kpi&view=read') {
@@ -35,12 +35,12 @@ async function slideInView(page: Page): Promise<string> {
 		const win = f.contentWindow as Window;
 		let best = '';
 		let bestSeen = -1;
-		for (const el of Array.from(f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]') ?? [])) {
+		for (const el of Array.from(f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]') ?? [])) {
 			const r = el.getBoundingClientRect();
 			const seen = Math.max(0, Math.min(win.innerHeight, r.bottom) - Math.max(0, r.top));
 			if (seen > bestSeen) {
 				bestSeen = seen;
-				best = el.getAttribute('data-lattice-slide') ?? '';
+				best = el.getAttribute('data-feybon-slide') ?? '';
 			}
 		}
 		return best;
@@ -208,7 +208,7 @@ test('a deck whose slide splits into pages still has one tile per slide, and a t
 	// Polled, not read once: the rail's tiles come from the outline, so they can be up before the preview has written
 	// its pages (read once, this saw 0 pages in 1 run of 72 under `--workers=4`).
 	await expect
-		.poll(() => page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement).contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]').length ?? 0))
+		.poll(() => page.evaluate(() => (document.getElementById('preview') as HTMLIFrameElement).contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]').length ?? 0))
 		.toBeGreaterThan(3);
 	await page.locator(`${RAIL} button[data-unit="2"]`).click();
 	await expect.poll(() => slideInView(page)).toBe('3');
@@ -370,12 +370,12 @@ async function barFollowsReader(page: Page, total: number) {
 			const shown = await page.evaluate(() => {
 				const f = document.getElementById('preview') as HTMLIFrameElement;
 				const h = (f.contentWindow as Window).innerHeight;
-				return Array.from(f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]') ?? [])
+				return Array.from(f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]') ?? [])
 					.filter((el) => {
 						const r = el.getBoundingClientRect();
 						return r.bottom > 0 && r.top < h;
 					})
-					.map((el) => el.getAttribute('data-lattice-slide') ?? '');
+					.map((el) => el.getAttribute('data-feybon-slide') ?? '');
 			});
 			return at !== String(total) && shown.includes(at) ? 'follows' : `bar ${at}, on screen ${shown.join(',')}`;
 		})

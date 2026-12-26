@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 ---
 
 Mermaid diagrams now print their text at the slide's own type sizes, on every deck shape, venue and `scale-*`.

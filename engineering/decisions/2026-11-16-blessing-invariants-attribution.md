@@ -91,6 +91,9 @@ invariant, or break one that a merged exception names**. It merges itself. Every
 drifted on `main` and goes to §6. One unexplained golden never holds the rest back, which is the
 mechanism that stalled #3118 and #2624.
 
+"Drifted" means the golden's pixels moved past the floor **or what it says changed**: its metadata,
+XMP, language, font names or words (`engineering/decisions/2026-12-24-golden-content-drift.md`).
+
 Each record family has one named writer. `golden-bless.yml` writes goldens today. The oracles have
 **no bot writer**; they are blessed by hand (`--bless`). This design gives them one, in the same
 bless run, after the integration nightly's results are in (§8).

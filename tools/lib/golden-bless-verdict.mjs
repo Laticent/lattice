@@ -138,6 +138,9 @@ export function goldenRows(report) {
         // Each drifted page and its pixel count: two nights compare equal only if every page
         // moved by the same amount (tools/lib/golden-bless-nights.mjs).
         drifted: (t.drifted || []).map((p) => [p.page, p.pixels]),
+        // What changed beyond pixels when no page moved (tools/lib/golden-content.mjs): a Producer,
+        // a title, a font, a page's text. A content drift is DRIFT like any other, and never a hold.
+        contentDrift: t.contentDrift || [],
       });
     }
   }
@@ -323,6 +326,7 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
   const moved = recorded
     .map((g) => ({ g, f: byGolden.get(g)?.worstFraction ?? 0, shape: !!byGolden.get(g)?.pageShapeChanged }))
     // A page added or removed is the biggest change a golden can make: it leads, whatever its pixels.
+    .filter((m) => m.shape || m.f > 0 || !byGolden.get(m.g)?.contentDrift?.length)
     .sort((a, b) => Number(b.shape) - Number(a.shape) || b.f - a.f)
     .slice(0, worst);
   const lines = [
@@ -339,6 +343,7 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
       lines.push(`| \`${m.g}\` | ${note ? `${pct(m.f)}; ${note}` : pct(m.f)} |`);
     }
   }
+  lines.push(...contentOnlyLines(recorded, byGolden, worst));
   if (fresh.length) lines.push('', `**Rendered for the first time** (${fresh.length}): ${fresh.map((g) => `\`${g}\``).join(', ')}.`);
   if (part.held.length) {
     lines.push('', '**Held** (left drifted on `main` until each is fixed, or blessed by a `bless_held` dispatch of golden-bless.yml; a page-shape hold leaves the night green, a golden the check could not vouch for turns it red):', '');
@@ -348,6 +353,20 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
   if (runUrl) lines.push('', `Before │ after │ overlay montages of every drifted page: the \`golden-bless\` artifact of [this run](${runUrl}).`);
   lines.push('', VERDICT_MARKER);
   return lines.join('\n');
+}
+
+/**
+ * The digest's "Changed content only" list. A content-only drift scores 0% and would sink below every
+ * pixel drift in "Moved most", so it gets its own list: what each golden says now that it did not.
+ * @returns {string[]} lines to append, empty when there is none
+ */
+function contentOnlyLines(recorded, byGolden, worst) {
+  const contentOnly = recorded.filter((g) => byGolden.get(g)?.contentDrift?.length && !byGolden.get(g)?.drifted?.length);
+  if (!contentOnly.length) return [];
+  return [
+    '', `**Changed content only** (no page moved; ${Math.min(contentOnly.length, worst)} of ${contentOnly.length}):`, '',
+    ...contentOnly.slice(0, worst).map((g) => `- \`${g}\`: ${byGolden.get(g).contentDrift.join('; ').replace(/`/g, "'")}`),
+  ];
 }
 
 /** The verdict comment body. The marker lets the workflow update one comment in place. */

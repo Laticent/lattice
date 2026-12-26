@@ -1,6 +1,6 @@
 # Rendering pipeline — running PDF / PPTX / ODP / PNG / HTML
 
-<!-- Output-format table below: keep in sync with `lattice.js` --help and
+<!-- Output-format table below: keep in sync with `feybon.js` --help and
      the format switch (`OUT_FORMAT`). Cost figures come from
      engineering/decisions/2026-08-16-render-format-cost-assessment.md. -->
 
@@ -11,15 +11,15 @@ transforms Markdown into HTML, why it works the way it does), read
 doesn't repeat that, it tells you how to run it and what to do when it
 misbehaves.
 
-**One render path, one engine.** `dist/lattice.js` (built from
+**One render path, one engine.** `dist/feybon.js` (built from
 `lib/engine`) IS the renderer — there is no separate "when the real tool
 isn't available, fall back to a hand-rolled one" path. If you're rendering a
-Lattice deck, this is the tool, full stop.
+Feybon deck, this is the tool, full stop.
 
 ## 1. Run it
 
 ```bash
-node lattice.js <source.md> <output.pdf|.pptx|.odp|.png|.zip|.html> [palette]
+node feybon.js <source.md> <output.pdf|.pptx|.odp|.png|.zip|.html> [palette]
 ```
 
 The output extension picks the format — `.pdf` (vector, selectable text),
@@ -29,40 +29,40 @@ per slide, `<output>.NNN.png`), `.zip` (an **image set** — see §5), `.html`
 (the rendered HTML *as* the deliverable, no PDF). For every format except
 `.html`, an HTML sidecar is written alongside the output, and deleted once the raster
 is done unless `--keep-html`, a viewer flag or an extensionless output keeps it. That
-byproduct is named `<out>.lattice-<pid>-<random>.html`, never `<out>.html`: a sibling
+byproduct is named `<out>.feybon-<pid>-<random>.html`, never `<out>.html`: a sibling
 `deck.html` the author wrote is not overwritten or deleted, and two exports of one deck
 to different formats (`d.pdf` and `d.pptx`) cannot race on one file. With `.html` the sidecar **is** the
 output file.
 
-**The input is a deck or a `.lattice`, judged by its bytes.** A zip is a `.lattice`
-project file from the Studio. `lib/export/lattice-input.js` opens it with the Studio's own
-reader (`lib/packages/lattice-read.mjs`) in a short child process, because JSZip reads
+**The input is a deck or a `.feybon`, judged by its bytes.** A zip is a `.feybon`
+project file from the Studio. `lib/export/feybon-input.js` opens it with the Studio's own
+reader (`lib/packages/feybon-read.mjs`) in a short child process, because JSZip reads
 asynchronously and the CLI is synchronous up to its render. The child is that file by its path in
-the package (`ENTRY`), never `__filename`: inside the bundle (dist/lattice.js) `__filename` is the
-CLI itself, and a `.lattice` input once started the CLI again, forever. The child exits if its
+the package (`ENTRY`), never `__filename`: inside the bundle (dist/feybon.js) `__filename` is the
+CLI itself, and a `.feybon` input once started the CLI again, forever. The child exits if its
 parent dies, is bounded by a timeout, and hands its result back in a file in the private folder.
 It unpacks the file into that private temporary folder, shaped like a deck: `deck.md`,
 `assets/<name>.<ext>` holding each photo the deck names ONCE (an old name, an alias, answers
 through the `asset:` map, never as a copy, and the bytes written are counted against
-`MAX_LATTICE_MEDIA_BYTES`), and a package store holding the file's packages. The rest of the run
+`MAX_FEYBON_MEDIA_BYTES`), and a package store holding the file's packages. The rest of the run
 takes the same path as a `.md` deck. Packages are looked up in the file's store first and the
 user's installed store after (`PACKAGES_ROOTS`, `home.js` `findInstalledIn` / `listInstalledIn`):
 a file package wins over an installed one with the same name, the installed ones still work, and
-nothing is linked, copied or written to `~/.lattice`. A code package in the file still needs
-consent: `lattice packages trust`, or `--trust` for that render (`lib/cli/code-door.js`
+nothing is linked, copied or written to `~/.feybon`. A code package in the file still needs
+consent: `feybon packages trust`, or `--trust` for that render (`lib/cli/code-door.js`
 `grantForThisRun`, never written to the trust store). The private folder is removed at exit,
 including after SIGINT, SIGTERM or SIGHUP. Any other binary input, such as a PDF or a picture, is
 refused at once. It used to be parsed as Markdown and fail after a 60 s navigation timeout.
 
-**A `.lattice` output** (`lattice deck.md deck.lattice`) is written before the code packages are
-filled and before any HTML or browser: a `.lattice` is the deck, not a render, so an unapproved
+**A `.feybon` output** (`feybon deck.md deck.feybon`) is written before the code packages are
+filled and before any HTML or browser: a `.feybon` is the deck, not a render, so an unapproved
 code package rides in it as its files and is never run. The writer is the Studio's
-(`buildLatticeZip`), run in the same child (`writeSync`). From a `.lattice` input the deck, its
+(`buildFeybonZip`), run in the same child (`writeSync`). From a `.feybon` input the deck, its
 title, its review comments and every package it carried (used or not: a finish, a plugin, a
 layout the deck does not name) go back out as they came. From a `.md`, the installed palette and
 layouts the deck uses go. Which photos it carries is one function, `photosToCarry` in
-`lib/export/lattice-input.js`: photos from a `.lattice` input go through lastra's `cleanerFor` when the file is unpacked
-(`unpack`; a `.lattice` is a file from anyone, and one built by hand can carry a camera original),
+`lib/export/feybon-input.js`: photos from a `.feybon` input go through lastra's `cleanerFor` when the file is unpacked
+(`unpack`; a `.feybon` is a file from anyone, and one built by hand can carry a camera original),
 so a render, a copy and `--reopenable` all carry the cleaned bytes, and a photo the Studio wrote
 comes out byte for byte (only the ones the deck names, as in the Studio); photos
 from `assets/` are cleaned as the Studio's "Keep original" intake stores one
@@ -72,17 +72,17 @@ the DISPLAY width and height, lastra's `displaySize`, as the Studio records them
 reads only what the render may read: the render's own confiner (`DECK_CONFINE`, real paths), so
 a link in `assets/` that points outside the deck's folder is refused and named. Where the Studio would re-encode instead (HEIC, AVIF,
 SVG, or a file the cleaner cannot parse), the CLI, with no encoder for that, leaves the photo out
-and names it with the reason. Both kinds are held to the byte cap and MAX_LATTICE_PHOTOS, and the
+and names it with the reason. Both kinds are held to the byte cap and MAX_FEYBON_PHOTOS, and the
 ones past it are named. `--reopenable` uses the same function at the embedded cap
 (`MAX_EMBEDDED_MEDIA_BYTES`). `--strip-notes` and `--strip-say` scrub the carried `deck.md` with
 the functions `--reopenable` uses (`stripSharedSource`, the cut from
 `notesCore.measureScrubBoundary`), fed by an engine render that runs no package code
-(`latticeStrippedSource`); under a strip the review comments stay out, as `--reopenable` leaves
-them out. `strip-notes-every-format.test.js` holds a `lattice` case.
+(`feybonStrippedSource`); under a strip the review comments stay out, as `--reopenable` leaves
+them out. `strip-notes-every-format.test.js` holds a `feybon` case.
 
 **That list is closed** — an extension not on it is a usage error. It used to fall
 through to the PDF path, which wrote PDF bytes under whatever name was asked for:
-`lattice deck.md out.webp` exited 0 and left a file `file(1)` reads as *"PDF
+`feybon deck.md out.webp` exited 0 and left a file `file(1)` reads as *"PDF
 document"*. For per-slide JPEG or WebP, ask for a `.zip` and pass
 `--image-format jpeg|webp` (§5) — the refusal prints that command.
 
@@ -182,14 +182,14 @@ deck's `.pdf`. (Auto-split itself stopped measuring on 2026-09-01; it reads the
 markup. The browser is still needed here for everything else.) For markup with **no** layout (0.78s,
 and no fonts/measurement/overflow/split), call `lib/engine` directly instead —
 a different coverage tier, not a faster version of this one.
-`node lattice.js --help` is the full reference (flags for speaker
+`node feybon.js --help` is the full reference (flags for speaker
 notes, WebVTT captions, the fluid-box mobile viewer, the offline player, and
 more — it's grown considerably past a bare PDF exporter).
 
-Installed via npm, the same binary is `lattice`, or `lat` for short; with no install, `npx @laticent/lattice`.
+Installed via npm, the same binary is `feybon`, or `fey` for short; with no install, `npx @laticent/feybon`.
 
 **Palette resolution** (highest wins): CLI positional/`--palette` flag →
-`LATTICE_PALETTE` env → the deck's own front-matter `palette:` → default
+`FEYBON_PALETTE` env → the deck's own front-matter `palette:` → default
 `indaco`.
 
 **Switching a plugin off for one run:** `--disable-plugin mermaid,math` (repeatable) hands one
@@ -197,7 +197,7 @@ list to both the engine and the plugins' CLI bakes (`lib/plugins/host-bake.js`),
 switched-off Mermaid does not bake — its fences export as their highlighted source in the PDF,
 PNG and PPTX — and every plugin that `requires` one goes with it. A deck's `plugins:` list
 cannot turn it back on. A name no plugin has fails the run. A `--fluid` or `--player` page honors
-it too: the engine marks a switched-off plugin's fence `data-lattice-off`, and the runtime's pass
+it too: the engine marks a switched-off plugin's fence `data-feybon-off`, and the runtime's pass
 skips it, so the page shows the source at once instead of waiting on a library.
 
 **Narrowing the default set for one run:** `--default-plugins math,mermaid` (or `none`) replaces
@@ -207,9 +207,9 @@ deck lists it in `plugins:` or a slide class the deck uses requires it. The CLI 
 the boundary parser from the answer (`setBoundaryPluginsOff`), so a source-side slide split agrees
 with the engine's when math is off.
 
-**A palette or layout the deck names but Lattice doesn't ship** resolves from the
-installed packages, `~/.lattice/packages/<type>/<name>/` (or `$LATTICE_HOME/packages`,
-or `--packages <dir>` for one run). Install one with `lattice packages add
+**A palette or layout the deck names but Feybon doesn't ship** resolves from the
+installed packages, `~/.feybon/packages/<type>/<name>/` (or `$FEYBON_HOME/packages`,
+or `--packages <dir>` for one run). Install one with `feybon packages add
 <studio-export>.zip`; the gates are the Studio's import gates, so a palette that reaches
 off the device is refused by name. A layout that carries JavaScript (a code package)
 runs only after the user approves its code at its SHA-256, in the registry's code-packages
@@ -223,8 +223,8 @@ layout is left out and named. An installed palette may import the base theme and
 nothing else (the Studio's rule), so its file is the whole palette chain. An installed
 layout's CSS is embedded into the deck the way the Studio's Markdown export does it
 (`lib/cli/package-render.js`), so neither needs a special case in the engine; a layout the
-deck already embeds keeps the deck's copy. `lattice packages list | add | check | export |
-remove`; `lattice packages --help` prints the usage;
+deck already embeds keeps the deck's copy. `feybon packages list | add | check | export |
+remove`; `feybon packages --help` prints the usage;
 `engineering/decisions/2026-09-23-portable-packages.md` §6 is the design.
 
 **The render is kept off the network.** Every browser the CLI starts to render a deck — the
@@ -233,7 +233,7 @@ behind a dead proxy, with WebRTC kept to proxied traffic and every host name fai
 resolve (`lib/core/offline-chromium.js`). So a remote image, media file, font, stylesheet or
 script fetch in the deck reaches nothing, a deck script's WebRTC sends no UDP, no DNS query
 leaves. A web image (`http:`, `https:` or `//host`) becomes a drawn placeholder, a hatched
-16:9 box in the deck's own tokens that keeps its address in `data-lattice-web-src`, and a web
+16:9 box in the deck's own tokens that keeps its address in `data-feybon-web-src`, and a web
 `url()` background becomes the same hatch (`lib/core/remote-ref.js` `blockWebImages`, the one
 kernel the Studio uses too); the run prints one line saying how many were left out, from which
 sites, and that `--allow-remote` loads them. Local files, `data:` URIs and the bundled Mermaid, KaTeX and fonts are untouched:
@@ -301,7 +301,7 @@ transparency (`.png` output only) is never a JPEG. A 35-slide photo deck: 76.6 M
 
 **`.odp` and `--editable` go through Calco.** Calco (`@laticent/calco`,
 `docs/src/lib/calco/`) is the office-export library; `lib/export/office-export.js`
-is the Lattice host that hands it JSZip, the deck's fonts and the HarfBuzz
+is the Feybon host that hands it JSZip, the deck's fonts and the HarfBuzz
 pinner. Two modes:
 
 - **Picture** (every `.odp` without the flag): one full-bleed PNG per page, the
@@ -346,9 +346,9 @@ gradient still matches) share one `.odp` master page or `.pptx` layout; a flat b
 solid fill, not a picture. Because the foreground picture is transparent, the background shows
 through and is not an object on any slide. A slide that blends or blurs what is behind it
 (`mix-blend-mode`, `backdrop-filter`) is checked against an opaque photograph and keeps that
-picture if the layers do not add back up; `lattice` prints how many slides did. Each frame also
+picture if the layers do not add back up; `feybon` prints how many slides did. Each frame also
 carries a `role` read from the page (`h1`/`h2`, the eyebrow and subtitle inline-code
-paragraphs, `<header>`, `<footer>`, `.lat-pagination`): the title is a title placeholder, the
+paragraphs, `<header>`, `<footer>`, `.fey-pagination`): the title is a title placeholder, the
 page number is a slide-number field when it equals the slide's position (a split run's "2.2" stays text), and a header, footer or page number that two or more
 slides share on one background moves to the layout. The foreground picture is locked against moving
 and resizing in the `.odp` (honored by LibreOffice; Collabora is untested) and in the `.pptx` markup
@@ -380,7 +380,7 @@ and why the fallback does not get it:
 
 The CLI does not print its PDF with Chrome any more. It lays the deck out in its Chrome page as
 before, then runs **the same code as the Studio's Export to PDF** inside that page
-(`lib/core/pdf-compose`, bundled to `dist/lattice-pdf-compose-min.js` by
+(`lib/core/pdf-compose`, bundled to `dist/feybon-pdf-compose-min.js` by
 `tools/build-pdf-compose.js`):
 
 1. **Read** each slide (`read-slide.mjs`): every word's box, font, size, color and spacing; every
@@ -391,7 +391,7 @@ before, then runs **the same code as the Studio's Export to PDF** inside that pa
    OpenType features the slide asked for (`tnum`); the writer's `coverShapedGlyphs` then gives
    the alternates those features draw their own widths and text, which pdf-lib leaves out.
 3. **Photograph** what is left. The drawn text, shapes and images are hidden, and the slide is
-   photographed on its export face (`.lattice-exporting`). The camera is the one piece each host
+   photographed on its export face (`.feybon-exporting`). The camera is the one piece each host
    supplies. It used to be a native Chrome screenshot in the CLI and html-to-image in the Studio; both now run one camera
    (`lib/core/slide-camera.mjs`, § 4a2), and only the bytes of a picture come from the host.
 4. **Write** (`write-pdf.mjs`, pdf-lib): the photo, then images at their original bytes, then
@@ -437,12 +437,12 @@ that keeps text or a raster image in it. That covers:
   marker, not its look. Styles only: a span around the words would change what structural
   selectors (`li > code:first-child`) match. The camera copies each `<style>` element's TEXT, so
   the per-item rules are written back into the element's text once at the end.
-  `LATTICE_PDF_REPORT` carries `markers: { tried, kept, refused }`, `refused` counting the first
+  `FEYBON_PDF_REPORT` carries `markers: { tried, kept, refused }`, `refused` counting the first
   difference that sent each other item back to the fill hide
   (`test/integration/export/pdf-list-markers.test.js`, `docs/e2e/studio-pdf-list-markers.spec.ts`).
 
 Otherwise the photo is 1x: what the background keeps (boxes, borders, and a finish the writer cannot
-draw) is sharp on screen but soft at deep zoom or in print. `LATTICE_PDF_PHOTO_SCALE=2` doubles it, about 2x the file size. Every
+draw) is sharp on screen but soft at deep zoom or in print. `FEYBON_PDF_PHOTO_SCALE=2` doubles it, about 2x the file size. Every
 photo stops at 2560 px on the long edge, so a 4K slide's is downsampled. A downsampled photo is
 JPEG only: PNG there cost the 4K gallery ~13 s a render.
 
@@ -463,7 +463,7 @@ that slide's photo with the edge in it (`edge-ink`). A border bar needs neither,
 clips its content inside the bar. The edge stays in
 the photo when anything's ink can reach it (a finish's pseudo-element layer, an inset shadow over
 the hairline, an outer shadow, a list marker, a full-bleed image), when the slide is clipped or rounded (`slide-corners-rounded`), or
-when its geometry is not one the reader models; `LATTICE_PDF_REPORT` names the reason
+when its geometry is not one the reader models; `FEYBON_PDF_REPORT` names the reason
 (`edge-covered`, `edge-clip-path`, …). Other 1 px rules a finish paints (the frame keyline, an
 inset ring) are drawn with the finish layer, below; when the finish layer stays in the photo, so do
 they, and they stay soft at 4K.
@@ -502,7 +502,7 @@ A group opacity (`finish: atrium 40` without a mask, `--finish-opacity`, a Found
 strength) is applied piece by piece: exact for the glow picture, within a level for a texture or fade
 over it. The section's own rings keep full strength, as on screen.
 
-What keeps the finish layer in the photo, named in `LATTICE_PDF_REPORT` as `finish-layer-*`: an effect on it or
+What keeps the finish layer in the photo, named in `FEYBON_PDF_REPORT` as `finish-layer-*`: an effect on it or
 an ancestor (`finish-layer-effect`, `finish-layer-transform`, a rounded slide `finish-layer-radius`), a blurred
 inset shadow under it (`finish-layer-under-shadow`), anything painted under its plane, a flex or grid item
 with a lower `z-index` included (`finish-layer-under`, `finish-layer-plane`), a see-through slide, a gradient
@@ -514,18 +514,18 @@ opaque fallback), and a BUSY photo (`finish-layer-busy-photo`: past 64 KB of pie
 taken too and the smaller kept, so a filtered picture left in the photo is never stored as a transparent
 PNG eight times its JPEG). A gradient with a hard stop, or one covering only a strip, is not blurred into
 the quarter-resolution picture: it draws as its own shading. A wide-gamut color is clipped as the
-screen clips it. `LATTICE_PDF_REPORT` also carries `finishLayers: { vector, screenFace }`.
+screen clips it. `FEYBON_PDF_REPORT` also carries `finishLayers: { vector, screenFace }`.
 Measured on three of the owner's decks: 455 to 193 KB, 4.4 MB and 5.4 MB unchanged (photographs);
 PDFium draws them in 0.48, 0.51 and 3.43 s against 0.39, 0.42 and 1.88 s before.
 `test/integration/export/pdf-finish-vector.test.js`, `test/unit/core/pdf-compose-finish-layer.test.js`.
 
-**A check is drawn, not photographed.** A check (`.lat-state`, a matrix or state-cells `.state`, a
+**A check is drawn, not photographed.** A check (`.fey-state`, a matrix or state-cells `.state`, a
 checklist row's `li.state`) is a circle painted by box-shadow rings with a `--mark-*` mask over it, so
 it used to land in the 1x photo as a 13-pixel picture. `checkOf` (`read-slide.mjs`) draws each part
 in the order the browser paints it: the outer rings, the fill, the inset rings, then the mark's own
 path, read from the mask's bare `<svg><path/>` and clipped to the mask's box. The disc's host goes
 `visibility: hidden` in the photo; a checklist row keeps its words and only its `::before`/`::after`
-go, through `data-pc-check`. A check stays in the photo, and `LATTICE_PDF_REPORT` names it
+go, through `data-pc-check`. A check stays in the photo, and `FEYBON_PDF_REPORT` names it
 `check-<reason>`, when it sits in a see-through group, under a transform or an effect, under
 something that paints over it, or when its disc or mask is drawn some way this does not model. The
 writer also honors `stroke-linejoin` now: pdf-lib sets the cap but not the join, so a round-joined
@@ -565,21 +565,21 @@ default encoder, except under a test: there it takes the fast encoder (`optimize
 gives the same pixels at about 3x the bytes on a flat slide, as quick as a JPEG. CI's integration
 job renders hundreds of decks, and the default encoder pushed it past its timeout. The emulator
 picks the fast encoder when `NODE_TEST_CONTEXT` is set (`node --test` sets it on every process a
-test starts); `LATTICE_PDF_PHOTO_FAST=1` or `=0` overrides that. A shipped PDF and a committed
+test starts); `FEYBON_PDF_PHOTO_FAST=1` or `=0` overrides that. A shipped PDF and a committed
 golden take the default encoder: `examples/topic.pdf` is 109 KB, against 245 KB fast and 141 KB
 for the all-JPEG writer before #2503. On a flat slide background that is the PNG, which keeps
 a 1 px colored rule exact; JPEG stores color at half resolution at every quality, and wrote the
 top keyline of a dark slide as rgb(42,132,176) for rgb(0,146,216). On a photograph the JPEG is
-smaller and is kept (`LATTICE_PDF_PHOTO_QUALITY` overrides the quality, which otherwise is the shared picture quality, 90 by default).
+smaller and is kept (`FEYBON_PDF_PHOTO_QUALITY` overrides the quality, which otherwise is the shared picture quality, 90 by default).
 
 **The CLI's file reader is a trust boundary.** The page calls back into Node for local images and
 fonts, and a deck's own scripts can call it too. So `lib/export/pdf-asset-reader.js` reads local
-files only (never http), confined by real path to the deck's folder and the Lattice install,
-regular files under 64 MB, and returns only image or font bytes. Set `LATTICE_PDF_REPORT=report.json` to see what was drawn and what
+files only (never http), confined by real path to the deck's folder and the Feybon install,
+regular files under 64 MB, and returns only image or font bytes. Set `FEYBON_PDF_REPORT=report.json` to see what was drawn and what
 was left in the photo, and why. `--chrome-pdf` prints with Chrome instead; the CLI also falls
 back to Chrome, and says so (on stderr, even with `--quiet`), when the bundle is missing or the
 writer fails. All three live in `lib/export/cli-pdf.js` (`createCliPdf`): the writer call, the
-`--chrome-pdf` choice and the fallback. `lattice.js` still owns the browser and hands
+`--chrome-pdf` choice and the fallback. `feybon.js` still owns the browser and hands
 `closeBrowser` in; `printVectorPdf` closes it once it has the bytes and on every failure, before
 the notes, author and embed passes. The reasons and the
 measurements are in `engineering/decisions/2026-09-27-studio-export-one-engine.md`.
@@ -587,7 +587,7 @@ measurements are in `engineering/decisions/2026-09-27-studio-export-one-engine.m
 **The capture page reads the deck's relative addresses from the deck folder.** The CLI writes the page
 it captures into the OUTPUT folder, so a deck's own `<script src="lib/x.js">` used to resolve there; with
 `-o` in another folder it named a missing file and printed `⚠ refused …: it resolves outside the deck
-folder` (the diagram gallery's vendored Mermaid did it). The request guard in `lattice.js` (`renderBody`,
+folder` (the diagram gallery's vendored Mermaid did it). The request guard in `feybon.js` (`renderBody`,
 "LOCAL FILES stay inside the deck") now maps a refused subresource from "relative to the output page" to
 "relative to the deck" and serves it when the confiner allows that path, which is the file the author
 meant. The mapped path passes the same real-path check, and the exported HTML keeps the author's
@@ -605,7 +605,7 @@ real PDF and counts ink inside each box. After editing `read-slide.mjs`, run
 
 **No photo leaves with its metadata (2026-11-13).** Every export that carries a picture's own file
 runs it through the image library's cleaner first, `@laticent/lastra` `cleanerFor`, the function
-the Studio's Library intake and the `.lattice` writer use. It drops EXIF (a phone's location
+the Studio's Library intake and the `.feybon` writer use. It drops EXIF (a phone's location
 among it), XMP, IPTC, text chunks and comments and keeps the pixels, transparency, animation and an
 orientation-only EXIF block. The three paths that carry a source file:
 
@@ -631,8 +631,8 @@ cannot end the quote, attribute or `url(…)` it is pasted into.
 
 **Not cleaned yet: the deck's own source. The owner chose to clean it (2026-11-15); how the author is told is still open.** A `data:` picture written in
 the Markdown rides verbatim wherever the source does (cleaning it rewrites the deck as written,
-which the owner accepted; `followups.d/3183-p9-inline-data-pictures-in-carried-source.md`): the player's `lattice-doc` envelope, a
-`.lattice` file's `deck.md`, `--embed-source`, and the Marp bundle's `deck.md`. The same holds for an
+which the owner accepted; `followups.d/3183-p9-inline-data-pictures-in-carried-source.md`): the player's `feybon-doc` envelope, a
+`.feybon` file's `deck.md`, `--embed-source`, and the Marp bundle's `deck.md`. The same holds for an
 address the renderer declines to draw (markdown-it accepts only `data:image/(gif|png|jpeg|webp)`
 links, so `![a](data:image/jpg;…)` stays as text on the slide): the bytes are the author's text, not
 a picture. The plain `.html` export (no `--player`) inlines no picture, so it has no pass of its own.
@@ -710,12 +710,12 @@ needs one thing from its host, `toDataUri(url)`, which turns a picture or font a
 
 In the CLI the camera runs in an **isolated world**, a second JavaScript context over the same page (the one browser extensions
 use), because the page also runs the deck's own scripts. The deck's world cannot see the camera's globals, so a script that
-defines `LatticePdfCompose` first cannot stand in for `captureSlide`, and the read hook is a CDP binding added to that world
+defines `FeybonPdfCompose` first cannot stand in for `captureSlide`, and the read hook is a CDP binding added to that world
 alone (`Runtime.addBinding` with the world's name, after `Runtime.enable` and before `Page.createIsolatedWorld`: measured, any
 other order leaves the world without it). Until the #2904 follow-up the camera shared the deck's world and guarded the hook with
 a per-run secret, which such a deck received on the camera's first call. The deck can still OBSERVE a picture the camera has
 inlined: a custom element on the slide runs its callbacks in the deck's world even inside the camera's clone, so it can read
-the `data:` URI of a confined picture the slide names, which the PDF path's `__latticePdfAsset` already answers it. Only the shared picture writers Calco needs go into the
+the `data:` URI of a confined picture the slide names, which the PDF path's `__feybonPdfAsset` already answers it. Only the shared picture writers Calco needs go into the
 deck's world (`installPictureWriter`, editable office exports only): they encode pixels Calco hands them and read nothing.
 `test/integration/export/cli-camera-isolation.test.js` holds both halves.
 
@@ -726,7 +726,7 @@ deck's world (`installPictureWriter`, editable office exports only): they encode
   a native screenshot of the slide never includes it, so the wrappers get `ISOLATE` (`display:block`, no margin, padding,
   background, shadow or transform). Custom properties, `color-scheme`, fonts and `container-type` still inherit.
 - **Face.** `face: 'screen'` is the slide as the live preview shows it: PowerPoint, LibreOffice, PNG and image sets, in both
-  hosts. `face: 'export'` adds `.lattice-exporting` (the flat finish): the PDF's photo layer only, because PDF viewers such as
+  hosts. `face: 'export'` adds `.feybon-exporting` (the flat finish): the PDF's photo layer only, because PDF viewers such as
   poppler draw soft finishes and directional fades badly (`base.finish.css`, THE OPAQUE FLIP). That is a workaround for a
   viewer deficiency, not a design choice, and the PDF therefore lacks, for example, a topic slide's lighter shelf.
 - **Each picture at the pixels it covers.** Before the draw, the camera measures every `<img>` and CSS background on the
@@ -788,7 +788,7 @@ hack worked around html-to-image's border-image bug.
   `url('fonts/x.woff2')`, loads in every format, not only HTML. The PDF writer reads it through `lib/export/pdf-asset-reader.js`;
   the slide camera (PNG, image set, raster PDF, picture-mode office files, the PDF's photo layer) reads it through
   `createCameraReader` in `lib/export/cli-camera.js`. Both read only inside the same roots, by real path: the deck's folder,
-  Lattice's install, and the folder of a stylesheet or palette the command line names (`lib/core/file-confine.js`). The camera
+  Feybon's install, and the folder of a stylesheet or palette the command line names (`lib/core/file-confine.js`). The camera
   also checks the bytes are a font by magic number. A face it refuses (a file outside those roots, or any `http(s)` font, which is
   never fetched, `--allow-remote` included) prints `⚠ a font could not be read for the export …` with the address and the reason,
   and that text draws in the fallback face. Until #3095 the camera answered fonts with the player's picture-only reader, so a PNG
@@ -797,7 +797,7 @@ hack worked around html-to-image's border-image bug.
 - **PowerPoint and LibreOffice, editable mode:** Calco embeds the deck's faces (`ppt/fonts/*.fntdata` in a `.pptx`, `Fonts/*.ttf`
   in an `.odp`). A face is left out when the host has no file for the family (a system font such as Arial) or its OS/2 `fsType`
   forbids embedding; since 2026-10-26 that is REPORTED (stderr in the CLI, the "ready" message in the Studio), not silent. Every
-  font file Lattice ships has an installable `fsType`.
+  font file Feybon ships has an installable `fsType`.
 - **Emoji are self-hosted and embedded as a font.** Noto Color Emoji ships as 11 unicode-range woff2 slices
   (`lib/fonts/emoji-faces.js`, `assets/fonts/noto-color-emoji-*.woff2`, about 2 MB together) and leads every emoji fallback, so a
   deck draws the same emoji on every machine. The `font-embedding:` line (`lib/core/font-policy.js`) says how much a file carries:
@@ -821,9 +821,9 @@ table says what each format does with each, and names the test that holds it. "P
 
 | Drawing | PDF (CLI and Studio, § 4a0) | PowerPoint / ODP, editable (§ 4) | HTML player |
 |---|---|---|---|
-| Check (`.lat-state`, `.state`, `li.state`) | Vector: rings, disc and mark path (`checkOf`). Photo when it is under a transform, an effect, a cover or a see-through group. `pdf-check-vectors.test.js` | Native shapes: the disc a box, the mark a freeform path. In a `.pptx`, a card that holds the mark (custom geometry) is written loose, in paint order, since Apple's Office importer drops custom geometry inside a group; an `.odp` keeps the card in its group. `calco-pseudo.test.js`, `shapes.test.js` | The page itself: CSS mask, any size |
+| Check (`.fey-state`, `.state`, `li.state`) | Vector: rings, disc and mark path (`checkOf`). Photo when it is under a transform, an effect, a cover or a see-through group. `pdf-check-vectors.test.js` | Native shapes: the disc a box, the mark a freeform path. In a `.pptx`, a card that holds the mark (custom geometry) is written loose, in paint order, since Apple's Office importer drops custom geometry inside a group; an `.odp` keeps the card in its group. `calco-pseudo.test.js`, `shapes.test.js` | The page itself: CSS mask, any size |
 | Emoji | Real text: a Type 3 glyph that paints the emoji's picture, with a ToUnicode map, so it selects and searches (`emojiArt`, `embedEmoji`). `pdf-emoji-text.test.js` | Real text in its run, drawn by the reader's own emoji font. No emoji font is embedded: LibreOffice draws nothing for a COLR v1 face. `emoji-font-cut.test.js` | Real text in the embedded emoji font, cut to the deck's own emoji. `emoji-font-cut.test.js` |
-| Icon (`^{…}`, a pill's `icon=`) | Text: a glyph of the embedded Lattice Icons font, copying as the icon's label (`icon: font`, the default). Under `icon: svg` or `font-embedding: system-emoji`, vector paths. `icon-font-exports.test.js` | A native outline shape, drawn from the icon's paths (`iconSvgMarkOf`), always, so every app draws it; its `label=` is the shape's description. A drawing a shape cannot reproduce (a translucent or dashed stroke) stays an SVG picture with a PNG fallback (`svgOf`, and `writePptx` stores both). Only the editable file switches; a picture-per-slide file draws the page. The line an inline icon sits in is split into one box per piece (a heading never), so no app's handling of character spacing can slide a word under it. A card holding an icon is written loose in a `.pptx` (Apple's Office importer drops custom geometry inside a group). | The page itself: the glyph, or the inline SVG |
+| Icon (`^{…}`, a pill's `icon=`) | Text: a glyph of the embedded Feybon Icons font, copying as the icon's label (`icon: font`, the default). Under `icon: svg` or `font-embedding: system-emoji`, vector paths. `icon-font-exports.test.js` | A native outline shape, drawn from the icon's paths (`iconSvgMarkOf`), always, so every app draws it; its `label=` is the shape's description. A drawing a shape cannot reproduce (a translucent or dashed stroke) stays an SVG picture with a PNG fallback (`svgOf`, and `writePptx` stores both). Only the editable file switches; a picture-per-slide file draws the page. The line an inline icon sits in is split into one box per piece (a heading never), so no app's handling of character spacing can slide a word under it. A card holding an icon is written loose in a `.pptx` (Apple's Office importer drops custom geometry inside a group). | The page itself: the glyph, or the inline SVG |
 | Avatar | Vector: the tile, then the face, then the ring (`tileOf`). `pdf-small-drawings.test.js` | A group: the tile a native rounded shape, the face an SVG picture with a PNG fallback. `calco-svg-pictures.test.js` | The page itself |
 | Spark | Vector: the line or bars, and the end dot over them (`dotOf`). The dot stays in the photo, with its line, when something covers it. `pdf-small-drawings.test.js` | A group: its frame a native shape, the line and dot one SVG picture with a PNG fallback. `calco-svg-pictures.test.js` | The page itself |
 | Masked mark (an absolutely placed `::before`/`::after`, such as a recommended card's star) | Vector: the mask's path (`maskedMarkOf`). Photo when in flow, transformed, below its host, see-through or covered, named `mark-<reason>`. `pdf-small-drawings.test.js` | Native freeform path when the mask is one path centered in its box; picture otherwise. `calco-pseudo.test.js` | The page itself |
@@ -855,7 +855,7 @@ Set `SOURCE_DATE_EPOCH` (the [reproducible-builds][rb] convention) to stamp a
 real date instead, and still get stable bytes:
 
 ```bash
-SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) node lattice.js deck.md out.pdf
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) node feybon.js deck.md out.pdf
 ```
 
 [rb]: https://reproducible-builds.org/specs/source-date-epoch/
@@ -876,7 +876,7 @@ in `engineering/decisions/2026-10-16-player-as-library-audit.md` §11.9.
 **What keeps a player file small**, in the order the passes run. Both hosts run every pass with
 the same code: the first two inside `assemblePlayer`'s tail (`player-seal.mjs` `sealPlayer`,
 which also writes the CSP), the rest in `player-prune.js` `prunePlayerHtml`, to which each host
-hands only a page (`lattice.js` a scratch Chromium tab, the Studio an offscreen iframe).
+hands only a page (`feybon.js` a scratch Chromium tab, the Studio an offscreen iframe).
 
 | Pass | Where | What it removes |
 |---|---|---|
@@ -961,8 +961,8 @@ A `.zip` output writes an **image set**: one raster per slide plus, by default,
 small thumbnails and the deck's charts + Mermaid diagrams as standalone SVGs.
 
 ```bash
-node lattice.js deck.md out.zip                              # perfect-fidelity PNG
-node lattice.js deck.md out.zip --image-format webp --image-size 1x
+node feybon.js deck.md out.zip                              # perfect-fidelity PNG
+node feybon.js deck.md out.zip --image-format webp --image-size 1x
 ```
 
 The zip is one folder (`<deck>/`) holding `slides/`, `thumbnails/`, `assets/`
@@ -1007,7 +1007,7 @@ a diagram whose `mmdc` re-render **fails** stays in the slide scheme and may rea
 canvas. The two are reported distinctly so an accidental render failure isn't mistaken for an intended
 author color.
 
-**The `manifest.json` index** (`kind: "lattice-image-set"`, `version: 2`) lets a
+**The `manifest.json` index** (`kind: "feybon-image-set"`, `version: 2`) lets a
 downstream tool wire up the set without probing files. It records: the deck `title`,
 `palette`, `engine` version, and `createdAt`; the `format`/`colorMode`/`svgBackground`
 (the RESOLVED scheme, not the raw `inherit`); `orientation` (landscape/portrait/square),
@@ -1030,22 +1030,22 @@ chart-SVG flatten kernel (`lib/plugins/chart-family/shared/standalone-svg.js`,
 the same one behind "download chart as SVG"), extended to Mermaid diagrams, with
 fonts embedded so each `.svg` opens anywhere.
 
-## 6. Video (`lattice video`)
+## 6. Video (`feybon video`)
 
-`lattice video` renders a narrated deck to an MP4 and a `.vtt`. It takes a deck or a narrated
+`feybon video` renders a narrated deck to an MP4 and a `.vtt`. It takes a deck or a narrated
 HTML export:
 
 ```bash
-node lattice.js video deck.md                # voiced with Kokoro -> deck.mp4 + deck.vtt
-node lattice.js video deck.md --mode light   # the export's mode, over the deck's own
-node lattice.js video deck.md --no-guide     # no Guide (on by default; delivery: picks its style)
-node lattice.js video deck.md --no-captions  # no caption track and no .vtt (on by default)
-node lattice.js video deck.html              # a narrated export (the Studio's)
-node lattice.js video deck.html out.mp4 --fps 30 --lead-in 1000 --outro 1000
+node feybon.js video deck.md                # voiced with Kokoro -> deck.mp4 + deck.vtt
+node feybon.js video deck.md --mode light   # the export's mode, over the deck's own
+node feybon.js video deck.md --no-guide     # no Guide (on by default; delivery: picks its style)
+node feybon.js video deck.md --no-captions  # no caption track and no .vtt (on by default)
+node feybon.js video deck.html              # a narrated export (the Studio's)
+node feybon.js video deck.html out.mp4 --fps 30 --lead-in 1000 --outro 1000
 ```
 
-**A deck is voiced first, through the Studio's clip steps.** `lattice video deck.md` runs the
-CLI's own player export with `--narrate` (`lattice deck.md x.html --player --narrate`): the
+**A deck is voiced first, through the Studio's clip steps.** `feybon video deck.md` runs the
+CLI's own player export with `--narrate` (`feybon deck.md x.html --player --narrate`): the
 narration the `--captions` sidecars carry (inline caption, front-matter caption, then the slide's
 content projected to speech) is spoken sentence by sentence with Kokoro, the Studio's on-device voice
 (`onnx-community/Kokoro-82M-v1.0-ONNX`, q8, `af_heart`), and each clip goes through the Studio
@@ -1069,7 +1069,7 @@ the Studio's projection down to the markdown flatten, while the CLI narrates eac
 A slide that renders several sections, a split `panes` slide or a slide split on headings, is
 folded back onto its shown slide by the Studio (`foldPages`, counted by Lente's `pageRuns` in
 `lib/core/lente-host.mjs`) and narrated page by page by the CLI. `--player-mode light|dark|system` on the player export (and
-`--mode` on `lattice video`) sets the mode the file opens in.
+`--mode` on `feybon video`) sets the mode the file opens in.
 
 The video is the export's own player, captured (the owner's rule in
 [`decisions/2026-09-25-video-export.md`](decisions/2026-09-25-video-export.md) §0), so it shows
@@ -1077,7 +1077,7 @@ what the export shows and nothing `lib/export/video.mjs` decides, the Guide's fo
 included unless the export was made with `--no-guide`
 ([`decisions/2026-09-27-guide-in-the-exported-player.md`](decisions/2026-09-27-guide-in-the-exported-player.md)):
 
-1. It decodes every clip and writes each length into the export's LTT as `measuredMs`.
+1. It decodes every clip and writes each length into the export's FTT as `measuredMs`.
 2. It opens the export in headless Chromium with the player's render mode on
    (`window.__lpRender`): a voiced cue lasts its clip's measured length minus its `leadMs`, and
    the player logs when each cue starts.
@@ -1110,7 +1110,7 @@ timers, so it runs a wait of 0 at once instead of arming a timer for it: a sente
 past its estimate leaves the next one a gap of 0, and as a timer that gap cost 4 ms and moved every
 later slide off `timeline()`. That is why the spike's tone-voiced Q3 export used to be refused
 (the last two slides 35 ms late, against a bound of one frame plus 0.5 ms);
-`test/unit/export/ltt-player-transport.test.js` runs the player on a clock with the same rule.
+`test/unit/export/ftt-player-transport.test.js` runs the player on a clock with the same rule.
 
 **Needs a Chromium that encodes H.264 through WebCodecs** (Chrome or Chrome for Testing; a
 distribution `chromium` may lack it). A probe runs before any capture and stops with an error
@@ -1127,10 +1127,10 @@ numbers are in the decision note's §9.
 
 | Symptom | Cause / fix |
 |---|---|
-| `render watchdog … wedged` / `Chrome disconnected` | Chrome's renderer crashed mid-render — the emulator fails fast (after one hardened retry with `--disable-gpu --disable-dev-shm-usage`) instead of hanging. Usually environmental; a fresh sandbox renders cleanly. Bump `LATTICE_RENDER_WATCHDOG_MS` (default 90000) only for genuinely huge decks on slow hardware. See `lib/engine/render-guard.js` (#502). |
+| `render watchdog … wedged` / `Chrome disconnected` | Chrome's renderer crashed mid-render — the emulator fails fast (after one hardened retry with `--disable-gpu --disable-dev-shm-usage`) instead of hanging. Usually environmental; a fresh sandbox renders cleanly. Bump `FEYBON_RENDER_WATCHDOG_MS` (default 90000) only for genuinely huge decks on slow hardware. See `lib/engine/render-guard.js` (#502). |
 | `error: unknown size: <name>` | The `size:` directive isn't a registered `@size` — the error lists the valid names. Fix the typo; the deck no longer renders silently at the wrong geometry (#502). |
 | "no browser" / Puppeteer launch failure | No Chromium resolved. The renderer tries `PUPPETEER_EXECUTABLE_PATH` (explicit, unconditional), then `CHROME_PATH` (when it names a file this process may execute), then puppeteer's cache — `$HOME/.cache/puppeteer` **and every `/home/<user>/.cache/puppeteer`, newest build first, regardless of `HOME`** — then `which`. Overriding `HOME` therefore does not hide the cache. The cloud sandbox's SessionStart hook exports `CHROME_PATH` automatically — if you see this, re-export it (see `engineering/development.md` § "Cloud sandbox"). Setting `PUPPETEER_EXECUTABLE_PATH` pins the browser *unconditionally*: a stale value there fails the render rather than falling back, which is deliberate. |
-| Studio toast "Webpage failed: the step “…” did not finish within 60 s" | One of the waits at the start of the Studio's Webpage export never answered: loading the engine, the palette (the whole `lattice.css`, which the preview never needs), the math fonts, the Library photos, the render, the exporter's import or the player tools. `shareHtmlPlayer` (`docs/src/components/studio/share-export.ts`) runs each one through `exportStep`, which bounds it at `EXPORT_STEP_MS` (60 s) and logs `lattice export +<ms> ms: <step>: started / done / failed`, plus every progress line, to `console.info`. A Playwright trace keeps those lines, so a stalled run names its step. For a deck with math, a stalled `lattice.css` is reported as "load the math fonts", the step that asks for it first (`ensurePluginFaces` shares the palette step's fetch). A retry in the same tab waits on the same stalled fetch, so reload the page. Before the bound, such a stall stayed on "Rendering the deck…" forever (followups.d/3457; the error is pinned by `e2e/share-export-step-bound.spec.ts`). |
+| Studio toast "Webpage failed: the step “…” did not finish within 60 s" | One of the waits at the start of the Studio's Webpage export never answered: loading the engine, the palette (the whole `feybon.css`, which the preview never needs), the math fonts, the Library photos, the render, the exporter's import or the player tools. `shareHtmlPlayer` (`docs/src/components/studio/share-export.ts`) runs each one through `exportStep`, which bounds it at `EXPORT_STEP_MS` (60 s) and logs `feybon export +<ms> ms: <step>: started / done / failed`, plus every progress line, to `console.info`. A Playwright trace keeps those lines, so a stalled run names its step. For a deck with math, a stalled `feybon.css` is reported as "load the math fonts", the step that asks for it first (`ensurePluginFaces` shares the palette step's fetch). A retry in the same tab waits on the same stalled fetch, so reload the page. Before the bound, such a stall stayed on "Rendering the deck…" forever (followups.d/3457; the error is pinned by `e2e/share-export-step-bound.spec.ts`). |
 | PDF renders but images/Mermaid are missing | Almost always a stale `dist/` — `npm run build` regenerates every artifact; HARD RULE #2 bars hand-editing `dist/` directly. |
 | Editable `.pptx` on an iPhone shows shapes from other slides (an icon, a pill or a rule where none belongs; a slide's own shape missing) | Apple's viewer, not the file: iPhone Preview and Quick Look keep a cache of each drawn shape that a later slide's shape can reuse, and it changes from one opening to the next. No rewrite of the file stopped it in five variants; the first slide and pictures never bleed. Send the PDF or the plain `.pptx` to a phone. Evidence: `engineering/decisions/2026-11-01-icon-font.md` § 3.6. |
 | PPTX text isn't selectable/editable | By design for the plain `.pptx`: one picture per slide (`lib/export/pptx-export.js`), so it matches the PDF and needs no `soffice`/LibreOffice. For real text boxes, export with `--editable` (the Studio's Editable text switch runs the same capture); Calco writes each paragraph as a text box and keeps charts, diagrams and equations in the picture. See **`.odp` and `--editable` go through Calco** above. Don't work around it in Markdown. |

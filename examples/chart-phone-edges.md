@@ -3,7 +3,7 @@ marp: true
 size: story
 palette: indaco
 pagination: true
-header: "Lattice · chart labels inside the canvas"
+header: "Feybon · chart labels inside the canvas"
 terms:
   AMER: { expansion: the Americas }
   EMEA: { expansion: "Europe, the Middle East and Africa" }

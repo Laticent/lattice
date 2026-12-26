@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · Chart+Diagram Fixture"
+header: "Feybon · Chart+Diagram Fixture"
 ---
 
 <!-- @meta{layout=piechart} -->

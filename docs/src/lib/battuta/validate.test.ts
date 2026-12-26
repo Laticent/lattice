@@ -1,10 +1,10 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { buildTrack } from '@/lib/cadenza';
-import schema from './ltt.schema.json';
+import schema from './ftt.schema.json';
 import { validateTrack } from './track';
-import type { Ltt, LttSlideSegment, LttStretchSegment } from './types';
-import { normalizeMatch, validateLtt } from './validate';
+import type { Ftt, FttSlideSegment, FttStretchSegment } from './types';
+import { normalizeMatch, validateFtt } from './validate';
 
 // A hang guard without a clock (HARD RULE #32, F1/F4): test/helpers/regex-trace.js records every regex a call runs and
 // fails on one recheck does not call linear. This one lives in docs/src, outside tools/regex-census.json's lib/**, so
@@ -22,9 +22,9 @@ type Mut = any;
 const H = `sha256:${'ab'.repeat(32)}`;
 
 /** A valid three-slide deck: a narrated first slide, a silent second, a narrated third. */
-function deck(): Ltt {
+function deck(): Ftt {
 	return {
-		format: 'ltt',
+		format: 'ftt',
 		version: '1.0',
 		source: { kind: 'deck', id: 'board.md' },
 		inputs: { engine: H, pace: 'moderate', deckPace: 'natural', lang: 'en' },
@@ -38,9 +38,9 @@ function deck(): Ltt {
 }
 
 /** A valid tour before any run is recorded: a stretch that waits on the viewer, with an action. */
-function tour(): Ltt {
+function tour(): Ftt {
 	return {
-		format: 'ltt',
+		format: 'ftt',
 		version: '1.0',
 		source: { kind: 'tour', id: 'board-demo' },
 		inputs: { engine: H, pace: 'moderate', viewport: { w: 1440, h: 900 }, motion: 'full', stagePace: 1 },
@@ -61,26 +61,26 @@ function tour(): Ltt {
 	};
 }
 
-const slide = (l: Ltt, i: number) => l.segments[i] as LttSlideSegment;
-const stretch = (l: Ltt, i: number) => l.segments[i] as LttStretchSegment;
+const slide = (l: Ftt, i: number) => l.segments[i] as FttSlideSegment;
+const stretch = (l: Ftt, i: number) => l.segments[i] as FttStretchSegment;
 
 /** Apply `edit` to a fresh copy of `base()` and return what the validator says. */
-function after(base: () => Ltt, edit: (l: Ltt & Record<string, Mut>) => void): string {
-	const l = base() as Ltt & Record<string, Mut>;
+function after(base: () => Ftt, edit: (l: Ftt & Record<string, Mut>) => void): string {
+	const l = base() as Ftt & Record<string, Mut>;
 	edit(l);
-	return validateLtt(l).join('\n');
+	return validateFtt(l).join('\n');
 }
 
-describe('validateLtt', () => {
+describe('validateFtt', () => {
 	it('accepts a deck and a tour as the spec writes them', () => {
-		expect(validateLtt(deck())).toEqual([]);
-		expect(validateLtt(tour())).toEqual([]);
+		expect(validateFtt(deck())).toEqual([]);
+		expect(validateFtt(tour())).toEqual([]);
 	});
 
 	it('never throws, whatever it is handed', () => {
-		for (const junk of [null, undefined, 0, 'ltt', [], { segments: 'x' }, { segments: [null, 1, { kind: 'slide' }] }]) {
-			expect(() => validateLtt(junk)).not.toThrow();
-			expect(validateLtt(junk).length).toBeGreaterThan(0);
+		for (const junk of [null, undefined, 0, 'ftt', [], { segments: 'x' }, { segments: [null, 1, { kind: 'slide' }] }]) {
+			expect(() => validateFtt(junk)).not.toThrow();
+			expect(validateFtt(junk).length).toBeGreaterThan(0);
 		}
 	});
 
@@ -96,7 +96,7 @@ describe('validateLtt', () => {
 	});
 
 	// Each rule, broken on purpose. The fragment is what a person reading the report needs to see.
-	const cases: [string, () => Ltt, (l: Ltt & Record<string, Mut>) => void, RegExp][] = [
+	const cases: [string, () => Ftt, (l: Ftt & Record<string, Mut>) => void, RegExp][] = [
 		['a wrong format tag', deck, (l) => { (l as Mut).format = 'vtt'; }, /format is "vtt"/],
 		['an unknown version', deck, (l) => { (l as Mut).version = '2.0'; }, /this reader knows 1\.x/],
 		['a packed file handed in unpacked', deck, (l) => { l.encoding = 'packed'; }, /unpack it before validating/],
@@ -139,7 +139,7 @@ describe('validateLtt', () => {
 });
 
 describe('the closed core agrees with the schema, key for key', () => {
-	// validateLtt keeps its own key lists for the core; this pins them to the generated schema, so
+	// validateFtt keeps its own key lists for the core; this pins them to the generated schema, so
 	// a field added to types.ts cannot be accepted by one and refused by the other.
 	const $defs = schema.$defs as unknown as Record<string, { properties: Record<string, unknown>; additionalProperties?: boolean }>;
 	it('only the core is closed', () => {
@@ -147,9 +147,9 @@ describe('the closed core agrees with the schema, key for key', () => {
 		expect(closed).toEqual(['CaptionTrack', 'Cue', 'Word']);
 	});
 	for (const [def, get] of [
-		['Word', (l: Ltt) => slide(l, 0).track.cues[0].words[0]],
-		['Cue', (l: Ltt) => slide(l, 0).track.cues[0]],
-		['CaptionTrack', (l: Ltt) => slide(l, 0).track],
+		['Word', (l: Ftt) => slide(l, 0).track.cues[0].words[0]],
+		['Cue', (l: Ftt) => slide(l, 0).track.cues[0]],
+		['CaptionTrack', (l: Ftt) => slide(l, 0).track],
 	] as const) {
 		it(`${def}: every schema key is accepted, and nothing else is`, () => {
 			for (const key of Object.keys($defs[def].properties)) {
@@ -168,9 +168,9 @@ describe('normalizeMatch', () => {
 	});
 });
 
-describe('validateLtt survives hostile input (red team, PR #2347)', () => {
+describe('validateFtt survives hostile input (red team, PR #2347)', () => {
 	it('reports — never throws on — a null cue, a words string, a null word, a cue with no words', () => {
-		const shapes: [string, (l: Ltt) => void][] = [
+		const shapes: [string, (l: Ftt) => void][] = [
 			['cues:[null]', (l) => { (slide(l, 0).track as Mut).cues = [null]; }],
 			['words:"abc"', (l) => { (slide(l, 0).track.cues[0] as Mut).words = 'abc'; }],
 			['words:[null]', (l) => { (slide(l, 0).track.cues[0] as Mut).words = [null]; }],
@@ -179,8 +179,8 @@ describe('validateLtt survives hostile input (red team, PR #2347)', () => {
 		for (const [name, edit] of shapes) {
 			const l = deck();
 			edit(l);
-			expect(() => validateLtt(l), name).not.toThrow();
-			expect(validateLtt(l).length, name).toBeGreaterThan(0);
+			expect(() => validateFtt(l), name).not.toThrow();
+			expect(validateFtt(l).length, name).toBeGreaterThan(0);
 		}
 	});
 
@@ -201,7 +201,7 @@ describe('validateLtt survives hostile input (red team, PR #2347)', () => {
 		expect(after(deck, (l) => { slide(l, 0).track.cues[0].words[0].end = 2 ** 53 + 2; })).toMatch(/end is not a whole/);
 	});
 
-	const timeline: [string, (l: Ltt) => void, RegExp][] = [
+	const timeline: [string, (l: Ftt) => void, RegExp][] = [
 		['a word outside its cue', (l) => { slide(l, 0).track.cues[0].words[0].end = slide(l, 0).track.cues[0].end + 50; }, /outside its cue/],
 		['words running backward', (l) => { const w = slide(l, 0).track.cues[0].words; w[2].start = w[1].start - 1; }, /before the word ahead of it/],
 		['overlapping cues', (l) => { const t = buildTrack('One two. Three four.'); t.cues[0].end = t.cues[1].start + 1; slide(l, 2).track = t; }, /cues do not overlap/],
@@ -210,21 +210,21 @@ describe('validateLtt survives hostile input (red team, PR #2347)', () => {
 		it(`reports ${name}, which the slide length formula cannot describe`, () => {
 			const l = deck();
 			edit(l);
-			expect(validateLtt(l).join('\n')).toMatch(want);
+			expect(validateFtt(l).join('\n')).toMatch(want);
 		});
 	}
 });
 
-// The inversion pass (PR #2347) found validateLtt keeping its own enums and required fields, with
-// nothing tying them to the generated schema: add `'recorded'` to LttBasis, or a required field to a
+// The inversion pass (PR #2347) found validateFtt keeping its own enums and required fields, with
+// nothing tying them to the generated schema: add `'recorded'` to FttBasis, or a required field to a
 // segment, and the two disagreed with every test green. This walks the schema ALONGSIDE real
 // fixtures, so every enum value and every required key the schema defines is exercised — generated,
 // not listed, exactly as the encoding round trip is.
-describe('validateLtt agrees with the schema on every enum value and every required key', () => {
+describe('validateFtt agrees with the schema on every enum value and every required key', () => {
 	type Node = Record<string, Mut>;
 	const $defs = schema.$defs as unknown as Record<string, Node>;
 	const resolve = (n: Node): Node => (n.$ref ? resolve($defs[n.$ref.replace('#/$defs/', '')]) : n);
-	const full = (): Ltt[] => {
+	const full = (): Ftt[] => {
 		const d = deck();
 		d.unit = 'ms';
 		slide(d, 0).audio = { voice: { model: 'm', voice: 'v', speed: 1 }, clips: [{ cue: 0, src: 'a.mp3', clip: H, measured: 900, lead: 4 }] };
@@ -234,7 +234,7 @@ describe('validateLtt agrees with the schema on every enum value and every requi
 		stretch(t, 1).audio = { voice: { model: 'm', voice: 'v', speed: 1 }, clips: [{ cue: 0, src: 'b.mp3', clip: H, measured: 900 }] };
 		return [d, t];
 	};
-	/** Every (path, schema node) pair the fixture actually reaches, with paths in validateLtt's form. */
+	/** Every (path, schema node) pair the fixture actually reaches, with paths in validateFtt's form. */
 	function walk(node: Node, value: Mut, path: string, out: [string, Node, Mut][]): void {
 		const n = resolve(node);
 		if (n.oneOf) {
@@ -257,7 +257,7 @@ describe('validateLtt agrees with the schema on every enum value and every requi
 	it('the fixtures are valid, and reach every enum in the schema', () => {
 		const enums = new Set<string>();
 		for (const f of full()) {
-			expect(validateLtt(f)).toEqual([]);
+			expect(validateFtt(f)).toEqual([]);
 			const out: [string, Node, Mut][] = [];
 			walk(schema as Node, f, '', out);
 			for (const [, n] of out) if (n.enum) enums.add(n.enum.join('|'));
@@ -277,7 +277,7 @@ describe('validateLtt agrees with the schema on every enum value and every requi
 					const parts = path.split('.');
 					const key = parts.pop() as string;
 					(parts.length ? get(l, parts.join('.')) : l)[key] = v;
-					const hits = validateLtt(l).filter((m) => m.startsWith(`${path} `));
+					const hits = validateFtt(l).filter((m) => m.startsWith(`${path} `));
 					expect(hits, `${path} = ${v}`).toEqual([]);
 				}
 			}
@@ -293,7 +293,7 @@ describe('validateLtt agrees with the schema on every enum value and every requi
 				for (const key of n.required ?? []) {
 					const l = full()[fi];
 					delete (path ? get(l, path) : l)[key];
-					expect(validateLtt(l).length, `deleting ${path ? `${path}.` : ''}${key} was accepted`).toBeGreaterThan(0);
+					expect(validateFtt(l).length, `deleting ${path ? `${path}.` : ''}${key} was accepted`).toBeGreaterThan(0);
 				}
 			}
 		});
@@ -304,13 +304,13 @@ describe('the second checker pass (PR #2347)', () => {
 	it('never throws even on values JSON cannot produce: a BigInt, a null-prototype display', () => {
 		const l = deck() as Mut;
 		l.format = 10n;
-		expect(() => validateLtt(l)).not.toThrow();
+		expect(() => validateFtt(l)).not.toThrow();
 		const m = deck();
 		const w = slide(m, 0).track.cues[0].words[0] as Mut;
 		w.display = Object.create(null);
 		w.end = Number.NaN;
-		expect(() => validateLtt(m)).not.toThrow();
-		expect(validateLtt(m).length).toBeGreaterThan(0);
+		expect(() => validateFtt(m)).not.toThrow();
+		expect(validateFtt(m).length).toBeGreaterThan(0);
 	});
 
 	it('refuses an unsafe integer everywhere the schema does, not only in the time fields', () => {
@@ -322,7 +322,7 @@ describe('the second checker pass (PR #2347)', () => {
 
 describe('the third checker pass (PR #2347)', () => {
 	it('reports holes in cues, words, segments and actions instead of skipping or throwing', () => {
-		const shapes: [string, (l: Ltt) => void][] = [
+		const shapes: [string, (l: Ftt) => void][] = [
 			['cue hole', (l) => { slide(l, 0).track.cues.length += 1; }],
 			['word hole', (l) => { slide(l, 0).track.cues[0].words.length += 1; }],
 			['segment hole', (l) => { l.segments.length += 1; }],
@@ -330,26 +330,26 @@ describe('the third checker pass (PR #2347)', () => {
 		for (const [name, edit] of shapes) {
 			const l = deck();
 			edit(l);
-			expect(() => validateLtt(l), name).not.toThrow();
-			expect(validateLtt(l).length, name).toBeGreaterThan(0);
+			expect(() => validateFtt(l), name).not.toThrow();
+			expect(validateFtt(l).length, name).toBeGreaterThan(0);
 		}
 	});
 
 	it('turns a throwing getter or a revoked Proxy into a report, never a throw', () => {
 		const l = deck() as Mut;
 		Object.defineProperty(l, 'inputs', { get() { throw new Error('boom'); } });
-		expect(validateLtt(l).join('\n')).toMatch(/could not read this file: boom/);
+		expect(validateFtt(l).join('\n')).toMatch(/could not read this file: boom/);
 		const { proxy, revoke } = Proxy.revocable({}, {});
 		revoke();
-		expect(() => validateLtt(proxy)).not.toThrow();
+		expect(() => validateFtt(proxy)).not.toThrow();
 	});
 
-	// The fourth checker pass (PR #2347, followups.d/2347-p3-ltt-gate-edge-cases.md items d and e).
+	// The fourth checker pass (PR #2347, followups.d/2347-p3-ftt-gate-edge-cases.md items d and e).
 	it('keeps the reports it found before a throw (e)', () => {
 		const l = deck() as Mut;
 		l.format = 'vtt'; // one real problem, found first
 		Object.defineProperty(l, 'segments', { get() { throw new Error('boom'); } });
-		const out = validateLtt(l);
+		const out = validateFtt(l);
 		expect(out.join('\n')).toMatch(/format is "vtt"/);
 		expect(out.join('\n')).toMatch(/could not read this file: boom/);
 	});
@@ -363,11 +363,11 @@ describe('the third checker pass (PR #2347)', () => {
 	});
 });
 
-describe('bookends (spec/LTT-1.0.md §Bookends)', () => {
+describe('bookends (spec/FTT-1.0.md §Bookends)', () => {
 	const line = (id: string, text: string, hold: number, tail: number) => ({ id, kind: 'bookend' as const, hash: H, basis: 'estimate' as const, hold, track: buildTrack(text), tail });
-	function withBookends(): Ltt {
-		const ltt = deck();
-		ltt.bookends = {
+	function withBookends(): Ftt {
+		const ftt = deck();
+		ftt.bookends = {
 			greeting: {
 				morning: line('greeting-morning', 'Good morning.', 0, 600),
 				afternoon: line('greeting-afternoon', 'Good afternoon.', 0, 600),
@@ -376,18 +376,18 @@ describe('bookends (spec/LTT-1.0.md §Bookends)', () => {
 			},
 			closing: line('closing', 'Thank you.', 600, 0),
 		};
-		return ltt;
+		return ftt;
 	}
 
-	it('accepts a deck with a greeting and a closing', () => expect(validateLtt(withBookends())).toEqual([]));
+	it('accepts a deck with a greeting and a closing', () => expect(validateFtt(withBookends())).toEqual([]));
 
 	it('names what is wrong with a bookend', () => {
-		const ltt: Mut = withBookends();
-		delete ltt.bookends.greeting.evening;
-		ltt.bookends.closing.hold = -1;
-		ltt.bookends.closing.at = { slide: 4 };
-		ltt.bookends.greeting.neutral.id = 'd1'; // collides with slide 1's segment
-		const problems = validateLtt(ltt);
+		const ftt: Mut = withBookends();
+		delete ftt.bookends.greeting.evening;
+		ftt.bookends.closing.hold = -1;
+		ftt.bookends.closing.at = { slide: 4 };
+		ftt.bookends.greeting.neutral.id = 'd1'; // collides with slide 1's segment
+		const problems = validateFtt(ftt);
 		expect(problems).toContain('bookends.greeting.evening is not an object');
 		expect(problems.some((p) => p.startsWith('bookends.closing.hold'))).toBe(true);
 		expect(problems.some((p) => p.startsWith('bookends.closing.at does not belong'))).toBe(true);
@@ -397,6 +397,6 @@ describe('bookends (spec/LTT-1.0.md §Bookends)', () => {
 	it('refuses bookends on a tour', () => {
 		const t: Mut = tour();
 		t.bookends = {};
-		expect(validateLtt(t)).toContain('bookends is a deck field; a tour does not carry it');
+		expect(validateFtt(t)).toContain('bookends is a deck field; a tour does not carry it');
 	});
 });

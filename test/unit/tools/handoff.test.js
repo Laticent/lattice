@@ -221,7 +221,7 @@ test('freshness: a work commit after the handoff fails with the one-line fix, an
   r.commit('a.txt', 'work\n', 'feat: work');
   const red = r.check().errors;
   assert.ok(red.some((e) => /not been updated since work commit [0-9a-f]{7} "feat: work".*npm run checkpoint -- --local/.test(e)), red.join('\n'));
-  const code = h.run(['checkpoint', '--local'], { cwd: r.dir, env: { ...r.env, LATTICE_ACTOR: 'kirk', LATTICE_SESSION: 'session_test' }, out: () => {}, err: () => {} });
+  const code = h.run(['checkpoint', '--local'], { cwd: r.dir, env: { ...r.env, FEYBON_ACTOR: 'kirk', FEYBON_SESSION: 'session_test' }, out: () => {}, err: () => {} });
   assert.equal(code, 0);
   assert.deepEqual(r.check().errors, []);
   assert.match(r.git('log', '-1', '--format=%B'), /chore\(handoff\): checkpoint[\s\S]*Relay-Actor: James Tiberius Kirk[\s\S]*Claude-Session: .*session_test/);
@@ -231,7 +231,7 @@ test('a usage checkpoint at 90 or 97% saves and keeps the state working', (t) =>
   for (const pct of ['90', '97']) {
     const r = branchRepo(t);
     r.commit('a.txt', 'work\n', 'feat: work');
-    const code = h.run(['checkpoint', pct, '--local'], { cwd: r.dir, env: { ...r.env, LATTICE_ACTOR: 'kirk', LATTICE_SESSION: 'session_test' }, out: () => {}, err: () => {} });
+    const code = h.run(['checkpoint', pct, '--local'], { cwd: r.dir, env: { ...r.env, FEYBON_ACTOR: 'kirk', FEYBON_SESSION: 'session_test' }, out: () => {}, err: () => {} });
     assert.equal(code, 0);
     const { meta } = h.parseHandoff(r.git('show', 'HEAD:handoffs.d/feat-x/HANDOFF.md'));
     assert.equal(meta.checkpoint, `${pct}% (kirk)`);
@@ -306,7 +306,7 @@ test('a checkpoint commits only the handoff folder, never other staged work', (t
   r.commit('a.txt', 'work\n', 'feat: work');
   r.w('other.txt', 'staged elsewhere\n');
   r.git('add', 'other.txt');
-  assert.equal(h.run(['checkpoint', '--local'], { cwd: r.dir, env: { ...r.env, LATTICE_ACTOR: 'kirk', LATTICE_SESSION: 'session_test' }, out: () => {}, err: () => {} }), 0);
+  assert.equal(h.run(['checkpoint', '--local'], { cwd: r.dir, env: { ...r.env, FEYBON_ACTOR: 'kirk', FEYBON_SESSION: 'session_test' }, out: () => {}, err: () => {} }), 0);
   assert.deepEqual(r.git('show', '--name-only', '--format=', 'HEAD').split('\n'), ['handoffs.d/feat-x/HANDOFF.md']);
   assert.match(r.git('diff', '--cached', '--name-only'), /other\.txt/, 'other.txt is still staged, not committed');
 });
@@ -318,7 +318,7 @@ test('after close, gate and done release only: no push, no new head', (t) => {
   const head = r.git('rev-parse', 'HEAD');
   for (const verb of ['gate', 'done']) {
     const lines = [];
-    h.run([verb], { cwd: r.dir, env: { ...r.env, LATTICE_SESSION: '' }, out: (l) => lines.push(l), err: () => {} });
+    h.run([verb], { cwd: r.dir, env: { ...r.env, FEYBON_SESSION: '' }, out: (l) => lines.push(l), err: () => {} });
     assert.ok(lines.some((l) => l.includes(`so ${verb} releases the baton only`)), lines.join('\n'));
     assert.equal(r.git('rev-parse', 'HEAD'), head);
   }
@@ -334,7 +334,7 @@ test('after close, record names the card file, so no session reaches for init (a
   // checkpoint, usage and person save first: after close they too must not send a session to init.
   for (const verb of ['checkpoint', 'usage', 'person']) {
     const e = [];
-    h.run([verb], { cwd: r.dir, env: { ...r.env, LATTICE_SESSION: '' }, api: () => [], out: () => {}, err: (l) => e.push(l) });
+    h.run([verb], { cwd: r.dir, env: { ...r.env, FEYBON_SESSION: '' }, api: () => [], out: () => {}, err: (l) => e.push(l) });
     assert.doesNotMatch(e.join('\n'), /handoff -- init/, verb);
     assert.match(e.join('\n'), /--living <PR> <card\.yml>/, verb);
   }

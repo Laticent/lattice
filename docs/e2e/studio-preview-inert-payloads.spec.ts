@@ -4,7 +4,7 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 //
 // Two defects, one surface (HARD RULE #22, #23):
 //   - followups.d 2853-p1: the inline-run transformer's string path ended a tag at the first `>`,
-//     so a `>` inside a quoted attribute let it write its `<span class="lat-run">` into the value
+//     so a `>` inside a quoted attribute let it write its `<span class="fey-run">` into the value
 //     and turned the rest of the value into markup.
 //   - #1993: `patchSlideBody` parsed DOMPurify's output, serialized it and parsed it again into the
 //     same-origin frame, which is the round trip mutation XSS lives in.
@@ -39,23 +39,23 @@ test('@crosswidth @webkit-tablet @gecko a quoted attribute and an mXSS shape sta
 	test.skip(!['desktop', 'webkit-tablet', 'gecko'].includes(testInfo.project.name), 'one desktop-width run per engine');
 	test.setTimeout(180_000);
 	await gotoStudio(page);
-	await page.waitForFunction(() => !!(window as unknown as { __latticeRenderMetrics?: unknown }).__latticeRenderMetrics);
+	await page.waitForFunction(() => !!(window as unknown as { __feybonRenderMetrics?: unknown }).__feybonRenderMetrics);
 	await page.evaluate(() => {
-		const w = window as unknown as { __paths: string[]; __latticeRenderMetrics: { on: (cb: (s: Record<string, unknown>) => void) => void } };
+		const w = window as unknown as { __paths: string[]; __feybonRenderMetrics: { on: (cb: (s: Record<string, unknown>) => void) => void } };
 		w.__paths = [];
-		w.__latticeRenderMetrics.on((s) => w.__paths.push(String(s.writePath)));
+		w.__feybonRenderMetrics.on((s) => w.__paths.push(String(s.writePath)));
 	});
 	await setEditorContent(page, DECK);
 
 	const frame = livePreview(page);
-	const span = frame.locator('.lattice section li span[title]');
+	const span = frame.locator('.feybon section li span[title]');
 	await expect(span).toHaveCount(1, { timeout: 40_000 });
 
 	const check = async (when: string) => {
 		// ANTI-VACUITY: inline-run really ran on this item (it wrapped the run), or "nothing broke" is trivial.
-		await expect(frame.locator('.lattice section li .lat-run').first(), `${when}: inline-run wrapped the item`).toBeAttached();
+		await expect(frame.locator('.feybon section li .fey-run').first(), `${when}: inline-run wrapped the item`).toBeAttached();
 		expect(await span.getAttribute('title'), `${when}: the attribute keeps its text`).toBe(TITLE);
-		expect(await frame.locator('.lattice img').count(), `${when}: no <img> element in the slide`).toBe(0);
+		expect(await frame.locator('.feybon img').count(), `${when}: no <img> element in the slide`).toBe(0);
 		const pwned = await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned);
 		expect(pwned, `${when}: nothing ran in the top docs origin`).toBeUndefined();
 	};
@@ -65,7 +65,7 @@ test('@crosswidth @webkit-tablet @gecko a quoted attribute and an mXSS shape sta
 	await page.evaluate(() => { (window as unknown as { __paths: string[] }).__paths = []; });
 	await setEditorContent(page, DECK.replace('# Payloads stay text', '# Payloads stay text, edited'));
 	await expect.poll(() => page.evaluate(() => (window as unknown as { __paths: string[] }).__paths), { timeout: 30_000 }).toContain('patch');
-	await expect(frame.locator('.lattice section h1')).toHaveText('Payloads stay text, edited');
+	await expect(frame.locator('.feybon section h1')).toHaveText('Payloads stay text, edited');
 	await check('after the patch');
 
 	await page.screenshot({ path: testInfo.outputPath(`studio-inert-${testInfo.project.name}.png`) });

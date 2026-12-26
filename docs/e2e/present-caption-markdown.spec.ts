@@ -31,7 +31,7 @@ test('a say: line with **bold** shows its words in the caption band, not its ast
 	await page.keyboard.press('ArrowRight');
 	await expect(dialog.getByText('2 / 2')).toBeVisible();
 	await page.getByRole('button', { name: 'Play the presentation' }).click();
-	const band = dialog.locator('.latt-cc-track');
+	const band = dialog.locator('.fey-cc-track');
 	await expect(band).toContainText('It costs more than the segment earns.');
 	await expect(band).not.toContainText('*');
 	// The shot is taken with the emphasized sentence live, so it shows what the room reads.

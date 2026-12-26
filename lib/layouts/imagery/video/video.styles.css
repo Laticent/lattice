@@ -1,7 +1,7 @@
 /* video.styles.css — the `video` component: a poster that links to the clip, a
  * play badge, the provider label, and a scannable QR beside it. Injected by the
  * video transform as
- *   <figure class="video-embed lat-media"><span class="lat-media-frame"><a class="video-poster">…</a></span>
+ *   <figure class="video-embed fey-media"><span class="fey-media-frame"><a class="video-poster">…</a></span>
  *     <div class="video-aside"><div class="video-qr">…</div><figcaption/></div></figure>
  * The figure and its own look are the video plugin's (lib/plugins/video/video.styles.css, on the shared display layer
  * lib/base/base.media.css). This sheet is the `video` SLIDE: where it seats the figure, the card, the compositions.
@@ -14,9 +14,9 @@
 section.video .video-embed {
   /* The figure is the video plugin's (lib/plugins/video/video.styles.css, on the shared display layer in
    * lib/base/base.media.css). The `video` slide seats it BESIDE its words: a row, the poster at 46cqi of the slide at `md`
-   * (the layer's exposed `--lat-media-w`, which `sm` and `lg` scale), the aside column next to it. */
-  --lat-media-w: 46cqi;
-  --lat-media-h: 100cqh;
+   * (the layer's exposed `--fey-media-w`, which `sm` and `lg` scale), the aside column next to it. */
+  --fey-media-w: 46cqi;
+  --fey-media-h: 100cqh;
   flex-direction: row;
   justify-content: center;
   gap: var(--sp-lg, 2rem);
@@ -83,11 +83,11 @@ section.video > .cell-stage:has(> .figure-caption) > .video-card {
 }
 /* …and inside the card the poster is what gives. Its height is capped at the media layer's own video default (46cqh,
  * lib/base/base.media.css) instead of the whole stage, so it fits the room a caption leaves. A height cap and not the
- * stacked family's `--lat-media-give`: this figure is a ROW, so a flex give would act on its width. Without it the card
+ * stacked family's `--fey-media-give`: this figure is a ROW, so a flex give would act on its width. Without it the card
  * shrank and its poster did not, and with a key insight AND a caption the poster ran 40px down over the caption
  * (`video`, `video companion`, `video companion qr` at 1280x720, measured 2026-11-21). */
 section.video > .cell-stage:has(> .figure-caption) .video-embed {
-  --lat-media-h: 40cqh;
+  --fey-media-h: 40cqh;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -148,7 +148,7 @@ section.video.companion .video-aside { align-items: center; text-align: center; 
  * used to lay out against the whole section. Inside the frame's stage cell it has
  * the stage's height (524px of a 720px slide), and at 40cqi with the wider channel
  * the poster + hairline + QR + hint + caption stack measured 576px, clipped. */
-section.video.companion.qr .video-embed { --lat-media-w: 36cqi; }
+section.video.companion.qr .video-embed { --fey-media-w: 36cqi; }
 /* With the QR on, a hairline rule (poster-width, centered) + a symmetric gap
  * separates the poster from the scannable code, and both stay centered on the
  * column's axis — a pleasing, deliberate channel, not a cramped stack. */
@@ -162,8 +162,8 @@ section.video.companion.qr .video-aside {
 /* The clip's title under the poster reads as a quiet note here, beside the lead: set through the shared layer's exposed
  * caption properties (lib/base/base.media.css), never by reaching into the figure's words (§4.11). */
 section.video.companion .video-embed {
-  --lat-media-title-size: var(--fs-meta);
-  --lat-media-title-ink: var(--text-muted);
+  --fey-media-title-size: var(--fs-meta);
+  --fey-media-title-ink: var(--text-muted);
 }
 
 /* ── gallery — contained-on-matte museum exhibit (CSS override to contain). ─── */
@@ -179,11 +179,11 @@ section.video.gallery .video-card {
 }
 section.video.gallery .video-embed {
   /* The exhibit: 68cqi wide at `md`, never taller than 48cqh. */
-  --lat-media-w: 68cqi;
-  --lat-media-h: 48cqh;
+  --fey-media-w: 68cqi;
+  --fey-media-h: 48cqh;
   /* The placard under it: the title at reading size, under a short accent rule (the layer's caption rule). */
-  --lat-media-caption-rule: 3.2cqi;
-  --lat-media-caption-pad: var(--sp-sm);
+  --fey-media-caption-rule: 3.2cqi;
+  --fey-media-caption-pad: var(--sp-sm);
   flex-direction: column;
   align-items: center;
   /* generous air between the framed still and the placard below it */
@@ -248,24 +248,24 @@ section.video.gallery.qr .video-qr-hint { font-size: var(--fs-meta); }
  * on the tall and strip families before. Every tall box measures under 23em, so they stack
  * as before; square@hall (21.4em, the room of a portrait box at laptop) now stacks too,
  * where its row set the caption ten characters a line, and square at laptop keeps the row. */
-@container lattice (width < 23em) {
+@container feybon (width < 23em) {
   section.video .video-embed {
     flex-direction: column;
     align-items: stretch;
     gap: var(--sp-md);
   }
   section.video .video-embed {
-    --lat-media-w: 100cqi;
+    --fey-media-w: 100cqi;
   }
   /* Stacked, the poster is the one part of the column that can give: when the lead and the caption leave less room than a full
    * 16:9 poster at the column's width, it gets shorter (its still crops to cover), as it did before the shared layer. The slide
-   * lets the figure shrink and asks the layer for the give (`--lat-media-give`), never reaching into the figure's parts (§4.11).
+   * lets the figure shrink and asks the layer for the give (`--fey-media-give`), never reaching into the figure's parts (§4.11).
    * With room to spare nothing changes. Measured at `portrait`, `huddle`: the stack ran 1208px in a 1172px stage with a fixed
    * poster, and the caption fell out of the slide (venue conformance). */
   section.video .video-card > .video-embed {
     flex: 0 1 auto;
     min-block-size: 0;
-    --lat-media-give: 0 1 auto;
+    --fey-media-give: 0 1 auto;
   }
   /* Stacked, the aside runs under the poster at the column's width, so its `13rem`
    * side-column cap no longer applies. At `portrait` one word of a caption ("walkthrough",

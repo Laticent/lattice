@@ -29,7 +29,7 @@ for (const tag of ['@gecko', '@webkit-phone'] as const) {
 		await page.getByRole('link', { name: /Start a deck, free/ }).first().click();
 		await page.waitForURL(/\/studio\//);
 		await expect(page.locator('[data-demo="deck-switcher"]').first()).toContainText(DECKS[0].title.slice(0, 8), { timeout: 45_000 });
-		await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId), { timeout: 45_000 }).toBe('welcome');
+		await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').deckId), { timeout: 45_000 }).toBe('welcome');
 		expect(await page.evaluate(() => !!(window as unknown as { __minted?: boolean }).__minted), 'no "New deck created" toast, not even for a moment').toBe(false);
 	});
 }

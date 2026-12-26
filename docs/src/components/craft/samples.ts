@@ -3,7 +3,7 @@
 // One module so the same slide reappears across pages — a reader who learned to
 // read the KPI slide on the token tour meets it again on the contrast page and
 // spends their attention on what changed, not on a new example. Every slide here
-// is real Lattice source: paste any of them into the Playground and they render.
+// is real Feybon source: paste any of them into the Playground and they render.
 
 /** A KPI slide — three figures, each with a label, a delta and status tags. */
 export const SLIDE_KPI = `<!-- @meta{kpi} -->
@@ -81,7 +81,7 @@ flowchart LR
  * black on white.
  */
 export const THEME_MINI = `/* @theme craft-lab */
-@import 'lattice';
+@import 'feybon';
 
 :where(:root) { color-scheme: light; }
 
@@ -121,7 +121,7 @@ export const THEME_MINI = `/* @theme craft-lab */
  * them draws every node in --bg-inverse.
  */
 export const THEME_PAIRS = `/* @theme craft-lab */
-@import 'lattice';
+@import 'feybon';
 
 :where(:root) { color-scheme: light; }
 
@@ -175,7 +175,7 @@ export const THEME_EVERGREEN = `/* @theme evergreen
  * reserved for alarm — so a deck reads as ink on paper rather than a chart
  * of colors.
  */
-@import 'lattice';
+@import 'feybon';
 
 :where(:root) { color-scheme: light; }
 

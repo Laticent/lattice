@@ -33,8 +33,8 @@ const vaultFiles = async () => {
 async function empty() {
 	localStorage.removeItem(MEDIA_DIRECTION_KEY);
 	localStorage.removeItem(MOVE_BACK_LEFT_KEY);
-	localStorage.removeItem('lattice-media-move-backed-up');
-	localStorage.removeItem('lattice-media-move-attempt');
+	localStorage.removeItem('feybon-media-move-backed-up');
+	localStorage.removeItem('feybon-media-move-attempt');
 	localStorage.setItem(ATTEMPT_RESET_KEY, '1'); // a device past the one-time reset, as every test but its own assumes
 	for (const a of await listAssets()) await deleteAsset(a.id);
 	const v = await studioVault();
@@ -175,14 +175,14 @@ describe('the one move into the vault', () => {
 	it('stops trying after three attempts that never finished, retries after fewer, and does not take on a library past the cap', async () => {
 		await put(legacy('m_a', 'one', bytes(10, 15), 'blob'));
 		// One or two unfinished attempts are an ordinary closed tab: the move still runs. Three is a pattern.
-		localStorage.setItem('lattice-media-move-attempt', String(MAX_DEAD_ATTEMPTS));
+		localStorage.setItem('feybon-media-move-attempt', String(MAX_DEAD_ATTEMPTS));
 		try {
 			expect(await moveMediaIntoVault({ pack: async () => new Blob(['zip']) })).toMatchObject({ stopped: 'gave-up', moved: 0 });
-			localStorage.setItem('lattice-media-move-attempt', String(MAX_DEAD_ATTEMPTS - 1));
+			localStorage.setItem('feybon-media-move-attempt', String(MAX_DEAD_ATTEMPTS - 1));
 			expect(await moveMediaIntoVault({ pack: async () => new Blob(['zip']) })).toMatchObject({ moved: 1 });
-			expect(localStorage.getItem('lattice-media-move-attempt')).toBeNull();
+			expect(localStorage.getItem('feybon-media-move-attempt')).toBeNull();
 		} finally {
-			localStorage.removeItem('lattice-media-move-attempt');
+			localStorage.removeItem('feybon-media-move-attempt');
 		}
 		await put({ ...legacy('m_b', 'two', bytes(10, 16), 'blob'), bytes: MAX_MOVE_BYTES + 1 });
 		expect(await moveMediaIntoVault({ pack: async () => new Blob(['zip']) })).toMatchObject({ stopped: 'too-large', moved: 0 });
@@ -192,23 +192,23 @@ describe('the one move into the vault', () => {
 	it('a device the old rule stopped gets one fresh set of attempts, once', async () => {
 		await put(legacy('m_a', 'one', bytes(10, 19), 'blob'));
 		localStorage.removeItem(ATTEMPT_RESET_KEY); // before this release, three reloads mid-move ended it
-		localStorage.setItem('lattice-media-move-attempt', String(MAX_DEAD_ATTEMPTS));
+		localStorage.setItem('feybon-media-move-attempt', String(MAX_DEAD_ATTEMPTS));
 		try {
 			expect(await moveMediaIntoVault({ pack: async () => new Blob(['zip']) })).toMatchObject({ moved: 1 });
 			expect(localStorage.getItem(ATTEMPT_RESET_KEY)).toBe('1');
 			// Once only: a count that reaches the cap again, now from real crashes, stops the move as before.
 			await put(legacy('m_b', 'two', bytes(10, 20), 'blob'));
-			localStorage.setItem('lattice-media-move-attempt', String(MAX_DEAD_ATTEMPTS));
+			localStorage.setItem('feybon-media-move-attempt', String(MAX_DEAD_ATTEMPTS));
 			expect(await moveMediaIntoVault({ pack: async () => new Blob(['zip']) })).toMatchObject({ stopped: 'gave-up', moved: 0 });
 		} finally {
-			localStorage.removeItem('lattice-media-move-attempt');
+			localStorage.removeItem('feybon-media-move-attempt');
 		}
 	});
 
 	it('a refused reset mark leaves the count alone, so a near-full localStorage never switches the crash guard off', async () => {
 		await put(legacy('m_a', 'one', bytes(10, 21), 'blob'));
 		localStorage.removeItem(ATTEMPT_RESET_KEY);
-		localStorage.setItem('lattice-media-move-attempt', String(MAX_DEAD_ATTEMPTS));
+		localStorage.setItem('feybon-media-move-attempt', String(MAX_DEAD_ATTEMPTS));
 		const setItem = localStorage.setItem.bind(localStorage);
 		const refusing = vi.spyOn(localStorage, 'setItem').mockImplementation((k: string, v: string) => {
 			if (k === ATTEMPT_RESET_KEY) throw new DOMException('quota', 'QuotaExceededError');
@@ -216,10 +216,10 @@ describe('the one move into the vault', () => {
 		});
 		try {
 			expect(await moveMediaIntoVault({ pack: async () => new Blob(['zip']) })).toMatchObject({ stopped: 'gave-up', moved: 0 });
-			expect(localStorage.getItem('lattice-media-move-attempt')).toBe(String(MAX_DEAD_ATTEMPTS));
+			expect(localStorage.getItem('feybon-media-move-attempt')).toBe(String(MAX_DEAD_ATTEMPTS));
 		} finally {
 			refusing.mockRestore();
-			localStorage.removeItem('lattice-media-move-attempt');
+			localStorage.removeItem('feybon-media-move-attempt');
 			localStorage.setItem(ATTEMPT_RESET_KEY, '1');
 		}
 	});
@@ -230,20 +230,20 @@ describe('the one move into the vault', () => {
 		Object.assign(g, { addEventListener: page.addEventListener.bind(page), removeEventListener: page.removeEventListener.bind(page) });
 		let now = 1_000;
 		try {
-			localStorage.setItem('lattice-media-move-attempt', '2');
-			const stopShort = forgiveAttemptOnLeave('lattice-media-move-attempt', 1, () => now);
+			localStorage.setItem('feybon-media-move-attempt', '2');
+			const stopShort = forgiveAttemptOnLeave('feybon-media-move-attempt', 1, () => now);
 			now += HUNG_MOVE_MS - 1;
 			page.dispatchEvent(new Event('pagehide')); // a long visit, still under the limit: handed back
-			expect(localStorage.getItem('lattice-media-move-attempt')).toBe('1');
+			expect(localStorage.getItem('feybon-media-move-attempt')).toBe('1');
 			stopShort();
-			localStorage.setItem('lattice-media-move-attempt', '2');
-			const stopHung = forgiveAttemptOnLeave('lattice-media-move-attempt', 1, () => now);
+			localStorage.setItem('feybon-media-move-attempt', '2');
+			const stopHung = forgiveAttemptOnLeave('feybon-media-move-attempt', 1, () => now);
 			now += HUNG_MOVE_MS;
 			page.dispatchEvent(new Event('pagehide')); // a hung move: the attempt stays counted
-			expect(localStorage.getItem('lattice-media-move-attempt')).toBe('2');
+			expect(localStorage.getItem('feybon-media-move-attempt')).toBe('2');
 			stopHung();
 		} finally {
-			localStorage.removeItem('lattice-media-move-attempt');
+			localStorage.removeItem('feybon-media-move-attempt');
 			delete g.addEventListener;
 			delete g.removeEventListener;
 		}
@@ -257,7 +257,7 @@ describe('the one move into the vault', () => {
 		let move: Promise<unknown> = Promise.resolve();
 		try {
 			await put(legacy('m_a', 'one', bytes(10, 18), 'blob'));
-			localStorage.setItem('lattice-media-move-attempt', String(MAX_DEAD_ATTEMPTS - 1)); // two earlier crashes
+			localStorage.setItem('feybon-media-move-attempt', String(MAX_DEAD_ATTEMPTS - 1)); // two earlier crashes
 			let packing!: () => void;
 			const started = new Promise<void>((r) => {
 				packing = r;
@@ -271,18 +271,18 @@ describe('the one move into the vault', () => {
 				},
 			});
 			await started;
-			expect(localStorage.getItem('lattice-media-move-attempt')).toBe(String(MAX_DEAD_ATTEMPTS));
+			expect(localStorage.getItem('feybon-media-move-attempt')).toBe(String(MAX_DEAD_ATTEMPTS));
 			page.dispatchEvent(new Event('pagehide')); // a reload, not a third crash
-			expect(localStorage.getItem('lattice-media-move-attempt')).toBe(String(MAX_DEAD_ATTEMPTS - 1));
+			expect(localStorage.getItem('feybon-media-move-attempt')).toBe(String(MAX_DEAD_ATTEMPTS - 1));
 			finish();
 			expect(await move).toMatchObject({ moved: 1 });
-			expect(localStorage.getItem('lattice-media-move-attempt')).toBeNull();
+			expect(localStorage.getItem('feybon-media-move-attempt')).toBeNull();
 			page.dispatchEvent(new Event('pagehide')); // after the move ends nothing listens: no stale count comes back
-			expect(localStorage.getItem('lattice-media-move-attempt')).toBeNull();
+			expect(localStorage.getItem('feybon-media-move-attempt')).toBeNull();
 		} finally {
 			finish(); // a failed assertion must not leave the lock held for the next test
 			await move;
-			localStorage.removeItem('lattice-media-move-attempt');
+			localStorage.removeItem('feybon-media-move-attempt');
 			delete g.addEventListener;
 			delete g.removeEventListener;
 		}

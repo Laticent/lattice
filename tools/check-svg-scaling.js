@@ -7,7 +7,7 @@
  * cqi-driven type and slide around it grow. (The radar/quadrant `max-height:
  * 360px` caps were exactly this; lifting them to `50cqh` made them scale.)
  *
- * How: render a fixture deck at HD (1280) and 4K (3840) — Lattice renders the
+ * How: render a fixture deck at HD (1280) and 4K (3840) — Feybon renders the
  * slide DOM NATIVELY at each size, so cqi tracks real pixels — then measure each
  * chart SVG's rendered box in a real browser. A responsive chart's 4K box is ~3×
  * its HD box (the 3840/1280 slide ratio); a px-capped chart stays the same size,
@@ -24,7 +24,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const FIXTURE = process.argv[2] || path.join(ROOT, 'test', 'fixtures', 'responsive-charts.md');
 
 // Selectors measured + the size names (front-matter `size:`) and their widths.

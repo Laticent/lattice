@@ -30,9 +30,9 @@ async function mockModel(page: Page, rounds: unknown[][]): Promise<Body[]> {
 	const bodies: Body[] = [];
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}
@@ -79,17 +79,17 @@ test('Review: create_deck waits for the author, then opens the new deck and the 
 	await expect(card.getByText('The ask')).toBeVisible();
 	// Nothing exists until the author presses.
 	// The seeded deck writes its source key only after a first edit, so count before the press.
-	const before = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-src-')).length);
+	const before = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).length);
 	expect(bodies[0].tools?.map((t) => t.function.name)).toContain('create_deck');
 	await card.getByRole('button', { name: 'Create and open' }).click();
 	await expectNotice(page, /^Created “Board update”\.$/, { timeout: 15_000 });
-	// A DECK SOURCE now holds it (a `lattice-studio-src-` key whose value is the deck itself), not
+	// A DECK SOURCE now holds it (a `feybon-studio-src-` key whose value is the deck itself), not
 	// only the chat transcript, which held the Markdown before the press too.
 	// The store writes every value JSON-encoded (studio-store.ts `write`), so decode before reading.
 	const deckSources = () =>
 		page.evaluate(() =>
 			Object.keys(localStorage)
-				.filter((k) => k.startsWith('lattice-studio-src-'))
+				.filter((k) => k.startsWith('feybon-studio-src-'))
 				.map((k) => {
 					const raw = localStorage.getItem(k) ?? '';
 					try {
@@ -124,7 +124,7 @@ test('Review: Not now creates nothing @crosswidth', async ({ page }) => {
 	await expect(card).toBeVisible({ timeout: 30_000 });
 	await card.getByRole('button', { name: 'Not now' }).click();
 	await expect(page.getByText('New deck not created')).toBeVisible();
-	expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('lattice-studio-src-') && (localStorage.getItem(k) ?? '').includes('Revenue grew forty percent')))).toBe(false);
+	expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-src-') && (localStorage.getItem(k) ?? '').includes('Revenue grew forty percent')))).toBe(false);
 });
 
 test('Talk: the request carries no tool that changes anything, and the prompt says so @crosswidth', async ({ page }) => {

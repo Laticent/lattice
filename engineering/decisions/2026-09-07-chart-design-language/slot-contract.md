@@ -116,7 +116,7 @@ which is what makes the "same shape as `figureClass`" analogy actually true.
 between working and painting everything black.** Revision 1 wrote
 `.chart-frame [data-slot="1"]`. `packSelector` (`lib/engine/css.js:380`) treats
 any non-literal-`section` leftmost compound as a slide DESCENDANT, so that
-packs to `article.lattice > section .chart-frame [data-slot="1"]` — and
+packs to `article.feybon > section .chart-frame [data-slot="1"]` — and
 `chart-frame` is a class **on the section**, so it matches nothing and every
 migrated mark falls to SVG's black initial value. Measured on the rendered
 gallery: `section .chart-frame [data-cat]` → 0 matches, `section.chart-frame
@@ -144,7 +144,7 @@ no `data-hue` is invalid-at-computed-value-time, which is black again. Write
 
 Revision 1 wrote `.gantt-bar[data-s="at-risk"] { --slot-ink: … }` and claimed it
 beats the family table. It does not: `tools/build-css.js:562` bundles
-`chart-family.css` AFTER every layout sheet (`dist/lattice.css:6262` for
+`chart-family.css` AFTER every layout sheet (`dist/feybon.css:6262` for
 gantt vs `:26593` for the family), so at equal specificity — both `(0,2,0)` —
 the family table wins and every gantt status flattens to one hue. That is the
 same failure `spend-rules.md` §7 already records from the prototype.
@@ -268,7 +268,7 @@ precedent.
 
 Answered by the repo owner, 2026-09-08.
 
-**A — commit order: a clean cut.** Lattice is pre-GA, so no back-compatibility
+**A — commit order: a clean cut.** Feybon is pre-GA, so no back-compatibility
 is owed. `data-cat` is DELETED and replaced by `data-hue`; there is no
 accept-either phase and no window where two attributes name one fact.
 

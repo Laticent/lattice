@@ -32,7 +32,7 @@ verify    — tier 1 checker: it changes how a merge gate measures.
 The mechanism is now known; the CI trigger is not.
 
 - **The mechanism.** Every eager chunk that names the engine carries the playground asset version
-  (`__LATTICE_ASSET_BASE__`, `/playground/v/<12 hex>/`, from `docs/astro.config.mjs` `define`). That
+  (`__FEYBON_ASSET_BASE__`, `/playground/v/<12 hex>/`, from `docs/astro.config.mjs` `define`). That
   version hashes every staged asset (`docs/scripts/sync-playground-assets.mjs`, the
   `createHash('sha256')` block). Any byte change in any synced asset (the runtime, an `esm/` chunk, a
   newcomer frame) gives a new 12-character string, and a different string gzips 1-11 bytes
@@ -67,10 +67,10 @@ On one bundle-free PR, base `8e239d2fc003` against PR `15d18e66e68c`, both 899 f
 - **All 29 `esm/chunk-*.js` names differ** (esbuild's content-hashed shared chunks), so the 24 `esm/chart-*.js`
   entries, `esm/engine.js`, `esm/lint.js`, `esm/code-record.js` and `esm/chunks.json` differ in bytes because
   they name those chunks.
-- **Three files differ that are not chunk-named:** `lattice-runtime.js`, `export/lattice-runtime-min.js` and
+- **Three files differ that are not chunk-named:** `feybon-runtime.js`, `export/feybon-runtime-min.js` and
   `fmt/browser.mjs`. They come from the root build (`dist/`), not from `build-playground.js`.
 - **Ruled out locally:** editing an `engineering/` doc and adding a `followups.d/` file does not change
   `build-playground.js` output (same 30 chunks, same listing hash).
-- **Next probe:** diff the contents of one non-chunk file (`lattice-runtime.js`) between the two trees on a
+- **Next probe:** diff the contents of one non-chunk file (`feybon-runtime.js`) between the two trees on a
   runner (upload both as artifacts), to see what text differs. If it is a path or a timestamp, fix it at the
   source; the chunk names probably follow from the same input.

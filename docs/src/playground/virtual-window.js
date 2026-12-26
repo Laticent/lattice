@@ -32,7 +32,7 @@ export const SLIDE_SELECTOR = ':scope>section,:scope>div[data-lv-ph]';
 // median frame on a 4x-slowed CPU, worse than mounting everything. A `<div>` is invisible to it.
 //
 // What a placeholder still carries is the slide's IDENTITY, so nothing that addresses a slide
-// by number or anchor loses it: `data-lattice-slide` (the walk groups split pages by it) and `id`
+// by number or anchor loses it: `data-feybon-slide` (the walk groups split pages by it) and `id`
 // (an in-deck link target). Values are read from the SANITIZED open tag and must match
 // a strict shape, so nothing reaches the frame the sanitizer did not pass (HARD RULE #22).
 function attrOf(openTag, name) {
@@ -40,10 +40,10 @@ function attrOf(openTag, name) {
 	return m ? m[1] : null;
 }
 function placeholderFromTag(openTag) {
-	const slide = attrOf(openTag, 'data-lattice-slide');
+	const slide = attrOf(openTag, 'data-feybon-slide');
 	const id = attrOf(openTag, 'id');
 	let out = `<div ${LV_ATTR}=""`;
-	if (slide && /^[0-9.]+$/.test(slide)) out += ` data-lattice-slide="${slide}"`;
+	if (slide && /^[0-9.]+$/.test(slide)) out += ` data-feybon-slide="${slide}"`;
 	if (id && /^[A-Za-z0-9_-]+$/.test(id)) out += ` id="${id}"`;
 	return out + '></div>';
 }

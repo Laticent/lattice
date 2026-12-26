@@ -43,7 +43,7 @@ mkdir -p .scratch/asaudit/decks
 cp -r examples/assets .scratch/asaudit/decks/assets
 node engineering/decisions/2026-09-05-auto-split-catalog-audit/decks/gen.js
 for f in .scratch/asaudit/decks/*.md; do
-  node lattice-emulator.js "$f" ".scratch/asaudit/pdf/$(basename "$f" .md).pdf"
+  node feybon-emulator.js "$f" ".scratch/asaudit/pdf/$(basename "$f" .md).pdf"
 done
 node engineering/decisions/2026-09-05-auto-split-catalog-audit/decks/looks.js
 ```
@@ -396,7 +396,7 @@ reasons dissolve under the ruling. The verdict does not repeat on every page —
 it becomes the run's **closing page**, which the envelope already builds
 (`closingPage`, `split-envelope.js:1170`). And half a slide left empty at
 landscape is not a cost, because the size gate never runs split at `wide`
-(`lattice-emulator.js:2026`). What survives is `N is 2` — a two-page body is a
+(`feybon-emulator.js:2026`). What survives is `N is 2` — a two-page body is a
 short run, not a broken one.
 
 **`code` is the one that needs machinery that does not exist.** Every splitter

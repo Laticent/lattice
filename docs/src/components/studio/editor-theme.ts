@@ -120,7 +120,7 @@ export const codeFieldTheme = studioTheme(false);
 // THE SYNTAX INK TIER (#1688). `--syntax-keyword-ink` / `--syntax-string-ink` /
 // `--syntax-number-ink` are DERIVED per palette per mode by
 // `tools/build-docs-portal.js` (`deriveSyntaxInks`) and emitted onto the
-// `html[data-palette][data-mode]` blocks in `lattice-tokens.generated.css`, exactly like
+// `html[data-palette][data-mode]` blocks in `feybon-tokens.generated.css`, exactly like
 // the status FILL tokens. They are real code-token colors — the palette's own
 // `--syntax-string` / `--syntax-number`, the same hues the deck's rendered code panel uses —
 // with lightness solved until they clear AA on the EDITOR's canvas (`--bg` and

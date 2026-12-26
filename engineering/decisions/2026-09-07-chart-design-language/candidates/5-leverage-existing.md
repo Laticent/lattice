@@ -538,7 +538,7 @@ reader decides from, not on its rows.
 **Rule N3 — WIDTH: every non-color channel is as wide as the categorical cycle,
 and that is the gated part.** The categorical palette is **8** wide
 (`--chart-cat1..8`); the engine emits **8** chart textures
-(`latt-a11y-chart-tex-1..8`); the a11y palettes wire only **6**, via
+(`fey-a11y-chart-tex-1..8`); the a11y palettes wire only **6**, via
 `nth-of-type(6n+…)` and `data-cat="0..5"`. So categories 7 and 8 silently wear the
 textures of 1 and 2 — **a redundant channel narrower than the channel it backs up
 is not redundancy, it is a silent merge.** N1 alone does not fix this: the pie
@@ -561,7 +561,7 @@ ship:**
 
 | Mark geometry | Channel | Status |
 |---|---|---|
-| **AREA** (wedge, band, region, cell, zone, card) | texture (`--cat-N-texture` / `url(#latt-a11y-chart-tex-N)`) | ships — widen to 8 (N3) |
+| **AREA** (wedge, band, region, cell, zone, card) | texture (`--cat-N-texture` / `url(#fey-a11y-chart-tex-N)`) | ships — widen to 8 (N3) |
 | **STROKE** (line, slope, radar polygon, trendline) | dash pattern | ships — six patterns, widen to 8 (N3) |
 | **POINT** (scatter dot, quadrant dot, gantt milestone) | **shape** | **the one genuinely new thing — 8 wide from day one** |
 

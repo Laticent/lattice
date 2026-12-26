@@ -31,16 +31,16 @@ const geometry = new WeakMap<HTMLIFrameElement, PageGeometry>();
 export function previewLayout(frame: HTMLIFrameElement | null, groups: readonly (readonly number[])[]): (PanelLayout & { scroll: number }) | null {
 	const win = frame?.contentWindow;
 	const doc = frame?.contentDocument;
-	const lattice = doc?.querySelector('.lattice');
-	if (!frame || !win || !doc || !lattice || !groups.length) return null;
-	const count = lattice.childElementCount;
+	const feybon = doc?.querySelector('.feybon');
+	if (!frame || !win || !doc || !feybon || !groups.length) return null;
+	const count = feybon.childElementCount;
 	if (!count) return null;
 	const content = doc.documentElement.scrollHeight;
 	const key = `${win.innerWidth}|${win.innerHeight}|${content}|${count}`;
 	let g = geometry.get(frame);
 	if (!g || g.key !== key) {
-		const r0 = lattice.children[0].getBoundingClientRect();
-		const pitch = count > 1 ? lattice.children[1].getBoundingClientRect().top - r0.top : r0.height;
+		const r0 = feybon.children[0].getBoundingClientRect();
+		const pitch = count > 1 ? feybon.children[1].getBoundingClientRect().top - r0.top : r0.height;
 		if (!(pitch > 0) || !(r0.height > 0)) return null;
 		const body = doc.body.getBoundingClientRect();
 		g = { key, top0: win.scrollY + r0.top, pitch, height: r0.height, left: win.scrollX + r0.left, bodyTop: win.scrollY + body.top, bodyLeft: win.scrollX + body.left };
@@ -100,19 +100,19 @@ function placeBar(frame: HTMLIFrameElement, doc: Document, pages: readonly numbe
 /** Mark the preview pages `pages` as the slide in focus (`db-active`, a bar down its left edge); none clears it. */
 export function markPreviewPages(frame: HTMLIFrameElement | null, pages: readonly number[] | null): void {
 	const doc = frame?.contentDocument;
-	const lattice = doc?.querySelector('.lattice');
-	if (!frame || !doc || !lattice) return;
+	const feybon = doc?.querySelector('.feybon');
+	if (!frame || !doc || !feybon) return;
 	const next = pages ?? [];
 	const last = marked.get(frame);
 	// A new document (a full write) has none of the old marks; start from what it actually carries.
-	const before = last && last.doc === doc ? last.pages : Array.from(lattice.querySelectorAll(':scope > .db-active'), (el) => Array.prototype.indexOf.call(lattice.children, el));
-	for (const i of before) if (!next.includes(i)) lattice.children[i]?.classList.remove('db-active');
-	for (const i of next) lattice.children[i]?.classList.add('db-active');
+	const before = last && last.doc === doc ? last.pages : Array.from(feybon.querySelectorAll(':scope > .db-active'), (el) => Array.prototype.indexOf.call(feybon.children, el));
+	for (const i of before) if (!next.includes(i)) feybon.children[i]?.classList.remove('db-active');
+	for (const i of next) feybon.children[i]?.classList.add('db-active');
 	// The bar follows the slides when the frame is resized or the deck is rescaled to fit it.
 	let watch = last && last.doc === doc ? last.watch : null;
 	if (!watch && typeof ResizeObserver !== 'undefined') {
 		watch = new ResizeObserver(() => placeBar(frame, doc, marked.get(frame)?.pages ?? [], true));
-		watch.observe(lattice);
+		watch.observe(feybon);
 		watch.observe(doc.documentElement);
 	}
 	if (last && last.doc !== doc) last.watch?.disconnect();

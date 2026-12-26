@@ -72,7 +72,7 @@ const STUDIO_MS = 400_000;
 // The only normalization: the three exclusions, nothing else.
 function comparable(html: string): string {
 	return html
-		.replace(/(<script type="application\/lattice\+json"[^>]*>)([^<]*)(<\/script>)/, (_m, open: string, b64: string, close: string) => {
+		.replace(/(<script type="application\/feybon\+json"[^>]*>)([^<]*)(<\/script>)/, (_m, open: string, b64: string, close: string) => {
 			const record = JSON.parse(Buffer.from(b64, 'base64').toString());
 			delete record.generatedAt;
 			delete record.host;
@@ -101,7 +101,7 @@ for (const deck of RUN) {
 		await mkdir(dir, { recursive: true });
 		await copyFile(path.join(REPO, 'examples', `${deck}.md`), path.join(dir, `${deck}.md`));
 		const browser = chromium.executablePath();
-		const cli = spawnSync(process.execPath, [path.join(REPO, 'lattice.js'), `${deck}.md`, `${deck}.pdf`, '--player', '-q'], {
+		const cli = spawnSync(process.execPath, [path.join(REPO, 'feybon.js'), `${deck}.md`, `${deck}.pdf`, '--player', '-q'], {
 			cwd: dir,
 			env: { ...process.env, CHROME_PATH: browser, PUPPETEER_EXECUTABLE_PATH: browser, SOURCE_DATE_EPOCH: '0' },
 			encoding: 'utf8',

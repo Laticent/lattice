@@ -4,10 +4,10 @@
 import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import latticeDoc from '../../../../lib/core/lattice-doc.js';
+import feybonDoc from '../../../../lib/core/feybon-doc.js';
 import { NO_SOURCE_PDF, NO_SOURCE_PPTX, readDeckFile, sniffDeckFile } from './deck-import';
 import { EMBED_FILENAME, embedInPdf, embedInPptx, extractFromPdf, inflateCapped, PPTX_EMBED_PART, PPTX_EMBED_REL } from './embedded-source';
-import { exportLatticeBlob } from './lattice-file';
+import { exportFeybonBlob } from './feybon-file';
 
 // A deck that would break a careless carrier: CRLF, a `</script>`, a `%%EOF`, non-ASCII.
 const SRC = '---\npalette: indaco\n---\n\n# Q3 — revue\n\n```html\n</script>%%EOF\n```\n\n<!-- notes: say the number -->\n\n---\n\n# Two\r\n';
@@ -16,7 +16,7 @@ const bytesOf = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
 const file = (b: Blob | Uint8Array | string, name: string) => new File([b as BlobPart], name);
 
 async function payload(comments = []) {
-	return bytesOf(await exportLatticeBlob(SRC, 'Q3 review', comments, 7));
+	return bytesOf(await exportFeybonBlob(SRC, 'Q3 review', comments, 7));
 }
 
 async function plainPdf(): Promise<Blob> {
@@ -57,9 +57,9 @@ describe('sniffDeckFile — the bytes decide, the name only breaks a tie', () =>
 });
 
 describe('readDeckFile — every format ends in the same import shape', () => {
-	it('a .lattice opens with its comments', async () => {
+	it('a .feybon opens with its comments', async () => {
 		const c = [{ id: 'a', slide: 1, author: 'Ada', body: 'note', createdAt: 1, resolved: false }];
-		const got = await readDeckFile(file(await exportLatticeBlob(SRC, 'Q3 review', c as never, 7), 'deck.lattice'));
+		const got = await readDeckFile(file(await exportFeybonBlob(SRC, 'Q3 review', c as never, 7), 'deck.feybon'));
 		expect(got.source).toBe(SRC);
 		expect(got.title).toBe('Q3 review');
 		expect(got.comments).toHaveLength(1);
@@ -82,14 +82,14 @@ describe('readDeckFile — every format ends in the same import shape', () => {
 	});
 
 	it('a webpage export opens from its envelope', async () => {
-		const html = `<!doctype html><html><head><title>x</title></head><body>${latticeDoc.buildEnvelope({ source: SRC, title: 'Q3 review' }, { now: 1 })}</body></html>`;
+		const html = `<!doctype html><html><head><title>x</title></head><body>${feybonDoc.buildEnvelope({ source: SRC, title: 'Q3 review' }, { now: 1 })}</body></html>`;
 		const got = await readDeckFile(file(html, 'deck.html'));
 		expect(got.source).toBe(SRC);
 		expect(got.title).toBe('Q3 review');
 	});
 
 	it('a webpage with no envelope says so', async () => {
-		await expect(readDeckFile(file('<!doctype html><p>hi</p>', 'page.html'))).rejects.toThrow(/no Lattice deck inside/);
+		await expect(readDeckFile(file('<!doctype html><p>hi</p>', 'page.html'))).rejects.toThrow(/no Feybon deck inside/);
 	});
 
 	it('a re-openable PDF round-trips the source exactly', async () => {
@@ -113,10 +113,10 @@ describe('readDeckFile — every format ends in the same import shape', () => {
 
 	it('a PDF attachment with another name is not mistaken for the deck', async () => {
 		const doc = await PDFDocument.load(await bytesOf(await plainPdf()));
-		await doc.attach(await payload(), 'other.lattice', { mimeType: 'application/zip' });
+		await doc.attach(await payload(), 'other.feybon', { mimeType: 'application/zip' });
 		const pdf = new Blob([(await doc.save()) as Uint8Array<ArrayBuffer>]);
 		expect(await extractFromPdf(pdf)).toBeNull();
-		expect(EMBED_FILENAME).toBe('deck.lattice');
+		expect(EMBED_FILENAME).toBe('deck.feybon');
 	});
 
 	it('a re-openable PowerPoint round-trips, and its package stays well-formed', async () => {
@@ -127,13 +127,13 @@ describe('readDeckFile — every format ends in the same import shape', () => {
 		expect(zip.file(PPTX_EMBED_PART)).not.toBeNull();
 		// A part, not a directory: OPC has none, and a strict reader flags a folder entry.
 		// (The fixture's own `_rels/` and `ppt/` folders are JSZip's, not the embed's.)
-		expect(zip.files['lattice/']).toBeUndefined();
-		expect(await zip.file('[Content_Types].xml')!.async('string')).toMatch(/<Default Extension="lattice" ContentType="application\/vnd\.lattice\+zip"\/><\/Types>$/);
+		expect(zip.files['feybon/']).toBeUndefined();
+		expect(await zip.file('[Content_Types].xml')!.async('string')).toMatch(/<Default Extension="feybon" ContentType="application\/vnd\.feybon\+zip"\/><\/Types>$/);
 		const rels = await zip.file('_rels/.rels')!.async('string');
 		expect(rels).toContain(`Type="${PPTX_EMBED_REL}" Target="${PPTX_EMBED_PART}"`);
 		// The original relationship survives, and ids do not collide.
 		expect(rels).toContain('Id="rId1"');
-		expect(rels).toContain('Id="rIdLattice1"');
+		expect(rels).toContain('Id="rIdFeybon1"');
 	});
 
 	it('embedding twice does not stack a second relationship', async () => {
@@ -159,7 +159,7 @@ describe('readDeckFile — every format ends in the same import shape', () => {
 	it('a zip that is neither is refused for what it is', async () => {
 		const zip = new JSZip();
 		zip.file('photo.txt', 'hi');
-		await expect(readDeckFile(file(await zip.generateAsync({ type: 'blob' }), 'x.zip'))).rejects.toThrow(/not a Lattice deck/);
+		await expect(readDeckFile(file(await zip.generateAsync({ type: 'blob' }), 'x.zip'))).rejects.toThrow(/not a Feybon deck/);
 	});
 
 	it('an image is refused, not opened as Markdown', async () => {

@@ -69,8 +69,8 @@ which goes red on the old pattern.
 
 **Cost against `main`, measured.** Five decks exported to players with `main`'s `player-core.mjs` and
 with this one (`finish-showcase`, `chart-detail-reveal`, the baseline gallery, the chart and
-statement galleries): every player byte-identical. On Lattice's whole built stylesheet
-(`dist/lattice.css`, 2.9 MB) both patterns find the same 8,582 strings and urls in 3.5 to 4 ms a pass.
+statement galleries): every player byte-identical. On Feybon's whole built stylesheet
+(`dist/feybon.css`, 2.9 MB) both patterns find the same 8,582 strings and urls in 3.5 to 4 ms a pass.
 On hostile input the final pattern stays linear: `url(` followed by a million spaces and no `)` takes
 10 ms (`main`: 3 ms), an unclosed `url("` 25 ms (`main`: 18 ms). Repeated `url(` with no `)` is
 quadratic on `main` and here alike (about 0.35 s at 40,000), so nothing new.

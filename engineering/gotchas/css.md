@@ -19,7 +19,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
      so a value can be pushed a long way and gain almost nothing, and no
      canvas-based number describes what is on screen. Same class: an ink the BASE
      derives from a palette anchor (`--seq-700` is 45% of the way from `--seq-500`
-     to `--seq-pole-high`, in OKLab) — `contrast-audit` skips the `lattice`
+     to `--seq-pole-high`, in OKLab) — `contrast-audit` skips the `feybon`
      @import, so it has never scored one at all. The derived stop is where a
      ramp anchor fails, not the anchor: an arm that reads beautifully itself can
      still land `--seq-700` under 3:1, or land it so close to `--seq-500` that
@@ -148,7 +148,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   The wash/texture (section background) and the mark (`::before`) all paint normally;
   only the `::after` edge vanishes.
 - **Cause:** `section.finish::after` (specificity 0,1,1) is the SAME pseudo-element as
-  the engine's pagination marker, `article.lattice > section::after` (0,1,2), which sets
+  the engine's pagination marker, `article.feybon > section::after` (0,1,2), which sets
   `position:absolute; bottom/right: …` for the page number. The higher-specificity
   scaffold rule wins, so the finish edge pseudo collapses to the page-number box
   (top/left resolve to `auto`, width/height to `auto`) and its background never fills.
@@ -179,9 +179,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** two independent owners of the same `section…::after` pseudo, one per path.
   1. `packTheme` (`lib/engine/css.js`) mirrors Marpit's pagination plugin: on any rule
      whose selector matches `^section[^\s>+~]*::?after$` it COMMENTS OUT every `content`
-     declaration that isn't `attr(data-lattice-pagination)`, so a palette cannot clobber the
+     declaration that isn't `attr(data-feybon-pagination)`, so a palette cannot clobber the
      page number. That mask runs over the whole inlined base bundle, so
-     `section.divider.numbered::after { content: counter(lat-divider, …) }` came out as
+     `section.divider.numbered::after { content: counter(fey-divider, …) }` came out as
      `/* content: … */`. The emulator/CLI path does not pack, which is why one modifier
      rendered two different pictures.
   2. `silent` / `no-pagination` null the same pseudo with
@@ -190,15 +190,15 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
      is (0,2,2) too, and `base.variants.css` loads after `base.modifiers.css`, so the tie
      went to `content: none`.
 - **The third surface, and the one a user is most likely to hit: marp-vscode.** The
-  "Marp for VS Code" preview loads `lattice.css` as a Marp THEME, so marp-core runs its
+  "Marp for VS Code" preview loads `feybon.css` as a Marp THEME, so marp-core runs its
   own copy of this mask — `@marp-team/marpit/lib/postcss/pagination.js`, whose selector
   test is byte-for-byte the shape ours mirrors:
   `/^section(?![\w-])[^\s>+~]*::?after$/`. Marp then MINIFIES the palette, which drops the
   comment the mask leaves behind, so the declaration is not commented in that output —
   it is simply absent. Measured through real marp-core on both bundles: the pre-fix
-  `dist/lattice.css` yields **zero** occurrences of `counter(lat-…)` in the emitted CSS,
+  `dist/feybon.css` yields **zero** occurrences of `counter(fey-…)` in the emitted CSS,
   the fixed one yields all three, live. Worth stating plainly because both natural
-  guesses are wrong: this is not `lattice-runtime.js` failing to load and it is not the
+  guesses are wrong: this is not `feybon-runtime.js` failing to load and it is not the
   counter. `numbered` is a plain `_class:` token, so Marpit itself puts the class on the
   `<section>` (the probe reads `class="divider numbered"` in both builds), and
   `counter-reset` / `counter-increment` survive the mask untouched — the ONLY thing
@@ -220,7 +220,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   same way its ink was. It ran three independent counters — `divider`, `divider light` and
   `closing` each restarting at 01 — so a deck that mixed dark and light breaks restarted
   mid-count and a closing announced itself as section 01. Nobody had seen it, because on
-  every browser surface nothing rendered at all. It is now ONE `lat-divider` series shared
+  every browser surface nothing rendered at all. It is now ONE `fey-divider` series shared
   by both dividers, `closing` does not take the modifier, and a numbered divider suppresses
   its running header AND its footer (the masthead owns the top band; the page number stays). Worth knowing as a class: **a feature
   that renders nowhere accumulates design defects silently**, and fixing the render is
@@ -260,7 +260,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **A FIFTH, and it is the one only the REAL CLI could show: a CSS counter cannot count
   across Marp's slides.** The stamp was a `counter()`, and on marp-cli every divider in the
   deck rendered `01`. Two facts compose into it. Marpit **scopes a palette by prefixing its
-  selectors**, so `body { counter-reset: lat-divider }` is rewritten to
+  selectors**, so `body { counter-reset: fey-divider }` is rewritten to
   `div#\:\$p > svg > foreignObject > section body { … }` — a `<body>` inside a section,
   which never exists (measured: `querySelectorAll('section body')` returns 0), so the reset
   never lands. And Marpit **puts each slide in its own `<svg><foreignObject>`**, so the
@@ -269,7 +269,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   itself, its descendants and its following siblings. Each divider is alone in its subtree,
   so each starts again at 1. `inlineSVG: false` does not help. **This is why Marpit's own
   pagination is `attr(data-marpit-pagination)` and not a counter**, and the fix follows it:
-  `lib/core/section-index.js` stamps `data-lat-section` from one kernel through an HTML
+  `lib/core/section-index.js` stamps `data-fey-section` from one kernel through an HTML
   adapter (the engine) and a DOM adapter (the runtime, the only producer that reaches Marp),
   and the stylesheet reads `attr()`. **Stamp at BOOT, not only at the end of a transform
   pass**: marp-cli's PDF conversion captures the page early, and a number that needs no
@@ -278,7 +278,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   to** — `attr()` resolves against the ORIGINATING element, so a value stamped on the
   section while the numeral rides `:is(h1,h2)::after` resolves to the empty string and the
   mark silently does not draw. The general lesson is about the evidence, not the CSS: this
-  survived a test asserting the packed stylesheet contained `counter(lat-divider,` — the
+  survived a test asserting the packed stylesheet contained `counter(fey-divider,` — the
   declaration was present and correct on every surface, and resolved to the same wrong digit
   on one of them. **Assert what a rule PRODUCES, not that it is declared.**
 - **A SECOND defect was hiding behind the first, and it is the more interesting one.**
@@ -317,7 +317,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   from the frame" and start meaning "offset from wherever I landed in flow", AND the
   element starts consuming flow height it was designed never to take. At (0,2,1) it beat
   `img.deck-logo`'s own `position: absolute` (0,1,1) outright, and tied-and-won on source
-  order against `.illegible-tab` and `.lat-split-rail`.
+  order against `.illegible-tab` and `.fey-split-rail`.
 - **Tell:** a coordinate that should be constant is different on different slides. An
   absolute placement cannot depend on how much copy sits above it, so if it does, the
   element is in flow.
@@ -328,7 +328,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   section's children to set `position` at all. The list and its gate went with it.
 - **The "simplification" that used to be forbidden here is now what ships.**
   `.finish-layer { z-index: var(--z-canvas) }` — sinking the finish layer instead of lifting
-  everything else — was built, rendered and rejected in 2026-08, because a Lattice `section`
+  everything else — was built, rendered and rejected in 2026-08, because a Feybon `section`
   did not reliably form a stacking context (`isolation` computed `auto` on `math` and
   `title`), so the finish layer escaped behind the section's own opaque background. That note
   named the precondition for re-proposing it, and `section { isolation: isolate }`
@@ -359,7 +359,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `--z-atmosphere`; the plane is already negative, and it is negative for a reason.
 - **The rule:** if the element **can be a direct child of `section`**, it sits on a plane
   and names it with a token. If it always renders **inside** an occupant (a layout's
-  internals, a `.lat-focus` row inside the stage), it uses the local band `0–9`. That band
+  internals, a `.fey-focus` row inside the stage), it uses the local band `0–9`. That band
   sits BETWEEN `--z-atmosphere` (-1) and `--z-chrome` (30), so arithmetic orders it — nothing
   isolates it, and nothing should: isolating a container is a print-path hazard (below).
 - **Gated** by `checkZPlanes` (`tools/check-ownership.js`, via `build:check`) for the part
@@ -426,7 +426,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `color-mix(in srgb, var(--fg) 15%, transparent)`) renders as if
   `stroke: none` — the shape, ring, or gridline disappears.
 - **Cause:** `--fg` is **not defined anywhere in the repo** — not in
-  `lattice.css`, not in any palette. It looks like a base ink token (and
+  `feybon.css`, not in any palette. It looks like a base ink token (and
   the journey CSS uses it heavily: `--journey-timeline`, `--journey-plumb`,
   `--journey-axis`, `--journey-task-fg`, `.journey-actor-name` color),
   but nothing declares it. A `var(--fg)` with no fallback is a
@@ -437,7 +437,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** Use the real ink-ramp tokens that palettes actually
   define — `--text-heading`, `--text-body`, `--text-label`,
   `--text-muted`, `--border`, `--bg`. The radar chart was caught on this
-  pre-merge and uses them ([lattice.css](../dist/lattice.css), the `RADAR`
+  pre-merge and uses them ([feybon.css](../dist/feybon.css), the `RADAR`
   block). **The journey `--fg` references are still live and unaudited** —
   its low-opacity gridlines/plumb-lines likely render wrong.
 - **Triggered by:** Any CSS — especially SVG `fill`/`stroke` — that
@@ -484,7 +484,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   returns `""`.
 - **Cause:** The docs-site **chrome** tokens on `html[data-palette][data-mode]` are
   GENERATED, not the full palette — `tools/build-docs-portal.js` `PORTAL_TOKENS` (and
-  `PORTAL_OPTIONAL_TOKENS`), emitted into `docs/src/styles/lattice-tokens.generated.css`.
+  `PORTAL_OPTIONAL_TOKENS`), emitted into `docs/src/styles/feybon-tokens.generated.css`.
   Since 2026-11-28 the list is built from whole FAMILIES (five-kind status triplets, the
   12-slot categorical contract, the text tiers, the spectrum end), so most palette roles a
   chrome surface wants are there; only tokens on it resolve outside a slide
@@ -579,7 +579,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   real color property (`element.style.color = 'var(--name)'`) and
   read `getComputedStyle(element).color`. The browser resolves
   everything for actual color properties. See `vc()` helper in
-  [lattice-runtime.js:46-58](../dist/lattice-runtime.js#L46-L58).
+  [feybon-runtime.js:46-58](../dist/feybon-runtime.js#L46-L58).
 - **Triggered by:** Any JS read of a custom property whose value
   contains a CSS function.
 - **Removable when:** Never — this is by design.
@@ -659,7 +659,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   200%; white-space: nowrap` and keep `font-size` inherited. The disc
   stays sized from the cell's font-size; any trailing label is pushed
   out of the box and clipped. Used in
-  [lattice.css](../dist/lattice.css) (`section.obligation-matrix td
+  [feybon.css](../dist/feybon.css) (`section.obligation-matrix td
   .state`). See the UNIVERSAL STATE TOKEN block.
 - **Triggered by:** Combining `font-size: 0` (label-hiding) with `em`
   width/height on the same element.

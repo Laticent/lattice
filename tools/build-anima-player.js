@@ -19,7 +19,7 @@
  * BOUNDARY: this is a BUILD step that READS the Anima source (the consumer side, allowed);
  * the runtime engine reads only the generated STRING, never docs/ — so `checkAnimaBoundary`
  * (the host imports only in-folder + node:) is untouched. The IIFE exposes
- * `window.__latticeAnima.hydrateScenes`; the untrusted spec is still validated by
+ * `window.__feybonAnima.hydrateScenes`; the untrusted spec is still validated by
  * `parseScene` inside the host, and svg markup is inert-parsed by the shared painter
  * (defense-in-depth on top of the player's export-time DOMPurify pass).
  *
@@ -38,7 +38,7 @@ const argv = process.argv.slice(2);
 const check = argv.includes('--check');
 const silent = argv.includes('--silent') || check;
 
-// The player calls `window.__latticeAnima.hydrateScenes(document)`. Default opts give the
+// The player calls `window.__feybonAnima.hydrateScenes(document)`. Default opts give the
 // host its non-eager path — an IntersectionObserver lazy-mounts each scene on view and
 // pauses it off-screen. That works NATIVELY here (the player runs in its own top-level
 // document, not a cross-origin-scaled iframe), so the export gets play-on-view + pause-
@@ -47,7 +47,7 @@ const silent = argv.includes('--silent') || check;
 const ENTRY_CONTENTS = `
 import { rendererFor } from './backends/registry';
 import { hydrateScenes } from './hydrate';
-window.__latticeAnima = {
+window.__feybonAnima = {
   // \`rendererFor\` is now injected rather than imported by the host, so the entry declares
   // which backends it can reach and esbuild drops the rest. THIS entry is the scene player,
   // which needs both (a built scene renders on Zdog, an svg scene on the drawable backend).
@@ -64,12 +64,12 @@ window.__latticeAnima = {
 // section is eligible, otherwise only per-slide opt-ins — because that cascade is the
 // authoring contract and two implementations of it would drift. The deck's front-matter
 // values are baked in by player-core at export time (an exported file has no front matter to
-// read), and land here as `__latticeChartMotion`.
+// read), and land here as `__feybonChartMotion`.
 const CHART_ENTRY_CONTENTS = `
 import { hydrateChart } from './chart-hydrate';
 import { hasAnimatableChart, MOTION_OPT_IN_SEL, motionMarkCount, parseDeckMotion, PREHIDE_CLASS, prehideEligibleCharts, resolveMotion, speedToDurationMs } from './motion';
 
-window.__latticeAnimaCharts = {
+window.__feybonAnimaCharts = {
   // \`raw\` is the deck's three front-matter scalars exactly as authored. Parsing them HERE
   // rather than at export time is what keeps one interpretation: this is the same
   // \`parseDeckMotion\` the Playground calls, so a forwarded file and the live surface cannot

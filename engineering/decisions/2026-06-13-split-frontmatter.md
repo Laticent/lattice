@@ -8,10 +8,10 @@ summary: A split front-matter key driving heading-based slide division, defaulti
 **Date:** 2026-06-13 · **Status:** landed; **default flipped to `headings`** (see Update)
 
 > **Update (2026-06-13, same day):** the default was flipped from `rule` to
-> **`headings`** in a follow-up, and the architecture reframed: **Lattice's own
+> **`headings`** in a follow-up, and the architecture reframed: **Feybon's own
 > engine is the source of truth**, and **Marp is an export *target*, not a live
 > render path**. The marp-vscode preview limitation below is therefore no longer
-> something we patch — the Lattice-native surfaces (Drawing Board preview, PDF
+> something we patch — the Feybon-native surfaces (Drawing Board preview, PDF
 > export) are always correct, and vanilla-Marp portability is served by a planned
 > "Export to Marp" bundle that bakes the computed splits into literal `---`
 > (self-contained `.md` + themes + README). See §Known limitation / §Follow-ups.
@@ -20,7 +20,7 @@ summary: A split front-matter key driving heading-based slide division, defaulti
 
 Marp divides slides only on a `---` thematic break. Three dashes are easy to
 forget, and a body full of bare `---` is exactly what markdownlint's `MD035`
-and most house styles dislike. Lattice's "sticky rule" is already that the
+and most house styles dislike. Feybon's "sticky rule" is already that the
 first `#` is the lead title and each `##` is a slide title — so the headings
 *could* do the dividing. We wanted one front-matter key to drive that, binary
 (two modes, unlike Mermaid's many-knob theming), with a chosen default.
@@ -52,7 +52,7 @@ changes — see Update at top and §Evidence.)*
 ## The semantics that mattered: eyebrow-aware, hybrid
 
 Naively splitting before *every* heading (what marp-core's native
-`headingDivider` integer does) is wrong for Lattice: ~40% of committed slides
+`headingDivider` integer does) is wrong for Feybon: ~40% of committed slides
 (219 / 555) open with an eyebrow tag or a `<!-- _class -->` directive written
 *above* the title. A naive split would orphan all of them onto the previous
 slide. So `split: headings`:
@@ -104,7 +104,7 @@ Demo: `examples/split-headings.md` — a 7-slide deck with **no `---`**.
 Stock Marp (the marp-vscode preview, a bare `marp-cli` invocation that doesn't
 load our config) doesn't run `headingSplit`, so a default/`headings` deck that
 omits `---` divides only on `---` there — under-segmenting relative to our
-output. **This is by design under the reframed architecture:** Lattice's own
+output. **This is by design under the reframed architecture:** Feybon's own
 engine is the source of truth (the Drawing Board preview and the PDF export are
 always correct), and Marp is an *export target*, not a live render path we keep
 in lockstep. The right fix is therefore not to patch the preview but to ship
@@ -120,6 +120,6 @@ to fix — verified — and conflicts with our splitter when both are present.)
 1. ~~**Default flip** to `headings`.~~ **Done** (same-day follow-up) — the
    corpus-invariance regression confirmed no committed deck changes.
 2. **Export to Marp** — the self-contained bundle (`.md` with splits baked into
-   `---`, + palettes + README). This is the sanctioned path for using a Lattice
+   `---`, + palettes + README). This is the sanctioned path for using a Feybon
    deck in any vanilla Marp tool, and the proper resolution of the preview
    limitation above. Its own feature, to be specced separately.

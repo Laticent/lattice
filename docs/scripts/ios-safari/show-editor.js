@@ -20,7 +20,7 @@
  * @returns {Promise<HTMLElement>} the visible Deck source editor
  */
 // A global on purpose, set rather than declared, so it is plainly one: the probes that run after this file call it.
-globalThis.latticeShowDeckEditor = async function latticeShowDeckEditor(ms = 150000) {
+globalThis.feybonShowDeckEditor = async function feybonShowDeckEditor(ms = 150000) {
 	const visible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 	const button = (label) => [...document.querySelectorAll(`button[aria-label="${label}"]`)].find(visible);
 	const editor = () => {
@@ -55,16 +55,16 @@ globalThis.latticeShowDeckEditor = async function latticeShowDeckEditor(ms = 150
 
 
 /**
- * WHERE A STALLED PREVIEW STOPPED (#2988). A probe calls `latticeWatch()` as it starts, so the errors, unhandled
- * rejections and policy refusals the page meets from then on are kept, and adds `latticeStallReport()` to the message of
+ * WHERE A STALLED PREVIEW STOPPED (#2988). A probe calls `feybonWatch()` as it starts, so the errors, unhandled
+ * rejections and policy refusals the page meets from then on are kept, and adds `feybonStallReport()` to the message of
  * a wait for the preview that times out. The report holds counts and names only, no deck text: the measured split's
  * counters (measured-split.ts), the hidden measuring frames still on the page, which lazy chunks finished loading
  * (Resource Timing reads them after the fact), and what was kept.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-function latticeWatch() {
-	if (window.__latticeWatched) return;
-	const seen = (window.__latticeWatched = []);
+function feybonWatch() {
+	if (window.__feybonWatched) return;
+	const seen = (window.__feybonWatched = []);
 	const keep = (s) => seen.length < 20 && seen.push(String(s).slice(0, 240));
 	addEventListener('error', (e) => keep(`error: ${e.message || e.target?.src || e.target?.href || e.type}`), true);
 	addEventListener('unhandledrejection', (e) => keep(`rejection: ${e.reason?.message ?? e.reason}`));
@@ -79,15 +79,15 @@ function latticeWatch() {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-function latticeStallReport() {
+function feybonStallReport() {
 	try {
 		const names = performance.getEntriesByType('resource').map((r) => r.name);
 		const loaded = ['split-lazy', 'measured-split', 'fit-probes', 'sanitize-slide-html', 'esm/engine.js', 'esm/lint.js'].map((f) => `${f} ${names.some((n) => n.includes(f)) ? 'yes' : 'no'}`).join(', ');
 		const hidden = document.querySelectorAll('iframe[aria-hidden="true"][tabindex="-1"]').length;
-		const last = window.__latticeLastMeasuredSplit;
+		const last = window.__feybonLastMeasuredSplit;
 		const plan = last ? `rounds ${last.rounds}, fellBack ${last.fellBack}, ${last.facts?.length ?? 0} slides` : 'none';
-		const kept = (window.__latticeWatched || []).join(' | ') || 'none';
-		return `stall: readyState ${document.readyState}; measures ${window.__latticeMeasureCount ?? 0}; hidden frames ${hidden}; last measured split ${plan}; loaded: ${loaded}; ${names.length} resources; seen: ${kept}`;
+		const kept = (window.__feybonWatched || []).join(' | ') || 'none';
+		return `stall: readyState ${document.readyState}; measures ${window.__feybonMeasureCount ?? 0}; hidden frames ${hidden}; last measured split ${plan}; loaded: ${loaded}; ${names.length} resources; seen: ${kept}`;
 	} catch (e) {
 		return `stall report failed: ${e}`;
 	}
@@ -101,7 +101,7 @@ function latticeStallReport() {
  * engine-retry.mjs's trace (followups.d/3368-p1: the iPhone first-render stall, run 46108750060, never mounted the preview).
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-function latticeBootReport() {
+function feybonBootReport() {
 	try {
 		const isl = [...document.querySelectorAll('astro-island')];
 		const ent = performance.getEntriesByType('resource');
@@ -120,22 +120,22 @@ function latticeBootReport() {
 }
 
 /**
- * The preview's fallbacks this page took since `latticeWatch()` (#2988): a measured split that failed or ran past its
+ * The preview's fallbacks this page took since `feybonWatch()` (#2988): a measured split that failed or ran past its
  * deadline, or a splitter or measured-split chunk that did not load in time. Each one logs a warning, so a probe that
  * passes with this list empty rendered the real split, not the bounded wait's fallback.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-function latticeFallbacks() {
-	return (window.__latticeWatched || []).filter((s) => /measured split (failed|did not load|did not finish)|structural split did not load|splitForPreview ran before splitReady/.test(s));
+function feybonFallbacks() {
+	return (window.__feybonWatched || []).filter((s) => /measured split (failed|did not load|did not finish)|structural split did not load|splitForPreview ran before splitReady/.test(s));
 }
 
 /**
- * THE PROBE BASICS, shared like `latticeShowDeckEditor` (undo-probe.js and journeys-probe.js build their kits on it):
+ * THE PROBE BASICS, shared like `feybonShowDeckEditor` (undo-probe.js and journeys-probe.js build their kits on it):
  * `step` records a named check and throws on a failed one; `until` waits for a signal with a deadline that names it;
  * `visible` skips the inert pre-paint skeleton's look-alikes; `deckText` reads the editor's own document; `focusEnd` shows
  * the editor and puts the caret at its end (it may find no caret while a panel holds the page: the caller checks).
  */
-globalThis.latticeProbeBasics = function latticeProbeBasics(result) {
+globalThis.feybonProbeBasics = function feybonProbeBasics(result) {
 	const step = (name, pass, detail) => {
 		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
 		if (!pass) throw new Error(`${name}: ${detail}`);
@@ -158,7 +158,7 @@ globalThis.latticeProbeBasics = function latticeProbeBasics(result) {
 		return view ? view.state.doc.toString() : (e?.innerText ?? '');
 	};
 	const focusEnd = async () => {
-		const el = await globalThis.latticeShowDeckEditor();
+		const el = await globalThis.feybonShowDeckEditor();
 		el.focus();
 		if (el instanceof HTMLTextAreaElement) el.setSelectionRange(el.value.length, el.value.length);
 		else {

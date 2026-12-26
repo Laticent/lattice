@@ -9,9 +9,9 @@ summary: >
   inline kernels moved to their own folders, so all fourteen are alike. Two things the array was
   hiding surfaced: radar's `quadrant` VARIANT collides with the quadrant chart's NAME, so
   dispatch order is load-bearing and is now derived from the manifests rather than settled by
-  where a name happened to sit; and gantt was reading kanban's status vocabulary. LPM Phase 1's
+  where a name happened to sit; and gantt was reading kanban's status vocabulary. FPM Phase 1's
   dispatch half, narrowed to what #287 asks for — function-plot, the conformance fixtures and
-  spec/LPM-1.0.md are not in this change.
+  spec/FPM-1.0.md are not in this change.
 ---
 
 # The chart family stops knowing its own members
@@ -94,8 +94,8 @@ that the kernel exists at the conventional path, and that it exports
 
 ## Why generated and not scanned
 
-`chart-family.js` is bundled by esbuild into `dist/lattice-runtime.js`,
-`dist/lattice-emulator.js` and five docs-site bundles. A bundler cannot follow
+`chart-family.js` is bundled by esbuild into `dist/feybon-runtime.js`,
+`dist/feybon-emulator.js` and five docs-site bundles. A bundler cannot follow
 `require(templateLiteral)`, so a directory scan at require time would leave every
 kernel out of every bundle. The ADR already settled this — discovery is
 build-time-frozen (§ Performance) — and `lib/runtime/axis-dom-catalog.generated.js`
@@ -215,8 +215,8 @@ acceptance check asks for. Not here:
 - **function-plot** (item 3) — the canary for `exec` / `renderPaths` / `degradesTo`.
   Those fields are not in the schema yet, and adding them with one consumer and no
   gate would be the ungated assertion the `render`-nature contract exists to avoid.
-- **the `lpm-conformance` fixtures and the 3-path parity gate** (item 4).
-- **`spec/LPM-1.0.md`** (item 5).
+- **the `fpm-conformance` fixtures and the 3-path parity gate** (item 4).
+- **`spec/FPM-1.0.md`** (item 5).
 
 So the ADR stays `status: proposed`. Its `kind` / `trigger` / `order` / `parity` /
 `degradesTo` / `tokens` fields are unbuilt, and nothing here freezes a public API.

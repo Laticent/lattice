@@ -1,7 +1,7 @@
-// THE DECK'S PLUGIN ADMISSION, for the Studio's own readers (spec/LPM.md §3.2.1).
+// THE DECK'S PLUGIN ADMISSION, for the Studio's own readers (spec/FPM.md §3.2.1).
 //
 // The engine admits plugins per deck and marks what it left off, so every frame that shows its
-// render follows a host that narrowed its default set (`LatticePlayground.setPluginDefaults`). Two
+// render follows a host that narrowed its default set (`FeybonPlayground.setPluginDefaults`). Two
 // kinds of reader in the Studio do NOT run the engine and so had no door to that answer:
 //
 //   - the Export-to-Marp bundle, which Marp renders: it carries the plugins left off in its
@@ -30,12 +30,12 @@ import { PLUGIN_NAMES } from '../../../lib/plugins/blocks.generated.mjs';
 
 /** The plugins the playground bundle's host admission leaves off for this whole deck, sorted. */
 export function deckPluginsOff(deck: string): string[] {
-	const pg = typeof window !== 'undefined' ? window.LatticePlayground : undefined;
+	const pg = typeof window !== 'undefined' ? window.FeybonPlayground : undefined;
 	return deckPluginsOffFor(deck, pg?.pluginAdmission, PLUGIN_NAMES);
 }
 
-/** The event `LatticePlayground.setPluginDefaults` fires: the answer can change with no edit. */
-export const PLUGIN_DEFAULTS_EVENT = 'lattice:plugin-defaults';
+/** The event `FeybonPlayground.setPluginDefaults` fires: the answer can change with no edit. */
+export const PLUGIN_DEFAULTS_EVENT = 'feybon:plugin-defaults';
 
 // The `off` set both copies were last given, so a parse after an unchanged deck costs one admission
 // and a string compare.

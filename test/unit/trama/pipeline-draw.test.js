@@ -3,7 +3,7 @@
  * `installGraphPass`, run in jsdom against a stand-in chart whose size follows its type
  * floor, so the numbers are exact:
  *   - no layout while `document.fonts.status` is `loading`; a draw when the faces land, at
- *     the 2 s deadline for a face that never does, and at once on `__latticeGraphFlush`
+ *     the 2 s deadline for a face that never does, and at once on `__feybonGraphFlush`
  *     (the CLI export calls it before it captures);
  *   - the type floor and the fit solved as one fixed point on the first draw, with the
  *     secant step from the third round (docs/src/lib/trama/pipeline.ts, `settled`).
@@ -47,7 +47,7 @@ function setup({ fonts, base = 400, perPx = 60 } = {}) {
   const clock = virtualClock(w);
   const fig = w.document.querySelector('.g-figure');
   fig.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 });
-  w.__latticeDagre = { layout() {} };
+  w.__feybonDagre = { layout() {} };
   if (fonts) Object.defineProperty(w.document, 'fonts', { value: fonts, configurable: true });
   const log = { layouts: [] };
   const kernel = () => ({
@@ -138,13 +138,13 @@ describe('trama pipeline — it draws once, in the page\'s own fonts', () => {
     assert.ok(t.log.layouts.length > n, 'and drawn again once the faces land');
   });
 
-  test('__latticeGraphFlush draws at once, fonts or not (the capture hook)', () => {
+  test('__feybonGraphFlush draws at once, fonts or not (the capture hook)', () => {
     const fonts = fontSet();
     const t = setup({ fonts });
     t.run();
     assert.equal(t.drawn(), false);
-    assert.equal(typeof t.w.document.__latticeGraphFlush?.g, 'function', 'keyed by the chart\'s prefix');
-    for (const draw of Object.values(t.w.document.__latticeGraphFlush)) draw();
+    assert.equal(typeof t.w.document.__feybonGraphFlush?.g, 'function', 'keyed by the chart\'s prefix');
+    for (const draw of Object.values(t.w.document.__feybonGraphFlush)) draw();
     assert.equal(t.drawn(), true);
   });
 
@@ -194,7 +194,7 @@ describe('trama pipeline — the fit and the type floor, solved on the first dra
 
   test('in a live preview, the next draw starts from the fit it left, and lays out once', () => {
     const t = setup();
-    t.w.document.documentElement.setAttribute('data-lattice-live-layout', '');
+    t.w.document.documentElement.setAttribute('data-feybon-live-layout', '');
     t.run();
     const n = t.log.layouts.length;
     // A live preview replaces the figure on every edit; the fit memory is per position.
@@ -245,12 +245,12 @@ describe('trama pipeline — live: the drawing at rest is the one a fresh page d
     paint(model, m) { return `<text font-size="${m.floor}">${model.shapes[0].id}</text>`; },
   });
   function setupLive(isLive) {
-    const dom = new JSDOM('<!doctype html><head><script src="https://x.test/lattice-dagre.js"></script></head><body><section><div class="g-figure" data-g-model="1"><div class="g-box"><div class="g-harness"></div><svg><title>Chart</title></svg></div></div></section></body>', { runScripts: 'outside-only' });
+    const dom = new JSDOM('<!doctype html><head><script src="https://x.test/feybon-dagre.js"></script></head><body><section><div class="g-figure" data-g-model="1"><div class="g-box"><div class="g-harness"></div><svg><title>Chart</title></svg></div></div></section></body>', { runScripts: 'outside-only' });
     const w = dom.window;
     const clock = virtualClock(w);
     const fig = w.document.querySelector('.g-figure');
     fig.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 });
-    w.__latticeDagre = { layout() {} };
+    w.__feybonDagre = { layout() {} };
     const log = { posts: [], paints: [], workers: 0 };
     const kernel = () => ({ layout(_m, sizes) { return { width: 400 + 60 * sizes.a.w, height: 10, dir: 'lr', nodes: {}, routes: [] }; } });
     w.URL.createObjectURL = () => 'blob:test';
@@ -299,7 +299,7 @@ describe('trama pipeline — live: the drawing at rest is the one a fresh page d
     const fig = w.document.querySelector('.g-figure');
     if (rev) fig.setAttribute('data-rev', rev);
     fig.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 });
-    w.__latticeDagre = { layout() {} };
+    w.__feybonDagre = { layout() {} };
     w.Worker = undefined;
     const log = { layouts: [] };
     const widen = (f) => (f.getAttribute('data-rev') === '1' ? 1600 : 400);
@@ -374,14 +374,14 @@ describe('trama pipeline — live: the drawing at rest is the one a fresh page d
   // read after a DOM write forces a style recalculation. The pending signature is read after
   // the post, a mid-chain paint reads none, and the declared type floor is read once a draw.
   test('a live redraw reads the signature after each post, none for a mid-chain paint, and the floor once', async () => {
-    const dom = new JSDOM('<!doctype html><head><script src="https://x.test/lattice-dagre.js"></script></head><body><section><div class="g-figure" data-g-model="1"><div class="g-port"><div class="g-box"><div class="g-harness"></div><svg><title>Chart</title></svg></div></div></div></section></body>', { runScripts: 'outside-only' });
+    const dom = new JSDOM('<!doctype html><head><script src="https://x.test/feybon-dagre.js"></script></head><body><section><div class="g-figure" data-g-model="1"><div class="g-port"><div class="g-box"><div class="g-harness"></div><svg><title>Chart</title></svg></div></div></div></section></body>', { runScripts: 'outside-only' });
     const w = dom.window;
     const clock = virtualClock(w);
     const fig = w.document.querySelector('.g-figure');
     // A port of its own inside the figure, as both shipping adapters have (.sc-canvas, .fc-canvas).
     const port = w.document.querySelector('.g-port');
     for (const el of [fig, port]) el.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 });
-    w.__latticeDagre = { layout() {} };
+    w.__feybonDagre = { layout() {} };
     const events = [];
     const kernel = () => ({ layout(_m, sizes) { return { width: sizes.a.base + 90 * sizes.a.w, height: 10, dir: 'lr', nodes: {}, routes: [] }; } });
     w.URL.createObjectURL = () => 'blob:test';
@@ -489,7 +489,7 @@ describe('trama pipeline — a slide the browser skips is measured with the skip
     const state = { skipped: true, reads: [], laidOut: null };
     const laidOut = () => (state.laidOut ? state.laidOut() : !state.skipped || w.getComputedStyle(sec).contentVisibility === 'visible');
     fig.checkVisibility = (o) => !o?.contentVisibilityAuto || laidOut();
-    w.__latticeDagre = { layout() {} };
+    w.__feybonDagre = { layout() {} };
     const skipAware = () => ({
       ...adapter(),
       measure(model, ctx) {

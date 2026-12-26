@@ -15,7 +15,7 @@ import '../styles/guided-tour.css';
 import { isPreviewHost } from './preview-host.js';
 import { onToursEnabledChange, toursEnabled } from './tour-prefs.js';
 
-const SEEN_PREFIX = 'lattice-tour-seen-';
+const SEEN_PREFIX = 'feybon-tour-seen-';
 
 // Tours ship to every build but only ACTIVATE on the production site. The page build stamps
 // `data-tours="on"` on <html> for production (GitHub Pages / a main-branch Cloudflare deploy) and

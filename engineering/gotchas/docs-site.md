@@ -43,7 +43,7 @@ own) is not a builder and needs no entry.
 ## A slide preview is blank, or a draw frame never opens, on a page with the strict CSP
 
 **Symptom.** On a docs page that carries `<meta http-equiv="Content-Security-Policy">`, a preview
-frame stays hidden (`.lattice` never turns visible), or a function plot or a code package never
+frame stays hidden (`.feybon` never turns visible), or a function plot or a code package never
 answers. The page's own console may show nothing: Chromium and Gecko print the refusal (`Refused to
 execute inline script…`) from inside the frame and fire no `securitypolicyviolation` event there.
 
@@ -53,7 +53,7 @@ same-origin files and the hashes of the page's own inline scripts, so any script
 INLINE into a frame is refused.
 
 **Fix.** Never write an inline script into a preview frame. A preview agent belongs in
-`lib/core/frame-agents.mjs`, staged as `lattice-frame-agents.js` beside the runtime, and a builder
+`lib/core/frame-agents.mjs`, staged as `feybon-frame-agents.js` beside the runtime, and a builder
 names it with `agentTag(frameAgentsUrl(runtimeUrl), '<agent>', { …data })`; a per-deck value is a
 data attribute the agent reads at run time. A SANDBOXED frame whose document has its own policy and
 hashed script loads through `loadSandboxed` (`lib/packages/sandbox-shell.mjs`), which escapes the
@@ -97,7 +97,7 @@ PowerPoint, the Webpage's size), because none of these fails with a refusal the 
 
 **Symptom.** In Firefox, a slide preview on a docs page with the strict CSP renders in the default
 serif, unfitted, on any page after the first one opened in that tab; a reload of the first page is
-fine. The console shows `The page's settings blocked a script … lattice-runtime.js` and
+fine. The console shows `The page's settings blocked a script … feybon-runtime.js` and
 `… blocked the loading of a resource (font-src) … woff2`, both same-origin files. Chromium and WebKit
 are clean, and the e2e stays green unless the cell lets the service worker run.
 
@@ -126,7 +126,7 @@ document out of two caller-influenced strings, and sanitizing only the markup ha
 leaves the other half open:
 
 ```
-'…<style id="lattice-theme">' + themeCss + '</style></head><body>' + slideHtml
+'…<style id="feybon-theme">' + themeCss + '</style></head><body>' + slideHtml
                                 ^ this one                          ^ sanitizeSlideHtml
 ```
 
@@ -379,7 +379,7 @@ owe nothing here. See
 - **Mitigation:** Install docs deps once, then invoke the binary directly:
   `cd docs && ./node_modules/.bin/astro dev --host 127.0.0.1 --port 4321`
   (run `npm run sync:portal && npm run sync:playground` first if you need
-  fresh portal/playground assets). Pages serve under the `/lattice` base.
+  fresh portal/playground assets). Pages serve under the project-page base (the repository's name).
 - **Triggered by:** Starting the docs site for a preview/screenshot.
 - **Removable when:** docs becomes a real workspace AND the script PATH
   resolves — until then, the direct-bin invocation is the reliable path.
@@ -592,7 +592,7 @@ owe nothing here. See
 
 - **Symptom:** an e2e spec that times something after page load (a first render, a lazy
   check) reports seconds where a real browser takes milliseconds, and the request log shows
-  `200`s with full bodies for files the page already fetched: `lattice-runtime.js` and
+  `200`s with full bodies for files the page already fetched: `feybon-runtime.js` and
   `mermaid.min.js` fetched two or three times in one test.
 - **Cause:** Playwright documents it: "enabling routing disables http cache". It disables the
   cache for every request in the page, not just the URL the route matched. Turning the cache
@@ -643,7 +643,7 @@ owe nothing here. See
   mobile menu button turns back into a floating white circle, cut off by the bar's top edge.
   Desktop looks almost right, so an 820px or 1440px screenshot misses it.
 - **Cause:** our docs CSS hosts `<SiteHeader>` inside Starlight's bar with unlayered overrides
-  in `docs/src/styles/lattice.css`, and those overrides depend on Starlight internals. The
+  in `docs/src/styles/feybon.css`, and those overrides depend on Starlight internals. The
   0.41 → 0.43 bump (#3787) changed two of them. Starlight stopped setting
   `scopedStyleStrategy: 'where'`, so every scoped `<style>` rule gained a class of weight and
   beat our overrides. The menu toggle moved from `<starlight-menu-button>` to
@@ -651,14 +651,14 @@ owe nothing here. See
 - **Fix:** `docs/astro.config.mjs` now sets `scopedStyleStrategy: 'where'` itself, and the
   restyle targets `.sl-menu-button` (#3863). On a Starlight bump, diff its integration
   config (`dist/index` `updateConfig`) and the markup of `PageFrame`, `MobileMenuToggle` and
-  `Header` against the selectors in `lattice.css`. Then run `docs/e2e/site-navbar-fit.spec.ts`
+  `Header` against the selectors in `feybon.css`. Then run `docs/e2e/site-navbar-fit.spec.ts`
   and look at the bar at 390px.
 - **Triggered by:** #3787, found on lattice.style on an iPhone, 2026-12-06.
 
 ## The Playground draws every Mermaid diagram twice in `astro dev` only (the draw frame gets 403)
 
 - **Symptom:** on `npm run dev`, every Playground or Studio load makes two `mermaid.render` calls per
-  diagram: ids run `lattice-mmd-5..8` for four diagrams, and the last one settles about 300 ms later
+  diagram: ids run `feybon-mmd-5..8` for four diagrams, and the last one settles about 300 ms later
   than it needs to. The draw frame logs `blocked by CORS policy: No 'Access-Control-Allow-Origin'
   header` for every Mermaid chunk. The built site (`astro preview`, production) draws once.
 - **Cause:** Astro's dev server has a sec-fetch guard

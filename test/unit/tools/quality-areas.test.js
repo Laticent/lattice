@@ -21,7 +21,7 @@ test('areaOf names the shipped trees', () => {
   assert.equal(areaOf('lib/plugins/resolve.js'), 'lib/plugins');
   assert.equal(areaOf('lib/integrations/markdown-it/plugins.js'), 'lib/other');
   assert.equal(areaOf('lib/cli/lint-deck.js'), 'cli');
-  assert.equal(areaOf('lattice.js'), 'cli');
+  assert.equal(areaOf('feybon.js'), 'cli');
   assert.equal(areaOf('docs/src/components/studio/studio-store.ts'), 'studio');
   assert.equal(areaOf('docs/src/lib/studio-boot.ts'), 'studio');
   assert.equal(areaOf('docs/src/lib/lente/doc.ts'), 'site');

@@ -11,9 +11,9 @@ const { virtualClock } = require('../../helpers/runtime-boot');
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 const tile = (a) => `<li class="collage-tile" data-label="${a}"><img src="${PNG}" alt="${a}"></li>`;
 const docHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>D</title></head><body>
-<section data-lattice-slide="1" id="1" class="collage"><h1>A</h1><ul class="collage-list" data-collage="packed">${tile('one')}${tile('two')}</ul></section>
-<section data-lattice-slide="2" id="2"><h2>B</h2></section>
-<section data-lattice-slide="3" id="3"><h2>C</h2></section></body></html>`;
+<section data-feybon-slide="1" id="1" class="collage"><h1>A</h1><ul class="collage-list" data-collage="packed">${tile('one')}${tile('two')}</ul></section>
+<section data-feybon-slide="2" id="2"><h2>B</h2></section>
+<section data-feybon-slide="3" id="3"><h2>C</h2></section></body></html>`;
 
 async function player() {
   const { html } = await buildPlayerHtml({ docHtml, source: '---\npalette: indaco\n---\n\n# A\n', now: 0 });

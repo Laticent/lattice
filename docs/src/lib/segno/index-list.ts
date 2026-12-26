@@ -1,6 +1,6 @@
 /**
  * index-list.ts — the index list: `3-5 9`, space-separated 1-based indices and ranges, read into the set
- * of indices they name (`{3, 4, 5, 9}`). Lattice reads it in three places that must agree: a slide's
+ * of indices they name (`{3, 4, 5, 9}`). Feybon reads it in three places that must agree: a slide's
  * `_focus: line 3-5 9`, the code plugin's `@code{focus=…, mark=…}` and the linter, so one reader serves
  * all three.
  *

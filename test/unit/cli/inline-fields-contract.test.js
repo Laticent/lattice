@@ -1,10 +1,10 @@
 /**
- * What a zip inline kind is handed as `fields` (spec/LPM.md §3.3.1, followups.d/2687-p5): the value the record
+ * What a zip inline kind is handed as `fields` (spec/FPM.md §3.3.1, followups.d/2687-p5): the value the record
  * reader reads a span to, through the JSON round trip both doors make (lib/cli/code-door.js and
  * docs/src/lib/code-packages/door-run.ts `inlineFields`). Each span reads through BOTH readers those doors use, the
  * CLI's CommonJS build and the Studio's ESM one, so a reader change that moves a span's `fields` fails here before it
- * reaches a plugin. From the freeze on (LPM §3.3.1), a span that reads keeps its `fields`; a change may only make a span
- * that did not read, read. Changing a row that reads is a `**Breaking:**` LPM §12 entry. #2686's reader still plans to
+ * reaches a plugin. From the freeze on (FPM §3.3.1), a span that reads keeps its `fields`; a change may only make a span
+ * that did not read, read. Changing a row that reads is a `**Breaking:**` FPM §12 entry. #2686's reader still plans to
  * move the rows marked #2686 below.
  */
 const { test } = require('node:test');
@@ -81,7 +81,7 @@ const fieldsOf = (slot, record) => {
   return read.ok && read.value && typeof read.value === 'object' ? JSON.parse(JSON.stringify(read.value)) : null;
 };
 
-test('a zip kind is handed the same `fields` by the CLI reader as LPM §3.3.1 documents', () => {
+test('a zip kind is handed the same `fields` by the CLI reader as FPM §3.3.1 documents', () => {
   const slot = compileSlot(SLOT, 'contract');
   for (const [record, want] of ROWS) assert.deepEqual(fieldsOf(slot, record), want, record);
 });

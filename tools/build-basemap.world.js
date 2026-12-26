@@ -88,7 +88,7 @@ function robinsonRaw(lambda, phi) {
 }
 
 // ── Equal Earth raw projection (inlined; adapted from d3-geo-projection, ISC) ─
-// Equal-area pseudocylindrical (Šavrič, Patterson & Jenny, 2018). The Lattice
+// Equal-area pseudocylindrical (Šavrič, Patterson & Jenny, 2018). The Feybon
 // default: relative area is preserved, so the Global South reads at its true
 // size instead of the high-latitude inflation Robinson/Mercator introduce.
 const EE_A1 = 1.340264, EE_A2 = -0.081106, EE_A3 = 0.000893, EE_A4 = 0.003796;

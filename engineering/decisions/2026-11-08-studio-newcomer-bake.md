@@ -44,8 +44,8 @@ downloading and evaluating.
   build-time welcome slide drawn in the server shell. It was a second real-content surface beside the live
   iframe, in a second coordinate system, and its dismissal hung on the iframe's reveal, a signal iOS drops. That note
   makes the shell Nacre-only on purpose. A page-owned bake frame reverses it.
-- **The render state lives on the host element, not in a value.** `renderInto` keeps `__latticeFrameSig`,
-  `__latticeRestyleSig`, `__latticeFrameCss` and `__latticeShownSlide` as fields on the host (`type LiveHost`). The
+- **The render state lives on the host element, not in a value.** `renderInto` keeps `__feybonFrameSig`,
+  `__feybonRestyleSig`, `__feybonFrameCss` and `__feybonShownSlide` as fields on the host (`type LiveHost`). The
   Playground's `renderDeck` returns a `PreviewState` that the bake can carry. The Studio has no such value yet.
 - **The frame carries a per-load script nonce.** `single-slide-render.ts` stamps every frame script with
   `PREVIEW_SCRIPT_NONCE`, random per page load. A baked document would carry a fixed, public one. What the nonce
@@ -63,7 +63,7 @@ Medians of five phone-profile loads on `main`, in seconds from navigation:
 | Base theme sheet downloaded | 2.92 | 2.81-3.06 |
 | Preview runtime downloaded | 3.38 | 3.28-3.54 |
 | Frame written (`iframe.live` exists) | 4.46 | 4.23-4.72 |
-| Slide in the frame (`.lattice`) | 4.86 | 4.61-5.12 |
+| Slide in the frame (`.feybon`) | 4.86 | 4.61-5.12 |
 | Visible (reveal done) | 5.49 | 5.24-5.59 |
 
 Everything the slide needs over the network has arrived by 3.4 s. The frame is written about 1.75 s after the host
@@ -145,7 +145,7 @@ not have shared its parse with the Studio's other frames.
 - `studio.astro`'s head fetches it only for a first visit (no Studio state in storage, no query or hash, palette
   cuoio, not Save-Data or 3G or worse). `newcomer-bake.ts` hands the pending fetch to the editing preview once.
 - `adoptBake` writes it the moment it resolves, when the host has no frame yet and the bake matches the source,
-  slide, palette, mode, renderer flags and runtime. The outcome rides on the host as `data-lattice-bake`
+  slide, palette, mode, renderer flags and runtime. The outcome rides on the host as `data-feybon-bake`
   (`adopted` or `refused:<why>`). The first render waits for the adopted document to load (up to 4 s as built; 30 s since the fix below), then takes
   the ordinary patch path. A mismatched signature degrades to the restyle path, and past that to a full write,
   which is srcdoc over srcdoc and adds no history entry.
@@ -169,7 +169,7 @@ against the old baseline, was never available in full.
 **Why visible moves less than the first slide.** After the bake is written, three things still stand between
 the slide and the reveal, and the bake removes none of them. (1) The frame's head holds the 1.2 MB sheet ahead
 of the font-gate script, so the body parses only after that sheet is parsed on a main thread that is also
-evaluating the engine. Single loads put `.lattice` anywhere from 0.3 s to 1.0 s after the write. (2) The runtime
+evaluating the engine. Single loads put `.feybon` anywhere from 0.3 s to 1.0 s after the write. (2) The runtime
 (447 KB gzipped) arrives at about 3.9 s. (3) The faces the slide uses are requested only once its text is laid
 out, and they land at about 3.9 s as well. Two variants of the runtime fetch were measured and rejected:
 dropping `studio-boot.ts`'s low-priority prefetch for a bake visitor (so the frame's own request is the only
@@ -202,11 +202,11 @@ PR A measured a second cost on the path it rewrote, not caused by it: under load
 wrote the live preview's frame twice. A scratch spec that wraps `HTMLIFrameElement` `srcdoc` (as
 `studio-newcomer-bake.spec.ts` `recordWrites` does), 24 loads at 6 workers, desktop project, found the cause. Both writes
 carried the same frame signature and the same 4.3 KB document, 8 to 21 ms apart. The second render started while the
-first write was still loading, so the patch guard (`__latticePendingLoad`) was closed, and it fell through to a second
+first write was still loading, so the patch guard (`__feybonPendingLoad`) was closed, and it fell through to a second
 full write. Each full write parses the 1.2 MB sheet again and mints a new frame realm.
 
 The fix generalizes the wait `adoptBake` already had. Every full write now publishes its load on the host
-(`__latticeDocLoad`, renamed from `__latticeBakeLoad`), and a render that finds a document still loading with the same
+(`__feybonDocLoad`, renamed from `__feybonBakeLoad`), and a render that finds a document still loading with the same
 restyle signature (frame box, Mermaid presence, web policy) waits for it, bounded by `DOC_LOAD_WAIT_MS`, then
 patches or restyles it. A render that needs another box does not wait, since only a write can give it one. A frame that
 never paints releases its waiters when the reveal poll gives up.
@@ -228,7 +228,7 @@ write loads, writes anyway past the bound, and does not wait for a different box
 down and leaves that write's waiters alone; and a render whose older peer gave up and wrote waits again on that write
 (this one fails with the re-wait loop removed). jsdom never loads a srcdoc. A unit
 file whose renders follow each other with no load (`deck-context`, `sanitize-memo`, `cache-keys`, `pane-split`) fires
-`load` with `src/test/frame-load.ts`; one that marks the frame committed by hand (`__latticePendingLoad = false`, as
+`load` with `src/test/frame-load.ts`; one that marks the frame committed by hand (`__feybonPendingLoad = false`, as
 `swap-stamp` does) needs nothing, because a committed frame has nothing to wait for. `reveal` asks for another box, the
 case where one write supersedes another. No unit test passes through the bound except the one about the bound.
 
@@ -289,8 +289,8 @@ patches in place, 0 px differ. Settled Studio screenshots at the same six views:
 ### The dark twin rides the same sheet (2026-12-09)
 
 A dark first visit still paid for its sheet twice. The dark bake carried it inline (166 KB gzipped), and the engine then
-downloaded `lattice.font-paths.css` and the palettes (162 KB) to compose the same sheet. The dark sheet is the light
-one plus one rule, `article.lattice > :where(section):not([\20 root]){color-scheme:dark}`, the packed form of
+downloaded `feybon.font-paths.css` and the palettes (162 KB) to compose the same sheet. The dark sheet is the light
+one plus one rule, `article.feybon > :where(section):not([\20 root]){color-scheme:dark}`, the packed form of
 `cuoio-dark`'s `:root { color-scheme: dark; }`; the html differs only in the palette name.
 
 So the engine now serves `cuoio-dark` from the prepared Cuoio sheet with that rule appended (`lib/engine/index.js`
@@ -312,7 +312,7 @@ Measured on this repo's build, desktop, a dark first visit (10 loads unthrottled
 | `npm run bench`, jargon deck in Cuoio dark as a preview | 103.4 ms composed | 41.2 ms from the prepared sheet |
 
 On Fast 4G the bake paints about 70 ms later. That is parity with light on the same build (fast mode 6708 ms): before,
-a dark visit's engine was still downloading `lattice.font-paths.css` while the bake painted, which left the main thread
+a dark visit's engine was still downloading `feybon.font-paths.css` while the bake painted, which left the main thread
 free; now its first live render comes as early as light's. Settled screenshots at 1440, 820 and 390, light and dark: 0
 slide pixels differ (the editor's blinking caret, 2 px wide, differs in one light frame).
 

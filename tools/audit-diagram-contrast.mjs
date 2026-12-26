@@ -77,7 +77,7 @@ async function loadMermaidThemes() {
 
 // ── palette resolution, the offline twin of getComputedStyle ────────────────
 const THEMES_DIR = path.join(ROOT, 'palettes');
-const LAYOUT_CSS = fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8');
+const LAYOUT_CSS = fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8');
 const THEMES = themeEntries(THEMES_DIR)
   .filter((f) => f.endsWith('.css') && !f.includes('audit'))
   .map((f) => f.replace(/\.css$/, '')).sort();
@@ -275,7 +275,7 @@ async function main() {
     const L = result.levers;
     console.log(`\n=== LEVER CENSUS ===\n`);
     console.log(`  mermaid emits            ${L.emitted} color themeVariables`);
-    console.log(`  Lattice sets             ${L.weSet}`);
+    console.log(`  Feybon sets             ${L.weSet}`);
     console.log(`  unused (a lever exists)  ${L.unused.length}`);
     console.log(`  of ours, not in a bare base theme  ${L.weSetNotEmitted.length}  (${L.weSetNotEmitted.join(', ') || 'none'})`);
     console.log(`  → partition check: ${L.emitted} emitted - ${L.unused.length} unused = ${L.emitted - L.unused.length} shared; ` +

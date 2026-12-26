@@ -1,12 +1,12 @@
 # lib/playground — the browser render entry
 
-`index.js` exposes `window.LatticePlayground` (`render`, `addThemes`,
+`index.js` exposes `window.FeybonPlayground` (`render`, `addThemes`,
 export helpers) — the docs-site playground and Studio render through this,
 which renders through `lib/engine`, so the browser preview matches the PDF
 by construction.
 
 Bundled by `tools/build-playground.js` →
-`docs/public/playground/lattice-playground.js`.
+`docs/public/playground/feybon-playground.js`.
 
 **Gotchas:** this entry is ESM (`import`), unlike most of `lib/` (CJS) —
 esbuild handles the mix. Palette CSS is deliberately NOT bundled (fetched at

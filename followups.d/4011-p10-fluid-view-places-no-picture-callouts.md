@@ -12,9 +12,9 @@ source: https://github.com/Laticent/lattice/pull/4011
 # The `--fluid` viewer places no picture callouts: every panel measures 0×0
 
 why now   — #4011's checker exported `examples/image-callouts.md` with `--fluid` and found 0 of 3 callout lists placed:
-            every `section > .lattice-bg` panel measured 0×0 when the embedded placer ran, so `measure` abandoned each
+            every `section > .feybon-bg` panel measured 0×0 when the embedded placer ran, so `measure` abandoned each
             list (a box under 1px) and the labels stay hidden. A reader of a fluid export sees no callouts.
-where     — The fluid viewer's slide layout (the `--fluid` path in lattice.js) and when it runs the page's
+where     — The fluid viewer's slide layout (the `--fluid` path in feybon.js) and when it runs the page's
             `placeAll` (`pictureCalloutsScript`); the placer's box read is `panelGeometry` in
             `lib/transformers/picture-callouts-place.js`.
 done when — A `--fluid` export of the demo deck shows every callout placed, at desktop and phone widths.
