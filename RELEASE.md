@@ -1,8 +1,8 @@
 # Releasing `@laticent/feybon` and its libraries
 
 > **Status: Changesets, manually triggered, cut in two phases across a merge.**
-> A release publishes up to thirteen packages to npm, each on its own version
-> line: `@laticent/feybon` and the twelve libraries in
+> A release publishes up to fourteen packages to npm, each on its own version
+> line: `@laticent/feybon` and the thirteen libraries in
 > `tools/release-packages.js` `PUBLISH_SET`. **Release (prepare)**
 > (`.github/workflows/release.yml`, `workflow_dispatch`) runs `changeset version`
 > and puts the result up as a **pull request with auto-merge already on**, so the
@@ -94,15 +94,15 @@ the root's `$puppeteer` override needs a root dependency of the same range
   own Laticent/cabina repository (`tools/build-kit-repos.mjs`, held back by
   `CABINA_PUBLISHED`). `test/integration/export/installed-package.test.js`
   fails if an internal fleet path reaches the packed file list. The
-  tarball is ~37 MB packed, ~122 MB unpacked (measured 2026-12-20); the
+  tarball is ~38 MB packed, ~128 MB unpacked, 2,724 files (measured 2026-12-26); the
   bundled `dist/feybon.js` and `dist/feybon-runtime.js` are
   the bulk of it.
 - **`dependencies`** — everything shipped code loads at run time, and
   nothing else. That includes the workspace libraries the engine imports
-  (`@laticent/segno`, `trama`, `cadenza`, `calco`, `battuta`, `mosaico`, `fluido`, `squadra`, `ordito`, `lastra`, `segno-languages`).
+  (all thirteen: `@laticent/battuta`, `cadenza`, `calco`, `cartiglio`, `fluido`, `lastra`, `lente`, `mosaico`, `ordito`, `segno`, `segno-languages`, `squadra`, `trama`).
   The bundled CLI inlines nine of them (`INLINE_PACKAGES` in `tools/build-cli.js`); it
-  still `require`s `@laticent/ordito` and `@laticent/segno-languages`, so the CLI needs those
-  two installed like any other dependency. A library a plugin keeps a committed copy of
+  still `require`s the other four (`@laticent/cartiglio`, `lente`, `ordito` and `segno-languages`),
+  so the CLI needs those four installed like any other dependency. A library a plugin keeps a committed copy of
   (Mermaid and its CLI render page, ZenUML, KaTeX, function-plot) is a
   `devDependency`: the build refreshes the copy from it, and no install
   needs it. `test/unit/cli/shipped-imports-resolvable.test.js` fails when
@@ -138,7 +138,7 @@ upstream release in range a user would get.
 The job publishes through the release's own path, not `npm publish` per
 package: it sets `TRIAL_PUBLISH_COMMAND` to `tools/release-trial.sh`, which runs
 `tools/release.js --prepare` (first release only) and `--publish` in a
-throwaway git worktree, so `changeset publish` puts the thirteen packages on
+throwaway git worktree, so `changeset publish` puts the fourteen packages on
 the local registry in dependency order. It pushes no tag, makes no GitHub
 Release, and leaves the checkout clean.
 
@@ -237,7 +237,7 @@ brand-new package's first version published under `next`; if it does, `npx
 **Release-day steps (issue #3449):**
 
 1. Every blocker on #3449 is checked off and `main` is green. `npm run release:dry`
-   on a synced `main` prints `BOOTSTRAP` and the thirteen packages, with no
+   on a synced `main` prints `BOOTSTRAP` and the fourteen packages, with no
    warning. (A warning naming `segno-markdown` or `segno-languages` means the Segno
    rename has not merged.)
 2. `NPM_TOKEN` is listed under Settings → Environments → `automation`. Never read
@@ -248,11 +248,12 @@ brand-new package's first version published under `next`; if it does, `npx
    (`release: v1.0.0`) auto-merges through the queue. Between step 3 and this PR
    merging, nothing else publishes: Release (publish) runs on a push only for a
    commit titled `release: …`.
-5. Release (publish) runs by itself: thirteen `npm publish --provenance` (the
-   eleven libraries with no `@laticent/*` dependency first, then `cadenza`, then
-   the engine), fourteen tags, and the `v1.0.0` GitHub Release.
+5. Release (publish) runs by itself: fourteen `npm publish --provenance` runs
+   (the twelve libraries with no `@laticent/*` dependency first, then `cadenza`,
+   then the engine), fifteen tags (one `<name>@<version>` per package, plus
+   `v1.0.0`) and the `v1.0.0` GitHub Release.
 6. From a clean folder: `npx @laticent/feybon deck.md deck.pdf` renders.
-7. Attach a trusted publisher to each of the thirteen packages on npmjs.com. Keep
+7. Attach a trusted publisher to each of the fourteen packages on npmjs.com. Keep
    `NPM_TOKEN` until the publish job upgrades npm: trusted publishing needs npm
    11.5.1 or later, Node 22 ships 10.9, and that upgrade step is slice F's PR. Revoke
    the token once it has merged.
@@ -338,7 +339,7 @@ conflate them:
 
 | Artifact | Built by | For |
 |---|---|---|
-| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~37 MB packed. |
+| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~38 MB packed. |
 | **Source code (zip/tar.gz)** | GitHub, automatically | the whole repo at the tag — clone-and-build. |
 | **`feybon-v<x.y.z>.zip`** | `npm run release:zip` | download-and-use: the curated, offline-browsable **full showcase**. |
 
@@ -392,7 +393,7 @@ uploaded to the Release, never committed.
    from becoming a PR.)
 3. Set the `github-actions[bot]` git identity.
 4. `node tools/release.js --prepare --skip-checks`. It refuses unless the strict
-   publish-set check passes (all thirteen packages exist and are public) and every
+   publish-set check passes (all fourteen packages exist and are public) and every
    changeset and fragment parses. It asks npm whether the engine's version is
    published, so it needs the network. `version`, `name` and `branch` come back
    via `$GITHUB_OUTPUT`.
