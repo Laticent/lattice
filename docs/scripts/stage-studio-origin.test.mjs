@@ -39,7 +39,9 @@ describe('stage-studio-origin', () => {
 			'/studio/ / 301',
 			'/studio / 301',
 			`/overview/ ${SITE_ORIGIN}/overview/ 301`,
+			`/overview ${SITE_ORIGIN}/overview/ 301`,
 			`/playground/ ${SITE_ORIGIN}/playground/ 301`,
+			`/playground ${SITE_ORIGIN}/playground/ 301`,
 		]);
 		expect(SITE_ORIGIN).toBe('https://feybon.com');
 		expect([...KEEP_PAGES].sort()).toEqual(['404.html', 'gift/index.html', 'offline/index.html']);
@@ -96,7 +98,7 @@ describe('stage-studio-origin', () => {
 		expect(has('offline/index.html')).toBe(true);
 		expect(has('studio/component-catalog.json')).toBe(true);
 		expect(has('playground/v/h/feybon-sandbox.html')).toBe(true);
-		expect(fs.readFileSync(path.join(out, '_redirects'), 'utf8')).toBe(`/studio/ / 301\n/studio / 301\n/overview/ ${SITE_ORIGIN}/overview/ 301\n`);
+		expect(fs.readFileSync(path.join(out, '_redirects'), 'utf8')).toBe(`/studio/ / 301\n/studio / 301\n/overview/ ${SITE_ORIGIN}/overview/ 301\n/overview ${SITE_ORIGIN}/overview/ 301\n`);
 		expect(has('gift/index.html')).toBe(true);
 		for (const f of ['CNAME', 'sitemap-index.xml', 'sitemap-0.xml']) expect(has(f), f).toBe(false);
 		expect(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')).toBe('User-agent: *\nAllow: /\n');

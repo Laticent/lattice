@@ -38,7 +38,8 @@ export function redirectLines(files) {
 	for (const f of [...files].sort()) {
 		if (!isPage(f) || KEEP_PAGES.has(f) || f === 'index.html' || f === 'studio/index.html') continue;
 		const route = `/${f.slice(0, -'index.html'.length)}`;
-		lines.push(`${route} ${SITE_ORIGIN}${route} 301`);
+		// Both forms: without the slash, the page is gone from this origin, so Pages would answer 404.
+		lines.push(`${route} ${SITE_ORIGIN}${route} 301`, `${route.slice(0, -1)} ${SITE_ORIGIN}${route} 301`);
 	}
 	return lines;
 }
