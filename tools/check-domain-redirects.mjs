@@ -8,8 +8,9 @@
 //   node tools/check-domain-redirects.mjs --from <host> [--from <host>…] [--to https://feybon.com]
 //                                         [--sitemap <url|file>] [--limit N] [--concurrency 8]
 //
-// --from is the host that should forward (for example feybon.org, or the old domain the site left). No host is
-// built in: the command center names each one when its redirect rule is in place. Exit 1 when any page does not
+// --from is the host that should forward: feybon.org. No host is built in: the command center names each one when its
+// redirect rule is in place. Never name the old domain the site left: it does not forward and has no web records
+// (the owner, 2026-12-26: "it is best to avoid the old url"). Exit 1 when any page does not
 // forward, 0 when every page does.
 
 import fs from 'node:fs';

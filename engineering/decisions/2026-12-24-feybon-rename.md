@@ -155,6 +155,9 @@ back to it. Where each name went:
   names it as its canonical.
 - The old domain and feybon.org forward each page to the same path on feybon.com with a 301, once the owner and the
   command center set their Cloudflare redirect rules; `npm run check:domain-redirects` checks every sitemap page.
+  **Changed 2026-12-26:** the old domain's forward was cancelled before it went live (the owner: "it is best to avoid
+  the old url. i dont want the legal trouble of forwarding"), and its web records were deleted on 2026-12-26. Only
+  feybon.org forwards; the old domain answers nothing.
 - The old `.dev` domain was never ours: every mention is feybon.com.
 - PR previews deploy to the `feybon-docs` Pages project on the Laticent account; its host is one constant,
   `PREVIEW_ORIGIN` in `docs/scripts/csp.mjs`.
