@@ -9,7 +9,7 @@ tags:
   - line:feybon-rename
 line: feybon-rename
 state: working
-updated: 2026-12-26T05:41:23Z
+updated: 2026-12-26T05:46:37Z
 budget: "2 agent runs (Opus): 1 scout, 1 plan checker"
 goal: move Feybon to feybon.com, feybon.studio and Laticent/feybon; the rename gate reads 0 with no S8 allow entry
 waits_on: the desk answers to Q1–Q6, sent 2026-12-26
@@ -17,7 +17,7 @@ unblocks: npm release
 ---
 
 ## Where it stands
-Three commits pushed: the .dev domain becomes feybon.com, the site domain becomes feybon.com (CNAME, astro site, CSP, schemas, content), and every repository link becomes Laticent/feybon (outside .github, .claude/hooks and the merge-gate tools, which wait on Q1). The Studio staging script is drafted in the scratchpad and proven against `wrangler pages dev`: Chromium, WebKit and Gecko boot the Studio at `/`, with no CSP violation once feybon.studio is a CSP self-origin.
+Four commits: the .dev domain and the site domain become feybon.com; every repository link becomes Laticent/feybon (outside .github, .claude/hooks and the merge-gate tools, which wait on Q1); the Studio staging script, its test and feybon.studio in the CSP. The staged folder passes the three-engine smoke on `wrangler pages dev`.
 
 ## Open questions
 Q1–Q6 to the desk (2026-12-26): workflow and hook name swaps; feybon.com/studio forwards to feybon.studio; keep or retire the old routes; the Buttondown list; branch-prune's former names; the Cloudflare account id and the Pages project hosts.
