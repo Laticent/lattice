@@ -15,13 +15,13 @@
  * opens its FIFO first thing, well inside that even on a loaded runner.
  */
 
-const { describe, test } = require('node:test');
-const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const net = require('node:net');
+const assert = require('node:assert/strict');
+const { describe, test } = require('node:test');
 const { runNode } = require('../../helpers/spawn-progress.js');
 
 const HARNESS = path.join(__dirname, '..', '..', 'fixtures', 'build-deadline', 'run-step.js');
