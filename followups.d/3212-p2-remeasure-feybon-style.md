@@ -9,7 +9,7 @@ deferred: blocked — waits for #3212 to reach feybon.com
 source: https://github.com/Laticent/feybon/pull/3212
 ---
 
-# Re-measure feybon.com/studio/ for a returning reader with the map open
+# Re-measure feybon.studio/ for a returning reader with the map open
 
 ```text
   P2 · [no ticket] confirm #3212's win on the deployed site
@@ -17,7 +17,7 @@ source: https://github.com/Laticent/feybon/pull/3212
                    reader TBT 5.0 -> 2.7 s. The report that started it was a real
                    Lighthouse run on feybon.com (TBT 2,956 ms, SI 4.4 s). Nobody has
                    measured the deployed site since.
-       where     — https://feybon.com/studio/ with the map open, a returning visit.
+       where     — https://feybon.studio/ with the map open, a returning visit.
        done when — a Lighthouse desktop run on the deployed site, map open, second visit
                    (stills stored), with TBT/SI/TTI recorded in the decision note §3, plus
                    the nightly perf watch's /studio/ row for the same night.

@@ -280,6 +280,7 @@ export const LINK_ONLY_ORIGINS = Object.freeze([
 	'rolldown.rs', // the bundler's runtime error links
 	'unpkg.com', // detect-gpu's default table URL; gpu-rank.ts replaces it with self-hosted tables
 	'feybon.com', // our own production origin, in links, and the fallback origin string used when `location` is undefined (never in a browser)
+	'feybon.studio', // the Studio's own origin, in links (src/lib/studio-home.mjs)
 	'stuk.github.io', // JSZip's license link
 	'evil.example', // a Vetrina fixture asserting that a hostile url() is rejected
 	'placeholder.invalid', // lib/core/subresource-csp.mjs: the base a relative URL is parsed against, never fetched

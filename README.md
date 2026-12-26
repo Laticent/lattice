@@ -7,7 +7,7 @@
 
 # Feybon
 
-[![build](https://img.shields.io/github/actions/workflow/status/Laticent/feybon/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/feybon/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://feybon.com/studio/)
+[![build](https://img.shields.io/github/actions/workflow/status/Laticent/feybon/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/feybon/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://feybon.studio/)
 
 **Feybon** ([feybon.com](https://feybon.com/)) is the product, and **Laticent** is the company behind it.
 On npm it is `@laticent/feybon`; the command is `feybon`.
@@ -15,7 +15,7 @@ On npm it is `@laticent/feybon`; the command is `feybon`.
 Write a deck like a memo, and Feybon designs every slide. Decks come out boardroom-ready, as PDF,
 PowerPoint, HTML, ODP or PNG sets, and every deck your team sends shares one look.
 
-**Start in [Feybon Studio](https://feybon.com/studio/).** It runs in your browser, with no
+**Start in [Feybon Studio](https://feybon.studio/).** It runs in your browser, with no
 Feybon account and nothing to install. You write in **Compose**, like a document, and pick each slide's
 layout from a menu (title, diagram, verdict grid, big number and more than seventy others). The
 Studio sets the type, spacing and color from one palette, and **Coach** checks each slide as you

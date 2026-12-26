@@ -213,5 +213,5 @@ Outside a text field, the question mark opens it. The next three slides carry th
 
 ## Open the Studio and write your first slide.
 
-- https://feybon.com/studio/
+- https://feybon.studio/
 - Scan to open the Studio `caption`
