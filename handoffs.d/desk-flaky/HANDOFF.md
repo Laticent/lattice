@@ -14,7 +14,7 @@ line: desk-flaky
 state: working
 checkpoint: 97% (picard)
 updated: 2026-12-24T14:20:56Z
-budget: 12-24 1 of 4 sessions
+budget: 12-26 2 of 4 sessions
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -113,6 +113,11 @@ Witness: quick-scroll:665 [webkit-tablet] 1 in 80 (51693489637), 0 in 400+ since
 
 12-25 23:15Z. typed-text-invariant:216 (#4534 smoke red): a main defect in deck-shelf-io.ts, where an older cross-tab read lands last and the newer one is discarded. Not rename-caused, no data loss by code reading. Fix: session_01DPMMjHZoXuK8uJJ6tq4mQe. Nightly 12-25 (51780046921, ac4e209) reds: read-article-beacons:172/173 (3 projects), studio-saved-slide:34 webkit-tablet, add-slide-gallery:8 desktop. All three: session_01DPMMjFcE6LGbpFhgkPqTmk. Budget 12-25: 3 of 4.
 
+12-26 20:30Z. All desk lines closed. Merged: #4524 a889228, #4536 838d134, #4542 a5b9e01, #4543 c569455, #4544 7d5d0d2, #4545 13ad4d8, #4553 e3c52dd, #4557 a552700, #4558 d00d771 (a build step stuck past 600 s now fails by name), #4559 38e066c, #4561 81ddeea (a tap on Present's loading cover no longer cancels it).
+Open for the desk: the 12-26 build hang's root cause (next deadline abort names the step); the Linux present-fill-stage self-test as-is arm red (a bug in the self-test; the Fullscreen API works); witnesses quick-scroll:665 and the quick-scroll webkit-phone setup stall.
+Handed to the devices desk: keepalive and lifecycle once on main; the real-iPhone cover check (UNVERIFIED).
+Fleet note: after the Laticent/feybon rename, sessions scoped to Laticent/lattice get 403 on the new name; add_repo Laticent/feybon fixes it (told to the command center).
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -148,24 +153,24 @@ Witness: quick-scroll:665 [webkit-tablet] 1 in 80 (51693489637), 0 in 400+ since
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Land the 12-24 nightly fixes**
-   - why: two new reds on main
-   - where: session_01DPMMjFoqadcUPTXj9LgWLY
-   - done when: merged; both specs green in a nightly
-   - evidence: PRs, cards, nightly run
-   - verify: git log origin/main
-2. **P2 · Get the studio-smoke cap answered**
-   - why: ~12% headroom on a slow runner
-   - where: the command center's merge question
-   - done when: owner picks A, B or C
-   - evidence: the owner's word, recorded here
-   - verify: Owner's word section
-3. **P2 · Read the 12-25 Studio nightly**
-   - why: proves 12-24's merges
+1. **P1 · Read the next Studio nightly**
+   - why: proves the 12-25/26 merges
    - where: Studio E2E nightly on main
    - done when: fixed specs green; new reds owned
    - evidence: run URL
    - verify: the nightly logs
+2. **P2 · Fix the fill-stage self-test as-is arm**
+   - why: red on main (local, not in CI)
+   - where: docs/scripts/ios-safari probe.selftest.mjs
+   - done when: the arm passes on Linux WebKit
+   - evidence: a self-test run
+   - verify: PROBE=present-fill-stage selftest
+3. **P2 · Root-cause the next build deadline abort**
+   - why: the 12-26 hang's cause is unknown
+   - where: the CI log naming the step
+   - done when: the named step is fixed at its root
+   - evidence: the abort log and the fix PR
+   - verify: merge-queue runs
 
 ## Gotchas met
 - create_session works from this desk with tags flaky-test, origin:desk-flaky and claim:test (12-18). A desk:flaky tag on a child is refused by desk-guard.
