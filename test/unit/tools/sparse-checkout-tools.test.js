@@ -3,12 +3,12 @@
 // MODULE_NOT_FOUND in CI while every full-tree test stays green (stop-merges.yml, after #4552).
 // This copies each sparse list into an empty folder and imports every listed tool that guards its
 // main: the import must resolve with the listed files alone.
+const fs = require('node:fs');
+const path = require('node:path');
+const { tmpdir } = require('node:os');
+const { pathToFileURL } = require('node:url');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const WORKFLOWS = path.join(ROOT, '.github', 'workflows');
@@ -50,7 +50,7 @@ test('every tool a sparse checkout runs loads with only the listed files', async
     for (const list of sparseLists(fs.readFileSync(path.join(WORKFLOWS, wf), 'utf8'))) {
       const files = list.filter((p) => /^tools\/.+\.(m?js|cjs|json)$/.test(p) && fs.existsSync(path.join(ROOT, p)));
       if (!files.length) continue;
-      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sparse-'));
+      const dir = fs.mkdtempSync(path.join(tmpdir(), 'sparse-'));
       for (const f of files) {
         fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
         fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
