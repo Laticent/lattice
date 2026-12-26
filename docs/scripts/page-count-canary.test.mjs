@@ -172,6 +172,19 @@ describe('page-count canary: a whole run', () => {
 		await expect(runChecks(site(), { ...OPTS, sites: ['feybon.org'] })).rejects.toThrow(/not a counted site/);
 	});
 
+	it('runs the chain and the counts apart, so the retry loop never re-reads the counts', async () => {
+		const seen = [];
+		const spy = async (url, init) => {
+			seen.push(url);
+			return site()(url, init);
+		};
+		const chainOnly = await runChecks(spy, { ...OPTS, counts: false });
+		expect(chainOnly.some((r) => r.what.startsWith('counts for'))).toBe(false);
+		expect(seen).not.toContain(GRAPHQL);
+		const countsOnly = await runChecks(site(), { ...OPTS, chain: false });
+		expect(countsOnly.map((r) => r.what)).toEqual(['counts for feybon.com', 'counts for feybon.studio']);
+	});
+
 	it('counts a request that throws as a failed check, never a skipped one', async () => {
 		const results = await runChecks(
 			async () => {

@@ -116,8 +116,9 @@ export async function countedProblems(site, token, get = timedFetch, now = Date.
 	return count > 0 ? [] : [`counted: ${site} recorded no page load in the last 24 hours`];
 }
 
-/** Every check, as [{ what, problems }]. A request that throws is a failed check, never a skipped one. */
-export async function runChecks(get = timedFetch, { sites = Object.keys(PAGES), sri = BEACON_SRI, token = process.env.CLOUDFLARE_ANALYTICS_TOKEN, now = Date.now() } = {}) {
+/** Every check, as [{ what, problems }]. A request that throws is a failed check, never a skipped one. `chain` runs the
+ *  page, report and beacon checks, `counts` the dashboard counts; main() retries only the chain, which waiting can fix. */
+export async function runChecks(get = timedFetch, { sites = Object.keys(PAGES), sri = BEACON_SRI, token = process.env.CLOUDFLARE_ANALYTICS_TOKEN, now = Date.now(), chain = true, counts = true } = {}) {
 	const results = [];
 	const attempt = async (what, fn) => {
 		try {
@@ -126,8 +127,8 @@ export async function runChecks(get = timedFetch, { sites = Object.keys(PAGES), 
 			results.push({ what, problems: [`${what}: ${err.message}`] });
 		}
 	};
-	for (const site of sites) {
-		if (!PAGES[site]) throw new Error(`not a counted site: ${site} (one of ${Object.keys(PAGES).join(', ')})`);
+	for (const site of sites) if (!PAGES[site]) throw new Error(`not a counted site: ${site} (one of ${Object.keys(PAGES).join(', ')})`);
+	for (const site of chain ? sites : []) {
 		for (const p of PAGES[site]) {
 			const url = `https://${site}${p}`;
 			await attempt(url, async () => {
@@ -138,8 +139,8 @@ export async function runChecks(get = timedFetch, { sites = Object.keys(PAGES), 
 		}
 		await attempt(`report for ${site}`, () => reportProblems(site, get));
 	}
-	await attempt('beacon', () => beaconProblems(get, sri));
-	for (const site of sites) await attempt(`counts for ${site}`, () => countedProblems(site, token, get, now));
+	if (chain) await attempt('beacon', () => beaconProblems(get, sri));
+	for (const site of counts ? sites : []) await attempt(`counts for ${site}`, () => countedProblems(site, token, get, now));
 	return results;
 }
 
@@ -166,11 +167,13 @@ async function main() {
 	const md = arg('--md');
 	const deadline = Date.now() + Number(arg('--wait') ?? 0) * 60_000;
 	const opts = arg('--site') ? { sites: [arg('--site')] } : {};
-	let results = await runChecks(undefined, opts);
+	// Retry only the chain (a CDN still serving the old page, a network blip); a site's counts do not change in minutes.
+	let results = await runChecks(undefined, { ...opts, counts: false });
 	while (results.some((r) => r.problems.length) && Date.now() < deadline) {
 		await new Promise((r) => setTimeout(r, 30_000));
-		results = await runChecks(undefined, opts);
+		results = await runChecks(undefined, { ...opts, counts: false });
 	}
+	results = [...results, ...(await runChecks(undefined, { ...opts, chain: false }))];
 	const failed = results.filter((r) => r.problems.length).length;
 	for (const r of results) console.log(`${r.problems.length ? 'FAIL' : 'ok  '} ${r.what}${r.problems.map((p) => `\n       ${p}`).join('')}`);
 	if (md) fs.writeFileSync(md, `${report(results)}\n`);
