@@ -718,6 +718,24 @@ owe nothing here. See
   as "the test ended before the held import landed" instead.
 - **Found:** 2026-12-14, #4168; shared drain added the same day.
 
+## docs-test passes every file, then fails on "ReferenceError: window is not defined" from a timer
+
+- **Symptom:** every docs test file passes, then the run fails on an unhandled `ReferenceError: window is not
+  defined` (or `document`) thrown from a timer callback, blamed on the file that had just ended (merge-queue run
+  52006656654: `frame-scheduler.ts:146` → `DeckPreview.tsx:296`, blamed on `studio.present-loading-cover.test.tsx`).
+- **Cause:** a timer that outlived its component. In vitest's jsdom environment `window` is `globalThis`, so
+  `window.setTimeout` is Node's own timer: closing the jsdom window does not clear it. Teardown deletes
+  `globalThis.window`, and a timer that fires while the worker is still alive throws when it reads `window`. A
+  forked worker usually exits right after its file, so this hits only when one lingers on a loaded runner. The
+  2026-12 case: the frame scheduler's `cancel()` left an in-flight render's 4 s watchdog armed after unmount (#4571).
+- **Fix:** the product clears every timer it owns on unmount (`FrameScheduler.dispose()`). Never an ignore setting.
+- **To check by hand:** hold the page open after the file in an `afterAll`: drain React's pending work (a few
+  `setTimeout(0)` turns), delete `globalThis.window`, wait past the timer, then restore it. That reproduces the
+  error every run. Log with `appendFileSync`: a finished file's stderr is dropped. Do not run with
+  `--isolate=false`: Testing Library registers its auto-cleanup once per worker, so later files leak whole pages
+  and report timers that are not the bug.
+- **Found:** 2026-12-26, #4571.
+
 ## On a Starlight docs page, a margin utility computes to 0px
 
 - **Symptom:** a Tailwind margin class such as `ml-auto` or `mt-4` on an element of a React island does
