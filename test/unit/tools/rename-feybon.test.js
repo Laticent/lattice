@@ -273,6 +273,13 @@ test('the domain rules take a whole host only: a property or a longer word holdi
   );
 });
 
+test('a real subdomain of the old domain keeps its subdomain: a known one anywhere, any one in a URL or an address', async () => {
+  assert.equal(
+    await renamed([`https://docs.${OLD}.style/x`, `auth.${OLD}.style is the broker`, `https://foo-bar.${OLD}.style`, `me@${OLD}.style`].join('\n'), 'x.md'),
+    ['https://docs.feybon.com/x', 'auth.feybon.com is the broker', 'https://foo-bar.feybon.com', 'me@feybon.com'].join('\n'),
+  );
+});
+
 test('the repository name and the domain rename in their regex-escaped and API-field forms too', async () => {
   assert.equal(
     await renamed(

@@ -24,9 +24,9 @@
       "kind": "regex",
       "retired": true,
       "flags": "i",
-      "pattern": "(?<![\\w.-])((?:www\\\\{0,2}\\.)?)l[a]ttice(\\\\{0,2}\\.)style(?!\\\\{0,2}\\.[a-z])(?![\\w-])",
-      "replace": "$1feybon$2com",
-      "note": "The old domain is feybon.com since the public move (#4552), escaped forms too; never feybon.style, which we do not hold. Only a whole host matches (www. kept): a property such as `x.style.height`, `node.<name>.style` or `crystal<Name>.style` is not the domain. Spelled with a character class so this file never matches itself."
+      "pattern": "(?:(?<![\\w.-])((?:www|docs|auth|api|mail|studio)\\\\{0,2}\\.)?|((?://|@)(?:[a-z0-9-]+\\\\{0,2}\\.)+))l[a]ttice(\\\\{0,2}\\.)style(?!\\\\{0,2}\\.[a-z])(?![\\w-])",
+      "replace": "$1$2feybon$3com",
+      "note": "The old domain is feybon.com since the public move (#4552), escaped forms too; never feybon.style, which we do not hold. Only a whole host matches, its subdomain kept: a known one (www, docs, auth, api, mail, studio), or any after `//` or `@`: a property such as `x.style.height`, `node.<name>.style` or `crystal<Name>.style` is not the domain. Spelled with a character class so this file never matches itself."
     },
     {
       "id": "domain-dev",
