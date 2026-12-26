@@ -151,8 +151,9 @@ back to it. Where each name went:
   owner's URL, its GitHub Pages URLs, the clone path, the runner path and the folder a clone makes follow it.
 - The site, the docs and the Playground are at feybon.com (GitHub Pages). The Studio is at the root of
   feybon.studio, its own Cloudflare Pages project, built from the same site by
-  `docs/scripts/stage-studio-origin.mjs` and published by `studio-publish.yml`. feybon.com/studio/ forwards there and
-  names it as its canonical.
+  `docs/scripts/stage-studio-origin.mjs` and published by `studio-publish.yml`. feybon.com serves no Studio: its
+  deploy drops the Studio page and every build file only it uses (`docs/scripts/stage-site-origin.mjs`), so
+  feybon.com/studio/ is a plain 404, with no forward (the owner, 2026-12-26: "it can't be a thing. no forwarding").
 - The old domain and feybon.org forward each page to the same path on feybon.com with a 301, once the owner and the
   command center set their Cloudflare redirect rules; `npm run check:domain-redirects` checks every sitemap page.
 - The old `.dev` domain was never ours: every mention is feybon.com.

@@ -39,9 +39,8 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, MOVED_ROUTES, movedRouteProblems, OG_IMAGE, PUBLISHED_ROUTES_FILE, parsePublishedRoutes, recordPublishedRoutes, sourceRoute } from '../src/lib/discovery.mjs';
+import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, MOVED_ROUTES, movedRouteProblems, OG_IMAGE, PUBLISHED_ROUTES_FILE, parsePublishedRoutes, RETIRED_ROUTES, recordPublishedRoutes, sourceRoute } from '../src/lib/discovery.mjs';
 import { contentSources, hasHistory, makeLastmod } from '../src/lib/lastmod.mjs';
-import { STUDIO_ORIGIN } from '../src/lib/studio-home.mjs';
 import { layoutContractProblems } from './component-contract.mjs';
 import { describedbyProblems, homeAgentEntryProblems } from './home-agent-entry.mjs';
 import { catalogLinkProblems, duplicateSnippetProblems, selfCanonicalProblems, siteSchemaProblems } from './search-signals.mjs';
@@ -196,6 +195,9 @@ for (const file of walk(DIST)) {
 	if (/<meta http-equiv="refresh"/i.test(written)) continue; // a redirect stub
 	checked++;
 	pages.add(route);
+	// A retired route is built only for another origin (the Studio page, for feybon.studio) and never served here, so
+	// feybon.com's signals do not apply to it (src/lib/discovery.mjs RETIRED_ROUTES).
+	if (RETIRED_ROUTES.includes(route)) continue;
 	describedbyProblem(route, html);
 	// The head as a browser parses it, not as the file spells it: see headAsParsed.
 	const { head, closedBy } = headAsParsed(written);
@@ -353,9 +355,7 @@ if (fs.existsSync(home)) {
 // ── 7: search signals, on the HTML as served ────────────────────────────────────────────
 {
 	const origin = siteOriginFromSitemap ?? 'https://feybon.com';
-	// The Studio's one home is its own origin: /studio/ forwards there and names it as its canonical.
-	const movedHome = { '/studio/': `${STUDIO_ORIGIN}/` };
-	for (const [route, html] of indexableHtml) for (const p of selfCanonicalProblems(html, route, origin, movedHome)) fail(p);
+	for (const [route, html] of indexableHtml) for (const p of selfCanonicalProblems(html, route, origin)) fail(p);
 	for (const p of duplicateSnippetProblems(indexableHtml)) fail(p);
 	if (indexableHtml.has('/')) for (const p of siteSchemaProblems(indexableHtml.get('/'), origin)) fail(`index.html: ${p}`);
 	const layoutRoutes = [...indexable].filter((r) => /^\/layouts\/[^/]+\/[^/]+\/$/.test(r));

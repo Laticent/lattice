@@ -42,7 +42,7 @@ regression tests that must pass before each release.
 
 ### Do I need an account, or to install anything?
 
-No. The [Studio](/studio/) runs in your browser tab, with no sign-up. To render decks on your own
+No. The [Studio](https://feybon.studio/) runs in your browser tab, with no sign-up. To render decks on your own
 machine or in a build, the [command line](/getting-started/) needs Node 22.17
 or newer.
 

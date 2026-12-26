@@ -24,6 +24,7 @@ import { closeScreens } from '../components/landing/close-slides';
 import SlideExpand from '../components/landing/SlideExpand.tsx';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { joinBase } from '../lib/base-url.mjs';
+import { STUDIO_URL } from '../lib/studio-home.mjs';
 import ResourceHints from '../components/site/ResourceHints.astro';
 import SiteOverlays from '../components/site/SiteOverlays.astro';
 import PageMeta from '../components/site/PageMeta.astro';
@@ -67,7 +68,7 @@ const closeData = { screens: closeScreens(), ...expandData };
 // Every Studio link on the home page opens the Studio itself, never `?new=1`: a first visit then meets
 // the Welcome deck, and a returning visitor lands on the deck they left. `?new=1` (a blank deck) stays for
 // the installed app's "New deck" shortcut (the owner, 2026-12-07). Pinned by e2e/home-studio-links.spec.ts.
-const studioHref = url('studio/');
+const studioHref = STUDIO_URL;
 ---
 
 <!doctype html>
@@ -205,7 +206,7 @@ const studioHref = url('studio/');
 					<a href={url('story/')}>Story</a>
 					<a href={url('getting-started/')}>Get started</a>
 					<a href={url('playground/')}>Playground</a>
-					<a href={url('studio/')}>Studio</a>
+					<a href={STUDIO_URL}>Studio</a>
 					<a href={url('guides/authoring/')}>Authoring</a>
 					<a href={url('layouts/')}>Layouts</a>
 					<a href={url('features/')}>Features</a>

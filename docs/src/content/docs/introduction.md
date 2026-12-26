@@ -20,7 +20,7 @@ Feybon handles the design: your team's colors and type and the spacing,
 and it checks each slide as you go. Every deck comes out of the same frame,
 so every deck reads like one team made it.
 
-Start in the [Studio](/studio/). It runs in your browser, with no Feybon
+Start in the [Studio](https://feybon.studio/). It runs in your browser, with no Feybon
 account and nothing to install, and it exports PowerPoint and PDF. Underneath,
 every deck is an open plain-text file in Markdown, the format GitHub
 READMEs use. You own it, Git shows what changed, and the same file builds
@@ -130,7 +130,7 @@ anything that gets emailed and stands on its own.
 
 ## Where to go next
 
-- [Open the Studio](/studio/) — write your first deck in the browser.
+- [Open the Studio](https://feybon.studio/) — write your first deck in the browser.
 - [Get started](/getting-started/) — your first deck in the Studio, or
   the command line for builds and CI.
 - [Author decks](/guides/authoring/) — how slides, layouts and deck

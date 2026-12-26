@@ -9,10 +9,10 @@ build.
 
 ## Start in the Studio
 
-The [Studio](/studio/) runs in your browser tab. You don't need an account
+The [Studio](https://feybon.studio/) runs in your browser tab. You don't need an account
 or an install, and your decks stay in that browser, on that device.
 
-1. **Open the [Studio](/studio/)** and start a deck: press ⌘K (Ctrl+K on
+1. **Open the [Studio](https://feybon.studio/)** and start a deck: press ⌘K (Ctrl+K on
    Windows) and choose **New deck**. It opens in **Compose**, with a line to
    write on and a choice of four starting slides.
 2. **Write like a memo.** Type a headline, then the points under it. Markdown you

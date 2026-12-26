@@ -24,6 +24,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { joinBase } from '../lib/base-url.mjs';
+import { STUDIO_URL } from '../lib/studio-home.mjs';
 
 const base = import.meta.env.BASE_URL;
 const url = (p) => joinBase(base, p);
@@ -272,7 +273,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Feybon
 				<div class="wrap">
 					<div class="grid grid-cols-1 gap-[18px] sm:grid-cols-3">
 						<a
-							href={url('studio/')}
+							href={STUDIO_URL}
 							class="group block rounded-xl border border-border bg-card p-[24px] text-card-foreground shadow-sm transition-[translate,box-shadow,border-color] ease-out motion-safe:hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
 						>
 							<h2 class="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Open the Studio</h2>
@@ -308,7 +309,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Feybon
 					<a href={url('story/')}>Story</a>
 					<a href={url('getting-started/')}>Get started</a>
 					<a href={url('playground/')}>Playground</a>
-					<a href={url('studio/')}>Studio</a>
+					<a href={STUDIO_URL}>Studio</a>
 					<a href={url('guides/authoring/')}>Authoring</a>
 					<a href={url('layouts/')}>Layouts</a>
 					<a href={url('features/')}>Features</a>

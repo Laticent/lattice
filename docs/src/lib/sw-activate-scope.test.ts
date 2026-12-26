@@ -48,3 +48,20 @@ describe('sw.js — activate deletes only its own stale caches', () => {
 		expect(left).toContain('feybon-v1-pages');
 	});
 });
+
+describe('sw.js — activate retires the pages the site no longer serves', () => {
+	it('drops the cached copy of every retired route, /studio/ among them, from the pages cache', async () => {
+		const { RETIRED_ROUTES } = await import('./discovery.mjs');
+		const deleted: string[] = [];
+		const pages = { add: async () => {}, delete: async (u: string) => {
+			deleted.push(u);
+			return true;
+		} };
+		const caches = { keys: async () => ['feybon-v1-pages'], open: async () => pages, delete: async () => true };
+		const handlers = runSw(caches, () => Promise.reject(new Error('offline')));
+		let done: unknown;
+		handlers.activate({ waitUntil: (p: unknown) => (done = p) });
+		await done;
+		expect(deleted.sort()).toEqual([...RETIRED_ROUTES].sort());
+	});
+});

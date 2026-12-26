@@ -1,7 +1,7 @@
 import { appendToEditor, expect, gotoStudio, persistedSource, pickTheme, readStorage, test, waitForStudioPaint } from '../e2e/studio-fixture';
 import { journey } from './journeys';
 
-// The live subset of the core journeys, against the deployed site (playwright.live.config.ts).
+// The live subset of the core journeys, against the deployed Studio at the root of its own origin (playwright.live.config.ts).
 // One test walks them in order, because each step needs the one before it and a cold load of the
 // live site costs more than the steps themselves. A failure names its journey in the step title.
 // Text is a per-run marker, so a stale store from another run cannot pass the check.
@@ -19,7 +19,7 @@ test('the live Studio: open, type, reload, theme, PDF, offline', async ({ page, 
 
 	await test.step(journey(1), async () => {
 		// LIVE_QUERY busts the CDN's cached HTML right after a deploy (live-check.yml).
-		await gotoStudio(page, { query: process.env.LIVE_QUERY ?? '' });
+		await gotoStudio(page, { path: '/', query: process.env.LIVE_QUERY ?? '' });
 	});
 
 	await test.step(journey(2), async () => {
@@ -56,7 +56,7 @@ test('the live Studio: open, type, reload, theme, PDF, offline', async ({ page, 
 
 	await test.step(journey(13), async () => {
 		// Offline, users reopen the plain URL, not the cache-busted one J1 used; load it online first.
-		await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+		await page.goto('/', { waitUntil: 'domcontentloaded' });
 		await page.getByLabel('Deck source').waitFor({ state: 'visible' });
 		await waitForStudioPaint(page);
 		// The service worker must control the page before the cut, or "offline" tests nothing.
