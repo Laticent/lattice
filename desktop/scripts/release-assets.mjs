@@ -18,9 +18,9 @@
 // A .deb or .rpm install falls back to `linux-x86_64` (the AppImage): the app reads only the version
 // from it and offers the release page (desktop/src-tauri/src/lib.rs, `installs_itself`).
 
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { runIfMain } from './run-main.mjs';
 
 /** The name a file Tauri wrote is released under. */
 export function stagedName(file, version) {
@@ -81,51 +81,54 @@ function flag(argv, name) {
 	return i >= 0 ? argv[i + 1] : undefined;
 }
 
-function main(argv) {
-	const [command, ...rest] = argv;
-	if (command === 'stage') {
-		const [out, version, ...files] = rest;
-		if (!out || !version || !files.length) {
-			console.error('usage: release-assets.mjs stage <out-dir> <version> <file>...');
-			return 2;
-		}
-		mkdirSync(out, { recursive: true });
-		for (const f of files) {
-			const name = stagedName(f, version);
-			copyFileSync(f, join(out, name));
-			console.log(`[desktop] ${basename(f)} -> ${name}`);
-		}
-		return 0;
+function stage([out, version, ...files]) {
+	if (!out || !version || !files.length) {
+		console.error('usage: release-assets.mjs stage <out-dir> <version> <file>...');
+		return 2;
 	}
-	if (command === 'manifest') {
-		const [dir] = rest;
-		const version = flag(rest, '--version');
-		const baseUrl = flag(rest, '--base-url');
-		const out = flag(rest, '--out');
-		if (!dir || !version || !baseUrl || !out) {
-			console.error('usage: release-assets.mjs manifest <dir> --version X.Y.Z --base-url <url> --out <file> [--notes <text>] [--require-all]');
-			return 2;
-		}
-		const { manifest, problems } = buildManifest({
-			version,
-			notes: flag(rest, '--notes') ?? '',
-			pubDate: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-			baseUrl,
-			files: readFiles(dir),
-		});
-		for (const p of problems) console.error(`[desktop] ${p}`);
-		if (problems.length && rest.includes('--require-all')) {
-			console.error('[desktop] latest.json is incomplete, so it was not written: every installed copy would miss this update.');
-			return 1;
-		}
-		writeFileSync(out, `${JSON.stringify(manifest, null, 2)}\n`);
-		console.log(`[desktop] ${out}: ${version}, ${Object.keys(manifest.platforms).length} platform keys`);
-		return 0;
+	mkdirSync(out, { recursive: true });
+	for (const f of files) {
+		const name = stagedName(f, version);
+		copyFileSync(f, join(out, name));
+		console.log(`[desktop] ${basename(f)} -> ${name}`);
 	}
+	return 0;
+}
+
+function manifest(args) {
+	const [dir] = args;
+	const version = flag(args, '--version');
+	const baseUrl = flag(args, '--base-url');
+	const out = flag(args, '--out');
+	if (!dir || !version || !baseUrl || !out) {
+		console.error('usage: release-assets.mjs manifest <dir> --version X.Y.Z --base-url <url> --out <file> [--notes <text>] [--require-all]');
+		return 2;
+	}
+	const built = buildManifest({
+		version,
+		notes: flag(args, '--notes') ?? '',
+		pubDate: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+		baseUrl,
+		files: readFiles(dir),
+	});
+	for (const p of built.problems) console.error(`[desktop] ${p}`);
+	if (built.problems.length && args.includes('--require-all')) {
+		console.error('[desktop] latest.json is incomplete, so it was not written: every installed copy would miss this update.');
+		return 1;
+	}
+	writeFileSync(out, `${JSON.stringify(built.manifest, null, 2)}\n`);
+	console.log(`[desktop] ${out}: ${version}, ${Object.keys(built.manifest.platforms).length} platform keys`);
+	return 0;
+}
+
+const COMMANDS = { stage, manifest };
+
+function main([command, ...rest]) {
+	const run = COMMANDS[command];
+	if (run) return run(rest);
 	console.error('usage: release-assets.mjs <stage|manifest> ...');
 	return 2;
 }
 
-// Run as a script, not imported (the unit test imports it); real paths, as version.mjs explains.
-const invoked = process.argv[1] ? pathToFileURL(realpathSync(process.argv[1])).href : '';
-if (invoked === import.meta.url) process.exit(main(process.argv.slice(2)));
+// Run as a script, not imported (the unit test imports it).
+runIfMain(import.meta.url, main);

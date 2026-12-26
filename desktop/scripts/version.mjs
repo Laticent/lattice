@@ -17,9 +17,10 @@
 // pre-release part means (semver puts 1.2.3-4 before 1.2.3, the MSI after it, and macOS
 // refuses anything but digits). A tag outside that fails here, before a 20-minute build.
 
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { runIfMain } from './run-main.mjs';
 
 export const TAG_PREFIX = 'feybon-studio-desktop-v';
 
@@ -96,8 +97,5 @@ function main(argv) {
 	return 0;
 }
 
-// Run as a script, not imported (the unit test imports it). Node resolves the main module
-// through symlinks, so compare real paths: macOS's /var -> /private/var, a Windows short path
-// or a symlinked checkout would otherwise skip main() and exit 0 having stamped nothing.
-const invoked = process.argv[1] ? pathToFileURL(realpathSync(process.argv[1])).href : '';
-if (invoked === import.meta.url) process.exit(main(process.argv.slice(2)));
+// Run as a script, not imported (the unit test imports it).
+runIfMain(import.meta.url, main);
